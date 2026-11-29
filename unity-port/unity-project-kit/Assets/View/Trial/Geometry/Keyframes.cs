@@ -1,6 +1,6 @@
 // CSS @keyframes, the animation shorthand and transitions (kit.md §3.3, §3.4, §4.11).
 //
-// The 20 @keyframes of the trial are kept as their CSS text verbatim (file:line beside each) and parsed with the
+// The 19 @keyframes of the trial are kept as their CSS text verbatim (file:line beside each) and parsed with the
 // kit's CSS parser, so a reviewer can diff them against the stylesheets. Sampling follows CSS Animations / Web
 // Animations: the timing function applies to each keyframe interval (not the whole run); every property is its
 // own track over the keyframes that set it; the iteration, direction and fill rules give the directed progress.
@@ -56,7 +56,7 @@ namespace Trial.Geometry
         /// <summary>The keyframe offsets a property is set at (0..1).</summary>
         public IReadOnlyList<float> OffsetsOf(string property) => _tracks.TryGetValue(property, out Track t) ? t.At : (IReadOnlyList<float>)Array.Empty<float>();
 
-        // ---- the 20 @keyframes of §3.3, verbatim ------------------------------------------------------------------
+        // ---- the 19 @keyframes of §3.3, verbatim ------------------------------------------------------------------
 
         private static readonly Dictionary<string, string> Source = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -74,8 +74,6 @@ namespace Trial.Geometry
             ["ocbg-explore-roll"] = "@keyframes ocbg-explore-roll { 0% { text-shadow: 0 0 0 transparent; } 25% { text-shadow: 0 0 12px color-mix(in srgb, var(--ink) 70%, transparent); } 100% { text-shadow: 0 0 0 transparent; } }",
             // explore.css:46
             ["ocbg-explore-pulse"] = "@keyframes ocbg-explore-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }",
-            // explore.css:82
-            ["ocbg-explore-flow"] = "@keyframes ocbg-explore-flow { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }",
             // explore.css:92
             ["ocbg-explore-beckon"] = "@keyframes ocbg-explore-beckon { 0%, 100% { box-shadow: var(--shadow-card), 0 0 0 0 color-mix(in srgb, var(--amber) 0%, transparent); } 50% { box-shadow: var(--shadow-card), 0 0 18px 2px color-mix(in srgb, var(--amber) 38%, transparent); } }",
             // explore.css:102
