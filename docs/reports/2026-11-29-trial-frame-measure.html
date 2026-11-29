@@ -560,7 +560,7 @@
       <p>ゴミは、使い捨てのメモリです。溜まると、片付けの処理で一瞬止まります。</p>
       <p>測った条件は、Unity 6000.5.5f1 の Editor（開発画面）で、Game ビュー 1920×1080、シーン <span class="nobr">Assets/Scenes/Trial.unity</span> です。コードの最適化は Release、Profiler（Unity の計測の画面）は切、VSync（画面の切り替えに描画を合わせる設定）は切りました。コードは、確認用のブランチです。このブランチには、PR #1078「戦闘の人型に立ち絵を着せる」を重ねてあります。さらに、PR #1109「層に入ったら地図で待つ」と PR #1110「手記に遊び方の頁を足す」も重ねてあります。測る部品（計測の部品 FrameStats）は、PR #1108「試遊版の画面の重さを Editor で測る部品を足す」で main に入りました。出典 <sup class="ref"><a href="#ref-1">[1]</a></sup><sup class="ref"><a href="#ref-2">[2]</a></sup></p>
       <figure class="fig">
-        <figcaption>続けて動く場面は、最も重い地図の第&nbsp;2&nbsp;層でも 1&nbsp;フレーム 10.6&nbsp;ms で、16.7&nbsp;ms の目安に届きません。</figcaption>
+        <figcaption>続けて動く場面は、最も重い地図の第&nbsp;2&nbsp;層でも 1&nbsp;フレーム 10.6&nbsp;ms で、16.7&nbsp;ms の目安を下回っています。</figcaption>
         <ul class="hbar" role="list">
           <li class="hbar-row"><span class="hbar-label">タイトル</span><span class="hbar-track" aria-hidden="true"><span class="hbar-fill" style="width:17%"></span></span><span class="hbar-val">3.0</span></li>
           <li class="hbar-row"><span class="hbar-label">拠点（降り口）</span><span class="hbar-track" aria-hidden="true"><span class="hbar-fill" style="width:14%"></span></span><span class="hbar-val">2.6</span></li>
@@ -681,29 +681,29 @@
         </table>
       </div>
       <p class="note">表の「文字の焼き込み（初回）」は、マーカーの値です。表の初回と 2 回目は、Play を入れ直した 4 回ぶんの最小と最大です。文字の焼き込みは、マーカーの値です（出典 <sup class="ref"><a href="#ref-3">[3]</a></sup>）。</p>
-      <p>支度の卓の頁送りは、送るたびに 212〜253&nbsp;ms かかり、ゴミは 24&nbsp;MB でした。部屋のカーソルの載せ替え（68〜100&nbsp;ms）は、探索の詳細の窓を作り直すためです。この窓は、Issue #1085「探索の地図から部屋のラベル・詳細の窓・通路の丸い点を外す」で、窓ごと無くなります。</p>
+      <p>支度の卓の頁送りは、送るたびに 212〜253&nbsp;ms かかり、ゴミは 24&nbsp;MB でした。部屋のカーソルの載せ替え（68〜100&nbsp;ms）は、探索の詳細の窓の作り直しが元だと見ています（推定）。この窓は、Issue #1085「探索の地図から部屋のラベル・詳細の窓・通路の丸い点を外す」で、窓ごと無くす予定です。</p>
     </section>
 
     <section id="s-map">
       <p class="kicker"><span class="no">04</span>探索の地図</p>
       <h2>探索の地図の重さの半分強は、行ける部屋の光る箱の作り直しです</h2>
-      <p>探索の地図では、行ける部屋の光る箱を、今も毎フレーム 2〜4 枚作り直しています。作り直しは、1 フレームの 51〜65% を占めます（計算。作り直しの時間を 1 フレームで割った値）。</p>
+      <p>探索の地図では、行ける部屋の光る箱を、今も毎フレーム 2〜4 枚作り直しています。作り直しは、1 フレームの 50〜66% を占めます（計算。作り直しの時間を 1 フレームで割った値）。</p>
       <div class="tablewrap">
         <table class="wide">
-          <caption>作り直しは、どの層でも 1 フレームの 51〜65% を占めます（計算）。</caption>
+          <caption>作り直しは、どの層でも 1 フレームの 50〜66% を占めます（計算）。</caption>
           <thead><tr><th>層</th><th class="num">1 フレーム（ms）</th><th class="num">作り直し（ms）</th><th class="num">行ける部屋（枚）</th><th class="num">1 枚あたり（ms・計算）</th></tr></thead>
           <tbody>
             <tr><td>第 1 層</td><td class="num">9.1</td><td class="num">5.5</td><td class="num">3</td><td class="num">1.8</td></tr>
             <tr><td>第 2 層</td><td class="num">10.6</td><td class="num">6.0</td><td class="num">3</td><td class="num">2.0</td></tr>
             <tr><td>第 3 層</td><td class="num">9.6</td><td class="num">5.6</td><td class="num">3</td><td class="num">1.9</td></tr>
             <tr><td>第 4 層</td><td class="num">9.2</td><td class="num">5.3</td><td class="num">3</td><td class="num">1.8</td></tr>
-            <tr><td>第 5 層</td><td class="num">7.3</td><td class="num">3.7</td><td class="num">2</td><td class="num">1.9</td></tr>
+            <tr><td>第 5 層</td><td class="num">7.3</td><td class="num">3.7</td><td class="num">2</td><td class="num">1.8</td></tr>
             <tr><td>第 6 層</td><td class="num">7.0</td><td class="num">4.4</td><td class="num">3</td><td class="num">1.5</td></tr>
             <tr><td>第 7 層</td><td class="num">8.4</td><td class="num">5.5</td><td class="num">4</td><td class="num">1.4</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note">1 枚あたりは、作り直しの時間を行ける部屋の数で割った値です（計算）。第 1 層は、5.5 ms を 3 枚で割って 1.8 ms です。</p>
+      <p class="note">1 枚あたりは、作り直しの時間を行ける部屋の数で割った値です（計算）。第 1 層は、5.5 ms を 3 枚で割って 1.8 ms です。割合と 1 枚あたりの値は、丸める前の計測値で計算しました。</p>
       <p>同じ地図でも、行ける部屋の光が無い「終わりの紙」の場面は、1 フレーム 3.6&nbsp;ms でした。</p>
       <p>同じ日の朝は、何も操作せずに置いた第 1 層の地図が 1 フレーム 115.6&nbsp;ms でした。そのあと、道の丸い点を外しました（PR #1107「行ける道の上を流れる点を外す」）。光の作り方も直し（PR #1111「行ける部屋の光を毎フレーム作り直さない」）、7.1&nbsp;ms になりました。今回の第 1 層の 9.1&nbsp;ms は、その 7.1&nbsp;ms より 2.0&nbsp;ms 重く、差の元は調べていません。出典 <sup class="ref"><a href="#ref-4">[4]</a></sup></p>
     </section>
@@ -734,7 +734,7 @@
       <h2>計画書に実測を入れ、見つかった課題を Issue にしました</h2>
       <ul>
         <li>計画書（<span class="nobr">.claude/docs/vision/plans/2026-11-02-trial-frame-smoothness.md</span>）に、実測の列と実測の節を入れました。PR #1113「計画書に実測のフレーム時間を足す」で main に入りました（merge commit <code>995a4dcb</code>）。数字は、生の記録と突き合わせる確認を通しています。1 件の誤り（第 7 層の 1 歩のゴミの値）は、入れる前に直しました。出典 <sup class="ref"><a href="#ref-1">[1]</a></sup><sup class="ref"><a href="#ref-5">[5]</a></sup></li>
-        <li>Issue #789「Editor の重さを画面ごとに測る部品を足し、今の重さを測る」は、この PR で閉じました。</li>
+        <li>Issue #789「Editor の重さを画面ごとに測る部品を足し、今の重さを測る」は、PR #1113 で閉じました。</li>
         <li>新しい Issue #1114「所持カードと支度の卓の札の一覧を、開くたび・頁を送るたびに丸ごと組み直さない」を作りました。</li>
         <li>Issue #795「初めて出る文字と効果音で引っかからないようにする」に、文字の焼き込みの実測をコメントしました。足したい画面は、所持カード・手記の頁の切り替え・拠点・支度の卓・終わりの頁です。</li>
         <li>計測の間は Unity の Editor を占有しました。試遊版の保存フォルダは、前に控えを取り、終わったあとに控えと同じ中身へ戻しました。Unity のシーンは変えていません。</li>
@@ -763,7 +763,7 @@
         <h3>初めて出る文字の処理を、次の段に上げるかを決めてほしい</h3>
         <dl>
           <div class="d-situation"><dt>何が起きているか</dt><dd>続けての動きは軽くなりました。ただ、初めて開く画面では 0.2〜0.8&nbsp;秒止まります。止まる 1&nbsp;フレームの約 5〜8 割は文字の焼き込みです。直す Issue #795「初めて出る文字と効果音で引っかからないようにする」は、順番が「その後」の段のままです。</dd></div>
-          <div class="d-reason"><dt>なぜ決める必要があるか</dt><dd>順番を決めないと、Issue #795 は「次」の段にある 17 件の後ろに並びます。その間、こうだいさんが試遊で画面を開くたびの止まりが残ったまま、見た目の確認が続きます。</dd></div>
+          <div class="d-reason"><dt>なぜ決める必要があるか</dt><dd>順番を決めないと、Issue #795 は「次」の段にある open な Issue 26 件の後ろに並びます。その間、こうだいさんが試遊で画面を開くたびの止まりが残ったまま、見た目の確認が続きます。</dd></div>
           <div class="d-options"><dt>選ぶと何が起きるか</dt><dd><ul>
             <li><b>文字の焼き込みを次に直す</b>: Issue #795 を文字の分と音の分に分けて、文字の分の順番を「次」に上げ、次の回で実装します。初めて開く画面の止まりは、画面ごとに 169〜374&nbsp;ms 減る見込みです（推定。文字の焼き込みの値から）。音の分は、測ってから順番を決めます。</li>
             <li><b>一覧の組み直しも合わせて直す</b>: 文字の分に加えて、Issue #1114 の順番も「次」に上げます。題は「所持カードと支度の卓の札の一覧を、開くたび・頁を送るたびに丸ごと組み直さない」です。所持カードは 2 回目以降も止まらなくなる見込みです（推定）。支度の卓の分は、Issue #1088「支度の卓を札だけの画面にする」と同じファイルを触るので、その案が決まるまで待ちます。</li>
