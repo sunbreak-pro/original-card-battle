@@ -2,6 +2,7 @@
 // JS key order, so a save the C# writes reads like the browser's and a browser save reads here:
 //
 //   {"v":1,"rev":12,"tab":"…","lineage":{…},"life":null | {"start":{…},"log":[…],"memo":"…","scribbles":[…],"before":{…}},"deckSave":null | "…"}
+//   (and "guideRead":true at the end once the journal's guide has opened, a Unity addition, #1105)
 //
 // - TrialSave: the lineage (the inheritance module's, InheritanceCore), the life in progress, the last set-out deck.
 // - LifeSave: the life in progress as stored. It stays JSON (main.js keeps save.life as the plain object it read):
@@ -44,6 +45,21 @@ namespace Trial.Bridge
 
         /// <summary>The deck the last life set out with (DeckBuilder.Save's string), handed to 出立 as savedDeck; or null.</summary>
         public string DeckSave { get; set; }
+
+        /// <summary>
+        /// Unity addition (#1105): the journal's 「戦い方」 page has opened by itself at a fight's start (PlayGuideGate), so it
+        /// does not again. Stored as "guideRead": true after the JS's keys, and only when set, so a save without it (the
+        /// JS's, or one written before #1105) reads as not read and writes back byte for byte as it was.
+        /// </summary>
+        public bool GuideRead { get; set; }
+
+        /// <summary>
+        /// A save on a brand-new lineage (はじめから, a world that ended, a hall with nothing saved) that keeps what the device
+        /// has already shown the player (<see cref="GuideRead"/>) from <paramref name="previous"/>, so the same player is not
+        /// handed the guide again.
+        /// </summary>
+        public static TrialSave Fresh(Lineage lineage, TrialSave previous) =>
+            new TrialSave(lineage) { GuideRead = previous != null && previous.GuideRead };
     }
 
     /// <summary>

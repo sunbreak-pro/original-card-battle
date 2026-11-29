@@ -259,7 +259,9 @@ namespace Trial.Bridge
                 CheckVersion(o["v"]);
                 Lineage lineage = LineageCodec.Read(o["lineage"]);
                 LifeSave life = LifeSave.FromJson(o["life"]);   // data.life || null
-                return new OpenedSave(new TrialSave(lineage, life, o["deckSave"] as string), null, stamp);
+                // #1105: only `true` counts; a save without the key (the JS's, or an older build's) has not shown the guide.
+                var save = new TrialSave(lineage, life, o["deckSave"] as string) { GuideRead = o["guideRead"] is bool read && read };
+                return new OpenedSave(save, null, stamp);
             }
             catch (Exception e)
             {
@@ -304,7 +306,8 @@ namespace Trial.Bridge
 
         /// <summary>
         /// The text <see cref="WriteSave"/> stores: {"v":1,"rev":…,"tab":"…","lineage":…,"life":…,"deckSave":…}
-        /// (without rev and tab when there is no stamp). The tab loses its " and \ so it cannot break out of its string.
+        /// (without rev and tab when there is no stamp), then "guideRead":true once the guide has opened (#1105). The tab
+        /// loses its " and \ so it cannot break out of its string.
         /// </summary>
         public static string SaveText(TrialSave save, Stamp stamp = null)
         {
@@ -319,6 +322,8 @@ namespace Trial.Bridge
             o["lineage"] = LineageCodec.Write(save.Lineage);
             o["life"] = save.Life?.ToJson();
             o["deckSave"] = string.IsNullOrEmpty(save.DeckSave) ? null : save.DeckSave;
+            // #1105, after the JS's keys and only when set: a save that has not shown the guide stays the JS's text.
+            if (save.GuideRead) o["guideRead"] = true;
             return Json.Stringify(o);
         }
 
