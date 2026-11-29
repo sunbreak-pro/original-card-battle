@@ -2,7 +2,8 @@
 // element: Trial.Geometry's CssAnimation samples the @keyframes (per-segment easing, iterations, direction, fill) and
 // the animator writes what they animate into the kit's pieces every frame:
 //   opacity → UiNode.Opacity · transform → the UiNode's transform channel (the whole `transform` property, as CSS) ·
-//   box-shadow → BoxGraphic.SetShadows · text-shadow → the label's TextGlow · stroke-dashoffset → PathGraphic.DashOffset.
+//   box-shadow → BoxGraphic.SetShadows (the layers from AnimTarget.UnderFrom on into UnderBox when it is set) ·
+//   text-shadow → the label's TextGlow · stroke-dashoffset → PathGraphic.DashOffset.
 // When the animation stops applying (it ended without a forwards fill, or it was removed) the values it touched go
 // back to what they were when it started. Infinite animations loop until stopped or until their element is destroyed.
 //
@@ -89,6 +90,17 @@ namespace Trial.Kit
         /// <summary>Called with every sample (properties the kit does not write, or extra work).</summary>
         public Action<AnimProps> Custom;
 
+        /// <summary>
+        /// A box drawn just under Box (a sibling before it, over the same border box and radius) that takes the outer
+        /// box-shadow layers from UnderFrom on: the layer that moves is meshed alone, and Box keeps its mesh while the
+        /// layers it draws hold still. The two boxes make the triangles Box makes alone, in the same paint order. Null:
+        /// Box draws every layer.
+        /// </summary>
+        public BoxGraphic UnderBox;
+
+        /// <summary>The first box-shadow layer UnderBox draws (the list stays on Box when a layer from here on is inset).</summary>
+        public int UnderFrom = 1;
+
         /// <summary>The element: its node (added when missing), box, path and label found on it.</summary>
         public static AnimTarget Of(Component element)
         {
@@ -154,6 +166,7 @@ namespace Trial.Kit
         private float _baseOpacity = 1f;
         private float _bTx, _bTy, _bSx = 1f, _bSy = 1f, _bRot, _bPx, _bPy;
         private List<BoxShadow> _baseShadows;
+        private List<BoxShadow> _baseUnder;
         private TextShadow[] _baseText;
         private float _baseDash = float.NaN;
 
@@ -368,6 +381,7 @@ namespace Trial.Kit
                 _bPx = n.TranslatePctX; _bPy = n.TranslatePctY;
             }
             if (_target.Box) _baseShadows = new List<BoxShadow>(_target.Box.Style.Shadows);
+            if (_target.UnderBox) _baseUnder = new List<BoxShadow>(_target.UnderBox.Style.Shadows);
             TextGlow g = _target.GlowFor(false);
             _baseText = g ? ToArray(g.Shadows) : null;
             if (_target.Path) _baseDash = _target.Path.DashOffset;
@@ -382,7 +396,11 @@ namespace Trial.Kit
                 _bTx = h._bTx; _bTy = h._bTy; _bSx = h._bSx; _bSy = h._bSy; _bRot = h._bRot;
                 _bPx = h._bPx; _bPy = h._bPy;
             }
-            if (h._touchedBox) _baseShadows = h._baseShadows;
+            if (h._touchedBox)
+            {
+                _baseShadows = h._baseShadows;
+                _baseUnder = h._baseUnder;
+            }
             if (h._touchedText) _baseText = h._baseText;
             if (h._touchedDash) _baseDash = h._baseDash;
         }
@@ -410,7 +428,15 @@ namespace Trial.Kit
             }
             if (p.BoxShadows != null && _target.Box)
             {
-                _target.Box.SetShadows(p.BoxShadows);
+                BoxGraphic under = _target.UnderBox;
+                if (under)
+                {
+                    BoxShadow[] all = p.BoxShadows;
+                    int split = ShadowLayers.SplitAt(all, _target.UnderFrom);
+                    _target.Box.SetShadows(all, 0, split);
+                    under.SetShadows(all, split, all.Length - split);
+                }
+                else _target.Box.SetShadows(p.BoxShadows);
                 _touchedBox = true;
             }
             if (p.TextShadows != null)
@@ -436,6 +462,7 @@ namespace Trial.Kit
             if (_touchedOpacity && n) n.Opacity = _baseOpacity;
             if (_touchedTransform && n) n.SetTransform(_bTx, _bTy, _bSx, _bSy, _bRot, _bPx, _bPy);
             if (_touchedBox && _target.Box) _target.Box.SetShadows(_baseShadows);
+            if (_touchedBox && _target.UnderBox) _target.UnderBox.SetShadows(_baseUnder);
             if (_touchedText)
             {
                 TextGlow g = _target.GlowFor(false);

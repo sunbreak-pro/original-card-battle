@@ -66,10 +66,22 @@ namespace Trial.Kit
             return this;
         }
 
-        /// <summary>box-shadow layers in CSS order (a keyframe or a transition writes these); null = none.</summary>
-        public void SetShadows(IReadOnlyList<BoxShadow> shadows)
+        /// <summary>box-shadow layers in CSS order (a keyframe or a transition writes these); null = none. The same layers as drawn keep the mesh.</summary>
+        public void SetShadows(IReadOnlyList<BoxShadow> shadows) => SetShadows(shadows, 0, shadows?.Count ?? 0);
+
+        /// <summary>
+        /// The layers [start, start + count) of shadows as the box-shadow (a box drawing part of an animated list).
+        /// The same layers as drawn keep the mesh: a keyframe that holds a layer still writes it every frame.
+        /// </summary>
+        public void SetShadows(IReadOnlyList<BoxShadow> shadows, int start, int count)
         {
-            _style.Shadows = shadows == null ? new List<BoxShadow>() : new List<BoxShadow>(shadows);
+            if (shadows == null) start = count = 0;
+            // the style's own list handed back may have been changed in place: comparing it with itself proves nothing
+            if (!ReferenceEquals(shadows, _style.Shadows) && ShadowLayers.SameRange(_style.Shadows, shadows, start, count)) return;
+            // a new list, not the old one refilled: whoever read Style.Shadows before keeps what it read
+            var list = new List<BoxShadow>(count);
+            for (int i = 0; i < count; i++) list.Add(shadows[start + i]);
+            _style.Shadows = list;
             SetGeometryDirty();
         }
 
