@@ -81,8 +81,8 @@ namespace Trial.Battle
         /// under moves to its high place, 12 px under the header band at its own edge's x (#1074: the corner chrome it stood
         /// beside in the top bar went into the band) — one frame there, the newest, with 「+n」 on it for the rest (its hover
         /// lists them all). It comes back to y 470 once the figures leave the place. A look call: Unity's StanceListView has
-        /// one place, and battle-visual-v1 §4.6 none for a slid arena. Its bottom (y 160) keeps clear of a tall enemy's
-        /// fixed badge top (OmenRowLayout.TallBadgeTop, y 162).
+        /// one place, and battle-visual-v1 §4.6 none for a slid arena. Its bottom (y 144 under the 80 px band) stands 18 px
+        /// clear of a tall enemy's fixed badge top (OmenRowLayout.TallBadgeTop, y 162).
         /// </summary>
         // js: scenes/battle/hud/stances.js:40
         private const float HighGap = 12f;

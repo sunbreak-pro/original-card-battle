@@ -68,6 +68,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheBand_IsAsTallAsTheExplorationMapsTop()
         {
+            Assert.That(HeaderBand.H, Is.EqualTo(80f), "lowered from 96 (Koudai-san, 2026-11-29)");
             Assert.That(HeaderBand.H, Is.EqualTo(global::Exploration.StrataLayout.StageTop));
             Assert.That(HeaderBand.Band.Bottom, Is.EqualTo(global::Exploration.StrataLayout.StageTop));
         }
@@ -86,8 +87,8 @@ namespace Trial.Bridge.Tests
                 {
                     if (!row.Has(k)) continue;
                     TableBox b = row.Box(k);
-                    Assert.That(b.Y, Is.EqualTo(11.5f), s + " " + k + ": centred in the 95 px content box");
-                    Assert.That(b.H, Is.EqualTo(72f));
+                    Assert.That(b.Y, Is.EqualTo(7.5f), s + " " + k + ": centred in the 79 px content box");
+                    Assert.That(b.H, Is.EqualTo(64f));
                     Assert.That(b.Inside(HeaderBand.Band), Is.True, s + " " + k + " " + b);
                 }
                 Assert.That(row.Has(HeaderButtonKind.Speed), Is.EqualTo(s == HeaderScreen.Battle), s + ": the speed is the battle's only");
@@ -105,7 +106,9 @@ namespace Trial.Bridge.Tests
             Assert.That(journal.X - sep.Right, Is.EqualTo(8f + 8f), "without the owned cards the journal follows the separator");
             Assert.That(speed.X, Is.EqualTo(1896f - SettingsW - 8f - JournalW - 8f - 8f - 1f - 8f - 8f - SpeedW), "the row closes up");
             Assert.That(sep.H, Is.EqualTo(48f));
-            Assert.That(sep.Y + sep.H / 2f, Is.EqualTo(95f / 2f));
+            Assert.That(sep.Y + sep.H / 2f, Is.EqualTo(79f / 2f));
+            Assert.That(sep.Inside(new TableBox(0f, 0f, HeaderBand.StageW, HeaderBand.InnerH)), Is.True, "the separator stays above the bottom rule: " + sep);
+            Assert.That(sep.H, Is.LessThanOrEqualTo(speed.H), "no taller than the buttons it parts");
             Assert.That(row.Left, Is.EqualTo(speed.X));
             Assert.That(RowOf(ContentOf(HeaderScreen.Explore)).Separator.HasValue, Is.False);
             Assert.That(() => RowOf(ContentOf(HeaderScreen.Explore)).Box(HeaderButtonKind.Speed), Throws.ArgumentException);
@@ -116,8 +119,11 @@ namespace Trial.Bridge.Tests
         {
             Assert.That(HeaderBand.ButtonW(32f), Is.EqualTo(76f));
             Assert.That(HeaderBand.ButtonW(80f), Is.EqualTo(80f + 24f + 2f));
-            Assert.That(HeaderBand.ButtonIconTop, Is.EqualTo(1f + 6f + (72f - 2f - 6f - 4f - 52f) / 2f));
-            Assert.That(HeaderBand.ButtonLabelTop + 20f, Is.LessThanOrEqualTo(72f - 1f - 4f), "the word stays inside the padding");
+            // the 64 px button holds the 52 px stack with nothing to spare (Koudai-san, 2026-11-29)
+            Assert.That(HeaderBand.ButtonIconTop, Is.EqualTo(1f + 6f));
+            Assert.That(HeaderBand.ButtonLabelTop, Is.EqualTo(1f + 6f + 28f + 4f));
+            Assert.That(HeaderBand.ButtonLabelTop + 20f, Is.EqualTo(64f - 1f - 4f), "the word ends on the padding");
+            Assert.That(HeaderBand.ButtonLabelTop + 20f, Is.LessThanOrEqualTo(64f - HeaderBand.ButtonLitBorder), "and inside a lit button's 2 px frame");
         }
 
         [Test]
@@ -127,7 +133,8 @@ namespace Trial.Bridge.Tests
             Assert.That(row.PlaceX, Is.EqualTo(24f));
             Assert.That(row.Divider.X, Is.EqualTo(24f + 300f + 28f));
             Assert.That(row.Divider.H, Is.EqualTo(40f));
-            Assert.That(row.Divider.Y + row.Divider.H / 2f, Is.EqualTo(95f / 2f));
+            Assert.That(row.Divider.Y + row.Divider.H / 2f, Is.EqualTo(79f / 2f));
+            Assert.That(row.Divider.Y, Is.GreaterThan(0f), "the rule stays inside the band");
             Assert.That(row.CalendarX, Is.EqualTo(row.Divider.Right + 28f));
             Assert.That(row.HpX, Is.EqualTo(row.CalendarX + 150f + 28f));
             Assert.That(row.StaminaX, Is.EqualTo(row.HpX + 110f + 28f));
@@ -246,7 +253,7 @@ namespace Trial.Bridge.Tests
             TableBox badge = HeaderBand.BadgeBox(button, 20f);
             Assert.That(badge.W, Is.EqualTo(32f));
             Assert.That(badge.Right, Is.EqualTo(button.Right + 6f));
-            Assert.That(badge.Y, Is.EqualTo(button.Y - 8f));
+            Assert.That(badge.Y, Is.EqualTo(button.Y - 6f));
             Assert.That(badge.H, Is.EqualTo(24f));
             Assert.That(badge.Inside(HeaderBand.Band), Is.True, "it stays on the band: " + badge);
             Assert.That(HeaderBand.BadgeBox(button, 9f).W, Is.EqualTo(30f), "30 wide at least");
@@ -266,14 +273,14 @@ namespace Trial.Bridge.Tests
                     // the speed's line is the longest: about 30 letters of 16 px
                     TableBox tip = HeaderBand.TipBox(button, k == HeaderButtonKind.Speed ? 480f : 140f);
                     Assert.That(tip.Y, Is.GreaterThanOrEqualTo(HeaderBand.Band.Bottom), s + " " + k + ": under the band");
-                    Assert.That(tip.Y, Is.EqualTo(96f + 8f));
+                    Assert.That(tip.Y, Is.EqualTo(80f + 8f));
                     Assert.That(tip.Inside(Stage), Is.True, s + " " + k + " " + tip);
                     Assert.That(tip.Right, Is.LessThanOrEqualTo(button.Right + 0.01f), s + " " + k + ": right edge on the button's");
                     Assert.That(tip.H, Is.EqualTo(22f + 16f + 2f));
                 }
             }
             // a bubble wider than the room left of its button is held at the padding
-            TableBox narrow = new TableBox(30f, 11.5f, 76f, 72f);
+            TableBox narrow = new TableBox(30f, 7.5f, 76f, 64f);
             Assert.That(HeaderBand.TipBox(narrow, 300f).X, Is.EqualTo(24f));
         }
 

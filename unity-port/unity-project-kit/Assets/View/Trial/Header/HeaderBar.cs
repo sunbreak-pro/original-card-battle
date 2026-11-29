@@ -1,4 +1,4 @@
-// The shared header band (#1074): one 96 px band at the top of the base, 「支度の卓」, the exploration and the battle,
+// The shared header band (#1074): one 80 px band at the top of the base, 「支度の卓」, the exploration and the battle,
 // drawn after the design canvas's 「共通ヘッダー」. The band computes nothing: what it shows is Trial.Bridge's
 // HeaderContent, where it stands is HeaderBand, and the texts' widths it measures are all it adds. What a button opens
 // is the screen's, handed in as HeaderActions.

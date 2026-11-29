@@ -1,6 +1,6 @@
 // Where everything of the shared header band (#1074) stands, its words, its line icons and its CSS. The band is the
-// exploration's 96 px band made common to the base, 「支度の卓」, the exploration and the battle, after the design
-// canvas's 「共通ヘッダー」 (docs/mockups/2026-11-28-common-header/header.dc.html): on the left the place, a rule, the
+// exploration's band made common to the base, 「支度の卓」, the exploration and the battle, lowered from its 96 px to 80
+// (Koudai-san, 2026-11-29: the band could stand lower), after the design canvas's 「共通ヘッダー」 (docs/mockups/2026-11-28-common-header/header.dc.html): on the left the place, a rule, the
 // calendar, HP and stamina packed one after another; on the right the buttons (the battle's speed and a separator,
 // the owned cards with the deck's count, the journal, the settings).
 //
@@ -69,7 +69,7 @@ namespace Trial.Bridge
         public const float StageW = 1920f;
 
         /// <summary>The band's height, its 1 px bottom rule included (border-box).</summary>
-        public const float H = 96f;
+        public const float H = 80f;
 
         public const float BorderBottom = 1f;
 
@@ -206,8 +206,11 @@ namespace Trial.Bridge
 
         // ---- the buttons ------------------------------------------------------------------------------------------
 
-        /// <summary>A button: 72 tall, 76 wide at least, padding 6 12 4, the picture (28) 4 over its word (16 px on 20).</summary>
-        public const float ButtonH = 72f, ButtonMinW = 76f, ButtonPadTop = 6f, ButtonPadX = 12f, ButtonPadBottom = 4f, ButtonBorder = 1f,
+        /// <summary>
+        /// A button: 64 tall, the 52 px stack (the picture 28, 4, its word's 20 px line) in padding 6 over and 4 under and a
+        /// 1 px frame (Koudai-san, 2026-11-29, with the 80 px band); 76 wide at least, 12 px each side.
+        /// </summary>
+        public const float ButtonH = 64f, ButtonMinW = 76f, ButtonPadTop = 6f, ButtonPadX = 12f, ButtonPadBottom = 4f, ButtonBorder = 1f,
             ButtonLitBorder = 2f, ButtonIcon = 28f, ButtonIconGap = 4f, ButtonLabelLine = 20f, ButtonGap = 8f;
 
         /// <summary>The buttons stand centred in the content box.</summary>
@@ -271,8 +274,11 @@ namespace Trial.Bridge
 
         // ---- the deck's count on the owned cards' corner ---------------------------------------------------------
 
-        /// <summary>The count's pill: 6 px past the button's right, 8 over its top, 30 × 24 at least, 6 px each side.</summary>
-        public const float BadgeOutRight = 6f, BadgeOutTop = 8f, BadgeMinW = 30f, BadgeH = 24f, BadgePadX = 6f;
+        /// <summary>
+        /// The count's pill: 6 px past the button's right, 6 over its top, 30 × 24 at least, 6 px each side. The canvas has it
+        /// 8 over; under the 80 px band the button's top is 7.5, so 8 would run the pill off the stage's top.
+        /// </summary>
+        public const float BadgeOutRight = 6f, BadgeOutTop = 6f, BadgeMinW = 30f, BadgeH = 24f, BadgePadX = 6f;
 
         public static TableBox BadgeBox(TableBox button, float textW)
         {
