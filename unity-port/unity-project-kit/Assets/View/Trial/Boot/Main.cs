@@ -826,7 +826,25 @@ namespace Trial.Boot
                 _guide.Close();
                 CloseOverlay();
             };
-            _overlay = JournalDrawer.Mount(host, ctx);
+            IOverlay opened = null;
+            try
+            {
+                opened = JournalDrawer.Mount(host, ctx);
+            }
+            catch (Exception e)
+            {
+                // As BattleOverlays.ToggleJournal does: a drawer that fails to mount must not leave the fight held.
+                Debug.LogException(e);
+            }
+            if (opened == null)
+            {
+                RemoveLayer(host);
+                SceneNotices(true);
+                _guide.Close();
+                battle.Pause(false);
+                return;
+            }
+            _overlay = opened;
             _overlayHost = host;
         }
 

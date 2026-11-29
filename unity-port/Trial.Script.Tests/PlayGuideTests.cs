@@ -127,7 +127,17 @@ namespace Trial.Script.Tests
         {
             string heal = Row(PlayGuide.CarryPageId, "回復する手段");
             Assert.That(heal, Does.Contain($"HP が最大の {ExplorationReducer.RestHpPercent}% 戻り、スタミナが最大まで戻る。最大スタミナも {ExplorationReducer.RestMaxStaminaBonus} 増える"));
-            Assert.That(heal, Does.Contain($"階層間の休憩で、HP が最大の {ExplorationReducer.InterludeHpPercent}% 戻る"));
+            ItemDef wick = ItemCatalogue.Tool("toshin_no_kakera");
+            Assert.That(wick.Effect, Is.EqualTo(ItemEffect.InterludeHeal));
+            const int maxHp = 50;
+            LayerProfile layer = Lair.Of(1, Region.Dragon);
+            ExplorationState Entered(RunLoadout loadout) =>
+                ExplorationReducer.Enter(layer, layer.Map(11UL), loadout, maxHp, maxHp, 10, CalendarState.Fresh, trial: true);
+            int plain = ExplorationReducer.InterludePercent(Entered(new RunLoadout(trial: true)));
+            int withWick = ExplorationReducer.InterludePercent(Entered(
+                new RunLoadout(new[] { new ReliefItem(wick.Id, ReliefKind.Interlude, wick.Amount) }, trial: true)));
+            Assert.That(plain, Is.EqualTo(ExplorationReducer.InterludeHpPercent));
+            Assert.That(heal, Does.Contain($"階層間の休憩で、HP が最大の {plain}% 戻る（{wick.Name}を持っていれば {withWick}%）"));
             int first = LayerEvents.SpringPercent(1), second = LayerEvents.SpringPercent(2), third = LayerEvents.SpringPercent(3);
             int deepest = Enumerable.Range(1, Lair.LayerCount).Max(LayerEvents.SpringPercent);
             Assert.That(heal, Does.Contain($"泉では、HP が最大の {first}〜{deepest}% 戻る（第 1 層は {first}%、第 3 層からは {third}%）"));
