@@ -65,13 +65,14 @@ namespace Trial.Kit
         public const int MaxFramesLimit = 36000;
 
         /// <summary>The uGUI markers read every frame (time summed over the frame, all threads). A name this Editor does
-        /// not have reads "n/a"; Markers("Canvas") lists the names it has.</summary>
+        /// not have reads "n/a"; Markers("Canvas") lists the names it has. These four are the names Unity 6000.5.5f1 lists
+        /// (probed in the Editor, 2026-11-29): it has no "Canvas.SendWillRenderCanvases" and no "CanvasUpdate.PreRender".</summary>
         internal static readonly string[] CanvasMarkers =
         {
             "Canvas.BuildBatch",
-            "Canvas.SendWillRenderCanvases",
+            "UIEvents.WillRenderCanvases",
             "UGUI.Rendering.UpdateBatches",
-            "CanvasUpdate.PreRender",
+            "PostLateUpdate.PlayerUpdateCanvases",
         };
 
         // the four counters, in FrameSeries column order: main thread, garbage, batches, SetPass
