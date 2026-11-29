@@ -309,6 +309,7 @@ namespace Trial.Kit
                 same = Math.Abs(fixedFeather - _meshFeather) <= 1e-3f * Math.Max(1f, fixedFeather);
             }
             if (same) return;
+            FrameStats.CountRebuild(this);
             float feather = ComputeFeather();
             if (_mesh == null) _mesh = new MeshBuilder();
             else _mesh.Clear();
@@ -331,6 +332,7 @@ namespace Trial.Kit
 
         protected override void OnPopulateMesh(VertexHelper vh)
         {
+            FrameStats.CountRepaint(this);
             vh.Clear();
             Rect r = rectTransform.rect;
             EnsureGeometry(r);
