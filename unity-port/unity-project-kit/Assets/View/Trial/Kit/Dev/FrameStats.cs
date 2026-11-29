@@ -207,6 +207,9 @@ namespace Trial.Kit
 
         private void Update()
         {
+            // A Begin during a measurement destroys the old driver, but Destroy waits for the frame's end: without this the
+            // old driver would read one more row into the new series.
+            if (_driver != this) return;
             if (!Measuring) return;
             if (_warm)
             {
