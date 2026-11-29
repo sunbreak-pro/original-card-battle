@@ -362,7 +362,7 @@ namespace Trial.Explore
                     NodePanel up = na.Row <= nb.Row ? na : nb, down = ReferenceEquals(up, na) ? nb : na;
                     Vector2 pu = NodePos(up), pd = NodePos(down);
                     Tunnel t = StrataSize.TunnelBetween(new MapPoint(pu.x, pu.y), up.Kind, new MapPoint(pd.x, pd.y), down.Kind);
-                    rec = ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours, Reduce);
+                    rec = ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours);
                 }
                 else
                 {
@@ -372,7 +372,7 @@ namespace Trial.Explore
                     float y1 = a.y + (b.y - a.y) * k;
                     float x2 = b.x - (b.x - a.x) * k;
                     float y2 = b.y - (b.y - a.y) * k;
-                    rec = ExploreEdgeView.Make(EdgesLayer, e, x1, y1, x2, y2, Reduce);
+                    rec = ExploreEdgeView.Make(EdgesLayer, e, x1, y1, x2, y2);
                 }
                 if (enter)
                 {
@@ -460,8 +460,6 @@ namespace Trial.Explore
                 if (a == null || b == null) continue;
                 bool lit = edge.Lit && scr.MapIsLive && !Busy && !scr.Aiming;
                 rec.SetClass(lit ? ExploreEdgeView.ClsLit : Walked(a.Standing) && Walked(b.Standing) ? ExploreEdgeView.ClsWalked : ExploreEdgeView.ClsNone);
-                // the flow runs from where the player stands toward where they can go
-                if (lit) rec.FlowFrom(a.Standing == NodeStanding.Current);
             }
 
             NodePanel pn = scr.Node(Pinned);
