@@ -191,6 +191,29 @@ namespace Exploration
 
         public bool HasPendingBattle => PendingBattleNode != None;
 
+        // The trial's entry battle waits on the player's press (#1104): set as a layer is entered, cleared by the press
+        // and by the battle's report. Never logged, so a reload waits on the press again.
+        private bool _entryHeld;
+
+        /// <summary>
+        /// The trial's entry battle waits on the player (#1104): a layer was just entered, its entry's battle is pending,
+        /// and the player has not pressed the entry yet. The rule is the core's as it was (the entry is resolved on
+        /// arrival, its day is spent, and it is always a battle); only the screen waits, so the map stays up and the
+        /// player can read it first. Always false outside trial.
+        /// </summary>
+        public bool AwaitsEntryBattle => _entryHeld && HasPendingBattle;
+
+        /// <summary>
+        /// The player pressed the entry (#1104): the battle that waited there may start. The press is the screen's only
+        /// and goes into no save. False when no entry battle waits on a press.
+        /// </summary>
+        public bool StartEntryBattle()
+        {
+            if (!AwaitsEntryBattle) return false;
+            _entryHeld = false;
+            return true;
+        }
+
         public bool HasPendingStep => PendingStepNode != None;
 
         /// <summary>
@@ -209,7 +232,7 @@ namespace Exploration
         /// <summary>What the top band has open over the screen (dungeon_exploration_v4.md §6.2).</summary>
         public Overlay OpenOverlay { get; private set; }
 
-        private bool CoversMap => OpenOverlay == Overlay.Cards || OpenOverlay == Overlay.Settings;
+        internal bool CoversMap => OpenOverlay == Overlay.Cards || OpenOverlay == Overlay.Settings;
 
         public bool CanEndLife => !State.IsOver && IsIdle;
 
@@ -464,6 +487,7 @@ namespace Exploration
             State = ExplorationReducer.ReportBattle(State, hpAfter, staminaAfter);
             PendingBattleNode = None;
             PendingEncounter = null;
+            _entryHeld = false; // a battle reported without the press (an unattended fight) leaves no hold for a later node
             LeaveTraceIfDead();
             return true;
         }
@@ -471,10 +495,11 @@ namespace Exploration
         /// <summary>
         /// 所持カード and 設定・セーブ stay shut while the stand-in battle waits, which counts as being in
         /// battle (§6.2): a battle plays its deck only, and its state is not part of a save. The journal
-        /// opens everywhere.
+        /// opens everywhere. The trial's entry battle that waits on the press (#1104) has not begun: the map is the
+        /// screen, and a save taken then comes back to the same wait, so both open.
         /// </summary>
         public bool CanOpen(Overlay overlay) =>
-            overlay == Overlay.Journal || (overlay != Overlay.None && !HasPendingBattle);
+            overlay == Overlay.Journal || (overlay != Overlay.None && (!HasPendingBattle || AwaitsEntryBattle));
 
         /// <summary>
         /// A band button, J or C: opens that screen in place of whichever was open, or closes it when it
@@ -552,6 +577,7 @@ namespace Exploration
             _surveyedLayers.Clear();
             PendingBattleNode = None;
             PendingEncounter = null;
+            _entryHeld = false;
             PendingStepNode = None;
             ConfirmingEndLife = false;
             ConfirmingDescend = false;
@@ -576,6 +602,7 @@ namespace Exploration
 
             // The entry node is resolved on arrival, and it is always a battle (dungeon_exploration_v4.md §4.1).
             Arrived(State.CurrentNodeId);
+            HoldEntryBattle();
             LeaveTraceIfDead();
         }
 
@@ -585,8 +612,13 @@ namespace Exploration
             Surveyed = false;
             DescendedTrial(); // Trial extension: the survey's target, the aim and the training wait are per layer
             Arrived(State.CurrentNodeId);
+            HoldEntryBattle();
             LeaveTraceIfDead();
         }
+
+        // The trial's screen waits on the player before the entry's battle (#1104). The old exploration screen has no
+        // press to give, so outside trial the battle starts at once, as it did.
+        private void HoldEntryBattle() => _entryHeld = Trial && HasPendingBattle;
 
         private void Apply(int nodeId, RestChoice choice)
         {

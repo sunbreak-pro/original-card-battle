@@ -1160,9 +1160,13 @@ namespace Trial.Explore
                         await ReturnFlow();
                         continue;
                     }
+                    // An encounter already begun (a reload after its first fight) goes on at once: the entry waits on the
+                    // press only before its battle begins (#1104).
+                    if (fought != null && Session.AwaitsEntryBattle) Session.StartEntryBattle();
                     // A battle waits, or an encounter of several fights is part-fought (a reload after its first fight: the
-                    // save keeps every finished fight, and the next one starts over — ARCH 「Save by replay」).
-                    if (Session.HasPendingBattle && (fought == null || !fought.Over) && !BattleFallback)
+                    // save keeps every finished fight, and the next one starts over — ARCH 「Save by replay」). The trial's
+                    // entry battle waits on the player's press first (#1104): the map stays up until then.
+                    if (Session.HasPendingBattle && (fought == null || !fought.Over) && !BattleFallback && !Session.AwaitsEntryBattle)
                     {
                         await BattleFlow();
                         continue;
@@ -1215,6 +1219,17 @@ namespace Trial.Explore
                 FlowRunning = false;
             }
             if (Alive) Render();
+        }
+
+        /// <summary>
+        /// The entry pressed, or Enter while its battle waits (#1104): the battle starts the way any other does, through
+        /// proceed (the encounter banner, the map dims, then the battle). Not in the JS, which starts it at once.
+        /// </summary>
+        private void StartEntryBattle()
+        {
+            if (Busy || Plate != null || !Session.StartEntryBattle()) return;
+            Sfx("uiConfirm");
+            Proceed().Forget();
         }
 
         // js: scenes/explore/ExploreScene.js:1556

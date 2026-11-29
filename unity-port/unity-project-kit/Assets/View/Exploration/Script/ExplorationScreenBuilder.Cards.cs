@@ -13,7 +13,8 @@ namespace Exploration
         {
             var state = session.State;
 
-            if (session.HasPendingBattle) return PendingBattleCard(state, session.PendingBattleNode);
+            // The trial's entry battle that waits on the press (#1104) has not begun: no card covers the map yet.
+            if (session.HasPendingBattle) return session.AwaitsEntryBattle ? ScreenCard.None : PendingBattleCard(state, session.PendingBattleNode);
             if (session.HasPendingStep) return ConfirmStepCard();
             if (session.ConfirmingDescend) return ConfirmDescendCard();
             if (session.ConfirmingEndLife) return ConfirmEndLifeCard(state);
