@@ -120,7 +120,11 @@ Only Koudai-san's decisions go here; everything else follows the JS.
    draws keeps its mesh (`BoxGraphic.SetShadows` compares the layers bit for bit, `Trial.Geometry.ShadowLayers`). The
    explore beckon's glow, the one layer of `ocbg-explore-beckon` that moves, is drawn by a box of its own just under
    the node's face (`ExploreNodeView.BeckonGlow`, `AnimTarget.UnderBox`), so only the glow is meshed each frame (#792).
-   The two boxes make the face's own triangles in the same paint order (`ShadowLayersTests`).
+   The two boxes make the face's own triangles in the same paint order (`ShadowLayersTests`). One edge differs: while
+   the cursor lifts a beckoning node to 1.04×, the face keeps the mesh built at 1×, so the soft edge of its outline
+   stays 1 px wide in the node's px (0.96 px before, when the face was meshed again every frame), as on every node
+   that does not beckon. A blurred outer shadow is meshed through buffers `BoxMesh` keeps, with no garbage, into the
+   same vertices as before (`BoxMeshGoldenTests` pins them bit for bit).
 7. **The View rules boundary** (`unity-port/Depiction.Bridge.Tests/ViewRulesBoundaryTests.cs`): under
    `Assets/View/`, only folders named `Bridge` or `Tests` may say `using BattleCore;` or call a rule class. Outside
    them, a fully qualified definition (`BattleCore.CardDef`) is fine, but never write a bare or `BattleCore.`-qualified
