@@ -1,9 +1,10 @@
 // Port of scenes/meta/journal.js: 手記のドロワー (dungeon_exploration_v4.md §6.7, battle-visual-v1.md §7.5,
 // CAMP_FACILITIES_DESIGN.md §3.3) — a sheet of washi from the right, the right half of the screen wide (960 px; in
 // battle the JS's 576 px, 30 %, as the battle's layout still clears that edge: JournalBookOf.DrawerWidthOf, #1089),
-// reading a Journal.Script JournalBook: which tabs open where (in battle only the enemies' pages and the terms), which
-// rows read 「？」, every word. The tabs run 敵ごと / ダンジョン / メモ / 用語; in battle 「敵ごと」 is one tab per enemy being fought
-// (named after it, smaller type at 5 and 6 tabs), while exploring the enemies met sit under one 「敵」 tab with a row of
+// reading a Journal.Script JournalBook: which tabs open where (in battle only the enemies' pages, the terms and 遊び方), which
+// rows read 「？」, every word. The tabs run 敵ごと / ダンジョン / メモ / 用語 / 遊び方 (遊び方 is a Unity addition, #1105); in
+// battle 「敵ごと」 is one tab per enemy being fought (named after it, smaller type at 5 and 6 tabs) and the shut tabs are left
+// out of the row (JournalBookOf.DropsShutTabs), while exploring the enemies met sit under one 「敵」 tab with a row of
 // per-enemy tabs below it. J or Esc closes it.
 //
 // The engine-free half of journal.js (bookOf, tabsOf, withStanceTerm, rarePagesPage, expeditionPages, enemiesOf) is
@@ -368,9 +369,13 @@ namespace Trial.Meta
         private List<JPage> PagesOf(JTab tab) => _book.Pages.Where(p => p.Tab == tab).ToList();
 
         // js: scenes/meta/journal.js:202
-        /// <summary>A page's label on the row below its tab: the enemy's name, or a dungeon page's title (the layer's short: 「第 N 層」).</summary>
+        /// <summary>
+        /// A page's label on the row below its tab: the enemy's name, a dungeon page's title (the layer's short: 「第 N 層」), or a
+        /// 遊び方 page's title (#1105).
+        /// </summary>
         private static string SubLabel(JPage p)
         {
+            if (p.Tab == JTab.Guide) return p.Title;
             if (p.Tab != JTab.Dungeon) return JBook.TabText(p);
             Match m = Regex.Match(p.Id, "^dungeon-([0-9]+)$");
             return m.Success && int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? MetaText.LayerShort(n) : p.Title;
@@ -625,17 +630,19 @@ namespace Trial.Meta
         // js: scenes/meta/journal.js:271
         private void Draw(bool animate)
         {
-            // the tabs: an even grid, smaller type at 5 and 6 tabs
+            // the tabs: an even grid, smaller type at 5 and 6 tabs. Only the battle's row (576 px) needs it: outside battle the
+            // row is 960 px and reaches 5 tabs with 遊び方 (#1105), where the labels keep the tab's 20 px.
             Ui.Clear(_tabs);
             IReadOnlyList<JournalTabEntry> entries = JournalBookOf.TabsOf(_book, _page);
             int n = Math.Max(1, entries.Count);
             float tabW = (_contentW - TabsGap * (n - 1)) / n;
-            bool n5 = entries.Count == 5, n6 = entries.Count >= 6;
+            bool n5 = _perEnemy && entries.Count == 5, n6 = _perEnemy && entries.Count >= 6;
             for (int i = 0; i < entries.Count; i++) MakeTab(entries[i], i * (tabW + TabsGap), tabW, n5, n6);
 
-            // the row below a tab that holds several pages: the enemies met while exploring, the ダンジョン tab's pages
+            // the row below a tab that holds several pages: the enemies met while exploring, the ダンジョン tab's pages, the
+            // 遊び方 tab's three (in battle too)
             Ui.Clear(_subtabs);
-            List<JPage> tabPages = _page != null && (_page.Tab == JTab.Enemy ? !_perEnemy : _page.Tab == JTab.Dungeon)
+            List<JPage> tabPages = _page != null && (_page.Tab == JTab.Enemy ? !_perEnemy : _page.Tab == JTab.Dungeon || _page.Tab == JTab.Guide)
                 ? PagesOf(_page.Tab) : new List<JPage>();
             bool sub = tabPages.Count > 1;
             float y = _tabsY + TabH;

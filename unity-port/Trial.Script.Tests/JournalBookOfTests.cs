@@ -38,16 +38,16 @@ namespace Trial.Script.Tests
             });
             Assert.That(Labels(one), Is.EqualTo(new List<(string, bool)>
             {
-                ("瘴牙の走竜", true), ("ダンジョン", false), ("メモ", false), ("用語", true),
-            }), "1 体戦は 4 (§4.7)");
+                ("瘴牙の走竜", true), ("用語", true), ("遊び方", true),
+            }), "1 体戦は 3: §4.7 の 4 から閉じたタブ 2 つを外し、遊び方を足す (#1105)");
             Assert.That(JournalBookOf.TabsOf(one, one.First)[0].On, Is.True);
 
             JournalBook two = JournalBookOf.BookOf(new JournalCtx
             {
                 Mode = JournalCtx.Battle, Expedition = ex, EnemyIds = new[] { "polearm_warped", "crossbow_hunter" }, DisclosureOf = ex.DisclosureOf,
             });
-            Assert.That(Labels(two).Select(l => l.Item1), Is.EqualTo(new[] { "錆槍の竜兵", "灰弩の竜兵", "ダンジョン", "メモ", "用語" }),
-                "2 体戦は 5, in the fight's order");
+            Assert.That(Labels(two).Select(l => l.Item1), Is.EqualTo(new[] { "錆槍の竜兵", "灰弩の竜兵", "用語", "遊び方" }),
+                "2 体戦は 4, in the fight's order");
             Assert.That(two.Pages.Where(p => p.Tab == JournalTab.Enemy).Select(p => (p.Id, p.Disclosure)),
                 Is.EqualTo(new[] { ("enemy-polearm_warped", 1), ("enemy-crossbow_hunter", 2) }));
 
@@ -55,7 +55,7 @@ namespace Trial.Script.Tests
             {
                 Mode = JournalCtx.Battle, Expedition = ex, EnemyIds = new[] { "shadow_hound", "polearm_warped", "miasma_priest" }, DisclosureOf = ex.DisclosureOf,
             });
-            Assert.That(JournalBookOf.TabsOf(three, three.First).Count, Is.EqualTo(6), "3 体戦は 6");
+            Assert.That(JournalBookOf.TabsOf(three, three.First).Count, Is.EqualTo(5), "3 体戦は 5");
             Assert.That(three.Pages.First(p => p.Id == "enemy-miasma_priest").Disclosure, Is.EqualTo(0), "a first encounter: 名前と HP 最大だけ");
 
             // In battle a foe's page is drawn at the battle's value even when the book handed in says otherwise.
@@ -72,7 +72,7 @@ namespace Trial.Script.Tests
             JournalBook explore = JournalBookOf.BookOf(new JournalCtx { Mode = JournalCtx.Explore, Expedition = ex });
             Assert.That(Labels(explore), Is.EqualTo(new List<(string, bool)>
             {
-                ("敵", true), ("ダンジョン", true), ("メモ", true), ("用語", true),
+                ("敵", true), ("ダンジョン", true), ("メモ", true), ("用語", true), ("遊び方", true),
             }));
         }
 
@@ -83,18 +83,24 @@ namespace Trial.Script.Tests
         private static readonly Dictionary<string, int> ParityJournal =
             new Dictionary<string, int> { ["polearm_warped"] = 1, ["crossbow_hunter"] = 2, ["shadow_hound"] = 2 };
 
+        // `pages` is the JS's book; the C# book ends on the 遊び方 tab's pages after it (a Unity addition, #1105). `tabs` is
+        // the C#'s row: the JS's, less the battle's shut tabs, then 遊び方 (#1105, JournalBookOf.DropsShutTabs).
         private static void AssertBook(JournalBook book, JournalContext context,
             (string Id, JournalTab Tab, string Title, int Disclosure, int Rows)[] pages,
             (string Label, bool Open, bool On, string Page, bool Enemy)[] tabs)
         {
             Assert.That(book.Context, Is.EqualTo(context));
-            Assert.That(book.Pages.Select(p => (p.Id, p.Tab, p.Title, p.Disclosure)),
+            List<JournalPage> js = book.Pages.Where(p => p.Tab != JournalTab.Guide).ToList();
+            Assert.That(js.Select(p => (p.Id, p.Tab, p.Title, p.Disclosure)),
                 Is.EqualTo(pages.Select(p => (p.Id, p.Tab, p.Title, p.Disclosure))));
-            Assert.That(book.Pages.Where(p => p.Tab != JournalTab.Enemy).Select(p => p.Rows.Count),
+            Assert.That(js.Where(p => p.Tab != JournalTab.Enemy).Select(p => p.Rows.Count),
                 Is.EqualTo(pages.Where(p => p.Tab != JournalTab.Enemy).Select(p => p.Rows)));
+            Assert.That(book.Pages.Skip(js.Count).Select(p => p.Id), Is.EqualTo(PlayGuide.Pages().Select(p => p.Id)), "the guide comes last");
             Assert.That(JournalBookOf.TabsOf(book, book.First).Select(t => (t.Label, t.Open, t.On, t.Page?.Id, t.Enemy)),
                 Is.EqualTo(tabs));
         }
+
+        private static readonly (string, bool, bool, string, bool) GuideTab = ("遊び方", true, false, PlayGuide.BattlePageId, false);
 
         [Test]
         public void BookOfAndTabsOf_AreTheJs_OnALifeWithoutIntel()
@@ -111,7 +117,7 @@ namespace Trial.Script.Tests
                 new[]
                 {
                     ("敵", true, true, "enemy-none", false), ("ダンジョン", true, false, "dungeon-1", false),
-                    ("メモ", true, false, "memo", false), ("用語", true, false, "terms", false),
+                    ("メモ", true, false, "memo", false), ("用語", true, false, "terms", false), GuideTab,
                 });
 
             AssertBook(JournalBookOf.BookOf(new JournalCtx
@@ -125,8 +131,7 @@ namespace Trial.Script.Tests
                 },
                 new[]
                 {
-                    ("瘴牙の走竜", true, true, "enemy-shadow_hound", true), ("ダンジョン", false, false, (string)null, false),
-                    ("メモ", false, false, null, false), ("用語", true, false, "terms", false),
+                    ("瘴牙の走竜", true, true, "enemy-shadow_hound", true), ("用語", true, false, "terms", false), GuideTab,
                 });
 
             // an id twice: one page, one tab (the fight's order)
@@ -144,7 +149,7 @@ namespace Trial.Script.Tests
                 new[]
                 {
                     ("錆槍の竜兵", true, true, "enemy-polearm_warped", true), ("灰弩の竜兵", true, false, "enemy-crossbow_hunter", true),
-                    ("ダンジョン", false, false, (string)null, false), ("メモ", false, false, null, false), ("用語", true, false, "terms", false),
+                    ("用語", true, false, "terms", false), GuideTab,
                 });
 
             // no disclosureOf handed in: the expedition's
@@ -157,8 +162,7 @@ namespace Trial.Script.Tests
                 },
                 new[]
                 {
-                    ("灰弩の竜兵", true, true, "enemy-crossbow_hunter", true), ("ダンジョン", false, false, (string)null, false),
-                    ("メモ", false, false, null, false), ("用語", true, false, "terms", false),
+                    ("灰弩の竜兵", true, true, "enemy-crossbow_hunter", true), ("用語", true, false, "terms", false), GuideTab,
                 });
 
             // nothing handed in: the terms page alone
@@ -167,7 +171,7 @@ namespace Trial.Script.Tests
                 new[]
                 {
                     ("敵", false, false, (string)null, false), ("ダンジョン", false, false, null, false),
-                    ("メモ", false, false, null, false), ("用語", true, true, "terms", false),
+                    ("メモ", false, false, null, false), ("用語", true, true, "terms", false), GuideTab,
                 });
         }
 
@@ -254,7 +258,8 @@ namespace Trial.Script.Tests
             };
             JournalBook book = JournalBookOf.BookOf(new JournalCtx { Mode = JournalCtx.Battle, Pages = pages, EnemyIds = new[] { "polearm_warped", "shadow_hound" } });
             Assert.That(book.Pages.Select(p => p.Id),
-                Is.EqualTo(new[] { "enemy-polearm_warped", "enemy-shadow_hound", "dungeon-1", "memo", JournalTerms.PageId }));
+                Is.EqualTo(new[] { "enemy-polearm_warped", "enemy-shadow_hound", "dungeon-1", "memo", JournalTerms.PageId }
+                    .Concat(PlayGuide.Pages().Select(p => p.Id))));
             Assert.That(book.Context, Is.EqualTo(JournalContext.Battle));
             Assert.That(book.Pages[0], Is.SameAs(pages[4]), "kept as handed in: no disclosureOf to redraw at");
         }
@@ -303,7 +308,7 @@ namespace Trial.Script.Tests
         public void TheTermsPage_IsAddedWhenMissing_WithTheStanceRow()
         {
             JournalBook book = JournalBookOf.BookOf(new JournalCtx { Pages = Array.Empty<JournalPage>() });
-            JournalPage terms = book.Pages.Single();
+            JournalPage terms = book.Pages.Single(p => p.Tab != JournalTab.Guide);
             Assert.That(terms.Id, Is.EqualTo(JournalTerms.PageId));
             Assert.That(terms.Rows.Any(r => r.Label == MetaText.StanceTerm), Is.True);
         }
@@ -314,7 +319,7 @@ namespace Trial.Script.Tests
             JournalPage P(string id, JournalTab tab) => new JournalPage(id, tab, id, Array.Empty<JournalRow>());
             var pages = new[] { P("t", JournalTab.Terms), P("m", JournalTab.Memo), P("d", JournalTab.Dungeon), P("d2", JournalTab.Dungeon) };
             JournalBook book = JournalBookOf.BookOf(new JournalCtx { Mode = JournalCtx.Explore, Pages = pages });
-            Assert.That(book.Pages.Select(p => p.Id), Is.EqualTo(new[] { "d", "d2", "m", "t" }));
+            Assert.That(book.Pages.Select(p => p.Id), Is.EqualTo(new[] { "d", "d2", "m", "t" }.Concat(PlayGuide.Pages().Select(p => p.Id))));
         }
 
         [Test]
@@ -432,6 +437,7 @@ namespace Trial.Script.Tests
             Assert.That(tabs.Select(t => (t.Label, t.Open, t.On, t.Enemy)), Is.EqualTo(new[]
             {
                 ("敵", true, true, false), ("ダンジョン", true, false, false), ("メモ", false, false, false), ("用語", true, false, false),
+                ("遊び方", false, false, false),
             }));
             Assert.That(tabs[0].Page, Is.SameAs(book.Pages[0]), "the tab opens its first page");
             Assert.That(tabs[2].Page, Is.Null, "no メモ page: shut");
@@ -439,7 +445,7 @@ namespace Trial.Script.Tests
         }
 
         [Test]
-        public void TabsOf_InBattle_EnemyTabsAreThePages_TheRestShut()
+        public void TabsOf_InBattle_EnemyTabsAreThePages_TheShutOnesLeftOut()
         {
             JournalPage P(string id, JournalTab tab, string title) => new JournalPage(id, tab, title, Array.Empty<JournalRow>());
             var book = new JournalBook(new[]
@@ -450,9 +456,8 @@ namespace Trial.Script.Tests
             IReadOnlyList<JournalTabEntry> tabs = JournalBookOf.TabsOf(book, book.Pages[4]);
             Assert.That(tabs.Select(t => (t.Label, t.Open, t.On, t.Enemy)), Is.EqualTo(new[]
             {
-                ("甲", true, false, true), ("乙", true, false, true), ("ダンジョン", false, false, false), ("メモ", false, false, false), ("用語", true, true, false),
-            }));
-            Assert.That(tabs[2].Page, Is.Null, "a shut tab opens nothing");
+                ("甲", true, false, true), ("乙", true, false, true), ("用語", true, true, false),
+            }), "the JS shows ダンジョン and メモ shut; the C# leaves them out (#1105), and a book without guide pages has no 遊び方");
         }
     }
 }
