@@ -116,6 +116,11 @@ Only Koudai-san's decisions go here; everything else follows the JS.
    parser where possible (`Css.Box("background: …; border: 1px solid …; border-radius: 6px; box-shadow: …")`), so a
    reviewer can diff the strings against the JS CSS. Fonts: Display = Shippori Mincho (400/700/800), Body = Zen Kaku
    Gothic New (400/700), Mono = IBM Plex Mono (400/600/700), via `TrialFonts`.
+   The JS's picture may be made another way when the pixels stay the same. A box asked for the box-shadow it already
+   draws keeps its mesh (`BoxGraphic.SetShadows` compares the layers bit for bit, `Trial.Geometry.ShadowLayers`). The
+   explore beckon's glow, the one layer of `ocbg-explore-beckon` that moves, is drawn by a box of its own just under
+   the node's face (`ExploreNodeView.BeckonGlow`, `AnimTarget.UnderBox`), so only the glow is meshed each frame (#792).
+   The two boxes make the face's own triangles in the same paint order (`ShadowLayersTests`).
 7. **The View rules boundary** (`unity-port/Depiction.Bridge.Tests/ViewRulesBoundaryTests.cs`): under
    `Assets/View/`, only folders named `Bridge` or `Tests` may say `using BattleCore;` or call a rule class. Outside
    them, a fully qualified definition (`BattleCore.CardDef`) is fine, but never write a bare or `BattleCore.`-qualified
