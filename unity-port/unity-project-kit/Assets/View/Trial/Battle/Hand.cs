@@ -55,8 +55,9 @@ namespace Trial.Battle
         /// <summary>
         /// A held single-target card drawn onto an enemy's receiver stands this much smaller, eased in and out with the snap.
         /// Departs from the JS's full size (2026-11-28 Koudai-san, #1079): at full size the card hid too much of the enemy.
+        /// 0.88 still hid too much, so it went down by about 10 px of width (2026-11-29 Koudai-san, #1102).
         /// </summary>
-        private const float OverEnemyScale = 0.88f;
+        private const float OverEnemyScale = 0.83f;
         /// <summary>LAMP_SWELL — §5.9 順 1: the lamp swells to 1.4 and back over this (nominal ms, out).</summary>
         // js: scenes/battle/hand.js:45
         private const float LampSwellScale = 1.4f;

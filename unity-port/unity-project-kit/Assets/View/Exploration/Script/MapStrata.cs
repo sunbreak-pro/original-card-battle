@@ -361,8 +361,11 @@ namespace Exploration
 
         // ------------------------------------------------------------------ the rest of the screen around the map
 
-        /// <summary>The band's bottom and the foot's top (the hint, the legend): the map stays between them.</summary>
-        public const float StageTop = 96f, StageBottom = 976f;
+        /// <summary>
+        /// The band's bottom (the trial's shared header band, HeaderBand.H, which HeaderBandTests holds it to) and the foot's
+        /// top (the hint, the legend): the map stays between them.
+        /// </summary>
+        public const float StageTop = 80f, StageBottom = 976f;
 
         /// <summary>The detail panel's left edge (ExploreScene.js:54 DETAIL).</summary>
         public const float DetailLeft = 1304f;
