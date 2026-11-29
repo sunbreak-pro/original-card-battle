@@ -65,6 +65,28 @@ namespace Trial.Bridge.Tests
             Assert.That(again.Session.AwaitsEntryBattle, Is.True, "the reload comes back to the map waiting on the press");
         }
 
+        // The explore scene's Proceed lets the reload wait only while no encounter is under way: a replayed encounter
+        // (a reload in the middle of a run of fights) has Battle set and the session still waiting, which is when the scene
+        // lets the wait go and fights on at once.
+        [Test]
+        public void AReplayedLog_KeepsTheEncounterItBegan_AndTheWaitThatTheSceneLetsGo()
+        {
+            RecordedExpedition ex = Recorder.RecordExpedition(TrialLife(31));
+            LifeLog beforeThePress = Saved(ex.Log);
+            Assert.That(ex.Session.StartEntryBattle(), Is.True);
+            Assert.That(ex.StartEncounter(), Is.Not.Null);
+
+            Expedition waiting = TrialLife(31);
+            Recorder.Replay(waiting, beforeThePress);
+            Assert.That(waiting.Battle, Is.Null, "no encounter was begun before the press");
+            Assert.That(waiting.Session.AwaitsEntryBattle, Is.True, "so the map waits on the press");
+
+            Expedition begun = TrialLife(31);
+            Recorder.Replay(begun, Saved(ex.Log));
+            Assert.That(begun.Battle, Is.Not.Null, "the replay brings the begun encounter back");
+            Assert.That(begun.Session.AwaitsEntryBattle, Is.True, "the press was not logged, so the scene finds both and fights on");
+        }
+
         [Test]
         public void TheUnattendedPaths_StartTheEncounter_WithoutThePress()
         {
