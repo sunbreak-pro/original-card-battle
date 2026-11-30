@@ -54,7 +54,8 @@ npx vitest run src/domain/cards/decks/__tests__/deck.test.ts  # Single file
 | Functions | `camelCase` |
 | Constants | `UPPER_SNAKE_CASE` |
 | UI text | Japanese |
-| Code/comments | English |
+| Code | English |
+| Comments | 共通の決まりに従う。このリポジトリでの当てはめは下の「コードのコメント」 |
 | CSS sizing | `vh/vw` (use `px` only for borders) |
 | CSS selectors | Scope with parent: `.battle-screen .card { }` |
 | Adding classes | Use `character-class-creator` skill |
@@ -74,6 +75,16 @@ npx vitest run src/domain/cards/decks/__tests__/deck.test.ts  # Single file
 「こうだいさんの作業」と書くときは、何をするかまで書く。
 
 スキル名・ラベル名・ファイル名は、何をするものかを先に言ってから添える。
+
+### コードのコメント
+
+決まりの元は、グローバルの `CLAUDE.md` の Code Conventions にある Comments の行です。ここには写さず、このリポジトリでの当てはめだけを持ちます（経緯は `.claude/decisions/2026-12-01-code-comment-rule-in-this-repo.md`）。
+
+- **C# の `///` も同じ決まりです。** 型やメンバーの名前を言い換えるだけの `<summary>`（`/// <summary>The battle.</summary>`）は書きません。書くのは、値の出どころ・守る制約・試遊版の JS と変えた理由です
+- **出どころは、開ける場所で書きます。** 設計書の節（`battle_core_v4 §9`）、試遊版の JS の場所（`// js: scenes/battle/player.js:645`。決まりは `unity-port/TRIAL-PORT.md` の「Porting conventions」）、理由のあとに添える Issue の番号です。レビューの回の番号（`review 19`）は、計画の Step の番号と同じく書きません。指す先を開けないためです
+- **日本語のゲームの語は、英語のコメントにそのまま引きます。** 札の名前と画面の文（`水の構え`、`「手記へ」`）は訳さず、言語の混在に数えません
+- **古いコメントは、そのファイルを触ったときに直します。** まとめては直しません。凍結した `src/` は直しません
+- **確かめるのはレビューです。** 共通の `code-review` スキルが、差分で足した行と変えた行のコメントを見ます。判定役（`role-qa`）も同じ項目で確かめます
 
 ### React 19 Patterns
 
