@@ -413,8 +413,25 @@ namespace DungeonCore.Tests
         [Test]
         public void ATempModifierNeverPushesMaxStaminaPastItsClamp()
         {
-            var state = EnterLayer(1).With(tempMaxStaminaMod: 9);
-            Assert.That(state.MaxStamina, Is.EqualTo(14));
+            var state = EnterLayer(1).With(tempMaxStaminaMod: 15);
+            Assert.That(state.MaxStamina, Is.EqualTo(20));
+        }
+
+        [Test]
+        public void ARestNearTheCeiling_StopsAtTwenty_AndFillsStaminaToIt()
+        {
+            // #901: the rest's +2 from +9 stops at the +10 clamp, the battle's ceiling of 20.
+            var profile = Lair.Of(4, Region.Ghost);
+            var map = profile.Map(2UL);
+            var restNode = map.Nodes.First(n => n.Kind == NodeKind.Rest);
+
+            var start = ExplorationReducer.Enter(profile, map, RunLoadout.Empty, hp: 10, maxHp: PlayerMaxHp, stamina: 1, CalendarState.Fresh,
+                tempMaxStaminaMod: 9);
+            var rested = WalkTo(start, restNode.Id, RestChoice.Rest);
+
+            Assert.That(rested.TempMaxStaminaMod, Is.EqualTo(StaminaRules.TempModClamp));
+            Assert.That(rested.MaxStamina, Is.EqualTo(20));
+            Assert.That(rested.Stamina, Is.EqualTo(20));
         }
 
         // ---------------------------------------------------------------- loadout

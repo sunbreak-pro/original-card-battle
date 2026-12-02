@@ -123,7 +123,7 @@ namespace DungeonCore
 
         /// <summary>
         /// Burns one consumable (tools_and_consumables_v4.md §3). Costs no day. 早駆けの丸薬 makes the next new node
-        /// free, 薬草 gives back a share of the HP maximum, 濃い干し肉 raises max stamina inside the ±4 clamp, 忘れ水
+        /// free, 薬草 gives back a share of the HP maximum, 濃い干し肉 raises max stamina inside the +10 clamp, 忘れ水
         /// fills stamina to the maximum. 標の石 needs a node to jump to and is refused (<see cref="CanUseConsumable"/>);
         /// in trial mode the map picks that node and <see cref="Teleport"/> spends the stone there (trial extension).
         /// </summary>
