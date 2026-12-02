@@ -61,7 +61,7 @@ namespace DungeonCore
         /// was paid by the step; this applies what the event does once the player has answered
         /// (泉 always 「受ける」):
         /// 泉: HP back by the layer's share of the maximum.
-        /// 重い宝箱 受ける: max stamina −2 as a temporary change (inside ±4); current stamina follows the lower
+        /// 重い宝箱 受ける: max stamina −2 as a temporary change (down to −4); current stamina follows the lower
         /// maximum. What it holds is the bridge's (cards, consumables, pages).
         /// 特殊な食事 受ける: max stamina +1 as a temporary change; HP −10% of the maximum, never below 1
         /// (試作で決めたこと: §5 does not say a meal may kill).
