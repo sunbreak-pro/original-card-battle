@@ -40,10 +40,9 @@ namespace DungeonCore
 
         private static readonly EventKind[] Order = { EventKind.Spring, EventKind.HeavyChest, EventKind.StrangeMeal };
 
-        // §5's weights in EventKind order (泉 / 重い宝箱 / 特殊な食事), layer 1 first. Layers 1〜3 and 7 are the
-        // table's. Layers 4〜6 hold no event node (seven_layers_v4.md §4); a map that gives them one (a map
-        // seam) draws from §5's own extension of the line: 泉 falls 10 a layer and 重い宝箱 takes it, 「泉は六層で
-        // 0 になり」 (試作で決めたこと).
+        // §5's weights in EventKind order (泉 / 重い宝箱 / 特殊な食事), layer 1 first. Layers 4〜6 hold event nodes too
+        // (seven_layers_v4.md §7); their weights extend the line: 泉 falls 10 a layer and 重い宝箱 takes it,
+        // 「泉は六層で 0 になり」.
         private static readonly int[][] WeightTable =
         {
             new[] { 50, 20, 30 },
@@ -120,7 +119,7 @@ namespace DungeonCore
         /// The kind behind every event node of a layer's map (node id → EventKind, in id order). The nodes are
         /// drawn in id order, each from its own seed (<paramref name="seedOf"/>(nodeId)), by §5's weights; a kind
         /// already drawn on the layer is left out of the next node's draw — 「同じ層の 2 つは、同じ種類を重ねずに
-        /// 引きます」. Should a layer ever hold more event nodes than kinds, the full table is drawn from again.
+        /// 引きます」. A layer holds up to 6 event nodes (seven_layers_v4.md §7), more than the kinds, so once every kind is drawn the full table is drawn from again.
         /// One NextInt per node.
         /// </summary>
         // js: core/dungeon/LayerEvents.js:102
