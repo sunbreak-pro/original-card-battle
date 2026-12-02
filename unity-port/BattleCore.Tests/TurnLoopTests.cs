@@ -517,9 +517,9 @@ namespace BattleCore.Tests
         [Test]
         public void Number7_Damage_IsFacePlusTraitMinusGuard_AndNeverBelowZero()
         {
-            // Six cards a turn (#351): shield_bash fills the sixth slot so boar_rush stays for turn 2.
+            // Six cards a turn (#351): evade_cut fills the sixth slot so boar_rush stays for turn 2.
             var state = StartUnshuffledAt(0, CardCatalog.SideSweep, CardCatalog.KesaCut, CardCatalog.ReachThrust,
-                CardCatalog.Brace, CardCatalog.Feint, CardCatalog.ShieldBash, CardCatalog.BoarRush,
+                CardCatalog.Brace, CardCatalog.Feint, CardCatalog.EvadeCut, CardCatalog.BoarRush,
                 CardCatalog.BodyCheck, CardCatalog.StepInGuard, CardCatalog.StepOutGuard).State;
             var s = TurnLoop.BeginPlayerTurn(state, NoRng).State;
 
@@ -550,18 +550,19 @@ namespace BattleCore.Tests
         public void Number7_GuardSoaksFirst_ThenHp()
         {
             var deck = Cards.BuildDeck(new[] { CardCatalog.BodyCheck, CardCatalog.SideSweep, CardCatalog.KesaCut,
-                CardCatalog.Brace, CardCatalog.Feint, CardCatalog.ShieldBash, CardCatalog.ReachThrust,
+                CardCatalog.Brace, CardCatalog.Feint, CardCatalog.EvadeCut, CardCatalog.ReachThrust,
                 CardCatalog.BoarRush, CardCatalog.StepInGuard, CardCatalog.StepOutGuard }, 1);
             var s = TurnLoop.Start(AtGap(ScenarioGap, deck), NoRng).State;
             s = TurnLoop.BeginPlayerTurn(s, NoRng).State;
             s = TurnLoop.EndTurn(s, NoRng).State;            // enemy now holds Guard 3; the sweep moved nobody
             s = TurnLoop.BeginPlayerTurn(s, NoRng).State;
 
-            // At gap 2, reach_thrust is 15 + 5: Guard 3 soaks 3 and 17 goes through.
+            // At gap 2, reach_thrust is a bare 15 (its +5 waits for a skill card since v4.13, #999): Guard 3 soaks 3
+            // and 12 goes through.
             Assert.That(s.Gap, Is.EqualTo(2));
             var hit = TurnLoop.PlayCard(s, InHand(s, "reach_thrust"), NoRng);
             Assert.That(hit.Events.OfType<DamageDealt>().Single(),
-                Is.EqualTo(new DamageDealt(Actor.Player, Actor.Enemy, 20, 3, 17, 0, 43)));
+                Is.EqualTo(new DamageDealt(Actor.Player, Actor.Enemy, 15, 3, 12, 0, 48)));
         }
 
         [Test]
@@ -903,21 +904,21 @@ namespace BattleCore.Tests
 
         // Walked by hand once, so these are rules and not just a recording (re-walked at START_GAP 3, #169;
         // and for six cards a turn, #351):
-        //  T1 gap 3, 10 stamina. shield_bash and both body_checks reach 0 only, so: step_out_guard (Guard 12,
+        //  T1 gap 3, 10 stamina. evade_cut and both body_checks reach 0〜1 only, so: step_out_guard (Guard 12,
         //     cell 1, gap 4) → step_in_guard (24, cell 2) → step_out_guard (36, cell 1), 1 left, no 構え.
         //     The omen from gap 3 is 踏み込み: the polearm steps to cell 5 with Guard 2 and keeps
         //     10 − 1 = 9 → 構え 3, Guard 5. Gap 3 again → 踏み込み again.
         //  T2 gap 3, 1 + 3 stamina. kesa_cut is out of reach, so brace (reaching nobody) goes first:
         //     Guard 9, 2 left. boar_rush reaches 3 since v4.5 (#363), but 2 cannot pay its 3.
         //     踏み込み: the polearm steps to cell 4 with Guard 2, keeps 9 → 5. Gap 2 → the sweep.
-        //  T3 gap 2, 2 + 3 stamina. feint and kesa_cut reach 0〜1 only. reach_thrust 15 + 5 − 5 = 15:
-        //     60 − 15 = 45, 3 left. step_in_guard: Guard 12, cell 2, gap 1, 0 left, no 構え.
+        //  T3 gap 2, 2 + 3 stamina. feint and kesa_cut reach 0〜1 only. reach_thrust 15 − 5 = 10 (its +5 needs a
+        //     skill card first since v4.13, #999): 60 − 10 = 50, 3 left. step_in_guard: Guard 12, cell 2, gap 1, 0 left, no 構え.
         //     The sweep at gap 1 is a bare 9 into Guard 12: Guard 3, HP 50.
         private static readonly string[] PinnedHands =
         {
-            "shield_bash,body_check,step_out_guard,step_in_guard,step_out_guard,body_check",
+            "evade_cut,body_check,step_out_guard,step_in_guard,step_out_guard,body_check",
             "kesa_cut,brace,boar_rush,side_sweep,reach_thrust,feint",
-            "feint,kesa_cut,reach_thrust,step_in_guard,shield_bash,boar_rush",
+            "feint,kesa_cut,reach_thrust,step_in_guard,evade_cut,boar_rush",
         };
 
         // turn, player hp/stamina/Guard/cell, enemy hp/stamina/Guard/cell/statuses, gap, next omen
@@ -925,7 +926,7 @@ namespace BattleCore.Tests
         {
             "T1 P 50/1/36/c1 E 60/9/5/c5/— gap 3 omen 移動",
             "T2 P 50/2/9/c1 E 60/9/5/c4/— gap 2 omen 攻撃・1〜2",
-            "T3 P 50/0/3/c2 E 45/8/3/c4/— gap 1 omen 攻撃・1〜2",
+            "T3 P 50/0/3/c2 E 50/8/3/c4/— gap 1 omen 攻撃・1〜2",
         };
 
         // T2 is 29 since #1038: brace lost its trait (a starter card), so its play no longer reports one judged.
