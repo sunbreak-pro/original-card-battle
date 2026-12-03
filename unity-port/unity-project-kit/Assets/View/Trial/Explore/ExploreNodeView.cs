@@ -125,6 +125,12 @@ namespace Trial.Explore
         /// <summary>The face's ::after (the arrival ripple's ring, inset −3).</summary>
         public BoxGraphic After;
 
+        /// <summary>
+        /// The beckon's amber glow (the second box-shadow layer of ocbg-explore-beckon), drawn by a box of its own just
+        /// under the face over the same border box; made when the node first beckons, null until then.
+        /// </summary>
+        public BoxGraphic BeckonGlow;
+
         /// <summary>.is-live (map live and not busy): the cursor only.</summary>
         public bool Live;
 
@@ -379,7 +385,33 @@ namespace Trial.Explore
             if (_liftDirty || instant) _lift.Apply(instant);
             _faceDirty = _liftDirty = false;
             _styled = true;
-            if (beckons && (_beckon == null || !_beckon.Running)) _beckon = CssAnimator.Play(FaceBox, BeckonAnim);
+            if (beckons && (_beckon == null || !_beckon.Running)) _beckon = PlayBeckon();
+        }
+
+        /// <summary>
+        /// ocbg-explore-beckon on the face. Of its two box-shadow layers only the glow moves (0 0 0 0 → 0 0 18px 2px,
+        /// amber 0 → 38 %); the card shadow holds still. The glow goes to BeckonGlow, so each frame meshes the glow
+        /// alone and the face (background, border, card shadow, the boss outline) keeps its mesh. The two boxes give
+        /// the triangles the face gave alone, in the same paint order (outer shadows, the last listed lowest, under the
+        /// background), so the picture is the same.
+        /// </summary>
+        private CssAnimator PlayBeckon()
+        {
+            if (!BeckonGlow)
+            {
+                BeckonGlow = BoxGraphic.Make(Lift, new BoxStyle(), 0f, 0f, _w, _h, "beckon-glow");
+                BeckonGlow.transform.SetSiblingIndex(Face.GetSiblingIndex());
+            }
+            // the glow's shape and the hole cut for the face follow the face's corners
+            if (!BeckonGlow.Style.Radius.Equals(FaceBox.Style.Radius))
+            {
+                BeckonGlow.Style.Radius = FaceBox.Style.Radius;
+                BeckonGlow.SetGeometryDirty();
+            }
+            AnimTarget t = AnimTarget.Of(FaceBox);
+            t.UnderBox = BeckonGlow;
+            t.UnderFrom = 1;
+            return CssAnimator.Play(t, CssAnimation.Parse(BeckonAnim));
         }
 
         /// <summary>

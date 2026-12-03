@@ -217,12 +217,6 @@ namespace Exploration
         /// <summary>The border of the chamber the player stands in, one they can walk to, any other.</summary>
         public const float CurrentBorder = 4f, ReachableBorder = 3f, OtherBorder = 2f;
 
-        /// <summary>The amber dashes down a lit tunnel and the dark line under them (px, the canvas's at every size).</summary>
-        public const float FlowWidth = 4f, FlowUnderWidth = 7f;
-
-        /// <summary>The dash and gap of the lit tunnel's flow: 24 a period, the same run as the plain map's flow.</summary>
-        public const float FlowDash = 2f, FlowGap = 22f;
-
         // The canvas's values at full size, scaled with the chamber.
         private const float BaseIcon = 50f, BaseBossIcon = 60f, BaseLabelGap = 16f, BaseTunnel = 22f, BaseWalkerLift = 6f,
             BaseWalkerBox = 52f, BaseWalkerGlowInset = -24f, BaseWalkerDiscInset = 6f, BaseWalkerIcon = 24f, BaseSelSide = 21f,
@@ -361,8 +355,11 @@ namespace Exploration
 
         // ------------------------------------------------------------------ the rest of the screen around the map
 
-        /// <summary>The band's bottom and the foot's top (the hint, the legend): the map stays between them.</summary>
-        public const float StageTop = 96f, StageBottom = 976f;
+        /// <summary>
+        /// The band's bottom (the trial's shared header band, HeaderBand.H, which HeaderBandTests holds it to) and the foot's
+        /// top (the hint, the legend): the map stays between them.
+        /// </summary>
+        public const float StageTop = 80f, StageBottom = 976f;
 
         /// <summary>The detail panel's left edge (ExploreScene.js:54 DETAIL).</summary>
         public const float DetailLeft = 1304f;
@@ -414,7 +411,7 @@ namespace Exploration
     /// <summary>
     /// The colours of a layer drawn as chambers: the chambers' insides are the layer's sky (BackdropSpec, the same light
     /// the battle stands in), the rock the layer's veil (ExplorationBackdropSpec). Amber stays the player's: the frame of
-    /// where they stand and where they can go, and the dashes down the tunnels open to them.
+    /// where they stand and where they can go.
     /// </summary>
     public sealed class StrataPalette
     {
@@ -427,7 +424,7 @@ namespace Exploration
         /// <summary>The boss's own colour (its double frame and icon on a far chamber).</summary>
         public const string Boss = "#d08cf0";
 
-        /// <summary>地 (§2.1): the dark line under a lit tunnel's amber dashes.</summary>
+        /// <summary>地 (§2.1): the dark that the far chambers and tunnels are mixed toward.</summary>
         public const string Ground = "#10141d";
 
         /// <summary>The glow round the chamber the player stands in.</summary>

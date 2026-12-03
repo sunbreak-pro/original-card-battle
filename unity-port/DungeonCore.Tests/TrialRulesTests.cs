@@ -158,7 +158,7 @@ namespace DungeonCore.Tests
         [Test]
         public void TheConsumables_ActInTrialMode()
         {
-            // js: test/ext/world.test.mjs:313〜412 (the core half): 薬草 +20%, 濃い干し肉 +1 inside ±4, 忘れ水 full; and
+            // js: test/ext/world.test.mjs:313〜412 (the core half): 薬草 +20%, 濃い干し肉 +1 inside +10 (#901; the JS stops at +4), 忘れ水 full; and
             // 早駆けの丸薬, the next new node free (#888).
             var state = Enter(1, Trial(null, new[] { Herb, Meat, Water }), trial: true, hp: 25, stamina: 2);
             var healed = ExplorationReducer.UseConsumable(state, 0);
@@ -168,7 +168,8 @@ namespace DungeonCore.Tests
             var fed = ExplorationReducer.UseConsumable(state, 1);
             Assert.That(fed.TempMaxStaminaMod, Is.EqualTo(state.TempMaxStaminaMod + 1));
             Assert.That(fed.MaxStamina, Is.EqualTo(state.MaxStamina + 1));
-            Assert.That(ExplorationReducer.UseConsumable(state.With(tempMaxStaminaMod: 4), 1).TempMaxStaminaMod, Is.EqualTo(4));
+            Assert.That(ExplorationReducer.UseConsumable(state.With(tempMaxStaminaMod: 4), 1).TempMaxStaminaMod, Is.EqualTo(5));
+            Assert.That(ExplorationReducer.UseConsumable(state.With(tempMaxStaminaMod: 10), 1).TempMaxStaminaMod, Is.EqualTo(10));
 
             var refilled = ExplorationReducer.UseConsumable(state, 2);
             Assert.That(refilled.Stamina, Is.EqualTo(state.MaxStamina));
@@ -317,7 +318,7 @@ namespace DungeonCore.Tests
             Assert.That(after.Stamina, Is.EqualTo(Math.Min(state.Stamina, after.MaxStamina)));
             Assert.That(after.Calendar, Is.EqualTo(state.Calendar), "the day was paid by the step");
             Assert.That(ExplorationReducer.ResolveEvent(state.With(tempMaxStaminaMod: -4), EventKind.HeavyChest, true).TempMaxStaminaMod,
-                Is.EqualTo(-4), "inside ±4");
+                Is.EqualTo(-4), "the lower stop stays at −4 (#901)");
         }
 
         [Test]

@@ -13,13 +13,13 @@ namespace Depiction.Bridge.Tests
 {
     public class InitialFortyGrammarTests
     {
-        /// <summary>swordsman_cards_v4 §2 「初期 35 種」 (v4.10, #824), #2 to #40, by id.</summary>
+        /// <summary>swordsman_cards_v4 §2 「初期 32 種」 (v4.11, #830), #2 to #40, by id.</summary>
         private static readonly string[] InitialForty =
         {
             "kesa_cut", "overhead", "wrist_cut", "side_sweep",
-            "flat_strike", "probe_thrust", "pierce", "throw_blade", "reach_thrust",
-            "brace", "iron_block", "low_guard", "riposte_guard", "deep_breath",
-            "water_stance", "first_aid", "spirit_roar",
+            "flat_strike", "pierce", "throw_blade", "reach_thrust",
+            "brace", "iron_block", "low_guard", "riposte_guard",
+            "water_stance", "first_aid",
             "focus", "observe", "war_cry", "second_wind", "footwork",
             "back_leap", "slide_step", "break_off", "feint",
             "boar_rush", "rend", "body_check", "stone_throw",

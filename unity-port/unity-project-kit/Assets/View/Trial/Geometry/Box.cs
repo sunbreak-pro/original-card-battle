@@ -323,46 +323,14 @@ namespace Trial.Geometry
             if (shape.W <= 0f || shape.H <= 0f) return;
             CornerSet sr = Fit(radii.Spread(sh.Spread), shape.W, shape.H);
             float sigma = sh.Sigma;
+            if (sigma > 0f)
+            {
+                BlurredOuterShadow(shape, sr, sh, sigma, borderOutline, mb);
+                return;
+            }
             var pieces = new List<List<CV>>();
-            if (sigma <= 0f)
-            {
-                List<Vec2> pts = Pieces.CleanConvex(Shapes.RoundRect(shape, sr).Points);
-                foreach (List<CV> p in Pieces.ConvexAA(pts, feather)) pieces.Add(Tint(p, sh.Color));
-            }
-            else
-            {
-                int segs = Shapes.CornerSegments(sr.Max + 3f * sigma);
-                Vec2 centre = shape.Center;
-                float ha = shape.W * 0.5f, hb = shape.H * 0.5f;
-                // points along the straight edges too, where a corner's falloff meets the edge's plateau
-                float[] edgeOffsets = { 0.5f * sigma, sigma, 2f * sigma, 3f * sigma };
-                var contours = new List<CV[]>();
-                foreach (float k in BlurRings)
-                {
-                    float d = Contour(shape, sr, k * sigma, out RectF g, out CornerSet gc);
-                    List<Vec2> pts = ShadowContour(g, gc, segs, edgeOffsets);
-                    var ring = new CV[pts.Count];
-                    float edge = Blur.EdgeAlpha(d, sigma);
-                    for (int i = 0; i < pts.Count; i++)
-                    {
-                        Vec2 p = pts[i];
-                        float sep = Separable(p.X - centre.X, ha, sigma) * Separable(p.Y - centre.Y, hb, sigma);
-                        ring[i] = new CV(p, sh.Color.MulAlpha(Math.Min(edge, sep)));
-                    }
-                    contours.Add(ring);
-                }
-                pieces.Add(new List<CV>(contours[0]));
-                for (int k = 0; k + 1 < contours.Count; k++)
-                {
-                    CV[] a = contours[k], b = contours[k + 1];
-                    for (int i = 0, n = a.Length; i < n; i++)
-                    {
-                        int j = (i + 1) % n;
-                        pieces.Add(new List<CV> { a[i], a[j], b[j] });
-                        pieces.Add(new List<CV> { a[i], b[j], b[i] });
-                    }
-                }
-            }
+            List<Vec2> pts = Pieces.CleanConvex(Shapes.RoundRect(shape, sr).Points);
+            foreach (List<CV> p in Pieces.ConvexAA(pts, feather)) pieces.Add(Tint(p, sh.Color));
             var box = new ConvexRegion(borderOutline);
             foreach (List<CV> p in pieces)
             {
@@ -372,25 +340,387 @@ namespace Trial.Geometry
         }
 
         /// <summary>
-        /// A rounded-rect contour with extra points on each straight edge at the given distances from both of its ends
-        /// (clamped at the middle), so every contour of one shadow has the same number of points.
+        /// Reused buffers of the blurred outer shadow, one set per thread. An animated shadow (the explore beckon) is
+        /// meshed every frame, and the lists made per contour, per triangle and per cut were most of its time and all
+        /// of its garbage (#792). Nothing is carried from one build to the next: the stamps mark what this build
+        /// worked out.
         /// </summary>
-        private static List<Vec2> ShadowContour(RectF r, CornerSet c, int segs, float[] offsets)
+        private sealed class ShadowScratch
         {
-            List<Vec2> arcs = Shapes.RoundRectPoints(r, c, segs);
+            [ThreadStatic] private static ShadowScratch _current;
+
+            public static ShadowScratch Get() => _current ?? (_current = new ShadowScratch());
+
+            public float[] Cos = new float[4 * 65], Sin = new float[4 * 65];
+            public float[] Edge = new float[16];
+            public Vec2[] Pos = new Vec2[13 * 128];
+            public CV[] Vert = new CV[13 * 128];
+            /// <summary>Per point, one bit per edge of the hole: the point is inside that edge (In) or outside it (Out), as Classify tests.</summary>
+            public ulong[] In = new ulong[13 * 128], Out = new ulong[13 * 128];
+            /// <summary>Per point, the sides of the hole's bounds it lies beyond (Classify's bounds test): 1 left, 2 right, 4 above, 8 below.</summary>
+            public byte[] Beyond = new byte[13 * 128];
+            public int[] VertAt = new int[13 * 128], SidesAt = new int[13 * 128], BeyondAt = new int[13 * 128];
+            public int Stamp, Words;
+            public Vec2[] Poly = new Vec2[128];
+            public CV[] Rest = new CV[16], Inside = new CV[16], Outside = new CV[16];
+            public readonly List<(Vec2 n, float c)> Planes = new List<(Vec2 n, float c)>();
+
+            public void Fit(int count)
+            {
+                if (Pos.Length >= count) return;
+                Pos = new Vec2[count];
+                Vert = new CV[count];
+                VertAt = new int[count];
+                SidesAt = new int[count];
+                Beyond = new byte[count];
+                BeyondAt = new int[count];
+            }
+
+            // the shadow being meshed: its centre, half sizes, σ and colour (what a vertex's coverage is worked out from)
+            public Vec2 Centre;
+            public float Ha, Hb, Sigma;
+            public Rgba Color;
+            public int N;
+        }
+
+        /// <summary>
+        /// The blurred outer shadow: the contours of BlurRings around the spread shape with their coverage from the
+        /// separable Gaussian, cut into the two triangles of each quad between neighbouring contours, the part inside
+        /// the border box removed. The vertices, colours and triangles are the ones the list-based version made, in the
+        /// same order (BoxMeshGoldenTests). What changed is how much is worked out: the buffers are kept, the corner
+        /// angles are worked out once instead of once per contour, each point's side of the hole is worked out once
+        /// instead of once per triangle, and a triangle wholly inside the border box is dropped from its positions
+        /// before any coverage is worked out (the inner contours are mostly hidden by the box).
+        /// </summary>
+        private static void BlurredOuterShadow(RectF shape, CornerSet sr, BoxShadow sh, float sigma, List<Vec2> borderOutline, MeshBuilder mb)
+        {
+            ShadowScratch w = ShadowScratch.Get();
+            int segs = Shapes.CornerSegments(sr.Max + 3f * sigma);
+            w.Centre = shape.Center;
+            w.Ha = shape.W * 0.5f;
+            w.Hb = shape.H * 0.5f;
+            w.Sigma = sigma;
+            w.Color = sh.Color;
+            if (++w.Stamp == int.MaxValue)
+            {
+                w.Stamp = 1;
+                Array.Clear(w.VertAt, 0, w.VertAt.Length);
+                Array.Clear(w.SidesAt, 0, w.SidesAt.Length);
+                Array.Clear(w.BeyondAt, 0, w.BeyondAt.Length);
+            }
+            // points along the straight edges too, where a corner's falloff meets the edge's plateau
+            float o0 = 0.5f * sigma, o1 = sigma, o2 = 2f * sigma, o3 = 3f * sigma;
+
+            // Shapes.RoundRectPoints's angles, the same for every contour of the shadow
             int block = segs + 1;
-            var o = new List<Vec2>(4 * (block + 2 * offsets.Length));
+            if (w.Cos.Length < 4 * block)
+            {
+                w.Cos = new float[4 * block];
+                w.Sin = new float[4 * block];
+            }
             for (int k = 0; k < 4; k++)
             {
-                for (int i = 0; i < block; i++) o.Add(arcs[k * block + i]);
-                Vec2 a = arcs[k * block + segs], b = arcs[((k + 1) % 4) * block];
-                float len = Vec2.Dist(a, b);
-                Vec2 dir = len > 0f ? (b - a) / len : Vec2.Zero;
-                float half = len * 0.5f;
-                foreach (float d in offsets) o.Add(a + dir * Math.Min(d, half));
-                for (int j = offsets.Length - 1; j >= 0; j--) o.Add(b - dir * Math.Min(offsets[j], half));
+                double fromDeg = k == 0 ? 180.0 : k == 1 ? 270.0 : k == 2 ? 0.0 : 90.0;
+                for (int i = 0; i <= segs; i++)
+                {
+                    double a = (fromDeg + 90.0 * i / segs) * Math.PI / 180.0;
+                    w.Cos[k * block + i] = (float)Math.Cos(a);
+                    w.Sin[k * block + i] = (float)Math.Sin(a);
+                }
             }
-            return o;
+
+            // ShadowContour: each corner's arc, then 4 points from its end and 4 from the next corner's start
+            int n = 4 * (block + 8);
+            int rings = BlurRings.Length;
+            w.N = n;
+            w.Fit(rings * n);
+            if (w.Edge.Length < rings) w.Edge = new float[rings];
+            if (w.Poly.Length < n) w.Poly = new Vec2[n];
+            Vec2[] pos = w.Pos;
+            for (int r = 0; r < rings; r++)
+            {
+                float d = Contour(shape, sr, BlurRings[r] * sigma, out RectF g, out CornerSet gc);
+                w.Edge[r] = Blur.EdgeAlpha(d, sigma);
+                int at = r * n;
+                for (int k = 0; k < 4; k++)
+                {
+                    for (int i = 0; i <= segs; i++) pos[at++] = ArcPoint(g, gc, k, i, w, block);
+                    Vec2 a = ArcPoint(g, gc, k, segs, w, block), b = ArcPoint(g, gc, (k + 1) % 4, 0, w, block);
+                    float len = Vec2.Dist(a, b);
+                    Vec2 dir = len > 0f ? (b - a) / len : Vec2.Zero;
+                    float half = len * 0.5f;
+                    pos[at++] = a + dir * Math.Min(o0, half);
+                    pos[at++] = a + dir * Math.Min(o1, half);
+                    pos[at++] = a + dir * Math.Min(o2, half);
+                    pos[at++] = a + dir * Math.Min(o3, half);
+                    pos[at++] = b - dir * Math.Min(o3, half);
+                    pos[at++] = b - dir * Math.Min(o2, half);
+                    pos[at++] = b - dir * Math.Min(o1, half);
+                    pos[at++] = b - dir * Math.Min(o0, half);
+                }
+            }
+
+            // the border box as the hole: ConvexRegion's planes (Pieces.HalfPlanes) and bounds, kept in the scratch
+            List<(Vec2 n, float c)> planes = w.Planes;
+            planes.Clear();
+            float sign = Pieces.SignedArea(borderOutline) >= 0f ? 1f : -1f;
+            for (int i = 0, k = borderOutline.Count; i < k; i++)
+            {
+                Vec2 a = borderOutline[i], b = borderOutline[(i + 1) % k];
+                Vec2 e = b - a;
+                if (e.LenSq <= 1e-12f) continue;
+                Vec2 nn = e.Perp * sign;
+                planes.Add((nn, Vec2.Dot(nn, a)));
+            }
+            RectF hole = RectF.Bounds(borderOutline);
+            w.Words = (planes.Count + 63) / 64;
+            if (w.In.Length < rings * n * w.Words)
+            {
+                w.In = new ulong[rings * n * w.Words];
+                w.Out = new ulong[rings * n * w.Words];
+            }
+
+            // the innermost contour as one polygon
+            Vec2[] poly = w.Poly;
+            Array.Copy(pos, 0, poly, 0, n);
+            if (!(Math.Abs(SignedArea(poly, n)) < 1e-7f))
+            {
+                ConvexRegion.Where where = Classify(poly, n, planes, hole);
+                if (where != ConvexRegion.Where.Inside)
+                {
+                    EnsureCapacity(ref w.Rest, n);
+                    for (int i = 0; i < n; i++) w.Rest[i] = VertexAt(w, i);
+                    CutPiece(w, n, where, planes, mb);
+                }
+            }
+            // then the two triangles of each quad between neighbouring contours
+            for (int r = 0; r + 1 < rings; r++)
+            {
+                int ia = r * n, ib = (r + 1) * n;
+                for (int i = 0; i < n; i++)
+                {
+                    int j = (i + 1) % n;
+                    Triangle(w, ia + i, ia + j, ib + j, planes, hole, mb);
+                    Triangle(w, ia + i, ib + j, ib + i, planes, hole, mb);
+                }
+            }
+        }
+
+        /// <summary>One triangle of the contours (points a, b, c), sorted out from its positions before its coverage is worked out.</summary>
+        private static void Triangle(ShadowScratch w, int a, int b, int c, List<(Vec2 n, float c)> planes, RectF hole, MeshBuilder mb)
+        {
+            Vec2[] poly = w.Poly;
+            poly[0] = w.Pos[a]; poly[1] = w.Pos[b]; poly[2] = w.Pos[c];
+            if (Math.Abs(SignedArea(poly, 3)) < 1e-7f) return;
+            ConvexRegion.Where where = ClassifyTriangle(w, a, b, c, planes, hole);
+            if (where == ConvexRegion.Where.Inside) return;
+            CV[] t = w.Rest;
+            t[0] = VertexAt(w, a); t[1] = VertexAt(w, b); t[2] = VertexAt(w, c);
+            CutPiece(w, 3, where, planes, mb);
+        }
+
+        /// <summary>Point i of corner k of Shapes.RoundRectPoints(g, gc, segs), from the scratch's angles.</summary>
+        private static Vec2 ArcPoint(RectF g, CornerSet gc, int k, int i, ShadowScratch w, int block)
+        {
+            Vec2 c, rad;
+            switch (k)
+            {
+                case 0: c = new Vec2(g.X + gc.TL.X, g.Y + gc.TL.Y); rad = gc.TL; break;
+                case 1: c = new Vec2(g.Right - gc.TR.X, g.Y + gc.TR.Y); rad = gc.TR; break;
+                case 2: c = new Vec2(g.Right - gc.BR.X, g.Bottom - gc.BR.Y); rad = gc.BR; break;
+                default: c = new Vec2(g.X + gc.BL.X, g.Bottom - gc.BL.Y); rad = gc.BL; break;
+            }
+            return new Vec2(c.X + rad.X * w.Cos[k * block + i], c.Y + rad.Y * w.Sin[k * block + i]);
+        }
+
+        /// <summary>Contour point i with its colour: the shadow colour times min(edge, Separable(x) · Separable(y)).</summary>
+        private static CV VertexAt(ShadowScratch w, int i)
+        {
+            if (w.VertAt[i] == w.Stamp) return w.Vert[i];
+            // one expression, as before: Mono (the Editor's runtime) keeps float arithmetic in double precision, so a
+            // separable factor stored in a float between Separable and the product would be rounded and change the bits
+            float sep = Separable(w.Pos[i].X - w.Centre.X, w.Ha, w.Sigma) * Separable(w.Pos[i].Y - w.Centre.Y, w.Hb, w.Sigma);
+            var v = new CV(w.Pos[i], w.Color.MulAlpha(Math.Min(w.Edge[i / w.N], sep)));
+            w.Vert[i] = v;
+            w.VertAt[i] = w.Stamp;
+            return v;
+        }
+
+        /// <summary>
+        /// ConvexRegion.Classify of the triangle of contour points a, b, c, from what each point worked out once
+        /// instead of once per triangle it is in, with Classify's own expressions. The bounds test says outside when the
+        /// largest x is left of the bounds (and so on): when every point is beyond the same side. The edges say
+        /// outside at the first edge no point is inside of, and inside when no point is outside of any edge: an edge
+        /// no point's In bit has, and no Out bit at all.
+        /// </summary>
+        private static ConvexRegion.Where ClassifyTriangle(ShadowScratch w, int a, int b, int c, List<(Vec2 n, float c)> planes, RectF bounds)
+        {
+            if ((BeyondOf(w, a, bounds) & BeyondOf(w, b, bounds) & BeyondOf(w, c, bounds)) != 0) return ConvexRegion.Where.Outside;
+            Sides(w, a, planes);
+            Sides(w, b, planes);
+            Sides(w, c, planes);
+            int words = w.Words, ia = a * words, ib = b * words, ic = c * words;
+            bool anyOut = false;
+            for (int k = 0; k < words; k++)
+            {
+                int left = planes.Count - 64 * k;
+                ulong all = left >= 64 ? ulong.MaxValue : (1UL << left) - 1UL;
+                if ((w.In[ia + k] | w.In[ib + k] | w.In[ic + k]) != all) return ConvexRegion.Where.Outside;
+                if ((w.Out[ia + k] | w.Out[ib + k] | w.Out[ic + k]) != 0UL) anyOut = true;
+            }
+            return anyOut ? ConvexRegion.Where.Crossing : ConvexRegion.Where.Inside;
+        }
+
+        private static int BeyondOf(ShadowScratch w, int i, RectF bounds)
+        {
+            if (w.BeyondAt[i] == w.Stamp) return w.Beyond[i];
+            const float Eps = 1e-5f;
+            Vec2 v = w.Pos[i];
+            int f = 0;
+            if (v.X <= bounds.X + Eps) f |= 1;
+            if (v.X >= bounds.Right - Eps) f |= 2;
+            if (v.Y <= bounds.Y + Eps) f |= 4;
+            if (v.Y >= bounds.Bottom - Eps) f |= 8;
+            w.Beyond[i] = (byte)f;
+            w.BeyondAt[i] = w.Stamp;
+            return f;
+        }
+
+        /// <summary>Point i's side of every edge of the hole (Classify's s &gt; Eps: in, s &lt; −Eps: out).</summary>
+        private static void Sides(ShadowScratch w, int i, List<(Vec2 n, float c)> planes)
+        {
+            if (w.SidesAt[i] == w.Stamp) return;
+            const float Eps = 1e-5f;
+            Vec2 v = w.Pos[i];
+            int at = i * w.Words;
+            for (int k = 0; k < w.Words; k++) w.In[at + k] = w.Out[at + k] = 0UL;
+            for (int p = 0; p < planes.Count; p++)
+            {
+                (Vec2 n, float c) = planes[p];
+                float s = n.X * v.X + n.Y * v.Y - c;
+                if (s > Eps) w.In[at + (p >> 6)] |= 1UL << (p & 63);
+                else if (s < -Eps) w.Out[at + (p >> 6)] |= 1UL << (p & 63);
+            }
+            w.SidesAt[i] = w.Stamp;
+        }
+
+        private static void EnsureCapacity(ref CV[] buf, int n)
+        {
+            if (buf.Length < n) buf = new CV[Math.Max(n, buf.Length * 2)];
+        }
+
+        /// <summary>
+        /// The piece in w.Rest[0, count), already classified against the hole (not inside it), minus the hole and
+        /// emitted: Pieces.SubtractConvex and then EmitColored on each part, in the same order and with the same
+        /// arithmetic, through the scratch instead of new lists.
+        /// </summary>
+        private static void CutPiece(ShadowScratch w, int count, ConvexRegion.Where where, List<(Vec2 n, float c)> planes, MeshBuilder mb)
+        {
+            if (where == ConvexRegion.Where.Outside)
+            {
+                EmitColored(w.Rest, count, mb);
+                return;
+            }
+            int rest = count;
+            for (int p = 0; p < planes.Count; p++)
+            {
+                (Vec2 n, float c) = planes[p];
+                // wholly inside this edge: Split would copy the piece as it is and leave nothing outside
+                bool inside = true;
+                for (int i = 0; i < rest; i++)
+                    if (!(Vec2.Dot(n, w.Rest[i].P) - c > 0f)) { inside = false; break; }
+                if (inside) continue;
+                int need = 2 * rest + 2;
+                EnsureCapacity(ref w.Inside, need);
+                EnsureCapacity(ref w.Outside, need);
+                CV[] src = w.Rest, pos = w.Inside, neg = w.Outside;
+                int ni = 0, no = 0;
+                for (int i = 0; i < rest; i++)
+                {
+                    CV a = src[i], b = src[(i + 1) % rest];
+                    float sa = Vec2.Dot(n, a.P) - c, sb = Vec2.Dot(n, b.P) - c;
+                    if (sa >= 0f) pos[ni++] = a;
+                    if (sa <= 0f) neg[no++] = a;
+                    if ((sa > 0f && sb < 0f) || (sa < 0f && sb > 0f))
+                    {
+                        CV m = CV.Lerp(a, b, sa / (sa - sb));
+                        pos[ni++] = m;
+                        neg[no++] = m;
+                    }
+                }
+                if (no >= 3) EmitColored(neg, no, mb);
+                // the part inside this edge of the hole goes on to the next edge
+                w.Inside = src;
+                w.Rest = pos;
+                rest = ni;
+                if (rest < 3) return;
+            }
+            // whatever is left lies inside the hole
+        }
+
+        /// <summary>ConvexRegion.Classify on points.</summary>
+        private static ConvexRegion.Where Classify(Vec2[] poly, int count, List<(Vec2 n, float c)> planes, RectF bounds)
+        {
+            const float Eps = 1e-5f;
+            float l = float.MaxValue, t = float.MaxValue, r = float.MinValue, b = float.MinValue;
+            for (int i = 0; i < count; i++)
+            {
+                Vec2 v = poly[i];
+                if (v.X < l) l = v.X;
+                if (v.X > r) r = v.X;
+                if (v.Y < t) t = v.Y;
+                if (v.Y > b) b = v.Y;
+            }
+            if (r <= bounds.X + Eps || l >= bounds.Right - Eps || b <= bounds.Y + Eps || t >= bounds.Bottom - Eps) return ConvexRegion.Where.Outside;
+            bool allInside = true;
+            for (int p = 0; p < planes.Count; p++)
+            {
+                (Vec2 n, float c) = planes[p];
+                bool anyIn = false, anyOut = false;
+                for (int i = 0; i < count; i++)
+                {
+                    Vec2 v = poly[i];
+                    float s = n.X * v.X + n.Y * v.Y - c;
+                    if (s > Eps) anyIn = true;
+                    else if (s < -Eps) anyOut = true;
+                }
+                if (!anyIn) return ConvexRegion.Where.Outside;
+                if (anyOut) allInside = false;
+            }
+            return allInside ? ConvexRegion.Where.Inside : ConvexRegion.Where.Crossing;
+        }
+
+        /// <summary>Pieces.SignedArea on points.</summary>
+        private static float SignedArea(Vec2[] pts, int count)
+        {
+            double a = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Vec2 p = pts[i], q = pts[(i + 1) % count];
+                a += (double)p.X * q.Y - (double)q.X * p.Y;
+            }
+            return (float)(a * 0.5);
+        }
+
+        /// <summary>Pieces.SignedArea on a buffer.</summary>
+        private static float SignedArea(CV[] pts, int count)
+        {
+            double a = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Vec2 p = pts[i].P, q = pts[(i + 1) % count].P;
+                a += (double)p.X * q.Y - (double)q.X * p.Y;
+            }
+            return (float)(a * 0.5);
+        }
+
+        /// <summary>Pieces.EmitColored on a buffer.</summary>
+        private static void EmitColored(CV[] poly, int count, MeshBuilder mb)
+        {
+            if (count < 3 || Math.Abs(SignedArea(poly, count)) < 1e-6f) return;
+            int baseIdx = mb.AddVertex(poly[0].P, poly[0].C);
+            for (int i = 1; i < count; i++) mb.AddVertex(poly[i].P, poly[i].C);
+            for (int i = 1; i + 1 < count; i++) mb.AddTri(baseIdx, baseIdx + i, baseIdx + i + 1);
         }
 
         /// <summary>The blurred 1-D box of half width a at offset x: Φ((a − x)/σ) − Φ((−a − x)/σ).</summary>

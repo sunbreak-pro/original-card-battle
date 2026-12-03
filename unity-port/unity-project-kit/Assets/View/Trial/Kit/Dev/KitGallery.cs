@@ -487,12 +487,6 @@ namespace Trial.Kit
             CssAnimator.Play(warn, "ocbg-explore-pulse 1.6s ease-in-out infinite");
             Note(pg, "pulse 1.6s", x + 600f, y + 100f, 160f);
 
-            // ocbg-explore-flow on a lit edge (dash 2 22, width 4, round caps)
-            PathGraphic edge = PathGraphic.Make(pg, x + 780f, y, 360f, 88f, "edge");
-            edge.Add(new PathLayer("M8 80 L352 8").WithStroke(DsTokens.Amber, 4f, Cap.Round, Join.Round, new[] { 2f, 22f }));
-            CssAnimator.Play(edge, "ocbg-explore-flow 1.2s linear infinite");
-            Note(pg, "flow 1.2s (stroke-dashoffset 24 → 0)", x + 780f, y + 100f, 300f);
-
             // ocbg-explore-window (alternate)
             RectTransform wHost = Ui.Div(pg, "window host", x + 1200f, y - 10f, 160f, 110f);
             UnityEngine.UI.RectMask2D unused = wHost.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();

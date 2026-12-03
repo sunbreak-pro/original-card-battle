@@ -37,7 +37,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void EveryName_FitsOnOneLine_AboveTheTypeLine()
         {
-            Assert.That(CardCatalog.All.Count, Is.EqualTo(73));
+            Assert.That(CardCatalog.All.Count, Is.EqualTo(64));
             var misfits = new List<string>();
             foreach (CardDef def in CardCatalog.All)
             {
@@ -115,7 +115,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void EveryDescription_FitsItsBox_WithNoLineOpeningOnPunctuation()
         {
-            Assert.That(CardCatalog.All.Count, Is.EqualTo(73));
+            Assert.That(CardCatalog.All.Count, Is.EqualTo(64));
             var misfits = new List<string>();
             foreach (CardDef def in CardCatalog.All)
             {
@@ -132,14 +132,11 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheLongDescriptions_Wrap_AsPinned()
         {
-            // #769: 深淵の構え now reads on one line at the full size.
+            // #903: 変幻の構え's clause (swordsman_cards_v4 #45, word for word) is too long for one line; it wraps at 16
+            // inside a lasting card's four lines. v4.11 dropped 霞み足, the three-line card pinned here before (#898).
             TextFit abyss = DescriptionOf(CardCatalog.ById("abyss_stance"));
-            Assert.That(abyss.Text, Is.EqualTo("∞ 間合い 0 で 威力 +5"));
+            Assert.That(abyss.Text, Is.EqualTo("∞ 移動後の攻撃が当たる\nたび敵に鈍足 2"));
             Assert.That(abyss.Size, Is.EqualTo(16));
-            // Too long for one line even at 12: wrapped at 16 inside a lasting card's four lines.
-            TextFit mist = DescriptionOf(CardCatalog.ById("mist_step"));
-            Assert.That(mist.Text.Split('\n').Length, Is.EqualTo(3));
-            Assert.That(mist.Size, Is.EqualTo(16));
         }
 
         // #722: the five cards the #567 measure printed below 16 px (12, 13, 14, 14 and 14) now hold the

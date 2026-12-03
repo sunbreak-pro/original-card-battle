@@ -229,12 +229,11 @@ namespace Exploration.Tests
                     Assert.That(Contrast(p.Icon, p.Bottom), Is.GreaterThanOrEqualTo(floor), $"{standing} {kind} icon on the bottom");
                 }
             }
-            // amber is the player's only: the frames of where they stand and can go, and the lit tunnel's dashes
+            // amber is the player's only: the frames of where they stand and can go
             Assert.That(palette.Chamber(NodeStanding.Current, NodeKind.Battle).Border, Is.EqualTo(StrataPalette.Amber));
             Assert.That(palette.Chamber(NodeStanding.Reachable, NodeKind.Battle).Border, Is.EqualTo(StrataPalette.Amber));
             foreach (NodeStanding other in new[] { NodeStanding.Revisit, NodeStanding.Resolved, NodeStanding.Far })
                 Assert.That(palette.Chamber(other, NodeKind.Battle).Border, Is.Not.EqualTo(StrataPalette.Amber), other.ToString());
-            Assert.That(Contrast(StrataPalette.Amber, StrataPalette.Ground), Is.GreaterThanOrEqualTo(3.0), "the dashes over their dark line");
 
             // the labels and the frames stand on layer 1's veiled backdrop (ExplorationBackdropSpec's rule)
             Assert.That(StrataPalette.VeilContrast(1, StrataPalette.Ink), Is.GreaterThanOrEqualTo(4.5));

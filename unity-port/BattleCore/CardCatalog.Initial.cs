@@ -1,9 +1,9 @@
 namespace BattleCore
 {
     /// <summary>
-    /// swordsman_cards_v4.md §2: the initial thirty-five (#2-#40 less the five v4.10 dropped, #824),
-    /// in canon order. Six are 素直 (no trait, +2 already in the number). Seven more are starter cards (§2.1)
-    /// and carry no trait since #1038, without the +2 (§2.1 leaves adding it to the test bench).
+    /// swordsman_cards_v4.md §2: the initial thirty-two (#2-#40 less the five v4.10 dropped, #824, and the three
+    /// v4.11 dropped, #830), in canon order. Five are 素直 (no trait, +2 already in the number). Seven more are starter
+    /// cards (§2.1) and carry no trait since #1038, without the +2 (§2.1 leaves adding it to the test bench).
     /// </summary>
     public static partial class CardCatalog
     {
@@ -26,7 +26,7 @@ namespace BattleCore
         public static readonly CardDef WristCut = new CardDef(
             "wrist_cut", "小手打ち", BattleAttribute.Attack, 1,
             new Face(Power: 7),
-            Description: "手元を狙う軽い一撃");
+            Description: "傷を負った相手の手元を軽く打つ");
 
         /// <summary>#5. The plain column-3 attack (#1 突き, its twin, left in v4.10), widened to 0〜2 (width 3) in v4.6 (#401): 21 on the band table plus the 素直 +2.</summary>
         public static readonly CardDef SideSweep = new CardDef(
@@ -41,13 +41,6 @@ namespace BattleCore
             FoeHas(StatusKind.Slow, TraitEffect.PowerBonus, 5),
             Description: "足の止まった相手の体力を削る");
 
-        /// <summary>#7. Reaches 0〜2 (width 3, so 13, not the 15 of 0〜1) and pays +3 into an attack omen.</summary>
-        public static readonly CardDef ProbeThrust = new CardDef(
-            "probe_thrust", "探り突き", BattleAttribute.Attack, 2,
-            new Face(Power: 13, Reach: new Reach(0, 2)),
-            OmenIs(OmenKind.Attack, TraitEffect.PowerBonus, 3),
-            Description: "相手の出方を探る突き");
-
         /// <summary>#8. Reaches 0〜2 (width 3, so 6, not the 7 of 0〜1); a column-1 heavy blow once the foe's stamina is broken.</summary>
         public static readonly CardDef Pierce = new CardDef(
             "pierce", "体幹崩し", BattleAttribute.Attack, 1,
@@ -55,19 +48,19 @@ namespace BattleCore
             When(TraitCondition.Broken, TraitEffect.HeavyBlow),
             Description: "崩れた相手の芯を突いて崩す");
 
-        /// <summary>#9. One of the five cards that reach 3: 0〜3 is width 5 (so 8, not the 15 of 0〜1); draws when thrown from a gap of 2 or more.</summary>
+        /// <summary>#9. One of the five cards that reach 3: 0〜3 is width 5 (so 8, not the 15 of 0〜1); draws into an intimidated foe (v4.13, #999).</summary>
         public static readonly CardDef ThrowBlade = new CardDef(
             "throw_blade", "投げ刃", BattleAttribute.Attack, 2,
             new Face(Power: 8, Reach: new Reach(0, 3)),
-            AtLeast(2, TraitEffect.Draw, 1),
-            Description: "小刀を投げる");
+            FoeHas(StatusKind.Intimidate, TraitEffect.Draw, 1),
+            Description: "怯んだ相手の隙へ小刀を投げる");
 
-        /// <summary>#10. Reaches 1〜2 (width 2, so 15) and pays +5 at a gap of 2 — where the polearm punishes.</summary>
+        /// <summary>#10. Reaches 1〜2 (width 2, so 15) and pays +5 after a skill this turn (v4.13, #999).</summary>
         public static readonly CardDef ReachThrust = new CardDef(
             "reach_thrust", "伸び突き", BattleAttribute.Attack, 2,
             new Face(Power: 15, Reach: new Reach(1, 2)),
-            AtLeast(2, TraitEffect.PowerBonus, 5),
-            Description: "腕を伸ばし切って突く");
+            Combo(BattleAttribute.Skill, TraitEffect.PowerBonus, 5),
+            Description: "技を挟んで腕を伸ばし切って突く");
 
         // ---- G ----
 
@@ -104,13 +97,6 @@ namespace BattleCore
             Targets: TargetKind.Self,
             Description: "斬った勢いのまま受けに回る");
 
-        /// <summary>#15. The second plain column-3 Guard, the same 17 as the iron block.</summary>
-        public static readonly CardDef DeepBreath = new CardDef(
-            "deep_breath", "深い呼吸", BattleAttribute.Guard, 3,
-            new Face(Guard: 17),
-            Targets: TargetKind.Self,
-            Description: "深く息を吸って受ける");
-
         // ---- St ----
 
         /// <summary>#16. Stance: +2 recovery on turns that start at a gap of 2 or more. A starter stance (§2.1): no trait since #1038.</summary>
@@ -128,13 +114,6 @@ namespace BattleCore
             new Face(Heal: 15),
             Targets: TargetKind.Self,
             Description: "傷口を縛る");
-
-        /// <summary>#20. Intimidates at 0〜2, and makes a bleeding foe fragile too.</summary>
-        public static readonly CardDef SpiritRoar = new CardDef(
-            "spirit_roar", "気迫", BattleAttribute.Skill, 1,
-            new Face(Reach: new Reach(0, 2), Statuses: new[] { Foe(StatusKind.Intimidate, 2) }),
-            FoeHas(StatusKind.Bleed, TraitEffect.Status, grant: Foe(StatusKind.Fragile, 2)),
-            Description: "声で相手の次の一手を鈍らせる");
 
         /// <summary>#21. The column-3 skill: focus, empower and a draw; one more draw as the first play.</summary>
         public static readonly CardDef Focus = new CardDef(
@@ -243,12 +222,12 @@ namespace BattleCore
 
         // ---- A+G ----
 
-        /// <summary>#36. Adjacent only (width 1, so 18, not the 16 of 0〜1); +3 after a guard.</summary>
+        /// <summary>#36. Adjacent only (width 1, so 18, not the 16 of 0〜1); after a guard, half its Guard joins the power (v4.13, #999).</summary>
         public static readonly CardDef GuardThrust = new CardDef(
             "guard_thrust", "柄当て", BattleAttribute.Attack | BattleAttribute.Guard, 3,
             new Face(Power: 18, Guard: 10, Reach: Reach.Only(0)),
-            Combo(BattleAttribute.Guard, TraitEffect.PowerBonus, 3),
-            Description: "受けた勢いで柄を突き出す");
+            Combo(BattleAttribute.Guard, TraitEffect.Convert),
+            Description: "受けた勢いを柄に乗せて突き出す");
 
         // ---- G+M ----
 
