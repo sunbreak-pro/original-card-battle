@@ -74,6 +74,9 @@ namespace Trial.Kit
             if (style == null) throw new ArgumentNullException(nameof(style));
             LabelState st = StateOf(t);
             st.Style = style.Clone();
+            // Apply resets the top margin that FixFirstBaseline moved, so the SetText below must lay out again even for
+            // the same text and an equal style.
+            st.Laid = default;
 
             TMP_FontAsset font = TrialFonts.Get(style.Family, style.Weight);
             if (font && t.font != font) t.font = font;
@@ -154,6 +157,9 @@ namespace Trial.Kit
         {
             if (!t) return;
             LabelState st = StateOf(t);
+            // The same text again (a refresh that writes every label each frame) lays out to the same lines and box as
+            // long as nothing the layout reads has changed since; TMP's own layout runs three times or more per call (#790).
+            if (st.LaidOut && LaidKey.Of(t, st, text ?? "").Same(st.Laid)) return;
             TextStyle style = st.Style ?? new TextStyle();
             st.Text = text ?? "";
             string shown = Prepare(st.Text, style.WhiteSpace);
@@ -175,6 +181,68 @@ namespace Trial.Kit
             if (style.Balance) Wrap.Balance(t);
             FixFirstBaseline(t);
             st.LaidOut = string.IsNullOrEmpty(t.text) || t.textInfo.lineCount > 0;
+            st.Laid = LaidKey.Of(t, st, st.Text);
+        }
+
+        /// <summary>
+        /// Everything a layout reads, as it stood when the layout ended. SetText skips only while every part still
+        /// holds: the text, the shown string (nobody wrote t.text), the box (a resize must wrap again), the margin
+        /// (Balance and FixFirstBaseline write it; ExploreScene's icon buttons move its left), the auto sizing, the
+        /// style object, and the TMP properties the layout reads. Apply writes those properties and clears the key
+        /// itself; they are compared too so that a direct write to the TMP label cannot leave a stale layout.
+        /// </summary>
+        internal struct LaidKey
+        {
+            private bool _valid;
+            private string _text, _shown;
+            private TextStyle _style;
+            private bool _autoW, _autoH;
+            private Vector2 _size;
+            private Vector4 _margin;
+            private TMP_FontAsset _font;
+            private float _fontSize, _charSpacing, _lineSpacing;
+            private FontStyles _fontStyle;
+            private HorizontalAlignmentOptions _align;
+            private TextWrappingModes _wrap;
+            private TextOverflowModes _overflow;
+            private int _maxLines;
+            private bool _rich;
+
+            public static LaidKey Of(TMP_Text t, LabelState st, string text) => new LaidKey
+            {
+                _valid = true,
+                _text = text,
+                _shown = t.text,
+                _style = st.Style,
+                _autoW = st.AutoW,
+                _autoH = st.AutoH,
+                _size = t.rectTransform.rect.size,
+                _margin = t.margin,
+                _font = t.font,
+                _fontSize = t.fontSize,
+                _charSpacing = t.characterSpacing,
+                _lineSpacing = t.lineSpacing,
+                _fontStyle = t.fontStyle,
+                _align = t.horizontalAlignment,
+                _wrap = t.textWrappingMode,
+                _overflow = t.overflowMode,
+                _maxLines = t.maxVisibleLines,
+                _rich = t.richText,
+            };
+
+            // Floats bit for bit (Unity's Vector == lets 1e-5 pass); strings by value; the style and the font by reference.
+            public bool Same(in LaidKey o) =>
+                _valid && o._valid
+                && string.Equals(_text, o._text, StringComparison.Ordinal)
+                && string.Equals(_shown, o._shown, StringComparison.Ordinal)
+                && ReferenceEquals(_style, o._style)
+                && _autoW == o._autoW && _autoH == o._autoH
+                && _size.x == o._size.x && _size.y == o._size.y
+                && _margin.x == o._margin.x && _margin.y == o._margin.y && _margin.z == o._margin.z && _margin.w == o._margin.w
+                && ReferenceEquals(_font, o._font)
+                && _fontSize == o._fontSize && _charSpacing == o._charSpacing && _lineSpacing == o._lineSpacing
+                && _fontStyle == o._fontStyle && _align == o._align && _wrap == o._wrap && _overflow == o._overflow
+                && _maxLines == o._maxLines && _rich == o._rich;
         }
 
         /// <summary>
@@ -327,6 +395,9 @@ namespace Trial.Kit
 
         /// <summary>The last Relayout found a canvas (TMP produced lines); false = lay out again on enable.</summary>
         public bool LaidOut;
+
+        /// <summary>What the last layout read (Label.SetText skips the same text while it all still holds).</summary>
+        internal Label.LaidKey Laid;
 
         private void OnEnable()
         {
