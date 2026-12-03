@@ -79,13 +79,13 @@ namespace BattleCore
     }
 
     /// <summary>
-    /// The fifty-three cards that rename on mastery (#504), from swordsman_cards_v4 §4.7 (v4.10, #824):
+    /// The forty-seven cards that rename on mastery (#504), from swordsman_cards_v4 §4.7 (v4.11, #830):
     /// each card's kind and its names at steps 1-3, in canon order. A 型替え card keeps its own
     /// trait's effect and takes the table's condition at each step (<see cref="Loosened"/>), along
     /// the three paths of battle_core_v4 §19.3 S7 as #504 reads them: the reading path ends at 初手
     /// too, a narrower bracket counts as a step (温存 残 ≥ 6 → 4 → 2, 連動 widened to 連動(A)), and
     /// 自分の状態 starts the resource path where 死力 does. 観察 (#22) is the card §19.3 spells out
-    /// itself. The other eighteen cards (stances and the cards that keep their name) have no profile.
+    /// itself. The other seventeen cards (stances and the cards that keep their name) have no profile.
     /// </summary>
     public static class MasteryProfiles
     {
@@ -101,13 +101,11 @@ namespace BattleCore
             });
 
         /// <summary>
-        /// The forty-seven profiles of swordsman_cards_v4.md §4.7 (v4.11, #830), in canon order (#2 first, #76 last). The six
-        /// cards v4.11 dropped that had a profile (#7 / #15 / #20 / #59 / #62 / #70) are still in the catalogue until #898 takes
-        /// them out; they no longer rise.
+        /// The forty-seven profiles of swordsman_cards_v4.md §4.7 (v4.11, #830), in canon order (#2 first, #76 last).
         /// </summary>
         public static readonly IReadOnlyList<MasteryProfile> All = new[]
         {
-            // §2: the initial thirty-two (the catalogue still holds thirty-five until #898).
+            // §2: the initial thirty-two.
             Extend(CardCatalog.KesaCut, "深袈裟", "重ね袈裟", "断ち袈裟"),
             Extend(CardCatalog.Overhead, "天上段", "雷落とし", "天墜"),
             Extend(CardCatalog.WristCut, "鋭い小手", "小手砕き", "腕断ち"),
@@ -187,7 +185,7 @@ namespace BattleCore
         private static MasteryProfile Reform(CardDef card, string one, string two, string three, Trait first, Trait second, Trait third) =>
             new MasteryProfile(card.Id, MasteryKind.Reform, RankNames: new[] { one, two, three }, RankTraits: new[] { first, second, third });
 
-        /// <summary>The reading path (S7), for the five cards that start at 相手の状態: 崩し後 → 予兆(攻撃) → 初手.</summary>
+        /// <summary>The reading path (S7), for the three cards that start at 相手の状態: 崩し後 → 予兆(攻撃) → 初手.</summary>
         private static MasteryProfile ReadingPath(CardDef card, string one, string two, string three) =>
             Reform(card, one, two, three,
                 Loosened(card, TraitCondition.Broken),

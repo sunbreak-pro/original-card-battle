@@ -23,7 +23,7 @@ namespace Depiction.Bridge.Tests
 
         private static readonly CardDef[] Hand =
         {
-            Kesa, CardCatalog.ReachThrust, Listed(CardCatalog.Brace), CardCatalog.BackLeap, CardCatalog.PurgeFlash,
+            Kesa, CardCatalog.BloodDance, Listed(CardCatalog.Brace), CardCatalog.BackLeap, CardCatalog.PurgeFlash,
         };
 
         /// <summary>Two 瘴牙の走竜 side by side past turn 1's start, the first one <paramref name="gap"/> away.</summary>
@@ -73,11 +73,12 @@ namespace Depiction.Bridge.Tests
         {
             BattleState state = TwoHounds(1);
             Assert.That(new[] { state.GapTo(0), state.GapTo(1) }, Is.EqualTo(new[] { 1, 2 }));
-            CardInstance card = state.Hand.First(c => c.Def == CardCatalog.ReachThrust);
+            CardInstance card = state.Hand.First(c => c.Def == CardCatalog.BloodDance);
             CardFace face = CoreText.Face(card, TurnLoop.Preview(state, card.InstanceId), false);
             face.TraitLit = CardFaceText.Lamps(state, card.InstanceId, out face.LitOn);
 
-            // 伸び突き (1〜2, 間合い 2 以上 → +5): lit in the hand because the second hound stands at 2.
+            // 血の舞 (0〜2, 間合い 2 以上 → 出血 +1; 伸び突き read 連動(Sk) from v4.13, #999): lit in the hand because the
+            // second hound stands at 2.
             Assert.That(face.TraitLit, Is.True);
             Assert.That(face.LitFor(0), Is.False, "framing the hound at 1 puts the lamp out");
             Assert.That(face.LitFor(1), Is.True);
@@ -86,12 +87,12 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void ACardThatHoldsOnlyOutOfReach_StaysDark()
         {
-            // 伸び突き at a gap of 3: 間合い 2 以上 holds, but 1〜2 does not reach the polearm.
+            // 血の舞 at a gap of 3: 間合い 2 以上 holds, but 0〜2 does not reach the polearm.
             BattleState state = Polearm(3);
-            CardInstance card = state.Hand.First(c => c.Def == CardCatalog.ReachThrust);
+            CardInstance card = state.Hand.First(c => c.Def == CardCatalog.BloodDance);
             Assert.That(TurnLoop.Preview(state, card.InstanceId)!.TraitHolds, Is.True, "the condition itself holds");
 
-            Assert.That(Lit(state, CardCatalog.ReachThrust, out List<bool> perEnemy), Is.False);
+            Assert.That(Lit(state, CardCatalog.BloodDance, out List<bool> perEnemy), Is.False);
             Assert.That(perEnemy, Is.EqualTo(new[] { false }));
         }
 
@@ -133,7 +134,7 @@ namespace Depiction.Bridge.Tests
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
             DepictionFrame frame = writer.Write(begin.Events, begin.State)[0].After;
 
-            CardFace thrust = frame.Hand.First(c => c.Name == "伸び突き");
+            CardFace thrust = frame.Hand.First(c => c.Name == "血の舞");
             Assert.That(thrust.TraitLit, Is.True, "the hound at 2 satisfies it");
             Assert.That(thrust.LitOn, Is.EqualTo(new[] { false, true }));
         }
@@ -201,12 +202,35 @@ namespace Depiction.Bridge.Tests
         [TestCase("observe", "手薄", "→ ドロー +1", "出した直後の手札が 2 枚以下なら、さらに 1 枚引く")]
         public void TheSampleCards_ReadAsSection9Writes(string id, string top, string bottom, string hover)
         {
-            CardFace face = CoreText.FaceOf(Listed(CardCatalog.ById(id)));
+            CardFace face = CoreText.FaceOf(AsSection9(Listed(CardCatalog.ById(id))));
 
             Assert.That(face.TraitTop, Is.EqualTo(top));
             Assert.That(face.TraitBottom, Is.EqualTo(bottom));
             Assert.That(face.HoverLine, Is.EqualTo(hover));
             Assert.That(face.Plain, Is.False);
+        }
+
+        /// <summary>
+        /// battle-visual-v1 §9's samples were written on the v4.12 traits. swordsman_cards_v4 v4.13 (#999) gave 伸び突き
+        /// 連動(Sk) and 見切りの目 崩し後, so these two samples read on a copy that keeps the trait §9 shows.
+        /// </summary>
+        private static CardDef AsSection9(CardDef def) => def.Id switch
+        {
+            "reach_thrust" => def with { Trait = new Trait(BattleCore.TraitCondition.GapAtLeast, BattleCore.TraitEffect.PowerBonus, 5, Threshold: 2) },
+            "keen_eye" => def with { Trait = new Trait(BattleCore.TraitCondition.OmenIs, BattleCore.TraitEffect.Draw, 1, Omen: OmenKind.Attack) },
+            _ => def,
+        };
+
+        [TestCase("reach_thrust", "連動 スキル", "→ 威力 +5")]
+        [TestCase("keen_eye", "崩し後", "→ ドロー +1")]
+        [TestCase("guard_thrust", "連動 防御", "→ 転換")]
+        [TestCase("rising_cut", "自分が集中中", "→ 威力 +3")]
+        public void TheCardsV413Rewrote_ReadTheirNewTrait(string id, string top, string bottom)
+        {
+            CardFace face = CoreText.FaceOf(CardCatalog.ById(id));
+
+            Assert.That(new[] { face.TraitTop, face.TraitBottom }, Is.EqualTo(new[] { top, bottom }));
+            Assert.That(face.HoverLine, Is.Not.Empty);
         }
 
         [Test]

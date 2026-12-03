@@ -1,9 +1,9 @@
 namespace BattleCore
 {
     /// <summary>
-    /// swordsman_cards_v4.md §3: the learned thirty-eight (#41-#79 less the four v4.10 dropped, #824,
-    /// then #84 背水の陣 and #85 覚醒 with their rules, #826), in canon order, grouped by where they
-    /// are found. None of them is 素直; all but #84 and #85 carry a trait, except #60 and #63, which joined
+    /// swordsman_cards_v4.md §3: the learned thirty-two (#41-#79 less the four v4.10 dropped, #824, and the six
+    /// v4.11 dropped, #830, then #84 背水の陣 and #85 覚醒 with their rules, #826), in canon order, grouped by where
+    /// they are found. None of them is 素直; all but #84 and #85 carry a trait, except #60 and #63, which joined
     /// the starter (§2.1) and carry none since #1038.
     /// </summary>
     public static partial class CardCatalog
@@ -25,11 +25,11 @@ namespace BattleCore
             Targets: TargetKind.Self,
             Description: "痛みを力に変える型");
 
-        /// <summary>#43. Stance: 3 Guard on turns that start at a gap of 2 or more; a follow-up into an attack omen.</summary>
+        /// <summary>#43. Stance: 3 Guard on turns that start at a gap of 2 or more; a follow-up into a fragile foe (v4.13, #999).</summary>
         public static readonly CardDef PurgeFlash = new CardDef(
             "purge_flash", "遠間の構え", BattleAttribute.Stance, 2,
             new Face(Stance: new StanceDef(StanceHook.TurnStart, StanceWhen.GapAtLeast, Threshold: 2, Guard: 3)),
-            OmenIs(OmenKind.Attack, TraitEffect.FollowUp, Constants.FollowUpPower),
+            FoeHas(StatusKind.Fragile, TraitEffect.FollowUp, Constants.FollowUpPower),
             Targets: TargetKind.Self,
             Description: "離れた場所で光を纏う");
 
@@ -43,15 +43,15 @@ namespace BattleCore
             Description: "糸を鞭のように打ち続けて骨を折る");
 
         /// <summary>
-        /// #45. Stance: +5 on attacks at a foe at gap 0; a 追撃 when adjacent (#257 gave it 追撃 for the
-        /// 威力 +3 that had no attack face left to land on).
+        /// #45. Stance: each blow that lands after the holder moved this turn slows the foe 2 (v4.14, #903); a 追撃 when
+        /// adjacent (#257 gave it 追撃 for the 威力 +3 that had no attack face left to land on).
         /// </summary>
         public static readonly CardDef AbyssStance = new CardDef(
             "abyss_stance", "変幻の構え", BattleAttribute.Stance, 3,
-            new Face(Stance: new StanceDef(StanceHook.AttackBonus, StanceWhen.GapAtMost, Threshold: 0, Power: 5)),
+            new Face(Stance: new StanceDef(StanceHook.StatusOnAttack, StanceWhen.MovedThisTurn, Status: StatusKind.Slow, StatusStacks: 2)),
             AtMost(0, TraitEffect.FollowUp, Constants.FollowUpPower),
             Targets: TargetKind.Self,
-            Description: "引きずり込んだ間合いで押し切る型");
+            Description: "動き回って相手の足並みを乱す型");
 
         // ---- Boss: 歪みの根 ----
 
@@ -63,12 +63,12 @@ namespace BattleCore
             Targets: TargetKind.Self,
             Description: "伸びる根の上に立ち、離れて守る");
 
-        /// <summary>#48. Reaches 0〜3 (width 5, so 8, not the 15 of 0〜1); a heavy blow into an attack omen.</summary>
+        /// <summary>#48. Reaches 0〜3 (width 5, so 8, not the 15 of 0〜1); a heavy blow when desperate (v4.13, #999).</summary>
         public static readonly CardDef ThornShot = new CardDef(
             "thorn_shot", "棘の一射", BattleAttribute.Attack, 2,
             new Face(Power: 8, Reach: new Reach(0, 3)),
-            OmenIs(OmenKind.Attack, TraitEffect.HeavyBlow),
-            Description: "狙われた場所へ棘を飛ばし返す");
+            When(TraitCondition.Desperate, TraitEffect.HeavyBlow),
+            Description: "息が尽きかけても、棘を遠くへ飛ばす");
 
         /// <summary>
         /// #49. Stance: breaks 1 each time an enemy moves itself; a draw while the foe is slowed (#257
@@ -91,13 +91,6 @@ namespace BattleCore
             Targets: TargetKind.Self,
             Description: "城壁のように受ける");
 
-        /// <summary>#51. Attack and Guard in one card; +3 Guard when adjacent.</summary>
-        public static readonly CardDef ShieldBash = new CardDef(
-            "shield_bash", "盾打ち", BattleAttribute.Attack | BattleAttribute.Guard, 2,
-            new Face(Power: 10, Guard: 6),
-            AtMost(0, TraitEffect.GuardBonus, 3),
-            Description: "固めた盾で打つ");
-
         // ---- Elite: 統牙の長竜 ----
 
         /// <summary>#52. Empowers self and fatigues the foe at 0〜2; a follow-up while already empowered.</summary>
@@ -107,14 +100,7 @@ namespace BattleCore
             SelfHas(StatusKind.Empower, TraitEffect.FollowUp, Constants.FollowUpPower),
             Description: "咆哮で己を奮わせ相手を疲れさせる");
 
-        // ---- Elite: 不退の槍竜 (#55 #57) / decided with the 100% version (#54 #56) ----
-
-        /// <summary>#54. A heavy blow after a move this turn.</summary>
-        public static readonly CardDef Whirlwind = new CardDef(
-            "whirlwind", "旋風斬り", BattleAttribute.Attack, 2,
-            new Face(Power: 15),
-            When(TraitCondition.Moved, TraitEffect.HeavyBlow),
-            Description: "動いた勢いを刃に乗せる");
+        // ---- Elite: 不退の槍竜 ----
 
         /// <summary>#55. Column-1 Guard with parry; +3 when it leaves the hand thin.</summary>
         public static readonly CardDef RiposteStance = new CardDef(
@@ -123,13 +109,6 @@ namespace BattleCore
             When(TraitCondition.Thin, TraitEffect.GuardBonus, 3),
             Targets: TargetKind.Self,
             Description: "手が尽きても受けて返す");
-
-        /// <summary>#56. Marks the foe fragile at 0〜2 and steps back one; draws if it already was.</summary>
-        public static readonly CardDef HunterMark = new CardDef(
-            "hunter_mark", "狩人の印", BattleAttribute.Skill, 1,
-            new Face(Move: -1, Reach: new Reach(0, 2), Statuses: new[] { Foe(StatusKind.Fragile, 2) }),
-            FoeHas(StatusKind.Fragile, TraitEffect.Draw, 1),
-            Description: "退きながら的を付ける");
 
         /// <summary>#57. Stance: bleeds the attacker 1 on each hit taken; +3 Guard now into a bleeding foe.</summary>
         public static readonly CardDef SpearWall = new CardDef(
@@ -148,14 +127,6 @@ namespace BattleCore
             When(TraitCondition.Finisher, TraitEffect.StaminaGain, 1),
             Description: "盾で押して間合いを空ける");
 
-        /// <summary>#59. Column-3 Guard, +3 as the first play.</summary>
-        public static readonly CardDef SnapGuard = new CardDef(
-            "snap_guard", "咄嗟の受け", BattleAttribute.Guard, 3,
-            new Face(Guard: 15),
-            When(TraitCondition.FirstPlay, TraitEffect.GuardBonus, 3),
-            Targets: TargetKind.Self,
-            Description: "とっさに刃を上げる");
-
         /// <summary>#60. Leaps back two and draws. A starter card (§2.1), so it carries no trait (#1038).</summary>
         public static readonly CardDef LeapBack = new CardDef(
             "leap_back", "跳び退り", BattleAttribute.None, 1,
@@ -165,19 +136,12 @@ namespace BattleCore
 
         // ---- Exploration: 二層 ----
 
-        /// <summary>#61. Hits, then steps in one; +3 as the first play.</summary>
+        /// <summary>#61. Hits, then steps in one; +3 while focused (v4.13, #999).</summary>
         public static readonly CardDef RisingCut = new CardDef(
             "rising_cut", "斬り上げ", BattleAttribute.Attack, 3,
             new Face(Power: 16, Move: 1),
-            When(TraitCondition.FirstPlay, TraitEffect.PowerBonus, 3),
-            Description: "踏み込んで下から斬り上げる");
-
-        /// <summary>#62. Adjacent only (width 1: 5, which rounding makes the same as 0〜1, §5 の 9) with slow; a heavy blow into a slowed foe.</summary>
-        public static readonly CardDef LegSweep = new CardDef(
-            "leg_sweep", "足払い", BattleAttribute.Attack | BattleAttribute.Skill, 1,
-            new Face(Power: 5, Reach: Reach.Only(0), Statuses: new[] { Foe(StatusKind.Slow, 2) }),
-            FoeHas(StatusKind.Slow, TraitEffect.HeavyBlow),
-            Description: "足の止まった相手を払う");
+            SelfHas(StatusKind.Focus, TraitEffect.PowerBonus, 3),
+            Description: "溜めた力で踏み込み、下から斬り上げる");
 
         /// <summary>#63. Dashes forward two and regains a stamina point. A starter card (§2.1), so it carries no trait (#1038).</summary>
         public static readonly CardDef DashIn = new CardDef(
@@ -188,13 +152,13 @@ namespace BattleCore
 
         // ---- Exploration: 三層 ----
 
-        /// <summary>#64. Guard while stepping in one; +3 on a chain.</summary>
+        /// <summary>#64. Guard while stepping in one; on a chain, a follow-up for the next attack face this turn (v4.13, #999).</summary>
         public static readonly CardDef GuardWalk = new CardDef(
             "guard_walk", "受け歩き", BattleAttribute.Guard, 2,
             new Face(Guard: 6, Move: 1),
-            When(TraitCondition.Chain, TraitEffect.GuardBonus, 3),
+            When(TraitCondition.Chain, TraitEffect.FollowUp, Constants.FollowUpPower),
             Targets: TargetKind.Self,
-            Description: "受けを固めて歩み寄る");
+            Description: "受けを重ねて歩み寄り、次の一太刀につなぐ");
 
         /// <summary>#66. Guard with focus and regen; +1 recovery next turn while focused.</summary>
         public static readonly CardDef CalmGuard = new CardDef(
@@ -229,21 +193,13 @@ namespace BattleCore
 
         // ---- Exploration: 五層 ----
 
-        /// <summary>#70. Stance: 3 Guard and +2 recovery after turns ended at a gap of 2 or more; +1 recovery next turn after a skill.</summary>
-        public static readonly CardDef MistStep = new CardDef(
-            "mist_step", "霞み足", BattleAttribute.Stance, 3,
-            new Face(Stance: new StanceDef(StanceHook.TurnEnd, StanceWhen.GapAtLeast, Threshold: 2, Guard: 3, NextRecovery: 2)),
-            Combo(BattleAttribute.Skill, TraitEffect.NextTurnRecovery, 1),
-            Targets: TargetKind.Self,
-            Description: "霞のように離れて守る型");
-
-        /// <summary>#71. Stance: 3 Guard at turn starts facing an attack omen; a draw now into one.</summary>
+        /// <summary>#71. Stance: 3 Guard at turn starts facing an attack omen; a draw now once the foe is broken (v4.13, #999).</summary>
         public static readonly CardDef KeenEye = new CardDef(
             "keen_eye", "見切りの目", BattleAttribute.Stance, 2,
             new Face(Stance: new StanceDef(StanceHook.TurnStart, StanceWhen.OmenAttack, Guard: 3)),
-            OmenIs(OmenKind.Attack, TraitEffect.Draw, 1),
+            When(TraitCondition.Broken, TraitEffect.Draw, 1),
             Targets: TargetKind.Self,
-            Description: "来ると分かっている一撃を見切る");
+            Description: "来る一撃も、息の切れた隙も見切る");
 
         /// <summary>#72. 3 Guard (the two-face column-1 Guard) and empower (防御 since v4.5); regen 1 when desperate.</summary>
         public static readonly CardDef Resolve = new CardDef(
@@ -304,12 +260,15 @@ namespace BattleCore
             Targets: TargetKind.Self,
             Description: "傷ついた獲物を追う型");
 
-        /// <summary>#79. Hits at 1〜2, then steps in one; +5 into a move omen. A move omen mostly shows at gap 3+, so the trait is rare and the face carries the plain card's +2 (two faces, width 2: 10 + 2, #208).</summary>
+        /// <summary>
+        /// #79. Hits at 1〜2, then steps in one; +5 after a move this turn (v4.13, #999). The +2 it carried for the rare
+        /// move omen (#208) left with that condition, so the face is the band's 10 (two faces, width 2).
+        /// </summary>
         public static readonly CardDef ShadowLunge = new CardDef(
             "shadow_lunge", "影踏み", BattleAttribute.Attack, 2,
-            new Face(Power: 12, Move: 1, Reach: new Reach(1, 2)),
-            OmenIs(OmenKind.Move, TraitEffect.PowerBonus, 5),
-            Description: "動こうとした影を踏んで斬る");
+            new Face(Power: 10, Move: 1, Reach: new Reach(1, 2)),
+            When(TraitCondition.Moved, TraitEffect.PowerBonus, 5),
+            Description: "動いた勢いのまま影を踏んで斬る");
 
         // ---- v4.10 (#824): the two stances whose rules #826 wrote, after the dragon god's three (#81〜#83, not in the core) ----
 
