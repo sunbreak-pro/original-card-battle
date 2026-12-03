@@ -51,7 +51,7 @@ namespace Trial.Bridge
                 object d = string.IsNullOrEmpty(text) ? null : Json.Parse(text);
                 if (d is JsonObject o && o["id"] is string did && did == id && o["deck"] is string deck)
                 {
-                    var draft = new DepartureDraft { Id = did, Deck = deck };
+                    var draft = new DepartureDraft { Id = did, Deck = DroppedCards.DeckText(deck) };
                     if (o["tools"] is List<object> tools) foreach (object t in tools) if (t is string s) draft.Tools.Add(s);
                     if (o["consumables"] is List<object> cons) foreach (object c in cons) if (c is string s) draft.Consumables.Add(s);
                     return draft;
