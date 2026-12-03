@@ -61,7 +61,7 @@ namespace BattleCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(Enemies.LineageBosses.Select(e => e.Id), Is.EqualTo(new[] { "rotted_world_tree", "wraith_king", "unreturned_hero" }));
-                Assert.That(Enemies.All, Has.Count.EqualTo(13), "the game's thirteen are untouched");
+                Assert.That(Enemies.All.Count, Is.EqualTo(13), "the game's thirteen are untouched");
                 Assert.That(Enemies.All.Intersect(Enemies.LineageBosses), Is.Empty);
                 foreach (var each in Enemies.LineageBosses) Assert.That(Enemies.ById(each.Id), Is.SameAs(each));
 
