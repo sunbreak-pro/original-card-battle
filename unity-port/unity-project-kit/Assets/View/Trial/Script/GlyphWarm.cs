@@ -47,16 +47,13 @@ namespace Trial.Script
     public static class GlyphWarm
     {
         /// <summary>
-        /// New (face, character) pairs drawn in one frame. B = floor((T − F − K·U) / r) with
-        /// T = 33.3 ms, the frame the plan counts as a hitch;
-        /// F = 14.5 ms, the p95 of the heaviest screen standing still (the map, layer 2, measured 2026-11-29);
-        /// K·U = 2 ms, two atlas uploads (a batch mostly touches one or two faces, see <see cref="GlyphWarmQueue.Next"/>;
-        /// one 2048² Alpha8 upload taken as 1 ms, not measured);
-        /// r = 2 ms, one SDF glyph drawn without its own upload: under the plan's estimate of 1-3 ms for a first-use
-        /// glyph, which includes the upload. floor((33.3 − 14.5 − 2) / 2) = 8. Tune it here once
-        /// TMP.TryAddCharacters is read per frame: r = (that time − K·U) / B.
+        /// New (face, character) pairs drawn in one frame. Measured in the Editor at a 60 fps cap (2026-12-03): a frame of
+        /// 8 pairs spends 1.7 ms in TMP.TryAddCharacters on average, about 0.2 ms a pair with the atlas upload. At 8 the
+        /// roughly 4,100 pairs take 8.6 s, and the owned cards opened half a second after the map first showed still drew
+        /// 34.7 ms of glyphs in place, over the 33.3 ms the plan counts as a hitch. 24 ends in about 3 s, before a
+        /// continued life reaches the map, at about 5 ms a frame.
         /// </summary>
-        public const int PairsPerFrame = 8;
+        public const int PairsPerFrame = 24;
 
         /// <summary>
         /// Pairs looked at in one frame, warmed or skipped: a job re-put after the life moves on is mostly drawn already,
