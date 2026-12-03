@@ -28,8 +28,8 @@ namespace BattleCore
         public const int DeckMax = 40;
         public const int CopiesMax = 3;
 
-        /// <summary>§8: the kinds one character may own (35 to start, 38 learned; swordsman_cards_v4 v4.10, #824).</summary>
-        public const int OwnedKindsMax = 73;
+        /// <summary>§8: the kinds one character may own (32 to start, 32 learned; swordsman_cards_v4 v4.11, #830).</summary>
+        public const int OwnedKindsMax = 64;
 
         // ---- Cost and columns (§3) ----
 
@@ -76,8 +76,11 @@ namespace BattleCore
 
         public const int TraitEffects = 10;
 
-        /// <summary>§10: cards whose condition is a gap threshold (4 cells of the grid × 4 until v4.10 left two cells one short, #825).</summary>
-        public const int PositionTraitCards = 14;
+        /// <summary>
+        /// §10: cards whose condition is a gap threshold, 3 / 2 / 2 / 3 over the 4 cells (swordsman_cards_v4 §4.4, v4.13
+        /// #999). The swordsman cards alone: the core holds no magic card yet.
+        /// </summary>
+        public const int PositionTraitCards = 10;
 
         /// <summary>§7.2: at most 4 of the kinds may scale with N ("N 1 につき +x").</summary>
         public const int GapScalingCardsMax = 4;

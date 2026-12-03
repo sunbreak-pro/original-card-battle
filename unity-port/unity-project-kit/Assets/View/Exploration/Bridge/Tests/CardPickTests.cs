@@ -56,8 +56,8 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void AWonBattlesCardReward_LaysOutLayerOnesUnownedCards_OneToPick()
         {
-            // Layer 1's pile is #58〜#60, and #60 跳び退り is a starter card since #1038 (swordsman_cards_v4 §2.1), so the
-            // pile lays out the two left. Filling the empty place is #992's.
+            // Layer 1's pile is #58 / #60 since v4.11 dropped #59 (#898), and #60 跳び退り is a starter card since #1038
+            // (swordsman_cards_v4 §2.1), so the pile lays out #58 盾押し alone. Filling the empty places is #992's.
             Expedition expedition = WinUntilACardIsOffered();
             CardPick pick = CardPicks.For(expedition);
             var ids = pick.Choices.Select(c => c.CardId).ToList();
@@ -66,15 +66,14 @@ namespace Exploration.Bridge.Tests
                 Assert.That(pick.Kind, Is.EqualTo(PickKind.PileCard));
                 Assert.That(pick.Title, Is.EqualTo(CardPicks.PileTitle));
                 Assert.That(ids, Is.EquivalentTo(CardPile.Of(1).Except(Expedition.InitialKinds)), "layer 1 deals its own pile");
-                Assert.That(ids.Count, Is.EqualTo(CardPile.Choices - 1));
+                Assert.That(ids, Is.EqualTo(new[] { CardCatalog.ShieldPush.Id }));
             });
 
-            Assert.That(CardPicks.Choose(expedition, ids[1]), Is.True);
+            Assert.That(CardPicks.Choose(expedition, ids[0]), Is.True);
             Assert.Multiple(() =>
             {
-                Assert.That(expedition.Owned.Contains(ids[1]), Is.True);
-                Assert.That(expedition.Deck.Any(c => c.Def.Id == ids[1]), Is.True);
-                Assert.That(expedition.Owned.Contains(ids[0]), Is.False, "one of the two");
+                Assert.That(expedition.Owned.Contains(ids[0]), Is.True);
+                Assert.That(expedition.Deck.Any(c => c.Def.Id == ids[0]), Is.True);
                 Assert.That(CardPicks.For(expedition).IsShown, Is.False);
             });
         }

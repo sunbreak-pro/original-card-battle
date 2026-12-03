@@ -5,8 +5,9 @@ using BattleCore;
 namespace BattleCore.Tests
 {
     /// <summary>
-    /// The ten prototype cards (#71) against card_document/swordsman_cards_v4.md v4.5: every number is
-    /// the canon's, the deck passes §8, and the selection covers what the slice needs to show.
+    /// The ten prototype cards (#71) against card_document/swordsman_cards_v4.md v4.5 (v4.13 for the traits): every
+    /// number is the canon's, the deck passes §8, and the selection covers what the slice needs to show. #76 躱し斬り
+    /// holds the seat of #51 盾打ち, which v4.11 dropped (#898).
     /// </summary>
     public class PrototypeDeckTests
     {
@@ -18,7 +19,7 @@ namespace BattleCore.Tests
         [TestCase("reach_thrust",   "伸び突き",     2,     15,   0)]
         [TestCase("body_check",     "体当たり",     1,     5,    0)]
         [TestCase("brace",          "呼吸を整える", 2,     0,    9)]
-        [TestCase("shield_bash",    "盾打ち",       2,     10,   6)]
+        [TestCase("evade_cut",      "躱し斬り",     2,     10,   6)]
         [TestCase("feint",          "牽制",         2,     10,   0)]
         [TestCase("boar_rush",      "猪突猛進",     3,     11,   0)]
         [TestCase("step_in_guard",  "足捌き・前",   3,     0,    12)]
@@ -50,7 +51,7 @@ namespace BattleCore.Tests
                 Assert.That(CardCatalog.ReachThrust.Attributes, Is.EqualTo(A));
                 Assert.That(CardCatalog.BodyCheck.Attributes, Is.EqualTo(A | Sk));
                 Assert.That(CardCatalog.Brace.Attributes, Is.EqualTo(G));
-                Assert.That(CardCatalog.ShieldBash.Attributes, Is.EqualTo(A | G));
+                Assert.That(CardCatalog.EvadeCut.Attributes, Is.EqualTo(A | G));
                 Assert.That(CardCatalog.Feint.Attributes, Is.EqualTo(A));
                 Assert.That(AttributeRule.HasMovement(CardCatalog.Feint.Face), Is.True, "movement is an effect, not an attribute (v4.4)");
                 Assert.That(CardCatalog.BoarRush.Attributes, Is.EqualTo(A));
@@ -72,13 +73,14 @@ namespace BattleCore.Tests
                 Assert.That(CardCatalog.KesaCut.Trait, Is.Null, "a starter card");
                 Assert.That(CardCatalog.Brace.Trait, Is.Null, "a starter card");
 
-                // v4.3 (#160, settled on the card canon; #179 brought the three slice cards in line).
+                // v4.3 (#160, settled on the card canon; #179 brought the three slice cards in line). v4.13 (#999)
+                // turned the reach thrust's to 連動(Sk), and 躱し斬り's is §3's 予兆(攻撃): 転換.
                 Assert.That(CardCatalog.ReachThrust.Trait, Is.EqualTo(
-                    new Trait(TraitCondition.GapAtLeast, TraitEffect.PowerBonus, 5, Threshold: 2)));
+                    new Trait(TraitCondition.Combo, TraitEffect.PowerBonus, 5, Attribute: BattleAttribute.Skill)));
                 Assert.That(CardCatalog.BoarRush.Trait, Is.EqualTo(
                     new Trait(TraitCondition.GapAtLeast, TraitEffect.PowerBonus, 6, Threshold: 2)));
-                Assert.That(CardCatalog.ShieldBash.Trait, Is.EqualTo(
-                    new Trait(TraitCondition.GapAtMost, TraitEffect.GuardBonus, 3, Threshold: 0)));
+                Assert.That(CardCatalog.EvadeCut.Trait, Is.EqualTo(
+                    new Trait(TraitCondition.OmenIs, TraitEffect.Convert, 0, Omen: OmenKind.Attack)));
                 Assert.That(CardCatalog.BodyCheck.Trait, Is.EqualTo(
                     new Trait(TraitCondition.GapAtMost, TraitEffect.HeavyBlow, 0, Threshold: 0)));
                 Assert.That(CardCatalog.Feint.Trait, Is.EqualTo(
@@ -117,9 +119,9 @@ namespace BattleCore.Tests
                 Assert.That(CardCatalog.Feint.Face.ReachOrDefault, Is.EqualTo(Reach.Default));
                 Assert.That(CardCatalog.ReachThrust.Face.ReachOrDefault, Is.EqualTo(new Reach(1, 2)));
                 Assert.That(CardCatalog.BoarRush.Face.ReachOrDefault, Is.EqualTo(new Reach(1, 3)));
-                // #179: both reach 0〜1 in v4.3, so their 間合い 0 trait holds only when adjacent.
+                // #179: the body check reaches 0〜1, so its 間合い 0 trait holds only when adjacent.
                 Assert.That(CardCatalog.BodyCheck.Face.ReachOrDefault, Is.EqualTo(Reach.Default));
-                Assert.That(CardCatalog.ShieldBash.Face.ReachOrDefault, Is.EqualTo(Reach.Default));
+                Assert.That(CardCatalog.EvadeCut.Face.ReachOrDefault, Is.EqualTo(Reach.Default));
                 foreach (var card in PrototypeDeck.Kinds) Assert.That(card.Face.ReachOrDefault.Max, Is.LessThanOrEqualTo(3), card.Id);
             });
         }
@@ -141,8 +143,8 @@ namespace BattleCore.Tests
                 Assert.That(CardCatalog.BodyCheck.Face.Power, Is.EqualTo(Bands.Dual(2, 1)));
                 Assert.That(CardCatalog.Feint.Face.Power, Is.EqualTo(Bands.Dual(2, 2)));
                 Assert.That(CardCatalog.BoarRush.Face.Power, Is.EqualTo(Bands.Dual(4, 3)));
-                Assert.That(CardCatalog.ShieldBash.Face.Power, Is.EqualTo(Bands.Dual(2, 2)));
-                Assert.That(CardCatalog.ShieldBash.Face.Guard, Is.EqualTo(Columns.Value(Columns.DualGuard, 2)));
+                Assert.That(CardCatalog.EvadeCut.Face.Power, Is.EqualTo(Bands.Dual(2, 2)));
+                Assert.That(CardCatalog.EvadeCut.Face.Guard, Is.EqualTo(Columns.Value(Columns.DualGuard, 2)));
                 Assert.That(CardCatalog.StepInGuard.Face.Guard, Is.EqualTo(Columns.Value(Columns.DualGuard, 3) + 2));
             });
         }

@@ -113,7 +113,7 @@ namespace DungeonCore
 
         public int Stamina { get; }
 
-        /// <summary>Heavy packs, strange meals, a rest. Clamped to ±4 when max stamina is read.</summary>
+        /// <summary>Heavy packs, strange meals, a rest. Clamped to −4..+10 when max stamina is read (#901).</summary>
         public int TempMaxStaminaMod { get; }
 
         /// <summary>

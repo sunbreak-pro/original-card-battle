@@ -5,15 +5,17 @@ using System.Linq;
 namespace BattleCore
 {
     /// <summary>
-    /// Card data, written as records from card_document/swordsman_cards_v4.md v4.10 (2026-11-03,
-    /// #824, followed by #825). The numbers are the canon's and are not derived here: the 素直 +2 and the band table
-    /// of §1.4 (the attack power by column and reach width) are already inside them.
+    /// Card data, written as records from card_document/swordsman_cards_v4.md v4.15 (2026-11-23; the
+    /// sixty-four of v4.11, #830, the traits v4.13 / v4.14 rewrote, #999 / #903, followed by #898). The numbers
+    /// are the canon's and are not derived here: the 素直 +2 and the band table of §1.4 (the attack power by
+    /// column and reach width) are already inside them. The table's 系統 / 柱 / 役割 columns are the design's
+    /// yardstick and are not copied (#898).
     ///
-    /// The core carries the swordsman cards (#188) the canon keeps: the initial thirty-five (§2) live in
-    /// CardCatalog.Initial.cs and the learned thirty-eight (§3) in CardCatalog.Learned.cs, the canon's
-    /// seventy-three with the two stances #826 added (#84 背水の陣, #85 覚醒). The canon numbers are
-    /// kept, so the list skips the nine v4.10 dropped and the dragon god's #81〜#83. This file keeps
-    /// the shorthands those two are written with, the canon-order list and the lookup.
+    /// The core carries the swordsman cards (#188) the canon keeps: the initial thirty-two (§2) live in
+    /// CardCatalog.Initial.cs and the learned thirty-two (§3) in CardCatalog.Learned.cs, the canon's
+    /// sixty-four with the two stances #826 added (#84 背水の陣, #85 覚醒). The canon numbers are
+    /// kept, so the list skips the eighteen v4.10 and v4.11 dropped and the dragon king's #81〜#83. This
+    /// file keeps the shorthands those two are written with, the canon-order list and the lookup.
     /// </summary>
     public static partial class CardCatalog
     {
@@ -30,23 +32,24 @@ namespace BattleCore
         {
             All = new[]
             {
-                // §2: the initial thirty-five (v4.10 dropped #1, #17, #18, #29, #35).
+                // §2: the initial thirty-two (v4.10 dropped #1, #17, #18, #29, #35; v4.11 #7, #15, #20).
                 KesaCut, Overhead, WristCut, SideSweep,
-                FlatStrike, ProbeThrust, Pierce, ThrowBlade, ReachThrust,
-                Brace, IronBlock, LowGuard, RiposteGuard, DeepBreath,
-                WaterStance, FirstAid, SpiritRoar,
+                FlatStrike, Pierce, ThrowBlade, ReachThrust,
+                Brace, IronBlock, LowGuard, RiposteGuard,
+                WaterStance, FirstAid,
                 Focus, Observe, WarCry, SecondWind, Footwork,
                 BackLeap, SlideStep, BreakOff, Feint,
                 BoarRush, Rend, BodyCheck, StoneThrow,
                 GuardThrust, StepInGuard, StepOutGuard, IronWall, TwistAway,
 
-                // §3: the learned thirty-eight (v4.10 dropped #46, #53, #65, #80; #826 added #84, #85).
+                // §3: the learned thirty-two (v4.10 dropped #46, #53, #65, #80; v4.11 #51, #54, #56, #59, #62, #70;
+                // #826 added #84, #85).
                 MiasmaBlade, PriestPrayer, PurgeFlash, LineLash, AbyssStance,
                 RootStride, ThornShot, RootBind, Bulwark,
-                ShieldBash, PackHowl, Whirlwind, RiposteStance,
-                HunterMark, SpearWall, ShieldPush, SnapGuard, LeapBack,
-                RisingCut, LegSweep, DashIn, GuardWalk,
-                CalmGuard, Deflect, CrescentCut, PommelStrike, MistStep,
+                PackHowl, RiposteStance,
+                SpearWall, ShieldPush, LeapBack,
+                RisingCut, DashIn, GuardWalk,
+                CalmGuard, Deflect, CrescentCut, PommelStrike,
                 KeenEye, Resolve, GaleThrust, AnchorStance, VitalThrust,
                 EvadeCut, BloodDance, WolfStance, ShadowLunge,
                 Backwater, Awakening,
@@ -87,17 +90,18 @@ namespace BattleCore
 
         /// <summary>
         /// The canon numbers up to <see cref="LastNumber"/> the catalog does not hold: the nine v4.10
-        /// dropped (#824), and the dragon god's three (#81〜#83, §3.1), which the core does not carry
-        /// yet. The rest keep their number, so the list has gaps.
+        /// dropped (#824), the nine v4.11 dropped (#830), and the dragon king's three (#81〜#83, §3.1, outside the
+        /// sixty-four), which the core does not carry yet. The rest keep their number, so the list has gaps.
         /// </summary>
-        private static readonly int[] DroppedNumbers = { 1, 17, 18, 29, 35, 46, 53, 65, 80, 81, 82, 83 };
+        private static readonly int[] DroppedNumbers =
+            { 1, 7, 15, 17, 18, 20, 29, 35, 46, 51, 53, 54, 56, 59, 62, 65, 70, 80, 81, 82, 83 };
 
         /// <summary>The canon number of each card of <see cref="All"/>, at the same index.</summary>
         private static readonly IReadOnlyList<int> Numbers;
 
         /// <summary>
         /// The card with this canon number (swordsman_cards_v4 §2 / §3), or null for a number the catalog
-        /// does not hold: one v4.10 dropped, the dragon god's #81〜#83, or one past #85. Since v4.10 a
+        /// does not hold: one v4.10 or v4.11 dropped, the dragon king's #81〜#83, or one past #85. Since v4.10 a
         /// number is not an index into <see cref="All"/> (#825).
         /// </summary>
         public static CardDef? ByNumber(int number)
@@ -121,13 +125,13 @@ namespace BattleCore
         }
 
         /// <summary>
-        /// §2: the initial thirty-five (#2-#40), the kinds every character owns from the start, in
+        /// §2: the initial thirty-two (#2-#40), the kinds every character owns from the start, in
         /// canon order. Counted by <see cref="InitialCount"/> alone (#648).
         /// </summary>
         public static readonly IReadOnlyList<CardDef> Initial;
 
-        /// <summary>§2's count of the initial kinds (v4.10, #824).</summary>
-        public const int InitialCount = 35;
+        /// <summary>§2's count of the initial kinds (v4.11, #830).</summary>
+        public const int InitialCount = 32;
 
         /// <summary>
         /// §2.1 (v4.15, #1035): the eleven kinds the first expedition owns, in the order of §2.1's table — three
@@ -175,7 +179,7 @@ namespace BattleCore
         // 集中's column step where it was. The other cards that used to declare the move flag now
         // just carry Face.Move / Face.Push.
         //
-        // The fourteen stance cards are stance only (v4.4 #257, written here by #333): they declare
+        // The thirteen stance cards are stance only (v4.4 #257, written here by #333): they declare
         // BattleAttribute.Stance, carry nothing but the stance face and aim at nobody.
 
         // ---- Trait shorthands: the conditions of §1.2, one per helper ----
@@ -226,7 +230,9 @@ namespace BattleCore
     /// The player deck the slice fights the polearm with: ten kinds × 2 = 20 cards, the floor of §8.
     /// Why these ten is written on #71 and in the PR that added this file. They are named one by one
     /// because <see cref="CardCatalog.All"/> holds every kind since #188. #1 突き left the canon in
-    /// v4.10 (#824), so its twin #5 横薙ぎ (column 3, 0〜2, 23, 素直) took its seat (#825).
+    /// v4.10 (#824), so its twin #5 横薙ぎ (column 3, 0〜2, 23, 素直) took its seat (#825). #51 盾打ち left in
+    /// v4.11 (#830), so #76 躱し斬り, the card swordsman_cards_v4 §6 names for the same faces (column 2, 0〜1,
+    /// 10 ／ Guard 6), took its seat (#898).
     /// </summary>
     public static class PrototypeDeck
     {
@@ -243,7 +249,7 @@ namespace BattleCore
             CardCatalog.BodyCheck,
             CardCatalog.StepInGuard,
             CardCatalog.StepOutGuard,
-            CardCatalog.ShieldBash,
+            CardCatalog.EvadeCut,
         };
 
         /// <summary>Laid out in the order above and not shuffled; the turn loop shuffles with its own RNG.</summary>

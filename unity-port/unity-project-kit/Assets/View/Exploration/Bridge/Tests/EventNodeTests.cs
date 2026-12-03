@@ -70,7 +70,7 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void AChestAccepted_CostsMaxStamina_AndHandsItsFindsOverLikeABattlesReward()
         {
-            var expedition = OnWith(EventKind.HeavyChest);
+            var expedition = ChestWithThePileLeft();
             ExplorationSession session = expedition.Session;
             WalkTo(expedition, EventNode(session, EventKind.HeavyChest));
             Assert.That(session.HasPendingEvent, Is.True);
@@ -94,7 +94,7 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void AChestWithFullSlots_LeavesItsConsumableForTheSwapScreen()
         {
-            var expedition = OnWith(EventKind.HeavyChest, Full());
+            var expedition = ChestWithThePileLeft(Full());
             ExplorationSession session = expedition.Session;
             WalkTo(expedition, EventNode(session, EventKind.HeavyChest));
             ConsumableSwap none = ConsumableSwaps.For(expedition);
@@ -199,6 +199,26 @@ namespace Exploration.Bridge.Tests
 
         private static RunLoadout Full() =>
             new RunLoadout(null, Enumerable.Repeat(RunStart.Consumable("hayagake_no_gan"), RunLoadout.ConsumableSlots).ToList());
+
+        /// <summary>
+        /// A 重い宝箱 right after the entry, on a seed whose entry fight offers no card: layer 1's pile holds one card since
+        /// v4.11 dropped #59 (#898, and #60 is a starter card), so a card won on the way would leave the chest none.
+        /// </summary>
+        private static Expedition ChestWithThePileLeft(RunLoadout loadout = null)
+        {
+            for (ulong seed = 1; seed < 200; seed++)
+            {
+                var session = new ExplorationSession(new RunStart { Seed = seed, ResolvesEvents = true });
+                LayerMap map = session.State.Map;
+                MapNode first = map.Nodes.OrderBy(n => n.Id).FirstOrDefault(n => session.EventAt(n.Id) == EventKind.HeavyChest);
+                if (first == null || !map.Predecessors(first.Id).Contains(map.EntryId)) continue;
+                var expedition = new Expedition(new RunStart { Seed = seed, ResolvesEvents = true, Loadout = loadout ?? RunLoadout.Empty });
+                if (expedition.Session.HasPendingBattle) WinPending(expedition);
+                if (!CardPicks.For(expedition).IsShown) return expedition;
+            }
+            Assert.Fail("no seed in 1〜199 puts a 重い宝箱 next to an entry fight that offers no card");
+            return null;
+        }
 
         private static Expedition OnWith(EventKind kind, RunLoadout loadout = null, int hp = RunStart.DefaultMaxHp, bool nextToEntry = false) =>
             new Expedition(new RunStart { Seed = SeedWithEvent(kind, nextToEntry), ResolvesEvents = true, Loadout = loadout ?? RunLoadout.Empty, Hp = hp });

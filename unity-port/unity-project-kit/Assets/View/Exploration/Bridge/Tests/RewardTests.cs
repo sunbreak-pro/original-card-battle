@@ -110,7 +110,10 @@ namespace Exploration.Bridge.Tests
             BattleReward fromStandIn = Roll(NodeKind.Elite, 1, Chain("polearm_warped", "shadow_hound"), new DungeonCore.SeededRng(1UL));
             Assert.Multiple(() =>
             {
-                Assert.That(fromReal.CardChoices, Is.EquivalentTo(CardPile.Of(5)));
+                // Layer 5's pile holds two since v4.11 dropped #70 (#898); layer 4's pile fills the third.
+                Assert.That(fromReal.CardChoices.Take(2), Is.EquivalentTo(CardPile.Of(5)));
+                Assert.That(fromReal.CardChoices.Count, Is.EqualTo(CardPile.Choices));
+                Assert.That(CardPile.Of(4), Does.Contain(fromReal.CardChoices[2]));
                 Assert.That(fromReal.Consumables.Count, Is.EqualTo(1));
                 Assert.That(fromStandIn.CardChoices, Is.EquivalentTo(CardPile.Of(1)));
                 Assert.That(fromStandIn.Consumables.Count, Is.EqualTo(1));
@@ -132,7 +135,7 @@ namespace Exploration.Bridge.Tests
                 Assert.That(real.Consumables, Is.Empty);
                 Assert.That(real.Pages, Is.EqualTo(1), "a real boss: its three cards and a rare page");
 
-                Assert.That(eliteStandIn.CardChoices, Is.Empty, "it teaches the elite's two cards instead");
+                Assert.That(eliteStandIn.CardChoices, Is.Empty, "it teaches the elite's cards instead");
                 Assert.That(eliteStandIn.Consumables.Count, Is.EqualTo(1));
                 Assert.That(eliteStandIn.Pages, Is.EqualTo(1));
 
@@ -149,25 +152,25 @@ namespace Exploration.Bridge.Tests
         {
             Assert.Multiple(() =>
             {
-                Assert.That(CardPile.Of(1), Is.EqualTo(new[] { CardCatalog.ShieldPush.Id, CardCatalog.SnapGuard.Id, CardCatalog.LeapBack.Id }), "#58〜#60");
+                Assert.That(CardPile.Of(1), Is.EqualTo(new[] { CardCatalog.ShieldPush.Id, CardCatalog.LeapBack.Id }), "#58 / #60");
                 Assert.That(CardPile.Of(7).Last(), Is.EqualTo(CardCatalog.ShadowLunge.Id), "#79");
-                Assert.That(Enumerable.Range(1, 7).SelectMany(CardPile.Of).Count(), Is.EqualTo(21), "#58〜#79 less #65");
+                Assert.That(Enumerable.Range(1, 7).SelectMany(CardPile.Of).Count(), Is.EqualTo(18), "#58〜#79 less #59 / #62 / #65 / #70");
             });
         }
 
-        // swordsman_cards_v4.md §3 (v4.10, #824): 探索の発見 — layers 1〜5 take three cards each in number order
-        // and layer 6 four; v4.10 dropped #65 (layer 3) and #80 (layer 7), and #84 背水の陣 joins layer 7 with
-        // #826. Written out by card, so a layer's pile that moves in BattleRewards fails here.
+        // swordsman_cards_v4.md §3 (v4.11, #830): 探索の発見 — layers 1〜5 took three cards each in number order
+        // and layer 6 four; v4.10 dropped #65 (layer 3) and #80 (layer 7), v4.11 #59 (layer 1), #62 (layer 2) and #70
+        // (layer 5), and #84 背水の陣 joins layer 7 with #826. Written out by card, so a layer's pile that moves in BattleRewards fails here.
         [Test]
         public void ThePile_HoldsTheCardsOfEveryLayer()
         {
             Assert.Multiple(() =>
             {
-                Assert.That(CardPile.Of(1), Is.EqualTo(new[] { CardCatalog.ShieldPush.Id, CardCatalog.SnapGuard.Id, CardCatalog.LeapBack.Id }), "layer 1: #58〜#60");
-                Assert.That(CardPile.Of(2), Is.EqualTo(new[] { CardCatalog.RisingCut.Id, CardCatalog.LegSweep.Id, CardCatalog.DashIn.Id }), "layer 2: #61〜#63");
+                Assert.That(CardPile.Of(1), Is.EqualTo(new[] { CardCatalog.ShieldPush.Id, CardCatalog.LeapBack.Id }), "layer 1: #58 / #60");
+                Assert.That(CardPile.Of(2), Is.EqualTo(new[] { CardCatalog.RisingCut.Id, CardCatalog.DashIn.Id }), "layer 2: #61 / #63");
                 Assert.That(CardPile.Of(3), Is.EqualTo(new[] { CardCatalog.GuardWalk.Id, CardCatalog.CalmGuard.Id }), "layer 3: #64 / #66");
                 Assert.That(CardPile.Of(4), Is.EqualTo(new[] { CardCatalog.Deflect.Id, CardCatalog.CrescentCut.Id, CardCatalog.PommelStrike.Id }), "layer 4: #67〜#69");
-                Assert.That(CardPile.Of(5), Is.EqualTo(new[] { CardCatalog.MistStep.Id, CardCatalog.KeenEye.Id, CardCatalog.Resolve.Id }), "layer 5: #70〜#72");
+                Assert.That(CardPile.Of(5), Is.EqualTo(new[] { CardCatalog.KeenEye.Id, CardCatalog.Resolve.Id }), "layer 5: #71 / #72");
                 Assert.That(CardPile.Of(6), Is.EqualTo(new[] { CardCatalog.GaleThrust.Id, CardCatalog.AnchorStance.Id, CardCatalog.VitalThrust.Id, CardCatalog.EvadeCut.Id }), "layer 6: #73〜#76");
                 Assert.That(CardPile.Of(7), Is.EqualTo(new[] { CardCatalog.BloodDance.Id, CardCatalog.WolfStance.Id, CardCatalog.ShadowLunge.Id }), "layer 7: #77〜#79");
             });
