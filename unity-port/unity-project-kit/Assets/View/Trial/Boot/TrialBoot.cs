@@ -11,7 +11,7 @@
 //   noStorage     storage blocked (a private window): the game plays from memory and says nothing is kept
 //   lineageSeed   はじめから's lineage seed (0: the JS's time ^ random)
 //   reducedMotion prefers-reduced-motion: reduce (CssTime.ReducedMotion)
-//   vSync         requestAnimationFrame pacing (vSyncCount 1); off: 60 fps
+//   vSync         requestAnimationFrame pacing (vSyncCount 1); off: 60 fps. The Editor is also held at 60 fps while its Game view VSync is off
 //
 // The browser waits for document.fonts.ready (≤ 1500 ms) before the title; here the font assets are made in Awake.
 // The browser also draws a glyph without a hitch the first time it shows; a TMP dynamic face does not, so every frame
@@ -57,7 +57,7 @@ namespace Trial.Boot
         [Tooltip("prefers-reduced-motion: reduce (CSS animations and meta tweens 1 ms, the exploration's short timings).")]
         public bool reducedMotion;
 
-        [Tooltip("vSyncCount 1 (requestAnimationFrame pacing); off: targetFrameRate 60.")]
+        [Tooltip("vSyncCount 1 (requestAnimationFrame pacing); off: targetFrameRate 60. The Editor also takes targetFrameRate 60.")]
         public bool vSync = true;
 
         // ------------------------------------------------------------------ what main.js:19-35 builds
@@ -114,7 +114,9 @@ namespace Trial.Boot
             Saves.Warn = (message, e) => Debug.LogWarning("[trial] " + message + (e == null ? "" : ": " + e));
 
             QualitySettings.vSyncCount = vSync ? 1 : 0;
-            if (!vSync) Application.targetFrameRate = 60;
+            // The Game view applies vSyncCount only while its own VSync toggle is on; without a cap the Editor ran several
+            // hundred frames a second (measured 2026-12-03, #790). A player build keeps vSync's pacing as before.
+            if (!vSync || Application.isEditor) Application.targetFrameRate = 60;
             CssTime.ReducedMotion = reducedMotion;
             // js: app/main.js:523 — document.fonts.ready: the eight faces are made before the title.
             TrialFonts.LoadAll();
