@@ -7,7 +7,6 @@ using System;
 
 namespace Trial.Geometry
 {
-    /// <summary>The parts of a NodePose, one flag each.</summary>
     [Flags]
     public enum PoseParts
     {

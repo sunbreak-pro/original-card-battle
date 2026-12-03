@@ -11,7 +11,7 @@
 //   noStorage     storage blocked (a private window): the game plays from memory and says nothing is kept
 //   lineageSeed   はじめから's lineage seed (0: the JS's time ^ random)
 //   reducedMotion prefers-reduced-motion: reduce (CssTime.ReducedMotion)
-//   vSync         requestAnimationFrame pacing (vSyncCount 1); off: 60 fps. The Editor is held at 60 fps either way
+//   vSync         requestAnimationFrame pacing (vSyncCount 1); off: 60 fps. The Editor is also held at 60 fps while its Game view VSync is off
 //
 // The browser waits for document.fonts.ready (≤ 1500 ms) before the title; here the font assets are made in Awake.
 // The browser also draws a glyph without a hitch the first time it shows; a TMP dynamic face does not, so every frame

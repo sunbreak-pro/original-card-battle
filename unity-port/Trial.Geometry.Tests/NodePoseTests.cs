@@ -40,8 +40,8 @@ namespace Trial.Geometry.Tests
         public void Stale_IsBitForBit()
         {
             // Unity's Vector2 == takes a move under 1e-5 px as no move; a tween's last frames move that little
-            float x = 312.5f;
-            float near = x + 3e-5f;
+            float x = 1f;
+            float near = x + 1.2e-7f;   // one float step at 1: far under 1e-5, so an approximate compare would call it no move
             Assert.That(near, Is.Not.EqualTo(x));
             Assert.That(NodePose.Stale(Card(posX: near), Card(posX: x)), Is.EqualTo(PoseParts.Position));
         }
