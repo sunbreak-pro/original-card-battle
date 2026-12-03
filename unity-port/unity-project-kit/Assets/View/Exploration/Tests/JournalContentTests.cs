@@ -26,7 +26,7 @@ namespace Exploration.Tests
 
             foreach (string id in ids) Assert.That(EnemyJournal.Find(id), Is.Not.Null, id);
             Assert.That(EnemyJournal.All.Select(e => e.Id), Is.Unique);
-            Assert.That(EnemyJournal.All.Count, Is.EqualTo(14), "the roster's thirteen of §2〜§6 and 竜神 of §7");
+            Assert.That(EnemyJournal.All.Count, Is.EqualTo(14), "the roster's thirteen of §2〜§6 and 竜王 of §7");
         }
 
         [Test]
