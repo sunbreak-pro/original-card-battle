@@ -214,7 +214,7 @@ namespace Trial.Bridge
                 }
                 var items = new List<object>(args.Count);
                 foreach (object a in args) items.Add(a);
-                log._entries.Add(new LogEntry(tag, method, items, count));
+                log._entries.Add(new LogEntry(tag, method, DroppedCards.CallArgs(tag, method, items), count));
             }
             return log;
         }

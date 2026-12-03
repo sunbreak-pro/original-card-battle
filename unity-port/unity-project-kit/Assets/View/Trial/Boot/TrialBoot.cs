@@ -14,8 +14,11 @@
 //   vSync         requestAnimationFrame pacing (vSyncCount 1); off: 60 fps
 //
 // The browser waits for document.fonts.ready (≤ 1500 ms) before the title; here the font assets are made in Awake.
+// The browser also draws a glyph without a hitch the first time it shows; a TMP dynamic face does not, so every frame
+// draws a few of the glyphs the next screens show ahead of them (WarmGlyphs, #795).
 // Domain reload is off in the project: the statics are reset at SubsystemRegistration.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -23,6 +26,7 @@ using Trial.Audio;
 using Trial.Bridge;
 using Trial.Kit;
 using Trial.Meta;
+using Trial.Script;
 using UnityEngine;
 using Saves = Trial.Bridge.Save;
 
@@ -91,6 +95,9 @@ namespace Trial.Boot
         /// <summary>The router (the rest of main.js).</summary>
         public Main Router => _main;
 
+        /// <summary>The glyph jobs not drawn yet (WarmGlyphs), in the order they are drawn.</summary>
+        public IReadOnlyList<string> GlyphJobsLeft => _glyphs != null ? _glyphs.Keys : (IReadOnlyList<string>)Array.Empty<string>();
+
         // ------------------------------------------------------------------ boot
 
         // js: app/main.js:19
@@ -147,6 +154,8 @@ namespace Trial.Boot
 
             // js: app/main.js:407 — ?debug exposes window.__ocb
             if (debug) DebugView = new TrialDebug(this);
+
+            PutGlyphJobs();
         }
 
         // js: app/main.js:519 (boot → start)
@@ -211,6 +220,7 @@ namespace Trial.Boot
         {
             // setTimeout(fn, 0) of the router (markStale's reloadStored)
             _main?.RunTasks();
+            WarmGlyphs();
         }
 
         private void LateUpdate()
@@ -260,6 +270,85 @@ namespace Trial.Boot
             if (_keeper == null) return;
             try { _keeper.FlushIfDirty(); }
             catch (Exception e) { Debug.LogException(e); }
+        }
+
+        // ------------------------------------------------------------------ first-use glyphs (#795)
+
+        private GlyphWarmQueue _glyphs;
+        private bool _glyphStamped;
+        private string _glyphScreen;
+        private LiveLife _glyphLive;
+        private InheritanceCore.Lineage _glyphLineage;
+        private int _glyphLayer;
+
+        /// <summary>
+        /// The router swaps a screen inside one frame (Main.Show), so the glyphs of a screen are drawn while the screen
+        /// before it stands still: every job is put at boot, and a new screen, life, lineage or layer reads the life's
+        /// jobs again and puts first what the screens after it show (GlyphWarm.OrderFor). The title is mounted in the
+        /// boot frame, before anything is on screen.
+        /// </summary>
+        private void PutGlyphJobs()
+        {
+            _glyphs = new GlyphWarmQueue(GlyphWarm.PairsPerFrame, TrialFonts.Has)
+            {
+                Failed = (key, e) => Debug.LogWarning("[trial] the glyphs of '" + key + "' are not drawn ahead: " + e.Message),
+            };
+            IReadOnlyList<string> all = GlyphWarm.Faces;
+            _glyphs.Put(GlyphJobs.Title, all, GlyphSources.Title);
+            _glyphs.Put(GlyphJobs.Signs, all, () => new[] { GlyphWarm.Signs });
+            // ExploreText lives in the explore scene's assembly, which Trial.Script does not reference
+            _glyphs.Put(GlyphJobs.Words, all, () => GlyphSources.Words(new[] { typeof(Trial.Explore.ExploreText) }));
+            _glyphs.Put(GlyphJobs.Cards, GlyphWarm.CardFaces, GlyphSources.Cards);
+            _glyphs.Put(GlyphJobs.Enemies, all, GlyphSources.Enemies);
+            _glyphs.Put(GlyphJobs.Items, all, GlyphSources.Items);
+            _glyphs.Put(GlyphJobs.Dungeon, all, GlyphSources.Dungeon);
+            PutLifeJobs();
+            _glyphs.Order(GlyphWarm.OrderFor(""));
+        }
+
+        // Read when the queue reaches them, from the router as it is then.
+        private void PutLifeJobs()
+        {
+            IReadOnlyList<string> all = GlyphWarm.Faces;
+            _glyphs.Put(GlyphJobs.Lineage, all, () => GlyphSources.Lineage(_main?.Save?.Lineage));
+            _glyphs.Put(GlyphJobs.Explore, all, () => GlyphSources.Explore(_main?.Live?.Expedition?.Session?.Screen()));
+            _glyphs.Put(GlyphJobs.Journal, all, () => GlyphSources.Journal(_main?.Live?.Raw, _main?.Save?.Lineage));
+        }
+
+        private void WarmGlyphs()
+        {
+            if (_glyphs == null || _main == null) return;
+            string screen = _main.ScreenName;
+            LiveLife live = _main.Live;
+            InheritanceCore.Lineage lineage = _main.Save?.Lineage;
+            int layer = LayerOf(live);
+            if (!_glyphStamped || screen != _glyphScreen || !ReferenceEquals(live, _glyphLive)
+                || !ReferenceEquals(lineage, _glyphLineage) || layer != _glyphLayer)
+            {
+                _glyphStamped = true;
+                _glyphScreen = screen;
+                _glyphLive = live;
+                _glyphLineage = lineage;
+                _glyphLayer = layer;
+                PutLifeJobs();
+                _glyphs.Order(GlyphWarm.OrderFor(screen));
+            }
+            if (_glyphs.Idle) return;
+            try
+            {
+                foreach (WarmPart part in _glyphs.Next()) TrialFonts.Warm(part.Face, part.Chars);
+            }
+            catch (Exception e)
+            {
+                // a glyph not drawn ahead is drawn when it is shown, as before
+                Debug.LogException(e);
+            }
+        }
+
+        private static int LayerOf(LiveLife live)
+        {
+            try { return live?.Raw?.Session?.State?.Profile?.Layer ?? 0; }
+            catch (Exception) { return 0; }
         }
 
         // ------------------------------------------------------------------ debug (?debug)
@@ -338,5 +427,8 @@ namespace Trial.Boot
 
         /// <summary>The screen up now (title / hall / departure / explore / battle / ending).</summary>
         public string Screen => _boot ? _boot.Router?.ScreenName : null;
+
+        /// <summary>The glyph jobs not drawn yet, in the order they are drawn (#795): empty once every first-use glyph is drawn ahead.</summary>
+        public IReadOnlyList<string> GlyphJobsLeft => _boot ? _boot.GlyphJobsLeft : Array.Empty<string>();
     }
 }
