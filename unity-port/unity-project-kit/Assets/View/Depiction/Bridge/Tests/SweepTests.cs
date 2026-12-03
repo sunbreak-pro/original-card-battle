@@ -89,16 +89,26 @@ namespace Depiction.Bridge.Tests
         /// lands with 2 and is not put on again while it remains is pinned in BattleCore.Tests by
         /// Binding_FromTheBindingWord_LastsTheNextPlayerTurnOnly and
         /// TheBindingWord_IsNotTakenWhileBindingRemains_AndComesBackEveryOtherPhase.
+        ///
+        /// Swordsman cards v4.11 (#898) dropped 深い呼吸, 旋風斬り and 咄嗟の受け; 低い構え, 三日月斬り and 受け太刀
+        /// take their places at the same attribute and cost, so the deck stays 29 with the same three stances.
         /// </summary>
         public const string ReplayDeck =
-            "overhead:1,flat_strike:1,reach_thrust:1,brace:1,iron_block:2,deep_breath:1,first_aid:1,observe:1," +
+            "overhead:1,flat_strike:1,reach_thrust:1,brace:1,iron_block:2,low_guard:1,first_aid:1,observe:1," +
             "back_leap:1,slide_step:1,stone_throw:2,guard_thrust:1,twist_away:1,abyss_stance:1,line_lash:1,bulwark:2," +
-            "whirlwind:1,snap_guard:1,deflect:1,pommel_strike:1,keen_eye:1,resolve:1,gale_thrust:2,anchor_stance:1,vital_thrust:1";
+            "crescent_cut:1,riposte_guard:1,deflect:1,pommel_strike:1,keen_eye:1,resolve:1,gale_thrust:2,anchor_stance:1,vital_thrust:1";
 
         [Test]
         public void TheIssuesReplay_MiasmaPriestSeed21_PutsWordsThatDoNotGrow()
         {
-            CoreBattleSource source = Fight(Enemies.MiasmaPriest, DeckBuilder.Load(ReplayDeck).Build(), 21);
+            // Load gives an empty deck for an id the catalog no longer knows, and an empty deck still
+            // passes every line below, so the deck itself is pinned first (#898).
+            List<CardInstance> deck = DeckBuilder.Load(ReplayDeck).Build();
+            Assert.That(deck, Has.Count.EqualTo(29), "the replay deck reads in full");
+            Assert.That(deck.Where(c => Cards.IsStanceCard(c.Def)).Select(c => c.Def.Id).Distinct(),
+                Is.EquivalentTo(new[] { "abyss_stance", "keen_eye", "anchor_stance" }), "the replay deck's three stances");
+
+            CoreBattleSource source = Fight(Enemies.MiasmaPriest, deck, 21);
             Assert.That(source, Is.Not.Null, "the replay ends without a stall");
 
             List<StatusApplied> applied = source.History.OfType<StatusApplied>().ToList();

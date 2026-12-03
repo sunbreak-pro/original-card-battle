@@ -43,7 +43,7 @@ namespace Exploration.Bridge
         /// <summary>§4.2: a real elite offers its two cards, one to pick.</summary>
         private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> EliteCards = new Dictionary<string, IReadOnlyList<string>>
         {
-            [Enemies.ArmoredWarden.Id] = Ids(CardCatalog.Bulwark, CardCatalog.ShieldBash),             // 鉄壁の門竜 #50 / #51
+            [Enemies.ArmoredWarden.Id] = Ids(CardCatalog.Bulwark),                                     // 鉄壁の門竜 #50 (v4.11 dropped #51 盾打ち)
             [Enemies.PackAlpha.Id] = Ids(CardCatalog.PackHowl),                                        // 統牙の長竜 #52 (v4.10 dropped #53 牙の突進)
             [Enemies.PolearmUnyielding.Id] = Ids(CardCatalog.RiposteStance, CardCatalog.SpearWall),    // 不退の槍竜 #55 / #57
         };

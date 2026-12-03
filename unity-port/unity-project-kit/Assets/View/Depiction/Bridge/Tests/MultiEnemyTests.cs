@@ -353,10 +353,10 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheRosterPair_WithStoneThrows_SeedsOneToForty_ReadsEachCostOnItsEnemy()
         {
-            // The prototype deck with 盾打ち swapped for 石礫 ×2 (a legal 20-card deck): 石礫's cost depends on
+            // The prototype deck with 躱し斬り (盾打ち's seat since #898) swapped for 石礫 ×2 (a legal 20-card deck): 石礫's cost depends on
             // the enemy it is aimed at, so the per-enemy cost and the cheapest-first default target are met
             // in played battles too (CheckWait).
-            List<CardDef> kinds = PrototypeDeck.Kinds.Select(d => d.Id == "shield_bash" ? CardCatalog.StoneThrow : d).ToList();
+            List<CardDef> kinds = PrototypeDeck.Kinds.Select(d => d.Id == "evade_cut" ? CardCatalog.StoneThrow : d).ToList();
             var deck = new List<CardInstance>();
             foreach (CardDef def in kinds)
             {
@@ -1123,13 +1123,13 @@ namespace Depiction.Bridge.Tests
             return Path.Combine(Path.GetDirectoryName(here) ?? "", GoldenName);
         }
 
-        /// <summary>swordsman_cards_v4 §2's initial thirty-five, v4.10 (BattleCore.Sim's Decks.InitialFortyIds).</summary>
+        /// <summary>swordsman_cards_v4 §2's initial thirty-two, v4.11 (BattleCore.Sim's Decks.InitialFortyIds).</summary>
         private static readonly string[] InitialFortyIds =
         {
             "kesa_cut", "overhead", "wrist_cut", "side_sweep",
-            "flat_strike", "probe_thrust", "pierce", "throw_blade", "reach_thrust",
-            "brace", "iron_block", "low_guard", "riposte_guard", "deep_breath",
-            "water_stance", "first_aid", "spirit_roar",
+            "flat_strike", "pierce", "throw_blade", "reach_thrust",
+            "brace", "iron_block", "low_guard", "riposte_guard",
+            "water_stance", "first_aid",
             "focus", "observe", "war_cry", "second_wind", "footwork",
             "back_leap", "slide_step", "break_off", "feint",
             "boar_rush", "rend", "body_check", "stone_throw",

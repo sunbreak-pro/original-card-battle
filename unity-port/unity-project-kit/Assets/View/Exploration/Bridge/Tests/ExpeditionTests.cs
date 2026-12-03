@@ -359,7 +359,7 @@ namespace Exploration.Bridge.Tests
             {
                 Assert.That(UniqueCards.For(NodeKind.Boss, Single("abyss_angler", false), none).Learned, Is.EqualTo(UniqueCards.OfBoss("abyss_angler")));
                 Assert.That(UniqueCards.For(NodeKind.Boss, Single("armored_warden", true), none).Learned, Is.EqualTo(UniqueCards.OfElite("armored_warden")),
-                    "layer 4's stand-in boss teaches both of its cards");
+                    "layer 4's stand-in boss teaches all of its cards");
                 Assert.That(UniqueCards.For(NodeKind.Boss, Single("shadow_hound", true), none).IsEmpty, Is.True, "layer 1's stand-in boss draws from the pile");
                 Assert.That(UniqueCards.For(NodeKind.Elite, Single("pack_alpha", false), none).Offered, Is.EqualTo(UniqueCards.OfElite("pack_alpha")));
                 Assert.That(UniqueCards.For(NodeKind.Elite, Single("pack_alpha", false), none).Learned, Is.Empty);
@@ -370,9 +370,10 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void ACardAlreadyOwned_IsNotTaughtAgain()
         {
-            var owned = new HashSet<string> { CardCatalog.Bulwark.Id };
-            UniqueCardReward reward = UniqueCards.For(NodeKind.Elite, Single("armored_warden", false), owned);
-            Assert.That(reward.Offered, Is.EqualTo(new[] { CardCatalog.ShieldBash.Id }));
+            // 不退の槍竜 keeps two cards (#55 / #57); 鉄壁の門竜 has one since v4.11 dropped #51 (#898).
+            var owned = new HashSet<string> { CardCatalog.RiposteStance.Id };
+            UniqueCardReward reward = UniqueCards.For(NodeKind.Elite, Single("polearm_unyielding", false), owned);
+            Assert.That(reward.Offered, Is.EqualTo(new[] { CardCatalog.SpearWall.Id }));
         }
 
         [Test]
@@ -382,8 +383,8 @@ namespace Exploration.Bridge.Tests
             var named = new[] { "miasma_priest", "abyss_angler", "distortion_root" }.SelectMany(UniqueCards.OfBoss)
                 .Concat(new[] { "armored_warden", "pack_alpha", "polearm_unyielding" }.SelectMany(UniqueCards.OfElite))
                 .ToList();
-            // v4.10 (#824): ガルド's #46 and 統牙の長竜's #53 left; ガルド's #85 覚醒 joins with #826.
-            Assert.That(named.Count, Is.EqualTo(13));
+            // v4.10 (#824): ガルド's #46 and 統牙の長竜's #53 left; ガルド's #85 覚醒 joins with #826. v4.11 (#830): 鉄壁の門竜's #51 left.
+            Assert.That(named.Count, Is.EqualTo(12));
             Assert.That(named.All(learned.Contains), Is.True);
         }
 

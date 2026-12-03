@@ -213,8 +213,18 @@ namespace Depiction.Bridge
                 case StanceHook.PushImmune: return "押す / 引くを受けない";
                 case StanceHook.BreakOnFoeMove: return "敵が自ら動くと崩し " + stance.Break;
                 case StanceHook.StatusOnAttack:
-                    // #253: once a blow, so a face of two blows gives it twice.
-                    return "アタックのたび敵に" + (stance.Status.HasValue ? stance.Status.Value.ToLabel() : "") + " " + stance.StatusStacks;
+                {
+                    // #253: once a blow, so a face of two blows gives it twice. Like AttackBonus (#725), a `when` with no
+                    // words here throws instead of printing the status without its condition.
+                    string given = "敵に" + (stance.Status.HasValue ? stance.Status.Value.ToLabel() : "") + " " + stance.StatusStacks;
+                    switch (stance.When)
+                    {
+                        case StanceWhen.Always: return "アタックのたび" + given;
+                        // #903: 変幻の構え, in the words of swordsman_cards_v4 #45.
+                        case StanceWhen.MovedThisTurn: return "移動後の攻撃が当たるたび" + given;
+                        default: throw new System.ArgumentOutOfRangeException(nameof(stance), stance.When, "No clause for the status-on-attack condition " + stance.When);
+                    }
+                }
                 case StanceHook.CostDiscount:
                     // §4 コストの割引 (鉄壁の構え, #333), in the attribute words the deck screen uses.
                     return "毎ターン 1 回、" + (stance.Attribute.HasValue ? DeckBuilder.AttributeWords(stance.Attribute.Value) : "") + "のカードのコスト −1";

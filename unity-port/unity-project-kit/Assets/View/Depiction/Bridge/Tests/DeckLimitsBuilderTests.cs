@@ -60,7 +60,7 @@ namespace Depiction.Bridge.Tests
             var b = new DeckBuilder();
             Assert.That(b.Limits, Is.SameAs(DeckLimits.Default));
             Assert.That(b.LifeTitle, Is.EqualTo(DeckBuilder.Title));
-            Assert.That(DeckBuilder.Title, Is.EqualTo("デッキを組む（73 種から 20〜40 枚、1 種 3 枚まで）"));
+            Assert.That(DeckBuilder.Title, Is.EqualTo("デッキを組む（64 種から 20〜40 枚、1 種 3 枚まで）"));
             Assert.That(DeckBuilder.TitleFor(null), Is.EqualTo(DeckBuilder.Title));
             Assert.That(Filled(40).StatusText, Is.EqualTo("40 枚です。20〜40 枚、1 種 3 枚を満たしています"));
             Assert.That(Filled(40).CanAdd("kesa_cut"), Is.False, "the 41st");
@@ -93,9 +93,9 @@ namespace Depiction.Bridge.Tests
             Assert.That(b.IsValid, Is.True);
             Assert.That(b.StatusText, Is.EqualTo("45 枚です。20〜45 枚、1 種 3 枚を満たしています"));
             Assert.That(Filled(19, Survivor).StatusText, Is.EqualTo("19 枚です。あと 1 枚入れると戦えます"));
-            Assert.That(b.LifeTitle, Is.EqualTo("デッキを組む（73 種から 20〜45 枚、1 種 3 枚まで）"));
+            Assert.That(b.LifeTitle, Is.EqualTo("デッキを組む（64 種から 20〜45 枚、1 種 3 枚まで）"));
             Assert.That(DeckBuilder.TitleFor(Survivor), Is.EqualTo(b.LifeTitle));
-            Assert.That(DeckBuilder.Title, Is.EqualTo("デッキを組む（73 種から 20〜40 枚、1 種 3 枚まで）"), "the static Title stays");
+            Assert.That(DeckBuilder.Title, Is.EqualTo("デッキを組む（64 種から 20〜40 枚、1 種 3 枚まで）"), "the static Title stays");
             Assert.That(b.RaisedLine, Is.EqualTo("デッキ上限 +5（40 → 45）"));
             Assert.That(Filled(41, Survivor).Validate().Ok, Is.True);
         }
@@ -360,12 +360,12 @@ namespace Depiction.Bridge.Tests
             };
             IReadOnlyList<string> forty = InitialKinds;
             List<string> outside = PrototypeDeck.Kinds.Where(d => !forty.Contains(d.Id)).Select(d => d.Id).ToList();
-            Assert.That(outside, Is.EqualTo(new[] { "shield_bash" }), "盾打ち (#51) is the prototype's one kind outside the forty");
-            Assert.That(adopt(DeckBuilder.Prototype(), forty, null).Total, Is.EqualTo(18), "the bug: two 盾打ち refused");
+            Assert.That(outside, Is.EqualTo(new[] { "evade_cut" }), "躱し斬り (#76, in the seat of #51 盾打ち since #898) is the prototype's one kind outside the initial kinds");
+            Assert.That(adopt(DeckBuilder.Prototype(), forty, null).Total, Is.EqualTo(18), "the bug: two 躱し斬り refused");
             List<string> owned = DeckBuilder.WithPrototypeKinds(forty);
-            Assert.That(owned.Count, Is.EqualTo(36));
+            Assert.That(owned.Count, Is.EqualTo(CardCatalog.InitialCount + 1));
             Assert.That(owned.Take(CardCatalog.InitialCount).ToList(), Is.EqualTo(forty), "the forty first, in their order");
-            Assert.That(owned[CardCatalog.InitialCount], Is.EqualTo("shield_bash"));
+            Assert.That(owned[CardCatalog.InitialCount], Is.EqualTo("evade_cut"));
             Assert.That(DeckBuilder.WithPrototypeKinds(owned), Is.EqualTo(owned), "idempotent");
             Assert.That(DeckBuilder.WithPrototypeKinds(null), Is.EqualTo(PrototypeDeck.Kinds.Select(d => d.Id).ToList()));
             foreach (DeckLimits limits in new[] { null, Survivor })

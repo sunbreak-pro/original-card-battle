@@ -2,8 +2,8 @@ namespace BattleCore.Sim;
 
 /// <summary>
 /// One deck the bench fights with. Rows are card ids of <see cref="CardCatalog"/> and their copies,
-/// so the bench measures whatever numbers the catalog holds today (swordsman_cards_v4 v4.10 at the
-/// time of writing; #825 swapped out the nine cards it dropped). Basis says why the deck is built this way.
+/// so the bench measures whatever numbers the catalog holds today (swordsman_cards_v4 v4.15 at the
+/// time of writing; #825 and #898 swapped out the cards v4.10 and v4.11 dropped). Basis says why the deck is built this way.
 /// </summary>
 public sealed record SimDeck(string Id, string Name, IReadOnlyList<(string CardId, int Copies)> Rows, string Basis)
 {
@@ -51,14 +51,14 @@ public static class Decks
             ("observe", 2), ("riposte_guard", 2), ("footwork", 2), ("break_off", 1),
         }, "§19.8-1: 温存で溜め、締め / 手薄 / 連打 / 連動 で放つ"),
 
-        // §19.8-2 振り子: guard far, strike close. The close attacks read 間合い 0 (袈裟斬り / 盾打ち /
-        // 体当たり; 盾打ち took the place of 牙の突進, which v4.10 dropped); 伸び突き / 猪突猛進 pay at 2
-        // or more; the movement cards (S10) carry the swing both
+        // §19.8-2 振り子: guard far, strike close. The close cards read 間合い 0 (体当たり, and 弾き, which took
+        // the seat of 盾打ち when v4.11 dropped it, #898: the same 間合い 0: Guard +3); 伸び突き reaches 1〜2 and
+        // 猪突猛進 pays at 2 or more; the movement cards (S10) carry the swing both
         // ways, and 水の構え (stance only: +2 recovery on turns that start at 2 or more) pays for the
         // turns that start far.
         new SimDeck("pendulum", "振り子", new[]
         {
-            ("kesa_cut", 3), ("shield_bash", 2), ("body_check", 2), ("reach_thrust", 2), ("boar_rush", 1),
+            ("kesa_cut", 3), ("deflect", 2), ("body_check", 2), ("reach_thrust", 2), ("boar_rush", 1),
             ("back_leap", 3), ("slide_step", 2), ("footwork", 2), ("step_in_guard", 1), ("step_out_guard", 1),
             ("water_stance", 1),
         }, "§19.8-2: 溜めで離れ、放ちで詰める。間合いの境目の札と移動の札"),
@@ -77,14 +77,15 @@ public static class Decks
         }, "§19.8-3: 強化 / 集中 / 見切りを積み、列 3 の攻撃で使い切る"),
 
         // §19.8-4 血路: 出血 and 脆化, then the cards that read them (§19.8 names 皮裂き / 棘斬り / 血の舞 /
-        // 槍衾; v4.10 dropped 棘斬り, and its three copies went to 気迫 / 槍衾 / 狩人の印). 皮裂き / 血の舞
-        // put 出血 on; 皮裂き and 気迫 read 相手の状態(出血). The two stances are stance only since v4.4:
-        // 槍衾 bleeds whoever hits the player (and its +3 Guard reads 出血 when it is put down), 大狼の構え
-        // adds +3 to attacks on a bleeding foe. 急所突き breaks. 石礫 / 狩人の印 put 脆化 on; 足運び closes in.
+        // 槍衾; v4.10 dropped 棘斬り). 皮裂き / 血の舞 put 出血 on; 皮裂き and 槍衾 read 相手の状態(出血). The two
+        // stances are stance only since v4.4: 槍衾 bleeds whoever hits the player (and its +3 Guard reads 出血 when it
+        // is put down), 大狼の構え adds +3 to attacks on a bleeding foe. 急所突き breaks. 石礫 and 鬨の声 put 脆化 on;
+        // 足運び closes in. v4.11 dropped 気迫 and 狩人の印 (#898): their five copies went to 鬨の声 × 2 and one more
+        // each of 槍衾 / 大狼の構え / 石礫.
         new SimDeck("blood_road", "血路", new[]
         {
-            ("rend", 3), ("blood_dance", 3), ("spear_wall", 2), ("spirit_roar", 3),
-            ("wolf_stance", 1), ("stone_throw", 2), ("hunter_mark", 2), ("vital_thrust", 2), ("footwork", 2),
+            ("rend", 3), ("blood_dance", 3), ("spear_wall", 3), ("war_cry", 2),
+            ("wolf_stance", 2), ("stone_throw", 3), ("vital_thrust", 2), ("footwork", 2),
         }, "§19.8-4: 出血と脆化を積み、相手の状態(出血) の札を連ねる"),
 
         // §19.8-5 一型: a stance on turn 1 and the turn-start / conditional bonus from then on, the rest
@@ -105,11 +106,12 @@ public static class Decks
         // §19.8-6 背水: run stamina dry and strike from 2 or more with the cards that grow there and under
         // 死力 — 伸び突き / 覚悟 (覚悟 is 防御 since v4.5 and gives 再生 under 死力). v4.10 dropped the
         // attack card 背水の陣 (#80), and its three copies went to 投げ刃 / 探り突き / 石礫, which strike
-        // from afar; 後ろ跳び / 間合い切り / 跳び退り keep the gap and one 足運び steps back into 1〜2 when
+        // from afar; v4.11 dropped 探り突き, and 棘の一射 (0〜3, 死力: 重撃 since v4.13) took its three (#898).
+        // 後ろ跳び / 間合い切り / 跳び退り keep the gap and one 足運び steps back into 1〜2 when
         // the enemy keeps to 3 or more.
         new SimDeck("back_to_water", "背水", new[]
         {
-            ("reach_thrust", 3), ("resolve", 2), ("throw_blade", 3), ("probe_thrust", 3),
+            ("reach_thrust", 3), ("resolve", 2), ("throw_blade", 3), ("thorn_shot", 3),
             ("back_leap", 2), ("break_off", 2), ("leap_back", 1), ("footwork", 1), ("stone_throw", 3),
         }, "§19.8-6: 遠間 × 死力 で伸びる札。後ろへ動く札で間合いを保つ"),
     };
@@ -137,7 +139,7 @@ public static class Decks
             "試運転のデッキ（PrototypeDeck、10 種 × 2）");
 
     /// <summary>
-    /// swordsman_cards_v4 §2's initial kinds (thirty-five since v4.10, #824), named one by one so that a
+    /// swordsman_cards_v4 §2's initial kinds (thirty-two since v4.11, #830), named one by one so that a
     /// change to the catalog's order cannot change the deck. battle_core_v4 §14-4 reasons about this
     /// deck (「初期 40 種を 1 枚ずつ入れたデッキ」 when it was written), so §13 基準 11 is judged on it.
     /// The id stays "initial_forty" so the bench's JSON keeps its key.
@@ -145,9 +147,9 @@ public static class Decks
     public static readonly IReadOnlyList<string> InitialFortyIds = new[]
     {
         "kesa_cut", "overhead", "wrist_cut", "side_sweep",
-        "flat_strike", "probe_thrust", "pierce", "throw_blade", "reach_thrust",
-        "brace", "iron_block", "low_guard", "riposte_guard", "deep_breath",
-        "water_stance", "first_aid", "spirit_roar",
+        "flat_strike", "pierce", "throw_blade", "reach_thrust",
+        "brace", "iron_block", "low_guard", "riposte_guard",
+        "water_stance", "first_aid",
         "focus", "observe", "war_cry", "second_wind", "footwork",
         "back_leap", "slide_step", "break_off", "feint",
         "boar_rush", "rend", "body_check", "stone_throw",
@@ -156,12 +158,12 @@ public static class Decks
 
     /// <summary>The initial kinds × 1 (<see cref="InitialFortyIds"/>): §13 基準 11's deck.</summary>
     public static SimDeck InitialForty() =>
-        new SimDeck("initial_forty", "初期 35 種 × 1", InitialFortyIds.Select(id => (CardId: id, Copies: 1)).ToList(),
-            "swordsman_cards_v4 §2 の初期 35 種を 1 枚ずつ（battle_core_v4 §14-4 のデッキ）");
+        new SimDeck("initial_forty", "初期 32 種 × 1", InitialFortyIds.Select(id => (CardId: id, Copies: 1)).ToList(),
+            "swordsman_cards_v4 §2 の初期 32 種を 1 枚ずつ（battle_core_v4 §14-4 のデッキ）");
 
     /// <summary>
     /// swordsman_cards_v4 §5-5: every 素直 card (no trait, not a stance) × 3. A reference row, not a
-    /// §13 criterion. Since v4.10 (#824) the six plain kinds make 18 cards, under §8's floor of 20, as
+    /// §13 criterion. Since v4.11 (#830) the five plain kinds make 15 cards, under §8's floor of 20, as
     /// §5-5 writes it; the report marks the deck invalid and the bench still fights it. The starter cards that lost their
     /// trait in #1038 carry none without being 素直 (no +2, swordsman_cards_v4 §2.1), so they stay out.
     /// </summary>
@@ -177,10 +179,10 @@ public static class Decks
 
     /// <summary>
     /// The plain column-3 cards a stance card is swapped for in a no-stance twin, in this order:
-    /// the canon's plain attack and two plain guards (swordsman_cards_v4 §2 #5 / #12 / #15; v4.10
-    /// dropped the other plain attack, #1 突き).
+    /// the canon's plain attack, plain guard and plain heal (swordsman_cards_v4 §2 #5 / #12 / #19; v4.10
+    /// dropped the other plain attack, #1 突き, and v4.11 the other plain guard, #15 深い呼吸, #898).
     /// </summary>
-    public static readonly IReadOnlyList<string> StanceSubstitutes = new[] { "side_sweep", "iron_block", "deep_breath" };
+    public static readonly IReadOnlyList<string> StanceSubstitutes = new[] { "side_sweep", "iron_block", "first_aid" };
 
     /// <summary>
     /// §13 「スタンス無しデッキ」: the deck with every stance card swapped for a plain card
