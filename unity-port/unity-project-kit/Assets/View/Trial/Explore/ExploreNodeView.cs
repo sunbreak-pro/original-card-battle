@@ -140,6 +140,9 @@ namespace Trial.Explore
         /// <summary>.is-jump: a 標の石 is aimed and can land here.</summary>
         public bool Jump;
 
+        /// <summary>The node draws the beckon (NodePanel.Beckons): a node to walk to, or the entry whose battle waits (#1104).</summary>
+        public bool Beckon;
+
         private CssStates _face;
         private CssStates _lift;
         private CssAnimator _beckon;
@@ -355,6 +358,17 @@ namespace Trial.Explore
         }
 
         /// <summary>
+        /// Whether the node beckons (NodePanel.Beckons). The entry stops beckoning as its battle starts with no change of
+        /// standing (#1104), so a change applies the face again: its own shadow comes back.
+        /// </summary>
+        public void SetBeckon(bool on)
+        {
+            if (Beckon == on) return;
+            Beckon = on;
+            _faceDirty = true;
+        }
+
+        /// <summary>
         /// The recorded class changes applied at once (the browser's next style computation): the beckon stops when the
         /// node no longer beckons (its values go back first, so the new state's shadow is the one drawn), the states
         /// apply (transitions run, except on the first commit), and the beckon starts when it newly applies (the same
@@ -365,7 +379,7 @@ namespace Trial.Explore
             if (!El) return;
             bool instant = !_styled;
             bool beckoned = _beckon != null && _beckon.Running;
-            bool beckons = Standing == NodeStanding.Reachable || Jump;
+            bool beckons = Beckon || Jump;
             if (!beckons && _beckon != null)
             {
                 _beckon.Stop();
