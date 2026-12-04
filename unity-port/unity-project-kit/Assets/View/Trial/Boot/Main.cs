@@ -124,6 +124,9 @@ namespace Trial.Boot
         // setTimeout(fn, 0): run by RunTasks at the next frame.
         private readonly List<Action> _tasks = new List<Action>();
 
+        // Unity addition (#1105): the journal's 「戦い方」 page over the first fight, held until it closes.
+        private readonly PlayGuideGate _guide = new PlayGuideGate();
+
         // js: app/main.js:423
         /// <summary>The ambience's level under a battle (Audio.duckAmbience takes a gain 0..1; 1 is no ducking).</summary>
         public const double BattleDuck = 0.4;
@@ -435,7 +438,8 @@ namespace Trial.Boot
             void Fresh()
             {
                 Unreadable = null;
-                Save = new TrialSave(Inheritance.NewLineage(NewSeed(), _carryOver));
+                // はじめから keeps the guide read (#1105): the same player is not handed it again.
+                Save = TrialSave.Fresh(Inheritance.NewLineage(NewSeed(), _carryOver), Save);
                 Persist(true);
                 ToHall();
             }
@@ -461,7 +465,7 @@ namespace Trial.Boot
             if (Save == null || Save.Lineage == null)
             {
                 Unreadable = null;
-                Save = new TrialSave(Inheritance.NewLineage(_lineageSeed != 0 ? _lineageSeed : SaveKeeper.HallLineageSeed(NowMs()), _carryOver));
+                Save = TrialSave.Fresh(Inheritance.NewLineage(_lineageSeed != 0 ? _lineageSeed : SaveKeeper.HallLineageSeed(NowMs()), _carryOver), Save);
                 Persist();
             }
             else if (_carryOver && !Save.Lineage.CarriesOver && Save.Lineage.Current == null && InSync())
@@ -710,6 +714,7 @@ namespace Trial.Boot
                 // card play (recorder.settleWhenDecided, tier1 R1-16): a reload there keeps the outcome. Every call
                 // before that is saved as it is made (persistSoon), so a reload mid-fight comes back to the fight.
                 SettlingFight fight = Recorder.SettleWhenDecided(battle, resumed ?? battle.StartNext(_autobattle), () => Persist());
+                bool fightStart = resumed == null;   // a fight a reload found in progress is under way (#1105)
                 resumed = null;
                 _fightNow = fight.Source;
                 if (fight.Settled) continue;
@@ -721,8 +726,10 @@ namespace Trial.Boot
                 }
                 _screen = "battle";
                 var finished = new PromiseSource();
-                Show(host => BattleScene.MountBattleScene(host, BattleCtx(battle, fight, finished.Resolve)), "ocbg-battle");
+                IScene shown = Show(host => BattleScene.MountBattleScene(host, BattleCtx(battle, fight, finished.Resolve)), "ocbg-battle");
+                if (shown is BattleSceneHandle handle && _guide.OpenAtFightStart(Save, fightStart)) OpenFightGuide(handle);
                 await finished.Promise;
+                _guide.Close();   // a fight that went away with the page still up (a scene change) holds nothing
                 fight.Finish();   // a no-op once the decision finished it
             }
             _audio?.DuckAmbience(1);
@@ -801,6 +808,51 @@ namespace Trial.Boot
             });
         }
 
+        /// <summary>
+        /// Unity addition (#1105): the journal over the fight just mounted, open on 「戦い方」, as the router's overlay. The
+        /// battle holds still behind it as it does behind the settings (Pause): its opening frame, banner and first draw
+        /// wait, and closing the journal (CloseOverlay's refresh) lets the fight start. PlayGuideGate has marked the save
+        /// read; it is written now, so a reload while the page is open does not bring it back.
+        /// </summary>
+        private void OpenFightGuide(BattleSceneHandle battle)
+        {
+            Persist();
+            battle.Pause(true);
+            CloseOverlay(refresh: false);
+            RectTransform host = _stage.Layer("ocbg-scene ocbg-overlay-host", 500);
+            SceneNotices(false);
+            Expedition raw = Live?.Raw;
+            MetaJournalCtx ctx = JournalCtx("battle");
+            ctx.EnemyIds = battle.Player.EnemyIds();
+            ctx.DisclosureOf = raw != null ? (Func<string, int>)(id => raw.DisclosureOf(id)) : null;
+            ctx.PageId = Trial.Script.PlayGuide.BattlePageId;
+            ctx.OnClose = () =>
+            {
+                _guide.Close();
+                CloseOverlay();
+            };
+            IOverlay opened = null;
+            try
+            {
+                opened = JournalDrawer.Mount(host, ctx);
+            }
+            catch (Exception e)
+            {
+                // As BattleOverlays.ToggleJournal does: a drawer that fails to mount must not leave the fight held.
+                Debug.LogException(e);
+            }
+            if (opened == null)
+            {
+                RemoveLayer(host);
+                SceneNotices(true);
+                _guide.Close();
+                battle.Pause(false);
+                return;
+            }
+            _overlay = opened;
+            _overlayHost = host;
+        }
+
         // js: app/main.js:485
         /// <summary>
         /// endLife(): the life's end goes on the lineage (recordEnd), the lineage's calendar moves on by the life's days
@@ -820,7 +872,7 @@ namespace Trial.Boot
             Lineage lineage = _carryOver ? Inheritance.CarryingOver(Save.Lineage) : Save.Lineage;
             Lineage recorded = Inheritance.RecordEnd(lineage, null, place, raw.Mastery, journal, opts);
             LifeClose close = Trial.Bridge.Life.CloseLife(recorded, state, () => Inheritance.NewLineage(NewSeed(), _carryOver));
-            if (close.WorldEnded) Save = new TrialSave(close.Next);
+            if (close.WorldEnded) Save = TrialSave.Fresh(close.Next, Save);
             else Save.Lineage = close.Next;
             Save.Life = null;
             Live = null;

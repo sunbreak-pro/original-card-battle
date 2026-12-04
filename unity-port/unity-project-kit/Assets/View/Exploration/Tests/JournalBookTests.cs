@@ -1,5 +1,5 @@
 // The journal drawer's page contract (Assets/View/Journal/Script/), shared with the battle screen:
-// hidden rows read 「？」, in battle only the enemy pages and the page of terms open
+// hidden rows read 「？」, in battle only the enemy pages, the page of terms and the guide open
 // (battle_ui_ux_v2.md, 手記ドロワー; dungeon_exploration_v4.md §6.7).
 using System;
 using System.Linq;
@@ -100,6 +100,29 @@ namespace Exploration.Tests
             Assert.That(JournalBook.TabLabel(JournalTab.Dungeon), Is.EqualTo("ダンジョン"));
             Assert.That(JournalBook.TabLabel(JournalTab.Memo), Is.EqualTo("メモ"));
             Assert.That(JournalBook.TabLabel(JournalTab.Terms), Is.EqualTo("用語"));
+            Assert.That(JournalBook.TabLabel(JournalTab.Guide), Is.EqualTo("遊び方"));
+        }
+
+        [Test]
+        public void EveryTabValue_HasALabel_SoTheOldDrawerNeverThrows()
+        {
+            // JournalDrawerView (the old screens) labels every page it is handed with TabText; TabLabel throws on a value
+            // it does not know, so a value added to JournalTab (#1105: Guide) must be given its label here.
+            foreach (JournalTab tab in Enum.GetValues(typeof(JournalTab)))
+                Assert.That(() => JournalBook.TabLabel(tab), Throws.Nothing, tab.ToString());
+            var guide = new JournalPage("guide-battle", JournalTab.Guide, "戦い方", new[] { new JournalRow("a", "b") });
+            Assert.That(JournalBook.TabText(guide), Is.EqualTo("遊び方"));
+            Assert.That(guide.Body, Is.EqualTo("a\nb"));
+        }
+
+        [Test]
+        public void InBattle_TheGuideOpensToo()
+        {
+            var guide = new JournalPage("guide-battle", JournalTab.Guide, "戦い方", new[] { new JournalRow("a", "b") });
+            var battle = new JournalBook(new[] { Enemy(1), Dungeon(), guide }, JournalContext.Battle);
+            Assert.That(battle.CanOpen(guide), Is.True, "#1105: the first fight opens on it");
+            Assert.That(battle.Find("guide-battle"), Is.SameAs(guide));
+            Assert.That(battle.First.Id, Is.EqualTo("warped"), "the drawer still opens on the enemy");
         }
 
         [Test]

@@ -3,7 +3,8 @@
 // map's drawer), a page per enemy of the fight on screen at the 開示度 the battle reads, the 用語 page with
 // 「スタンス」 under 「構え」 (X-17), the ダンジョン tab's 希少な頁 page (R-27), and the tabs in the order 敵ごと /
 // ダンジョン / メモ / 用語 (battle_ui_ux_v2.md §2.4, dungeon_exploration_v4.md §6.7). Outside battle the ダンジョン tab
-// also holds the saved lineage's past lives and the rules of traces (a Unity addition, #1053). The drawer (Trial.Meta) lays
+// also holds the saved lineage's past lives and the rules of traces (a Unity addition, #1053), and every book ends on the
+// 遊び方 tab's three pages (PlayGuide, a Unity addition, #1105), whose tab opens in battle too. The drawer (Trial.Meta) lays
 // the result out; every word comes from here, Journal.Script, or the enemy pages.
 //
 // The enemies' journal pages (EnemyPages.Has / Page, Trial.Bridge) are not in C# yet: they come in through
@@ -126,9 +127,10 @@ namespace Trial.Script
 
     public static class JournalBookOf
     {
-        // js: scenes/meta/journal.js:20
+        // js: scenes/meta/journal.js:20. 遊び方 comes last (#1105): the drawer opens on the first tab that opens, and the
+        // guide is not the page to open on every time.
         public static readonly IReadOnlyList<JournalTab> TabOrder = new System.Collections.ObjectModel.ReadOnlyCollection<JournalTab>(
-            new[] { JournalTab.Enemy, JournalTab.Dungeon, JournalTab.Memo, JournalTab.Terms });
+            new[] { JournalTab.Enemy, JournalTab.Dungeon, JournalTab.Memo, JournalTab.Terms, JournalTab.Guide });
 
         /// <summary>The stage the drawer stands on (1920 × 1080); the drawer stands at its right edge.</summary>
         public const int StageW = 1920;
@@ -247,9 +249,11 @@ namespace Trial.Script
                     .ToList();
             }
             if (!pages.Any(p => p.Tab == JournalTab.Terms)) pages.Add(JournalTerms.Page());
+            // Unity addition (#1105): the 遊び方 pages, in battle as well, since the first fight opens on one of them.
+            if (!pages.Any(p => p.Tab == JournalTab.Guide)) pages.AddRange(PlayGuide.Pages());
             pages = pages.Select(WithStanceTerm).ToList();
             pages = WithRarePage(pages, RarePagesPage(ctx.Expedition));
-            // In battle only the enemies and the terms are read (#1053), so the past lives stay out of the book.
+            // In battle only the enemies, the terms and the guide are read (#1053, #1105), so the past lives stay out of the book.
             if (context == JournalContext.Battle)
             {
                 pages = pages.Where(p => p.Id != PastLivesPageId).ToList();
@@ -410,10 +414,9 @@ namespace Trial.Script
 
         /// <summary>
         /// The drawer's tab row for a book with <paramref name="page"/> open, left to right: 敵ごと / ダンジョン / メモ /
-        /// 用語. In battle 敵ごと is one tab per enemy page, labelled with the enemy's name (JournalBook.TabText) — 4 tabs
-        /// for one foe, 5 for two, 6 for three; while exploring it is the one 「敵」 tab (JournalBook.TabLabel), the
-        /// enemies on the row below it. A tab whose pages may not be opened here (the battle's ダンジョン and メモ) is
-        /// shown shut.
+        /// 用語 / 遊び方. In battle 敵ごと is one tab per enemy page, labelled with the enemy's name (JournalBook.TabText);
+        /// while exploring it is the one 「敵」 tab (JournalBook.TabLabel), the enemies on the row below it. A tab whose
+        /// pages may not be opened here is shown shut, except in battle (<see cref="DropsShutTabs"/>).
         /// </summary>
         // js: scenes/meta/journal.js:144
         public static IReadOnlyList<JournalTabEntry> TabsOf(JournalBook book, JournalPage page)
@@ -429,9 +432,21 @@ namespace Trial.Script
                     continue;
                 }
                 JournalPage first = pagesOf.FirstOrDefault(book.CanOpen);
+                if (first == null && DropsShutTabs(book)) continue;
                 output.Add(new JournalTabEntry(JournalBook.TabLabel(tab), first != null, page != null && page.Tab == tab, first, false));
             }
             return output;
         }
+
+        /// <summary>
+        /// Departs from the JS (#1105): the battle's row leaves out the tabs that do not open there (ダンジョン and メモ).
+        /// With the 遊び方 tab the JS's row would hold 7 tabs in a three-enemy fight, 69 px each in the battle's 519 px, and
+        /// 「ダンジョン」 would not fit even at 15 px. Without the shut tabs the row holds the enemies, 用語 and 遊び方: 3, 4 or 5
+        /// tabs, so no label in the row goes under the drawer's 17 px for five (<see cref="MaxBattleTabs"/>).
+        /// </summary>
+        public static bool DropsShutTabs(JournalBook book) => book.Context == JournalContext.Battle;
+
+        /// <summary>The most tabs the battle's row holds: one per enemy (BattleCore's three at most), 用語 and 遊び方.</summary>
+        public const int MaxBattleTabs = 5;
     }
 }
