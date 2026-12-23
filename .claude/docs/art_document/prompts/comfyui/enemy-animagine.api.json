@@ -1,0 +1,174 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": {
+      "title": "モデル"
+    },
+    "inputs": {
+      "ckpt_name": "animagine-xl-4.0-opt.safetensors"
+    }
+  },
+  "2": {
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "指示文"
+    },
+    "inputs": {
+      "clip": [
+        "1",
+        1
+      ],
+      "text": "1other, solo, safe, full body, standing, from side, profile, monster, dragon horns, slit pupils, scales, brown scales, claws, dragon tail, holding polearm, polearm held upright, rust, shoulder armor, vambraces, torn clothes, painterly, no lineart, limited palette, muted colors, brown theme, simple background, grey background, masterpiece, high score, great score, absurdres"
+    }
+  },
+  "3": {
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "負の指示文"
+    },
+    "inputs": {
+      "clip": [
+        "1",
+        1
+      ],
+      "text": "lowres, bad anatomy, bad hands, text, error, missing finger, extra digits, fewer digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, blood, nsfw, looking at viewer, upper body, out of frame, shiny skin, sparkle, scenery, white background, 1girl"
+    }
+  },
+  "4": {
+    "class_type": "EmptyLatentImage",
+    "_meta": {
+      "title": "大きさ"
+    },
+    "inputs": {
+      "width": 640,
+      "height": 1536,
+      "batch_size": 1
+    }
+  },
+  "5": {
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "生成"
+    },
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "2",
+        0
+      ],
+      "negative": [
+        "3",
+        0
+      ],
+      "latent_image": [
+        "4",
+        0
+      ],
+      "seed": 1,
+      "steps": 28,
+      "cfg": 5.0,
+      "sampler_name": "euler_ancestral",
+      "scheduler": "normal",
+      "denoise": 1.0
+    }
+  },
+  "6": {
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "画像に戻す"
+    },
+    "inputs": {
+      "samples": [
+        "5",
+        0
+      ],
+      "vae": [
+        "1",
+        2
+      ]
+    }
+  },
+  "20": {
+    "class_type": "LoadBackgroundRemovalModel",
+    "_meta": {
+      "title": "背景抜きのモデル（MIT）"
+    },
+    "inputs": {
+      "bg_removal_name": "birefnet.safetensors"
+    }
+  },
+  "21": {
+    "class_type": "RemoveBackground",
+    "_meta": {
+      "title": "背景抜き"
+    },
+    "inputs": {
+      "bg_removal_model": [
+        "20",
+        0
+      ],
+      "image": [
+        "6",
+        0
+      ],
+      "resolution": 1536
+    }
+  },
+  "22": {
+    "class_type": "InvertMask",
+    "_meta": {
+      "title": "マスクの反転"
+    },
+    "inputs": {
+      "mask": [
+        "21",
+        0
+      ]
+    }
+  },
+  "23": {
+    "class_type": "JoinImageWithAlpha",
+    "_meta": {
+      "title": "透過にする"
+    },
+    "inputs": {
+      "image": [
+        "6",
+        0
+      ],
+      "alpha": [
+        "22",
+        0
+      ]
+    }
+  },
+  "24": {
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "保存: 背景つき"
+    },
+    "inputs": {
+      "images": [
+        "6",
+        0
+      ],
+      "filename_prefix": "ocb/animagine_raw"
+    }
+  },
+  "25": {
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "保存: 背景透過"
+    },
+    "inputs": {
+      "images": [
+        "23",
+        0
+      ],
+      "filename_prefix": "ocb/animagine_cut"
+    }
+  }
+}
