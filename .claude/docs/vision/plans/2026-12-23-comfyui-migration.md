@@ -77,7 +77,7 @@ FLUX.2 klein 4B は、公式の計測で 8.4 GB の VRAM を使います（RTX 5
 
 ### 段階 1: PC に入れる（ダウンロードの待ちを除いて約 30 分の見込み）
 
-2026-12-24 に導入済みです。comfy-mcp は入れただけで、Claude Code にはまだつないでいません。PC の Claude Code に、「この計画書の段階 1 を進めて」と頼めば足ります。手で打つなら、PowerShell で次のとおりです。
+2026-12-26 までに導入済みです。comfy-mcp は入れただけで、Claude Code にはまだつないでいません。PC の Claude Code に、「この計画書の段階 1 を進めて」と頼めば足ります。手で打つなら、PowerShell で次のとおりです。
 
 ```powershell
 uv tool install comfy-cli
