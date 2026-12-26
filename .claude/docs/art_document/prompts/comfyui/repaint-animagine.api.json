@@ -1,0 +1,174 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": {
+      "title": "モデル"
+    },
+    "inputs": {
+      "ckpt_name": "animagine-xl-4.0-opt.safetensors"
+    }
+  },
+  "2": {
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "指示文"
+    },
+    "inputs": {
+      "clip": [
+        "1",
+        1
+      ],
+      "text": "1other, solo, safe, full body, standing, from side, profile, monster, dragon horns, slit pupils, scales, brown scales, claws, dragon tail, holding polearm, polearm held upright, rust, shoulder armor, vambraces, torn clothes, painterly, no lineart, limited palette, muted colors, brown theme, simple background, grey background, masterpiece, high score, great score, absurdres"
+    }
+  },
+  "3": {
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "負の指示文"
+    },
+    "inputs": {
+      "clip": [
+        "1",
+        1
+      ],
+      "text": "lowres, bad anatomy, bad hands, text, error, missing finger, extra digits, fewer digits, cropped, worst quality, low quality, low score, bad score, average score, signature, watermark, username, blurry, blood, nsfw, looking at viewer, upper body, out of frame, shiny skin, sparkle, scenery, white background, 1girl"
+    }
+  },
+  "4": {
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "直す絵（直す所をマスクで塗る）"
+    },
+    "inputs": {
+      "image": "reference.png"
+    }
+  },
+  "5": {
+    "class_type": "GrowMask",
+    "_meta": {
+      "title": "マスクを広げる"
+    },
+    "inputs": {
+      "mask": [
+        "4",
+        1
+      ],
+      "expand": 8,
+      "tapered_corners": true
+    }
+  },
+  "6": {
+    "class_type": "VAEEncode",
+    "_meta": {
+      "title": "絵を読む"
+    },
+    "inputs": {
+      "pixels": [
+        "4",
+        0
+      ],
+      "vae": [
+        "1",
+        2
+      ]
+    }
+  },
+  "7": {
+    "class_type": "SetLatentNoiseMask",
+    "_meta": {
+      "title": "塗った所だけ変える"
+    },
+    "inputs": {
+      "samples": [
+        "6",
+        0
+      ],
+      "mask": [
+        "5",
+        0
+      ]
+    }
+  },
+  "8": {
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "描き直し（強さ 0.35）"
+    },
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "2",
+        0
+      ],
+      "negative": [
+        "3",
+        0
+      ],
+      "latent_image": [
+        "7",
+        0
+      ],
+      "seed": 1,
+      "steps": 28,
+      "cfg": 5.0,
+      "sampler_name": "euler_ancestral",
+      "scheduler": "normal",
+      "denoise": 0.35
+    }
+  },
+  "9": {
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "画像に戻す"
+    },
+    "inputs": {
+      "samples": [
+        "8",
+        0
+      ],
+      "vae": [
+        "1",
+        2
+      ]
+    }
+  },
+  "10": {
+    "class_type": "ImageCompositeMasked",
+    "_meta": {
+      "title": "塗っていない所は元の絵のまま"
+    },
+    "inputs": {
+      "destination": [
+        "4",
+        0
+      ],
+      "source": [
+        "9",
+        0
+      ],
+      "x": 0,
+      "y": 0,
+      "resize_source": false,
+      "mask": [
+        "5",
+        0
+      ]
+    }
+  },
+  "11": {
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "保存"
+    },
+    "inputs": {
+      "images": [
+        "10",
+        0
+      ],
+      "filename_prefix": "ocb/repaint"
+    }
+  }
+}

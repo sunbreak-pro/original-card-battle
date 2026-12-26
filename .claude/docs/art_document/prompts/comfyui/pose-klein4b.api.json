@@ -1,0 +1,299 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "モデル"
+    },
+    "inputs": {
+      "unet_name": "flux-2-klein-4b-fp8.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "文を読むモデル"
+    },
+    "inputs": {
+      "clip_name": "qwen_3_4b_fp8_mixed.safetensors",
+      "type": "flux2",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "VAE"
+    },
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "指示文"
+    },
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "text": "Keep the same character, colours, brushwork, lighting, scale and plain grey background as image 1. Change only the pose: the character lunges forward to the left and thrusts the polearm at waist height. Full body, feet visible."
+    }
+  },
+  "5": {
+    "class_type": "ConditioningZeroOut",
+    "_meta": {
+      "title": "負の側（空）"
+    },
+    "inputs": {
+      "conditioning": [
+        "4",
+        0
+      ]
+    }
+  },
+  "6": {
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": {
+      "title": "大きさ"
+    },
+    "inputs": {
+      "width": 640,
+      "height": 1536,
+      "batch_size": 1
+    }
+  },
+  "7": {
+    "class_type": "Flux2Scheduler",
+    "_meta": {
+      "title": "段数"
+    },
+    "inputs": {
+      "steps": 4,
+      "width": 640,
+      "height": 1536
+    }
+  },
+  "8": {
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "サンプラー"
+    },
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "9": {
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "種"
+    },
+    "inputs": {
+      "noise_seed": 1
+    }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "元の絵（待機の _raw）"
+    },
+    "inputs": {
+      "image": "reference.png"
+    }
+  },
+  "11": {
+    "class_type": "VAEEncode",
+    "_meta": {
+      "title": "元の絵を読む"
+    },
+    "inputs": {
+      "pixels": [
+        "10",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "12": {
+    "class_type": "ReferenceLatent",
+    "_meta": {
+      "title": "参照（正）"
+    },
+    "inputs": {
+      "conditioning": [
+        "4",
+        0
+      ],
+      "latent": [
+        "11",
+        0
+      ]
+    }
+  },
+  "13": {
+    "class_type": "ReferenceLatent",
+    "_meta": {
+      "title": "参照（負）"
+    },
+    "inputs": {
+      "conditioning": [
+        "5",
+        0
+      ],
+      "latent": [
+        "11",
+        0
+      ]
+    }
+  },
+  "14": {
+    "class_type": "CFGGuider",
+    "_meta": {
+      "title": "CFG"
+    },
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "12",
+        0
+      ],
+      "negative": [
+        "13",
+        0
+      ],
+      "cfg": 1.0
+    }
+  },
+  "15": {
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "生成"
+    },
+    "inputs": {
+      "noise": [
+        "9",
+        0
+      ],
+      "guider": [
+        "14",
+        0
+      ],
+      "sampler": [
+        "8",
+        0
+      ],
+      "sigmas": [
+        "7",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ]
+    }
+  },
+  "16": {
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "画像に戻す"
+    },
+    "inputs": {
+      "samples": [
+        "15",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "20": {
+    "class_type": "LoadBackgroundRemovalModel",
+    "_meta": {
+      "title": "背景抜きのモデル（MIT）"
+    },
+    "inputs": {
+      "bg_removal_name": "birefnet.safetensors"
+    }
+  },
+  "21": {
+    "class_type": "RemoveBackground",
+    "_meta": {
+      "title": "背景抜き"
+    },
+    "inputs": {
+      "bg_removal_model": [
+        "20",
+        0
+      ],
+      "image": [
+        "16",
+        0
+      ],
+      "resolution": 1536
+    }
+  },
+  "22": {
+    "class_type": "InvertMask",
+    "_meta": {
+      "title": "マスクの反転"
+    },
+    "inputs": {
+      "mask": [
+        "21",
+        0
+      ]
+    }
+  },
+  "23": {
+    "class_type": "JoinImageWithAlpha",
+    "_meta": {
+      "title": "透過にする"
+    },
+    "inputs": {
+      "image": [
+        "16",
+        0
+      ],
+      "alpha": [
+        "22",
+        0
+      ]
+    }
+  },
+  "24": {
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "保存: 背景つき"
+    },
+    "inputs": {
+      "images": [
+        "16",
+        0
+      ],
+      "filename_prefix": "ocb/klein4b_pose_raw"
+    }
+  },
+  "25": {
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "保存: 背景透過"
+    },
+    "inputs": {
+      "images": [
+        "23",
+        0
+      ],
+      "filename_prefix": "ocb/klein4b_pose_cut"
+    }
+  }
+}

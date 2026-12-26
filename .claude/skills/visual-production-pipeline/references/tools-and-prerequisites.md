@@ -7,6 +7,7 @@
 - 数字の更新: 2026-09-23（#146）。人型の枠を Depiction の 210 × 450 に、原本と書き出しを 640 × 1536 に、台帳を 15 列に直した。元になる文書は `.claude/docs/art_document/style-guide.md` §2 と `asset-intake.md` §1.2・§7
 - 間合いの更新: 2026-10-04（#167）。間合いの記述を横 1 列のマスの間合い N（`battle_core_v4.md` §7、`battle_ui_ux_v2.md` v2.2）に直した。人型の枠の向きを、敵の絵を反転しない実装（#288）に合わせた
 - 背景の更新: 2026-10-19（#609）。1 層の背景が明るい若草と陽になったので、§6 の 1 層の数字を旧い記録と書き分けた
+- 移行の予定: 2026-12-23。画像の生成を Krita から ComfyUI に移すと決まった。合格の条件を満たすまでは本書の Krita の手順が今の決まりで、要件と手順は `.claude/docs/vision/plans/2026-12-23-comfyui-migration.md` にある
 - 価格・ライセンスは変わります。使う直前に `terms_url` を開き、台帳の `terms_checked_on` を書き換えます。
 
 略称: `v2` = `.claude/docs/battle_document/battle_ui_ux_v2.md`、`core` = `.claude/docs/battle_document/battle_core_v4.md`、`roster` = `.claude/docs/enemy_document/enemy_roster_v4.md`、`art-plan` = `.claude/docs/vision/plans/2026-06-28-unity-migration-character-art.md`。
