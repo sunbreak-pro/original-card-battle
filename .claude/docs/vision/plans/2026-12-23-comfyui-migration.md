@@ -1,6 +1,6 @@
 # Plan: 画像の生成を Krita から ComfyUI に移す（要件と移行の手順）
 
-- **Status**: DRAFT（準備まで。手元の PC ではまだ動かしていない）
+- **Status**: IN PROGRESS（段階 2。PC への導入と描き比べが済み、モデルの選択待ち）
 - **Created**: 2026-12-23
 - **決定の記録**: `.claude/decisions/2026-12-23-comfyui-image-generation.md`
 - **ワークフロー**: `.claude/docs/art_document/prompts/comfyui/`（5 本）
@@ -45,7 +45,7 @@ Windows、RTX 5060 Ti（VRAM 8 GB）、Ryzen 7 5700X、RAM 32 GB です（`tools
 
 | 役割 | 使うもの | 補足 |
 | --- | --- | --- |
-| 生成の本体 | ComfyUI（0.50.0 の開発版で検査） | 公式の `comfy-cli` で入れる |
+| 生成の本体 | ComfyUI（検査は 0.50.0 の開発版、PC は安定版 0.49.3） | 公式の `comfy-cli` で入れる |
 | Claude Code との接続 | 公式の `comfy-mcp` 0.13.0（ベータ版） | 生成・確認・取り出しを Claude が行える。道具として動かすだけなので、AGPL はゲームの配布に影響しない見込み |
 | 背景抜き | ComfyUI に入っている BiRefNet（**v1**、MIT） | v2 のほうが精密だが、配布元の札が `dinov3-license` で条項を確かめていないので使わない |
 
@@ -77,29 +77,29 @@ FLUX.2 klein 4B は、公式の計測で 8.4 GB の VRAM を使います（RTX 5
 
 ### 段階 1: PC に入れる（ダウンロードの待ちを除いて約 30 分の見込み）
 
-次のコマンドは、Windows ではまだ試していません。PC の Claude Code に、「この計画書の段階 1 を進めて」と頼めば足ります。手で打つなら、PowerShell で次のとおりです。
+2026-12-24 に導入済みです。comfy-mcp は入れただけで、Claude Code にはまだつないでいません。PC の Claude Code に、「この計画書の段階 1 を進めて」と頼めば足ります。手で打つなら、PowerShell で次のとおりです。
 
 ```powershell
 uv tool install comfy-cli
 uv tool install comfy-mcp
-comfy --workspace=C:\ai\ComfyUI install --nvidia --version latest --skip-manager
+comfy --skip-prompt --workspace=C:\ai\ComfyUI install --nvidia --version latest --skip-manager
 ```
 
-Krita のプラグインが落としたモデルを、そのまま読ませます。`%APPDATA%\krita\ai_diffusion\ComfyUI\ComfyUI\extra_model_paths.yaml` にある `krita-managed` の節を、`C:\ai\ComfyUI\extra_model_paths.yaml` に写します。ファイルが見つからなければ、`ai_diffusion\ComfyUI` の中を探します。
+Krita のプラグインが落としたモデルを、そのまま読ませます。`%APPDATA%\krita\ai_diffusion\ComfyUI\ComfyUI\extra_model_paths.yaml` にある `krita-managed` の節を、`C:\ai\ComfyUI\extra_model_paths.yaml` に写します。`base_path` は絶対パスに直します（相対のままでは読めませんでした）。ファイルが見つからなければ、`ai_diffusion\ComfyUI` の中を探します。
 
 足りないモデルは 4 つです。
 
 | ファイル | 置き場（`models\` の下） | 配布元 | 大きさ |
 | --- | --- | --- | --- |
-| `qwen_3_4b_fp8_mixed.safetensors` | `text_encoders` | [Comfy-Org/z_image_turbo](https://huggingface.co/Comfy-Org/z_image_turbo/tree/main/split_files/text_encoders) | 5.63 GB |
-| `z_image_turbo_int8_convrot.safetensors` | `diffusion_models` | [Comfy-Org/z_image_turbo](https://huggingface.co/Comfy-Org/z_image_turbo/tree/main/split_files/diffusion_models) | 6.2 GB |
-| `ae.safetensors` | `vae` | [Comfy-Org/z_image_turbo](https://huggingface.co/Comfy-Org/z_image_turbo/tree/main/split_files/vae) | 未確認 |
+| `qwen_3_4b_fp8_mixed.safetensors` | `text_encoders` | [Comfy-Org/Z-Image-Turbo](https://huggingface.co/Comfy-Org/Z-Image-Turbo/tree/main/split_files/text_encoders) | 5.63 GB |
+| `z_image_turbo_int8_convrot.safetensors` | `diffusion_models` | [Comfy-Org/Z-Image-Turbo](https://huggingface.co/Comfy-Org/Z-Image-Turbo/tree/main/split_files/diffusion_models) | 6.2 GB |
+| `ae.safetensors` | `vae` | [Comfy-Org/Z-Image-Turbo](https://huggingface.co/Comfy-Org/Z-Image-Turbo/tree/main/split_files/vae) | 未確認 |
 | `birefnet.safetensors` | `background_removal` | [Comfy-Org/BiRefNet](https://huggingface.co/Comfy-Org/BiRefNet/tree/main/background_removal) | 未確認 |
 
 起動して、Claude Code につなぎます。**Krita は閉じておきます。** 同じ 8188 番を使い、VRAM も取り合うためです。
 
 ```powershell
-comfy --workspace=C:\ai\ComfyUI launch --background
+comfy --workspace=C:\ai\ComfyUI launch --background -- --listen 127.0.0.1 --disable-api-nodes
 claude mcp add comfy-mcp -s user -- comfy-mcp
 ```
 
@@ -111,6 +111,19 @@ Claude Code を開き直して `/mcp` と打ち、`comfy-mcp` が connected と�
 2. 高さ 226 px に縮めた姿も並べた一覧を作る（Claude）
 3. 絵柄とモデルを選ぶ（こうだいさん）
 4. 速さと VRAM を測り、R1〜R6 と R8 を確かめる（Claude）
+
+#### 結果（2026-12-26、錆槍の竜兵、各 8 枚）
+
+| モデル | 初回 | 2 枚目以降の平均 | VRAM の最大（PC 全体） | 目視の所見 |
+| --- | --- | --- | --- | --- |
+| Animagine XL 4.0 opt | 46.2 秒 | 15.8 秒 | 7,717 MB | 迫力は採用済みの絵に最も近い。黒いベタが多い。4 枚が右向き、2 枚は槍が切れ、2 枚は背景抜きの残りあり |
+| FLUX.2 klein 4B | 26.0 秒 | 6.8 秒 | 7,832 MB | 8 枚とも左向きの全身。細い輪郭線が残り、怖さは弱い。3 枚は尻尾の先が切れた |
+| Z-Image Turbo | 24.4 秒 | 11.7 秒 | 7,846 MB | 線なしに最も忠実。塗りが平たく、226 px では体の中の形がつぶれる |
+
+- **どのモデルも、今の指示文では輪郭線のない厚塗りに届いていません。** 選んだモデルで指示文を直して、もう一度出します。
+- R2 と R3 は合格です。試し描きを含む 27 枚で、一度も落ちませんでした。
+- R4 は一部だけ確かめました。種 1 をモデルの読み込みからやり直すと、3 モデルとも全画素が一致しました。ComfyUI を再起動した後の一致は未確認です。
+- 計測の開始時にゲームなどが動いていたので、時間は少しずれている可能性があります。
 
 ### 段階 3: 1 体を通す
 
