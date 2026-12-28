@@ -5,6 +5,8 @@
 - 手順書: `docs/reports/2026-09-19-krita-ai-setup-guide.html` 4 章（待機の絵）/ `docs/reports/2026-10-03-enemy-motion.html`（攻撃と倒れの差分の作り方）
 - 内部 ID は `polearm_unyielding` です。v4.6 で足した敵で、錆槍の竜兵の `polearm_warped` にそろえて `polearm_` で始めています（`enemy_roster_v4.md` §1.8）。ファイル名と asset id もこの ID を使います。`asset-intake.md` §4 も、2026-10-06 にロースターの内部 ID を使う形に直りました（#327）。
 
+> **2026-12-28 から、絵は手元の ComfyUI で作ります**（`style-guide.md` §1）。この仕様カードに残る Krita の手順とタグの指示文は、旧い待機の絵を作ったときの記録です。差分を作るときは、待機の絵を見せて `pose-klein4b` で作ります。待機を新しい絵柄に塗り直すかは、まだ決まっていません（`style-guide.md` §19.3）。
+
 ## 1. この敵が何者か
 
 階層 5〜6 の精鋭です。竜の系統（`world-v1.md` §2.2）では眷属の **竜人** で、槍の竜兵の中で最も古い個体です（`enemy_roster_v4.md` §1.8・§3.3）。ロースターの記述は「全身を重い甲で覆い、頭から長い棘の髪が垂れる。穂先を据えたまま一歩も退かない」です。

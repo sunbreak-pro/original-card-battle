@@ -25,6 +25,7 @@
     "sources": "node scripts/sources.mjs",
     "issues:test": "node --test \"scripts/__tests__/*.test.mjs\"",
     "md:tables": "node scripts/md-tables.mjs",
+    "ci:local": "node scripts/local-ci.mjs",
     "comfy": "node scripts/comfy.mjs"
   },
   "dependencies": {
