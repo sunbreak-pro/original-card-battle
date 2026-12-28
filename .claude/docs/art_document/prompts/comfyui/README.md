@@ -43,12 +43,12 @@ npm run comfy -- stop
 ComfyUI は 1 台だけで、複数の Claude Code が使います。
 
 - `run` は、待ち行列が空でないときと、ほかの `run` が続いているときは始めません。`--queue` を付けると後ろに並びます。
+- `start` は、ほかのセッションの `start` の途中なら起動しません。少し待ってから `status` を打ちます。
 - `stop` は、同じセッションの `start` で起動した ComfyUI だけを止めます。`start` が「自分が起動したものではない」と答えたら、`stop` を打ちません。
 - `--force` を付けると、ほかのセッションが起動した ComfyUI も止めます。使っている人がいないと確かめたときだけ付けます。生成が残っているあいだは、`--force` でも止めません。
 - `stop` が確かめてから実際に止まるまでの短いあいだに始まった `run` は、防げません。その `run` は失敗として記録されるので、打ち直します。
 - `run` が強制終了で止まると、実行中の印が残ることがあります。次の `run` か `stop` が片付けます。「run の途中なので」と断られ続けるときは、文に出るファイルを消します。
 - 1 枚の待ちの上限は 300 秒です。ほかの生成の後ろで待つ時間は数えません。
-- Krita の AI プラグインは同じ 8188 番と VRAM を使うので、閉じてから `start` します。
 
 ## 場所
 
@@ -61,7 +61,7 @@ ComfyUI は 1 台だけで、複数の Claude Code が使います。
 
 `COMFY_WORKSPACE` と `COMFY_OUTPUT_DIR` に `& | < > ^ % "` のどれかが入っていると、`start` は断ります。
 
-`pose-klein4b` と Animagine の 2 本は、Krita のプラグインが落としたモデルを読んでいます。Krita のフォルダを先に消すと動かなくなります。
+モデルは、5 本の分がすべて `C:\ai\ComfyUI\models` の下にあります。足すときも、種類ごとのフォルダ（`diffusion_models` `checkpoints` `text_encoders` `vae` `background_removal`）に置きます。
 
 Claude Code の接続部品（`comfy-mcp`）が別の場所の ComfyUI を探すときは、次を 1 回打ちます。
 

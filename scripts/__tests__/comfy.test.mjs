@@ -606,6 +606,61 @@ describe('operations', () => {
     assert.equal(existsSync(note()), false);
   });
 
+  const startNotes = () => (existsSync(deps.stateDir) ? readdirSync(deps.stateDir).filter((f) => f.startsWith('.starting-')) : []);
+
+  test('a second start during the first one launches nothing and does not take over the ComfyUI', async () => {
+    const port = Number(new URL(fake.url).port);
+    await fake.close();
+    const late = http.createServer((_req, res) => res.end('{"system":{"argv":[]}}'));
+    // comfy itself would report success to both, so the second launch succeeds here too.
+    const script = `
+      import { defaultDeps, main } from ${JSON.stringify(new URL('../comfy.mjs', import.meta.url).href)};
+      const { baseUrl, stateDir } = JSON.parse(process.argv[1]);
+      const runComfy = async (args) => {
+        if (!args.includes('--dry-run')) console.log('LAUNCHED');
+        return { code: 0, stdout: '', stderr: '' };
+      };
+      const deps = { ...defaultDeps({}), baseUrl, stateDir, owner: 'session-b', runComfy, answerLimitMs: 50, pollMs: 5 };
+      process.exitCode = await main(['start'], { ...deps, log: console.log, error: console.log });`;
+    let second;
+    deps.runComfy = async (args) => {
+      if (args.includes('--dry-run')) return listener;
+      const settings = JSON.stringify({ baseUrl: deps.baseUrl, stateDir: deps.stateDir });
+      second = await runProcess(process.execPath, ['--input-type=module', '-e', script, settings]);
+      await new Promise((resolve) => late.listen(port, '127.0.0.1', resolve));
+      return { code: 0, stdout: '', stderr: '' };
+    };
+    try {
+      assert.equal(await main(['start'], deps), 0, said());
+    } finally {
+      late.close();
+      late.closeAllConnections();
+    }
+    assert.equal(second.code, 1);
+    assert.doesNotMatch(second.stdout, /LAUNCHED/);
+    assert.match(second.stdout, new RegExp(`ほかの start の途中なので、起動しませんでした（PID ${process.pid}）`));
+    assert.ok(second.stdout.includes(path.join(deps.stateDir, `.starting-${process.pid}.json`)));
+    assert.equal(JSON.parse(readFileSync(note(), 'utf8')).owner, 'session-a');
+    assert.deepEqual(startNotes(), []);
+  });
+
+  test('start ignores the note of a start that was killed, and leaves none after a failure or a crash', async () => {
+    await fake.close();
+    mkdirSync(deps.stateDir, { recursive: true });
+    writeFileSync(path.join(deps.stateDir, `.starting-${deadPid()}.json`), '{"pid":');
+    deps.runComfy = async () => ({ code: 1, stdout: 'no', stderr: '' });
+    assert.equal(await main(['start'], deps), 1);
+    assert.match(said(), /起動できませんでした/);
+    assert.deepEqual(startNotes(), []);
+
+    deps.runComfy = async () => {
+      assert.deepEqual(startNotes(), [`.starting-${process.pid}.json`]);
+      throw new TypeError('a bug');
+    };
+    await assert.rejects(main(['start'], deps), TypeError);
+    assert.deepEqual(startNotes(), []);
+  });
+
   test('stop stops the ComfyUI we started and forgets it', async () => {
     claimServer(OUR_PID);
     assert.equal(await main(['stop'], deps), 0);

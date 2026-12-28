@@ -411,9 +411,9 @@ function whoStarted(deps, pid) {
   return note.owner === deps.owner ? 'us' : 'otherSession';
 }
 
-// ---- the notes that say which runs are in progress ----
+// ---- the notes that say which starts and runs are in progress ----
 
-const RUN_NOTE = /^\.running-([1-9]\d*)\.json$/;
+const PROGRESS_NOTE = /^\.(starting|running)-([1-9]\d*)\.json$/;
 
 export function isAlive(pid) {
   try {
@@ -425,7 +425,7 @@ export function isAlive(pid) {
   }
 }
 
-function deleteRunNote(file) {
+function deleteProgressNote(file) {
   try {
     rmSync(file, { force: true });
   } catch {
@@ -433,34 +433,35 @@ function deleteRunNote(file) {
   }
 }
 
-/** Runs in progress in other processes. Notes that a killed run left behind are deleted on the way. */
-function otherRuns(deps) {
+/** The 'starting' or 'running' work of other processes. Notes that a killed process left behind are deleted on the way. */
+function othersIn(deps, kind) {
   if (!existsSync(deps.stateDir)) return [];
-  const runs = [];
+  const others = [];
   for (const name of readdirSync(deps.stateDir)) {
     // The PID comes from the file name, because the content may still be half written.
-    const pid = Number(RUN_NOTE.exec(name)?.[1]);
-    if (!pid || pid === process.pid) continue;
+    const [, noteKind, digits] = PROGRESS_NOTE.exec(name) ?? [];
+    const pid = Number(digits);
+    if (noteKind !== kind || pid === process.pid) continue;
     const file = path.join(deps.stateDir, name);
-    if (isAlive(pid)) runs.push({ pid, file, workflow: readNote(file)?.workflow });
-    else deleteRunNote(file);
+    if (isAlive(pid)) others.push({ pid, file, workflow: readNote(file)?.workflow });
+    else deleteProgressNote(file);
   }
-  return runs;
+  return others;
 }
 
-function writeRunNote(deps, workflow) {
+function writeProgressNote(deps, kind, details = {}) {
   mkdirSync(deps.stateDir, { recursive: true });
-  const file = path.join(deps.stateDir, `.running-${process.pid}.json`);
-  const note = { pid: process.pid, startedAt: new Date().toISOString(), workflow };
+  const file = path.join(deps.stateDir, `.${kind}-${process.pid}.json`);
+  const note = { pid: process.pid, startedAt: new Date().toISOString(), ...details };
   writeFileSync(file, `${JSON.stringify(note, null, 2)}\n`);
-  return () => deleteRunNote(file);
+  return () => deleteProgressNote(file);
 }
 
 const describeRuns = (runs) => runs.map((r) => `${r.workflow ?? '名前の読めない run'}（PID ${r.pid}）`).join('、');
 
-/** The way out when Windows has given the PID of a killed run to an unrelated program. */
-const describeRunNotes = (runs) =>
-  ['その PID が run でないと分かっているときは、次のファイルを消してください。', ...runs.map((r) => r.file)].join('\n');
+/** The way out when Windows has given the PID of a killed command to an unrelated program. */
+const describeNotes = (operation, others) =>
+  [`その PID が ${operation} でないと分かっているときは、次のファイルを消してください。`, ...others.map((o) => o.file)].join('\n');
 
 // ---- operations ----
 
@@ -479,7 +480,7 @@ async function status(_values, _positionals, deps) {
   if (state === 'down') deps.log('ComfyUI は止まっています。npm run comfy -- start で起動できます。');
   else if (state === 'silent') deps.log(`${PORT} 番は使われていますが、ComfyUI としての返事がありません。`);
   else await reportServer(stats, deps);
-  const runs = otherRuns(deps);
+  const runs = othersIn(deps, 'running');
   if (runs.length > 0) deps.log(`実行中の run: ${describeRuns(runs)}`);
   return 0;
 }
@@ -505,6 +506,25 @@ async function start(_values, _positionals, deps) {
       );
     }
   }
+  // Two starts at once would both succeed, and the later one would take over the ComfyUI of the other. The
+  // note goes down before the look around, so at least one of the two sees the other.
+  const removeNote = writeProgressNote(deps, 'starting');
+  try {
+    const others = othersIn(deps, 'starting');
+    if (others.length > 0) {
+      const pids = others.map((o) => `PID ${o.pid}`).join('、');
+      throw new ComfyError(
+        `ほかの start の途中なので、起動しませんでした（${pids}）。少し待ってから status で確かめてください。\n` +
+          describeNotes('start', others),
+      );
+    }
+    return await launchServer(deps);
+  } finally {
+    removeNote();
+  }
+}
+
+async function launchServer(deps) {
   const { state } = await probe(deps);
   if (state === 'up') {
     deps.log('ComfyUI はもう動いています。何もしていません。');
@@ -534,7 +554,8 @@ async function start(_values, _positionals, deps) {
     ],
     { timeoutMs: START_LIMIT_MS },
   );
-  // Also covers losing a race for the port: whoever answers now was then started by someone else.
+  // A zero is no proof that this launch won: comfy reads a log that every launch on this port shares, so
+  // it also takes the success of another one for its own. The note in start() is what keeps others out.
   if (launch.code !== 0) throw new ComfyError(`ComfyUI を起動できませんでした。\n${describeProcessFailure(launch)}`);
 
   const since = Date.now();
@@ -578,9 +599,9 @@ async function stop({ force = false }, _positionals, deps) {
     throw new ComfyError(`生成が残っているので、止めませんでした（${describeQueue(queue)}）。`);
   }
   // The queue is empty between two seeds of a run, so an empty queue alone does not mean nobody is working.
-  const runs = otherRuns(deps);
+  const runs = othersIn(deps, 'running');
   if (runs.length > 0) {
-    throw new ComfyError(`run の途中なので、止めませんでした: ${describeRuns(runs)}\n${describeRunNotes(runs)}`);
+    throw new ComfyError(`run の途中なので、止めませんでした: ${describeRuns(runs)}\n${describeNotes('run', runs)}`);
   }
   const result = await deps.runComfy(['--json', 'stop', '--port', String(PORT)]);
   if (result.code !== 0) throw new ComfyError(`ComfyUI を止められませんでした。\n${describeProcessFailure(result)}`);
@@ -641,7 +662,7 @@ async function run(values, [workflowArg], deps) {
   if (state === 'down') throw new ComfyError('ComfyUI が動いていません。npm run comfy -- start で起動してください。');
   if (state === 'silent') throw new ComfyError(`${PORT} 番は使われていますが、ComfyUI としての返事がありません。`);
   // Our note goes down before we look at anyone else's: two runs that looked first would both see nobody.
-  const removeNote = writeRunNote(deps, job.name);
+  const removeNote = writeProgressNote(deps, 'running', { workflow: job.name });
   try {
     await waitInLineOrRefuse(values.queue, deps);
     return await makePictures(job, deps);
@@ -651,7 +672,7 @@ async function run(values, [workflowArg], deps) {
 }
 
 async function waitInLineOrRefuse(mayQueue, deps) {
-  const runs = otherRuns(deps);
+  const runs = othersIn(deps, 'running');
   const queue = await readQueue(deps);
   if (runs.length === 0 && queue.running.length + queue.pending.length === 0) return;
   const work = describeQueue(queue) + (runs.length > 0 ? `、実行中の run: ${describeRuns(runs)}` : '');
@@ -660,7 +681,7 @@ async function waitInLineOrRefuse(mayQueue, deps) {
     return;
   }
   const refusal = `ほかの生成が残っています（${work}）。終わるのを待つか、--queue を付けて後ろに並んでください。`;
-  throw new ComfyError(runs.length > 0 ? `${refusal}\n${describeRunNotes(runs)}` : refusal);
+  throw new ComfyError(runs.length > 0 ? `${refusal}\n${describeNotes('run', runs)}` : refusal);
 }
 
 async function makePictures({ name, workflow: checked, seeds, imageFile, imageBytes }, deps) {
