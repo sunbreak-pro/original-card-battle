@@ -958,6 +958,8 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:592
         public void HideReach() => _floor.HideReach();
 
+        public void ShowLine(bool on) => _floor.ShowLine(on);
+
         /// <summary>
         /// battle_ui_ux_v2 §2.4: the arena slides `dir` × 15 % of the screen (−1 left for the journal, +1 right for the pile
         /// list, 0 back) over 220 ms (out), on real time so it runs while the journal holds the scene.

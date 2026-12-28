@@ -39,6 +39,8 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public readonly List<(UnitSide Side, int Dir)> WallHits = new List<(UnitSide, int)>();
         public int EnemyMotions;
         public bool ShadeOn;
+        public bool ReachOn;
+        public bool LineOn;
         public bool? LowHp;
         public bool FreeShown;
         public FreeStepWays ShownWays;
@@ -77,11 +79,12 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public IReadOnlyList<int> EnemyUnits() => Array.Empty<int>();
         public void SetExtras(IReadOnlyList<object> list) { }
         public Promise DrawAim(DepictionFrame frame, int unit, bool now = false) => now ? Promise.Resolved() : Wait(30);
-        public void ShowReach(IReadOnlyList<int> cells) { }
+        public void ShowReach(IReadOnlyList<int> cells) => ReachOn = true;
         public Promise RetireAim(float ms) => Wait(ms);
         public void RetireAimOf(int unit) { }
         public void FocusAim(int unit) { }
-        public void HideReach() { }
+        public void HideReach() => ReachOn = false;
+        public void ShowLine(bool on) => LineOn = on;
         public void SetShift(int dir) { }
         public float ShiftX => 0f;
         public float NudgeOf(UnitSide side, int unit = -1) => 0f;

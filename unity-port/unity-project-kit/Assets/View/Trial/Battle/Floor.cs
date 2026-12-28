@@ -11,6 +11,10 @@
 //
 // Departs from the JS (2026-11-28 Koudai-san, #1079): the gap chip between the player and the enemy (its range icon, its
 // number and its brackets) is not drawn; the range is read from the cells.
+//
+// Departs from the JS (2026-12-28 Koudai-san): the plain cells stand faint (LineRest) and come up to full only while a card
+// is hovered, selected or held (ShowLine). The cells an omen aims at or moves to keep their full tile, so the red stripes
+// keep the contrast battle-visual-v1 §2.3 measures on it.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -68,6 +72,8 @@ namespace Trial.Battle
         // js: scenes/battle/field/floor.js:23
         private const float ReachInMs = 150f;
         private const float ReachOutMs = 120f;
+        /// <summary>The share of its own opacity a plain cell's fill and rule keep while no card is hovered or held (battle-visual-v1 §4.2).</summary>
+        private const float LineRest = 0.2f;
         /// <summary>
         /// AIM_DRAW_MS / AIM_FADE_MS: battle_ui_ux_v2 §5.8 (review 16; Unity redraws the stripes with each frame): as an omen is
         /// shown, its aimed cells' stripes are drawn left to right, AIM_DRAW_MS a cell; after the action has run, they fade over AIM_FADE_MS.
@@ -105,6 +111,11 @@ namespace Trial.Battle
             public bool Lit;
             public float ReachA;
             public int ReachToken;
+            public float LineA = LineRest;
+            public float LineTo = LineRest;
+            public int LineToken;
+            public Rgba Fill;
+            public Rgba Rule;
             public bool Threat;
             public int Fade;
         }
@@ -173,6 +184,7 @@ namespace Trial.Battle
         private int _cells;
         private readonly List<TileState> _tiles = new List<TileState>();
         private List<int> _reach = new List<int>();
+        private bool _lineOn;
         private FloorFrame _lastFloor;
         /// <summary>The enemies the last bind drew from (after the reveal kept the others' cells), beside _lastFloor.</summary>
         private List<EnemyCells> _lastEnemies = new List<EnemyCells>();
@@ -253,7 +265,13 @@ namespace Trial.Battle
                     el.ReachLine.Node.Place(bw.Left + 4f, bw.Top, Math.Max(0f, pw - 8f), el.ReachLine.H);
                 }
                 var t = new TileState { El = el };
+                if (el.Box)
+                {
+                    t.Fill = el.Box.BackgroundColor;
+                    t.Rule = el.Box.Style.Top.Color;
+                }
                 DrawReach(t);
+                DrawLine(t);
                 _tiles.Add(t);
             }
         }
@@ -264,6 +282,34 @@ namespace Trial.Battle
             if (t.El == null || !t.El.Alive) return;
             float a = t.ReachA > 0.001f ? Round3(t.ReachA) : 0f;
             t.El.ReachOpacity = a;
+        }
+
+        private static void DrawLine(TileState t)
+        {
+            if (t.El == null || !t.El.Alive || !t.El.Box) return;
+            t.El.Box.BackgroundColor = t.Fill.MulAlpha(t.LineA);
+            t.El.Box.SetBorderColor(t.Rule.MulAlpha(t.LineA));
+        }
+
+        /// <summary>Each cell toward full (a card is hovered or held, or an omen marks the cell) or LineRest, at the reach light's pace.</summary>
+        private void ApplyLine()
+        {
+            foreach (TileState tile in _tiles)
+            {
+                TileState t = tile;
+                float to = _lineOn || t.Key.Length > 0 ? 1f : LineRest;
+                if (to == t.LineTo) continue;
+                t.LineTo = to;
+                int mine = ++t.LineToken;
+                float from = t.LineA;
+                bool up = to > from;
+                _clock.Run(up ? ReachInMs : ReachOutMs, up ? Ease.Out : Ease.Linear, k =>
+                {
+                    if (mine != t.LineToken) return;
+                    t.LineA = from + (to - from) * k;
+                    DrawLine(t);
+                }).Forget();
+            }
         }
 
         /// <summary>
@@ -436,6 +482,7 @@ namespace Trial.Battle
                 })).Forget();
             }
             ApplyReach();
+            ApplyLine();
         }
 
         /// <summary>
@@ -544,6 +591,13 @@ namespace Trial.Battle
             ApplyReach();
         }
 
+        /// <summary>Every cell at full while a card is hovered, selected or held; back to LineRest after.</summary>
+        public void ShowLine(bool on)
+        {
+            _lineOn = on;
+            ApplyLine();
+        }
+
         /// <summary>retireAim(ms): the battle is over — the aimed / dense / move cells fade (in) and stay clear.</summary>
         // js: scenes/battle/field/floor.js:378
         public Promise RetireAim(float ms)
@@ -568,6 +622,7 @@ namespace Trial.Battle
                         t.El.ClearThreatClip();
                     }
                 }
+                ApplyLine();
             };
             if (!(ms > 0f) || _clock == null) { clear(); return Promise.Resolved(); }
             return _clock.Run(ms, Ease.In, t =>

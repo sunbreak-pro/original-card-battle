@@ -598,6 +598,9 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:592
         void HideReach();
 
+        /// <summary>The floor's cells at full (a card is hovered, selected or held) or faint. Not in the JS, whose cells always stand at full.</summary>
+        void ShowLine(bool on);
+
         /// <summary>setShift(dir) (§2.3 / §2.4): the arena slides dir × 15 % (−1 left for the journal, +1 right for the pile list, 0 back) over 220 ms on real time.</summary>
         // js: scenes/battle/field.js:598
         void SetShift(int dir);

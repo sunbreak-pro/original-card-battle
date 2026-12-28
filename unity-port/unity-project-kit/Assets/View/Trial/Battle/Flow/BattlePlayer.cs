@@ -544,6 +544,7 @@ namespace Trial.Battle
         private int _heldUnit = -1;
         private CardFace _hoveredFace;
         private CardFace _reachFor;
+        private bool _lineShown;
         private bool _finishedCalled;
         private Action _resultSkip;
         /// <summary>When (real ms) the result card had risen (null before), and the last press that asked to skip it.</summary>
@@ -1339,11 +1340,19 @@ namespace Trial.Battle
             _hud.LiftOmen(_heldFace != null ? _hand.TaggedUnits() : Array.Empty<int>());
         }
 
-        /// <summary>UpdateFloorReach: the cells an enemy-aimed card reaches light while it is hovered (not busy) or held.</summary>
+        /// <summary>
+        /// UpdateFloorReach: the cells an enemy-aimed card reaches light while it is hovered (not busy) or held. Unlike the JS,
+        /// the whole line of cells is shown for any such card, a step or a guard included, and stands faint otherwise.
+        /// </summary>
         // js: scenes/battle/player.js:780
         private void UpdateFloorReach()
         {
             CardFace face = _heldFace ?? (!_busy ? _hoveredFace : null);
+            if (_lineShown != (face != null))
+            {
+                _lineShown = face != null;
+                _field.ShowLine(_lineShown);
+            }
             if (face == null || face.Aim != CardAim.Single) face = null;
             if (face == _reachFor) return;
             _reachFor = face;
