@@ -214,12 +214,14 @@ function exec(command, args, { cwd, timeout = 180_000 } = {}) {
   });
 }
 
+const hashOf = (path) => (existsSync(path) ? createHash("sha256").update(readFileSync(path)).digest("hex") : null);
+
 /** Every file (sha256) and folder under dir, or null when dir is not there. */
 export function snapshot(dir) {
   if (!existsSync(dir)) return null;
   const entries = readdirSync(dir, { withFileTypes: true, recursive: true }).map((e) => {
     const path = join(e.parentPath, e.name);
-    return [toSlash(relative(dir, path)), e.isDirectory() ? "folder" : createHash("sha256").update(readFileSync(path)).digest("hex")];
+    return [toSlash(relative(dir, path)), e.isDirectory() ? "folder" : hashOf(path)];
   });
   return new Map(entries.sort(([a], [b]) => (a < b ? -1 : 1)));
 }
@@ -366,11 +368,11 @@ export async function run(argv, options = {}) {
     const ref = await io.exec("git", ["symbolic-ref", "--quiet", "--short", "HEAD"], { cwd: project });
     return { branch: ref.code === 0 ? ref.stdout.trim() : null, commit: await git("rev-parse", "HEAD") };
   };
-  /** Every path that differs from the last commit, untracked files one by one. */
+  /** [path, git's two status letters] of everything that differs from the last commit, untracked files one by one. */
   const changedPaths = async () => {
     const result = await io.exec("git", ["status", "--porcelain", "-z", "--untracked-files=all", "--no-renames"], { cwd: project });
     if (result.code !== 0) throw new Error(`git status: ${firstLine(result.stderr) || `終了コード ${result.code}`}`);
-    return result.stdout.split("\0").filter(Boolean).map((entry) => entry.slice(3));
+    return result.stdout.split("\0").filter(Boolean).map((entry) => [entry.slice(3), entry.slice(0, 2)]);
   };
   const waitReady = async () => {
     let last = "";
@@ -486,7 +488,7 @@ export async function run(argv, options = {}) {
   let editorTouched = false;
   let play = "none"; // this script's Play: none, started (not marked yet), ours
   let bootBefore = { saveFolder: "trial", autobattle: false };
-  const synced = new Set(); // what unity:sync wrote or removed
+  const synced = new Map(); // what unity:sync wrote (its hash right after) or removed (null)
   let previewCommit; // the preview branch as this script left it
   let gameView; // the size to put back
 
@@ -567,7 +569,17 @@ export async function run(argv, options = {}) {
       }, "自分のターン"),
   };
 
+  // Asked around every picture: one of another branch's code would be judged as this one's.
+  const sameCode = async () => {
+    const { branch, commit } = await whereNow();
+    const expected = args.sync ? { branch: preview, commit: previewCommit } : start;
+    if (branch !== expected.branch || commit !== expected.commit) {
+      throw new Halt(`Unity のリポジトリが、撮影中に ${branch ?? "ブランチのない場所"}（${commit.slice(0, 8)}）へ動きました。この画面からは撮っていません`);
+    }
+  };
+
   const shoot = async (name) => {
+    await sameCode();
     const screen = SCREENS[name];
     const saveFolder = toSlash(join(temp, `save-${name}`));
     let before;
@@ -585,6 +597,7 @@ export async function run(argv, options = {}) {
     const json = await uloop(["screenshot", "--capture-mode", "rendering", "--resolution-scale", "1", "--output-directory", join(temp, name)]);
     const image = json.Screenshots?.[0]?.ImagePath;
     if (!image || !existsSync(image)) throw new Error("絵のファイルができませんでした");
+    await sameCode();
     const size = pngSize(image);
     if (size?.width !== WIDTH || size?.height !== HEIGHT) {
       throw new Error(`絵の大きさが ${size ? `${size.width}×${size.height}` : "読めません"}。${WIDTH}×${HEIGHT} ではありません`);
@@ -594,17 +607,20 @@ export async function run(argv, options = {}) {
     return `${fileOf(name)}${olderFiles.has(name) ? "（前からあった絵を置き換えました）" : ""}`;
   };
 
-  const isSynced = (path) => {
-    if (synced.has(path)) return true;
+  const syncedMeta = (path) => {
     const owner = path.endsWith(".meta") ? path.slice(0, -".meta".length) : undefined;
-    return owner !== undefined && (synced.has(owner) || [...synced].some((p) => p.startsWith(`${owner}/`)));
+    return owner !== undefined && (synced.has(owner) ? hashOf(join(project, owner)) === synced.get(owner) : [...synced.keys()].some((p) => p.startsWith(`${owner}/`)));
   };
+  // A file somebody edited after the sync is theirs. So is a .meta with an edit: Unity only adds and removes them.
+  const isSynced = ([path, status]) =>
+    synced.has(path) ? hashOf(join(project, path)) === synced.get(path) : !status.includes("M") && syncedMeta(path);
   // By path, so that what somebody saved since the start is not taken along. Only once: after it, every change is theirs.
-  const commitSynced = async () => {
+  const commitSynced = async (head) => {
     if (previewCommit !== undefined) return;
-    const { branch } = await whereNow();
+    const { branch, commit } = await whereNow();
     if (branch !== preview) throw new Halt(`Unity のリポジトリのブランチが、撮影中に ${branch ?? "ブランチのない場所"} へ変わりました`);
-    const mine = (await changedPaths()).filter(isSynced);
+    if (commit !== head) throw new Halt(`確認用のブランチ ${preview} に、ほかの人の commit が入りました`);
+    const mine = (await changedPaths()).filter(isSynced).map(([path]) => path);
     if (mine.length > 0) {
       const list = join(temp, "synced.txt"); // hundreds of paths do not fit on a Windows command line
       writeFileSync(list, mine.map((path) => `:(literal)${path}`).join("\0"));
@@ -632,12 +648,12 @@ export async function run(argv, options = {}) {
       // --prune: a file this checkout no longer has would stop the Editor's compile; it stays in the original branch
       // (node runs the script behind `npm run unity:sync` itself: npm is a .cmd here, which spawn takes only through a shell)
       const sync = await io.exec(process.execPath, ["unity-port/tools/sync-unity-project.mjs", project, "--prune"], { cwd: repoRoot });
-      for (const [, path] of sync.stdout.matchAll(/^ {2}(?:update|add|remove) +(Assets\/.+?)\r?$/gm)) synced.add(path);
+      for (const [, path] of sync.stdout.matchAll(/^ {2}(?:update|add|remove) +(Assets\/.+?)\r?$/gm)) synced.set(path, hashOf(join(project, path)));
       if (sync.code !== 0) throw new Error(`unity:sync: ${firstLine(sync.stderr) || `終了コード ${sync.code}`}`);
     }
     editorTouched = true;
     await compile();
-    if (args.sync) await commitSynced(); // after the first compile, which writes the .meta files
+    if (args.sync) await commitSynced(start.commit); // after the first compile, which writes the .meta files
 
     const view = await uloop(["set-game-view-size"]);
     if (view.CurrentWidth !== WIDTH || view.CurrentHeight !== HEIGHT) {
@@ -701,6 +717,7 @@ export async function run(argv, options = {}) {
   }
 
   let leftPreview = false;
+  let othersCommits; // { what, fix }, told last: its cherry-pick is for the original branch
   if (args.sync) {
     // The commands to finish by hand come from the check after this, which knows where things ended up.
     await attempt("Unity のリポジトリを元のブランチに戻せません", [], async () => {
@@ -710,41 +727,59 @@ export async function run(argv, options = {}) {
       leftPreview = true;
       const expected = previewCommit ?? start.commit;
       if (now.commit !== expected) {
-        notBack.push({ what: `確認用のブランチ ${preview} に、撮影の道具が作っていない commit があります`, fix: [byHand("log", `${expected}..${now.commit}`), byHand("cherry-pick", `${expected}..${now.commit}`)] });
+        const range = `${expected}..${now.commit}`;
+        const files = (await git("log", "-m", "--name-only", "--format=", "-z", range)).split(/[\0\n]/).filter(Boolean);
+        const mixed = files.some((path) => synced.has(path) || syncedMeta(path)); // picking those would bring this checkout's code along
+        othersCommits = {
+          what: `確認用のブランチ ${preview} に、撮影の道具が作っていない commit があります${mixed ? "。写したコードと同じファイルが入っているので、そのまま取り込まず、要るところだけを写します" : ""}`,
+          fix: mixed ? byHand("log", "--stat", range) : [byHand("log", range), byHand("cherry-pick", range)],
+        };
       }
-      await commitSynced();
+      await commitSynced(now.commit);
       // git takes uncommitted changes along, and refuses rather than overwrite one
       if (!othersPlay) await git(...backTo);
     });
     // the Editor would otherwise keep running the preview's code, and its import could still touch files after the check below
-    if (leftPreview && editorTouched && !othersPlay) await compile().catch((error) => notes.push(`元のブランチのコードを Unity が読み込めたかを確かめられません（${messageOf(error)}）。Unity を前面に出すと読み込みます。`));
+    if (leftPreview && editorTouched && !othersPlay) {
+      await attempt("元のブランチのコードを、Unity がコンパイルできていません", "Play が動いていれば、止まるのを待ちます。Unity を前面に出し、Console にエラーが無いことを確かめます。", compile);
+    }
   }
 
   await attempt("Unity のリポジトリの状態を読めません", byHand("status"), async () => {
     const now = await whereNow();
     const changed = await changedPaths();
     const place = now.branch ?? now.commit;
-    const uncommitted = now.branch === preview && previewCommit === undefined ? changed.filter(isSynced) : [];
-    const others = changed.filter((path) => !uncommitted.includes(path));
-    if (now.branch !== start.branch || (now.branch === null && now.commit !== start.commit)) {
+    // whatever branch they are on now: switching carries them along
+    const uncommitted = previewCommit === undefined ? changed.filter(isSynced) : [];
+    const others = changed.filter((entry) => !uncommitted.includes(entry)).map(([path]) => path);
+    const moved = now.branch !== start.branch || (now.branch === null && now.commit !== start.commit);
+    if (moved || uncommitted.length > 0) {
+      const from = start.branch ?? start.commit;
       const stash = byHand("stash", "push", "--include-untracked");
+      const commands =
+        // popping would put the synced code on the original branch, so with that in the stash it stays there
+        uncommitted.length > 0 ? [stash, byHand(...backTo), `${byHand("stash", "list")}（写したコードなので、stash pop では戻しません${others.length > 0 ? "。人の変更も、この中にあります" : ""}）`]
+          : others.length > 0 ? [stash, byHand(...backTo), `${byHand("stash", "pop")}（衝突したら、退避した中身は stash に残っています）`]
+            : [byHand(...backTo)];
       notBack.push({
-        what: `Unity のリポジトリの場所が始める前と違います（いま: ${place}、元: ${start.branch ?? start.commit}）`,
-        // popping would also bring the synced code to the original branch, so with that in the stash it stays there
-        fix: uncommitted.length > 0 ? [stash, byHand(...backTo), `${byHand("stash", "list")}（退避したものを確かめます）`]
-          : others.length > 0 ? [stash, byHand(...backTo), byHand("stash", "pop")]
-            : byHand(...backTo),
+        what: uncommitted.length > 0
+          ? `写したコードが、commit されないまま ${place} の作業ツリーにあります（${uncommitted.length} 件。元の場所: ${from}）`
+          : `Unity のリポジトリの場所が始める前と違います（いま: ${place}、元: ${from}）`,
+        fix: othersPlay ? ["使っている人が Play を止めてから、次のコマンドを打ちます。", ...commands] : commands,
       });
-    } else if (now.commit !== start.commit) {
+    }
+    if (!moved && now.commit !== start.commit) {
       notBack.push({ what: `${place} に、撮影中に commit が増えています`, fix: `そのままで構わないかを確かめます: ${byHand("log", `${start.commit}..${now.commit}`)}` });
     }
     if (others.length > 0) {
+      const onSynced = others.filter((path) => synced.has(path));
       notBack.push({
         what: `撮影の道具が作っていない変更が、Unity のリポジトリにあります（${others.length} 件）: ${listOf(others)}`,
-        fix: `捨てずに、${place} の作業ツリーに残しています。${byHand("status")} で確かめ、要るものを commit します。`,
+        fix: `捨てずに、${place} の作業ツリーに残しています。${byHand("status")} で確かめ、要るものを commit します。${onSynced.length > 0 ? `${listOf(onSynced)} は写し先と同じファイルなので、写したコードが混ざっていないかも確かめます。` : ""}`,
       });
     }
   });
+  if (othersCommits) notBack.push(othersCommits);
 
   let keepBackup = true;
   if (saveBefore !== undefined) {

@@ -177,7 +177,7 @@ function setUp({ editor = {}, io: overrides = {}, onSync, detached = false, save
     preview: () => git('branch', '--list', 'preview/*', '--format=%(refname:short)'),
     copy: () => readdirSync(join(root, 'saves')).find((name) => name !== 'trial'),
     /** Runs the git commands the output tells a person to run. */
-    followAdvice: () => lines.flatMap((line) => /^ {2}直し方: git -C ".*?" ([^（]+)$/.exec(line)?.[1] ?? []).map((list) => git(...list.split(' '))),
+    followAdvice: () => lines.flatMap((line) => /^ {2}直し方: git -C ".*?" ([^（]+)(?:（.*）)?$/.exec(line)?.[1] ?? []).map((list) => git(...list.split(' '))),
     assertNotBack() {
       assert.doesNotMatch(lines.join('\n'), /始める前と同じ/);
       assert.ok(existsSync(join(project, '.git/unity-shots.lock')), 'the lock stays until somebody has looked');
@@ -357,7 +357,7 @@ describe('unity:shots', { concurrency: 4 }, () => {
 
   for (const [name, options] of [
     ['the sync fails halfway', { onSync: () => ({ code: 1, stderr: 'no kit' }) }],
-    ['the compile fails', { editor: { fail: (command) => command === 'compile' } }],
+    ['the first compile fails', { editor: { compiles: 0, fail(command) { return command === 'compile' && (this.compiles += 1) === 1; } } }],
   ]) {
     test(`the restore runs when ${name}`, async () => {
       const s = setUp(options);
@@ -367,6 +367,24 @@ describe('unity:shots', { concurrency: 4 }, () => {
       s.assertBack();
     });
   }
+
+  test('a compile that fails on the original branch is not a success', async () => {
+    const s = setUp({ editor: { compiles: 0, fail(command) { return command === 'compile' && (this.compiles += 1) === 2; } } });
+    assert.equal(await s.start(['title']), 1);
+    assert.deepEqual(s.shots(), ['title.png']);
+    assert.equal(s.git('branch', '--show-current'), 'feat/pictures');
+    assert.match(s.text(), /コンパイルできていません.*broken on purpose/);
+    s.assertNotBack();
+  });
+
+  test('a Play somebody else started just before the last compile goes on, and is not a success', async () => {
+    let reopened = false;
+    const s = setUp({ editor: { at(event, unity) { if (event === 'reopen') reopened = true; else if (reopened && event === 'status') unity.playedByOthers(); } } });
+    assert.equal(await s.start(['title']), 1);
+    assert.equal(s.unity.playing, true);
+    assert.match(s.text(), /コンパイルできていません.*始めていない Play/);
+    s.assertNotBack();
+  });
 
   test('Ctrl+C in Play stops, restores, and exits with 1', async () => {
     const stop = new AbortController();
@@ -485,6 +503,8 @@ describe('unity:shots', { concurrency: 4 }, () => {
     assert.ok(!s.calls.includes('uloop compile'));
     assert.equal(s.unity.playing, true);
     assert.equal(s.git('branch', '--show-current'), s.preview(), 'the code under that game does not change');
+    const advice = s.lines.findIndex((line) => /直し方: git -C ".*" switch/.test(line));
+    assert.match(s.lines[advice - 1], /Play を止めてから、次のコマンド/);
     assert.equal(s.git('status', '--porcelain'), '');
     s.assertNotBack();
     s.followAdvice();
@@ -515,13 +535,72 @@ describe('unity:shots', { concurrency: 4 }, () => {
     s.assertNotBack();
   });
 
-  test('nothing is committed on a branch somebody switched to during the run', async () => {
-    const s = setUp({ editor: { at(event) { if (event === 'compile' && s.git('branch', '--show-current').startsWith('preview/')) s.git('switch', '--quiet', '--create', 'feat/other'); } } });
+  for (const [name, args] of [['another branch', ['--create', 'feat/other']], ['the original branch', ['feat/pictures']]]) {
+    test(`the synced code does not reach the original branch when somebody switches to ${name} before it is committed`, async () => {
+      const s = setUp({
+        editor: {
+          at(event) {
+            if (event !== 'compile' || !s.git('branch', '--show-current').startsWith('preview/')) return;
+            writeFileSync(join(s.project, 'Assets/Mine.cs'), 'mine');
+            s.git('switch', '--quiet', ...args);
+          },
+        },
+      });
+      const start = s.git('rev-parse', 'HEAD');
+      assert.equal(await s.start(['title']), 1);
+      assert.match(s.text(), /途中で止まりました.*へ変わりました/);
+      assert.equal(s.git('branch', '--show-current'), args.at(-1));
+      assert.equal(s.git('rev-parse', 'HEAD'), start, 'nothing is committed there');
+      assert.match(s.text(), /写したコードが、commit されないまま feat\/(other|pictures)/);
+      assert.match(s.text(), /作っていない変更.*1 件.*: Assets\/Mine\.cs/);
+      s.assertNotBack();
+      s.followAdvice();
+      assert.equal(s.git('branch', '--show-current'), 'feat/pictures');
+      assert.equal(s.git('status', '--porcelain'), '');
+      assert.equal(readFileSync(join(s.project, 'Assets/Core.cs'), 'utf8'), 'old code');
+      assert.equal(existsSync(join(s.project, 'Assets/New.cs')), false);
+      assert.equal(s.git('show', 'stash@{0}^3:Assets/Mine.cs'), 'mine', 'the work of somebody else is in the stash, as the output says');
+      assert.match(s.text(), /人の変更も、この中にあります/);
+    });
+  }
+
+  test('an edit to a synced file made before the first commit is not taken for the synced code', async () => {
+    const s = setUp({
+      editor: {
+        at(event) {
+          if (event !== 'compile' || s.done) return;
+          s.done = true;
+          writeFileSync(join(s.project, 'Assets/Core.cs'), 'edited by hand');
+        },
+      },
+    });
     assert.equal(await s.start(['title']), 1);
-    assert.match(s.text(), /途中で止まりました.*feat\/other へ変わりました/);
-    assert.equal(s.git('branch', '--show-current'), 'feat/other');
-    assert.equal(s.git('rev-parse', 'feat/other'), s.git('rev-parse', 'feat/pictures'));
-    assert.match(s.text(), /直し方: git -C ".*" switch feat\/pictures/);
+    assert.deepEqual(s.git('diff', '--name-only', 'feat/pictures', s.preview()).split('\n'), ['Assets/New.cs', 'Assets/New.cs.meta']);
+    assert.equal(s.git('branch', '--show-current'), 'feat/pictures');
+    assert.equal(readFileSync(join(s.project, 'Assets/Core.cs'), 'utf8'), 'edited by hand');
+    assert.match(s.text(), /作っていない変更.*1 件.*Assets\/Core\.cs/);
+    assert.match(s.text(), /Assets\/Core\.cs は写し先と同じファイル/);
+    s.assertNotBack();
+  });
+
+  test('a .meta stays with the person who edited it or its file', async () => {
+    const s = setUp({
+      editor: {
+        at(event) {
+          if (event !== 'compile' || s.done) return;
+          s.done = true;
+          writeFileSync(join(s.project, 'Assets/New.cs'), 'edited by hand');
+          writeFileSync(join(s.project, 'Assets/Core.cs.meta'), 'import settings');
+        },
+      },
+    });
+    writeFileSync(join(s.project, 'Assets/Core.cs.meta'), 'guid');
+    s.git('add', '--all');
+    s.git('commit', '--quiet', '--message', 'meta');
+    assert.equal(await s.start(['title']), 1);
+    assert.deepEqual(s.git('diff', '--name-only', 'feat/pictures', s.preview()).split('\n'), ['Assets/Core.cs']);
+    assert.equal(readFileSync(join(s.project, 'Assets/Core.cs.meta'), 'utf8'), 'import settings');
+    assert.equal(readFileSync(join(s.project, 'Assets/New.cs'), 'utf8'), 'edited by hand');
     s.assertNotBack();
   });
 
@@ -532,7 +611,10 @@ describe('unity:shots', { concurrency: 4 }, () => {
     assert.equal(readFileSync(join(s.project, 'Assets/Core.cs'), 'utf8'), 'edited by hand');
     assert.match(s.text(), /作っていない変更.*Assets\/Core\.cs/);
     assert.match(s.text(), /直し方: git -C ".*" switch feat\/pictures/);
+    assert.match(s.text(), /stash pop（衝突したら、退避した中身は stash に残っています）/);
     s.assertNotBack();
+    assert.throws(() => s.followAdvice(), 'the pop meets the older code');
+    assert.equal(s.git('show', 'stash@{0}:Assets/Core.cs'), 'edited by hand', 'and the stash keeps the edit, as the output says');
   });
 
   test('a commit somebody made on the preview branch is named, and the printed command brings it back', async () => {
@@ -551,6 +633,72 @@ describe('unity:shots', { concurrency: 4 }, () => {
     assert.match(s.text(), /作っていない commit/);
     s.assertNotBack();
     s.followAdvice();
+    assert.equal(readFileSync(join(s.project, 'Assets/Mine.cs'), 'utf8'), 'mine');
+    assert.equal(readFileSync(join(s.project, 'Assets/Core.cs'), 'utf8'), 'old code');
+  });
+
+  for (const [name, when] of [['before the first commit of this script', 'compile'], ['later', 'screenshot']]) {
+    test(`a commit that holds synced files, made ${name}, is only shown`, async () => {
+      const s = setUp({
+        editor: {
+          at(event) {
+            if (event !== when || s.done) return;
+            s.done = true;
+            writeFileSync(join(s.project, 'Assets/Mine.cs'), 'mine');
+            if (when === 'screenshot') writeFileSync(join(s.project, 'Assets/Core.cs'), 'edited by hand');
+            s.git('add', '--all');
+            s.git('commit', '--quiet', '--message', 'mine');
+          },
+        },
+      });
+      assert.equal(await s.start(['title']), 1);
+      assert.equal(s.git('branch', '--show-current'), 'feat/pictures');
+      assert.match(s.text(), /作っていない commit.*写したコードと同じファイル/);
+      assert.match(s.text(), /直し方: git -C ".*" log --stat /);
+      assert.doesNotMatch(s.text(), /cherry-pick/);
+      s.assertNotBack();
+      s.followAdvice();
+      assert.equal(readFileSync(join(s.project, 'Assets/Core.cs'), 'utf8'), 'old code');
+    });
+  }
+
+  test('a commit made on the preview branch before the first commit of this script is not missed', async () => {
+    const s = setUp({
+      editor: {
+        at(event) {
+          if (event !== 'compile' || s.done) return;
+          s.done = true;
+          writeFileSync(join(s.project, 'Assets/Mine.cs'), 'mine');
+          s.git('add', 'Assets/Mine.cs');
+          s.git('commit', '--quiet', '--message', 'mine');
+        },
+      },
+    });
+    assert.equal(await s.start(['title']), 1);
+    assert.match(s.text(), /作っていない commit/);
+    s.assertNotBack();
+    s.followAdvice();
+    assert.equal(readFileSync(join(s.project, 'Assets/Mine.cs'), 'utf8'), 'mine');
+    assert.equal(readFileSync(join(s.project, 'Assets/Core.cs'), 'utf8'), 'old code');
+  });
+
+  test('the printed commands work in their order when a commit waits on the preview branch', async () => {
+    const s = setUp({
+      editor: {
+        at(event, unity) {
+          if (event !== 'screenshot') return;
+          writeFileSync(join(s.project, 'Assets/Mine.cs'), 'mine');
+          s.git('add', 'Assets/Mine.cs');
+          s.git('commit', '--quiet', '--message', 'mine');
+          unity.playedByOthers(); // so the branch stays, and the switch is left to the person
+        },
+      },
+    });
+    assert.equal(await s.start(['title']), 1);
+    assert.equal(s.git('branch', '--show-current'), s.preview());
+    s.assertNotBack();
+    s.followAdvice();
+    assert.equal(s.git('branch', '--show-current'), 'feat/pictures');
     assert.equal(readFileSync(join(s.project, 'Assets/Mine.cs'), 'utf8'), 'mine');
     assert.equal(readFileSync(join(s.project, 'Assets/Core.cs'), 'utf8'), 'old code');
   });
@@ -574,6 +722,27 @@ describe('unity:shots', { concurrency: 4 }, () => {
     assert.equal(await s.start(['title']), 0, s.text());
     s.assertBack();
   });
+
+  for (const [name, when, nth] of [['between two screens', 'Stop', 1], ['while a screen is captured', 'screenshot', 2]]) {
+    for (const flags of [[], ['--no-sync']]) {
+      test(`a branch somebody switched ${name} ends the run${flags.length ? ' (--no-sync)' : ''}`, async () => {
+        let seen = 0;
+        const s = setUp({
+          editor: {
+            at(event) {
+              if (event !== when || (seen += 1) !== nth) return;
+              s.git('switch', '--quiet', '--create', 'feat/other');
+            },
+          },
+        });
+        assert.equal(await s.start(['title', 'battle'], { flags }), 1);
+        assert.deepEqual(s.shots(), ['title.png'], 'the picture of the other branch is not kept');
+        assert.match(s.text(), /撮影中に feat\/other/);
+        assert.equal(s.git('branch', '--show-current'), 'feat/other', 'their switch stands');
+        s.assertNotBack();
+      });
+    }
+  }
 
   test('--no-sync touches neither the branch nor the sync', async () => {
     const s = setUp({ editor: { width: 1280, height: 720 } });
