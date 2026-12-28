@@ -12,17 +12,12 @@ namespace Depiction.Tests
         // ---- the art's paths ----
 
         [Test]
-        public void APose_WearsItsOwnPicture_AndNeverASilhouette()
+        public void APoseWithoutItsPicture_KeepsTheStandingOne()
         {
-            var names = new[]
-            {
-                "chr_a_act_thrust_sil", "chr_a_act_thrust", "chr_a_act_sweep", "chr_a_idle_stand_sil", "chr_a_idle_stand", "chr_ab_react_hit",
-            };
-            Assert.That(CharacterArt.Pick(names, "a", FigurePose.Idle), Is.EqualTo("chr_a_idle_stand"));
-            Assert.That(CharacterArt.Pick(names, "a", FigurePose.Act), Is.EqualTo("chr_a_act_sweep"), "the first by name");
-            Assert.That(CharacterArt.Pick(names, "a", FigurePose.Hit), Is.Null, "another id's picture is not this one's");
-            Assert.That(CharacterArt.Pick(null, "a", FigurePose.Idle), Is.Null);
-            Assert.That(CharacterArt.ResourceFolder("a"), Is.EqualTo("Characters/a"));
+            Assert.That(CharacterArt.Worn(FigurePose.Act, true, false, false), Is.EqualTo(FigurePose.Act));
+            Assert.That(CharacterArt.Worn(FigurePose.Hit, true, false, true), Is.EqualTo(FigurePose.Idle));
+            Assert.That(CharacterArt.Worn(FigurePose.Down, false, false, true), Is.EqualTo(FigurePose.Down));
+            Assert.That(CharacterArt.Worn(FigurePose.Idle, true, true, true), Is.EqualTo(FigurePose.Idle));
         }
 
         [Test]
