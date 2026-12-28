@@ -2,6 +2,7 @@
 // asks these which picture to wear, which way the body faces and how far a move stretches it, so
 // `dotnet test` holds the same numbers the screen plays.
 using System;
+using System.Collections.Generic;
 
 namespace Depiction
 {
@@ -46,6 +47,35 @@ namespace Depiction
         }
 
         public static string PathOf(string id, FigurePose pose) => Folder(id) + "/" + FileName(id, pose);
+
+        /// <summary>
+        /// The Resources folder the trial's battle reads an enemy's pictures from while playing (#772):
+        /// Assets/Resources/Characters/&lt;id&gt;/, with the file names of <see cref="FileName"/>.
+        /// </summary>
+        public static string ResourceFolder(string id) => "Characters/" + Require(id);
+
+        /// <summary>A picture's white silhouette (visual-production-pipeline/scripts/silhouette.py) has its name and this ending.</summary>
+        public const string SilhouetteSuffix = "_sil";
+
+        /// <summary>
+        /// The name among <paramref name="names"/> (pictures of <paramref name="id"/>, without extension) that
+        /// <paramref name="pose"/> wears, or null: the first act_* by name for <see cref="FigurePose.Act"/>, never a silhouette.
+        /// </summary>
+        public static string Pick(IEnumerable<string> names, string id, FigurePose pose)
+        {
+            if (names == null) return null;
+            string file = FileName(id, pose);
+            bool prefix = pose == FigurePose.Act;
+            string wanted = prefix ? file : file.Substring(0, file.Length - ".png".Length);
+            string best = null;
+            foreach (string name in names)
+            {
+                if (name == null || name.EndsWith(SilhouetteSuffix, StringComparison.Ordinal)) continue;
+                bool fits = prefix ? name.StartsWith(wanted, StringComparison.Ordinal) : name == wanted;
+                if (fits && (best == null || string.CompareOrdinal(name, best) < 0)) best = name;
+            }
+            return best;
+        }
 
         private static string Require(string id)
         {

@@ -12,6 +12,20 @@ namespace Depiction.Tests
         // ---- the art's paths ----
 
         [Test]
+        public void APose_WearsItsOwnPicture_AndNeverASilhouette()
+        {
+            var names = new[]
+            {
+                "chr_a_act_thrust_sil", "chr_a_act_thrust", "chr_a_act_sweep", "chr_a_idle_stand_sil", "chr_a_idle_stand", "chr_ab_react_hit",
+            };
+            Assert.That(CharacterArt.Pick(names, "a", FigurePose.Idle), Is.EqualTo("chr_a_idle_stand"));
+            Assert.That(CharacterArt.Pick(names, "a", FigurePose.Act), Is.EqualTo("chr_a_act_sweep"), "the first by name");
+            Assert.That(CharacterArt.Pick(names, "a", FigurePose.Hit), Is.Null, "another id's picture is not this one's");
+            Assert.That(CharacterArt.Pick(null, "a", FigurePose.Idle), Is.Null);
+            Assert.That(CharacterArt.ResourceFolder("a"), Is.EqualTo("Characters/a"));
+        }
+
+        [Test]
         public void TheArt_IsFiledUnderTheEnemysId_AsTheIntakeRulesNameIt()
         {
             Assert.That(CharacterArt.PathOf("polearm_warped", FigurePose.Idle),

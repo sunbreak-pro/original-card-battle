@@ -68,6 +68,17 @@ namespace Trial.Kit
             return img;
         }
 
+        /// <summary>The texture to sample <paramref name="art"/> from on the live stage (its linear twin under the gamma target).</summary>
+        internal static Texture TextureOf(Sprite art) => art && art.texture ? Shown(art.texture) : null;
+
+        /// <summary>The whole of <paramref name="art"/> in its texture's uv.</summary>
+        internal static Rect UvOf(Sprite art)
+        {
+            Rect r = SpriteRect(art);
+            float tw = art.texture.width, th = art.texture.height;
+            return new Rect(r.x / tw, r.y / th, r.width / tw, r.height / th);
+        }
+
         // A sprite packed tightly into an atlas has no textureRect; its rect is then the best there is.
         private static Rect SpriteRect(Sprite art)
         {
