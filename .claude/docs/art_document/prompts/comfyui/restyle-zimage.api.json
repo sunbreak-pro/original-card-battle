@@ -70,7 +70,7 @@
   "8": {
     "class_type": "KSampler",
     "_meta": {
-      "title": "塗り直し（強さ 0.6）"
+      "title": "塗り直し（強さ 0.75）"
     },
     "inputs": {
       "model": [
@@ -89,12 +89,12 @@
         "6",
         0
       ],
-      "seed": 1,
+      "seed": 2,
       "steps": 8,
       "cfg": 1.0,
       "sampler_name": "res_multistep",
       "scheduler": "simple",
-      "denoise": 0.6
+      "denoise": 0.75
     }
   },
   "9": {
