@@ -1,0 +1,29 @@
+{
+  "enemy": "polearm_warped",
+  "relight": {
+    "level": "mid",
+    "shift_down": 122,
+    "shadows": [
+      {"part": "belly", "polygon": [[222, 640], [262, 640], [330, 700], [330, 765], [236, 765], [238, 700]], "blur": 16, "weight": 0.6},
+      {"part": "flank", "polygon": [[335, 635], [395, 640], [402, 690], [345, 750], [328, 700]], "blur": 10, "weight": 1.0},
+      {"part": "arm under pauldron", "polygon": [[400, 610], [500, 634], [500, 668], [440, 672], [400, 645]], "blur": 10, "weight": 0.9},
+      {"part": "neck under jaw", "polygon": [[290, 440], [330, 520], [345, 560], [300, 560], [268, 480]], "blur": 12, "weight": 0.7},
+      {"part": "below belts", "polygon": [[200, 850], [425, 880], [420, 925], [200, 895]], "blur": 10, "weight": 0.8},
+      {"part": "inner thigh near", "polygon": [[300, 960], [350, 960], [372, 1090], [330, 1090]], "blur": 14, "weight": 1.0},
+      {"part": "inner thigh far", "polygon": [[196, 900], [236, 900], [240, 1100], [205, 1080]], "blur": 12, "weight": 0.8},
+      {"part": "cloth fold left", "polygon": [[250, 890], [266, 890], [262, 1090], [246, 1060]], "blur": 9, "weight": 0.45},
+      {"part": "cloth fold right", "polygon": [[288, 900], [302, 900], [304, 1080], [290, 1060]], "blur": 9, "weight": 0.45},
+      {"part": "tail behind leg", "polygon": [[430, 1010], [470, 1100], [500, 1190], [470, 1210], [432, 1110]], "blur": 14, "weight": 0.8}
+    ]
+  },
+  "paint": {
+    "idle_stand": { "level": "strong", "protect": [[228, 534, 266, 562]] },
+    "act_sweep": { "level": "strong", "protect": [[655, 712, 686, 742]] }
+  },
+  "accents": [
+    {"part": "teal cloth", "where": "patch", "hue": [120, 265], "chroma_min": 3, "edge_hue": [95, 300], "edge_chroma_min": 2, "shift": [1.5, -9, -3]},
+    {"part": "scale rims and head", "where": "rim", "hue": [85, 135], "chroma_min": 10, "light_min": 14, "shift": [2.5, -8, -7]},
+    {"part": "back spines", "where": "all", "hue": [200, 330], "chroma_min": 3, "light_max": 34, "shift": [0, -2, -5]}
+  ],
+  "lift": { "amount": 5.8, "limb_below": 29.5, "limb_share": 0.85 }
+}
