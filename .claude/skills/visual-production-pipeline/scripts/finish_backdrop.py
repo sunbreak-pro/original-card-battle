@@ -20,7 +20,7 @@ import cv2
 import numpy as np
 
 W, H = 1920, 1080
-FEET = 660  # the top of the battle's floor tiles
+FEET = 710  # the top of the battle's floor tiles
 HEADER = 80  # the band along the top of the stage covers this much
 SQUEEZE = 0.86  # how far a tall view may be pressed down to fit between the two
 
@@ -115,7 +115,7 @@ def finish(source: Path, spec: dict) -> np.ndarray:
     x = x * (1 - share) + grey * (c / (c @ np.array([0.299, 0.587, 0.114], np.float32))) * share
     colour, share, cx, half = spec["mist"]
     yy, xx = np.mgrid[:H, :W].astype(np.float32)
-    k = smooth(1 - np.hypot((xx - cx) / half, (yy - 516) / 285)) * share
+    k = smooth(1 - np.hypot((xx - cx) / half, (yy - 560) / 300)) * share
     # painted unevenness, so the mist does not read as a gradient
     noise = cv2.resize(np.random.default_rng(3).random((9, 24), np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
     k = (k * (0.75 + 0.5 * noise))[..., None]

@@ -13,6 +13,7 @@ namespace Backdrop.Tests
             {
                 Assert.That(BackdropArt.HasSlot(layer), Is.True, "layer " + layer);
                 Assert.That(BackdropArt.ResourcePath(layer), Is.EqualTo("Backdrops/layer-" + layer), "layer " + layer);
+                Assert.That(BackdropArt.BossResourcePath(layer), Is.EqualTo("Backdrops/layer-" + layer + "-boss"), "layer " + layer);
             }
         }
 
@@ -23,6 +24,7 @@ namespace Backdrop.Tests
             {
                 Assert.That(BackdropArt.HasSlot(layer), Is.False, "layer " + layer);
                 Assert.That(BackdropArt.ResourcePath(layer), Is.Null, "layer " + layer);
+                Assert.That(BackdropArt.BossResourcePath(layer), Is.Null, "layer " + layer);
             }
         }
 

@@ -49,6 +49,12 @@ namespace Backdrop
             HasSlot(layer) ? ResourcePrefix + layer.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
 
         /// <summary>
+        /// The Resources path of <paramref name="layer"/>'s art for its boss fight (2026-12-28 Koudai-san, #89), or null for a
+        /// layer without a slot. A layer without this picture fights its boss before the layer's own art.
+        /// </summary>
+        public static string BossResourcePath(int layer) => HasSlot(layer) ? ResourcePath(layer) + "-boss" : null;
+
+        /// <summary>
         /// Whether the code-drawn far view (BackdropScenery) is drawn: only while the layer has no art. The art is one opaque
         /// picture of the far view and the ground, so drawing both would stack two far views.
         /// </summary>

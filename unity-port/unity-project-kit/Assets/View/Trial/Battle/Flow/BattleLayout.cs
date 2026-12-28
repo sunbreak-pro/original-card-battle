@@ -25,7 +25,7 @@ namespace Trial.Battle
         /// Unity addition (2026-12-28 Koudai-san, #89): the horizon, the floor, the figures, the panels under them and the stance
         /// lists stand this far lower than the JS puts them, so more of the painted place shows between the header and the figures.
         /// </summary>
-        public const float FieldDrop = 100f;
+        public const float FieldDrop = 150f;
         /// <summary>The floor tiles' top (floor.js TOP 560).</summary>
         public const float FloorTop = 560f + FieldDrop;
 
@@ -81,10 +81,10 @@ namespace Trial.Battle
         /// <summary>TRAIT_WORD_MS — §5.9 順 12: an enemy's fired trait's condition word swells in at the right end of its badge over this (out).</summary>
         public const float TraitWordMs = 150f; // js: scenes/battle/layout.js:41
 
-        /// <summary>THROW — ThrowLineView / battle-visual §5.3: the amber dashed line, only while a self card is held. JS 790: under the lowered panels here.</summary>
+        /// <summary>THROW — ThrowLineView / battle-visual §5.3: the amber dashed line, only while a self card is held. JS 790: between the lowered panels and the hand here.</summary>
         public static class Throw // js: scenes/battle/layout.js:43
         {
-            public const float Y = 842f;
+            public const float Y = 888f;
             public const float X0 = 400f;
             public const float X1 = 1520f;
             public const float BelowAlpha = 0.6f;
@@ -115,10 +115,10 @@ namespace Trial.Battle
             public const float H = 132f;
         }
 
-        /// <summary>GUIDE — layout.md 案内の行: centre x 960, body 22 px, no panel. JS 743: between the lowered panels and the hand here.</summary>
+        /// <summary>GUIDE — layout.md 案内の行: centre x 960, body 22 px, no panel. JS 743: under the header here, since the lowered panels take the room over the hand.</summary>
         public static class Guide // js: scenes/battle/layout.js:51
         {
-            public const float Y = 840f;
+            public const float Y = 96f;
             public const float H = 28f;
         }
 

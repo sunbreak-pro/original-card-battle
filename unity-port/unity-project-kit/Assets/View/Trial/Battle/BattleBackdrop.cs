@@ -144,7 +144,7 @@ namespace Trial.Battle
             // ---- the layer's art, or while it has none the far view (Unity additions of 2026-11-03, こうだいさん's
             // requests: a far view drawn in code, and a slot for the painted art, #858; the JS has neither) ----
             // A group that fails is logged like a spec that fails, and the backdrop draws on without the rest of the far view.
-            bool hasArt = LayArt(_root, spec);
+            bool hasArt = LayArt(_root, spec, _env != null && _env.NodeKind == BattleNodeKind.Boss);
             if (BackdropArt.DrawsFarView(hasArt))
             {
                 try
@@ -188,11 +188,12 @@ namespace Trial.Battle
 
         /// <summary>
         /// The layer's painted art (Resources/Backdrops/layer-n, the path the old battle screen reads too) over the whole
-        /// stage, cropped to fill it; false while the layer has none. The earth, the hazes and the specks go on top of it.
+        /// stage, cropped to fill it, or in a boss fight the layer's boss art where there is one; false while the layer has none. The earth, the hazes and the specks go on top of it.
         /// </summary>
-        private static bool LayArt(RectTransform root, LayerBackdrop spec)
+        private static bool LayArt(RectTransform root, LayerBackdrop spec, bool boss)
         {
-            Sprite art = ArtImage.Load(BackdropArt.ResourcePath(spec.Layer));
+            Sprite art = boss ? ArtImage.Load(BackdropArt.BossResourcePath(spec.Layer)) : null;
+            if (!art) art = ArtImage.Load(BackdropArt.ResourcePath(spec.Layer));
             if (!art) return false;
             ArtCrop c = BackdropArt.Cover(art.rect.width, art.rect.height, W, H);
             return ArtImage.Lay(root, art, 0f, 0f, W, H, c.X, c.Y, c.W, c.H, "ocbg-battle-art") != null;

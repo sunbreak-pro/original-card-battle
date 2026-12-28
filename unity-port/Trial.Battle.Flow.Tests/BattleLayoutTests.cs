@@ -81,8 +81,8 @@ namespace Trial.Battle.Flow.Tests
         {
             // 2026-11-02: a stance card flies slower.
             { "STANCE_FLY_MS", BattlePacing.StanceFlyMs },
-            // 2026-12-28 (#89): the field stands 100 px lower, and the throw line and the guide move out of the panels' way.
-            { "HORIZON_Y", 656 }, { "FEET_Y", 670 }, { "THROW.y", 842 }, { "GUIDE.y", 840 },
+            // 2026-12-28 (#89): the field stands 150 px lower, and the throw line and the guide move out of the panels' way.
+            { "HORIZON_Y", 706 }, { "FEET_Y", 720 }, { "THROW.y", 888 }, { "GUIDE.y", 96 },
         };
 
         [Test]
@@ -102,8 +102,10 @@ namespace Trial.Battle.Flow.Tests
             const float handTop = 896f, tallestPanel = 116f;
             float panelBottom = L.PanelTop + tallestPanel;
             Assert.That(L.Throw.Y, Is.GreaterThan(panelBottom), "the throw line runs under the panels");
-            Assert.That(L.Guide.Y, Is.GreaterThan(panelBottom), "the guide line stands under the panels");
-            Assert.That(L.Guide.Y + L.Guide.H, Is.LessThan(handTop), "and over the hand");
+            Assert.That(L.Throw.Y, Is.LessThan(handTop), "and over the hand");
+            const float headerBottom = 80f, bigEnemyOmenTop = 162f;
+            Assert.That(L.Guide.Y, Is.GreaterThan(headerBottom), "the guide line stands under the header");
+            Assert.That(L.Guide.Y + L.Guide.H, Is.LessThan(bigEnemyOmenTop), "and over the omen badge of a large enemy");
         }
 
         [Test]

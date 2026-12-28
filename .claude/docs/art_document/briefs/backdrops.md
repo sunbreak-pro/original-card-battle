@@ -2,7 +2,7 @@
 
 - **Status**: 試作（2026-12-28、#89）。こうだいさんの確認待ち
 - **ワークフロー**: `enemy-zimage` から背景抜きを外したもの。steps 8、cfg 1、`res_multistep` / `simple`、shift 3
-- **大きさ**: 2304×960。地平線が上から 70〜80% に来るので、横長に描いてから仕上げで 1920×1080 に合わせます。景色は y 80〜660 に収め、足もとより下は平らな地面にします
+- **大きさ**: 2304×960。地平線が上から 70〜80% に来るので、横長に描いてから仕上げで 1920×1080 に合わせます。景色は y 80〜710 に収め、足もとより下は平らな地面にします
 - **仕上げ**: `python .claude/skills/visual-production-pipeline/scripts/finish_backdrop.py <絵のフォルダ> .claude/docs/art_document/finish/backdrops.json <出力先>`
 
 ## 書き方で分かったこと
