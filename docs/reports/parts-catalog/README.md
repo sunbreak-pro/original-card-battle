@@ -16,13 +16,17 @@ Unity の試遊版（`Assets/Scenes/Trial.unity`）の全画面を撮り、部�
 
 ## 決まった画面だけを撮るとき
 
-タイトル・拠点・支度の卓・地図・戦闘の 5 枚は、1 つのコマンドで撮れます（#1159）。始める前の確認と、終わったあとの復元（Unity のリポジトリのブランチ、保存フォルダ）も、コマンドがします。
+タイトル・拠点・支度の卓・地図・戦闘の 5 枚は、1 つのコマンドで撮れます（#1159）。始める前の確認と、終わったあとの復元（Unity のリポジトリのブランチ、開いていたシーン）も、コマンドがします。ゲームの保存先は撮影の間だけ一時フォルダに変えるので、本物の保存フォルダには書きません。
 
 ```bash
 npm run unity:shots -- --list                                    # 画面の名前
 npm run unity:shots -- battle map depart --out <絵を置くフォルダ>   # この checkout の C# を写して撮る
 npm run unity:shots -- battle --out <絵を置くフォルダ> --no-sync    # いまの Unity の中身を撮る
 ```
+
+終わるまでに数分かかるので、裏で実行します（Bash ツールなら `run_in_background`）。撮影の間は、Unity Editor も試遊版も使いません。
+
+撮影の間に人が変えたもの（保存フォルダ、シーンの編集、Unity のリポジトリのファイル、人が始めた Play）には、コマンドは手を付けません。変わったものと直し方を表示して、終了コード 1 で終わります。このときは目印のファイル（`unity-shots.lock`）が残り、消すまで次の撮影は始まりません。保存フォルダの控えは、いまの中身と比べてから、要るものだけを戻します。
 
 画面ごとの動かし方は、`unity-port/tools/unity-shots.mjs` の `SCREENS` にあります。撮った絵を PR ごとに並べて合格を聞くページのひな形は、`.claude/skills/visual-production-pipeline/templates/acceptance-page.html` です。絵は PNG で出るので、ページに載せる前に `shots/<名前>.jpg` に変えます。
 

@@ -10,18 +10,22 @@
 // Exit code: 0 every screen was captured and everything is back, 1 a screen is missing or something is not back,
 // 2 nothing was started (a check failed; nothing was changed).
 //
-// The Unity project and the save folder are shared by every chat and by the player, so:
-//   - this checkout's code is synced onto a `preview/<time>` branch, which is committed and kept, never reset;
-//   - the running game writes to a temp folder (TrialBoot.saveFolder), so a killed run cannot cost the player's save.
-//     The save folder is still copied first and compared by hash at the end;
-//   - a lock in the Unity repo's git folder keeps two runs apart. It is not in TEMP, which can differ per chat.
+// The Unity project and the save folder are shared by every chat and by the player, who may use them during a run. What
+// this script did not make is therefore reported and left alone, never overwritten, moved or stopped:
+//   - this checkout's code is synced onto a `preview/<time>` branch and committed there at once, by path. Any other
+//     change in the Unity repo is someone's work: it goes back to the original branch with the working tree;
+//   - the running game writes to a temp folder (TrialBoot.saveFolder), checked right after each Play. The save folder is
+//     only copied and compared: if it changed, the player changed it;
+//   - scenes are opened only when nothing open has unsaved edits, and only a Play this script started is stopped;
+//   - a lock in the Unity repo's git folder keeps two runs apart, and stays when something is not back. It is not in
+//     TEMP, which can differ per chat.
 //
 // The folder rules and what was learned about driving the Editor are in docs/reports/parts-catalog/README.md.
 
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import {
-  copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync,
+  copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -93,32 +97,60 @@ export const SCREENS = {
 
 const cs = (text) => JSON.stringify(text); // a JSON string is a valid C# literal for the paths and names used here
 
+// Opening a scene drops unsaved edits without asking, so every snippet that opens one looks first, in the same call.
+const UNSAVED = `var unsaved = new System.Collections.Generic.List<string>();
+for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++) {
+  var open = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+  if (open.isDirty) unsaved.Add(open.path == "" ? "(untitled)" : open.path);
+}
+var stage = UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage();
+if (stage != null && stage.scene.isDirty) unsaved.Add(stage.assetPath);`;
+const REFUSE = `${UNSAVED}
+if (UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode) throw new System.Exception("Unity が Play 中なので、シーンを開きません");
+if (unsaved.Count > 0) throw new System.Exception("Unity に保存していない編集があるので、シーンを開きません: " + string.Join(", ", unsaved));`;
+
 export const CODE = {
   editor: `using System.Linq;
-using UnityEditor.SceneManagement;
-using UnityEngine.SceneManagement;
-var dirty = Enumerable.Range(0, SceneManager.sceneCount).Select(i => SceneManager.GetSceneAt(i)).Where(s => s.isDirty).Select(s => s.path == "" ? "(untitled)" : s.path).ToList();
-var stage = PrefabStageUtility.GetCurrentPrefabStage();
-if (stage != null && stage.scene.isDirty) dirty.Add(stage.assetPath);
-var setup = EditorSceneManager.GetSceneManagerSetup().Select(s => s.path + "|" + s.isLoaded + "|" + s.isActive);
-return UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode + "\\n" + string.Join(";", dirty) + "\\n" + string.Join(";", setup);`,
+${UNSAVED}
+var setup = UnityEditor.SceneManagement.EditorSceneManager.GetSceneManagerSetup().Select(s => s.path + "|" + s.isLoaded + "|" + s.isActive);
+return UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode + "\\n" + string.Join(", ", unsaved) + "\\n" + string.Join(";", setup);`,
 
-  // The fields are set without marking the scene dirty; opening a scene again drops them.
-  prepare: (saveFolder, autobattle) => `UnityEditor.SceneManagement.EditorSceneManager.OpenScene(${cs(SCENE)});
+  // The fields are set without marking the scene dirty; loading the scene again drops them. Returns what they were.
+  prepare: (saveFolder, autobattle) => `${REFUSE}
+UnityEditor.SceneManagement.EditorSceneManager.OpenScene(${cs(SCENE)});
 var boot = UnityEngine.Object.FindAnyObjectByType<Trial.Boot.TrialBoot>();
 if (boot == null) throw new System.Exception("no TrialBoot in the scene");
+string before = boot.saveFolder + "\\n" + boot.autobattle;
 boot.saveFolder = ${cs(saveFolder)};
 boot.autobattle = ${autobattle ? "true" : "false"};
-return "ready";`,
+return before;`,
 
-  reopen: (setup) =>
-    setup.length === 0
-      ? `UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
-return "ready";`
-      : `UnityEditor.SceneManagement.EditorSceneManager.RestoreSceneManagerSetup(new UnityEditor.SceneManagement.SceneSetup[] {
+  // The game's own store is read as well as the field: it is the one that writes. The marker object lives only as long
+  // as this Play, which tells it from one somebody starts later.
+  begin: (marker) => `var boot = Trial.Boot.TrialBoot.Current;
+if (boot == null) return "";
+if (UnityEngine.GameObject.Find(${cs(marker)}) == null) UnityEngine.Object.DontDestroyOnLoad(new UnityEngine.GameObject(${cs(marker)}));
+var store = boot.Store as Trial.Bridge.FileKeyValueStore;
+return (boot.saveFolder + "\\n" + (store == null ? "" : store.Folder)).Replace(System.IO.Path.DirectorySeparatorChar, '/');`,
+
+  play: (marker) => `if (!UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode) return "stopped";
+return UnityEngine.GameObject.Find(${cs(marker)}) != null ? "ours" : "other";`,
+
+  // This script's own field values go first, by hand: when the edits of somebody else keep the scene open, saving it
+  // must not write a temp folder into the game. An empty scene in between makes Unity load the scene from disk again.
+  reopen: (setup, temp, before) => `if (!UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode) {
+  var boot = UnityEngine.Object.FindAnyObjectByType<Trial.Boot.TrialBoot>();
+  if (boot != null && boot.saveFolder.StartsWith(${cs(temp)})) {
+    boot.saveFolder = ${cs(before.saveFolder)};
+    boot.autobattle = ${before.autobattle};
+  }
+}
+${REFUSE}
+UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+${setup.length === 0 ? "" : `UnityEditor.SceneManagement.EditorSceneManager.RestoreSceneManagerSetup(new UnityEditor.SceneManagement.SceneSetup[] {
 ${setup.map((s) => `  new UnityEditor.SceneManagement.SceneSetup { path = ${cs(s.path)}, isLoaded = ${s.isLoaded}, isActive = ${s.isActive} },`).join("\n")}
 });
-return "ready";`,
+`}return "ready";`,
 
   screen: `var boot = Trial.Boot.TrialBoot.Current;
 return boot == null || boot.Router == null ? "" : boot.Router.ScreenName;`,
@@ -195,19 +227,9 @@ export function snapshot(dir) {
 export const sameSnapshot = (a, b) =>
   a === null || b === null ? a === b : a.size === b.size && [...a].every(([path, hash]) => b.get(path) === hash);
 
-/** Makes dir what the backup holds. Writes nothing when it already is. */
-function restoreFolder(dir, backup, before) {
-  const now = snapshot(dir);
-  if (sameSnapshot(now, before)) return;
-  if (before === null) {
-    rmSync(dir, { recursive: true, force: true });
-    return;
-  }
-  for (const path of now?.keys() ?? []) {
-    if (!before.has(path)) rmSync(join(dir, path), { recursive: true, force: true });
-  }
-  cpSync(backup, dir, { recursive: true, force: true });
-}
+/** The paths that are new, gone or different between two snapshots. */
+const changedBetween = (before, now) =>
+  [...new Set([...(before?.keys() ?? []), ...(now?.keys() ?? [])])].filter((path) => before?.get(path) !== now?.get(path)).sort();
 
 /** Width and height from a PNG's IHDR, or null when it is not a PNG. */
 export function pngSize(path) {
@@ -233,7 +255,6 @@ export const realIo = () => ({
   error: (line) => console.error(line),
   isAlive,
   snapshot,
-  restoreFolder,
   copyFolder: (from, to) => cpSync(from, to, { recursive: true, errorOnExist: true, force: false }),
   removeFolder: (dir) => rmSync(dir, { recursive: true, force: true }),
   makeTemp: () => mkdtempSync(join(tmpdir(), "unity-shots-")),
@@ -289,11 +310,16 @@ const two = (n) => String(n).padStart(2, "0");
 const stampOf = (d) =>
   `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
 
-class Interrupted extends Error {
+const listOf = (paths) => `${paths.slice(0, 20).join("、")}${paths.length > 20 ? `、ほか ${paths.length - 20} 件` : ""}`;
+
+/** Ends the whole run, not only the screen under way: somebody else is using the Editor, or no Play would be safe. */
+class Halt extends Error {}
+class Interrupted extends Halt {
   constructor() {
     super("途中で止められました");
   }
 }
+const OTHERS_PLAY = "Unity で、撮影の道具が始めていない Play が動いています";
 
 // --- the run ------------------------------------------------------------------
 
@@ -340,7 +366,12 @@ export async function run(argv, options = {}) {
     const ref = await io.exec("git", ["symbolic-ref", "--quiet", "--short", "HEAD"], { cwd: project });
     return { branch: ref.code === 0 ? ref.stdout.trim() : null, commit: await git("rev-parse", "HEAD") };
   };
-  const gitStatus = () => git("status", "--porcelain");
+  /** Every path that differs from the last commit, untracked files one by one. */
+  const changedPaths = async () => {
+    const result = await io.exec("git", ["status", "--porcelain", "-z", "--untracked-files=all", "--no-renames"], { cwd: project });
+    if (result.code !== 0) throw new Error(`git status: ${firstLine(result.stderr) || `終了コード ${result.code}`}`);
+    return result.stdout.split("\0").filter(Boolean).map((entry) => entry.slice(3));
+  };
   const waitReady = async () => {
     let last = "";
     for (let i = 0; i < 60; i += 1) {
@@ -354,10 +385,15 @@ export async function run(argv, options = {}) {
   };
   const compile = async () => {
     await waitReady();
-    const json = await uloop(["compile"], 660_000);
+    if ((await csharp(CODE.play(marker))) !== "stopped") throw new Halt(OTHERS_PLAY); // a compile would end that Play
+    // by default a compile reloads open scenes whose file changed, dropping unsaved edits
+    const json = await uloop(["compile", "--stop-on-external-scene-changes"], 660_000);
     if (json.Success !== true || json.ErrorCount > 0) throw new Error(`コンパイルが通りません: ${failureOf(json, {})}`);
     await waitReady();
   };
+
+  const stamp = stampOf(io.now());
+  const marker = `unity-shots ${stamp} ${process.pid}`;
 
   // ---- checks: every one is read-only, and all that fail are listed at once
 
@@ -376,10 +412,13 @@ export async function run(argv, options = {}) {
     problems.push(`Unity のプロジェクトが見つかりません: ${project}。直し方: UNITY_PROJECT_PATH に ${SCENE} のあるフォルダを入れます。`);
   } else {
     try {
-      if ((await gitStatus()) !== "") {
+      if ((await changedPaths()).length > 0) {
         problems.push(`Unity のリポジトリに未コミットの変更があります。直し方: \`git -C "${project}" status\` で確かめ、commit してから打ち直します。`);
       }
       start = await whereNow();
+      if (start.branch?.startsWith("preview/")) {
+        problems.push(`Unity のリポジトリが、確認用のブランチ ${start.branch} のままです。直し方: 前の撮影が残したものを確かめ、元のブランチへ \`git -C "${project}" switch <元のブランチ>\` で戻します。`);
+      }
       lock = join(await git("rev-parse", "--absolute-git-dir"), "unity-shots.lock");
       if (existsSync(lock)) problems.push(lockProblem(lock));
     } catch (error) {
@@ -414,12 +453,12 @@ export async function run(argv, options = {}) {
       // an unreadable lock is reported like one whose owner is gone
     }
     if (held.pid && io.isAlive(held.pid)) return `ほかの撮影が動いています（${held.started} から）。直し方: 終わるのを待って打ち直します。`;
-    return `前の撮影が途中で止まり、元に戻っていません（元の場所: ${held.from ?? "不明"}、保存フォルダの控え: ${held.backup ?? "不明"}）。直し方: \`git -C "${project}" status\` と控えを確かめて戻し、${path} を消します。`;
+    const copy = held.backup && existsSync(held.backup) ? held.backup : "なし";
+    return `前の撮影が、元に戻しきれていません（${held.left ? `残ったもの: ${held.left.join(" / ")}。` : ""}元の場所: ${held.from ?? "不明"}、保存フォルダの控え: ${copy}）。直し方: \`git -C "${project}" status\` で場所を確かめ、控えがあれば ${saveDir} と比べてから、要るものだけを戻します。済んだら ${path} を消します。`;
   }
 
   if (signal?.aborted) problems.push("始める前に止められました。直し方: 打ち直します。");
 
-  const stamp = stampOf(io.now());
   const backup = `${saveDir}.unity-shots-${stamp}`;
   if (problems.length === 0) {
     try {
@@ -439,10 +478,16 @@ export async function run(argv, options = {}) {
   const outDir = resolve(args.out);
   const preview = `preview/${stamp}`;
   const results = new Map(args.screens.map((name) => [name, { ok: false, note: "撮る前に止まりました" }]));
-  let saveBefore;
+  const fileOf = (name) => join(outDir, `${name}.png`);
+  const olderFiles = new Set(args.screens.filter((name) => existsSync(fileOf(name))));
+  let saveBefore; // undefined: not read yet, null: there was no folder
   let temp;
-  let backedUp = false;
+  let keepTemp = false; // somebody may have played on this run's save folder
   let editorTouched = false;
+  let play = "none"; // this script's Play: none, started (not marked yet), ours
+  let bootBefore = { saveFolder: "trial", autobattle: false };
+  const synced = new Set(); // what unity:sync wrote or removed
+  let previewCommit; // the preview branch as this script left it
   let gameView; // the size to put back
 
   const focus = async () => {
@@ -458,13 +503,45 @@ export async function run(argv, options = {}) {
     }
     throw new Error(`${what}を待ちましたが、出ませんでした（最後の状態: ${last || "なし"}）`);
   };
+  const beginPlay = async (saveFolder) => {
+    await focus();
+    const json = await uloop(["control-play-mode", "--action", "Play"], 200_000);
+    if (json.Changed !== true || json.ResumedFromPause === true) throw new Halt(OTHERS_PLAY);
+    play = "started";
+    let seen = "";
+    for (let i = 0; i < 10 && seen === ""; i += 1) {
+      seen = await csharp(CODE.begin(marker));
+      if (seen === "") await io.sleep(300);
+    }
+    if (seen !== "") play = "ours";
+    if (seen !== `${saveFolder}\n${saveFolder}`) {
+      await endPlay();
+      throw new Halt(`ゲームの保存先が一時フォルダになっていないので、すぐ止めました（保存先: ${seen.split("\n").at(-1) || "読めません"}）`);
+    }
+  };
+  const endPlay = async () => {
+    if (play === "none") return;
+    const state = play === "started" ? "ours" : await csharp(CODE.play(marker));
+    if (state === "ours") await uloop(["control-play-mode", "--action", "Stop"], 200_000);
+    else keepTemp = true;
+    play = "none";
+    if (state === "other") throw new Halt(OTHERS_PLAY);
+  };
+  // Asked before every input: a click must not land in a game somebody else is playing.
+  const stillOurs = async () => {
+    if ((await csharp(CODE.play(marker))) === "ours") return;
+    keepTemp = true;
+    throw new Halt("撮影中の Play が、途中で止まったか、ほかの人に始め直されました");
+  };
   const press = async (list, what, x, y) => {
     await focus();
+    await stillOurs();
     const json = await uloop(["simulate-mouse-ui", ...list, "--x", String(x), "--y", String(y)]);
     if (!json.HitGameObjectName) throw new Error(`「${what}」を押せませんでした（${x}, ${y} に押せる部品がありません）`);
   };
   const tap = async (name) => {
     await focus();
+    await stillOurs();
     await csharp(CODE.key(name));
   };
   const ui = {
@@ -492,11 +569,19 @@ export async function run(argv, options = {}) {
 
   const shoot = async (name) => {
     const screen = SCREENS[name];
-    await csharp(CODE.prepare(toSlash(join(temp, `save-${name}`)), screen.autobattle === true));
-    await focus();
-    await uloop(["control-play-mode", "--action", "Play"], 200_000);
+    const saveFolder = toSlash(join(temp, `save-${name}`));
+    let before;
+    try {
+      before = (await csharp(CODE.prepare(saveFolder, screen.autobattle === true))).split("\n");
+    } catch (error) {
+      throw error instanceof Halt ? error : new Halt(messageOf(error)); // what keeps one screen from opening keeps them all
+    }
+    // a later screen may read back this script's own values
+    if (!before[0].startsWith(toSlash(temp))) bootBefore = { saveFolder: before[0], autobattle: before[1] === "True" };
+    await beginPlay(saveFolder);
     await screen.drive(ui);
     await focus();
+    await stillOurs();
     const json = await uloop(["screenshot", "--capture-mode", "rendering", "--resolution-scale", "1", "--output-directory", join(temp, name)]);
     const image = json.Screenshots?.[0]?.ImagePath;
     if (!image || !existsSync(image)) throw new Error("絵のファイルができませんでした");
@@ -505,9 +590,29 @@ export async function run(argv, options = {}) {
       throw new Error(`絵の大きさが ${size ? `${size.width}×${size.height}` : "読めません"}。${WIDTH}×${HEIGHT} ではありません`);
     }
     mkdirSync(outDir, { recursive: true });
-    const file = join(outDir, `${name}.png`);
-    copyFileSync(image, file);
-    return file;
+    copyFileSync(image, fileOf(name));
+    return `${fileOf(name)}${olderFiles.has(name) ? "（前からあった絵を置き換えました）" : ""}`;
+  };
+
+  const isSynced = (path) => {
+    if (synced.has(path)) return true;
+    const owner = path.endsWith(".meta") ? path.slice(0, -".meta".length) : undefined;
+    return owner !== undefined && (synced.has(owner) || [...synced].some((p) => p.startsWith(`${owner}/`)));
+  };
+  // By path, so that what somebody saved since the start is not taken along. Only once: after it, every change is theirs.
+  const commitSynced = async () => {
+    if (previewCommit !== undefined) return;
+    const { branch } = await whereNow();
+    if (branch !== preview) throw new Halt(`Unity のリポジトリのブランチが、撮影中に ${branch ?? "ブランチのない場所"} へ変わりました`);
+    const mine = (await changedPaths()).filter(isSynced);
+    if (mine.length > 0) {
+      const list = join(temp, "synced.txt"); // hundreds of paths do not fit on a Windows command line
+      writeFileSync(list, mine.map((path) => `:(literal)${path}`).join("\0"));
+      const paths = [`--pathspec-from-file=${list}`, "--pathspec-file-nul"];
+      await git("add", "--all", ...paths);
+      await git("commit", "--quiet", "--only", "--message", `chore: preview for unity:shots (from ${start.branch ?? start.commit})`, ...paths);
+    }
+    previewCommit = await git("rev-parse", "HEAD");
   };
 
   let failure;
@@ -518,7 +623,6 @@ export async function run(argv, options = {}) {
       io.copyFolder(saveDir, backup);
       if (!sameSnapshot(io.snapshot(backup), saveBefore)) throw new Error("保存フォルダの控えが元と一致しません");
     }
-    backedUp = true;
     temp = io.makeTemp();
 
     if (args.sync) {
@@ -528,10 +632,12 @@ export async function run(argv, options = {}) {
       // --prune: a file this checkout no longer has would stop the Editor's compile; it stays in the original branch
       // (node runs the script behind `npm run unity:sync` itself: npm is a .cmd here, which spawn takes only through a shell)
       const sync = await io.exec(process.execPath, ["unity-port/tools/sync-unity-project.mjs", project, "--prune"], { cwd: repoRoot });
+      for (const [, path] of sync.stdout.matchAll(/^ {2}(?:update|add|remove) +(Assets\/.+?)\r?$/gm)) synced.add(path);
       if (sync.code !== 0) throw new Error(`unity:sync: ${firstLine(sync.stderr) || `終了コード ${sync.code}`}`);
     }
     editorTouched = true;
     await compile();
+    if (args.sync) await commitSynced(); // after the first compile, which writes the .meta files
 
     const view = await uloop(["set-game-view-size"]);
     if (view.CurrentWidth !== WIDTH || view.CurrentHeight !== HEIGHT) {
@@ -545,9 +651,9 @@ export async function run(argv, options = {}) {
         results.set(name, { ok: true, note: await shoot(name) });
       } catch (error) {
         results.set(name, { ok: false, note: messageOf(error) });
-        if (error instanceof Interrupted) throw error;
+        if (error instanceof Halt) throw error;
       }
-      await uloop(["control-play-mode", "--action", "Stop"], 200_000);
+      await endPlay();
     }
   } catch (error) {
     failure = messageOf(error);
@@ -557,7 +663,7 @@ export async function run(argv, options = {}) {
 
   restoring = true;
   io.log("元に戻しています。終わるまで待ってください。");
-  const notBack = []; // { what, fix }: fix is one line, or the commands in order
+  const notBack = []; // { what, fix }: fix is what to do by hand, one line or the commands in order
   const notes = [];
   const attempt = async (what, fix, action) => {
     try {
@@ -566,14 +672,28 @@ export async function run(argv, options = {}) {
       notBack.push({ what: `${what}（${messageOf(error)}）`, fix });
     }
   };
-  const backTo = start.branch === null ? `switch --detach ${start.commit}` : `switch ${start.branch}`;
+  const backTo = start.branch === null ? ["switch", "--detach", start.commit] : ["switch", start.branch];
+  const byHand = (...list) => `git -C "${project}" ${list.join(" ")}`;
 
+  let othersPlay = false;
   if (editorTouched) {
     await attempt("Unity の Play を止められません", "Unity で Play を止めます。", async () => {
       await waitReady();
-      await uloop(["control-play-mode", "--action", "Stop"], 200_000);
+      await endPlay().catch((error) => {
+        if (!(error instanceof Halt)) throw error; // somebody else's Play is told below
+      });
     });
-    await attempt("Unity で開いていたシーンを開き直せません", "Unity で、保存せずに元のシーンを開き直します。", () => csharp(CODE.reopen(scenes)));
+    othersPlay = (await csharp(CODE.play(marker)).catch(() => "")) === "other";
+    if (othersPlay) {
+      keepTemp = true;
+      notBack.push({
+        what: `${OTHERS_PLAY}。止めずに、シーンとブランチもそのままにしました`,
+        fix: `使っている人が Play を止めたら、${SCENE} を保存せずに開き直します（保存先が一時フォルダを指しています）。`,
+      });
+    } else {
+      await attempt("Unity で開いていたシーンを開き直していません", "Unity で、編集を保存するか捨てるかを決めてから、元のシーンを開き直します。", () =>
+        csharp(CODE.reopen(scenes, temp ? toSlash(temp) : "?", bootBefore)));
+    }
     if (gameView) {
       await attempt("Game ビューの大きさを戻せません", `uloop set-game-view-size --width ${gameView.width} --height ${gameView.height}`, () =>
         uloop(["set-game-view-size", "--width", String(gameView.width), "--height", String(gameView.height)]));
@@ -582,64 +702,95 @@ export async function run(argv, options = {}) {
 
   let leftPreview = false;
   if (args.sync) {
-    await attempt(
-      "Unity のリポジトリを元のブランチに戻せません",
-      [`git -C "${project}" add --all`, `git -C "${project}" commit -m "chore: keep the preview"`, `git -C "${project}" ${backTo}`],
-      async () => {
-        // an interrupted `git switch` may or may not have moved, so ask instead of remembering
-        if ((await whereNow()).branch !== preview) return;
-        leftPreview = true;
-        if ((await gitStatus()) !== "") {
-          await git("add", "--all");
-          await git("commit", "--quiet", "--message", `chore: preview for unity:shots (from ${start.branch ?? start.commit})`);
-        }
-        await git(...backTo.split(" "));
-      },
-    );
+    // The commands to finish by hand come from the check after this, which knows where things ended up.
+    await attempt("Unity のリポジトリを元のブランチに戻せません", [], async () => {
+      // an interrupted `git switch` may or may not have moved, so ask instead of remembering
+      const now = await whereNow();
+      if (now.branch !== preview) return;
+      leftPreview = true;
+      const expected = previewCommit ?? start.commit;
+      if (now.commit !== expected) {
+        notBack.push({ what: `確認用のブランチ ${preview} に、撮影の道具が作っていない commit があります`, fix: [byHand("log", `${expected}..${now.commit}`), byHand("cherry-pick", `${expected}..${now.commit}`)] });
+      }
+      await commitSynced();
+      // git takes uncommitted changes along, and refuses rather than overwrite one
+      if (!othersPlay) await git(...backTo);
+    });
     // the Editor would otherwise keep running the preview's code, and its import could still touch files after the check below
-    if (leftPreview && editorTouched) await compile().catch((error) => notes.push(`元のブランチのコードを Unity が読み込めたかを確かめられません（${messageOf(error)}）。Unity を前面に出すと読み込みます。`));
+    if (leftPreview && editorTouched && !othersPlay) await compile().catch((error) => notes.push(`元のブランチのコードを Unity が読み込めたかを確かめられません（${messageOf(error)}）。Unity を前面に出すと読み込みます。`));
   }
 
-  await attempt("Unity のリポジトリの状態を読めません", `git -C "${project}" status`, async () => {
+  await attempt("Unity のリポジトリの状態を読めません", byHand("status"), async () => {
     const now = await whereNow();
-    const dirty = await gitStatus();
-    if (now.branch !== start.branch || now.commit !== start.commit) {
-      notBack.push({ what: `Unity のリポジトリの場所が始める前と違います（いま: ${now.branch ?? now.commit}、元: ${start.branch ?? start.commit}）`, fix: `git -C "${project}" ${backTo}` });
+    const changed = await changedPaths();
+    const place = now.branch ?? now.commit;
+    const uncommitted = now.branch === preview && previewCommit === undefined ? changed.filter(isSynced) : [];
+    const others = changed.filter((path) => !uncommitted.includes(path));
+    if (now.branch !== start.branch || (now.branch === null && now.commit !== start.commit)) {
+      const stash = byHand("stash", "push", "--include-untracked");
+      notBack.push({
+        what: `Unity のリポジトリの場所が始める前と違います（いま: ${place}、元: ${start.branch ?? start.commit}）`,
+        // popping would also bring the synced code to the original branch, so with that in the stash it stays there
+        fix: uncommitted.length > 0 ? [stash, byHand(...backTo), `${byHand("stash", "list")}（退避したものを確かめます）`]
+          : others.length > 0 ? [stash, byHand(...backTo), byHand("stash", "pop")]
+            : byHand(...backTo),
+      });
+    } else if (now.commit !== start.commit) {
+      notBack.push({ what: `${place} に、撮影中に commit が増えています`, fix: `そのままで構わないかを確かめます: ${byHand("log", `${start.commit}..${now.commit}`)}` });
     }
-    if (dirty !== "") {
-      notBack.push({ what: `Unity のリポジトリに変更が残っています（${dirty.split("\n").length} 件）`, fix: `git -C "${project}" stash push --include-untracked` });
+    if (others.length > 0) {
+      notBack.push({
+        what: `撮影の道具が作っていない変更が、Unity のリポジトリにあります（${others.length} 件）: ${listOf(others)}`,
+        fix: `捨てずに、${place} の作業ツリーに残しています。${byHand("status")} で確かめ、要るものを commit します。`,
+      });
     }
   });
 
-  let saveIsBack = false;
-  if (backedUp) {
-    const fix = saveBefore === null ? `保存フォルダ ${saveDir} は始める前にありませんでした。中を確かめて消します。` : `${backup} の中身を ${saveDir} へ写します。`;
-    await attempt("試遊版の保存フォルダを戻せません", fix, () => {
-      io.restoreFolder(saveDir, backup, saveBefore);
-      if (!sameSnapshot(io.snapshot(saveDir), saveBefore)) throw new Error("控えと一致しません");
-      saveIsBack = true;
+  let keepBackup = true;
+  if (saveBefore !== undefined) {
+    const copy = saveBefore === null ? "始める前は、フォルダがありませんでした。" : `始める前の控えは ${backup} です。`;
+    await attempt("試遊版の保存フォルダを確かめられません", copy, () => {
+      const changed = changedBetween(saveBefore, io.snapshot(saveDir));
+      keepBackup = changed.length > 0;
+      if (keepBackup || !sameSnapshot(saveBefore, io.snapshot(saveDir))) {
+        keepBackup = true;
+        notBack.push({
+          what: `試遊版の保存フォルダが、撮影中に変わりました。ほかの人が遊んだ記録かもしれないので、触っていません: ${listOf(changed) || saveDir}`,
+          fix: `${saveDir} をそのまま使うなら、何もしません。${copy}比べてから、要るものだけを戻します。`,
+        });
+      }
     });
-  } else if (existsSync(backup)) notes.push(`保存フォルダの控えを作りかけて止まりました。保存フォルダは変えていません。残ったもの: ${backup}`);
-  for (const folder of [temp, saveIsBack && saveBefore !== null && backup].filter(Boolean)) {
+  }
+  if (keepTemp && temp) notes.push(`撮影中のゲームの保存先を残しました。ほかの人が遊んだなら、その記録はここにあります: ${temp}`);
+  for (const folder of [!keepTemp && temp, !keepBackup && existsSync(backup) && backup].filter(Boolean)) {
     try {
       io.removeFolder(folder);
     } catch {
       notes.push(`使い終わったフォルダを消せませんでした: ${folder}`);
     }
   }
-  rmSync(lock, { force: true });
+  if (notBack.length === 0) rmSync(lock, { force: true });
+  else {
+    // without the pid, which Windows may give to another process while the lock waits to be read
+    const left = { started: stamp, from: start.branch ?? start.commit, backup, left: notBack.map(({ what }) => what) };
+    await attempt("目印のファイルを書き直せません", `${lock} は、片付いたら消します。`, () => writeFileSync(lock, JSON.stringify(left)));
+  }
 
   // ---- the report
 
   io.log("");
-  for (const [name, { ok, note }] of results) io.log(`${ok ? "✓ 撮れました    " : "✗ 撮れませんでした"}  ${name.padEnd(8)}${note}`);
+  for (const [name, { ok, note }] of results) {
+    const older = !ok && olderFiles.has(name) ? `。${fileOf(name)} は前からある絵で、今回のものではありません` : "";
+    io.log(`${ok ? "✓ 撮れました    " : "✗ 撮れませんでした"}  ${name.padEnd(8)}${note}${older}`);
+  }
   if (failure) io.error(`✗ 途中で止まりました: ${failure}`);
   if (leftPreview) io.log(`確認用のブランチを残しました: ${preview}（${project}）`);
   for (const note of notes) io.log(`! ${note}`);
-  if (notBack.length === 0) io.log("✓ Unity のリポジトリと保存フォルダは、始める前と同じです。");
+  if (notBack.length === 0 && saveBefore !== undefined) io.log("✓ Unity のリポジトリと保存フォルダは、始める前と同じです。");
+  if (notBack.length > 0) io.error(`✗ 始める前と違うところがあります。片付けて ${lock} を消すまで、次の撮影は始まりません。`);
   for (const { what, fix } of notBack) {
     io.error(`✗ ${what}`);
-    for (const line of [fix].flat()) io.error(`  手で戻すには: ${line}`);
+    for (const line of [fix].flat()) io.error(`  直し方: ${line}`);
   }
   return notBack.length > 0 || failure || [...results.values()].some((r) => !r.ok) ? 1 : 0;
 }

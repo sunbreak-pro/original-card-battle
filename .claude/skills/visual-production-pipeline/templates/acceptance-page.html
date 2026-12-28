@@ -232,6 +232,7 @@ button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 2px sol
     note.placeholder = "どこをどう直すか、気づいたこと";
     note.setAttribute("aria-label", "#" + pr.number + " への一言");
     note.addEventListener("input", function () {
+      if (!card.unsaved) say("まだ保存していません。"); // after a failed save, its message and button stay
       card.state.note = note.value; card.unsaved = true;
       clearTimeout(timer);
       timer = setTimeout(save, 900);
