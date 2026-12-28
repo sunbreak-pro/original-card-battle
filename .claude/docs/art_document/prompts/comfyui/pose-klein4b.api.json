@@ -39,7 +39,7 @@
         "2",
         0
       ],
-      "text": "Change the pose of the character in image 1 to a low crouching attack: legs spread wide, back bent forward, both hands holding the spear in front of the body with the blade at the lower left corner and the shaft crossing the body diagonally up to the right. The head is lower than in image 1 and looks to the left. Keep the character design, armor, colours and semi-realistic painted style without outlines. Side view, full body, plain grey background."
+      "text": "The character in image 1 attacks toward the left with his one spear lowered. Wide low stance, front knee bent, back leg stretched, torso leaning forward, head lowered and looking left. Both hands grip the same single straight shaft: the front hand near the blade, the rear hand at the hip. The blade is at the lower left, the shaft rises in one straight unbroken line to the upper right behind the shoulder. Only one spear exists: one blade with the same red cross-shaped guard as in image 1 at the lower left, and a small plain pointed dark red cap at the upper right end. Pale yellow eye. The whole spear, both clawed feet and the whole tail fit inside the picture with a margin. Keep the same face, horns, scales, leather belts, armor, cloth, colours and semi-realistic painted style without outlines. Same subdued diffuse light as in image 1, dull small highlights, soft dark shadows, no glossy shine. Side view, full body, plain light grey background."
     }
   },
   "5": {
@@ -60,8 +60,8 @@
       "title": "大きさ"
     },
     "inputs": {
-      "width": 640,
-      "height": 1536,
+      "width": 1344,
+      "height": 1024,
       "batch_size": 1
     }
   },
@@ -72,8 +72,8 @@
     },
     "inputs": {
       "steps": 4,
-      "width": 640,
-      "height": 1536
+      "width": 1344,
+      "height": 1024
     }
   },
   "8": {
@@ -91,7 +91,7 @@
       "title": "種"
     },
     "inputs": {
-      "noise_seed": 1
+      "noise_seed": 7
     }
   },
   "10": {
