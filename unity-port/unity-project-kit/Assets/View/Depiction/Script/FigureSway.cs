@@ -14,7 +14,7 @@
 // costs a few multiplications per point.
 //
 // Those moves bend what they touch, which is right for cloth and wrong for a face or a claw. A Rigid part takes the
-// place and the tilt the body has at one point and moves as one piece with it, so its shape never changes.
+// place of the joint it hangs on and the tilt of the bone behind it, and moves as one piece with it, so its shape never changes.
 using System;
 using System.Collections.Generic;
 
@@ -66,7 +66,31 @@ namespace Depiction
                 passed += len;
             }
             along = total > 0f ? (float)(sum / weights / total) : 0f;
-            return 1f - FigureSway.Smooth(Inner, Outer, best);
+            return _filled && Holds(x, y) ? 1f : 1f - FigureSway.Smooth(Inner, Outer, best);
+        }
+
+        /// <summary>A zone that is whole inside a closed outline (a head with its horns) and fades over `fade` px around it.</summary>
+        public static SwayZone Inside(float fade, params SwayPoint[] outline)
+        {
+            if (outline == null || outline.Length < 3) throw new ArgumentException("An outline needs three points or more.", nameof(outline));
+            var closed = new SwayPoint[outline.Length + 1];
+            outline.CopyTo(closed, 0);
+            closed[outline.Length] = outline[0];
+            return new SwayZone(0f, fade, closed) { _filled = true };
+        }
+
+        private bool _filled;
+
+        // An odd number of the outline's edges lies to the right of a point inside it.
+        private bool Holds(float x, float y)
+        {
+            bool inside = false;
+            for (int i = 1; i < Line.Length; i++)
+            {
+                SwayPoint a = Line[i - 1], b = Line[i];
+                if (a.Y > y != b.Y > y && x < a.X + (b.X - a.X) * (y - a.Y) / (b.Y - a.Y)) inside = !inside;
+            }
+            return inside;
         }
 
         private static float Length(SwayPoint a, SwayPoint b)
@@ -93,16 +117,16 @@ namespace Depiction
     }
 
     /// <summary>
-    /// A part that keeps its painted shape: a head, a claw, a horn. It goes where Joint goes and tilts as the body tilts
-    /// there. The bend is left to what lies between the zone's Inner and Outer (the neck, the wrist).
+    /// A part that keeps its painted shape: a head, a claw, a horn. It goes where Joint goes and tilts as the line from Bone
+    /// to Joint tilts. The bend is left to what lies between the zone's Inner and Outer (the neck, the wrist).
     /// </summary>
     public sealed class SwayRigid
     {
         /// <summary>What lies within Inner keeps its shape whole.</summary>
         public SwayZone Zone;
-        /// <summary>Where the part joins the body, just inside or beside the zone.</summary>
-        public SwayPoint Joint;
-        /// <summary>How much of the body's tilt at the joint the part takes: 1 = all, 0 = it only moves up, down and sideways.</summary>
+        /// <summary>Where the part joins the body, and a point further back on the body (up the neck, the wrist or the wing).</summary>
+        public SwayPoint Joint, Bone;
+        /// <summary>How much of the bone's tilt the part takes: 1 = all, 0 = it only moves up, down and sideways.</summary>
         public float Tilt = 1f;
     }
 
@@ -111,6 +135,12 @@ namespace Depiction
     {
         /// <summary>The size of the picture the points were read from (px). Any shape: wide, square or tall.</summary>
         public float ArtWidth = 640f, ArtHeight = 1536f;
+
+        /// <summary>
+        /// The most cells the grid has a side. A rigid part keeps its shape only as far as whole cells lie in it, so a
+        /// picture with small claws needs more than the standard number.
+        /// </summary>
+        public int MaxCells = 64;
 
         /// <summary>The whole body is pressed down and spreads, about its feet: the share of its height it loses and of its width it gains.</summary>
         public float SquashDown, SquashOut;
@@ -151,18 +181,14 @@ namespace Depiction
         public const float UnitOffsetSeconds = 1.7f;
 
         /// <summary>
-        /// A grid for one spec: cells of about CellPx picture px at the standard 1536 px height, square whatever the
-        /// picture's shape, and never more than MaxCells a side.
+        /// A grid for one spec: square cells whatever the picture's shape, the spec's MaxCells along its longer side.
         /// </summary>
         public static SwayGrid GridOf(SwaySpec spec)
         {
             if (spec == null) throw new ArgumentNullException(nameof(spec));
-            float cell = Math.Max(CellPx, Math.Max(spec.ArtWidth, spec.ArtHeight) / MaxCells);
+            float cell = Math.Max(spec.ArtWidth, spec.ArtHeight) / spec.MaxCells;
             return new SwayGrid(spec, Math.Max(1, (int)Math.Ceiling(spec.ArtWidth / cell)), Math.Max(1, (int)Math.Ceiling(spec.ArtHeight / cell)));
         }
-
-        private const float CellPx = 24f;
-        private const int MaxCells = 64;
 
         private static readonly Dictionary<string, SwaySpec> ByArtId = new Dictionary<string, SwaySpec>(StringComparer.Ordinal)
         {
@@ -215,7 +241,7 @@ namespace Depiction
                     new SwayRigid
                     {
                         Zone = new SwayZone(72f, 135f, new SwayPoint(235f, 565f), new SwayPoint(300f, 530f), new SwayPoint(375f, 455f)),
-                        Joint = new SwayPoint(330f, 600f),
+                        Joint = new SwayPoint(330f, 600f), Bone = new SwayPoint(345f, 680f),
                     },
                 },
             },
@@ -249,9 +275,8 @@ namespace Depiction
 
         private readonly List<Wave> _waves = new List<Wave>();
 
-        // Each rigid part reads the body's move at its joint and at four points around it, kept in the waves after the grid's own.
-        private const int Probes = 5;
-        private const float ProbePx = 2f;
+        // Each rigid part reads the body's move at its joint and its bone, kept in the waves after the grid's own points.
+        private const int Probes = 2;
         private readonly SwaySpec _spec;
         private readonly float[][] _rigidWeights;
         private readonly float[] _probed;
@@ -270,18 +295,15 @@ namespace Depiction
             _probed = new float[2 * Probes * spec.Rigid.Length];
             for (int k = 0; k < spec.Rigid.Length; k++)
             {
-                SwayPoint j = spec.Rigid[k].Joint;
+                SwayRigid part = spec.Rigid[k];
                 int probe = PointCount + Probes * k;
-                Fill(spec, probe, j.X, j.Y);
-                Fill(spec, probe + 1, j.X + ProbePx, j.Y);
-                Fill(spec, probe + 2, j.X - ProbePx, j.Y);
-                Fill(spec, probe + 3, j.X, j.Y + ProbePx);
-                Fill(spec, probe + 4, j.X, j.Y - ProbePx);
+                Fill(spec, probe, part.Joint.X, part.Joint.Y);
+                Fill(spec, probe + 1, part.Bone.X, part.Bone.Y);
                 _rigidWeights[k] = new float[PointCount];
                 for (int i = 0; i < PointCount; i++)
                 {
                     float x = X(i), y = Y(i);
-                    _rigidWeights[k][i] = spec.Rigid[k].Zone.Weight(x, y, out _) * Free(spec, x, y);
+                    _rigidWeights[k][i] = part.Zone.Weight(x, y, out _) * Free(spec, x, y);
                 }
             }
             for (int r = 0, i = 0; r <= rows; r++)
@@ -324,8 +346,10 @@ namespace Depiction
             float w = _spec.ArtWidth, h = _spec.ArtHeight;
             int p = 2 * Probes * k;
             float dx = _probed[p] * w, dy = _probed[p + 1] * h;
-            // the mean turn of the two axes at the joint
-            double turn = part.Tilt * ((_probed[p + 3] - _probed[p + 5]) * h - (_probed[p + 6] - _probed[p + 8]) * w) / (4f * ProbePx);
+            float bx = part.Joint.X - part.Bone.X, by = part.Joint.Y - part.Bone.Y;
+            float mx = bx + dx - _probed[p + 2] * w, my = by + dy - _probed[p + 3] * h;
+            // the signed angle between the bone as painted and as moved; a jump at half a turn cannot come up
+            double turn = part.Tilt * Math.Atan2(bx * my - by * mx, bx * mx + by * my);
             float sin = (float)Math.Sin(turn), cos1 = (float)Math.Cos(turn) - 1f;
             float[] weights = _rigidWeights[k];
             for (int i = 0; i < weights.Length; i++)

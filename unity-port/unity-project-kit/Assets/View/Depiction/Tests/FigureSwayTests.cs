@@ -164,10 +164,39 @@ namespace Depiction.Tests
         }
 
         [Test]
+        public void AnOutlinedZone_IsWholeInside_AndFadesOutside()
+        {
+            // an L, so the notch at (80, 20) is outside though the box around it is not
+            SwayZone zone = SwayZone.Inside(10f, new SwayPoint(0f, 0f), new SwayPoint(40f, 0f), new SwayPoint(40f, 60f), new SwayPoint(100f, 60f),
+                new SwayPoint(100f, 100f), new SwayPoint(0f, 100f));
+            Assert.That(zone.Weight(20f, 50f, out _), Is.EqualTo(1f));
+            Assert.That(zone.Weight(80f, 20f, out _), Is.EqualTo(0f));
+            Assert.That(zone.Weight(105f, 80f, out _), Is.EqualTo(0.5f).Within(1e-4f));
+        }
+
+        [Test]
+        public void ARigidPartWithoutTilt_OnlyMoves()
+        {
+            var spec = new SwaySpec
+            {
+                ArtWidth = 1000f, ArtHeight = 1000f,
+                Limbs = new[] { new SwayLimb { Zone = new SwayZone(200f, 300f, new SwayPoint(500f, 900f), new SwayPoint(500f, 300f)), Angle = 0.2f } },
+                Rigid = new[] { new SwayRigid { Zone = SwayZone.Inside(60f, new SwayPoint(400f, 200f), new SwayPoint(600f, 200f), new SwayPoint(600f, 400f), new SwayPoint(400f, 400f)), Joint = new SwayPoint(500f, 420f), Bone = new SwayPoint(500f, 600f), Tilt = 0f } },
+            };
+            SwayGrid grid = FigureSway.GridOf(spec);
+            var moved = new float[2 * grid.PointCount];
+            grid.At(FigureSway.LoopSeconds / 8f, 1f, moved);
+            int a = 16 * (grid.Columns + 1) + 28, b = 24 * (grid.Columns + 1) + 36;
+            Assert.That(Math.Abs(moved[2 * a]), Is.GreaterThan(0.02f));
+            Assert.That(moved[2 * a], Is.EqualTo(moved[2 * b]).Within(1e-6f));
+            Assert.That(moved[2 * a + 1], Is.EqualTo(moved[2 * b + 1]).Within(1e-6f));
+        }
+
+        [Test]
         public void AClawOnABeatingWing_RidesTheWing_WithoutBending()
         {
             var wing = new SwayLimb { Zone = new SwayZone(150f, 260f, new SwayPoint(500f, 700f), new SwayPoint(900f, 300f)), Angle = 0.3f };
-            var claw = new SwayRigid { Zone = new SwayZone(60f, 110f, new SwayPoint(860f, 340f), new SwayPoint(900f, 300f)), Joint = new SwayPoint(850f, 350f) };
+            var claw = new SwayRigid { Zone = new SwayZone(60f, 110f, new SwayPoint(860f, 340f), new SwayPoint(900f, 300f)), Joint = new SwayPoint(850f, 350f), Bone = new SwayPoint(700f, 500f) };
             var spec = new SwaySpec { ArtWidth = 1100f, ArtHeight = 1000f, Limbs = new[] { wing }, Rigid = new[] { claw } };
             Assert.That(Bend(spec, 1f), Is.LessThan(0.05f));
 
