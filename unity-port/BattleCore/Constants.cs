@@ -28,8 +28,8 @@ namespace BattleCore
         public const int DeckMax = 40;
         public const int CopiesMax = 3;
 
-        /// <summary>§8: the kinds one character may own (35 to start, 38 learned; swordsman_cards_v4 v4.10, #824).</summary>
-        public const int OwnedKindsMax = 73;
+        /// <summary>§8: the kinds one character may own (32 to start, 32 learned; swordsman_cards_v4 v4.11, #830).</summary>
+        public const int OwnedKindsMax = 64;
 
         // ---- Cost and columns (§3) ----
 
@@ -76,8 +76,11 @@ namespace BattleCore
 
         public const int TraitEffects = 10;
 
-        /// <summary>§10: cards whose condition is a gap threshold (4 cells of the grid × 4 until v4.10 left two cells one short, #825).</summary>
-        public const int PositionTraitCards = 14;
+        /// <summary>
+        /// §10: cards whose condition is a gap threshold, 3 / 2 / 2 / 3 over the 4 cells (swordsman_cards_v4 §4.4, v4.13
+        /// #999). The swordsman cards alone: the core holds no magic card yet.
+        /// </summary>
+        public const int PositionTraitCards = 10;
 
         /// <summary>§7.2: at most 4 of the kinds may scale with N ("N 1 につき +x").</summary>
         public const int GapScalingCardsMax = 4;
@@ -148,9 +151,6 @@ namespace BattleCore
 
         /// <summary>§3.2 / §17.8: the cards of one life that may hold the third step. The others stop at the second.</summary>
         public const int MasteryTopRankCards = 1;
-
-        /// <summary>§3.2 / §17.8 才能: the one card picked at the start gathers its ticks this many times over.</summary>
-        public const int TalentTickMultiplier = 2;
 
         /// <summary>§3.2 / §17.8 習熟訓練: the ticks one training (one 刻限) gives the card it names.</summary>
         public const int TrainingTicks = 1;

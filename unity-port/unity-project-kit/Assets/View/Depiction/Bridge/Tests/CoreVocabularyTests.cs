@@ -12,6 +12,11 @@ namespace Depiction.Bridge.Tests
     {
         private static readonly IRng NoShuffle = new FixedRng(0.9999999);
 
+        // #1038 took the traits off the starter cards (swordsman_cards_v4 §2.1). The tests that print or play a trait of
+        // one of them use a copy that keeps the one the card table lists.
+        private static CardDef Listed(CardDef def) =>
+            CardCatalog.StarterTableTraits.TryGetValue(def.Id, out BattleCore.Trait trait) ? def with { Trait = trait } : def;
+
         // ---- the new events, written ----
 
         [Test]
@@ -187,10 +192,15 @@ namespace Depiction.Bridge.Tests
                     new BattleCore.Trait(BattleCore.TraitCondition.GapAtLeast, BattleCore.TraitEffect.PowerBonus, 5, Threshold: 2),
                     ExtraTrait: new BattleCore.Trait(BattleCore.TraitCondition.Desperate, BattleCore.TraitEffect.PowerBonus, 3));
                 Assert.That(CoreText.TraitLines(twoTraits), Is.EqualTo("間合い2以上 +5 ／ 死力 +3"));
-                Assert.That(CoreText.TraitLines(CardCatalog.WaterStance), Is.EqualTo("移動後 コスト-1"));
-                Assert.That(CoreText.TraitLines(CardCatalog.SpiritRoar), Is.EqualTo("相手出血 脆化+2"));
+                Assert.That(CoreText.TraitLines(Listed(CardCatalog.WaterStance)), Is.EqualTo("移動後 コスト-1"));
+                Assert.That(CoreText.TraitLines(CardCatalog.WaterStance), Is.EqualTo(""), "a starter card has no trait (#1038)");
+                // 気迫's trait, on a card of its own since v4.11 dropped #20 (#898).
+                var roar = new CardDef("roar", "気迫", BattleAttribute.Skill, 1, new Face(Reach: new Reach(0, 2)),
+                    new BattleCore.Trait(BattleCore.TraitCondition.FoeHas, BattleCore.TraitEffect.Status, Watch: StatusKind.Bleed,
+                        Grant: new StatusGrant(StatusKind.Fragile, 2)));
+                Assert.That(CoreText.TraitLines(roar), Is.EqualTo("相手出血 脆化+2"));
                 Assert.That(CoreText.TraitLines(CardCatalog.Resolve), Is.EqualTo("死力 自分再生+1"));
-                Assert.That(CoreText.TraitLines(CardCatalog.PurgeFlash), Is.EqualTo("予兆攻撃 追撃"));
+                Assert.That(CoreText.TraitLines(CardCatalog.PurgeFlash), Is.EqualTo("相手脆化 追撃"), "v4.13 (#999)");
                 Assert.That(CoreText.TraitLines(CardCatalog.SideSweep), Is.EqualTo(""), "素直");
                 Assert.That(CoreText.Describe(CardCatalog.Focus.Face, CardCatalog.Focus.Attributes),
                     Is.EqualTo("自分に集中を 2 付与する。自分に強化を 2 付与する。カードを 1 枚引く。"));
@@ -198,12 +208,18 @@ namespace Depiction.Bridge.Tests
                 Assert.That(CoreText.Describe(CardCatalog.FirstAid.Face, CardCatalog.FirstAid.Attributes), Is.EqualTo("HP を 15 回復する。"));
                 Assert.That(CoreText.Describe(new Face(Stance: new StanceDef(StanceHook.TurnStart, Guard: 3)), BattleAttribute.Stance), Is.EqualTo("構え: ターン開始 Guard +3。"));
                 Assert.That(CoreText.StanceText(CardCatalog.WaterStance.Face.Stance), Is.EqualTo("間合い 2 以上で始まるターンに回復 +2"));
-                Assert.That(CoreText.StanceText(CardCatalog.MistStep.Face.Stance), Is.EqualTo("間合い 2 以上で終えたターンに Guard +3、次の回復 +2"));
+                // 霞み足's stance, kept as a bare stance since v4.11 dropped #70 (#898): the one TurnEnd stance with both gains.
+                Assert.That(CoreText.StanceText(new StanceDef(StanceHook.TurnEnd, StanceWhen.GapAtLeast, Threshold: 2, Guard: 3, NextRecovery: 2)),
+                    Is.EqualTo("間合い 2 以上で終えたターンに Guard +3、次の回復 +2"));
                 Assert.That(CoreText.StanceText(CardCatalog.PriestPrayer.Face.Stance), Is.EqualTo("被弾のたび（ターン 1 回）スタミナ +1、Guard +3"));
                 Assert.That(CoreText.StanceText(CardCatalog.IronWall.Face.Stance), Is.EqualTo("毎ターン 1 回、防御のカードのコスト −1"), "#333: 鉄壁の構え");
                 Assert.That(CoreText.Describe(CardCatalog.IronWall.Face, CardCatalog.IronWall.Attributes), Is.EqualTo("構え: 毎ターン 1 回、防御のカードのコスト −1。"));
                 Assert.That(CoreText.StanceText(new StanceDef(StanceHook.StatusOnAttack, Status: StatusKind.Bleed, StatusStacks: 1)),
-                    Is.EqualTo("アタックのたび敵に出血 1"), "#253: no card carries one yet");
+                    Is.EqualTo("アタックのたび敵に出血 1"), "#253: with no condition");
+                Assert.That(CoreText.StanceText(CardCatalog.AbyssStance.Face.Stance), Is.EqualTo("移動後の攻撃が当たるたび敵に鈍足 2"),
+                    "#903: 変幻の構え waits for a move this turn");
+                Assert.That(() => CoreText.StanceText(new StanceDef(StanceHook.StatusOnAttack, StanceWhen.OmenAttack, Status: StatusKind.Bleed, StatusStacks: 1)),
+                    Throws.InstanceOf<ArgumentOutOfRangeException>(), "a condition with no words throws instead of printing none");
                 Assert.That(CoreText.ValueOf(CardCatalog.FirstAid.Face, CardCatalog.FirstAid.Attributes), Is.EqualTo("15"));
             });
         }
@@ -214,11 +230,10 @@ namespace Depiction.Bridge.Tests
         [TestCase("iron_wall", "毎ターン 1 回、防御のカードのコスト −1")]
         [TestCase("priest_prayer", "被弾のたび（ターン 1 回）スタミナ +1、Guard +3")]
         [TestCase("purge_flash", "間合い 2 以上で始まるターンに Guard +3")]
-        [TestCase("abyss_stance", "間合い 0 で 威力 +5")]
+        [TestCase("abyss_stance", "移動後の攻撃が当たるたび敵に鈍足 2")]
         [TestCase("root_stride", "間合い 2 以上で終えたターンに Guard +5")]
         [TestCase("root_bind", "敵が自ら動くと崩し 1")]
         [TestCase("spear_wall", "被弾のたび敵に出血 1")]
-        [TestCase("mist_step", "間合い 2 以上で終えたターンに Guard +3、次の回復 +2")]
         [TestCase("keen_eye", "予兆が攻撃のターン開始に Guard +3")]
         [TestCase("anchor_stance", "押す / 引くを受けない")]
         [TestCase("wolf_stance", "出血中の敵へ 威力 +3")]
@@ -240,7 +255,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(stances, Is.EquivalentTo(new[]
             {
                 "water_stance", "iron_wall", "priest_prayer", "purge_flash", "abyss_stance",
-                "root_stride", "root_bind", "spear_wall", "mist_step", "keen_eye", "anchor_stance", "wolf_stance",
+                "root_stride", "root_bind", "spear_wall", "keen_eye", "anchor_stance", "wolf_stance",
                 "backwater", "awakening",
             }));
         }
@@ -266,15 +281,16 @@ namespace Depiction.Bridge.Tests
         public void AHandCard_PrintsTheCostTheCoreWouldTake()
         {
             // 水の構え (cost 2, 連動(M): コスト −1) after a move card: the card prints 1.
+            CardDef moved = Listed(CardCatalog.WaterStance);
             var deck = new List<CardInstance>
             {
                 new CardInstance("footwork-0", CardCatalog.Footwork),
-                new CardInstance("water_stance-0", CardCatalog.WaterStance),
+                new CardInstance("water_stance-0", moved),
             };
             for (int i = 0; i < 18; i++) deck.Add(new CardInstance("filler-" + i, CardCatalog.Brace));
             BattleState state = TurnLoop.Start(new BattleSetup(Enemies.PolearmWarped, deck, BattleSetup.SliceFieldCells), NoShuffle).State;
             state = TurnLoop.BeginPlayerTurn(state, NoShuffle).State;
-            CardInstance water = state.Hand.First(c => c.Def == CardCatalog.WaterStance);
+            CardInstance water = state.Hand.First(c => c.Def == moved);
 
             Assert.That(CoreText.Face(water, TurnLoop.Preview(state, water.InstanceId)).Cost, Is.EqualTo(2));
             state = TurnLoop.PlayCard(state, "footwork-0", NoShuffle).State;

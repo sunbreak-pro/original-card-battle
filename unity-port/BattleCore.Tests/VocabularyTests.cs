@@ -48,6 +48,18 @@ namespace BattleCore.Tests
         private static readonly CardDef Breathe =
             Fixtures.Card("breathe", 1, new Face(StaminaGain: 1), BattleAttribute.Skill, targets: TargetKind.Self);
 
+        // #1038 took the traits off the starter cards (swordsman_cards_v4 §2.1). The tests that pinned a §2.3 effect on
+        // one of them play a copy that keeps the trait the card table lists, so the effect is still held.
+        private static CardDef Listed(CardDef def) => def with { Trait = CardCatalog.StarterTableTraits[def.Id] };
+
+        private static readonly CardDef MovedWaterStance = Listed(CardCatalog.WaterStance);
+
+        private static readonly CardDef ThinObserve = Listed(CardCatalog.Observe);
+
+        private static readonly CardDef FirstPlayFootwork = Listed(CardCatalog.Footwork);
+
+        private static readonly CardDef ReserveBrace = Listed(CardCatalog.Brace);
+
         /// <summary>A single attack of the given power at reach 0〜1.</summary>
         private static CardDef Jab(int power, int column = 1) => Fixtures.Card("jab" + power, column, new Face(Power: power));
 
@@ -406,11 +418,11 @@ namespace BattleCore.Tests
         {
             // §5 威圧: −3 on power and on Guard (floor 0), spent only by an action that has one of them.
             var s = WithPlayerStatuses(
-                Opened(1, Idle, Breathe, CardCatalog.ShieldBash, Jab(2), Filler), (StatusKind.Intimidate, 3));
+                Opened(1, Idle, Breathe, CardCatalog.EvadeCut, Jab(2), Filler), (StatusKind.Intimidate, 3));
 
             var skill = Play(s, "breathe");
-            var preview = TurnLoop.Preview(skill.State, InHand(skill.State, "shield_bash"))!;
-            var bash = Play(skill.State, "shield_bash");
+            var preview = TurnLoop.Preview(skill.State, InHand(skill.State, "evade_cut"))!;
+            var bash = Play(skill.State, "evade_cut");
             var tiny = Play(bash.State, "jab2");
             var guard = Play(tiny.State, "filler");
 
@@ -420,7 +432,7 @@ namespace BattleCore.Tests
                 Assert.That(skill.Events.OfType<StatusConsumed>(), Is.Empty);
                 Assert.That(skill.State.Player.Statuses.Stacks(StatusKind.Intimidate), Is.EqualTo(3));
 
-                // 盾打ち (10 / 6): both faces lose 3, and one stack goes for the card.
+                // 躱し斬り (10 / 6): both faces lose 3, and one stack goes for the card.
                 Assert.That(preview.RawPower, Is.EqualTo(7));
                 Assert.That(preview.GuardGain, Is.EqualTo(3));
                 Assert.That(bash.Events.OfType<DamageDealt>().Single(), Is.EqualTo(new DamageDealt(Actor.Player, Actor.Enemy, 7, 0, 7, 0, 53)));
@@ -1078,7 +1090,7 @@ namespace BattleCore.Tests
         public void CostDown_MakesAnUnpayableCardPlayable_AndTheLoweredCostIsWhatIsPaid()
         {
             // §2.3 コスト −1: 水の構え (2) costs 1 after a move; CanPlay, CostNow and Preview agree, and 1 is spent.
-            var s = Opened(1, Idle, CardCatalog.WaterStance, StepOut);
+            var s = Opened(1, Idle, MovedWaterStance, StepOut);
             var poor = s with { Player = s.Player with { Stamina = 1 } };
             var moved = Play(s with { Player = s.Player with { Stamina = 2 } }, "step_out").State;
             string water = InHand(moved, "water_stance");
@@ -1088,12 +1100,12 @@ namespace BattleCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(TurnLoop.CanPlay(poor, InHand(poor, "water_stance")), Is.EqualTo(PlayRefusal.NotEnoughStamina));
-                Assert.That(TurnLoop.CostNow(poor, CardCatalog.WaterStance), Is.EqualTo(2));
+                Assert.That(TurnLoop.CostNow(poor, MovedWaterStance), Is.EqualTo(2));
                 Assert.That(TurnLoop.Preview(poor, InHand(poor, "water_stance"))!.Cost, Is.EqualTo(2));
 
                 Assert.That(moved.Player.Stamina, Is.EqualTo(1));
                 Assert.That(TurnLoop.CanPlay(moved, water), Is.EqualTo(PlayRefusal.None));
-                Assert.That(TurnLoop.CostNow(moved, CardCatalog.WaterStance), Is.EqualTo(1));
+                Assert.That(TurnLoop.CostNow(moved, MovedWaterStance), Is.EqualTo(1));
                 Assert.That(TurnLoop.Preview(moved, water)!.Cost, Is.EqualTo(1));
                 Assert.That(TurnLoop.Preview(moved, water)!.TraitHolds, Is.True);
 
@@ -1131,12 +1143,11 @@ namespace BattleCore.Tests
         [Test]
         public void FollowUp_WaitsForTheNextAttackFace_NotTheCardsOwn()
         {
-            // §2.3 追撃 (このターンの次のアタック面): 浄化の一閃 into an attack omen hands +5 on. It is a
-            // stance card since v4.4 (#257, #333), so it has no attack face of its own to spend it.
-            var s = Opened(1, Fixtures.Enemy(), CardCatalog.PurgeFlash, Jab(10));
-            Assert.That(s.Omen!.Label.Kind, Is.EqualTo(OmenKind.Attack));
+            // §2.3 追撃 (このターンの次のアタック面): 変幻の構え put down at gap 0 hands +5 on. It is a stance card since v4.4
+            // (#257, #333), so it has no attack face of its own to spend it.
+            var s = Opened(0, Fixtures.Enemy(), CardCatalog.AbyssStance, Jab(10));
 
-            var flash = Play(s, "purge_flash");
+            var flash = Play(s, "abyss_stance");
             var jab = Play(flash.State, "jab10");
 
             Assert.Multiple(() =>
@@ -1210,7 +1221,7 @@ namespace BattleCore.Tests
             // §2.3 手薄 → ドロー +1 (#193: 2 or fewer left): 観察 draws 1 behind its Guard 3 (v4.5, #352),
             // or 2 when it leaves the hand thin.
             // With six cards a turn (#351) the hand is thin only from the fourth card on: three blocks first.
-            var s = Opened(1, Idle, CardCatalog.Observe, Block, Block, Block, Filler, Filler, Jab(5), Jab(6), Jab(7));
+            var s = Opened(1, Idle, ThinObserve, Block, Block, Block, Filler, Filler, Jab(5), Jab(6), Jab(7));
 
             var full = Play(s, "observe");
             var thinned = Play(Play(Play(s, "block").State, "block").State, "block").State;
@@ -1233,7 +1244,7 @@ namespace BattleCore.Tests
         public void StaminaGain_OnFootwork_AsTheFirstPlay_GivesOneBack()
         {
             // §2.3 初手 → スタミナ +1: 足運び pays 1 and gets 1 back as the turn's first card, not later.
-            var s = Opened(1, Idle, CardCatalog.Footwork, Block);
+            var s = Opened(1, Idle, FirstPlayFootwork, Block);
             s = s with { Player = s.Player with { Stamina = 5 } };
 
             var first = Play(s, "footwork");
@@ -1545,27 +1556,6 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void AbyssStance_AddsFive_OnlyAgainstATargetAtGapZero()
-        {
-            // §4 条件付き加算 (深淵の構え: the foe hit stands at N 0). A stance card only since v4.4 (#257,
-            // #333): it strikes nothing itself.
-            var s = Opened(1, Idle, CardCatalog.AbyssStance, Jab(10), StepIn, Jab(10));
-
-            var abyss = Play(s, "abyss_stance");
-            var far = Play(abyss.State, "jab10");
-            var close = Play(Play(far.State, "step_in").State, "jab10");
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(abyss.Events.OfType<DamageDealt>(), Is.Empty);
-                Assert.That(far.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(10), "gap 1: no bonus");
-                Assert.That(far.Events.OfType<StanceFired>(), Is.Empty);
-                Assert.That(close.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(15), "gap 0: +5");
-                Assert.That(close.Events.OfType<StanceFired>().Single().Hook, Is.EqualTo(StanceHook.AttackBonus));
-            });
-        }
-
-        [Test]
         public void WolfStance_AddsThree_OnlyAgainstABleedingTarget()
         {
             // §4 条件付き加算 (狼の構え: the foe hit holds 出血). 裂き斬り's own blow comes before its bleed.
@@ -1727,7 +1717,7 @@ namespace BattleCore.Tests
         public void IronWall_DiscountsOnlyCardsThatCountAsGuard()
         {
             // §2.1: the folded attribute decides. 観察 (G + Sk) and 後ろ跳び (movement with a Guard) count
-            // as 防御; 盾打ち (A + G) counts as 攻撃; 集中 is スキル and 水の構え スタンス.
+            // as 防御; 躱し斬り (A + G) counts as 攻撃; 集中 is スキル and 水の構え スタンス.
             var walled = Play(Opened(0, Idle, CardCatalog.IronWall), "iron_wall").State;
 
             Assert.Multiple(() =>
@@ -1735,7 +1725,7 @@ namespace BattleCore.Tests
                 Assert.That(TurnLoop.CostNow(walled, CardCatalog.Observe), Is.EqualTo(0));
                 Assert.That(TurnLoop.CostNow(walled, CardCatalog.BackLeap), Is.EqualTo(0));
                 Assert.That(TurnLoop.CostNow(walled, CardCatalog.Brace), Is.EqualTo(1));
-                Assert.That(TurnLoop.CostNow(walled, CardCatalog.ShieldBash), Is.EqualTo(2));
+                Assert.That(TurnLoop.CostNow(walled, CardCatalog.EvadeCut), Is.EqualTo(2));
                 Assert.That(TurnLoop.CostNow(walled, CardCatalog.Focus), Is.EqualTo(3));
                 Assert.That(TurnLoop.CostNow(walled, CardCatalog.WaterStance), Is.EqualTo(2));
                 Assert.That(TurnLoop.CostNow(walled, CardCatalog.IronWall), Is.EqualTo(2));
@@ -1770,7 +1760,7 @@ namespace BattleCore.Tests
         {
             // §2.3 温存 「使用後の残スタミナ ≥ n」: #11 呼吸を整える (G, cost 2, 温存(残 ≥ 6)) at 7 stamina
             // pays 1 under 鉄壁の構え and keeps 6; without the stance it pays 2 and keeps 5.
-            var s = Opened(1, Idle, CardCatalog.IronWall, CardCatalog.Brace);
+            var s = Opened(1, Idle, CardCatalog.IronWall, ReserveBrace);
             var walled = Play(s, "iron_wall").State;
             var seven = walled with { Player = walled.Player with { Stamina = 7 } };
             var bare = s with { Player = s.Player with { Stamina = 7 } };
@@ -1834,6 +1824,36 @@ namespace BattleCore.Tests
                 Assert.That(play.Events.OfType<StanceFired>().Count(), Is.EqualTo(fires ? 1 : 0));
                 Assert.That(play.Events.OfType<StatusApplied>().Count(), Is.EqualTo(fires ? 1 : 0));
                 Assert.That(play.State.Enemy.Statuses.Stacks(StatusKind.Bleed), Is.EqualTo(fires ? 1 : 0));
+            });
+        }
+
+        [Test]
+        public void AbyssStance_SlowsTheFoe2_OnlyWithABlowThatLandsAfterAMoveThisTurn()
+        {
+            // swordsman_cards_v4 #45 (v4.14, #903): 移動後の攻撃が当たるたび敵に鈍足 2. 移動後 is the holder's own cell having
+            // changed earlier this turn (§2.3), so a card's own move, which resolves after its blow, does not count for it.
+            var lunge = Fixtures.Card("lunge", 1, new Face(Power: 10, Move: 1));
+            var stance = Play(Opened(1, Idle, CardCatalog.AbyssStance, StepIn, Jab(10), lunge), "abyss_stance").State;
+            var slowed = new StatusApplied(Actor.Player, Actor.Enemy, StatusKind.Slow, 2, 2, false);
+
+            var still = Play(stance, "jab10");
+            var ownMove = Play(stance, "lunge");
+            var stepped = Play(Play(stance, "step_in").State, "jab10");
+            var afterOwnMove = Play(ownMove.State, "jab10");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(CardCatalog.AbyssStance.Face.Stance, Is.EqualTo(
+                    new StanceDef(StanceHook.StatusOnAttack, StanceWhen.MovedThisTurn, Status: StatusKind.Slow, StatusStacks: 2)));
+
+                Assert.That(still.Events.OfType<StanceFired>(), Is.Empty, "no move yet this turn");
+                Assert.That(still.State.Enemy.Statuses.Has(StatusKind.Slow), Is.False);
+                Assert.That(ownMove.Events.OfType<StanceFired>(), Is.Empty, "the lunge's own step comes after its blow");
+
+                Assert.That(stepped.Events.OfType<StanceFired>().Single(), Is.EqualTo(new StanceFired(Actor.Player, "abyss_stance", StanceHook.StatusOnAttack)));
+                Assert.That(stepped.Events.OfType<StatusApplied>().Single(), Is.EqualTo(slowed));
+                Assert.That(stepped.State.Enemy.Statuses.Stacks(StatusKind.Slow), Is.EqualTo(2));
+                Assert.That(afterOwnMove.State.Enemy.Statuses.Stacks(StatusKind.Slow), Is.EqualTo(2), "the lunge's step counts for the next blow");
             });
         }
 

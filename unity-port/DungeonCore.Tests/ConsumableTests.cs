@@ -48,7 +48,7 @@ namespace DungeonCore.Tests
         }
 
         [Test]
-        public void Jerky_StaysInsideThePlusMinusFourClamp()
+        public void Jerky_StaysInsideThePlusTenClamp()
         {
             var state = Enter(new[] { Jerky }, tempMaxStaminaMod: StaminaRules.TempModClamp);
             var used = ExplorationReducer.UseConsumable(state, 0);

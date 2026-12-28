@@ -6,10 +6,12 @@ namespace Trial.Geometry.Tests
     public class KeyframesTests
     {
         [Test]
-        public void AllTwentyKeyframes_ParseIntoTracks()
+        public void AllNineteenKeyframes_ParseIntoTracks()
         {
             string[] names = CssKeyframes.Names.ToArray();
-            Assert.That(names.Length, Is.EqualTo(20));
+            Assert.That(names.Length, Is.EqualTo(19));
+            // the port draws no dots along a lit map edge (#1103)
+            Assert.That(CssKeyframes.Get("ocbg-explore-flow"), Is.Null);
             foreach (string n in names)
             {
                 CssKeyframes k = CssKeyframes.Get(n);
@@ -80,8 +82,9 @@ namespace Trial.Geometry.Tests
             AnimProps roll = CssKeyframes.Get("ocbg-explore-roll").Sample(0.25f, Ease.CssOut);
             Assert.That(roll.TextShadows[0].Blur, Is.EqualTo(12f).Within(1e-5f));
             Assert.That(roll.TextShadows[0].Color.A, Is.EqualTo(0.7f).Within(1e-5f));
-            AnimProps flow = CssKeyframes.Get("ocbg-explore-flow").Sample(0.25f, Ease.Linear);
-            Assert.That(flow.DashOffset.Value, Is.EqualTo(18f).Within(1e-5f));
+            // no built-in keyframes move a dash offset any more (#1103); the parser still reads one
+            AnimProps dash = CssKeyframes.Parse("@keyframes dash { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }").Sample(0.25f, Ease.Linear);
+            Assert.That(dash.DashOffset.Value, Is.EqualTo(18f).Within(1e-5f));
         }
 
         [Test]

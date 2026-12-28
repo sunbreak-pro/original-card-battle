@@ -226,6 +226,46 @@ namespace Trial.Kit
             }
         }
 
+        /// <summary>
+        /// Draws the characters into the one face a tag names ("Body-400", as <see cref="Tag"/> writes it), not into its
+        /// fallbacks: Trial.Script.GlyphWarm names every face it fills. One atlas upload a call (#795).
+        /// </summary>
+        public static void Warm(string tag, string characters)
+        {
+            if (string.IsNullOrEmpty(characters)) return;
+            TMP_FontAsset a = FaceOfTag(tag);
+            if (a) a.TryAddCharacters(characters, out string _);
+        }
+
+        /// <summary>Whether the face a tag names holds the character already. True when the tag names no face: nothing to draw there.</summary>
+        public static bool Has(string tag, int codePoint)
+        {
+            TMP_FontAsset a = FaceOfTag(tag);
+            return !a || a.HasCharacter(codePoint);
+        }
+
+        // The warm queue asks Has for every pair it looks at: the tag is parsed once.
+        private static readonly Dictionary<string, TMP_FontAsset> ByTag = new Dictionary<string, TMP_FontAsset>(StringComparer.Ordinal);
+
+        private static TMP_FontAsset FaceOfTag(string tag)
+        {
+            if (string.IsNullOrEmpty(tag)) return null;
+            if (ByTag.TryGetValue(tag, out TMP_FontAsset cached))
+            {
+                if (cached) return cached;
+                // a tag that names no face stays null; a face Unity destroyed is looked up again
+                if (ReferenceEquals(cached, null)) return null;
+            }
+            int dash = tag.LastIndexOf('-');
+            TMP_FontAsset a = null;
+            if (dash > 0
+                && Enum.TryParse(tag.Substring(0, dash), false, out Family family)
+                && int.TryParse(tag.Substring(dash + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int weight))
+                a = GetOwn(family, weight);
+            ByTag[tag] = a ? a : null;
+            return a ? a : null;
+        }
+
         /// <summary>Whether the TTF of a face is present.</summary>
         public static bool Available(Family family, int weight) => GetOwn(family, weight) != null;
 
@@ -257,6 +297,7 @@ namespace Trial.Kit
         {
             Cache.Clear();
             Missing.Clear();
+            ByTag.Clear();
             _chainsBuilt = false;
             // TMP keeps <font> lookups in a static it never clears; with domain reload off it would still hand out
             // the previous session's (destroyed) assets for our names.

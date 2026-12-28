@@ -41,9 +41,9 @@ namespace BattleCore.Tests
         [Test]
         public void EnemyGuard6_ThornShotWithItsHeavyBlowLit_IsRaw14_SoEightGetsThrough()
         {
-            // Gap 1: the dummy's omen is its mid-range hit, an attack, so 棘の一射's 重撃 fires.
+            // 棘の一射's 重撃 fires under 死力 (v4.13, #999): the player plays it with 2 stamina left.
             var state = Start(CardCatalog.ThornShot, gap: 1, enemyGuard: 6);
-            Assert.That(state.Omen!.Label.Kind, Is.EqualTo(OmenKind.Attack));
+            state = state with { Player = state.Player with { Stamina = Constants.DesperateThreshold } };
             int hp = state.Enemy.Hp;
             string id = state.Hand[0].InstanceId;
 

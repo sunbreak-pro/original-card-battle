@@ -23,9 +23,9 @@ public class CoreAgreementTests
         {
             Assert.That(StaminaRules.BaseMaxStamina, Is.EqualTo(Constants.BaseMaxStamina));
             Assert.That(StaminaRules.MaxStaminaFloor, Is.EqualTo(Constants.MaxStaminaFloor));
-            // #822 raised the battle's ceiling to 20. The exploration's stays 14 (its temporary
-            // modifiers stop at +4), so every maximum it hands a battle is one the battle takes.
-            Assert.That(StaminaRules.MaxStaminaCeil, Is.LessThanOrEqualTo(Constants.MaxStaminaCeil));
+            // #822 raised the battle's ceiling to 20 and #901 matched the exploration's to it, so every
+            // maximum the exploration hands a battle is one the battle takes.
+            Assert.That(StaminaRules.MaxStaminaCeil, Is.EqualTo(Constants.MaxStaminaCeil));
             Assert.That(StaminaRules.MaxStamina(StaminaRules.TempModClamp), Is.LessThanOrEqualTo(Constants.MaxStaminaCeil));
         });
     }

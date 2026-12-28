@@ -138,14 +138,16 @@ namespace Exploration.Bridge.Tests
         }
 
         [Test]
-        public void TheMasteryTicks_GoToTheBook_WhenTheBattleEnds()
+        public void TheMasteryTicks_GoToTheBook_WhenTheBattleEnds_AtOnePaceForEveryKind()
         {
-            var expedition = new Expedition(new RunStart { Seed = 3 }, talent: "side_sweep");
+            // #1045: two kinds that meet the same contexts gather the same ticks; none counts twice.
+            var expedition = new Expedition(new RunStart { Seed = 3 });
             EncounterBattle battle = expedition.StartEncounter();
             var plays = new[]
             {
                 new MasteryPlay("side_sweep", MasteryContext.Gap | MasteryContext.Omen),
-                new MasteryPlay("brace", MasteryContext.Trait),
+                new MasteryPlay("brace", MasteryContext.Gap | MasteryContext.Omen),
+                new MasteryPlay("kesa_cut", MasteryContext.Trait),
             };
 
             EndEveryFight(battle, GameResult.Won, plays: plays);
@@ -154,9 +156,10 @@ namespace Exploration.Bridge.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(back.Ticks.TicksOf("side_sweep"), Is.EqualTo(2));
-                Assert.That(back.Ticks.TicksOf("brace"), Is.EqualTo(1));
-                Assert.That(expedition.Mastery.TicksOf("side_sweep"), Is.EqualTo(2 * Constants.TalentTickMultiplier), "才能 doubles the talent card");
-                Assert.That(expedition.Mastery.TicksOf("brace"), Is.EqualTo(1));
+                Assert.That(back.Ticks.TicksOf("brace"), Is.EqualTo(2));
+                Assert.That(expedition.Mastery.TicksOf("side_sweep"), Is.EqualTo(2));
+                Assert.That(expedition.Mastery.TicksOf("brace"), Is.EqualTo(expedition.Mastery.TicksOf("side_sweep")), "the same contexts, the same ticks");
+                Assert.That(expedition.Mastery.TicksOf("kesa_cut"), Is.EqualTo(1));
             });
         }
 
@@ -164,12 +167,12 @@ namespace Exploration.Bridge.Tests
         public void EachFightsRankUps_AreReadBeforeReturn_AndAreWhatReturnWrites()
         {
             // #910: the win result card names the 段 its fight raised while the encounter is still out.
-            var expedition = new Expedition(new RunStart { Seed = 3 }, talent: "side_sweep");
+            var expedition = new Expedition(new RunStart { Seed = 3 });
             Assert.That(expedition.RankUpsOfLastFight(), Is.Empty, "no encounter yet");
             EncounterBattle battle = expedition.StartEncounter();
             Assert.That(expedition.RankUpsOfLastFight(), Is.Empty, "no fight has ended");
-            // 2 contexts, doubled by 才能: 4 刻み passes the first threshold (3).
-            EndEveryFight(battle, GameResult.Won, plays: new[] { new MasteryPlay("side_sweep", MasteryContext.Gap | MasteryContext.Omen) });
+            // 3 contexts: 3 刻み reach the first threshold (3).
+            EndEveryFight(battle, GameResult.Won, plays: new[] { new MasteryPlay("side_sweep", MasteryContext.Gap | MasteryContext.Omen | MasteryContext.Trait) });
 
             IReadOnlyList<IReadOnlyList<RankUp>> byFight = expedition.RankUpsByFight();
             IReadOnlyList<RankUp> last = expedition.RankUpsOfLastFight();
@@ -356,7 +359,7 @@ namespace Exploration.Bridge.Tests
             {
                 Assert.That(UniqueCards.For(NodeKind.Boss, Single("abyss_angler", false), none).Learned, Is.EqualTo(UniqueCards.OfBoss("abyss_angler")));
                 Assert.That(UniqueCards.For(NodeKind.Boss, Single("armored_warden", true), none).Learned, Is.EqualTo(UniqueCards.OfElite("armored_warden")),
-                    "layer 4's stand-in boss teaches both of its cards");
+                    "layer 4's stand-in boss teaches all of its cards");
                 Assert.That(UniqueCards.For(NodeKind.Boss, Single("shadow_hound", true), none).IsEmpty, Is.True, "layer 1's stand-in boss draws from the pile");
                 Assert.That(UniqueCards.For(NodeKind.Elite, Single("pack_alpha", false), none).Offered, Is.EqualTo(UniqueCards.OfElite("pack_alpha")));
                 Assert.That(UniqueCards.For(NodeKind.Elite, Single("pack_alpha", false), none).Learned, Is.Empty);
@@ -367,9 +370,10 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void ACardAlreadyOwned_IsNotTaughtAgain()
         {
-            var owned = new HashSet<string> { CardCatalog.Bulwark.Id };
-            UniqueCardReward reward = UniqueCards.For(NodeKind.Elite, Single("armored_warden", false), owned);
-            Assert.That(reward.Offered, Is.EqualTo(new[] { CardCatalog.ShieldBash.Id }));
+            // 不退の槍竜 keeps two cards (#55 / #57); 鉄壁の門竜 has one since v4.11 dropped #51 (#898).
+            var owned = new HashSet<string> { CardCatalog.RiposteStance.Id };
+            UniqueCardReward reward = UniqueCards.For(NodeKind.Elite, Single("polearm_unyielding", false), owned);
+            Assert.That(reward.Offered, Is.EqualTo(new[] { CardCatalog.SpearWall.Id }));
         }
 
         [Test]
@@ -379,8 +383,8 @@ namespace Exploration.Bridge.Tests
             var named = new[] { "miasma_priest", "abyss_angler", "distortion_root" }.SelectMany(UniqueCards.OfBoss)
                 .Concat(new[] { "armored_warden", "pack_alpha", "polearm_unyielding" }.SelectMany(UniqueCards.OfElite))
                 .ToList();
-            // v4.10 (#824): ガルド's #46 and 統牙の長竜's #53 left; ガルド's #85 覚醒 joins with #826.
-            Assert.That(named.Count, Is.EqualTo(13));
+            // v4.10 (#824): ガルド's #46 and 統牙の長竜's #53 left; ガルド's #85 覚醒 joins with #826. v4.11 (#830): 鉄壁の門竜's #51 left.
+            Assert.That(named.Count, Is.EqualTo(12));
             Assert.That(named.All(learned.Contains), Is.True);
         }
 
@@ -550,18 +554,26 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void ATurnedPage_WaitsBehindTheElitesPick_AndIsDealtAfterIt()
         {
-            // Seed 1, taking each layer's elite before its boss: layer 5's elite is 統牙の長竜, whose card
-            // is not owned, and its 40% page lands on a layer with nothing to tell.
-            var expedition = new Expedition(new RunStart { Seed = 1 });
-            for (int layer = 1; layer <= 4; layer++)
+            // The first seed that, taking each layer's elite before its boss, meets 統牙の長竜 as layer 5's elite with its
+            // card not owned, and whose 40% page lands on a layer with nothing to tell. It was seed 1 until #1049 drew
+            // longer maps.
+            Expedition expedition = null;
+            BattleReturn elite = null;
+            for (ulong seed = 1; seed <= 40 && elite == null; seed++)
             {
-                WalkToAndWin(expedition, NodeKind.Elite);
-                WalkToBossAndWin(expedition, out _);
-                Assert.That(expedition.Session.Act(ScreenAction.GoToInterlude), Is.True);
-                if (expedition.Session.NeedsRegion) Assert.That(expedition.Session.Act(ScreenAction.ChooseRegion, (int)Region.Dragon), Is.True);
-                Assert.That(expedition.Session.Act(ScreenAction.Descend), Is.True);
+                expedition = new Expedition(new RunStart { Seed = seed });
+                for (int layer = 1; layer <= 4; layer++)
+                {
+                    WalkToAndWin(expedition, NodeKind.Elite);
+                    WalkToBossAndWin(expedition, out _);
+                    Assert.That(expedition.Session.Act(ScreenAction.GoToInterlude), Is.True);
+                    if (expedition.Session.NeedsRegion) Assert.That(expedition.Session.Act(ScreenAction.ChooseRegion, (int)Region.Dragon), Is.True);
+                    Assert.That(expedition.Session.Act(ScreenAction.Descend), Is.True);
+                }
+                BattleReturn met = WalkToAndWin(expedition, NodeKind.Elite);
+                if (met.Offered.SequenceEqual(UniqueCards.OfElite("pack_alpha")) && met.PagesTurned == 1) elite = met;
             }
-            BattleReturn elite = WalkToAndWin(expedition, NodeKind.Elite);
+            Assert.That(elite, Is.Not.Null, "some seed in 1〜40 plays this story");
 
             Assert.That(elite.Offered, Is.EqualTo(UniqueCards.OfElite("pack_alpha")), "統牙の長竜 offers its one card since v4.10 (#824)");
             Assert.That(elite.PagesTurned, Is.EqualTo(1));

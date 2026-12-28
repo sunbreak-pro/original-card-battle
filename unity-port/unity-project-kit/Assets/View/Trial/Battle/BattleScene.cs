@@ -3,7 +3,8 @@
 //
 //   BattleScene.MountBattleScene(host, ctx) → BattleSceneHandle { Destroy, Refresh, Pause }
 //   ctx = BattleSceneCtx { Stage, Audio, Settings, Source, Layer (1..7), NodeKind, Chain { Index, Total }, DisclosureOf,
-//         OpenJournal(host, opts) → IOverlay, SettingsInBattle, OnSettings, OnFinished, OnSettingsChange, OnError, Auto }
+//         OpenJournal(host, opts) → IOverlay, SettingsInBattle, OnSettings, OnFinished, OnSettingsChange, OnError, Auto,
+//         and for the header band CalendarDaysLeft, CalendarFrozen }
 //
 // The scene computes no rule: BattlePlayer plays ctx.Source's frames / events / cues and sends input back to ctx.Source
 // (docs/BATTLE_SCENE.md). This file builds the root, the layers, the shared env, the three view modules (hand / field /
@@ -42,12 +43,22 @@ namespace Trial.Battle
         public int Layer = 1;
         /// <summary>ctx.layerTitle.</summary>
         public string LayerTitle = "";
-        /// <summary>ctx.miasmaPercent: the exploration's miasma % (null: the frame's, which the writer leaves 0).</summary>
-        public float? MiasmaPercent;
+        /// <summary>Unity addition (#1029): the layer's backdrop slot (LayerProfile.BackdropLayer, 1..7), the map's; 0 = Layer.</summary>
+        public int BackdropLayer;
         /// <summary>ctx.nodeKind ('Battle' | 'Elite' | 'Boss').</summary>
         public BattleNodeKind NodeKind = BattleNodeKind.Battle;
         /// <summary>ctx.chain: { index, total } — the 1-based fight under way and how many the chain holds (null: { 1, 1 }).</summary>
         public BattleChain Chain;
+        /// <summary>
+        /// Unity addition (#1074): the collapse calendar's days left, for the header band (ExplorationScreen.DaysLeft); null:
+        /// none handed, and the band leaves the calendar out.
+        /// </summary>
+        public int? CalendarDaysLeft;
+        /// <summary>
+        /// Unity addition (#1074): the calendar stands still (ExplorationScreen.CalendarFrozen); its days turn steel, with
+        /// the short note HeaderContent.ForBattle gives the battle's band.
+        /// </summary>
+        public bool CalendarFrozen;
         /// <summary>ctx.disclosureOf(enemyId) → the journal's 開示度.</summary>
         public Func<string, int> DisclosureOf;
         /// <summary>ctx.openJournal(host, opts) → the journal mounted into host (the battle's over layer); its Destroy is the JS destroy().</summary>
@@ -183,7 +194,7 @@ namespace Trial.Battle
             // js: scenes/battle/BattleScene.js:144
             FieldModule = FieldView.Create(env, new FieldOpts
             {
-                Layer = env.LayerNo,
+                Layer = env.BackdropNo,
                 NodeKind = env.NodeKind,
                 // 俊敏's choice on the floor (battle_ui_ux_v2 §3.8): a click on a mark, the pointer over one.
                 OnFreeStepPick = dir => { if (PlayerCore != null) PlayerCore.PickFreeStep(dir); },
@@ -213,6 +224,10 @@ namespace Trial.Battle
                 },
                 // §2.2.2: hovering an enemy's omen badge keeps only that enemy's aimed cells lit.
                 OnOmenHover = unit => FieldModule.FocusAim(unit),
+            }, new HudHeader
+            {
+                LayerTitle = ctx.LayerTitle ?? "",
+                Calendar = ctx.CalendarDaysLeft.HasValue ? HeaderCalendar.Of(ctx.CalendarDaysLeft.Value, ctx.CalendarFrozen) : null,
             });
             // js: scenes/battle/BattleScene.js:173
             HandView = Hand.Create(env, new HandOpts
@@ -325,7 +340,7 @@ namespace Trial.Battle
                 else if (error != null) Debug.LogException(error);
                 else if (message != null) Debug.LogError(message);
             });
-            var env = new BattleViewEnv(settings, battleAudio, ctx.Layer, ctx.NodeKind, ctx.MiasmaPercent, log, ctx.Stage);
+            var env = new BattleViewEnv(settings, battleAudio, ctx.Layer, ctx.NodeKind, ctx.BackdropLayer, log, ctx.Stage);
             env.BuildRoot(host);
             return env;
         }
@@ -361,7 +376,6 @@ namespace Trial.Battle
                 Layer = ctx.Layer,
                 LayerTitle = ctx.LayerTitle ?? "",
                 NodeKind = ctx.NodeKind,
-                MiasmaPercent = ctx.MiasmaPercent,
                 Chain = ctx.Chain,
                 DisclosureOf = ctx.DisclosureOf,
                 OpenJournal = ctx.OpenJournal == null ? null : (Func<object, BattleJournalOpts, IDisposable>)((host, o) =>

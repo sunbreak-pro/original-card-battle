@@ -170,7 +170,8 @@ namespace Exploration.Bridge.Tests
             WalkTo(full, n => n.Kind == NodeKind.Boss);
             Win(full);
             Assert.That(full.PendingResult.PileSpent, Is.False);
-            Assert.That(full.Offer.Count, Is.EqualTo(3));
+            // Layer 1's pile (#58 / #60 since v4.11, #898) less #60 跳び退り, a starter card since #1038.
+            Assert.That(full.Offer.Count, Is.EqualTo(1));
         }
 
         [Test]
@@ -183,7 +184,7 @@ namespace Exploration.Bridge.Tests
             WalkTo(ex, n => n.Kind == NodeKind.Boss);
             Win(ex);
             Assert.That(ex.DeckMax, Is.EqualTo(20));
-            Assert.That(ex.OfferFits, Is.EqualTo(new[] { false, false, false }));
+            Assert.That(ex.OfferFits, Is.EqualTo(new[] { false }), "layer 1's pile (#58 / #60) less #60 跳び退り, a starter card since #1038");
             Assert.That(ex.Learn(ex.Offer[0]), Is.True);
             Assert.That(ex.Deck.Count, Is.EqualTo(20));
 
@@ -354,7 +355,7 @@ namespace Exploration.Bridge.Tests
             Assert.That(runLoadout.Tools.Select(t => t.Id), Is.EqualTo(new[] { Mask, Mask, "maai_no_kutsu", Flute }));
             var battleToolIds = new[] { "maai_no_kutsu", Flute };
             Expedition Begin(ExpeditionOptions options) =>
-                new Expedition(new RunStart { Seed = 20261020, Loadout = runLoadout }, deck, battleToolIds, deck[0].Def.Id, null, null, options);
+                new Expedition(new RunStart { Seed = 20261020, Loadout = runLoadout }, deck, battleToolIds, null, null, options);
 
             // without the limits the C#'s Expedition refuses the 45 cards: the router must forward them
             var refused = Assert.Throws<ArgumentException>(() => Begin(null));
@@ -376,7 +377,7 @@ namespace Exploration.Bridge.Tests
             // js: test/ext/limits.test.mjs:466
             var limits = new DeckLimits(deckMax: 45, toolSlots: 4);
             List<CardInstance> deck = DeckOf(45);
-            var ex = new Expedition(new RunStart { Seed = 20261020 }, deck, new[] { "maai_no_kutsu" }, null, null, null,
+            var ex = new Expedition(new RunStart { Seed = 20261020 }, deck, new[] { "maai_no_kutsu" }, null, null,
                 new ExpeditionOptions { Limits = limits });
             EncounterBattle battle = ex.StartEncounter();
             Assert.DoesNotThrow(() => battle.StartNext(true));
@@ -501,14 +502,14 @@ namespace Exploration.Bridge.Tests
             Assert.That(s.State.MaxStamina, Is.EqualTo(before.MaxStamina - 2));
             Assert.That(s.State.Stamina, Is.LessThanOrEqualTo(s.State.MaxStamina), "current stamina follows the lower maximum");
             Assert.That(s.State.DaysLeft, Is.EqualTo(before.DaysLeft), "the day was paid by the step");
-            Assert.That(ex.Offer.Count, Is.EqualTo(3), "the card pile lays out three");
+            Assert.That(ex.Offer.Count, Is.EqualTo(1), "the card pile lays out layer 1's #58 (v4.11 dropped #59, and #60 跳び退り is a starter card since #1038)");
             Assert.That(ex.Pages, Is.EqualTo(pages));
             EventOutcome last = s.Events[s.Events.Count - 1];
             Assert.That(last.Cards, Is.EqualTo(ex.Offer));
             Assert.That(last.Consumables.Count, Is.EqualTo(1));
             Assert.That(s.State.Loadout.Consumables.Any(c => c.Id == last.Consumables[0]), Is.True, "the consumable is in a slot");
             Assert.That(ex.PendingResult.Kind, Is.EqualTo(ResultCardKind.Event));
-            string pick = ex.Offer[1];
+            string pick = ex.Offer[0];
             Assert.That(ex.Learn(pick), Is.True);
             Assert.That(ex.Owned.Contains(pick), Is.True);
             Assert.That(ex.PendingResult, Is.Null, "the pick closes the card");
@@ -538,7 +539,8 @@ namespace Exploration.Bridge.Tests
             Assert.That(ex.FoundPages, Is.EqualTo(ex.Pages), "a chest's page is found, not inherited");
             EventOutcome last = s.Events[s.Events.Count - 1];
             Assert.That(last.Consumables, Is.Empty);
-            Assert.That(last.Cards.Count, Is.EqualTo(3));
+            // Layer 2's pile is #61 / #63 since v4.11 dropped #62 (#898), #63 a starter card, so the deal fills from layer 1's #58.
+            Assert.That(last.Cards, Is.EquivalentTo(new[] { CardCatalog.RisingCut.Id, CardCatalog.ShieldPush.Id }));
             Assert.That(last.Record[0], Does.Match("^最大スタミナ \\d+ → \\d+$"));
             Assert.That(last.Record.Skip(1), Is.EqualTo(new[] { "カード 1 枚", "希少な頁 1 枚" }));
         }
@@ -557,7 +559,7 @@ namespace Exploration.Bridge.Tests
 
             var fresh = Trial(1);
             ChestFind dealt = fresh.TakeChest(1, 5, contents);
-            Assert.That(dealt.Cards.Count, Is.EqualTo(CardPile.Choices));
+            Assert.That(dealt.Cards, Is.EqualTo(new[] { CardCatalog.ShieldPush.Id }), "layer 1's pile (#58 / #60) less #60 跳び退り, a starter card since #1038");
             Assert.That(dealt.PileSpent, Is.False);
             Assert.That(fresh.Offer, Is.EqualTo(dealt.Cards));
             Assert.That(Trial(1).TakeChest(1, 5, contents).Cards, Is.EqualTo(dealt.Cards), "seeded from the node");
@@ -595,7 +597,7 @@ namespace Exploration.Bridge.Tests
         public void WithoutTheBook_TheIntelsLayerTarget_IsRaisedInTheJournal_InTrialOnly()
         {
             // js: test/ext/world.test.mjs:254
-            Expedition Make(bool trial) => new Expedition(new RunStart { Seed = 3 }, null, null, null, new SurveyIntel(), null,
+            Expedition Make(bool trial) => new Expedition(new RunStart { Seed = 3 }, null, null, new SurveyIntel(), null,
                 trial ? new ExpeditionOptions { Trial = true } : null);
             Expedition ex = Make(true);
             WalkTo(ex, n => n.Kind == NodeKind.Survey);
@@ -808,7 +810,6 @@ namespace Exploration.Bridge.Tests
             // the loadout keeps the 3 tools, the battle tools also go to the battles; the save's round trip is in
             // TraceGainTests, which reads InheritanceCore's JSON)
             IReadOnlyList<CardInstance> deck = PrototypeDeck.Build();
-            Assert.That(deck.Any(c => c.Def.Id == "side_sweep"), Is.True, "the talent is a card of the deck");
             int slots = DeckLimits.Default.ToolSlots;
             foreach (ItemDef tool in ItemCatalogue.Tools)
             {
@@ -816,7 +817,7 @@ namespace Exploration.Bridge.Tests
                 Assert.That(runLoadout.ToolSlotCount, Is.EqualTo(3), tool.Id);
                 Assert.That(runLoadout.Tools.Count, Is.EqualTo(3), tool.Id);
                 string[] battleToolIds = tool.Side == EffectSide.Battle ? new[] { tool.Id, tool.Id } : new string[0];
-                var ex = new Expedition(new RunStart { Seed = 7, Loadout = runLoadout }, deck, battleToolIds, "side_sweep");
+                var ex = new Expedition(new RunStart { Seed = 7, Loadout = runLoadout }, deck, battleToolIds);
                 Assert.That(ex.Deck.Count, Is.EqualTo(20), tool.Id);
             }
         }

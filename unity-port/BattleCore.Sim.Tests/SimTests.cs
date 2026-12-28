@@ -160,7 +160,7 @@ public class LegalPlayTests
         CardInstance Card(string id, int copy = 0) => new CardInstance($"{id}-x{copy}", CardCatalog.ById(id));
         var footwork = Card("footwork");
         var hand = new[] { footwork, Card("side_sweep"), Card("brace") };
-        var pile = new[] { Card("throw_blade"), Card("iron_block"), Card("iron_block", 1), Card("deep_breath") };
+        var pile = new[] { Card("throw_blade"), Card("iron_block"), Card("iron_block", 1), Card("low_guard") };
         var one = start with { Hand = hand, DrawPile = pile, DiscardPile = Array.Empty<CardInstance>() };
         var two = one with { DrawPile = pile.Reverse().ToArray() };
         Assert.That(TurnLoop.CanPlay(one, footwork.InstanceId, one.Nearest), Is.EqualTo(PlayRefusal.None));
@@ -205,10 +205,10 @@ public class DeckTests
         var check = Cards.Validate(built);
         if (deck.Id == "plain")
         {
-            // swordsman_cards_v4 §5-5 (v4.10) measures 「素直な札だけの 6 種 × 3 = 18 枚」, under §8's floor
-            // of 20: the one rule this reference row breaks, and the report marks it invalid (#825).
-            Assert.That(built, Has.Count.EqualTo(18));
-            Assert.That(check.Errors, Is.EqualTo(new[] { $"Deck has 18 cards; the minimum is {Constants.DeckMin}." }));
+            // swordsman_cards_v4 §5-5 measures the plain cards × 3; since v4.11 (#830) the five plain kinds make 15,
+            // under §8's floor of 20: the one rule this reference row breaks, and the report marks it invalid (#825).
+            Assert.That(built, Has.Count.EqualTo(15));
+            Assert.That(check.Errors, Is.EqualTo(new[] { $"Deck has 15 cards; the minimum is {Constants.DeckMin}." }));
         }
         else
         {
@@ -258,15 +258,15 @@ public class DeckTests
     }
 
     [Test]
-    public void TheInitialKinds_AreThirtyFiveOnceEach_NineOfThemMoving()
+    public void TheInitialKinds_AreThirtyTwoOnceEach_NineOfThemMoving()
     {
         var deck = Decks.InitialForty();
         var built = deck.Build();
         Assert.That(Decks.InitialFortyIds, Is.Unique);
         Assert.That(Decks.InitialFortyIds, Is.EqualTo(CardCatalog.Initial.Select(c => c.Id)));
-        Assert.That(built, Has.Count.EqualTo(35));
+        Assert.That(built, Has.Count.EqualTo(32));
         Assert.That(deck.Rows.Select(r => r.Copies), Is.All.EqualTo(1));
-        // swordsman_cards_v4 §4.4 (v4.10): 移動の効果を持つカードは「初期は 9」 (#29 踏み込み斬り left).
+        // swordsman_cards_v4 §4.4 (v4.11): 移動の効果を持つカードは「初期は 9」 (#29 踏み込み斬り left in v4.10).
         Assert.That(built.Count(c => AttributeRule.HasMovement(c.Def.Face)), Is.EqualTo(9));
     }
 
@@ -275,8 +275,9 @@ public class DeckTests
     {
         var deal = Bench.DealOpeningHands(Decks.InitialForty(), baseSeed: 1, hands: 4000);
         Assert.That(deal.Hands, Is.EqualTo(4000));
-        // C(30,6) / C(40,6) ≈ 15.5%; 4,000 hands sit within ±2 pt of it nearly always.
-        Assert.That(deal.Rate, Is.EqualTo(100 * DeskCalc.NoneInHand(40, 10, Constants.HandDraw)).Within(2.0));
+        // C(23,6) / C(32,6) ≈ 11.1% (the thirty-two kinds, nine of them moving, #898); 4,000 hands sit within ±2 pt of
+        // it nearly always.
+        Assert.That(deal.Rate, Is.EqualTo(100 * DeskCalc.NoneInHand(32, 9, Constants.HandDraw)).Within(2.0));
 
         var rng = new SeededRng(Runner.SeedFor(1, "hand", "initial_forty", 0));
         var state = TurnLoop.Start(Runner.Setup(Decks.InitialForty(), Enemies.All[0]), rng).State;

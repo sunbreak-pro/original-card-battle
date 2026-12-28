@@ -259,7 +259,7 @@ namespace Trial.Bridge
                 CheckVersion(o["v"]);
                 Lineage lineage = LineageCodec.Read(o["lineage"]);
                 LifeSave life = LifeSave.FromJson(o["life"]);   // data.life || null
-                return new OpenedSave(new TrialSave(lineage, life, o["deckSave"] as string), null, stamp);
+                return new OpenedSave(new TrialSave(lineage, life, DroppedCards.DeckText(o["deckSave"] as string)), null, stamp);
             }
             catch (Exception e)
             {

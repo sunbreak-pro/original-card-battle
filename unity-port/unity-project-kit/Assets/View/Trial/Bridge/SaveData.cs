@@ -100,7 +100,12 @@ namespace Trial.Bridge
         public static LifeSave FromJson(object value)
         {
             if (!JsonNumber.Truthy(value)) return null;
-            if (value is JsonObject o) return new LifeSave(o, null);
+            if (value is JsonObject o)
+            {
+                // 「あきらめる」 reads the lineage kept here with Inheritance.FromJson itself (Main.ResumeLife).
+                if (o.ContainsKey("before")) o["before"] = DroppedCards.Lineage(o["before"]);
+                return new LifeSave(o, null);
+            }
             return new LifeSave(new JsonObject(), value);
         }
 
@@ -146,8 +151,9 @@ namespace Trial.Bridge
 
     /// <summary>
     /// The departure's choice as plain data (life.js choiceToData): the deck by instance, the tools that act in battle,
-    /// the exploration loadout (JSON: { tools: [[id, kind, amount]], consumables: […], slots, trial }), the talent, and
-    /// the ids 出立 picked.
+    /// the exploration loadout (JSON: { tools: [[id, kind, amount]], consumables: […], slots, trial }), and the ids 出立
+    /// picked. A save written before #1045 (and the JS's) also holds `talent`, the card whose ticks counted twice: it is
+    /// read past and not written back, so those saves still load and every card gathers at one pace.
     /// </summary>
     public sealed class ChoiceData
     {
@@ -157,14 +163,11 @@ namespace Trial.Bridge
         /// <summary>runLoadoutToData's object, as JSON (null when none).</summary>
         public object Loadout { get; set; }
 
-        /// <summary>才能: a card id, or null.</summary>
-        public string Talent { get; set; }
-
         public List<string> ToolIds { get; set; } = new List<string>();
         public List<string> ConsumableIds { get; set; } = new List<string>();
 
         // js: app/life.js:30 (the shape)
-        /// <summary>{ deck, battleToolIds, loadout, talent, toolIds, consumableIds } in the JS order.</summary>
+        /// <summary>{ deck, battleToolIds, loadout, toolIds, consumableIds } in the JS order, less the JS's talent.</summary>
         public JsonObject ToJson()
         {
             var deck = new List<object>(Deck.Count);
@@ -173,7 +176,6 @@ namespace Trial.Bridge
             o["deck"] = deck;
             o["battleToolIds"] = new List<object>(BattleToolIds ?? new List<string>());
             o["loadout"] = Loadout;
-            o["talent"] = Talent;
             o["toolIds"] = new List<object>(ToolIds ?? new List<string>());
             o["consumableIds"] = new List<object>(ConsumableIds ?? new List<string>());
             return o;
@@ -191,11 +193,9 @@ namespace Trial.Bridge
                     throw new SaveFormatException("bad save: deck row " + i.ToString(CultureInfo.InvariantCulture));
                 c.Deck.Add(new DeckRow(iid, defId));
             }
+            c.Deck = DroppedCards.Deck(c.Deck);
             c.BattleToolIds = Strings(o["battleToolIds"], "battleToolIds");
             c.Loadout = o["loadout"];
-            object talent = o["talent"];
-            if (talent != null && !(talent is string)) throw new SaveFormatException("bad save: the talent");
-            c.Talent = (string)talent;
             c.ToolIds = Strings(o["toolIds"], "toolIds");
             c.ConsumableIds = Strings(o["consumableIds"], "consumableIds");
             return c;
@@ -225,7 +225,8 @@ namespace Trial.Bridge
         /// <summary>
         /// The version of a life's start and log. A life in progress is never converted (#109, dungeon_exploration_v4.md
         /// §7.9): its log replays only on the rules of the build that recorded it, so a start of another version does not
-        /// load and the app offers to give the life up (Main.ResumeLife).
+        /// load and the app offers to give the life up (Main.ResumeLife). The cards v4.11 dropped are read as the similar
+        /// cards kept (DroppedCards, #1129) without a new version, since a new one would refuse every life saved before.
         /// </summary>
         public const int Version = 1;
 
@@ -340,8 +341,9 @@ namespace Trial.Bridge
                         throw new SaveFormatException("bad save: mastery");
                     s.Mastery.Add(new BattleCore.CardMastery(id, ticks, rank));
                 }
+                s.Mastery = DroppedCards.Mastery(s.Mastery);
             }
-            if (o["owned"] != null) s.Owned = ChoiceData.Strings(o["owned"], "owned");
+            if (o["owned"] != null) s.Owned = DroppedCards.Kinds(ChoiceData.Strings(o["owned"], "owned"));
             return s;
         }
 
@@ -369,7 +371,7 @@ namespace Trial.Bridge
     /// <summary>The lineage's JSON, through the inheritance module (Inheritance.toJSON / fromJSON, which validates).</summary>
     internal static class LineageCodec
     {
-        internal static Lineage Read(object json) => Inheritance.FromJson(json);
+        internal static Lineage Read(object json) => Inheritance.FromJson(DroppedCards.Lineage(json));
 
         internal static object Write(Lineage lineage) => Inheritance.ToJson(lineage);
     }

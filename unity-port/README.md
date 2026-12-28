@@ -119,6 +119,18 @@ unity-port/
 
 **外してあるもの**: スタンス枠と除外置き場（#49）、2 行動の敵と予兆 2 段（#50）、連戦モード（#52）、View 契約（`IBattleView` / `ViewModel` / `BattleStore`）。v3 の実装は git の履歴にあります。戦闘描写の画面は `unity-project-kit/Assets/View/Depiction/` が担います。台本の型（`Script/`）は BattleCore に依存しません。View は `CardDef` `EnemyDef` `Departure` `BattleAttribute` などの定義を、計算せず受け渡すためだけに持ってよく、BattleCore の規則は呼びません（#572）。
 
+## 試遊版を Editor で遊ぶ
+
+いまのゲームを遊ぶシーンは、Unity リポの `Assets/Scenes/Trial.unity` です。タイトルから拠点・支度の卓・探索・戦闘・終わりまでを 1 つのシーンで遊べます。シーンには `TrialBoot` が 1 つ置いてあるだけで、画面はコードが組み立てます。写し方の決まりとアセンブリの表は `TRIAL-PORT.md` にあります。
+
+1. `npm run unity:sync` で C# を Unity リポへ写します。
+2. Editor で `Assets/Scenes/Trial.unity` を開いて Play します。Editor は前回開いていたシーンを開き直すので、Play の前にシーンの名前を確かめます。
+3. タイトルで「はじめから」か「つづきから」を選びます。保存があれば、「つづきから」で続きから始まります。
+
+札の id や保存の形が変わる変更を入れたあとは、古い保存の「つづきから」が「生を再開できません」になることがあります。そのときは「あきらめる」を選ぶと、拠点から出直せます。読めなかった保存は `save.v1.broken.json` に控えが残ります。保存の場所は `%USERPROFILE%/AppData/LocalLow/DefaultCompany/RPG-by-card/trial/` です。
+
+下の「デモ（#187）を遊ぶ」の `Battle.unity` は、旧い縦切りの戦闘デモです。試遊版の変更は入りません。
+
 ## コアから戦闘描写へ（#73）
 
 BattleCore の規則（`TurnLoop` `EnemyAi` `Field` など）を呼ぶのは `Assets/View/Depiction/Bridge/`（アセンブリ `Depiction.Bridge`）だけです。View の他のファイルが規則を呼んでいないことは、`Depiction.Bridge.Tests/ViewRulesBoundaryTests.cs` が `dotnet test` で確かめます（#572）。
@@ -134,6 +146,8 @@ BattleCore の規則（`TurnLoop` `EnemyAi` `Field` など）を呼ぶのは `As
 敵の構え（Guard +3）は、敵の行動ではなく次の予兆の出来事の頭で再生します。押し込みは「構え → 振り → 盾 → 傷 → 押し出し」で既に長く、同じ出来事に入れると 1 行動 2.0 秒を超えるためです。
 
 ### デモ（#187）を遊ぶ
+
+`Battle.unity` は旧い縦切りの戦闘デモで、試遊版（`Trial.unity`）の変更は入りません。いまのゲームを遊ぶ手順は、上の「試遊版を Editor で遊ぶ」にあります。
 
 `Battle.unity` はデッキ選択 → モード選択（1 体か連戦）→ 戦闘 → 終了画面の流れで始まります（`BattleBootstrap` の Demo Flow が on のとき）。
 

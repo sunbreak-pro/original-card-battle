@@ -25,7 +25,7 @@ namespace DungeonCore
         /// <summary>HP back by Amount percent of the maximum, never past it (薬草).</summary>
         HealHp,
 
-        /// <summary>Max stamina up by Amount, inside the ±4 clamp the temporaries share (濃い干し肉).</summary>
+        /// <summary>Max stamina up by Amount, inside the −4..+10 clamp the temporaries share (濃い干し肉).</summary>
         MaxStamina,
 
         /// <summary>Current stamina back to the maximum (忘れ水).</summary>

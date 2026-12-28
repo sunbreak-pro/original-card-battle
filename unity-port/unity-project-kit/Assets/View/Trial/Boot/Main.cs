@@ -477,7 +477,11 @@ namespace Trial.Boot
                 OnDepart = lifeStart => ToDeparture(lifeStart != null && lifeStart.Lineage != null ? lifeStart : Inheritance.StartLife(Save.Lineage)),
                 // 設定・セーブ here offers 「保存してタイトルへ」: the lineage is already saved, so it reads as going back to the title.
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.LineageSave),
+                // The past lives and the rules of traces are read in the journal (#1053), so the base opens it (#1052).
+                OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),
                 OnTitle = ToTitle,
+                // The carry-over's base shows 出立's pack and sets out with it when 「降りる」 is held (#1052).
+                Departure = DepartureCtxOf,
             })), "ocbg-hall");
         }
 
@@ -486,12 +490,21 @@ namespace Trial.Boot
         {
             if (Stale) return;
             _screen = "departure";
-            Show(host => DepartureScene.Mount(host, Base(new DepartureCtx
+            Show(host => DepartureScene.Mount(host, DepartureCtxOf(lifeStart)), "ocbg-departure");
+        }
+
+        /// <summary>
+        /// 出立's ctx for <paramref name="lifeStart"/>: the table mounts with it, and the carry-over's base reads the pack it
+        /// opens with and sets out through its OnSetOut (#1052), so both set out the same way.
+        /// </summary>
+        private DepartureCtx DepartureCtxOf(LifeStart lifeStart)
+        {
+            return Base(new DepartureCtx
             {
                 LifeStart = lifeStart,
-                // The forty every character owns plus the prototype deck's kinds (Expedition owns its start deck's kinds too),
+                // The starter's eleven plus the starter deck's kinds (Expedition owns its start deck's kinds too, #1038),
                 // and under the carry-over the kinds the explorer learned in earlier lives (#1025).
-                Owned = DeckBuilder.WithPrototypeKinds(Expedition.InitialKinds
+                Owned = DeckBuilder.WithStarterKinds(Expedition.InitialKinds
                     .Concat(lifeStart?.Carryover?.Owned ?? (IEnumerable<string>)Array.Empty<string>())
                     .Distinct(StringComparer.Ordinal)
                     .ToList()),
@@ -500,6 +513,7 @@ namespace Trial.Boot
                 // 設定・セーブ opens here too: the gear at the top right, and Esc (CAMP_FACILITIES_DESIGN.md §3.5). The lineage is
                 // saved and the half-built deck is kept as 出立's draft, so 「保存してタイトルへ」 leaves nothing behind.
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.LineageSave),
+                OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),
                 OnSetOut = choice =>
                 {
                     if (!InSync()) return;              // another instance moved the lineage on: this hall was out of date
@@ -513,7 +527,7 @@ namespace Trial.Boot
                     // carry-over (#1025) the explorer picks up their own sheet again (LifeStart.Memo).
                     BeginLife(start, new LifeLog(), lifeStart.Memo, null);
                 },
-            })), "ocbg-departure");
+            });
         }
 
         // js: app/main.js:305
@@ -718,6 +732,7 @@ namespace Trial.Boot
         private BattleSceneCtx BattleCtx(RecordedBattle battle, SettlingFight fight, Action onFinished)
         {
             Expedition raw = Live.Raw;
+            global::Exploration.ExplorationScreen screen = raw.Session.Screen();
             return new BattleSceneCtx
             {
                 Stage = _stage,
@@ -725,9 +740,14 @@ namespace Trial.Boot
                 Settings = _settings,
                 Source = fight.Source,
                 Layer = raw.Session.State.Profile.Layer,
-                LayerTitle = raw.Session.Screen().LayerTitle,
-                // the miasma left exploration (#888); the battle HUD's corner keeps its slot and reads its own 0
-                MiasmaPercent = null,
+                // The map draws the layer's backdrop slot, and a region's layer borrows a named place's (#888): the fight
+                // takes the same slot, so its backdrop matches the map and the ambience ResumeFight picks (#1029).
+                BackdropLayer = raw.Session.State.Profile.BackdropLayer,
+                LayerTitle = screen.LayerTitle,
+                // The header band (#1074) reads the calendar where the map's band reads it, so the two bands show the same
+                // days at the same moment.
+                CalendarDaysLeft = screen.DaysLeft,
+                CalendarFrozen = screen.CalendarFrozen,
                 NodeKind = BattleSceneCtx.NodeKindOf(battle.HandIn.Kind.ToString()),
                 Chain = new BattleChain(battle.Index + 1, battle.Count),
                 DisclosureOf = id => raw.DisclosureOf(id),

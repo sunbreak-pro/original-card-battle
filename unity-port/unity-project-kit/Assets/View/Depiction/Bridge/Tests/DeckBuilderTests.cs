@@ -73,9 +73,9 @@ namespace Depiction.Bridge.Tests
         public void StanceCards_HaveNoCap_OnlyTheThreeOfAKindHolds()
         {
             // §4 (v4.4): the three-card cap of §19.6 S15 is gone. Ten stance cards across four kinds go in;
-            // a fourth copy of one kind is still refused.
+            // a fourth copy of one kind is still refused, and so is the second of the starter's two stances (#1038).
             var deck = new DeckBuilder();
-            foreach (string id in new[] { "water_stance", "water_stance", "water_stance", "keen_eye", "keen_eye", "keen_eye", "mist_step", "mist_step", "mist_step", "iron_wall" })
+            foreach (string id in new[] { "water_stance", "water_stance", "water_stance", "keen_eye", "keen_eye", "keen_eye", "root_bind", "root_bind", "root_bind", "anchor_stance" })
             {
                 Assert.That(deck.Add(id), Is.True, id);
             }
@@ -83,6 +83,9 @@ namespace Depiction.Bridge.Tests
             {
                 Assert.That(deck.StanceCount, Is.EqualTo(10));
                 Assert.That(deck.CanAdd("water_stance"), Is.False, "a fourth copy of one kind");
+                Assert.That(deck.CanAdd("iron_wall"), Is.False, "the other starter stance");
+                Assert.That(deck.RefusalOf("iron_wall"), Is.EqualTo("スタンスは 1 種だけ入れられます。「水の構え」を外すと入れられます"));
+                Assert.That(deck.RefusalOf("water_stance"), Is.EqualTo(""), "a fourth copy has no line to print");
                 Assert.That(deck.CanAdd("priest_prayer"), Is.True, "another stance kind");
                 Assert.That(deck.CanAdd("side_sweep"), Is.True);
             });
@@ -139,18 +142,18 @@ namespace Depiction.Bridge.Tests
 
         // ---- filters and pages ----
 
-        [TestCase(BattleAttribute.None, 0, 73)]
-        [TestCase(BattleAttribute.Attack, 0, 29)]
-        [TestCase(BattleAttribute.Guard, 0, 19)]
-        [TestCase(BattleAttribute.Skill, 0, 11)]
-        [TestCase(BattleAttribute.Stance, 0, 14)]
-        [TestCase(BattleAttribute.None, 1, 22)]
-        [TestCase(BattleAttribute.None, 2, 29)]
-        [TestCase(BattleAttribute.None, 3, 21)]
+        [TestCase(BattleAttribute.None, 0, 64)]
+        [TestCase(BattleAttribute.Attack, 0, 25)]
+        [TestCase(BattleAttribute.Guard, 0, 17)]
+        [TestCase(BattleAttribute.Skill, 0, 9)]
+        [TestCase(BattleAttribute.Stance, 0, 13)]
+        [TestCase(BattleAttribute.None, 1, 19)]
+        [TestCase(BattleAttribute.None, 2, 26)]
+        [TestCase(BattleAttribute.None, 3, 18)]
         public void AFilter_KeepsTheCardsCountedAsTheAttribute_AndTheCost(BattleAttribute attribute, int cost, int kept)
         {
-            // swordsman_cards_v4 v4.5 §4.1 / §4.4, folded by battle_core_v4 §2.1: 攻撃 36 / 防御 19 / スキル 11 /
-            // スタンス 14, costs 25 / 31 / 24.
+            // swordsman_cards_v4 v4.11 §4.1 / §4.4, folded by battle_core_v4 §2.1: 攻撃 25 / 防御 17 / スキル 9 /
+            // スタンス 13, costs 19 / 26 / 18 (and #85 覚醒 at 4).
             var filter = new DeckFilter { Attribute = attribute, Cost = cost };
             List<CardDef> cards = new DeckBuilder().Filter(filter);
             Assert.That(cards, Has.Count.EqualTo(kept));
@@ -169,18 +172,19 @@ namespace Depiction.Bridge.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(first.Count, Is.EqualTo(4));
-                Assert.That(first.Text, Is.EqualTo("1 / 4 ページ（73 種）"));
+                Assert.That(first.Text, Is.EqualTo("1 / 4 ページ（64 種）"));
                 Assert.That(last.Index, Is.EqualTo(3));
                 Assert.That(before.Index, Is.EqualTo(0));
                 Assert.That(all, Is.EqualTo(CardCatalog.All));
-                Assert.That(deck.Page(new DeckFilter { Attribute = BattleAttribute.Stance }, 0, 20).Text, Is.EqualTo("1 / 1 ページ（14 種）"));
+                Assert.That(deck.Page(new DeckFilter { Attribute = BattleAttribute.Stance }, 0, 20).Text, Is.EqualTo("1 / 1 ページ（13 種）"));
             });
         }
 
         [Test]
         public void TheCardText_IsTheBridgesWords()
         {
-            List<string> lines = DeckBuilder.DetailOf(CardCatalog.KesaCut);
+            // #1038 took the traits off the starter cards; the trait's line is read on a copy that keeps the one the table lists.
+            List<string> lines = DeckBuilder.DetailOf(CardCatalog.KesaCut with { Trait = CardCatalog.StarterTableTraits["kesa_cut"] });
             Assert.Multiple(() =>
             {
                 Assert.That(DeckBuilder.LineOf(CardCatalog.BoarRush), Is.EqualTo("猪突猛進　コスト 3　攻撃"));
@@ -189,6 +193,7 @@ namespace Depiction.Bridge.Tests
                     "袈裟斬り", "コスト 2　攻撃　届く間合い 0〜1", "敵に 15 ダメージ。", "特性: 間合い0 +5", "「肩口から斬り下ろす」",
                 }));
                 Assert.That(DeckBuilder.DetailOf(CardCatalog.SideSweep)[3], Is.EqualTo("特性: なし（素直な札）"));
+                Assert.That(DeckBuilder.DetailOf(CardCatalog.KesaCut)[3], Is.EqualTo("特性: なし"), "a starter card, not a 素直 one");
                 Assert.That(DeckBuilder.DetailOf(CardCatalog.Brace)[1], Is.EqualTo("コスト 2　防御　自分向き"));
                 Assert.That(CardCatalog.All.All(c => DeckBuilder.DetailOf(c).All(l => l.Length > 0)), Is.True);
             });
@@ -203,6 +208,23 @@ namespace Depiction.Bridge.Tests
             Assert.That(deck.Total, Is.EqualTo(20));
             Assert.That(deck.IsValid, Is.True);
             Assert.That(deck.Build().Select(c => c.Def.Id).Distinct(), Is.EquivalentTo(PrototypeDeck.Kinds.Select(k => k.Id)));
+        }
+
+        [Test]
+        public void TheStarterPreset_IsTheStarterDeck_AndOpensWholeOnTheStartersKinds()
+        {
+            // #1038: the first expedition's default deck, on a builder that owns only the starter's eleven.
+            List<string> owned = DeckBuilder.WithStarterKinds(CardCatalog.Starter.Select(d => d.Id));
+            DeckBuilder deck = DeckBuilder.Starter().WithOwned(owned);
+            Assert.Multiple(() =>
+            {
+                Assert.That(owned, Is.EqualTo(CardCatalog.Starter.Select(d => d.Id)), "the starter deck adds no kind of its own");
+                Assert.That(DeckBuilder.WithStarterKinds(null), Is.EqualTo(StarterDeck.Kinds.Select(d => d.Id)));
+                Assert.That(deck.Total, Is.EqualTo(20));
+                Assert.That(deck.IsValid, Is.True, string.Join(" / ", deck.Validate().Errors));
+                Assert.That(deck.Build().Select(c => c.InstanceId), Is.EquivalentTo(StarterDeck.Build().Select(c => c.InstanceId)));
+                Assert.That(DeckBuilder.Starter(DeckLimits.Default.With(deckMax: 45)).Limits.DeckMax, Is.EqualTo(45), "the builder's limits");
+            });
         }
 
         [Test]
@@ -301,8 +323,8 @@ namespace Depiction.Bridge.Tests
         [TestCase("side_sweep:4")]
         [TestCase("side_sweep:9")]
         // Forty-two cards, like AStringPastFortyCards_GivesAnEmptyDeck: the first fourteen kinds, three each.
-        [TestCase("kesa_cut:3,overhead:3,wrist_cut:3,side_sweep:3,flat_strike:3,probe_thrust:3,pierce:3,"
-            + "throw_blade:3,reach_thrust:3,brace:3,iron_block:3,low_guard:3,riposte_guard:3,deep_breath:3")]
+        [TestCase("kesa_cut:3,overhead:3,wrist_cut:3,side_sweep:3,flat_strike:3,pierce:3,"
+            + "throw_blade:3,reach_thrust:3,brace:3,iron_block:3,low_guard:3,riposte_guard:3,water_stance:3,first_aid:3")]
         public void ASavedDeckPastTheRules_IsSaidWithoutNamingTheRule(string saved)
         {
             // Every entry reads, but Add refuses a card on the way. The line names no rule, so it stays
@@ -335,7 +357,7 @@ namespace Depiction.Bridge.Tests
         {
             Assert.Multiple(() =>
             {
-                Assert.That(DeckBuilder.Title, Is.EqualTo("デッキを組む（73 種から 20〜40 枚、1 種 3 枚まで）"));
+                Assert.That(DeckBuilder.Title, Is.EqualTo("デッキを組む（64 種から 20〜40 枚、1 種 3 枚まで）"));
                 Assert.That(DeckBuilder.AttributeOptions.Select(o => o.Key), Is.EqualTo(new[] { "全て", "攻撃", "防御", "スキル", "スタンス" }), "#575: battle-visual-v1 decision 15");
                 Assert.That(DeckBuilder.AttributeOptions.First().Value, Is.EqualTo(BattleAttribute.None));
                 // #823: COST_MAX is 4, so the filter offers コスト 4 as well.

@@ -47,6 +47,11 @@ namespace Trial.Kit
         private PointerEvents _pe = PointerEvents.Inherit;
         private int _z;
         private double _dom = double.NaN;
+        // localEulerAngles reads back through a quaternion (−5° comes back as 355°), so Apply keeps the angle it wrote
+        // last, and that angle counts as held only while the rotation is still the one the write left.
+        private bool _rotHeld;
+        private float _heldRotZ;
+        private Quaternion _heldRot;
 
         // ---- access ------------------------------------------------------------------------------------
 
@@ -218,20 +223,44 @@ namespace Trial.Kit
             Apply();
         }
 
-        /// <summary>Writes the box and the channels into the RectTransform.</summary>
+        /// <summary>Writes the box and the channels into the RectTransform (only the parts it does not hold already).</summary>
         public void Apply()
         {
             RectTransform rt = Rect;
             var tl = new Vector2(0f, 1f);
             if (rt.anchorMin != tl) rt.anchorMin = tl;
             if (rt.anchorMax != tl) rt.anchorMax = tl;
-            rt.pivot = new Vector2(_ox, 1f - _oy);
-            rt.sizeDelta = new Vector2(_w, _h);
             float tx = _tx + _ptx + _tpx * _w;
             float ty = _ty + _pty + _tpy * _h;
-            rt.anchoredPosition = new Vector2(_x + _ox * _w + tx, -(_y + _oy * _h + ty));
-            rt.localScale = new Vector3(_sx * _psx, _sy * _psy, 1f);
-            rt.localEulerAngles = new Vector3(0f, 0f, -(_rot + _prot));
+            var want = new NodePose(_ox, 1f - _oy, _w, _h, _x + _ox * _w + tx, -(_y + _oy * _h + ty), _sx * _psx, _sy * _psy, 1f, -(_rot + _prot));
+            // Compared with what the RectTransform holds now, not with what this node wrote last: Ui.Fill, a scroll
+            // area's content height and the like write some RectTransforms directly, and a remembered value would then
+            // skip a write that is needed (#790).
+            PoseParts stale = NodePose.Stale(want, Held(rt));
+            if ((stale & PoseParts.Pivot) != 0) rt.pivot = new Vector2(want.PivotX, want.PivotY);
+            if ((stale & PoseParts.Size) != 0) rt.sizeDelta = new Vector2(want.W, want.H);
+            if ((stale & PoseParts.Position) != 0) rt.anchoredPosition = new Vector2(want.PosX, want.PosY);
+            if ((stale & PoseParts.Scale) != 0) rt.localScale = new Vector3(want.ScaleX, want.ScaleY, want.ScaleZ);
+            if ((stale & PoseParts.Rotation) != 0)
+            {
+                rt.localEulerAngles = new Vector3(0f, 0f, want.RotZ);
+                _heldRot = rt.localRotation;
+                _heldRotZ = want.RotZ;
+                _rotHeld = true;
+            }
+        }
+
+        private NodePose Held(RectTransform rt)
+        {
+            Vector2 p = rt.pivot, s = rt.sizeDelta, a = rt.anchoredPosition;
+            Vector3 sc = rt.localScale;
+            float rz = float.NaN;
+            if (_rotHeld)
+            {
+                Quaternion q = rt.localRotation;
+                if (q.x == _heldRot.x && q.y == _heldRot.y && q.z == _heldRot.z && q.w == _heldRot.w) rz = _heldRotZ;
+            }
+            return new NodePose(p.x, p.y, s.x, s.y, a.x, a.y, sc.x, sc.y, sc.z, rz);
         }
 
         // ---- opacity, filter, visibility ---------------------------------------------------------------
@@ -249,7 +278,9 @@ namespace Trial.Kit
                     _group = GetComponent<CanvasGroup>();
                     if (!_group) _group = gameObject.AddComponent<CanvasGroup>();
                 }
-                _group.alpha = Mathf.Clamp01(value);
+                // Read back rather than remembered, as in Apply: other code may write the same CanvasGroup (#790).
+                float a = Mathf.Clamp01(value);
+                if (_group.alpha != a) _group.alpha = a;
             }
         }
 

@@ -310,7 +310,8 @@ namespace Trial.Bridge.Tests
                 }
                 List<MapNode> open = st.Map.Nodes.Where(n => ExplorationReducer.CanStep(st, n.Id)).ToList();
                 List<MapNode> fresh = open.Where(n => !st.HasResolved(n.Id)).ToList();
-                List<MapNode> pick = fresh.Count > 0 ? fresh : open;
+                // nothing new next to it: back over resolved nodes toward the nearest new one (#1049's longer maps)
+                List<MapNode> pick = fresh.Count > 0 ? fresh : new List<MapNode> { TowardFresh(st) ?? open[0] };
                 // toward the trace node while this life has not taken its trace
                 MapNode trace = app.Live.Raw.InheritedTraceId == null
                     ? st.Map.Nodes.FirstOrDefault(n => n.Kind == NodeKind.Trace && !st.HasResolved(n.Id))
@@ -322,8 +323,10 @@ namespace Trial.Bridge.Tests
                     node = open.FirstOrDefault(n => n.Id == first);
                 }
                 node = node ?? pick[0];
+                bool freshTrace = node.Kind == NodeKind.Trace && !st.HasResolved(node.Id);
                 Assert.That(s.Step(node.Id), Is.True, "step refused");
-                if (node.Kind == NodeKind.Trace && !s.State.IsOver) TakeTrace(app, st.Profile.Layer);
+                // a trace node walked over again offers nothing more
+                if (freshTrace && !s.State.IsOver) TakeTrace(app, st.Profile.Layer);
             }
             throw new AssertionException("the life did not end");
         }
@@ -346,11 +349,15 @@ namespace Trial.Bridge.Tests
             return got;
         }
 
-        // Lineage 5: the survivor's heir dies on layer 3 (636 saved points). Lineage 1: it reaches layer 6 (1031 saved points;
-        // descents, events, found consumables, the survey's pick, consumables and a 標の石 jump on the way). Lineages 6 and 8
-        // lose life 2 on layer 1, so they do not play this story.
-        [TestCase(5UL)]
-        [TestCase(1UL)]
+        // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive. With the
+        // 7〜9-row maps (#1049), the starter cards' traits off (#1038), the card table of swordsman_cards_v4 v4.11 / v4.13
+        // (#898) and the exploration's max stamina up to 20 (#901): lineage 3 is the short story, its heir falls on layer 1
+        // (380 saved points). Lineage 4 is the long one: its heir downs the king and ends alive on layer 7 (2002 saved
+        // points; descents, the region's choice, events, found consumables, consumables on the way and a 標の石 jump; about
+        // two minutes). Of lineages 1〜40, 10, 14, 23, 26, 31, 34 and 39 play the story too. In the rest, life 2 falls or
+        // misses the trace, or (5, 24 and 29) the heir lives on until the calendar runs out, which this story does not reach.
+        [TestCase(3UL)]
+        [TestCase(4UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
             var app = new App(Inheritance.NewLineage(lineageSeed));

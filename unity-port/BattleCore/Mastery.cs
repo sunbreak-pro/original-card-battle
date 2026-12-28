@@ -79,13 +79,13 @@ namespace BattleCore
     }
 
     /// <summary>
-    /// The fifty-three cards that rename on mastery (#504), from swordsman_cards_v4 §4.7 (v4.10, #824):
+    /// The forty-seven cards that rename on mastery (#504), from swordsman_cards_v4 §4.7 (v4.11, #830):
     /// each card's kind and its names at steps 1-3, in canon order. A 型替え card keeps its own
     /// trait's effect and takes the table's condition at each step (<see cref="Loosened"/>), along
     /// the three paths of battle_core_v4 §19.3 S7 as #504 reads them: the reading path ends at 初手
     /// too, a narrower bracket counts as a step (温存 残 ≥ 6 → 4 → 2, 連動 widened to 連動(A)), and
     /// 自分の状態 starts the resource path where 死力 does. 観察 (#22) is the card §19.3 spells out
-    /// itself. The other eighteen cards (stances and the cards that keep their name) have no profile.
+    /// itself. The other seventeen cards (stances and the cards that keep their name) have no profile.
     /// </summary>
     public static class MasteryProfiles
     {
@@ -101,13 +101,11 @@ namespace BattleCore
             });
 
         /// <summary>
-        /// The forty-seven profiles of swordsman_cards_v4.md §4.7 (v4.11, #830), in canon order (#2 first, #76 last). The six
-        /// cards v4.11 dropped that had a profile (#7 / #15 / #20 / #59 / #62 / #70) are still in the catalogue until #898 takes
-        /// them out; they no longer rise.
+        /// The forty-seven profiles of swordsman_cards_v4.md §4.7 (v4.11, #830), in canon order (#2 first, #76 last).
         /// </summary>
         public static readonly IReadOnlyList<MasteryProfile> All = new[]
         {
-            // §2: the initial thirty-two (the catalogue still holds thirty-five until #898).
+            // §2: the initial thirty-two.
             Extend(CardCatalog.KesaCut, "深袈裟", "重ね袈裟", "断ち袈裟"),
             Extend(CardCatalog.Overhead, "天上段", "雷落とし", "天墜"),
             Extend(CardCatalog.WristCut, "鋭い小手", "小手砕き", "腕断ち"),
@@ -187,7 +185,7 @@ namespace BattleCore
         private static MasteryProfile Reform(CardDef card, string one, string two, string three, Trait first, Trait second, Trait third) =>
             new MasteryProfile(card.Id, MasteryKind.Reform, RankNames: new[] { one, two, three }, RankTraits: new[] { first, second, third });
 
-        /// <summary>The reading path (S7), for the five cards that start at 相手の状態: 崩し後 → 予兆(攻撃) → 初手.</summary>
+        /// <summary>The reading path (S7), for the three cards that start at 相手の状態: 崩し後 → 予兆(攻撃) → 初手.</summary>
         private static MasteryProfile ReadingPath(CardDef card, string one, string two, string three) =>
             Reform(card, one, two, three,
                 Loosened(card, TraitCondition.Broken),
@@ -210,12 +208,16 @@ namespace BattleCore
 
         /// <summary>
         /// §19.3 S6: the card's own trait with only the condition swapped. The effect, its amount and
-        /// its grant stay; the parameter is the new condition's alone.
+        /// its grant stay; the parameter is the new condition's alone. A starter card carries no trait since #1038, so
+        /// its steps loosen the one the card table still lists for it (<see cref="CardCatalog.StarterTableTraits"/>)
+        /// until #1022 decides the steps of a card with no trait.
         /// </summary>
         private static Trait Loosened(CardDef card, TraitCondition condition, int threshold = 0,
             BattleAttribute attribute = BattleAttribute.None, OmenKind? omen = null)
         {
-            var trait = card.Trait ?? throw new InvalidOperationException($"{card.Id} has no trait to loosen.");
+            var trait = card.Trait
+                ?? (CardCatalog.StarterTableTraits.TryGetValue(card.Id, out var listed) ? listed : null)
+                ?? throw new InvalidOperationException($"{card.Id} has no trait to loosen.");
             return trait with { Condition = condition, Threshold = threshold, Attribute = attribute, Omen = omen, Watch = null };
         }
     }
@@ -409,8 +411,8 @@ namespace BattleCore
     }
 
     /// <summary>
-    /// The ticks one battle gave, by card kind, before 才能 doubles any of them. Read off the
-    /// finished battle's history (<see cref="BattleHistory.MasteryPlays"/>).
+    /// The ticks one battle gave, by card kind. Read off the finished battle's history
+    /// (<see cref="BattleHistory.MasteryPlays"/>).
     /// </summary>
     public sealed record MasteryTally(IReadOnlyDictionary<string, int> Ticks)
     {
@@ -446,9 +448,9 @@ namespace BattleCore
 
     /// <summary>
     /// One life's mastery (§3.2 / §17.8, #59). Ticks are kept by card kind: copies of one card share
-    /// them. Talent is the card picked at the start (才能), whose battle ticks count twice. Steps go
-    /// up only in <see cref="AfterBattle(BattleState)"/> and <see cref="Train"/>, never during a
-    /// battle, so a card in play keeps the face it started the battle with. Only one card of the
+    /// them, and every kind gathers them at the same pace (#1045). Steps go up only in
+    /// <see cref="AfterBattle(BattleState)"/> and <see cref="Train"/>, never during a battle, so a
+    /// card in play keeps the face it started the battle with. Only one card of the
     /// life may hold step 3; the others stop at 2. A card with no profile gathers ticks but does not
     /// step up until its profile exists.
     ///
@@ -456,13 +458,12 @@ namespace BattleCore
     /// heritage Issue); a new life starts from <see cref="Begin"/>.
     /// </summary>
     public sealed record MasteryBook(
-        string? Talent = null,
         IReadOnlyDictionary<string, CardMastery>? Records = null,
         IReadOnlyList<MasteryProfile>? Profiles = null)
     {
-        /// <summary>A new life: the talent card (or none) and the profiles to grow by (the canon's by default).</summary>
-        public static MasteryBook Begin(string? talent, IReadOnlyList<MasteryProfile>? profiles = null) =>
-            new MasteryBook(talent, null, profiles);
+        /// <summary>A new life: no ticks yet, and the profiles to grow by (the canon's by default).</summary>
+        public static MasteryBook Begin(IReadOnlyList<MasteryProfile>? profiles = null) =>
+            new MasteryBook(null, profiles);
 
         public IReadOnlyList<MasteryProfile> ProfileList => Profiles ?? MasteryProfiles.All;
 
@@ -488,7 +489,7 @@ namespace BattleCore
 
         /// <summary>
         /// The battle's end (§17.8: the step goes up when the battle is over, never during it). The
-        /// ticks of every play are added — the talent card's twice — and then the steps are judged.
+        /// ticks of every play are added and then the steps are judged.
         /// Refused while the battle is still going.
         /// </summary>
         public MasteryResult AfterBattle(BattleState finished)
@@ -509,19 +510,15 @@ namespace BattleCore
             foreach (var pair in tally.Ticks)
             {
                 if (pair.Value <= 0) continue;
-                int gained = string.Equals(pair.Key, Talent, StringComparison.Ordinal)
-                    ? pair.Value * Constants.TalentTickMultiplier
-                    : pair.Value;
                 ticks.TryGetValue(pair.Key, out int had);
-                ticks[pair.Key] = had + gained;
+                ticks[pair.Key] = had + pair.Value;
             }
             return Rerank(ticks);
         }
 
         /// <summary>
         /// 習熟訓練 (§17.8, one 刻限): the named card gets <see cref="Constants.TrainingTicks"/>. It is
-        /// out of battle, so its step is judged at once. 才能 does not double it: the training gives
-        /// a fixed 1.
+        /// out of battle, so its step is judged at once.
         /// </summary>
         public MasteryResult Train(string cardId)
         {
@@ -567,7 +564,7 @@ namespace BattleCore
         /// <summary>
         /// The steps the new ticks buy. Steps never go down. Step 3 goes to one card only: the one
         /// holding it keeps it, and when several reach it at the same moment the one with the most
-        /// ticks takes it (then the talent card, then the id in ordinal order). The rest stop at 2.
+        /// ticks takes it (then the id in ordinal order). The rest stop at 2.
         /// This assumes <see cref="Constants.MasteryTopRankCards"/> is 1 (a single <see cref="TopRankHolder"/>);
         /// raising that value needs this method to keep a set of holders instead.
         /// </summary>
@@ -596,7 +593,6 @@ namespace BattleCore
             {
                 string chosen = reachingTop
                     .OrderByDescending(id => ticks[id])
-                    .ThenBy(id => string.Equals(id, Talent, StringComparison.Ordinal) ? 0 : 1)
                     .ThenBy(id => id, StringComparer.Ordinal)
                     .First();
                 records[chosen] = records[chosen] with { Rank = Mastery.TopRank };

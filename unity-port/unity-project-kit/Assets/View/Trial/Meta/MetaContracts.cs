@@ -69,7 +69,8 @@ namespace Trial.Meta
     // js: app/main.js:265 (toHall), scenes/meta/hall.js:77
     /// <summary>
     /// mountHall's ctx: { stage, audio, settings, lineage, seed?, onDepart(lifeStart | null), onSettings(), onJournal?(),
-    /// onTitle?() }. The router passes no OnJournal (the hall's 手記 button stays hidden, as in the JS).
+    /// onTitle?() }, plus <see cref="Departure"/> for the carry-over's base (GateScene, #1052). The router passes OnJournal
+    /// (the JS's router does not): the past lives and the rules of traces are read in the journal since #1053.
     /// </summary>
     public sealed class HallCtx : MetaCtx
     {
@@ -85,13 +86,24 @@ namespace Trial.Meta
         /// </summary>
         public Action<LifeStart> OnDepart;
 
+        /// <summary>The settings (Esc). Null: the carry-over's base dims the band's 設定 and Esc opens nothing.</summary>
         public Action OnSettings;
 
-        /// <summary>Null hides the 手記 button and the J key (the router passes none).</summary>
+        /// <summary>Null hides the 手記 button and the J key (the carry-over's base dims the band's 手記).</summary>
         public Action OnJournal;
 
-        /// <summary>Null hides 「タイトルへ」.</summary>
+        /// <summary>
+        /// 継承の間's 「タイトルへ」 (HallScene); null hides it. The carry-over's base (GateScene) does not read it: its way
+        /// back to the title is the settings' 「保存してタイトルへ」 (#1074).
+        /// </summary>
         public Action OnTitle;
+
+        /// <summary>
+        /// The carry-over's base (#1052): 出立's ctx for the life about to set out (null while one is in progress). The base
+        /// shows the pack that ctx opens the table with and, when 「降りる」 is held, sets out through its OnSetOut. Null: the
+        /// base shows the default pack and every way down opens the table (OnDepart).
+        /// </summary>
+        public Func<LifeStart, DepartureCtx> Departure;
     }
 
     // js: app/main.js:277 (toDeparture), scenes/meta/departure.js:92
@@ -120,18 +132,18 @@ namespace Trial.Meta
         public ulong? Seed;
 
         /// <summary>
-        /// 出立する: the choice as the router's makeStart reads it (deck, battleToolIds, consumableIds, loadout, talent,
+        /// 出立する: the choice as the router's makeStart reads it (deck, battleToolIds, consumableIds, loadout,
         /// deckSave; DepartureChoice.Of(departure, DepartureCarry.Carry(departure, limits), deck.Save())).
         /// </summary>
         public Action<DepartureChoice> OnSetOut;
 
-        /// <summary>「← 継承の間へ」.</summary>
+        /// <summary>The header band's 「拠点へ戻る」 chip (#1074), and Esc while there is no <see cref="OnSettings"/>.</summary>
         public Action OnBack;
 
-        /// <summary>Null: Esc goes back instead of opening the settings, and the gear is hidden.</summary>
+        /// <summary>Null: Esc goes back instead of opening the settings, and the band's 設定 is dimmed.</summary>
         public Action OnSettings;
 
-        /// <summary>Null hides the 手記 button and the J key.</summary>
+        /// <summary>Null: the J key opens nothing and the band's 手記 is dimmed.</summary>
         public Action OnJournal;
     }
 
@@ -230,7 +242,10 @@ namespace Trial.Meta
         /// <summary>The running life: its book when none is handed in, its 開示度 and its rare pages.</summary>
         public Expedition Expedition;
 
-        /// <summary>main.js journalCtx: the saved lineage (journal.js itself does not read it).</summary>
+        /// <summary>
+        /// main.js journalCtx: the saved lineage. journal.js itself does not read it; here its past lives and the rules of
+        /// traces make a page outside battle (JournalBookOf.PastLivesPage, #1053).
+        /// </summary>
         public Lineage Lineage;
 
         /// <summary>The fight's enemies with their names (and rows).</summary>
@@ -269,6 +284,7 @@ namespace Trial.Meta
             Book = Book,
             Pages = Pages,
             Expedition = Expedition,
+            Lineage = Lineage,
             Enemies = Enemies,
             EnemyIds = EnemyIds,
             DisclosureOf = DisclosureOf,

@@ -429,7 +429,7 @@ namespace Trial.Battle
     // js: scenes/battle/BattleScene.js:144 and scenes/battle/field.js:112
     public sealed class FieldOpts
     {
-        /// <summary>opts.layer: the exploration's layer (BackdropSpec.For); 0 = env.LayerNo.</summary>
+        /// <summary>opts.layer: the backdrop slot (BackdropSpec.For); the scene hands env.BackdropNo (#1029); 0 = env.LayerNo.</summary>
         public int Layer;
         /// <summary>opts.nodeKind.</summary>
         public BattleNodeKind NodeKind;
@@ -565,10 +565,6 @@ namespace Trial.Battle
         /// </summary>
         // js: scenes/battle/field.js:509
         void ApplyFrame(DepictionFrame frame, bool first = false);
-
-        /// <summary>showGapTo(unit) (several enemies): the floor's one N is enemy `unit`'s while a held card frames it; −1 = the frame's own (the nearest).</summary>
-        // js: scenes/battle/field.js:552
-        void ShowGapTo(int unit);
 
         /// <summary>enemyUnits(): the enemies the field draws (standing or not), by unit.</summary>
         // js: scenes/battle/field.js:563
@@ -755,14 +751,6 @@ namespace Trial.Battle
         /// <summary>freeStepCentre(dir): the middle of mark `dir`, or null.</summary>
         // js: scenes/battle/field.js:914
         StagePoint? FreeStepCentre(int dir);
-
-        /// <summary>recountGap(gap, playerCell, playerSize, enemyCell, ms): the gap chip — old number up and out, new in from below.</summary>
-        // js: scenes/battle/field.js:915
-        Promise RecountGap(int gap, int playerCell, int playerSize, int enemyCell, float ms);
-
-        /// <summary>setGap(gap, playerCell, playerSize, enemyCell): the gap chip at once.</summary>
-        // js: scenes/battle/field.js:916
-        void SetGap(int gap, int playerCell, int playerSize, int enemyCell);
 
         // ---- fx ----
 
@@ -1148,8 +1136,9 @@ namespace Trial.Battle
     /// <summary>
     /// hud.js (docs/BATTLE_SCENE.md §6c): panels and chrome — status panels, omen badges, stance lists, stamina tag, corner,
     /// speed, piles + list, played, reserve hint, journal / end-turn buttons, banners, result card. Unity: StatusBarView,
-    /// OmenBadgeView, StanceListView, StaminaTagView, PilesView, PileListView, BottomRightViews, CornerInfoView,
-    /// BattleSpeedButton, the end-turn plate, Banner, ShowResult. Fills env.Geom.PileMiddle / OmenBox / OmenShown / OmenBoxes /
+    /// OmenBadgeView, StanceListView, StaminaTagView, PilesView, PileListView, BottomRightViews, the end-turn plate, Banner,
+    /// ShowResult. The trial draws the corner, the speed and the journal button in the shared header band instead
+    /// (Trial.Header's HeaderBar, #1074), where the old screen has CornerInfoView and BattleSpeedButton. Fills env.Geom.PileMiddle / OmenBox / OmenShown / OmenBoxes /
     /// EndTurnBox / StatusBox / StatusBoxes / StanceBox / StanceSlot / CoversPointer / DrawerRight. Plays 'uiClick' for its buttons.
     /// </summary>
     public interface IHud
@@ -1189,10 +1178,6 @@ namespace Trial.Battle
         /// <summary>stamina: { showCost, glowReserve }.</summary>
         // js: scenes/battle/hud.js:575
         IHudStamina Stamina { get; }
-
-        /// <summary>reserveHint(text) = ReserveHintView (x 1560, y 984); '' hides it.</summary>
-        // js: scenes/battle/hud.js:579
-        void ReserveHint(string text);
 
         /// <summary>setEnemyTurn(on): ShowEnemyTurn's plate half — the end-turn plate at EnemyTurnShadeLayout.EndTurnAlpha (0.4).</summary>
         // js: scenes/battle/hud.js:580
@@ -1254,7 +1239,10 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:641
         Promise LossInk(string word, float inkMs, float wordMs);
 
-        /// <summary>speed(label, chevrons) = BattleSpeedButton.Show (tooltip BattleSpeed.Tooltip).</summary>
+        /// <summary>
+        /// speed(label, chevrons): the speed now (BattleSpeed.Label / Chevrons of the settings' step). The trial shows it as
+        /// the header band's speed word (HeaderBand.SpeedLabel) with a fixed icon and the tip BattleSpeed.Tooltip.
+        /// </summary>
         // js: scenes/battle/hud.js:642
         void Speed(string label, int chevrons);
 

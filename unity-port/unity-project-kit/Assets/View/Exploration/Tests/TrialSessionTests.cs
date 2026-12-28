@@ -251,9 +251,9 @@ namespace Exploration.Tests
         }
 
         [Test]
-        public void 濃い干し肉_RaisesMaxStaminaByOne_InsideTheTemporaryFour()
+        public void 濃い干し肉_RaisesMaxStaminaByOne_InsideTheTemporaryTen()
         {
-            // js: test/ext/world.test.mjs:332
+            // js: test/ext/world.test.mjs:332. The JS stops at +4; the C# stops at +10 (#901).
             var s = Trial(1, consumables: new[] { "koi_hoshiniku", "koi_hoshiniku" });
             Win(s);
             ClearChoices(s);
@@ -261,32 +261,32 @@ namespace Exploration.Tests
             Assert.That(s.UseConsumable(0), Is.True);
             Assert.That(s.State.MaxStamina, Is.EqualTo(before + 1));
             Assert.That(s.State.TempMaxStaminaMod, Is.EqualTo(1));
-            // at +4 already, a second one would change nothing
-            s.State = s.State.With(tempMaxStaminaMod: 4);
+            // at the +10 stop already, a second one would change nothing
+            s.State = s.State.With(tempMaxStaminaMod: StaminaRules.TempModClamp);
             Assert.That(s.CanUseSlot(0), Is.False);
-            Assert.That(ExplorationReducer.UseConsumable(s.State, 0).TempMaxStaminaMod, Is.EqualTo(4));
+            Assert.That(ExplorationReducer.UseConsumable(s.State, 0).TempMaxStaminaMod, Is.EqualTo(StaminaRules.TempModClamp));
         }
 
         [Test]
-        public void 濃い干し肉_AtTheTemporaryFour_ChangesNothingNow_SoItsSlotIsNotLit()
+        public void 濃い干し肉_AtTheTemporaryTen_ChangesNothingNow_SoItsSlotIsNotLit()
         {
-            // js: test/ext/world.test.mjs:347 tested the floor of 3, which 瘴気 reached; without it the temporary +4 is
-            // where a 濃い干し肉 changes nothing.
+            // js: test/ext/world.test.mjs:347 tested the floor of 3, which 瘴気 reached; without it the temporary stop
+            // (+10 since #901) is where a 濃い干し肉 changes nothing.
             var s = Trial(3, consumables: new[] { "koi_hoshiniku" });
             Win(s, 50, 2);
             ClearChoices(s);
-            s.State = s.State.With(tempMaxStaminaMod: 4);
-            Assert.That(s.State.MaxStamina, Is.EqualTo(StaminaRules.BaseMaxStamina + 4));
+            s.State = s.State.With(tempMaxStaminaMod: StaminaRules.TempModClamp);
+            Assert.That(s.State.MaxStamina, Is.EqualTo(StaminaRules.MaxStaminaCeil));
             var slot = s.Screen().Consumables[0];
             Assert.That(slot.CanUse, Is.False);
             Assert.That(slot.Forecast, Is.Null);
             Assert.That(slot.Reason, Is.EqualTo(ExplorationText.NoEffectNow));
             Assert.That(s.UseConsumable(0), Is.False);
-            Assert.That(s.State.TempMaxStaminaMod, Is.EqualTo(4), "nothing spent");
-            s.State = s.State.With(tempMaxStaminaMod: 3);
+            Assert.That(s.State.TempMaxStaminaMod, Is.EqualTo(StaminaRules.TempModClamp), "nothing spent");
+            s.State = s.State.With(tempMaxStaminaMod: 4);
             var lit = s.Screen().Consumables[0];
-            Assert.That(lit.CanUse, Is.True);
-            Assert.That(lit.Forecast, Is.EqualTo(new[] { ExplorationText.MaxStaminaChange(13, 14) }));
+            Assert.That(lit.CanUse, Is.True, "+4 was the old stop; now a 濃い干し肉 still moves it");
+            Assert.That(lit.Forecast, Is.EqualTo(new[] { ExplorationText.MaxStaminaChange(14, 15) }));
         }
 
         [Test]
@@ -717,9 +717,10 @@ namespace Exploration.Tests
         // ---------------------------------------------------------------- events (§5)
 
         [Test]
-        public void TheTwoEventsOfALayer_NeverRepeatAKind_AndLayerSevenNeverDrawsASpring()
+        public void TheEventsOfALayer_GoThroughEveryKindBeforeOneRepeats_AndLayerSevenNeverDrawsASpring()
         {
-            // js: test/ext/world.test.mjs:647
+            // js: test/ext/world.test.mjs:647. Since #1049 a layer holds 4〜6 events (seven_layers_v4.md §7): the three
+            // kinds are drawn without a repeat, then the table is drawn from again.
             var counts = new Dictionary<EventKind, int> { [EventKind.Spring] = 0, [EventKind.HeavyChest] = 0, [EventKind.StrangeMeal] = 0 };
             for (ulong seed = 1; seed <= 300; seed++)
             {
@@ -727,9 +728,9 @@ namespace Exploration.Tests
                 {
                     var map = Lair.Of(layer, Region.Dragon).Map(seed);
                     var kinds = LayerEvents.Draw(map, layer, id => ExplorationSession.EventSeed(seed, layer, id)).Values.ToList();
-                    Assert.That(kinds.Count, Is.EqualTo(2));
-                    Assert.That(kinds[0], Is.Not.EqualTo(kinds[1]), $"layer {layer} seed {seed}");
-                    if (layer == 1) foreach (var k in kinds) counts[k]++;
+                    Assert.That(kinds.Count, Is.EqualTo(map.CountOf(NodeKind.Event)).And.InRange(4, 6));
+                    Assert.That(kinds.Take(3).Distinct().Count(), Is.EqualTo(3), $"layer {layer} seed {seed}");
+                    if (layer == 1) foreach (var k in kinds.Take(2)) counts[k]++;
                 }
                 var map7 = Lair.Of(7, Region.Dragon).Map(seed);
                 var k7 = LayerEvents.Draw(map7, 7, id => ExplorationSession.EventSeed(seed, 7, id)).Values.ToList();
@@ -776,7 +777,8 @@ namespace Exploration.Tests
         public void 泉_HealsOnArrival_ByTheLayersShare_AndIsRecorded()
         {
             // js: test/ext/world.test.mjs:693
-            var (seed, node) = SeedWithEvent(EventKind.Spring);
+            // a spring next to the entry, so the walk meets no other event on the way (#1049's maps hold up to six)
+            var (seed, node) = SeedWithEvent(EventKind.Spring, (s0, n) => s0.State.Map.Predecessors(n.Id).Contains(s0.State.Map.EntryId));
             var s = Trial(seed);
             Win(s);
             ClearChoices(s);
@@ -906,7 +908,7 @@ namespace Exploration.Tests
             Assert.That(s.HasPendingEvent, Is.True);
             var before = s.State;
             s.Act(ScreenAction.AcceptEvent);
-            Assert.That(s.State.MaxStamina, Is.EqualTo(Math.Min(before.MaxStamina + 1, 14)));
+            Assert.That(s.State.MaxStamina, Is.EqualTo(Math.Min(before.MaxStamina + 1, StaminaRules.MaxStaminaCeil)));
             Assert.That(s.State.Hp, Is.EqualTo(1), "3 − 5 stops at 1");
             Assert.That(s.State.Phase, Is.EqualTo(RunPhase.Exploring), "a meal never kills");
         }

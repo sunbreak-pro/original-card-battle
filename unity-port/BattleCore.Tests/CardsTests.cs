@@ -229,23 +229,23 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void TheFourteenStanceCards_CountAsStance_AndEachStandsAlone()
+        public void TheThirteenStanceCards_CountAsStance_AndEachStandsAlone()
         {
-            // v4.4 (#257, written by #333): the ten that carried another face are stance only now, so
+            // v4.4 (#257, written by #333): the ten that carried another face are stance only now (v4.11 dropped #70 霞み足), so
             // every stance card passes the standing-alone check on its own and aims at nobody.
             var stances = CardCatalog.All.Where(Cards.IsStanceCard).ToList();
             var rewritten = new[]
             {
                 "purge_flash", "abyss_stance", "wolf_stance", "iron_wall", "spear_wall",
-                "anchor_stance", "root_stride", "mist_step", "root_bind", "keen_eye",
+                "anchor_stance", "root_stride", "root_bind", "keen_eye",
             };
 
             Assert.Multiple(() =>
             {
                 Assert.That(Cards.IsStanceCard(CardCatalog.IronWall), Is.True);
                 Assert.That(Cards.IsStanceCard(CardCatalog.SideSweep), Is.False);
-                Assert.That(stances.Count, Is.EqualTo(14), "v4.10's 14 with #84 / #85 (#826)");
-                Assert.That(rewritten.All(id => stances.Any(c => c.Id == id)), Is.True, "the ten #257 rewrote are among them");
+                Assert.That(stances.Count, Is.EqualTo(13), "v4.11's 13 with #84 / #85 (#826)");
+                Assert.That(rewritten.All(id => stances.Any(c => c.Id == id)), Is.True, "the nine #257 rewrote that v4.11 kept are among them");
                 Assert.That(stances.Where(c => !AttributeRule.StanceStandsAlone(c.Attributes, c.Face)).Select(c => c.Id), Is.Empty);
                 Assert.That(stances.Where(c => c.Attributes != BattleAttribute.Stance).Select(c => c.Id), Is.Empty, "a stance declares nothing else");
                 Assert.That(stances.Where(c => c.Targets != TargetKind.Self).Select(c => c.Id), Is.Empty, "a stance aims at nobody");
@@ -296,19 +296,19 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void TheCards_FoldToTwentyNineNineteenElevenFourteen()
+        public void TheCards_FoldToTwentyFiveSeventeenNineThirteen()
         {
-            // swordsman_cards_v4 §4.1 (v4.10, #824), worked out by the rule and not by hand: 攻撃 29 / 防御 19 /
-            // スキル 11 / スタンス 14 with #84 / #85 (#826). 観察・間合い切り・覚悟 moved from スキル to 防御 (#352).
+            // swordsman_cards_v4 §4.1 (v4.11, #830), worked out by the rule and not by hand: 攻撃 25 / 防御 17 /
+            // スキル 9 / スタンス 13 with #84 / #85 (#826). 観察・間合い切り・覚悟 moved from スキル to 防御 (#352).
             var counts = CardCatalog.All.GroupBy(c => c.Attribute).ToDictionary(g => g.Key, g => g.Count());
 
             Assert.Multiple(() =>
             {
-                Assert.That(CardCatalog.All.Count, Is.EqualTo(73));
-                Assert.That(counts[BattleAttribute.Attack], Is.EqualTo(29));
-                Assert.That(counts[BattleAttribute.Guard], Is.EqualTo(19));
-                Assert.That(counts[BattleAttribute.Skill], Is.EqualTo(11));
-                Assert.That(counts[BattleAttribute.Stance], Is.EqualTo(14));
+                Assert.That(CardCatalog.All.Count, Is.EqualTo(64));
+                Assert.That(counts[BattleAttribute.Attack], Is.EqualTo(25));
+                Assert.That(counts[BattleAttribute.Guard], Is.EqualTo(17));
+                Assert.That(counts[BattleAttribute.Skill], Is.EqualTo(9));
+                Assert.That(counts[BattleAttribute.Stance], Is.EqualTo(13));
                 Assert.That(counts.ContainsKey(BattleAttribute.None), Is.False, "no card folds to nothing");
             });
         }
