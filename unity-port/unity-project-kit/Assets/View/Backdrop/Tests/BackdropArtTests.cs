@@ -34,6 +34,31 @@ namespace Backdrop.Tests
         }
 
         [Test]
+        public void WithoutArt_TheEarthAndTheHazes_AreTheDesignSystems()
+        {
+            var earth = BackdropArt.Earth(false);
+            Assert.That(earth.Count, Is.EqualTo(2));
+            Assert.That(new[] { earth[0].At, earth[0].Alpha, earth[1].At, earth[1].Alpha }, Is.EqualTo(new[] { 0f, 0.8f, 1f, 0.92f }).Within(1e-6f));
+            Assert.That(BackdropArt.HazeShare(false), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void OverArt_TheEarthOpensAtTheHorizon_AndIsAsDarkAsBefore_UnderTheHand()
+        {
+            var earth = BackdropArt.Earth(true);
+            Assert.That(earth[0].At, Is.EqualTo(0f));
+            Assert.That(earth[0].Alpha, Is.LessThan(0.2f), "the painted ground shows under the feet");
+            for (int i = 1; i < earth.Count; i++)
+            {
+                Assert.That(earth[i].At, Is.GreaterThan(earth[i - 1].At), "stop " + i);
+                Assert.That(earth[i].Alpha, Is.GreaterThan(earth[i - 1].Alpha), "stop " + i);
+            }
+            Assert.That(earth[earth.Count - 1].At, Is.EqualTo(1f));
+            Assert.That(earth[earth.Count - 1].Alpha, Is.EqualTo(0.92f).Within(1e-6f));
+            Assert.That(BackdropArt.HazeShare(true), Is.GreaterThan(0f).And.LessThan(1f));
+        }
+
+        [Test]
         public void AStagePicture_FillsTheStageWhole()
         {
             AssertCrop(BackdropArt.Cover(1920f, 1080f, 1920f, 1080f), 0f, 0f, 1f, 1f);

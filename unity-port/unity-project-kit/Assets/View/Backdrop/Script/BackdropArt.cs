@@ -23,6 +23,19 @@ namespace Backdrop
         public static ArtCrop Whole => new ArtCrop(0f, 0f, 1f, 1f);
     }
 
+    /// <summary>One stop of the battle's dark earth: <see cref="At"/> runs 0 at the horizon to 1 at the bottom of the stage.</summary>
+    public readonly struct EarthStop
+    {
+        public readonly float At;
+        public readonly float Alpha;
+
+        public EarthStop(float at, float alpha)
+        {
+            At = at;
+            Alpha = alpha;
+        }
+    }
+
     public static class BackdropArt
     {
         /// <summary>The art of layer n is the Sprite at Resources/Backdrops/layer-n (n = 1〜7).</summary>
@@ -40,6 +53,27 @@ namespace Backdrop
         /// picture of the far view and the ground, so drawing both would stack two far views.
         /// </summary>
         public static bool DrawsFarView(bool hasArt) => !hasArt;
+
+        /// <summary>
+        /// How much of a haze's light is kept over the art. The hazes were tuned to light flat gradients; at full strength they
+        /// wash out a painting that already carries its own light and mist, so over art they only make that light breathe.
+        /// </summary>
+        public const float HazeOverArt = 0.4f;
+
+        /// <summary>The share of each haze's opacity a battle draws (battle-visual-v1 §2.4).</summary>
+        public static float HazeShare(bool hasArt) => hasArt ? HazeOverArt : 1f;
+
+        // The ground of the battle, from the horizon (At 0) to the bottom of the stage (At 1), as the share of the ground token.
+        // The plain earth is the design system's (field.css:9). Over art it opens at the horizon so the painted ground shows
+        // under the feet, and is as dark as the plain earth where the hand and the panels stand.
+        private static readonly EarthStop[] PlainEarth = { new EarthStop(0f, 0.80f), new EarthStop(1f, 0.92f) };
+        private static readonly EarthStop[] ArtEarth =
+        {
+            new EarthStop(0f, 0.12f), new EarthStop(0.16f, 0.40f), new EarthStop(0.42f, 0.78f), new EarthStop(1f, 0.92f),
+        };
+
+        /// <summary>How dark the battle's earth is from the horizon down, top → bottom.</summary>
+        public static System.Collections.Generic.IReadOnlyList<EarthStop> Earth(bool hasArt) => hasArt ? ArtEarth : PlainEarth;
 
         /// <summary>
         /// The crop that fills a <paramref name="boxW"/> × <paramref name="boxH"/> box with an

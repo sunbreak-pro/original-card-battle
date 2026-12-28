@@ -25,7 +25,8 @@
 // static mesh over the stage between the sky and the earth, where the layer's art will go (battle-visual-v1 §2.4), and
 // every set of BackdropSpec.Specks drifts as the JS's one set of motes does (the first set is LayerBackdrop.Motes, as before).
 // Once a layer's art is painted (#858, Resources/Backdrops/layer-n, BackdropArt), it takes the far view's place over the
-// sky, and the earth, the hazes and the specks stay on top of it; without the art the backdrop is drawn as before.
+// sky, and the earth, the hazes and the specks stay on top of it, the earth opened at the horizon and the hazes dimmed so
+// the painted ground and light show (BackdropArt.Earth, HazeShare); without the art the backdrop is drawn as before.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -68,8 +69,14 @@ namespace Trial.Battle
 
         /// <summary>field.css:7 .ocbg-battle .ocbg-battle-backdrop</summary>
         private const string BackdropCss = "position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--ground);";
-        /// <summary>field.css:9 .ocbg-battle .ocbg-battle-earth (its background image)</summary>
-        private const string EarthImage = "linear-gradient(180deg, color-mix(in srgb, var(--ground) 80%, transparent), color-mix(in srgb, var(--ground) 92%, transparent))";
+        /// <summary>field.css:9 .ocbg-battle .ocbg-battle-earth (its background image); over a layer's art the stops open at the horizon (BackdropArt.Earth).</summary>
+        private static string EarthImage(bool hasArt)
+        {
+            var stops = new List<string>();
+            foreach (EarthStop s in BackdropArt.Earth(hasArt))
+                stops.Add("color-mix(in srgb, var(--ground) " + Fixed(s.Alpha * 100f, 2) + "%, transparent) " + Fixed(s.At * 100f, 2) + "%");
+            return "linear-gradient(180deg, " + string.Join(", ", stops) + ")";
+        }
         /// <summary>field.css:9 .ocbg-battle .ocbg-battle-earth: left 0, top 556, 1920 × 524.</summary>
         private const float EarthTop = 556f;
         private const float EarthH = 524f;
@@ -96,6 +103,7 @@ namespace Trial.Battle
         private RectTransform _root;
         private readonly List<HazeEl> _hazes = new List<HazeEl>();
         private readonly List<SpeckSet> _specks = new List<SpeckSet>();
+        private float _hazeShare = 1f;
         private bool _drawnStill;
         private Action _off;
 
@@ -112,7 +120,7 @@ namespace Trial.Battle
             if (Spec == null)
             {
                 // js: scenes/battle/field/backdrop.js:37 (the earth alone, style 'top:0;height:1080px')
-                NoFringe(GradientGraphic.Css(_root, EarthImage, 0f, 0f, W, H, false, "ocbg-battle-earth"));
+                NoFringe(GradientGraphic.Css(_root, EarthImage(false), 0f, 0f, W, H, false, "ocbg-battle-earth"));
                 return;
             }
             Build(Spec);
@@ -147,9 +155,10 @@ namespace Trial.Battle
             }
 
             // ---- the earth (DS addition): dark from the horizon down ----
-            NoFringe(GradientGraphic.Css(_root, EarthImage, 0f, EarthTop, W, EarthH, false, "ocbg-battle-earth"));
+            NoFringe(GradientGraphic.Css(_root, EarthImage(hasArt), 0f, EarthTop, W, EarthH, false, "ocbg-battle-earth"));
 
-            // ---- the hazes, each with its own breath (BackdropMotion.FlickerAlpha) ----
+            // ---- the hazes, each with its own breath (BackdropMotion.FlickerAlpha), dimmed over art ----
+            _hazeShare = BackdropArt.HazeShare(hasArt);
             foreach (Haze haze in spec.Hazes ?? Array.Empty<Haze>())
             {
                 if (haze == null) continue;
@@ -215,7 +224,7 @@ namespace Trial.Battle
             double now = _env != null ? _env.Real.Now : 0.0;
             foreach (HazeEl hz in _hazes)
             {
-                float a = BackdropMotion.FlickerAlpha(hz.Haze.Flicker, still ? StillAt(hz.Haze.Flicker) : now);
+                float a = _hazeShare * BackdropMotion.FlickerAlpha(hz.Haze.Flicker, still ? StillAt(hz.Haze.Flicker) : now);
                 if (hz.Drawn.HasValue && Math.Abs(a - hz.Drawn.Value) < AlphaStep) continue;
                 hz.Drawn = a;
                 if (hz.El) hz.El.Opacity = Round(a, 3);
