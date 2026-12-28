@@ -65,19 +65,24 @@ def hold_highlights(x: np.ndarray, cap: float) -> np.ndarray:
 
 
 def fit(img: np.ndarray, ground: float) -> np.ndarray:
-    """Put the ground on the feet line. The strip added below lies under the dark earth and the hand."""
+    """Put the ground on the feet line, and draw the ground out towards the viewer to fill the stage.
+
+    A wide painting ends above the bottom of the stage. Mirroring its last rows reads as water, so the painted ground is
+    stretched instead: least at the feet line, most at the bottom, as a floor seen in perspective would be.
+    """
     img = cv2.resize(img, (W, round(img.shape[0] * W / img.shape[1])), interpolation=cv2.INTER_AREA)
     top = max(0, round(img.shape[0] * ground) - FEET)
     img = img[top : top + H]
-    short = H - img.shape[0]
-    if short <= 0:
+    have, need = img.shape[0] - 1 - FEET, H - 1 - FEET
+    if have >= need:
         return img
-    strip = cv2.GaussianBlur(img[-short:][::-1], (0, 0), 8)
-    full = np.vstack([img, strip])
-    seam = img.shape[0]
-    soft = cv2.GaussianBlur(full, (0, 0), 12)
-    k = np.clip(1 - np.abs(np.arange(H) - seam) / 60, 0, 1)[:, None, None]
-    return (full * (1 - k) + soft * k).astype(np.uint8)
+    t = np.arange(H - FEET, dtype=np.float32) / need
+    rows = FEET + have * (t + 0.55 * t * (1 - t))
+    yy = np.concatenate([np.arange(FEET, dtype=np.float32), rows])[:, None].repeat(W, 1)
+    # the sides open out by the same measure, so the strokes grow instead of only getting taller
+    spread = np.concatenate([np.ones(FEET, np.float32), 1 / (1 + 0.6 * t)])[:, None]
+    xx = (np.arange(W, dtype=np.float32) - W / 2) * spread + W / 2
+    return cv2.remap(img, xx.astype(np.float32), yy.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
 
 
 def finish(source: Path, spec: dict) -> np.ndarray:
