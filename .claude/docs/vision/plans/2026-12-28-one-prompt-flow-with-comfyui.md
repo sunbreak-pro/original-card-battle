@@ -170,7 +170,7 @@ PR は 5 本です。1 と 2 は、ComfyUI の PR を待たずに始められま
 - [x] main で `node scripts/local-ci.mjs` が exit 0 になり、7 つか 8 つの終了コードが表に出る
 - [ ] わざとテストを 1 件落とすと、exit 1 と `FAILED: dotnet test` が出る
 - [x] `docs/reports/` だけの変更では `dotnet test` を省き、敵の設計書の変更では省かない
-- [x] 次の `merge-round` の回の記録に `verifiedTree` が入る（いまは 53 回すべてで空）
+- [x] 次の `merge-round` の回の記録に `verifiedTree` が入る（以前は 53 回すべてで空だった）
 - [ ] `merge:hold` を付けた PR が、`merge-round` の事前確認で見送りになる
 - [ ] 足した `deny` の形を、設定の照合だけで確かめる。main への実際の push は試さない
 
