@@ -4,6 +4,8 @@
 - 正本: `.claude/docs/vision/concept-v3.md` §16（襲名と装束）/ §1 / §14 / `.claude/docs/battle_document/battle_ui_ux_v2.md:1202-1206` / `.claude/docs/art_document/style-guide.md`（原本の大きさと指示文）/ `unity-port/unity-project-kit/Assets/View/Depiction/Editor/DepictionPrefabBuilder.cs`（枠と配置）
 - 手順書: `docs/reports/2026-09-19-krita-ai-setup-guide.html` 4 章
 
+> **2026-12-28 から、絵は手元の ComfyUI で作ります**（`style-guide.md` §1）。この仕様カードに残る Krita の手順とタグの指示文は、旧い待機の絵を作ったときの記録です。§5 の指示文は、作り始めるときに `style-guide.md` §4 の英文の形へ書き直します。
+
 ## 1. 誰か
 
 「踏破者」はダンジョンへ潜る**役目**の名です（`concept-v3.md` §16.1）。装束・面・剣は役の支給品で、人が替わるたびに返却と再支給を繰り返します。**名前は個人のもの、姿は役のもの**。世代ごとに中身は別人で名前も違いますが、立ち絵は 1 体で足ります。
@@ -76,8 +78,8 @@
 | 仕様カード | 下書き | このファイル。こうだいさんの承認待ち |
 | 影絵 | 未着手 | 影絵 SVG。フードとマントの横幅 130 px の判断はここで決める |
 | 依頼パックと台帳 | 一部 | 指示文は §5 にある。台帳の行はまだ（`Docs/art/asset-ledger.csv` が未設置） |
-| 生成と一次選別 | 人待ち | Krita で 8〜16 枚。指示文は §5 をそのまま貼る |
+| 生成と一次選別 | 未着手 | ComfyUI で 8 枚。先に §5 の指示文を英文に書き直す（Claude） |
 
-**次に人がすること**: Krita で候補を出し、2〜3 枚を Claude に渡す。
+**次に人がすること**: Claude が出した候補から 1 枚を選ぶ。
 
 **この決定で解けた前提**: `art_document/style-guide.md` は「主人公の見た目が未決」で止まっていましたが、装束が決まったので #37 で作られました。台帳の形は `art_document/asset-ledger.template.csv`、列の定義は `asset-intake.md` §7 です。
