@@ -21,7 +21,7 @@
 | 背景、カードの絵 | ComfyUI（大きさと指示文だけ替え、背景抜きを外す。ワークフローは立ち絵が合格した後に作る） |
 | 一部の描き直し、背景抜き | ComfyUI |
 | 大型の敵の拡大 | ComfyUI（後回し。最初の 1 体には要らない） |
-| 手での加筆、パーツ分け | 使う道具は未定。Krita は 2026-12-28 に本体ごと消した（→ §6） |
+| 手での加筆、パーツ分け | 使う道具はまだ決めていません。Krita は 2026-12-28 に本体ごと消しました（→ §6） |
 | UI の部品、アイコン、演出 | 対象外（今までどおりコードと SVG で作る） |
 
 ### 2.2 満たすこと
@@ -89,7 +89,7 @@ comfy --skip-prompt --workspace=C:\ai\ComfyUI install --nvidia --version latest 
 
 Krita のプラグインが落としたモデルを、そのまま読ませます。`%APPDATA%\krita\ai_diffusion\ComfyUI\ComfyUI\extra_model_paths.yaml` にある `krita-managed` の節を、`C:\ai\ComfyUI\extra_model_paths.yaml` に写します。`base_path` は絶対パスに直します（相対のままでは読めませんでした）。ファイルが見つからなければ、`ai_diffusion\ComfyUI` の中を探します。
 
-足りないモデルは 4 つです。
+足りないモデルは 4 つです。ComfyUI を一から入れ直すときは、段階 5 に書いた 3 つも要ります。Krita のプラグインが落としていたもので、配布元の記録は `tools-and-prerequisites.md` §13 と、この文書の §8 にあります。
 
 | ファイル | 置き場（`models\` の下） | 配布元 | 大きさ |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ Krita のプラグインが落としたモデルを、そのまま読ませま�
 | `ae.safetensors` | `vae` | [Comfy-Org/Z-Image-Turbo](https://huggingface.co/Comfy-Org/Z-Image-Turbo/tree/main/split_files/vae) | 未確認 |
 | `birefnet.safetensors` | `background_removal` | [Comfy-Org/BiRefNet](https://huggingface.co/Comfy-Org/BiRefNet/tree/main/background_removal) | 未確認 |
 
-起動して、Claude Code につなぎます。**Krita は閉じておきます。** 同じ 8188 番を使い、VRAM も取り合うためです。
+起動して、Claude Code につなぎます。
 
 ```powershell
 comfy --workspace=C:\ai\ComfyUI launch --background -- --listen 127.0.0.1 --port 8188 --disable-api-nodes --output-directory C:\Users\user\comfyui-compare\output
@@ -198,7 +198,7 @@ R5 の一部を残したまま、こうだいさんの絵柄の決定に合わ�
 
 PC の容量を空けるため、こうだいさんが、プラグインだけでなく Krita 本体も消すと決めました。
 
-- ComfyUI が使う 3 つのモデル（`animagine-xl-4.0-opt.safetensors`、`flux-2-klein-4b-fp8.safetensors`、`flux2-vae.safetensors`）を `C:\ai\ComfyUI\models` に写し、SHA-256 が元と一致することを確かめてから消しました。
+- ComfyUI が Krita のフォルダから読んでいた 3 つのモデル（`animagine-xl-4.0-opt.safetensors`、`flux-2-klein-4b-fp8.safetensors`、`flux2-vae.safetensors`）を `C:\ai\ComfyUI\models` に写し、SHA-256 が元と一致することを確かめてから、Krita のフォルダを消しました。
 - `C:\ai\ComfyUI\extra_model_paths.yaml` は、Krita のフォルダだけを指していたので外しました。控えは、同じフォルダの `extra_model_paths.yaml.before-krita-removal-20261228` です。
 - 消したあとに新しく起動した ComfyUI で、`enemy-zimage`・`enemy-animagine`・`pose-klein4b` が 1 枚ずつ画像を出しました。
 
