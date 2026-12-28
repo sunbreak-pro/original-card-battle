@@ -1,0 +1,343 @@
+<title>画面の合格を決めるページ</title>
+<!--
+  Acceptance page for pull requests that wait on how a screen looks. Copy this file, replace the JSON below, put the
+  captures beside it as shots/<name>.jpg (npm run unity:shots makes the PNGs), and publish with the db and user
+  capabilities. The JSON is the only part to change. Write "<" inside it as \u003c, or a tag in the text ends the block.
+
+  Answers: collection `answers`, one document per PR (`pr-<number>`):
+    { verdict: "ok" | "fix" | "", note, answers: [{ question, answer: "yes" | "no" }], asOf, updatedAt }
+  asOf is the page's own asOf when the answer was given, so change it with every new set of captures. The page asks again
+  when they differ, but the old document stays until then: compare asOf before reading an "ok" as an answer to these.
+-->
+<script type="application/json" id="page-data">
+{
+  "title": "画面の合格を決めるページ（見本）",
+  "lede": "Unity の試遊版を動かして撮った画面です。PR ごとに絵を見て、問いに答えてから「合格」か「直す」を押してください。",
+  "asOf": "2026-01-01 12:00 に撮りました。",
+  "prs": [
+    {
+      "number": 1,
+      "title": "見本の PR の題",
+      "url": "https://github.com/sunbreak-pro/original-card-battle/pull/1",
+      "summary": "何を変えたかを、1〜2 文で書きます。",
+      "shots": [
+        { "name": "battle", "label": "戦闘の 1 ターン目" },
+        { "name": "map", "label": "第 1 層の地図" }
+      ],
+      "questions": [
+        "敵が何の系統か、絵を見て分かりますか。",
+        "敵の輪郭が、背景から浮いて見えますか。",
+        "数字と文字は、無理なく読めますか。"
+      ]
+    }
+  ]
+}
+</script>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root {
+  --ground: #f3f4f1; --panel: #ffffff; --ink: #1a1f2b; --ink-soft: #586173; --line: #d6d9d2; --stage: #12151f;
+  --ok: #1d6b47; --ok-bg: #dff1e6; --off: #a3301f; --off-bg: #fbe3dd; --focus: #2b5fc7;
+  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  --font-head: "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #10131b; --panel: #181c27; --ink: #e8eaf0; --ink-soft: #9aa3b5; --line: #2c3243; --stage: #07090e;
+    --ok: #6fd3a0; --ok-bg: #153527; --off: #f09482; --off-bg: #3f1d17; --focus: #8ab0ff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #10131b; --panel: #181c27; --ink: #e8eaf0; --ink-soft: #9aa3b5; --line: #2c3243; --stage: #07090e;
+  --ok: #6fd3a0; --ok-bg: #153527; --off: #f09482; --off-bg: #3f1d17; --focus: #8ab0ff; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.75;
+  padding: 28px max(16px, env(safe-area-inset-right, 0px)) 80px max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap { max-width: 1080px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+h1, h2 { font-family: var(--font-head); line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
+h1 { font-size: 27px; }
+h2 { font-size: 21px; }
+p { margin: 0; }
+.head, .pr, .shots, .questions, .decide { display: grid; grid-template-columns: minmax(0, 1fr); }
+.head { gap: 10px; }
+.soft { color: var(--ink-soft); font-size: 14px; }
+.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--ground); padding-block: 10px;
+  border-bottom: 1px solid var(--line); font-size: 14px;
+}
+.warn { color: var(--off); font-weight: 700; }
+
+.pr { gap: 18px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--ink-soft); border-radius: 6px; }
+.pr[data-verdict="ok"] { border-top-color: var(--ok); }
+.pr[data-verdict="fix"] { border-top-color: var(--off); }
+.pr a { color: var(--focus); font: 500 14px/1.6 var(--font-mono); overflow-wrap: anywhere; }
+.shots { gap: 18px; }
+figure { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.frame {
+  display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 1px solid var(--line); border-radius: 4px; overflow: hidden;
+  background: var(--stage); color: #b8bfd0; font: inherit; font-size: 14px; cursor: zoom-in;
+}
+.frame:disabled { cursor: default; }
+.frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+figcaption { font-size: 14px; color: var(--ink-soft); }
+
+.questions { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.questions li {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.questions span { flex: 1 1 220px; }
+.choices { display: flex; gap: 8px; }
+.choice {
+  font: inherit; font-size: 15px; min-width: 76px; min-height: 44px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 4px;
+  background: var(--ground); color: var(--ink); cursor: pointer;
+}
+.choice[aria-pressed="true"] { font-weight: 700; }
+.choice.good[aria-pressed="true"] { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.choice.bad[aria-pressed="true"] { background: var(--off-bg); border-color: var(--off); color: var(--off); }
+.decide { gap: 10px; }
+.decide .choice { flex: 1 1 0; max-width: 220px; min-height: 52px; font-size: 17px; }
+textarea {
+  font: inherit; font-size: 16px; line-height: 1.6; width: 100%; min-height: 4.8em; resize: vertical; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--ground); color: var(--ink);
+}
+.choice:disabled, textarea:disabled { opacity: .55; cursor: default; }
+.saved { font-size: 14px; color: var(--ink-soft); min-height: 1.75em; }
+.saved.warn { color: var(--off); }
+button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.zoom { position: fixed; inset: 0; z-index: 20; overflow: auto; background: rgba(5, 7, 12, .95); cursor: zoom-out; }
+.zoom img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* a 16:9 frame fitted to a phone is no larger than the one on the page, so it scrolls sideways instead */
+@media (max-width: 800px) {
+  .zoom img { width: 1200px; max-width: none; height: auto; }
+  .pr { padding: 16px 14px; }
+  h1 { font-size: 23px; }
+}
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <h1 id="title"></h1>
+    <p id="lede"></p>
+    <p class="soft" id="as-of"></p>
+  </header>
+  <div class="bar" aria-live="polite">
+    <p id="counts"></p>
+    <p class="warn" id="status" hidden></p>
+  </div>
+  <main class="wrap" id="prs"></main>
+</div>
+<div class="zoom" id="zoom" role="dialog" aria-label="拡大した画面" tabindex="-1" hidden><img id="zoom-img" alt=""></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var data, db = null, cards = {}, zoomedFrom = null;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function status(text) { $("status").textContent = text; $("status").hidden = !text; }
+
+  function lock() {
+    document.querySelectorAll(".choice, textarea").forEach(function (c) { c.disabled = true; });
+  }
+
+  function counts() {
+    var all = Object.keys(cards), ok = 0, fix = 0;
+    all.forEach(function (id) { var v = cards[id].state.verdict; if (v === "ok") ok++; else if (v === "fix") fix++; });
+    $("counts").textContent = "PR は " + all.length + " 件です。合格 " + ok + " 件、直す " + fix + " 件、まだ決めていないもの " + (all.length - ok - fix) + " 件です。";
+  }
+
+  function choice(label, cls, onClick) {
+    var b = el("button", "choice " + cls, label);
+    b.type = "button";
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  // One card per PR. `unsaved` stays true until the database has taken the last change, and until then what the
+  // database sends does not replace what is on screen.
+  function makeCard(pr) {
+    var card = { state: { verdict: "", note: "", answers: {} }, unsaved: false };
+    var saving = false, again = false, timer = 0;
+    var root = el("section", "pr");
+
+    root.append(el("h2", "", "#" + pr.number + " " + pr.title));
+    if (/^https:\/\//.test(pr.url || "")) {
+      var link = el("a", "", pr.url);
+      link.href = pr.url; link.target = "_blank"; link.rel = "noopener";
+      root.append(link);
+    }
+    if (pr.summary) root.append(el("p", "", pr.summary));
+
+    var shots = el("div", "shots");
+    (pr.shots || []).forEach(function (s) {
+      var fig = el("figure"), frame = el("button", "frame"), img = el("img");
+      frame.type = "button";
+      frame.setAttribute("aria-label", s.label + "を拡大する");
+      img.src = "shots/" + encodeURIComponent(s.name) + ".jpg";
+      img.alt = s.label;
+      img.addEventListener("error", function () { frame.textContent = "画面の絵を読み込めませんでした。"; frame.disabled = true; });
+      frame.append(img);
+      frame.addEventListener("click", function () {
+        zoomedFrom = frame;
+        $("zoom-img").src = img.src; $("zoom-img").alt = s.label;
+        $("zoom").hidden = false; $("zoom").focus();
+      });
+      fig.append(frame, el("figcaption", "", s.label));
+      shots.append(fig);
+    });
+    root.append(shots);
+
+    var list = el("ul", "questions"), rows = [];
+    (pr.questions || []).forEach(function (q) {
+      var li = el("li"), box = el("div", "choices"), buttons = {};
+      box.setAttribute("role", "group"); box.setAttribute("aria-label", q);
+      [["yes", "はい", "good"], ["no", "いいえ", "bad"]].forEach(function (c) {
+        buttons[c[0]] = choice(c[1], c[2], function () {
+          card.state.answers[q] = card.state.answers[q] === c[0] ? "" : c[0];
+          changed();
+        });
+        box.append(buttons[c[0]]);
+      });
+      rows.push({ q: q, buttons: buttons });
+      li.append(el("span", "", q), box);
+      list.append(li);
+    });
+    root.append(list);
+
+    var decide = el("div", "decide"), verdicts = {}, group = el("div", "choices");
+    group.setAttribute("role", "group"); group.setAttribute("aria-label", "この PR の判断");
+    [["ok", "合格", "good"], ["fix", "直す", "bad"]].forEach(function (c) {
+      verdicts[c[0]] = choice(c[1], c[2], function () {
+        card.state.verdict = card.state.verdict === c[0] ? "" : c[0];
+        changed();
+      });
+      group.append(verdicts[c[0]]);
+    });
+    var note = el("textarea");
+    note.placeholder = "どこをどう直すか、気づいたこと";
+    note.setAttribute("aria-label", "#" + pr.number + " への一言");
+    note.addEventListener("input", function () {
+      card.state.note = note.value; card.unsaved = true;
+      clearTimeout(timer);
+      timer = setTimeout(save, 900);
+    });
+    note.addEventListener("change", save); // leaving the field saves at once, so closing the page after that loses nothing
+    var saved = el("p", "saved"), retry = choice("もう一度保存する", "", function () { save(); });
+    saved.setAttribute("aria-live", "polite");
+    retry.hidden = true;
+    decide.append(group, note, saved, retry);
+    root.append(decide);
+
+    function say(text, failed) {
+      saved.textContent = text;
+      saved.classList.toggle("warn", !!failed);
+      retry.hidden = !failed;
+    }
+    function changed() { card.unsaved = true; card.paint(); save(); }
+
+    function save() {
+      clearTimeout(timer);
+      if (!card.unsaved) return;
+      if (!db) { say("まだ保存できていません。保存する場所につながっていません。", true); return; }
+      if (saving) { again = true; return; }
+      saving = true; again = false; card.unsaved = false;
+      say("保存しています。");
+      db.doc("answers/pr-" + pr.number).set({
+        verdict: card.state.verdict, note: card.state.note,
+        answers: rows.map(function (r) { return { question: r.q, answer: card.state.answers[r.q] || "" }; }).filter(function (a) { return a.answer; }),
+        asOf: data.asOf || "", updatedAt: new Date().toISOString()
+      }).then(function () {
+        saving = false;
+        if (again || card.unsaved) save(); else say("保存しました。");
+      }).catch(function (e) {
+        saving = false; card.unsaved = true;
+        if (e && e.code === "invalid_argument") { say("この表示では書き込めないので、答えは保存されていません。", true); retry.hidden = true; lock(); }
+        else say("保存できませんでした。通信を確かめて、もう一度保存してください。", true);
+      });
+    }
+
+    card.busy = function () { return card.unsaved || saving; };
+    card.paint = function () {
+      root.dataset.verdict = card.state.verdict;
+      Object.keys(verdicts).forEach(function (v) { verdicts[v].setAttribute("aria-pressed", String(card.state.verdict === v)); });
+      rows.forEach(function (r) {
+        Object.keys(r.buttons).forEach(function (a) { r.buttons[a].setAttribute("aria-pressed", String(card.state.answers[r.q] === a)); });
+      });
+      if (note.value !== card.state.note) note.value = card.state.note;
+      counts();
+    };
+    card.load = function (body) {
+      // an "ok" given to earlier captures must not read as an "ok" to these, so it is told in words and not selected
+      var old = body.asOf !== (data.asOf || ""), answers = {};
+      if (!old) (Array.isArray(body.answers) ? body.answers : []).forEach(function (a) { answers[a.question] = a.answer; });
+      card.state = { verdict: old ? "" : String(body.verdict || ""), note: old ? "" : String(body.note || ""), answers: answers };
+      if (old) {
+        var said = { ok: "「合格」と", fix: "「直す」と" }[body.verdict] || "途中まで";
+        say("前に撮った絵には" + said + "答えています。" + (body.note ? "一言は「" + body.note + "」です。" : "") + "いまの絵を見て、もう一度答えてください。");
+      }
+      card.paint();
+    };
+    card.root = root;
+    return card;
+  }
+
+  function connect() {
+    var offline = "この表示では、答えを保存できません。claude.ai で開くと保存できます。";
+    if (!window.claude || !window.claude.use) { status(offline); lock(); return; }
+    var lost = function () { status("答えを保存する場所につながりませんでした。開き直してください。"); lock(); };
+    window.claude.use("db").then(function (d) {
+      if (!d) { lost(); return; }
+      db = d;
+      var slow = setTimeout(function () { status("前の答えを読み込めていません。表示が古いかもしれません。"); }, 10000);
+      db.collection("answers").onSnapshot(function (snap) {
+        if (!snap.metadata.fromCache) { clearTimeout(slow); status(""); }
+        snap.docs.forEach(function (doc) {
+          var card = cards[doc.id];
+          if (card && !card.busy()) card.load(doc.data() || {});
+        });
+      }, function () { clearTimeout(slow); status("前の答えを読み込めませんでした。開き直してください。"); });
+    }).catch(lost);
+  }
+
+  function closeZoom() {
+    if ($("zoom").hidden) return;
+    $("zoom").hidden = true;
+    if (zoomedFrom) zoomedFrom.focus();
+  }
+  $("zoom").addEventListener("click", closeZoom);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeZoom(); });
+
+  try {
+    data = JSON.parse($("page-data").textContent);
+  } catch (e) {
+    status("ページの先頭の JSON を読めませんでした。書き方を確かめてください。");
+    return;
+  }
+  document.title = data.title;
+  $("title").textContent = data.title;
+  $("lede").textContent = data.lede || "";
+  $("as-of").textContent = data.asOf || "";
+  data.prs.forEach(function (pr) {
+    var card = makeCard(pr);
+    cards["pr-" + pr.number] = card;
+    $("prs").append(card.root);
+  });
+  counts();
+  connect();
+})();
+</script>

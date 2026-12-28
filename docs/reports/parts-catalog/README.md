@@ -14,6 +14,20 @@ Unity の試遊版（`Assets/Scenes/Trial.unity`）の全画面を撮り、部�
 
 絵（PNG と JPEG）は、リポジトリに入れません。撮り直すたびに数 MB ずつ増えるためです。発行済みの絵は Artifact が持ちます。
 
+## 決まった画面だけを撮るとき
+
+タイトル・拠点・支度の卓・地図・戦闘の 5 枚は、1 つのコマンドで撮れます（#1159）。始める前の確認と、終わったあとの復元（Unity のリポジトリのブランチ、保存フォルダ）も、コマンドがします。
+
+```bash
+npm run unity:shots -- --list                                    # 画面の名前
+npm run unity:shots -- battle map depart --out <絵を置くフォルダ>   # この checkout の C# を写して撮る
+npm run unity:shots -- battle --out <絵を置くフォルダ> --no-sync    # いまの Unity の中身を撮る
+```
+
+画面ごとの動かし方は、`unity-port/tools/unity-shots.mjs` の `SCREENS` にあります。撮った絵を PR ごとに並べて合格を聞くページのひな形は、`.claude/skills/visual-production-pipeline/templates/acceptance-page.html` です。絵は PNG で出るので、ページに載せる前に `shots/<名前>.jpg` に変えます。
+
+下の手順は、部品の一覧を作り直すときと、表に無い画面を撮るときに使います。
+
 ## 作り直す手順
 
 1. Unity Editor で `Assets/Scenes/Trial.unity` を開きます。こうだいさんが同じ Editor を使っていないことを、先に確かめます。別のチャットが使っていることもあります。

@@ -18,6 +18,7 @@
     "parity:check": "node unity-port/tools/parity-check.mjs",
     "unity:sync": "node unity-port/tools/sync-unity-project.mjs",
     "unity:check": "node unity-port/tools/check-unity-compile.mjs",
+    "unity:shots": "node unity-port/tools/unity-shots.mjs",
     "unity:trace": "node unity-port/tools/gen-trace-actions.mjs",
     "fonts:fetch": "node unity-port/tools/fetch-fonts.mjs",
     "issues:next": "node scripts/issues-next.mjs",
