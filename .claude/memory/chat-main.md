@@ -4,6 +4,15 @@
 
 ## 進行中
 
+### 🔧 1 つの指示から検証の通った PR まで進める流れを整える（着手日: 2026-12-28）
+
+**対象**: `scripts/local-ci.mjs`、`.claude/issue-workflow.md`、`unity-port/tools/unity-shots.mjs`、`visual-production-pipeline` スキル
+**計画書**: `.claude/docs/vision/plans/2026-12-28-one-prompt-flow-with-comfyui.md`
+
+- 前回: 分析の報告書と計画書を作った（PR #1154）。こうだいさんの決定は、5 つとも作る・起動の前の質問は残す。
+- 現在: 全体確認の 1 コマンド化と合格待ちのラベルは main に入れた（PR #1160）。ComfyUI の文書（#1152）とコマンド（#1155）も main に入った。Unity の画面を撮る道具（#1159、PR #1161）は下書きで、実機での撮影がまだ。
+- 次: Unity が空いていて、Unity のリポジトリに未コミットの変更が無いときに、PR #1161 の道具で戦闘・地図・支度の卓を撮る。通れば下書きを外して入れ、計画書の Step 3（絵の検査）に進む。合格待ちは #1078・#1109・#1110・#1153・#1162。
+
 ### 🔧 部品ごとに見て合格を決める流れを作る（着手日: 2026-11-25）
 
 **対象**: `docs/reports/parts-catalog/`、`.claude/decisions/`、`.claude/issue-workflow.md`（Issue #1075）
