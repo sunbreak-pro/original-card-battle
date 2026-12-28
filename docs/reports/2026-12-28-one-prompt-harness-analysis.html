@@ -713,7 +713,7 @@
       <ol class="steps">
         <li><strong>全体確認を 1 つのコマンドにします</strong>scripts/local-ci.mjs を作り、設定の ciCommand に入れます。CLAUDE.md と issue-workflow.md は、このコマンドを指すだけにします。これで merge の記録に結果が残ります。引き換えに、merge の回ごとに 6 分半ほど延びます。</li>
         <li><strong>見た目の決定を記録し、設定に入れます。</strong>画面が変わる PR には merge:hold（merge を止める印のラベル）を付けます。ほかの PR は同じ回で merge まで進めます。</li>
-        <li><strong>Unity の画面の確認を、回のあとの手順に入れます。</strong>メインのチャットが PR を重ねた確認用のブランチを Unity に写し、uloop で撮って PR に貼ります。Unity の編集画面は 1 つなので、1 件ずつ進めます。撮影の道具は、今日 main に入った PR #1076「試遊版の部品の一覧」にあります（試遊版は、ゲームを試しに遊べる版です）。</li>
+        <li><strong>Unity の画面の確認を、回のあとの手順に入れます。</strong>メインのチャットが PR を重ねた確認用のブランチを Unity に写し、uloop で撮ります。絵は合格ページに並べ、PR にはそのページの URL だけを書きます。このリポジトリは公開で、絵の置き場は非公開のためです。Unity の編集画面は 1 つなので、1 件ずつ進めます。撮影の道具は、今日 main に入った PR #1076「試遊版の部品の一覧」にあります（試遊版は、ゲームを試しに遊べる版です）。</li>
         <li><strong>CLAUDE.md を軽くします。</strong>試遊版の経緯は unity-port/TRIAL-PORT.md と、進め方の決定の記録（decisions フォルダ）へ移します。</li>
         <li><strong>push の禁止に git -c の形を足します。</strong>git -c で始まる push も、禁止の設定で止められるようにします。</li>
       </ol>
@@ -736,6 +736,7 @@
     <section id="s-next">
       <p class="kicker"><span class="no">07</span>次に判断が要る点</p>
       <h2>どこまで作るかと、起動の前の質問をなくすかを決めてください</h2>
+      <p>2026-12-28 に決まりました。5 つとも作り、起動の前の質問は残します。このため、上の通しの試験の「途中の質問が 0 回」は、起動の前の質問を除いて数えます。進め方は計画書（<code>.claude/docs/vision/plans/2026-12-28-one-prompt-flow-with-comfyui.md</code>）が持ちます。</p>
       <article class="decision" data-answer="build-scope">
         <h3>どこまで作りますか</h3>
         <dl>

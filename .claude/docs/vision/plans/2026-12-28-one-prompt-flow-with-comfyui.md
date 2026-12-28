@@ -1,6 +1,6 @@
 # Plan: 1 つの指示から検証の通った PR まで進める流れを、ComfyUI で作る絵も含めて整える
 
-- **Status**: IN PROGRESS（Step 0 の #1152 は main に入り、Step 1 は PR #1160、Step 2 は実機での試しの前）
+- **Status**: IN PROGRESS（Step 1 は済み。Step 2 は PR #1161 で、実機の試しに Unity のログインが要る）
 - **Created**: 2026-12-28
 - **Task**: 一気通貫の流れを整える（着手のときに task-tracker へ登録する）
 - **Project**: `C:/Users/user/orca/original-card-battle`
@@ -15,7 +15,7 @@
 - `issue-workflow` の起動の前の質問は、なくしません。
 - 絵を作る道具が Krita から ComfyUI に替わるので、計画から実装、検証までの流れもそれに合わせて見直します。
 
-### 見直しで分かったこと
+### 見直しで分かったこと（着手前の 2026-12-28 の時点）
 
 いまの流れは「コードを書いて、テストを通す」作業だけを想定しています。絵の Issue には、次の 5 つが合いません。
 
@@ -104,10 +104,10 @@ GPU とメモリを取り合うので、2 の生成、4 の並列の実装、7 �
 PR は 5 本です。1 と 2 は、ComfyUI の PR を待たずに始められます。
 
 0. [ ] 前提をそろえる
-   - PR #1152 → PR #1155 の順に main へ入れる。#1152 は下書きなので、`merge-round` は飛ばす。入れる時期はこうだいさんが決める（下の「こうだいさんに決めてもらうこと」）
+   - PR #1152 は main に入った（2026-12-28）。残りは PR #1155 で、確認で出た 2 件（同時に起動したときの取り違え、消えた Krita の案内）を直してから入れる
    - PR #1078（戦闘の人型に立ち絵を出す）→ PR #1153（立ち絵を揺らす）の順を待つ。どちらも `.claude/CLAUDE.md` を変えるので、5 の前提になる
    - メインのチャットが PR ごとの Issue を作る。番号の無い PR は、`merge-round` が見送るため。見た目の合格の分は、既存の #1075（部品ごとに見て合格を決める流れを作る）を使う
-1. [ ] 全体確認と合格待ちを設定に入れる（承認が要る PR）
+1. [x] 全体確認と合格待ちを設定に入れる（承認が要る PR）
    - `scripts/local-ci.mjs` を作る。`.claude/issue-workflow.md` の「全体確認」の 8 つを順に打ち、終了コードの表を出す。失敗したら、最後の行に `FAILED: <名前>, <名前>` を出す（`merge-round` が読む形）
    - `unity-port/tools/check-unity-compile.mjs` を直す。Unity の最後のビルドに載っていて、もうどこにも無いファイルがあると、変更に関係なく落ちるため（着手してから分かった）
    - `package-lock.json` が前回と違うときだけ `npm ci` を打つ。`unity:check` は `.cs` か `.asmdef` が変わったときだけ打ち、終了コード 2 は「確かめられない」と表示して合格に数える
@@ -150,7 +150,7 @@ PR は 5 本です。1 と 2 は、ComfyUI の PR を待たずに始められま
 | --- | --- | --- |
 | `scripts/local-ci.mjs`、`scripts/__tests__/local-ci.test.mjs` | create | 全体確認。省く条件と `FAILED:` の行をテストする（L） |
 | `.claude/issue-workflow.md` | edit | `ciCommand`、3 つの分け方、`merge:hold`、絵の流れ（M、承認が要る） |
-| `.claude/settings.json` | edit | `deny` に 6 行（S、承認が要る） |
+| `.claude/settings.json` | edit | `deny` に 12 行（S、承認が要る） |
 | `.claude/decisions/2026-12-28-see-visual-work-before-merge.md` | create | 見た目の合格の決定（S） |
 | `.claude/decisions/2026-12-28-three-kinds-of-issues.md` | create | Issue の 3 つの分け方と、絵の検証の決定（S） |
 | `unity-port/tools/unity-shots.mjs` とテスト | create | 撮影の道具（L） |
@@ -167,9 +167,9 @@ PR は 5 本です。1 と 2 は、ComfyUI の PR を待たずに始められま
 
 全体確認（Step 1）
 
-- [ ] main で `node scripts/local-ci.mjs` が exit 0 になり、7 つか 8 つの終了コードが表に出る
+- [x] main で `node scripts/local-ci.mjs` が exit 0 になり、7 つか 8 つの終了コードが表に出る
 - [ ] わざとテストを 1 件落とすと、exit 1 と `FAILED: dotnet test` が出る
-- [ ] `docs/reports/` だけの変更では `dotnet test` を省き、敵の設計書の変更では省かない
+- [x] `docs/reports/` だけの変更では `dotnet test` を省き、敵の設計書の変更では省かない
 - [ ] 次の `merge-round` の回の記録に `verifiedTree` が入る（いまは 53 回すべてで空）
 - [ ] `merge:hold` を付けた PR が、`merge-round` の事前確認で見送りになる
 - [ ] 足した `deny` の形を、設定の照合だけで確かめる。main への実際の push は試さない
@@ -217,3 +217,5 @@ CLAUDE.md（Step 5）
 
 - 2026-12-28: PR #1152 を main に入れた（`5164a5d9`、戻る地点は `600671e8`）。別の目での確認で出た後回しの 3 件は、Step 4 に足した。
 - 2026-12-28: `node scripts/local-ci.mjs --all` を main と同じ C# で回した。9 段で約 7 分 27 秒、うち `dotnet test` が 350 秒だった。`unity:check` だけが落ち、原因は変更ではなく、確認の道具の側にあった。直したあとは exit 0。
+- 2026-12-28: Step 1 の PR #1160 を main に入れた（`744331c6`、戻る地点は `5164a5d9`）。直した commit での全体確認は 8 段で約 4 分半、すべて exit 0。別の目での確認で、合格の問いが PR を開く役に届かない穴が見つかり、実装役の `notes` で運ぶ形にした。
+- 2026-12-28: Step 2 の実機の試しは、Unity のライセンスのオフライン期限切れで止まった。Unity Hub へのログインは、こうだいさんの作業。
