@@ -102,12 +102,62 @@ def mend(img: np.ndarray, boxes: list) -> np.ndarray:
     return cv2.inpaint(img, mask, 5, cv2.INPAINT_TELEA)
 
 
+def read(source: Path, name: str) -> np.ndarray:
+    return cv2.cvtColor(cv2.imread(str(source / name)), cv2.COLOR_BGR2RGB)
+
+
+def cut_out(img: np.ndarray, box: list) -> tuple[np.ndarray, np.ndarray]:
+    """Lift a dark rock off the lighter haze behind it: its pixels and a soft mask."""
+    left, top, right, bottom = box
+    rock = img[top:bottom, left:right]
+    light, _, blue = cv2.split(cv2.cvtColor(rock, cv2.COLOR_RGB2LAB))
+    light = cv2.GaussianBlur(light, (0, 0), 2)
+    mask = np.full(light.shape, cv2.GC_PR_BGD, np.uint8)
+    mask[light < 46] = cv2.GC_PR_FGD
+    mask[light < 28] = cv2.GC_FGD
+    mask[:6] = mask[-4:] = cv2.GC_BGD
+    mask[:, :6] = mask[:, -6:] = cv2.GC_BGD
+    mask[(light > 75) & (blue < 118)] = cv2.GC_BGD
+    cv2.grabCut(rock[..., ::-1].copy(), mask, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK)
+    solid = np.isin(mask, (cv2.GC_FGD, cv2.GC_PR_FGD)).astype(np.uint8)
+    solid = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, np.ones((13, 13), np.uint8))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(solid)
+    solid = np.isin(labels, [i for i in range(1, count) if stats[i, 4] > 60]).astype(np.float32)
+    return rock, cv2.GaussianBlur(solid, (0, 0), 1.2)
+
+
+def over_void(source: Path, spec: dict) -> np.ndarray:
+    """A sky without a ground, and floating rocks whose tops meet the feet line."""
+    left, top, right, bottom = spec["sky"]
+    out = cv2.resize(read(source, spec["src"])[top:bottom, left:right], (W, H), interpolation=cv2.INTER_CUBIC)
+    out = out.astype(np.float32)
+    rock, mask = cut_out(read(source, spec["rock"]), spec["rockBox"])
+    for x0, x1, flip in spec["rocks"]:
+        scale = (x1 - x0) / rock.shape[1]
+        size = (x1 - x0, round(rock.shape[0] * scale))
+        r, m = (cv2.resize(p, size, interpolation=cv2.INTER_CUBIC) for p in (rock, mask))
+        if flip:
+            r, m = r[:, ::-1], m[:, ::-1]
+        m = np.clip(m, 0, 1)
+        # light from the haze on the upper edge, so the ledge reads against the night
+        edge = np.clip(m - np.roll(m, 5, axis=0), 0, 1)
+        edge = cv2.GaussianBlur(edge, (0, 0), 2)[..., None]
+        r = np.clip(r.astype(np.float32) * 1.5 + 8, 0, 255) + edge * np.array([70, 62, 120], np.float32)
+        y0 = FEET - round(28 * scale)
+        rows = min(size[1], H - y0)
+        part, k = out[y0 : y0 + rows, x0:x1], m[:rows, :, None]
+        part[:] = part * (1 - k) + r[:rows] * k
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
 def finish(source: Path, spec: dict) -> np.ndarray:
-    img = cv2.cvtColor(cv2.imread(str(source / spec["src"])), cv2.COLOR_BGR2RGB)
-    img = mend(img, spec.get("mend", []))
-    if spec.get("flip"):
-        img = img[:, ::-1].copy()
-    x = fit(calm_specks(img), spec["ground"]).astype(np.float32) / 255
+    if "rock" in spec:
+        x = over_void(source, spec).astype(np.float32) / 255
+    else:
+        img = mend(read(source, spec["src"]), spec.get("mend", []))
+        if spec.get("flip"):
+            img = img[:, ::-1].copy()
+        x = fit(calm_specks(img), spec["ground"]).astype(np.float32) / 255
     x = cool_amber(x, spec.get("warm", 0.7)) ** spec.get("lift", 1.0)
     colour, share = spec["tint"]
     grey = (x @ np.array([0.299, 0.587, 0.114], np.float32))[..., None]
