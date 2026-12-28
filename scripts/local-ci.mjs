@@ -44,7 +44,10 @@ export const CHECKS = [
 ];
 
 const isRecord = (file) => RECORD_FOLDERS.some((folder) => file.startsWith(folder));
-const isUnityCode = (file) => file.startsWith('unity-port/') && /\.(cs|asmdef)$/.test(file);
+// What unity:check itself is made of: a change there is only proven by running it.
+const UNITY_CHECK_FILES = ['unity-port/tools/check-unity-compile.mjs', 'unity-port/tools/unity-sync-plan.mjs'];
+const isUnityCode = (file) =>
+  UNITY_CHECK_FILES.includes(file) || (file.startsWith('unity-port/') && /\.(cs|asmdef)$/.test(file));
 
 export function parseOptions(argv) {
   const known = ['--list', '--all'];
@@ -79,7 +82,7 @@ export function planSteps({ changedFiles, install, all = false }) {
 
   const skipFor = (check) => {
     if (check.skipForRecords && recordsOnly) return recordsReason;
-    if (check.unityOnly && noUnityCode) return 'unity-port/ の .cs と .asmdef に変更が無い';
+    if (check.unityOnly && noUnityCode) return 'Unity の .cs・.asmdef と、確認の道具に変更が無い';
     return null;
   };
   const installSkip = recordsOnly ? recordsReason : install === null ? 'node_modules が package-lock.json と合っている' : null;

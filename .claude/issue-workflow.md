@@ -39,7 +39,7 @@
 
 `mergeMethod` から `issueCreation` までの 7 項目は、claude-dotfiles の共通の `merge-round`・`issue-dispatch` と、共通の hook が読む値です。`ciWorkflow` が `null` なのは、PR に走る CI が無いためです。代わりに `ciCommand` の `node scripts/local-ci.mjs` が、全体確認を手元で回します。
 
-**`merge-round` の `plan` は背景で動かします。** 全体確認の 1 回に 6〜7 分かかり、赤が出ると PR を 1 本ずつ回し直すので、3 本の回で最大 5 回になるためです。
+**`merge-round` の `plan` は背景で動かします。** 全体確認の 1 回に 7 分ほどかかり、赤が出ると PR を 1 本ずつ回し直すので、3 本の回で最大 5 回になるためです。
 
 `mainCheckout` と `worktreeRoot` は、このファイルがある checkout から決める相対パスです。共通の道具は、`node ~/.claude/skills/issue-workflow/scripts/profile.mjs` で絶対パスに直してから使います。PC ごとのフォルダの場所を、設定に持たないためです。`profile.mjs` は main の checkout で打ちます。worktree の中で打つと、相対パスが worktree から決まり、違う場所を指すためです。
 
@@ -98,7 +98,7 @@
 | コードで見た目が変わる | 新しい部品、画面の作り替え、動き | `merge:hold` を付けて、こうだいさんの合格を待つ |
 | 絵を作る | 立ち絵、背景、カードの絵 | この流れでは回さず、メインのチャットが `visual-production-pipeline` スキルで作る |
 
-**見た目が変わる Issue には、合格の問いを付けます。** はい・いいえで答えられる問いを 3〜5 個、起動の前にメインのチャットが書き、`note` で実装役に渡します。作ったあとに基準を決めると、機械の条件だけで合格になるためです。
+**種類と合格の問いは、Issue ごとの `note` に書いて渡します。** どの Issue の `note` にも「種類: 見た目が変わらない」か「種類: コードで見た目が変わる」を書きます。見た目が変わる Issue には、合格の問いも足します。はい・いいえで答えられる問いを 3〜5 個、起動の前にメインのチャットが書きます。作ったあとに基準を決めると、機械の条件だけで合格になるためです。`note` が届くのは実装役までなので、実装役が `notes` に写して、PR を開く役まで運びます。
 
 選んだ Issue には `lane` と `prefix` を付けて実装役へ渡します。`prefix` は次のとおりです。
 
@@ -149,6 +149,8 @@
 
 **commit の題は英語の conventional commit にし、題の末尾に Issue 番号を付けます。** 例は `feat(battle): drop the rest between chained battles (#{{n}})` です。
 
+**指示にある「種類」と合格の問いは、`notes` の先頭にそのまま写します。** PR を開く役は `notes` しか読めず、これが無いと、合格待ちのラベルを付けるかを決められないためです。問いは言い換えず、足しも減らしもしません。
+
 **notes は日本語（です・ます）で書きます。** 入れるものは、置いた仮定、Scope の外で気づいたこと、書いた申し送りのファイル名、元になる文書が食い違ったときに従った側です。chat-main に残す試運転（画面・Unity Editor での確認）があれば、それも書きます。
 
 ## 全体確認
@@ -184,13 +186,13 @@
 
 **Issue との結び付けは、Issue の「人の作業」の欄（以前の Gate）と完了条件から決めます。** `gh issue view {{n}} -R {{repo}}` で読み、試運転・実機・Unity Editor・画面での確認が要るなら `Refs #{{n}}`、要らなければ `Closes #{{n}}` にします（`.claude/CLAUDE.md` の「1 Issue = 1 ブランチ = 1 PR」）。どちらにしたかの理由を、本文に 1 行で書きます。
 
-**見た目が変わる PR には、開いた直後に `merge:hold` を付けます。** `gh pr edit <PR の番号> -R {{repo}} --add-label merge:hold` です。`merge-round` はこのラベルの PR を見送ります。種類が渡されていなくて、`unity-port/unity-project-kit/Assets/View/` の下を変えているときも付けます。ラベルを外すのは、こうだいさんが合格を出したあとのメインのチャットだけです。
+**見た目が変わる PR には、開いた直後に `merge:hold` を付けます。** `gh pr edit <PR の番号> -R {{repo}} --add-label merge:hold` です。`merge-round` はこのラベルの PR を見送ります。種類と合格の問いは、実装役の `notes` の先頭にあります。`notes` に種類が無いときだけ、`unity-port/unity-project-kit/Assets/View/` か `src/ui/` の下を変えていれば付けます。ラベルを外すのは、こうだいさんが合格を出したあとのメインのチャットだけです。
 
 本文には次のものを書きます。
 
 - 変更の要約。
 - 全体確認のコマンドと終了コードの表。
-- 見た目が変わる PR では、合格の問い。
+- 見た目が変わる PR では、`notes` にある合格の問い。無ければ自分で作らず、「合格の問いがありません」と書きます。
 - 元になる文書が食い違ったときにどちらに従ったか。実装役の notes と `{{worktree}}/.claude/comm/handoff/` の申し送りから写します。
 - 申し送りがあれば「申し送り `<ファイル名>` を main に回した」の 1 行。
 
@@ -264,6 +266,8 @@ C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "S
 
 起動前の確認で merge まで回すと決まった回だけ、すべてのブランチが終わった後に仕上げ役が 1 度だけ回します。手順は共通の `merge-round` スキルの「work-finishers が回すとき」に従い、merge のコマンドの形は `merge-round.mjs check` が表示します。ここには、このリポジトリだけの決まりを書きます。
 
+**`merge-round` の `plan` は背景で動かし、終わるまで待ちます。** 全体確認の 1 回に 7 分ほどかかり、赤が出ると PR を 1 本ずつ回し直すので、前面で打つと 10 分の上限で切れるためです。
+
 **`fixes` の前に、この回の PR を開いた `wf-*` の worktree を片付けます。** 対象は、{{prs}} のどれかの head のブランチを開いている `wf-*` です（`git -C {{main}} worktree list --porcelain` のブランチと `gh pr view <n> -R {{repo}} --json headRefName` を突き合わせます）。merge したものも、open のまま残ったものも含みます。
 
 1. 消す前に、その worktree の `.claude/comm/handoff/` を見ます。`ls <パス>/.claude/comm/handoff/ | grep -v '^_TEMPLATE\.md$'` で何か出たら、その worktree は消さずに残し、ファイル名を報告に並べます。申し送りは chat-main が Issue にします。仕上げ役は Issue を立てません。
@@ -282,10 +286,11 @@ chat-main が次の順に進めます。仕上げ役が「仕上げ」を回し�
 3. **回の結果をこうだいさんに報告します。** 並べるのは、開いた PR、失敗した Issue とその理由、回さなかった Issue の内訳（メインのチャットで扱うもの・audit・人手待ち・優先順位なし・親 Issue と、共通の除外の理由）です。
 4. **PR を開いた `wf-*` の worktree は、`merge-round` の `fixes` より前に必ず消します。** 仕上げ役が残した worktree（申し送りがあったもの）もここで扱います。`handoff/` が空になったのを確かめてから、main の checkout で `git worktree remove <パス>` を打って消します。ブランチは origin に残ります。
 5. **失敗した `wf-*` は、直すか捨てるかを決めるまで残します。** 手元のブランチが残っているあいだ、その Issue は次の回で「着手済み（ブランチあり）」として外れます。
-6. **merge は共通の `merge-round` の回で進めます。** 仕上げ役が「仕上げ」を回さなかった回の PR と、承認が要るファイルを変えるので仕上げ役が飛ばした PR は、chat-main が `merge-round` を回して入れます。`Refs` にした PR の Issue は、残った確認を chat-main が終えてから閉じます。
-7. **C# の変更が merge されたら、chat-main が main で `npm run unity:sync` を打ち、Unity Editor での手触りを確かめます。** 試運転はメインだけの決まりです。
-8. **回の記録は chat-main の tracker にまとめます。** ブランチは `chore/tracker-main-YYYYMMDD` で、1 commit にします。
-9. **merge 済みのブランチと残った worktree は、`finished-work` スキルでまとめて片付けます。**
+6. **merge は共通の `merge-round` の回で進めます。** 回の前に、open の PR のうち見た目が変わるものと絵のものに `merge:hold` が付いているかを確かめ、合格がまだなら付けます。担当のチャットと進行役の PR には、この流れの PR を開く役が触らないためです。 仕上げ役が「仕上げ」を回さなかった回の PR と、承認が要るファイルを変えるので仕上げ役が飛ばした PR は、chat-main が `merge-round` を回して入れます。`Refs` にした PR の Issue は、残った確認を chat-main が終えてから閉じます。
+7. **`merge:hold` の PR は、こうだいさんの合格を待ちます。** 合格の問いと Unity の画面を並べて見てもらい、合格なら `gh pr edit <n> -R sunbreak-pro/original-card-battle --remove-label merge:hold` で外して、次の `merge-round` の回に入れます。直しがあれば、ラベルを付けたまま同じ PR で直します。
+8. **C# の変更が merge されたら、chat-main が main で `npm run unity:sync` を打ち、Unity Editor での手触りを確かめます。** 試運転はメインだけの決まりです。
+9. **回の記録は chat-main の tracker にまとめます。** ブランチは `chore/tracker-main-YYYYMMDD` で、1 commit にします。
+10. **merge 済みのブランチと残った worktree は、`finished-work` スキルでまとめて片付けます。**
 
 4 を省けない理由は、共通の `merge-round` が、main の checkout の外にある worktree をすべて担当の作業場所として数えるからです。`wf-<n>` が残っていると、`fixes` はだれもいない worktree 宛ての `/goal` を出します。そのブランチは「作業場所が開いている」扱いになり、chat-main が一時 worktree で直す自動の直しからも外れます。
 

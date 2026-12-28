@@ -42,9 +42,10 @@ test('a source change runs everything but unity:check', () => {
   assert.deepEqual(plan(['src/App.tsx']), WITHOUT_UNITY);
 });
 
-test('unity:check runs only for .cs and .asmdef files under unity-port/', () => {
+test('unity:check runs only for .cs and .asmdef files under unity-port/ and for its own code', () => {
   assert.deepEqual(plan(['unity-port/BattleCore/Mastery.cs']), EVERYTHING);
   assert.deepEqual(plan(['unity-port/unity-project-kit/Assets/Core/BattleCore.asmdef']), EVERYTHING);
+  assert.deepEqual(plan(['unity-port/tools/check-unity-compile.mjs']), EVERYTHING);
   assert.deepEqual(plan(['unity-port/README.md', 'unity-port/tools/parity-check.mjs']), WITHOUT_UNITY);
   assert.deepEqual(plan(['docs/briefs/Sample.cs']), WITHOUT_UNITY);
 });
