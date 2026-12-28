@@ -121,5 +121,61 @@ namespace Depiction.Tests
                 Assert.That(moved[2 * i + 1], Is.EqualTo(-0.02f).Within(1e-6f));
             }
         }
+
+        // The largest change, in picture px, of the distance between two grid points inside a rigid part over one loop.
+        private static float Bend(SwaySpec spec, float strength)
+        {
+            SwayGrid grid = FigureSway.GridOf(spec);
+            var moved = new float[2 * grid.PointCount];
+            float worst = 0f;
+            foreach (SwayRigid part in spec.Rigid)
+            {
+                var inside = new List<int>();
+                for (int i = 0; i < grid.PointCount; i++)
+                {
+                    float x = spec.ArtWidth * (i % (grid.Columns + 1)) / grid.Columns, y = spec.ArtHeight * (i / (grid.Columns + 1)) / grid.Rows;
+                    float still = 0f;
+                    foreach (SwayZone z in spec.Still) still = Math.Max(still, z.Weight(x, y, out _));
+                    if (still <= 0f && part.Zone.Weight(x, y, out _) >= 1f) inside.Add(i);
+                }
+                Assert.That(inside.Count, Is.GreaterThan(8), "the part holds enough points to test");
+                for (int step = 0; step < 24; step++)
+                {
+                    grid.At(FigureSway.LoopSeconds * step / 24f, strength, moved);
+                    foreach (int a in inside)
+                        foreach (int b in inside)
+                        {
+                            float x = spec.ArtWidth * (a % (grid.Columns + 1) - b % (grid.Columns + 1)) / grid.Columns;
+                            float y = spec.ArtHeight * (a / (grid.Columns + 1) - b / (grid.Columns + 1)) / grid.Rows;
+                            float mx = x + (moved[2 * a] - moved[2 * b]) * spec.ArtWidth, my = y + (moved[2 * a + 1] - moved[2 * b + 1]) * spec.ArtHeight;
+                            worst = Math.Max(worst, (float)Math.Abs(Math.Sqrt(mx * mx + my * my) - Math.Sqrt(x * x + y * y)));
+                        }
+                }
+            }
+            return worst;
+        }
+
+        [Test]
+        public void ARigidPart_KeepsItsShape()
+        {
+            Assert.That(FigureSway.Of("polearm_warped").Rigid, Is.Not.Empty, "the head is one");
+            foreach (SwaySpec spec in FigureSway.All.Values)
+                if (spec.Rigid.Length > 0) Assert.That(Bend(spec, 1.6f), Is.LessThan(0.05f));
+        }
+
+        [Test]
+        public void AClawOnABeatingWing_RidesTheWing_WithoutBending()
+        {
+            var wing = new SwayLimb { Zone = new SwayZone(150f, 260f, new SwayPoint(500f, 700f), new SwayPoint(900f, 300f)), Angle = 0.3f };
+            var claw = new SwayRigid { Zone = new SwayZone(60f, 110f, new SwayPoint(860f, 340f), new SwayPoint(900f, 300f)), Joint = new SwayPoint(850f, 350f) };
+            var spec = new SwaySpec { ArtWidth = 1100f, ArtHeight = 1000f, Limbs = new[] { wing }, Rigid = new[] { claw } };
+            Assert.That(Bend(spec, 1f), Is.LessThan(0.05f));
+
+            SwayGrid grid = FigureSway.GridOf(spec);
+            var moved = new float[2 * grid.PointCount];
+            grid.At(FigureSway.LoopSeconds / 8f, 1f, moved);
+            int tip = (int)(0.3f * grid.Rows) * (grid.Columns + 1) + (int)(900f / 1100f * grid.Columns);
+            Assert.That(moved[2 * tip + 1] * spec.ArtHeight, Is.GreaterThan(60f), "it still goes up and down with the wing");
+        }
     }
 }

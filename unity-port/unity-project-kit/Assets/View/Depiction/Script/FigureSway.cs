@@ -12,6 +12,9 @@
 // Every part is a sine of a whole number of turns per loop and moves a point by an amount that depends only on where
 // the point is. So each point keeps one sine and one cosine coefficient per turn count, worked out once, and a frame
 // costs a few multiplications per point.
+//
+// Those moves bend what they touch, which is right for cloth and wrong for a face or a claw. A Rigid part takes the
+// place and the tilt the body has at one point and moves as one piece with it, so its shape never changes.
 using System;
 using System.Collections.Generic;
 
@@ -89,6 +92,20 @@ namespace Depiction
         public bool RidesBreath;
     }
 
+    /// <summary>
+    /// A part that keeps its painted shape: a head, a claw, a horn. It goes where Joint goes and tilts as the body tilts
+    /// there. The bend is left to what lies between the zone's Inner and Outer (the neck, the wrist).
+    /// </summary>
+    public sealed class SwayRigid
+    {
+        /// <summary>What lies within Inner keeps its shape whole.</summary>
+        public SwayZone Zone;
+        /// <summary>Where the part joins the body, just inside or beside the zone.</summary>
+        public SwayPoint Joint;
+        /// <summary>How much of the body's tilt at the joint the part takes: 1 = all, 0 = it only moves up, down and sideways.</summary>
+        public float Tilt = 1f;
+    }
+
     /// <summary>What moves on one enemy's standing picture.</summary>
     public sealed class SwaySpec
     {
@@ -118,6 +135,8 @@ namespace Depiction
         /// <summary>What the breath and the nod leave where it is (a weapon planted on the ground and the hand on it).</summary>
         public SwayZone[] Still = Array.Empty<SwayZone>();
         public SwayLimb[] Limbs = Array.Empty<SwayLimb>();
+        /// <summary>The parts whose shape the moves above must not bend. A Still zone wins over them.</summary>
+        public SwayRigid[] Rigid = Array.Empty<SwayRigid>();
     }
 
     public static class FigureSway
@@ -190,6 +209,15 @@ namespace Depiction
                         Angle = 0.04f, Turns = 3, Lag = 1f,
                     },
                 },
+                // the head from the snout to the horn tips; the neck bends for it
+                Rigid = new[]
+                {
+                    new SwayRigid
+                    {
+                        Zone = new SwayZone(72f, 135f, new SwayPoint(235f, 565f), new SwayPoint(300f, 530f), new SwayPoint(375f, 455f)),
+                        Joint = new SwayPoint(330f, 600f),
+                    },
+                },
             },
         };
 
@@ -221,6 +249,13 @@ namespace Depiction
 
         private readonly List<Wave> _waves = new List<Wave>();
 
+        // Each rigid part reads the body's move at its joint and at four points around it, kept in the waves after the grid's own.
+        private const int Probes = 5;
+        private const float ProbePx = 2f;
+        private readonly SwaySpec _spec;
+        private readonly float[][] _rigidWeights;
+        private readonly float[] _probed;
+
         public int PointCount => (Columns + 1) * (Rows + 1);
 
         public SwayGrid(SwaySpec spec, int columns, int rows)
@@ -230,9 +265,38 @@ namespace Depiction
             if (rows < 1) throw new ArgumentOutOfRangeException(nameof(rows));
             Columns = columns;
             Rows = rows;
+            _spec = spec;
+            _rigidWeights = new float[spec.Rigid.Length][];
+            _probed = new float[2 * Probes * spec.Rigid.Length];
+            for (int k = 0; k < spec.Rigid.Length; k++)
+            {
+                SwayPoint j = spec.Rigid[k].Joint;
+                int probe = PointCount + Probes * k;
+                Fill(spec, probe, j.X, j.Y);
+                Fill(spec, probe + 1, j.X + ProbePx, j.Y);
+                Fill(spec, probe + 2, j.X - ProbePx, j.Y);
+                Fill(spec, probe + 3, j.X, j.Y + ProbePx);
+                Fill(spec, probe + 4, j.X, j.Y - ProbePx);
+                _rigidWeights[k] = new float[PointCount];
+                for (int i = 0; i < PointCount; i++)
+                {
+                    float x = X(i), y = Y(i);
+                    _rigidWeights[k][i] = spec.Rigid[k].Zone.Weight(x, y, out _) * Free(spec, x, y);
+                }
+            }
             for (int r = 0, i = 0; r <= rows; r++)
                 for (int c = 0; c <= columns; c++, i++)
                     Fill(spec, i, spec.ArtWidth * c / columns, spec.ArtHeight * r / rows);
+        }
+
+        private float X(int point) => _spec.ArtWidth * (point % (Columns + 1)) / Columns;
+        private float Y(int point) => _spec.ArtHeight * (point / (Columns + 1)) / Rows;
+
+        private static float Free(SwaySpec spec, float x, float y)
+        {
+            float free = 1f;
+            foreach (SwayZone still in spec.Still) free *= 1f - still.Weight(x, y, out _);
+            return free;
         }
 
         /// <summary>
@@ -243,11 +307,34 @@ namespace Depiction
         {
             if (into == null || into.Length != 2 * PointCount) throw new ArgumentException("Two values per point are needed.", nameof(into));
             Array.Clear(into, 0, into.Length);
+            Array.Clear(_probed, 0, _probed.Length);
             foreach (Wave w in _waves)
             {
                 double a = 2.0 * Math.PI * w.Turns * (seconds % FigureSway.LoopSeconds) / FigureSway.LoopSeconds;
                 float s = strength * (float)Math.Sin(a), c = strength * (float)Math.Cos(a);
                 for (int i = 0; i < into.Length; i++) into[i] += w.Sin[i] * s + w.Cos[i] * c;
+                for (int i = 0; i < _probed.Length; i++) _probed[i] += w.Sin[into.Length + i] * s + w.Cos[into.Length + i] * c;
+            }
+            for (int k = 0; k < _rigidWeights.Length; k++) Stiffen(k, into);
+        }
+
+        private void Stiffen(int k, float[] into)
+        {
+            SwayRigid part = _spec.Rigid[k];
+            float w = _spec.ArtWidth, h = _spec.ArtHeight;
+            int p = 2 * Probes * k;
+            float dx = _probed[p] * w, dy = _probed[p + 1] * h;
+            // the mean turn of the two axes at the joint
+            double turn = part.Tilt * ((_probed[p + 3] - _probed[p + 5]) * h - (_probed[p + 6] - _probed[p + 8]) * w) / (4f * ProbePx);
+            float sin = (float)Math.Sin(turn), cos1 = (float)Math.Cos(turn) - 1f;
+            float[] weights = _rigidWeights[k];
+            for (int i = 0; i < weights.Length; i++)
+            {
+                float share = weights[i];
+                if (share <= 0f) continue;
+                float ax = X(i) - part.Joint.X, ay = Y(i) - part.Joint.Y;
+                into[2 * i] += share * ((dx + cos1 * ax - sin * ay) / w - into[2 * i]);
+                into[2 * i + 1] += share * ((dy + sin * ax + cos1 * ay) / h - into[2 * i + 1]);
             }
         }
 
@@ -256,8 +343,7 @@ namespace Depiction
             Add(spec, point, spec.SquashOut * (x - spec.ArtWidth / 2f), spec.SquashDown * (spec.ArtHeight - y), spec.SquashTurns, 0f);
             Add(spec, point, 0f, -spec.Hover, spec.HoverTurns, 0f);
 
-            float free = 1f;
-            foreach (SwayZone still in spec.Still) free *= 1f - still.Weight(x, y, out _);
+            float free = Free(spec, x, y);
 
             float rises = spec.Waist > spec.BreathTop ? 1f - FigureSway.Smooth(spec.BreathTop, spec.Waist, y) : 0f;
             float limbs = 0f;
@@ -297,7 +383,7 @@ namespace Depiction
                 if (w.Turns == turns) wave = w;
             if (wave == null)
             {
-                wave = new Wave { Turns = turns, Sin = new float[2 * PointCount], Cos = new float[2 * PointCount] };
+                wave = new Wave { Turns = turns, Sin = new float[2 * PointCount + _probed.Length], Cos = new float[2 * PointCount + _probed.Length] };
                 _waves.Add(wave);
             }
             float s = (float)Math.Cos(lag), c = -(float)Math.Sin(lag);
