@@ -89,7 +89,7 @@
 
 ### 4.0 いまの待機と払い斬り（2026-12-28）
 
-こうだいさんが、待機は案 2「緑の鱗と革ベルト」、払い斬りは「攻撃 1」、塗りは「塗り・強」を選びました。
+こうだいさんが、待機は案 2「緑の鱗と革ベルト」、払い斬りは「攻撃 1」、塗りは「塗り・強」を選び、最後に青緑の差し色を足すと決めました。
 
 | 順 | 待機（640 × 1536） | 払い斬り（1664 × 1536） |
 | --- | --- | --- |
@@ -99,13 +99,14 @@
 | 4 | 奥の足と尻尾の先だけを、Z-Image Turbo で描き直す。強さ 0.50、種 2 | 塗り・強（`matte_paint.py --pose act_sweep`） |
 | 5 | 縁を掃除し、光を抑えて影を足し、122 px 下げる（`relight.py`） | — |
 | 6 | 塗り・強（`matte_paint.py --pose idle_stand`） | — |
+| 7 | 青緑の差し色（`accent.py`） | 同じ |
 
-5 と 6 の値は `finish/polearm_warped.json` にあります。待機の 3・4 と払い斬りの 3 は、この敵だけの使い切りの処理で、PC の `C:\Users\user\comfyui-compare\` にあります。
+光・塗り・差し色の値は `finish/polearm_warped.json` にあります。待機の 3・4 と払い斬りの 3 は、この敵だけの使い切りの処理で、PC の `C:\Users\user\comfyui-compare\` にあります。
 
 | ファイル | SHA256 |
 | --- | --- |
-| `chr_polearm_warped_idle_stand.png` | `00a5a0c822ca35f0d7a5d452eabb502e9d8d039560f329bad51d1c6dc20502dd` |
-| `chr_polearm_warped_act_sweep.png` | `3f86e4516f573efa01bdb1d2f88febd67640f37be7ccf1cffe9583d20ee56a3a` |
+| `chr_polearm_warped_idle_stand.png` | `85bfb8a0c1b9e15591b844d0367e0b07cc5cb64d4bc264bfe02eefdfe79e2aaf` |
+| `chr_polearm_warped_act_sweep.png` | `f21204554a1d615bc756bfd90662aebdea2229b558f95668854a1aee5765017e` |
 
 **影絵の関門（`style-guide.md` §17）**
 
@@ -117,6 +118,8 @@
 | 4 | 突起の太い部分が 21 px 以上はみ出す | 不合格の見込み（奥の角が細い。目視） | 同じ |
 | 5 | 体の明るさが L\* 35 以上 | 28.7。この敵が出る 1〜3 層は明るいので対象外 | 25.8。同じ |
 | 6 | 武器と顔が左を向く | 合格 | 合格 |
+
+7 層用に明るくした控えが PC の `export\layer7` にあります。体の L\* の中央値は、待機 36.6、払い斬り 35.8 です。まだ Unity には入れません。
 
 条件 4 は、手前の角と槍で竜兵だと読めるので、このまま使う案です（こうだいさんの確認待ち）。残る欠点は、槍が片手持ちに見えることと、左の籠手の内側の小さな破片です。
 

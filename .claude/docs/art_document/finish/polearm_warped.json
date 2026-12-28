@@ -19,5 +19,11 @@
   "paint": {
     "idle_stand": { "level": "strong", "protect": [[228, 534, 266, 562]] },
     "act_sweep": { "level": "strong", "protect": [[655, 712, 686, 742]] }
-  }
+  },
+  "accents": [
+    {"part": "teal cloth", "where": "patch", "hue": [120, 265], "chroma_min": 3, "edge_hue": [95, 300], "edge_chroma_min": 2, "shift": [1.5, -9, -3]},
+    {"part": "scale rims and head", "where": "rim", "hue": [85, 135], "chroma_min": 10, "light_min": 14, "shift": [2.5, -8, -7]},
+    {"part": "back spines", "where": "all", "hue": [200, 330], "chroma_min": 3, "light_max": 34, "shift": [0, -2, -5]}
+  ],
+  "lift": { "amount": 5.8, "limb_below": 29.5, "limb_share": 0.85 }
 }
