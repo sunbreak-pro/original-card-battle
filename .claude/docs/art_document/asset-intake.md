@@ -1,6 +1,6 @@
 # 素材の取り込み規約 — 置き場・命名・Unity の設定・台帳
 
-> **Status**: DRAFT v1（2026-09-21）。Issue #93。親は #81。最初の 1 体（#85）を入れる前に要る決めごとです。2026-10-06 に、絵のファイル名の id をロースターの内部 ID に決めました（#327）。#128 を待つ記述は外しました。2026-10-10 に、Preset Manager のフィルタが `Assets/` から始まる形で当たると確かめた結果を §5.2 と §10 に入れました（#85。登録は RPG-by-card#10）。同じ日に、上級の槍の竜兵 2 枚の幅の例外（800 と 900）を §0・§1.2・§3.3 に足しました（#287）。2026-10-17 に、UI の部材と書体の取り込みと、書体のライセンスの記録を §12 に足しました（#92）。2026-10-19 に、数字の 600 に使う `IBMPlexMono-SemiBold.ttf` を §12.2 の表に足しました（#610）。2026-11-03 に、画面での高さが 400 px を超える大型の敵の書き出しを §0・§1.2 に足し、立ち絵の Max Size を 2048 から 4096 に上げました（#840）。同じ日に、背景の絵の取り込みの決まりを §13 に足しました。置き場は旧い戦闘画面と同じ `Resources/Backdrops/layer-<n>` です（#859）。2026-11-04 に、§13 を試遊版の受け口（#858）が入った今の形に直し、Sprite と sRGB の行に両方の画面での読まれ方を書きました（#905）。
+> **Status**: DRAFT v1.1（2026-12-28）。v1.1 で、絵を作る道具が ComfyUI に替わったのに合わせ、§1.1（原本）と §7（台帳）と §8 の Steam の開示の草案を直しました。初版は 2026-09-21 です。Issue #93。親は #81。最初の 1 体（#85）を入れる前に要る決めごとです。2026-10-06 に、絵のファイル名の id をロースターの内部 ID に決めました（#327）。#128 を待つ記述は外しました。2026-10-10 に、Preset Manager のフィルタが `Assets/` から始まる形で当たると確かめた結果を §5.2 と §10 に入れました（#85。登録は RPG-by-card#10）。同じ日に、上級の槍の竜兵 2 枚の幅の例外（800 と 900）を §0・§1.2・§3.3 に足しました（#287）。2026-10-17 に、UI の部材と書体の取り込みと、書体のライセンスの記録を §12 に足しました（#92）。2026-10-19 に、数字の 600 に使う `IBMPlexMono-SemiBold.ttf` を §12.2 の表に足しました（#610）。2026-11-03 に、画面での高さが 400 px を超える大型の敵の書き出しを §0・§1.2 に足し、立ち絵の Max Size を 2048 から 4096 に上げました（#840）。同じ日に、背景の絵の取り込みの決まりを §13 に足しました。置き場は旧い戦闘画面と同じ `Resources/Backdrops/layer-<n>` です（#859）。2026-11-04 に、§13 を試遊版の受け口（#858）が入った今の形に直し、Sprite と sRGB の行に両方の画面での読まれ方を書きました（#905）。
 > **役割**: 作った絵を Unity に入れるまでの規約を決めます。§1〜§11 は**立ち絵（キャラクター）だけを対象にします。** 背景・カードの絵・UI の部材は不透明度も圧縮形式も違うので、節を分けます。UI の部材と書体は §12、背景は §13 です。カードの絵は `card-art-policy.md` が元になる文書です。
 > **正本**: `.claude/docs/vision/world-v1.md`（世界の正典 v4）／ `.claude/skills/visual-production-pipeline/references/tools-and-prerequisites.md`（道具と前提）
 > **読む用**: `docs/reports/2026-09-21-asset-intake-rules.html`
@@ -13,8 +13,8 @@
 
 | # | 決めたこと |
 | --- | --- |
-| 1 | 原本（`.kra`）は OneDrive に置き、どちらの git にも入れません |
-| 2 | 書き出しは **640 × 1536 の PNG**。縮小しません。例外は上級の槍の竜兵 2 枚（800 × 1536 と 900 × 1536、→ §1.2）と、画面での高さが 400 px を超える大型の敵（高さも幅も 4096 まで、→ §1.2） |
+| 1 | 原本（生成した PNG と途中の絵）は OneDrive に置き、どちらの git にも入れません |
+| 2 | 書き出しは **640 × 1536 の PNG**。縮小しません。例外は上級の槍の竜兵 2 枚（800 × 1536 と 900 × 1536、→ §1.2）と、武器を振る攻撃の絵（幅だけ広い。`style-guide.md` §2）と、画面での高さが 400 px を超える大型の敵（高さも幅も 4096 まで、→ §1.2） |
 | 3 | 絵の正本は **Unity リポ**（`RPG-by-card`）です。このリポには置きません |
 | 4 | 命名は `chr_<subject>_<category>_<label>.png`、asset id は `chr.<subject>.<category>.<label>` |
 | 5 | 取り込み設定は 1 枚の Preset にまとめ、Preset Manager にフォルダ絞りで登録します |
@@ -26,26 +26,30 @@
 
 ## 1. 原本と書き出し
 
-### 1.1 原本（`.kra`）
+### 1.1 原本（生成した PNG と途中の絵）
 
-置き場は `%USERPROFILE%\OneDrive\art\characters\<subject>\<subject>.kra` です（2026-09-16 の決定どおり OneDrive）。候補の生成物は同じ階層の `_candidates\` に置きます。
+置き場は PC の `%USERPROFILE%\OneDrive\art\characters\<subject>\` です（2026-09-16 の決定どおり OneDrive）。採用した絵ごとに、次を残します。採用しなかった候補は残さなくてかまいません。
 
-**`.kra` はどちらの git にも入れません。** 理由が 2 つあります。Unity リポの `.gitattributes` は PNG から WebP まで 13 種の画像を LFS に載せていますが `.kra` は入っておらず、素のバイナリとして毎回まるごとコミットされます。このリポは LFS を使っていません（PNG が 33 枚、素で入っています）。OneDrive の版管理がバックアップの役をします。
+- ComfyUI が出した、背景つきの PNG（工程ごとに 1 枚）
+- 仕上げの途中の絵（切り抜き、光を直した絵）
+- 手で描き足したときは、レイヤーを分けたままの `.kra`
 
-**レイヤーを結合せずに保存します。** 加筆のレイヤーが、人の創作的寄与の一次証拠です（→ §8）。
+**どちらの git にも入れません。** 1 体ぶんで数十 MB になり、作り直せるものだからです。仕上げの設定（`finish/<id>.json`）だけは、このリポに入れます。
 
-**`.kra` は生成条件の容れ物でもあります。** プラグインは設定に関係なく、生成のたびに履歴を `.kra` のアノテーション（`ui.json`）へ書きます。種・指示文・sampler・steps・cfg・checkpoint がそこに入ります。ただし履歴の上限は既定 20 MB で、超えると古いものから捨てられます。**採用が決まった時点で、`workflow.json` を台帳の隣へ写します。**
+**生成条件は、ComfyUI が PNG の中に書き込みます。** モデル・種・指示文・段数・CFG・強さが入ります。画像ソフトで保存し直すと消えることがあるので、背景つきの PNG は手を加えずに残します。**採用が決まった時点で、ワークフローの写しを台帳の隣へ置きます。**
+
+旧い 3 枚（槍の竜兵 3 体の最初の待機）の原本は `.kra` で、条件はその中の `ui.json` にあります。
 
 ### 1.2 書き出し（PNG）
 
 | 項目 | 値 | 理由 |
 | --- | --- | --- |
-| 大きさ | **640 × 1536**（原本のまま。縮小しない）。晶槍の竜兵は 800 × 1536、不退の槍竜は 900 × 1536 のまま書き出す。大型の敵は、原本の寸法（高さも幅も 4096 まで）のまま書き出す | `style-guide.md` §2 が正本で、幅の例外と高さの例外もそこにあります。どの幅も 4 の倍数なので BC7 が効きます（→ §3.3） |
+| 大きさ | **640 × 1536**（原本のまま。縮小しない）。晶槍の竜兵は 800 × 1536、不退の槍竜は 900 × 1536 のまま書き出す。武器を振る攻撃の絵は、幅を 4 の倍数で広げてよい（錆槍の竜兵の払い斬りは 1664 × 1536）。大型の敵は、原本の寸法（高さも幅も 4096 まで）のまま書き出す | `style-guide.md` §2 が正本で、幅の例外と高さの例外もそこにあります。どの幅も 4 の倍数なので BC7 が効きます（→ §3.3） |
 | 足の位置 | 足の裏をキャンバスの最下行に接地させる | 基準点を `(0.5, 0)` と書ける条件です |
 | 左右 | 足の中心をキャンバス幅のちょうど中央に置く | 同上 |
 | 向き | 画面で向く向き（敵は左向き、プレイヤーは右向き） | Unity では反転しません（2026-10-03 こうだいさん決定、#85。反転をやめる作業は #288） |
 | 背景 | 透明（切り抜き済み） | — |
-| 書き出しかた | **Split Alpha ▸ Save Merged…** | 通常の Export は完全透明画素の色を黒で潰します。潰れた PNG は Unity の補間とミップマップで黒い縁を出します |
+| 書き出しかた | `scripts/matte_paint.py` の出力をそのまま使う | 完全に透明な画素の色は 0 にそろえています。Unity の `alphaIsTransparency` が縁の色を補うので黒い縁は出ない見込みですが、画面では未確認です |
 
 **「取り込み長辺 1024」は使いません。** `tools-and-prerequisites.md` §9 #8 の決定ですが、640 × 1536 を長辺 1024 に縮めると 427 × 1024 になり、427 が 4 の倍数を割ります。1024 × 1536 から縮めた場合も 683 × 1024 で同じです。**4 の倍数を割ると BC7 と DXT5 が使えません。** 書き出しは原本と同寸にして、縮小は Unity の Max Size に任せず、そもそも起こさないのが一番安全です。
 
@@ -93,7 +97,7 @@ Unity 6 の項目名で書きます。括弧内は `.meta` のキーです。**`
 | Aniso Level | 1（`aniso: 1`） | Sprite の既定です。Canvas の板は斜めから見ないので上げる意味がありません |
 | sRGB (Color Texture) | on（`sRGBTexture: 1`） | Sprite の既定です。色空間の宣言であって品質の摘みではありません |
 | Alpha Source | Input Texture Alpha（`alphaUsage: 1`） | Sprite の既定です |
-| Alpha Is Transparency | on（`alphaIsTransparency: 1`） | **Sprite の既定は on です。** 見える画素の色を透明側へ広げて、縁の黒ずみを防ぎます。ただし守りの本体は書き出し側（§1.2 の Save Merged…）です |
+| Alpha Is Transparency | on（`alphaIsTransparency: 1`） | **Sprite の既定は on です。** 見える画素の色を透明側へ広げて、縁の黒ずみを防ぎます。仕上げのスクリプトは透明な画素の色を 0 にするので、この設定を off にすると黒い縁が出ます |
 | Read/Write | off（`isReadable: 0`） | 既定 off。on にすると CPU 側の複製でメモリが倍になります |
 
 **Non-Power of Two は Sprite の Inspector に出ません。** 事故で変わる心配はありません（既に `nPOTScale: 0` です）。
@@ -211,12 +215,12 @@ platformSettings で buildTarget: Standalone の行:
 | 3 | `sha256` | その PNG のハッシュ。**空の行は出荷できません** |
 | 4 | `date` | 採用した日 |
 | 5 | `status` | `shipped` / `cut` / `superseded:<asset_id>` |
-| 6 | `model` | `animagine-xl-4.0-opt` / `flux2-klein-4b` / `none`。§7.2 の表と結びます |
+| 6 | `model` | `z-image-turbo` / `flux2-klein-4b` / `animagine-xl-4.0-opt` / `none`。2 つ以上使ったら `+` でつなぐ。§7.2 の表と結びます |
 | 7 | `ai_role` | `generated` / `edited-ai` / `edited-hand` / `hand`（→ §7.3） |
-| 8 | `seed` | `RandomNoise.noise_seed` の値。手描きなら空 |
-| 9 | `recipe` | `Docs/art/recipes/<asset_id>.workflow.json`。**正本は `.kra` の `ui.json` で、これは写しです** |
-| 10 | `source_file` | `.kra` のパス（OneDrive 内） |
-| 11 | `export` | `save-merged` か `export`。透明画素の色が潰れているかの記録です |
+| 8 | `seed` | 生成の種。工程が 2 つ以上なら、順に `+` でつなぐ。手描きなら空 |
+| 9 | `recipe` | `Docs/art/recipes/<asset_id>.workflow.json`。ComfyUI の API 形式の写しで、**正本は背景つきの PNG に入った条件です** |
+| 10 | `source_file` | 背景つきの PNG か `.kra` のパス（OneDrive 内） |
+| 11 | `export` | `script`（仕上げのスクリプト）/ `save-merged` / `export`（Krita から）。透明画素の色の扱いの記録です |
 | 12 | `ref_source` | `none` か `own:<asset_id>`。これ以外は止まる合図です。購入素材と他作品は参照に入れません |
 | 13 | `human_work` | 直した箇所と分。例「角と顎を描き直し、9 レイヤーに分割。95 分」 |
 | 14 | `similarity_check` | 日付 + 使った検索 + 結果。例「2026-09-21 lens+tineye none」 |
@@ -231,25 +235,28 @@ platformSettings で buildTarget: Standalone の行:
 model_id, weights_file, sha256, license, terms_url, terms_checked_on, notes
 ```
 
-いま埋まる 2 行です。
+いま埋まる 3 行です。
 
 | model_id | weights_file | license | notes |
 | --- | --- | --- | --- |
 | `animagine-xl-4.0-opt` | `animagine-xl-4.0-opt.safetensors`（SHA256 `6327eca98bfb6538dd7a4edce22484a1bbc57a8cff6b11d075d40da1afb847ac`） | CreativeML Open RAIL++-M | opt は量子化版ではなく追加学習版です。base と同じ 6.94 GB の fp16 SDXL で、推奨設定も同じです |
-| `flux2-klein-4b` | — | Apache-2.0 | **9B 版は商用不可です。入れないでください** |
+| `z-image-turbo` | `z_image_turbo_int8_convrot.safetensors` | Apache-2.0 | 待機の絵の生成と塗り直しに使います。モデルカードは https://huggingface.co/Tongyi-MAI/Z-Image-Turbo |
+| `flux2-klein-4b` | `flux-2-klein-4b-fp8.safetensors` | Apache-2.0 | **9B 版は商用不可です。入れないでください** |
 
 ### 7.3 `ai_role` と IPTC の対応
 
 | `ai_role` | IPTC の語 | どんな絵か |
 | --- | --- | --- |
 | `generated` | `trainedAlgorithmicMedia` | 生成しただけ。中間ファイル |
-| `edited-ai` | `compositeWithTrainedAlgorithmicMedia` | 生成モデルで部分修正した（Refine / Fill / Expand） |
-| `edited-hand` | `compositeSynthetic` | 生成物に人の手描きを重ねた。**納品する立ち絵はほぼこれです** |
+| `edited-ai` | `compositeWithTrainedAlgorithmicMedia` | 生成モデルで部分修正か塗り直しをした。**いまの立ち絵はほぼこれです** |
+| `edited-hand` | `compositeSynthetic` | 生成物に人の手描きを重ねた |
 | `hand` | `digitalCreation` | 人が最初から描いた |
 
 語彙は `http://cv.iptc.org/newscodes/digitalsourcetype/` です。**Krita の筆で直したものを `compositeWithTrainedAlgorithmicMedia` にしないでください。** 定義が「using a Generative AI model」なので、非生成の手作業は当たりません。
 
-**この値は台帳にだけ持ちます。** Krita AI Diffusion が XMP を書くのはクラウド版のときだけで、ローカルのサーバーでは何も書きません。
+**光と塗りのスクリプトは、手描きにも生成にも数えません。** 計算だけの加工なので、`ai_role` は掛ける前の絵のままにし、使ったことを `notes` に書きます。
+
+**この値は台帳にだけ持ちます。**
 
 ### 7.4 列から外したもの
 
@@ -274,13 +281,13 @@ model_id, weights_file, sha256, license, terms_url, terms_checked_on, notes
 
 - **文化庁「AIと著作権に関するチェックリスト＆ガイダンス」（令和 6 年 7 月 31 日）** は「AI生成物については、その利用に先立って、まずは既存の著作物と類似していないかを確認することが必要です」と書き、手段としてインターネットの画像検索を名指しします。`similarity_check` は「安い異常検知」ではなく、資料が挙げる確認手段そのものです。
 - **同じ資料が依拠性に触れます。** 指示文に既存の作品名や人物名を入れると依拠性が認められやすくなる、とあります。**指示文の全文を台帳から辿れる状態にしておくこと自体が、固有名詞を使っていない証拠になります。** `recipe` 列がその役です。
-- **文化庁「AIと著作権に関する考え方について」（令和 6 年 3 月 15 日）** は「人間が、AI 生成物に、創作的表現といえる加筆・修正を加えた部分については、通常、著作物性が認められる」としたうえで、「もっとも、それ以外の部分についての著作物性には影響しない」と続けます。守られるのは加筆した部分だけです。`human_work` と `.kra` のレイヤーがその証拠になります。
+- **文化庁「AIと著作権に関する考え方について」（令和 6 年 3 月 15 日）** は「人間が、AI 生成物に、創作的表現といえる加筆・修正を加えた部分については、通常、著作物性が認められる」としたうえで、「もっとも、それ以外の部分についての著作物性には影響しない」と続けます。守られるのは加筆した部分だけです。`human_work` と `.kra` のレイヤーがその証拠になります。**ComfyUI と仕上げのスクリプトだけで作った絵には、この加筆がありません。** 守りたい絵には、手での加筆を足します。
 
 **Steam の開示はストアページに出ます。** Steamworks の Content Survey は、ゲームに同梱してプレイヤーが目にする AI 生成物を Pre-Generated として申告させ、実装を「describe that implementation in detail」と求め、「your game will be consistent with your marketing materials」と約束させたうえで審査で照合します。**内部メモではなく公開文面なので、日本語版も要ります。** 草案を置きます。
 
-> 本作の敵と主人公のイラストの一部は、ローカルで動作する画像生成モデル（Animagine XL 4.0 opt、FLUX.2 klein 4B）で下地を作り、開発者が加筆・パーツ分け・アニメーションを行ったものです。UI・カードのテキスト・ゲームの仕組みは開発者が設計しています。ゲームの実行中に AI がコンテンツを生成することはありません。
+> 本作の敵と主人公のイラストの一部は、ローカルで動作する画像生成モデル（Z-Image Turbo、FLUX.2 klein 4B、Animagine XL 4.0 opt）で生成し、開発者が絵を選び、色・光・塗りを調整してアニメーションを付けたものです。UI・カードのテキスト・ゲームの仕組みは開発者が設計しています。ゲームの実行中に AI がコンテンツを生成することはありません。
 
-**C2PA（Content Credentials）は入れません**（2026-09-21 判断）。理由は 3 つです。このパイプラインに書き手がいません。PNG の `caBX` チャンクは「not safe to copy」なので、Krita で保存し直すと落ちます。署名に証明書が要ります。
+**C2PA（Content Credentials）は入れません**（2026-09-21 判断）。理由は 3 つです。このパイプラインに書き手がいません。PNG の `caBX` チャンクは「not safe to copy」なので、画像ソフトで保存し直すと落ちます。署名に証明書が要ります。
 
 ---
 
@@ -303,7 +310,7 @@ model_id, weights_file, sha256, license, terms_url, terms_checked_on, notes
 - 背景の PNG を置く `Resources` のフォルダが `Assets/Resources/Backdrops/` でよいか。Unity リポの既存の `Resources` は `Assets/View/Resources`（書体）だけです。どちらでも、読み込みの名前 `Backdrops/layer-<n>` は変わりません。
 - `EditorSettings.asset` の `m_SpritePackerMode: 5` が何を指すか。atlas を使わないので実害はありませんが、未確認です。
 - 台帳 1 行を埋める実時間。`card-art-policy.md` の「1 枚 20〜40 分」は未実測です。15 列でも重いなら、`ai_role` と `similarity_check` を後追いの別ファイルへ逃がす余地があります。
-- 禁止モデル（Illustrious / NoobAI 系、MAT）が混ざっていないことを、台帳でどう示すか。checkpoint 名は `.kra` と `workflow.json` に残りますが、Krita 側でどのボタンを押したかは残りません。いまは `notes` 頼みです。
+- 禁止モデル（Illustrious / NoobAI 系、MAT）が混ざっていないことを、台帳でどう示すか。ComfyUI で作った絵は、ワークフローにモデル名が残るので示せます。旧い 3 枚は `.kra` の条件と `notes` 頼みです。
 
 ## 11. 次に判断が要る点
 

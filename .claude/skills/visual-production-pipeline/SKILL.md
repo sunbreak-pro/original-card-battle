@@ -67,7 +67,7 @@ Skill の `args` の先頭語でモードを決めます。`<id>` は `enemy_ros
 
 | 工程 | Claude | 人 | 関門 |
 | --- | --- | --- | --- |
-| 初回準備 | 未決の判断を選択肢つきで並べる。`.gitattributes`（`*.psb` `*.moc3`）と `.gitignore`（`.env`）の差分案を作る。台帳を `templates/asset-ledger.csv` から置く。`UiTween` の開始・終了ログとビルド引数 `-floor` `-range`（撮る場のマスの数と、自分と敵のマスの組）の実装を `lead-pipeline` に渡す | Krita と Krita AI Diffusion（Local Managed Server）を動かす。クラウドの画像 API（Gemini が主、OpenAI が副、月の上限 $30）は手元で通らないときの保険なので、使うときだけキーと課金の月上限を設定する。CLIP STUDIO PAINT PRO は買わない（2026-10-07 決定、`references/tools-and-prerequisites.md` §9 #30）。判断に答える | 判断の記録がある。`.env` が無視される。Krita AI で 1 枚出し、台帳に書けた。クラウドの画像 API を使うときだけ、その API でも 1 枚試し生成し、台帳に書けた |
+| 初回準備 | 未決の判断を選択肢つきで並べる。`.gitattributes`（`*.psb` `*.moc3`）と `.gitignore`（`.env`）の差分案を作る。台帳を `templates/asset-ledger.csv` から置く。ComfyUI が動くことを確かめる（`.claude/docs/vision/plans/2026-12-23-comfyui-migration.md` の段階 1）。`UiTween` の開始・終了ログとビルド引数 `-floor` `-range`（撮る場のマスの数と、自分と敵のマスの組）の実装を `lead-pipeline` に渡す | クラウドの画像 API（Gemini が主、OpenAI が副、月の上限 $30）は手元で通らないときの保険なので、使うときだけキーと課金の月上限を設定する。CLIP STUDIO PAINT PRO は買わない（2026-10-07 決定、`references/tools-and-prerequisites.md` §9 #30）。判断に答える | 判断の記録がある。`.env` が無視される。ComfyUI で 1 枚出し、台帳に書けた。クラウドの画像 API を使うときだけ、その API でも 1 枚試し生成し、台帳に書けた |
 | スタイルガイド | 主人公の見た目の設定案と、主人公と長柄の歪み兵を並べたスタイルフレームの依頼パックを作る。光の向き、線の太さ、利き手と盾の持ち手（反転後の見え方）、四足の横幅の上限、命名、roster の行動 id との対応表を書く | 主人公の見た目とスタイルフレームを承認する | 人の承認。`style-guide.md` と参照画像の台帳の行がある |
 
 ## character（仕様カード → 共通の終わり）
@@ -77,12 +77,12 @@ Skill の `args` の先頭語でモードを決めます。`<id>` は `enemy_ros
 | 仕様カード | roster と v2 から大きさ（使うマスの数）、武器の届き（行動ごとの届く間合い）、予兆と狙うマス、得意な間合い（N の幅。例: 0 / 1〜2 / 2〜3）、差分の一覧、時間予算、頭と胸の基準位置、行動 id を抜く | 下書きを承認する | `.claude/docs/art_document/briefs/<id>.md`（末尾に進捗欄） | 元になる文書との矛盾 0 件。内部の事実すべてに file:line |
 | 影絵 | SVG の影絵を高さ 300 px で描き、既存の 2 体と階層 1 / 3 / 5 の背景色に並べ、1920×1080 と 1280×720 で撮る | — | `docs/mockups/YYYY-MM-DD-<id>-silhouette.html`、所見 | visual-inspect で Blocking 0 件。横幅が列の判定 ±130 px に収まる |
 | 依頼パックと台帳 | プロンプト、禁止事項（作品名・作者名・流血）、ポーズ、参照画像（スタイルガイドの承認画像だけ）、枚数と費用の見積もり | 見積もりを承認する | 仕様カードの依頼節、台帳の行（`commercial_ok=pending`） | `model_snapshot` / `terms_url` / `terms_checked_on` が埋まり、費用が月上限内 |
-| 生成と一次選別 | API で基本の立ち姿 × 候補 8 を生成し、プロンプトと費用の実績を残す。欠けと背景の混入を visual-inspect で弾く | — | 候補の画像（リポジトリの外）、`prompt_file`、`cost_usd` | 全出力が台帳に紐づく |
+| 生成と一次選別 | ComfyUI で基本の立ち姿 × 候補 8 を生成する（`style-guide.md` §1 と §4、ワークフローは `art_document/prompts/comfyui/`）。欠けと背景の混入を visual-inspect で弾く | — | 候補の画像（リポジトリの外） | 全出力が台帳に紐づく |
 | 比較と選定 | 候補を並べた比較 HTML に所見を付け、Artifact で公開する | 1 案を選び、理由を一言書く | 比較の Artifact、選定理由 | 人の承認。理由が台帳の `notes` にある |
-| 後処理と類似確認 | 背景を抜き、`scripts/silhouette.py` で白シルエットと横幅を出す。縁のハローを読む。類似確認の手順を用意する | 類似確認の最終判断 | 透過 PNG、`_sil.png`、`postprocess` と `similarity_check` | 縁の残りが Blocking 0 件。重みのライセンスが未確認なら `pending` のまま |
+| 後処理と類似確認 | `style-guide.md` §6 の仕上げを掛ける。光は `scripts/relight.py`、塗りは `scripts/matte_paint.py` で、敵ごとの値は `art_document/finish/<id>.json` に置く。`scripts/silhouette.py` で白シルエットと横幅を出す。縁のハローを読む。類似確認の手順を用意する | 類似確認の最終判断 | 透過 PNG、`_sil.png`、`finish/<id>.json`、`similarity_check` | 縁の残りが Blocking 0 件。重みのライセンスが未確認なら `pending` のまま |
 | 加筆とパーツ分け | パーツの切り方、命名、差分の一覧、PSD のチェックリスト（RGB 8bit、1 パーツ 1 レイヤー、Unity 取り込みは `.psb`）を渡す | 加筆・修正・レイヤー分けをし、時間を記録する | `<id>_parts.psb`、差分 PNG | 台帳に `human_edit` と `human_minutes` がある |
 | 動かす | v2 §5 から動き（待機・前進・後退・予兆・被弾・崩れ・倒れ）と ms を抜く。段階 0 は `UiTween` の値、段階 1 は取り込みと RenderTexture → RawImage の配線 | ボーン・ウェイト・キーを付ける（Live2D FREE は主人公に使う。ボスは Unity の 2D Animation から始め、パーツが 30 以内に収まるときだけ Live2D FREE も可。§9 #31 #32） | アニメーション一式 | `UiTween` のログで 1 行動 2.0 秒以内、攻撃 1030 ms |
-| Unity への取り込み | `Assets/Art/Characters/<id>/` に置き、長辺 1024・BC7・Sprite Atlas に設定する。本体と白シルエットの 2 枚を受ける差し替えの実装を `lead-pipeline` に渡す | Editor を前面にして手触りを確かめる | 素材と View の差分 | `dotnet test` と EditMode テストが緑。`git lfs ls-files` に新しいバイナリ |
+| Unity への取り込み | `Assets/Art/Characters/<id>/` に置き、`asset-intake.md` §3 の設定で取り込む。本体と白シルエットの 2 枚を受ける差し替えの実装を `lead-pipeline` に渡す | Editor を前面にして手触りを確かめる | 素材と View の差分 | `dotnet test` と EditMode テストが緑。`git lfs ls-files` に新しいバイナリ |
 | 実画面の確認 | ビルドを `-captureDir -demoUi -floor 1/3/5 -range` で 2 解像度撮り、▼ と頭、胸と数字、Rim・Flash・残像・撃破シルエットを切り抜いて読む。縁の画素と背景のコントラストを計算する | — | 所見と縁のコントラスト表 | Blocking 0 件。縁が 3:1 以上 |
 | 台帳の確定 | 空欄を `unknown` にし、`iptc_digital_source_type` と `watermark` を書く。クレジットと Steam 開示の草案に反映する | `pending` の行のライセンスを判断する | 確定した台帳の行 | 製品に入る行は `commercial_ok=yes` で、`model_license` / `terms_url` / `similarity_check` に `unknown` が無い |
 | 共通の終わり | — | — | レポート / Artifact / Note | — |

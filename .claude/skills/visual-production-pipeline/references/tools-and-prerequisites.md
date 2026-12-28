@@ -7,15 +7,15 @@
 - 数字の更新: 2026-09-23（#146）。人型の枠を Depiction の 210 × 450 に、原本と書き出しを 640 × 1536 に、台帳を 15 列に直した。元になる文書は `.claude/docs/art_document/style-guide.md` §2 と `asset-intake.md` §1.2・§7
 - 間合いの更新: 2026-10-04（#167）。間合いの記述を横 1 列のマスの間合い N（`battle_core_v4.md` §7、`battle_ui_ux_v2.md` v2.2）に直した。人型の枠の向きを、敵の絵を反転しない実装（#288）に合わせた
 - 背景の更新: 2026-10-19（#609）。1 層の背景が明るい若草と陽になったので、§6 の 1 層の数字を旧い記録と書き分けた
-- 移行の予定: 2026-12-23。画像の生成を Krita から ComfyUI に移すと決まった。合格の条件を満たすまでは本書の Krita の手順が今の決まりで、要件と手順は `.claude/docs/vision/plans/2026-12-23-comfyui-migration.md` にある
+- 道具の切り替え: 2026-12-28。画像の生成を Krita のプラグインから手元の ComfyUI に移した（2026-12-23 決定 → §9 #35）。今の使い方は §14 にある。§12 と §13 は、プラグインを片づけるまで残す記録
 - 価格・ライセンスは変わります。使う直前に `terms_url` を開き、台帳の `terms_checked_on` を書き換えます。
 
 略称: `v2` = `.claude/docs/battle_document/battle_ui_ux_v2.md`、`core` = `.claude/docs/battle_document/battle_core_v4.md`、`roster` = `.claude/docs/enemy_document/enemy_roster_v4.md`、`art-plan` = `.claude/docs/vision/plans/2026-06-28-unity-migration-character-art.md`。
 
 ## 1. 既定の道筋
 
-1. 候補は手元の Krita AI Diffusion で作ります（Local Managed Server と Animagine XL 4.0 opt。§12）。クラウドの画像 API（Gemini を主、OpenAI を副、使うときの月の上限 $30）は、手元で通らないときの保険です（2026-10-07 決定 → §9 #31）。指示文は基本だけを押さえ、細部は候補を見てこうだいさんが選びます（→ §9 #34、`style-guide.md` §4）。
-2. 人が Krita で加筆し、パーツに分けます。CLIP STUDIO PAINT PRO は買わず、0 円で続けます（2026-10-07 決定 → §9 #30）。試走の 1 体はこうだいさんが行い、かかった時間を測ります。
+1. 候補は手元の ComfyUI で作ります（Z-Image Turbo と FLUX.2 klein 4B。§14）。操作は Claude Code が行います。クラウドの画像 API（Gemini を主、OpenAI を副、使うときの月の上限 $30）は、手元で通らないときの保険です（2026-10-07 決定 → §9 #31）。指示文は基本だけを押さえ、細部は候補を見てこうだいさんが選びます（→ §9 #34、`style-guide.md` §4）。
+2. 光と塗りの仕上げはスクリプトで行います（`style-guide.md` §6）。足りない所の加筆とパーツ分けは、人が Krita で行います。CLIP STUDIO PAINT PRO は買わず、0 円で続けます（2026-10-07 決定 → §9 #30）。試走の 1 体はこうだいさんが行い、かかった時間を測ります。
 3. 差分スプライトと白シルエット PNG を、いまの人型の `Image` に差し替えます（段階 0）。間合いは床のマスと間合いの数字で見せるので、体勢の差分は作りません。
 4. Live2D は主人公に使い、0 円で続けるので FREE 版にします。ボスの動きは Unity の 2D Animation で始めます。パーツが 30 以内に収まるなら、ボスにも Live2D FREE を使ってかまいません（2026-10-07 決定 → §9 #32）。Unity は 6000.5 のまま進め、Live2D を入れる時点で Cubism SDK を半日試します。
 5. UI は HTML モックアップから UGUI の C#（`BattleTheme` / `UiKit` / `UiTween`）に写し、ビルド撮影で数値を確かめます。
@@ -46,7 +46,7 @@
 
 - ある: RTX 5060 Ti（VRAM 8 GB、うち画面表示が約 1.8 GB）、Ryzen 7 5700X、RAM 32 GB、C: の空き約 300 GiB、Python 3.12.10（Pillow 12.3.0、numpy 2.5.1）、uv、Node v24.16.0、git-lfs 3.7.1、gh、.NET SDK 10、Unity Hub 3.21.1、Unity CLI 1.0.0-beta.6（`unity mcp` を `unity-editor-mcp` として登録済み）、Playwright の chromium-1228、Chrome、Noto Sans JP / Noto Serif JP / BIZ UD 系の書体。
 - 無い: Krita / CLIP STUDIO / Photoshop / GIMP / Aseprite / Blender / Live2D / Spine / Inkscape / Figma、ComfyUI と torch、PATH 上の ImageMagick と ffmpeg、DOTween、画像 API のクライアント。
-- その後に入ったもの: Krita 5.3.4 と Krita AI Diffusion 1.53.0（Local Managed Server）。いまの生成の主な道筋です（§12）。CLIP STUDIO は入れません（§9 #30）。
+- その後に入ったもの: Krita 5.3.4 と Krita AI Diffusion 1.53.0（Local Managed Server）。2026-12-28 からは手での加筆だけに使います。ComfyUI 0.49.3（`C:\ai\ComfyUI`、2026-12-26。§14）。CLIP STUDIO は入れません（§9 #30）。
 - `.env`: original-card-battle は `chore/ignore-env`（PR #21）で無視するようにした。RPG-by-card はステージ済みの `.gitignore` に足した（コミットは Unity リポの運用を決めるときに行う）。
 - LFS: RPG-by-card の `.gitattributes` に `*.psb` と `*.moc3` を足した（ステージのみ）。
 - RTX 50 系でローカル生成するなら、CUDA 12.8 以降でビルドされた PyTorch が要る。
@@ -57,11 +57,11 @@
 | --- | --- | --- | --- | --- |
 | コンセプト・影絵 | 仕様カード（md）と SVG の影絵を Playwright で撮る | `design` スキルのキャンバス | 0 円 | 可 |
 | 加筆・パーツ分け（人） | Krita（無料、導入済み）。CLIP STUDIO PAINT PRO は買わず、0 円で続ける（2026-10-07 決定 → §9 #30） | Live2D で PSD が通らないときだけ、CSP の最大 3 か月無料（1 人 1 回、終了後は課金）。Photoshop 3,280 円/月 | Live2D が PSD の動作を保証するのは Photoshop と CSP（https://docs.live2d.com/en/cubism-editor-manual/divide-the-material/）。2D Animation だけで動かす絵には関係しない | 不可 |
-| 画像生成（主） | Krita AI Diffusion の Local Managed Server。生成は Animagine XL 4.0 opt、ポーズ差分の編集は Flux 2 Klein 4B（§12）。2026-10-07 に主な道筋に決まった（→ §9 #31） | 下の 2 行のクラウド API（保険） | 0 円（電気代を除く）。1 枚約 20 秒（#82 で 2026-09-30 に実測）。使ってよいモデルと操作は §12・§13 | 可（指示文と絞り込み。Krita の操作はこうだいさん） |
+| 画像生成（主） | 手元の ComfyUI。生成と塗り直しは Z-Image Turbo、ポーズ差分は FLUX.2 klein 4B（§14、§9 #35 #36） | 下の 2 行のクラウド API（保険） | 0 円（電気代を除く）。1 枚 7〜12 秒（2026-12-26 に実測、2 枚目以降） | 可 |
 | 画像生成（保険の主） | Gemini `gemini-3.1-flash-image`（1K 約 $0.067/枚、Batch 半額、無料枠なし）。手元で通らないときだけ使い、使うときの月の上限は $30 | `gemini-3.1-flash-lite-image`（1K 約 $0.0336/枚）、`gemini-3-pro-image`（1K 約 $0.134/枚、スタイル参照 3 枚） | https://ai.google.dev/gemini-api/docs/pricing 。Google は生成物の所有権を主張せず、全画像に SynthID が入る（https://ai.google.dev/gemini-api/terms） | 可 |
 | 画像生成（保険の副） | OpenAI `gpt-image-2` / `gpt-image-2.5-sunburst` / `-flare` | — | 画像出力 $30 / 100 万トークン、Batch 半額（https://developers.openai.com/api/docs/pricing）。1 枚あたりは**未確認**（公式は計算機のみ）。API Organization Verification が要る場合がある。出力の権利は利用者に譲渡 | 可 |
-| 一貫性の維持 | 承認済みの絵を Krita の Reference（IP-Adapter、§13.3 で可）に渡す。差分は待機の絵の Reference と棒人間の Scribble で作る（`briefs/polearm_warped.md` §4.2） | LoRA（kohya_ss、Python 3.11）、controlnet-union-sdxl、DWPose（いずれも Apache 2.0）。ローカルで測る範囲は LoRA 学習まで（2026-09-16 決定 → §9 #24）。クラウドの保険では、flash-image に参照画像を渡す（物体 10・キャラクター 4 枚まで） | 0 円。クラウドの保険を使うときだけ API 代 | 可 |
-| 背景除去・拡大 | rembg `-m isnet-anime`（重みは Apache-2.0）か `-m birefnet-general`（MIT）、拡大は Real-ESRGAN ncnn-vulkan（BSD-3） | — | rembg 既定の `bria-rmbg` は重みが CC BY-NC 4.0 なので使わない。isnet-anime は Apache-2.0、BiRefNet は MIT（2026-09-19 確認） | 可 |
+| 一貫性の維持 | 承認済みの待機の絵を参照画像にして、`pose-klein4b` で差分を作る（`style-guide.md` §1） | LoRA（kohya_ss、Python 3.11）、controlnet-union-sdxl、DWPose（いずれも Apache 2.0）。ローカルで測る範囲は LoRA 学習まで（2026-09-16 決定 → §9 #24）。クラウドの保険では、flash-image に参照画像を渡す（物体 10・キャラクター 4 枚まで） | 0 円。クラウドの保険を使うときだけ API 代 | 可 |
+| 背景除去・拡大 | 背景は ComfyUI の BiRefNet v1（MIT）で抜く。単体で使うなら rembg `-m isnet-anime`（重みは Apache-2.0）か `-m birefnet-general`（MIT）、拡大は Real-ESRGAN ncnn-vulkan（BSD-3） | — | rembg 既定の `bria-rmbg` は重みが CC BY-NC 4.0 なので使わない。isnet-anime は Apache-2.0、BiRefNet は MIT（2026-09-19 確認） | 可 |
 | 白シルエット・横幅 | `scripts/silhouette.py` | — | 0 円 | 可 |
 | 動かす（段階 0） | `Image.sprite` の差し替え + `UiTween`。体勢の差分は作らず、間合いの変化はマスの移動（1 マス 160 ms、最大 2 マス）で見せる（`v2` §5.7） | — | 0 円 | 可 |
 | 動かす（段階 1） | Unity 2D Animation + PSD Importer（導入済み）。Sprite Skin は Sprite Renderer 前提なので、専用カメラ → RenderTexture → RawImage。ボスもここから始める（2026-10-07 決定 → §9 #32） | — | 0 円 | 配線は可、リグは不可 |
@@ -78,7 +78,7 @@
 
 **使わないもの**: Midjourney（規約が自動ツールでの生成を禁じる）、NoobAI 系（生成物の商用化を禁じる）、CMU OpenPose（非商用の研究目的に限る）、rembg の既定モデル `bria-rmbg`、VFX Graph、Figma MCP、Yuji Syuku。
 
-**費用の目安**: 基本の立ち姿 10 体 × 候補 8 = 80 枚です。手元の Krita AI なら 0 円（電気代を除く）で、1 枚約 20 秒なので GPU の時間は約 27 分です（計算値）。クラウドの保険を使った場合は、`gemini-3.1-flash-image` の 1K で約 $5.4、Batch で約 $2.7 です。この金額は、差分 66 枚を編集で作る分と参照画像の入力を含みません。保険を使うときの月の上限は $30 です。OpenAI の 1 枚あたりは、保険で使うときに測ります。
+**費用の目安**: 基本の立ち姿 10 体 × 候補 8 = 80 枚です。手元の ComfyUI なら 0 円（電気代を除く）で、1 枚約 12 秒なので GPU の時間は約 16 分です（計算値）。クラウドの保険を使った場合は、`gemini-3.1-flash-image` の 1K で約 $5.4、Batch で約 $2.7 です。この金額は、差分 66 枚を編集で作る分と参照画像の入力を含みません。保険を使うときの月の上限は $30 です。OpenAI の 1 枚あたりは、保険で使うときに測ります。
 
 ## 5. 必要なアセット（80% 範囲）
 
@@ -169,6 +169,8 @@
 | 32 | ボスの動き | Unity の 2D Animation で始める。パーツが 30 以内に収まるなら、無料版の Live2D も使ってよい |
 | 33 | ローカルの実測を先にするか | 錆槍の竜兵と上級の槍の竜兵 2 体の候補を手元で作ったので、実際には先に進んだ。残りは 1 体ぶんの所要時間の実測（#82） |
 | 34 | 指示文の書き方 | 正確な条件を細かく書き込まない。基本だけを押さえ、細部はニュアンスの噛み合わせなので、候補を見てこうだいさんが直観で選ぶ（`style-guide.md` §4） |
+| 35 | 生成の道具（#31 の見直し） | 手元の PC の ComfyUI に全面的に移す（2026-12-23）。Krita のプラグインは使わない |
+| 36 | 生成のモデルと絵柄 | Z-Image Turbo。輪郭線のない少し写実寄りの塗りで、仕上げは「塗り・強」（2026-12-28、`style-guide.md` §13） |
 
 #18〜#29 の出典は 2026-09-16 のこうだいさんの回答です（`docs/reports/2026-09-16-v4-2-decisions.html` の回答の一覧）。同じ日の回答のうち、戦闘の規則は `battle_core_v4.md` §17、UI は `battle_ui_ux_v2.md` §11 が持ちます。#30〜#33 の出典は #82 の 2026-10-07 のコメントで、#34 は #326 の同じ日のコメントです。どちらもこうだいさんの回答を chat-main が確かめたものです。
 
@@ -206,9 +208,9 @@
 - 背景は「グラデーション + 靄」が 0 円の既定のまま。塗るなら 5 階層で人の手 10〜20 時間（推定）。
 - 見つかった実装の穴: `FigureView.SetSprite` は静止画専用で RenderTexture を受けられない。塗った絵では `DepictionFx.Flash`（乗算）の白点滅が見えない。`DepictionFx.cs:15-16` のヒットストップと揺れが v2 §5.3 とずれる。
 
-## 12. Krita AI Diffusion の使い方の前提（2026-09-19、2026-09-23 に #145 で更新、2026-10-08 に #407 で更新）
+## 12. 旧い道筋: Krita AI Diffusion の使い方の前提（2026-09-19、2026-09-23 に #145 で更新、2026-10-08 に #407 で更新）
 
-- 位置づけ: 絵の生成の主な道筋です（2026-10-07 決定 → §9 #31）。クラウドの生成 API は、ここで通らないときの保険です（§4）。
+- 位置づけ: **2026-12-28 から、生成には使いません**（→ §14）。旧い待機の絵 3 枚の作り方と、PC に残るモデルの扱いを確かめるための記録です。
 - 役割の分け方: 絵を選ぶのと Krita を操作するのはこうだいさんで、Claude は指示文と絞り込みを担当します（#82）。指示文は基本だけを押さえ、細部はこうだいさんが候補を見て直観で選びます（→ §9 #34、`style-guide.md` §4）。
 - 実測（#82）: 1 枚の生成は約 20 秒です（2026-09-30）。8 GB の GPU なので、同時に作る枚数（Batch Size）は 1 のままにし、枚数は待ち行列の Batches のつまみで増やします。
 - 導入: Krita 5.3.4 + Krita AI Diffusion 1.53.0（Krita 5 系は 1.x）。生成サーバーは Local Managed Server（CUDA）。サーバーの置き場は `%APPDATA%\krita\ai_diffusion\ComfyUI` です（`settings.json` の `server_path`。2026-09-23 に実機で確かめ、旧記述の `C:\ai\krita-server` を直した）。Comfy Desktop 1.0.47 は使わない。手順書は `docs/reports/2026-09-19-krita-ai-setup-guide.html`。
@@ -275,3 +277,22 @@ Issue の表は PiDiNet を「`sk_model.pth` 系」としていましたが、`s
 - **Illustrious 系の 9 ファイルは消してかまいません。** `novaAnimeXL_ilV125`、`noob` で始まる 7 つ、`clip-vision_vit-g` で、合計は約 27 GB（25.4 GiB）です。SDXL の必須の部品ではないので、消しても Animagine の生成は動きます。消しておけば、built-in の Illustrious 系スタイルを誤って選んでも動きません。
 - **Fooocus Inpaint・MAT・NMKD・OmniSR 2x・Hyper-SDXL は消しません。** プラグインが SDXL の必須の部品に数えているためです（`backend/resources.py` の `required_resource_ids`）。消すと SDXL 自体が使えなくなるので、ファイルは残して操作で避けます。
 - ミラーの札は変わることがあります。モデルを足すときと Krita AI Diffusion を上げるときに、この節を引き直します。
+
+## 14. ComfyUI の使い方の前提（2026-12-28）
+
+- **役割の分け方**: 生成と仕上げは PC の上の Claude Code が行い、こうだいさんは候補から選びます。
+- **置き場と版**: `C:\ai\ComfyUI`、0.49.3。Claude Code とは公式の `comfy-mcp` でつなぎます。導入・起動・終了の手順は `.claude/docs/vision/plans/2026-12-23-comfyui-migration.md` の段階 1 にあります。
+- **安全**: `127.0.0.1` だけで待ち受けます。有料の外部モデルを呼ぶノードは切り、ComfyUI-Manager と追加のノードは入れません。
+- **Krita のプラグインと同時に起動しません。** 同じ 8188 番と VRAM を取り合います。
+- **モデルの一部は、Krita のプラグインの置き場から読んでいます。** `extra_model_paths.yaml` が `%APPDATA%\krita\ai_diffusion\ComfyUI\models` を指します。移す前にプラグインを消すと、使っているモデルも消えるおそれがあります。
+
+| モデル | 使い道 | ライセンス | 判定 |
+| --- | --- | --- | --- |
+| Z-Image Turbo（int8） | 待機の生成、塗り直し | Apache-2.0 | **可** |
+| FLUX.2 klein 4B（fp8） | ポーズの差分 | Apache-2.0 | **可**。9B 版は使いません |
+| Animagine XL 4.0 opt | 予備 | CreativeML Open RAIL++-M | **可** |
+| BiRefNet v1 | 背景抜き | MIT | **可** |
+| BiRefNet v2 | — | `dinov3-license` の札 | **使いません**。条項を確かめていません |
+| FLUX 3 Image Klein | — | FLUX Kommunity License | **保留**。内容のフィルターと AI 生成の表示が義務になります |
+
+**モデルを足すときは、先にこの表へライセンスを書きます。**

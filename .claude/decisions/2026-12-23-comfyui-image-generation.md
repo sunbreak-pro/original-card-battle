@@ -7,7 +7,7 @@
 
 ゲームに使う絵の生成を、Krita のプラグイン（Krita AI Diffusion）から、手元の PC で動かす ComfyUI に全面的に移します。クラウドでの生成には移しません。
 
-移行が済むまでは、`.claude/docs/art_document/` と `visual-production-pipeline` スキルにある Krita の手順が今の決まりです。書き換えるのは、手元の PC で合格の条件を満たしてからです。
+2026-12-28 に、`.claude/docs/art_document/` と `visual-production-pipeline` スキルを ComfyUI の手順に書き換えました。影絵の関門の一部と Unity の画面での確認は、まだ残っています（計画書の「要件の判定」）。
 
 ## なぜか
 
