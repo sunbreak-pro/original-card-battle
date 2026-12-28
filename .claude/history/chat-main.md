@@ -9,7 +9,7 @@
 #### 変更点
 
 - **コマンド**: `scripts/comfy.mjs`（`status` `start` `stop` `run` `sheet`）と、一覧の画像を作る `scripts/comfy-sheet.py`。複数のセッションが 1 台の ComfyUI を使うので、待ち行列が空でなければ `run` を始めず、別のセッションが起動した ComfyUI を `stop` で止めない
-- **確認**: `issues:test` 79 件、`test:run` 148 件、`build`、`lint` は exit 0。実物で `restyle-zimage` の種 2 が基準の絵と全画素で一致した。起動と停止は、番号を 8189 に変えた写しで確かめた
+- **確認**: `issues:test` 79 件、`test:run` 148 件、`build`、`lint` は exit 0。実物で `restyle-zimage` の種 2 が基準の絵と全画素で一致した。起動と停止は、番号を 8189 に変えた写しで確かめた。8188 番では、別のセッションが `stop --force` と `start` を通し、どちらも成功した
 - **別の目での確認**: 1 回目は不合格。印がプロセスの番号しか持たず、別のセッションが起動したものを自分のものと見なすことと、印の置き場が環境変数で動くことの 2 件。直して 2 回目で合格
 - **リポジトリの外**: comfy-cli の既定の場所を `C:\ai\ComfyUI` にした。`comfy-mcp` が、実在しないフォルダを見ていたため
 
