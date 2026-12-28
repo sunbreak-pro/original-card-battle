@@ -175,7 +175,7 @@ SCREENS = [
             part("battle-guard-preview", "ターン終了で得る Guard", "ターン終了の左の、点線の小さな板です。", T + "Battle/Bottom.cs", [("a", 1560, 984, 98, 56)]),
             part("battle-endturn", "「ターン終了」", "右下の大きなボタンです。", T + "Battle/Bottom.cs", [("a", 1672, 976, 224, 72)]),
             part("battle-result", "勝ちの紙", "勝ったときに中央に出る紙です。習熟が上がった札を並べます。", T + "Battle/Chrome.cs", [("g", 720, 205, 720, 670)]),
-            part("battle-backdrop", "背景", "層ごとの背景です。第 1 層は森です。", T + "Battle/Backdrop/Script/BackdropScenery.cs"),
+            part("battle-backdrop", "背景", "層ごとの背景です。第 1 層は森です。", "View/Backdrop/Script/BackdropScenery.cs"),
         ],
     },
     {

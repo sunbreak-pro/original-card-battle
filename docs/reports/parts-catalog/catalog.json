@@ -1413,7 +1413,7 @@
      "id": "battle-backdrop",
      "name": "背景",
      "desc": "層ごとの背景です。第 1 層は森です。",
-     "file": "View/Trial/Battle/Backdrop/Script/BackdropScenery.cs",
+     "file": "View/Backdrop/Script/BackdropScenery.cs",
      "shared": null,
      "boxes": []
     }
