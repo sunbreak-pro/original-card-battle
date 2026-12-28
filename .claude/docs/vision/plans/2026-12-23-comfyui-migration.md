@@ -77,7 +77,7 @@ FLUX.2 klein 4B は、公式の計測で 8.4 GB の VRAM を使います（RTX 5
 
 ### 段階 1: PC に入れる（ダウンロードの待ちを除いて約 30 分の見込み）
 
-2026-12-26 までに導入済みです。comfy-mcp は入れただけで、Claude Code にはまだつないでいません。PC の Claude Code に、「この計画書の段階 1 を進めて」と頼めば足ります。手で打つなら、PowerShell で次のとおりです。
+2026-12-26 までに導入済みです。comfy-mcp は original-card-battle だけの範囲（local）で登録し、worktree からも接続できました。PC の Claude Code に、「この計画書の段階 1 を進めて」と頼めば足ります。手で打つなら、PowerShell で次のとおりです。
 
 ```powershell
 uv tool install comfy-cli
@@ -99,9 +99,11 @@ Krita のプラグインが落としたモデルを、そのまま読ませま�
 起動して、Claude Code につなぎます。**Krita は閉じておきます。** 同じ 8188 番を使い、VRAM も取り合うためです。
 
 ```powershell
-comfy --workspace=C:\ai\ComfyUI launch --background -- --listen 127.0.0.1 --disable-api-nodes
-claude mcp add comfy-mcp -s user -- comfy-mcp
+comfy --workspace=C:\ai\ComfyUI launch --background -- --listen 127.0.0.1 --port 8188 --disable-api-nodes --output-directory C:\Users\user\comfyui-compare\output
+claude mcp add comfy-mcp -s local -- comfy-mcp
 ```
+
+画面は `http://127.0.0.1:8188` で開き、終わるときは `comfy --workspace=C:\ai\ComfyUI stop` を打ちます。ワークフローの写しは `C:\Users\user\comfyui-compare\workflows-latest` にあります（自動では更新されません）。
 
 Claude Code を開き直して `/mcp` と打ち、`comfy-mcp` が connected と出れば完了です。
 
