@@ -24,7 +24,8 @@
     "issues:prio": "node scripts/issue-prio.mjs",
     "sources": "node scripts/sources.mjs",
     "issues:test": "node --test \"scripts/__tests__/*.test.mjs\"",
-    "md:tables": "node scripts/md-tables.mjs"
+    "md:tables": "node scripts/md-tables.mjs",
+    "ci:local": "node scripts/local-ci.mjs"
   },
   "dependencies": {
     "@pixi/react": "^8.0.5",

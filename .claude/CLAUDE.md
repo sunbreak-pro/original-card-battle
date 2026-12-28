@@ -22,6 +22,7 @@ npm run build        # TypeScript check + production build
 npm run lint -- --fix
 npm run test         # Vitest watch mode
 npm run test:run     # Single run
+npm run ci:local     # 全体確認（C# のテストも含む。6〜7 分）
 npx vitest run src/domain/cards/decks/__tests__/deck.test.ts  # Single file
 ```
 
@@ -241,7 +242,7 @@ Tests live in `__tests__/` subdirectories adjacent to source files (e.g., `src/d
 - **優先順位は必須**: Issue には `prio:1`〜`prio:4` を必ず 1 つ付ける（1 = いま着手 / 2 = 次 / 3 = その後 / 4 = いつか）。`sev:` は影響の大きさ、`prio:` は着手の順番で、別の軸。次にやることは `npm run issues:next`（`prio` → `sev` → 番号の順。依存先が open の Issue は待ちに回る）。付け忘れは `npm run issues:next -- --check` が検出し、`npm run issues:prio -- --apply` が付与と注意のコメントを入れる（Actions では回さず、手元で打つ）。見直すのは親 Issue を閉じたときと、縦切りや束の振り返りのとき
 - **着手前に必ず open を見る**: `gh issue list --label type:bug`。重複起票を避ける
 - **1 Issue = 1 ブランチ = 1 PR**。PR 本文に `Closes #<n>` を書く
-- **merge は共通の決まり（claude-dotfiles の `docs/development-flow.md` の「merge」）に従います。** 条件を満たした PR は、メインのチャットか、`issue-workflow` の仕上げ役が、共通の `merge-round` スキルで入れます。このリポジトリは PR に CI を走らせていません。`issue-workflow` の PR は、`.claude/issue-workflow.md` の「全体確認」が通った記録を検証の条件にします。それ以外の PR は、merge する人が先に `npm run build`・`npm run lint`・`npm run test:run` を打って確かめます。`.claude/settings.json`・`.claude/issue-workflow.md`・`.claude/agents/` などの承認が要るファイルを変える PR は、共通の hook が止め、こうだいさんの確認に回します。担当の作業場所の worktree から打つ merge も、同じ hook が止めます
+- **merge は共通の決まり（claude-dotfiles の `docs/development-flow.md` の「merge」）に従います。** 条件を満たした PR は、メインのチャットか、`issue-workflow` の仕上げ役が、共通の `merge-round` スキルで入れます。このリポジトリは PR に CI を走らせていません。代わりに、`merge-round` が全体確認（`npm run ci:local`。打つものは `scripts/local-ci.mjs` が持ちます）を PR を重ねた状態で回し、通った記録を検証の条件にします。見た目が変わる PR と絵の PR は、こうだいさんが実物を見て合格を出すまで、`merge:hold` のラベルで止めます。分け方は `.claude/issue-workflow.md` の「選び方」にあります。`.claude/settings.json`・`.claude/issue-workflow.md`・`.claude/agents/` などの承認が要るファイルを変える PR は、共通の hook が止め、こうだいさんの確認に回します。担当の作業場所の worktree から打つ merge も、同じ hook が止めます
 
 ### 進行役（pdca-harness）の PR とラベルは、起票と merge の決まりの例外
 
