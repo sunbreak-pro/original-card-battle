@@ -292,7 +292,7 @@ namespace Trial.Battle
             // Black from TopAlpha to BottomAlpha (EnemyTurnShadeLayout's values; Unity's gradient is black).
             string shadeCss = "linear-gradient(180deg, rgba(0,0,0," + JsNum(EnemyTurnShadeLayout.TopAlpha) + "), rgba(0,0,0,"
                 + EnemyTurnShadeLayout.BottomAlpha.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + "))";
-            _shade = GradientGraphic.Css(env.Layer.Shade, shadeCss, 0f, EnemyTurnShadeLayout.Top, L.W, EnemyTurnShadeLayout.Height,
+            _shade = GradientGraphic.Css(env.Layer.Shade, shadeCss, 0f, L.Throw.Y, L.W, L.H - L.Throw.Y,
                 name: "ocbg-battle-shade");
             _shade.Fringe = false;
             _shadeNode = UiNode.Of(_shade.rectTransform);
@@ -885,7 +885,7 @@ namespace Trial.Battle
             {
                 Fig f = FoeFig(e.Unit);
                 f.Size = e.Size;
-                // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on y 570.
+                // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on L.FeetY.
                 Dress(f, FieldArt.SilhouetteOf(UnitSide.Enemy, e.U.ArtId, e.Size), FigureFrame.HeightOf(e.U.ArtId, e.Size), "");
                 SetDown(UnitSide.Enemy, e.U.Down, e.Unit);
                 f.HomeX = fl != null && _floor.Shown && e.Cell > 0 ? StandX(f, e.Cell, e.Size) : NoFloorXEnemy;
@@ -1035,7 +1035,7 @@ namespace Trial.Battle
             });
         }
 
-        /// <summary>EnemyTurnShadeView.Show: the black below y 790 is on or off (SetActive, no fade).</summary>
+        /// <summary>EnemyTurnShadeView.Show: the black below the throw line is on or off (SetActive, no fade).</summary>
         // js: scenes/battle/field.js:636
         public void SetEnemyTurnShade(bool on)
         {

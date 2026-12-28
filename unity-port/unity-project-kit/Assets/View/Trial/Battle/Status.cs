@@ -100,7 +100,7 @@ namespace Trial.Battle
         // ---- hud.css:5-54, verbatim (the rules the parts wear; the DS rules are Ocb.*Css) ---------------------------------
 
         /// <summary>hud.css:6 .ocbg-battle .ocbg-battle-stat</summary>
-        private const string StatCss = "position: absolute; top: 614px; box-sizing: border-box; background: var(--panel); border-radius: var(--radius-panel); color: var(--ink);";
+        private const string StatCss = "position: absolute; box-sizing: border-box; background: var(--panel); border-radius: var(--radius-panel); color: var(--ink);";
         /// <summary>hud.css:7 .ocbg-battle-stat-edge</summary>
         private const string EdgeCss = "position: absolute; inset: 0; box-sizing: border-box; border: var(--stroke-rule) solid var(--rule); border-radius: var(--radius-panel); pointer-events: none;";
         /// <summary>hud.css:8 .ocbg-battle-stat.is-elite .ocbg-battle-stat-edge</summary>
@@ -706,7 +706,7 @@ namespace Trial.Battle
                 if (!n || !view.El) return;
                 UiNode nn = UiNode.Of(n);
                 float chipLeft = _left + SPL.PadSide + view.Node.X;
-                float chipBottom = SPL.Top + SPL.ChipRowTop + view.Node.Y + SPL.ChipHeight;
+                float chipBottom = L.PanelTop + SPL.ChipRowTop + view.Node.Y + SPL.ChipHeight;
                 nn.Place(HudUtil.Clamp(chipLeft, TipEdge, L.W - TipEdge - TipWidth), chipBottom - TipAbove - nn.H);
             };
             if (pin) _tip.Pin(node, place, view);
@@ -960,9 +960,9 @@ namespace Trial.Battle
 
         /// <summary>The panel's box on the stage as it stands (from its layout numbers: no layout read, it is asked every frame).</summary>
         // js: scenes/battle/hud/status.js:361
-        public PanelBox Box() => new PanelBox(_left, SPL.Top, _width, SPL.Height(_rows), _rows > 0 ? _chipsW : 0f);
+        public PanelBox Box() => new PanelBox(_left, L.PanelTop, _width, SPL.Height(_rows), _rows > 0 ? _chipsW : 0f);
 
-        /// <summary>placeAt(left) = PlaceAt: the panel's top left at (left, StatusPanelLayout.Top).</summary>
+        /// <summary>placeAt(left) = PlaceAt: the panel's top left at (left, L.PanelTop).</summary>
         // js: scenes/battle/hud/status.js:364
         public void PlaceAt(float left)
         {
@@ -970,7 +970,7 @@ namespace Trial.Battle
             _placed = true;
             _left = left;
             // el.style.left = left.toFixed(1) + 'px'; el.style.top = SPL.Top + 'px'
-            _elNode.Place(Fixed(left, 1), SPL.Top);
+            _elNode.Place(Fixed(left, 1), L.PanelTop);
         }
 
         /// <summary>

@@ -51,9 +51,9 @@ namespace Trial.Battle
     {
         // ---- floor.js constants -----------------------------------------------------------------------------
 
-        /// <summary>TOP: FloorView: the floor's top (y 560: the feet at 570 less FeetBelowTop).</summary>
+        /// <summary>TOP: FloorView: the floor's top (the feet less FeetBelowTop).</summary>
         // js: scenes/battle/field/floor.js:13
-        private const float Top = 560f;
+        private const float Top = L.FloorTop;
         /// <summary>AIM_ANGLE: §4.2: the stripes' direction for the enemy the frame draws (the first enemy: 45°).</summary>
         // js: scenes/battle/field/floor.js:19
         private const int AimAngle = 45;

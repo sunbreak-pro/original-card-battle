@@ -21,10 +21,21 @@ namespace Trial.Battle
         /// <summary>H.</summary>
         public const float H = 1080f; // js: scenes/battle/layout.js:12
 
+        /// <summary>
+        /// Unity addition (2026-12-28 Koudai-san, #89): the horizon, the floor, the figures, the panels under them and the stance
+        /// lists stand this far lower than the JS puts them, so more of the painted place shows between the header and the figures.
+        /// </summary>
+        public const float FieldDrop = 100f;
+        /// <summary>The floor tiles' top (floor.js TOP 560).</summary>
+        public const float FloorTop = 560f + FieldDrop;
+
+        /// <summary>The number panels' top (StatusPanelLayout.Top 614).</summary>
+        public const float PanelTop = 614f + FieldDrop;
+
         /// <summary>HORIZON_Y — layout.md: the horizon; below it the ground is dark (floor, hand and numbers stay on dark ground).</summary>
-        public const float HorizonY = 556f; // js: scenes/battle/layout.js:15
-        /// <summary>FEET_Y — FloorSpec top 560 + FeetBelowTop 10 (FloorView.FeetOf).</summary>
-        public const float FeetY = 570f; // js: scenes/battle/layout.js:17
+        public const float HorizonY = 556f + FieldDrop; // js: scenes/battle/layout.js:15
+        /// <summary>FEET_Y — the floor's top + FeetBelowTop 10 (FloorView.FeetOf).</summary>
+        public const float FeetY = FloorTop + 10f; // js: scenes/battle/layout.js:17
         /// <summary>CHEST — battle_ui_ux_v2 §0 / §5.0: numbers rise from the chest (65% of the height from the feet) …</summary>
         public const float Chest = 0.65f; // js: scenes/battle/layout.js:19
         /// <summary>HEAD — … toward the head (84%).</summary>
@@ -70,10 +81,10 @@ namespace Trial.Battle
         /// <summary>TRAIT_WORD_MS — §5.9 順 12: an enemy's fired trait's condition word swells in at the right end of its badge over this (out).</summary>
         public const float TraitWordMs = 150f; // js: scenes/battle/layout.js:41
 
-        /// <summary>THROW — ThrowLineView / battle-visual §5.3: the amber dashed line, only while a self card is held.</summary>
+        /// <summary>THROW — ThrowLineView / battle-visual §5.3: the amber dashed line, only while a self card is held. JS 790: under the lowered panels here.</summary>
         public static class Throw // js: scenes/battle/layout.js:43
         {
-            public const float Y = 790f;
+            public const float Y = 842f;
             public const float X0 = 400f;
             public const float X1 = 1520f;
             public const float BelowAlpha = 0.6f;
@@ -104,10 +115,10 @@ namespace Trial.Battle
             public const float H = 132f;
         }
 
-        /// <summary>GUIDE — layout.md 案内の行: centre x 960, y ≈ 757, body 22 px, no panel.</summary>
+        /// <summary>GUIDE — layout.md 案内の行: centre x 960, body 22 px, no panel. JS 743: between the lowered panels and the hand here.</summary>
         public static class Guide // js: scenes/battle/layout.js:51
         {
-            public const float Y = 743f;
+            public const float Y = 840f;
             public const float H = 28f;
         }
 

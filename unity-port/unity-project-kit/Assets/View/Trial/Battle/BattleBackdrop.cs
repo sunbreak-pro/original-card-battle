@@ -77,12 +77,12 @@ namespace Trial.Battle
                 stops.Add("color-mix(in srgb, var(--ground) " + Fixed(s.Alpha * 100f, 2) + "%, transparent) " + Fixed(s.At * 100f, 2) + "%");
             return "linear-gradient(180deg, " + string.Join(", ", stops) + ")";
         }
-        /// <summary>field.css:9 .ocbg-battle .ocbg-battle-earth: left 0, top 556, 1920 × 524.</summary>
-        private const float EarthTop = 556f;
-        private const float EarthH = 524f;
+        /// <summary>field.css:9 .ocbg-battle .ocbg-battle-earth: from the horizon to the bottom of the stage.</summary>
+        private const float EarthTop = L.HorizonY;
+        private const float EarthH = L.H - L.HorizonY;
         /// <summary>field.css:15 .ocbg-battle .ocbg-battle-horizon</summary>
-        private const string HorizonCss = "position: absolute; left: 0; top: 555px; width: 1920px; height: 1px; background: color-mix(in srgb, var(--ink) 22%, transparent);";
-        private const float HorizonTop = 555f;
+        private const string HorizonCss = "position: absolute; left: 0; width: 1920px; height: 1px; background: color-mix(in srgb, var(--ink) 22%, transparent);";
+        private const float HorizonTop = L.HorizonY - 1f;
 
         /// <summary>One haze element and the haze it draws ({ el, haze, drawn }).</summary>
         private sealed class HazeEl

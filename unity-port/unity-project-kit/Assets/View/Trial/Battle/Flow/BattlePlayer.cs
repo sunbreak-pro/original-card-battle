@@ -1351,7 +1351,7 @@ namespace Trial.Battle
             else _field.HideReach();
         }
 
-        /// <summary>ShowEnemyTurn: the shade below y 790 and the end-turn plate at 40%.</summary>
+        /// <summary>ShowEnemyTurn: the shade below the throw line and the end-turn plate at 40%.</summary>
         // js: scenes/battle/player.js:790
         private void ShowEnemyTurn(bool on)
         {

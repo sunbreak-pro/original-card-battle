@@ -1,11 +1,11 @@
 // The two stance lists of the battle's hud (StanceListView, docs/BATTLE_SCENE.md §6c, battle-views §3.3): 250×52 frames
-// at x 24 (player) / 1646 (enemy) from y 470 up, ≤ 3 with the oldest folded into 「+n」, the empty frame, the new-stance
+// at x 24 (player) / 1646 (enemy) from the slot up, ≤ 3 with the oldest folded into 「+n」, the empty frame, the new-stance
 // ring, the hover / pinned tip, and the high place under the header band when a figure's art would come under a list. In
 // layer panels. Port of scenes/battle/hud/stances.js.
 //
 // The stance lists at the two edges of the screen: a port of StanceListView (battle-visual-v1 §4.6 スタンス枠,
 // battle_core_v4 §4 v4.4, #455) in the design system's StanceSlot look. Each stance takes one 250×52 frame, stacked upward
-// from the slot at y 470 (StanceList), the newest in the slot. The player's frames stand 24 px from the left edge in the
+// from the slot up (StanceList), the newest in the slot. The player's frames stand 24 px from the left edge in the
 // stance colour; the enemy's 24 px from the right in violet with a phosphor flag. A stance held twice shows "×2". A side
 // holding none shows the empty frame (steel dashed, steel flag). A list longer than three folds its oldest into a "+n"
 // frame on top. Hovering a stance shows its chip's 説明 (the lasting chip the same unit carries: UnitFrame.Statuses), as
@@ -80,7 +80,7 @@ namespace Trial.Battle
         /// hound's tail on the last of 8 cells, the hero beside the journal): a list that a standing figure's art would come
         /// under moves to its high place, 12 px under the header band at its own edge's x (#1074: the corner chrome it stood
         /// beside in the top bar went into the band) — one frame there, the newest, with 「+n」 on it for the rest (its hover
-        /// lists them all). It comes back to y 470 once the figures leave the place. A look call: Unity's StanceListView has
+        /// lists them all). It comes back to the slot once the figures leave the place. A look call: Unity's StanceListView has
         /// one place, and battle-visual-v1 §4.6 none for a slid arena. Its bottom (y 144 under the 80 px band) stands 18 px
         /// clear of a tall enemy's fixed badge top (OmenRowLayout.TallBadgeTop, y 162).
         /// </summary>
@@ -223,7 +223,10 @@ namespace Trial.Battle
         /// <summary>Where frame i of `side`'s list stands now: { left, top }.</summary>
         // js: scenes/battle/hud/stances.js:55
         private Vector2 FrameAt(UnitSide side, int i) =>
-            new Vector2(StanceList.LeftOf(side), SideOf(side).High ? HighTop : StanceList.TopOf(i));
+            new Vector2(StanceList.LeftOf(side), SideOf(side).High ? HighTop : TopOf(i));
+
+        /// <summary>StanceList's place, lowered with the field (L.FieldDrop).</summary>
+        private static float TopOf(int fromBottom) => StanceList.TopOf(fromBottom) + L.FieldDrop;
 
         // js: scenes/battle/hud/stances.js:64
         private void ShowTip(UnitSide side, int i, UnitFrame unit, Row row, List<Row> folded, bool pin)
@@ -571,13 +574,13 @@ namespace Trial.Battle
             if (view.Ring.HasValue) ApplyRing(view);
         }
 
-        /// <summary>The list's frames as they would stand at rest (y 470 up), { x, y, w, h } — what the figures are tested against.</summary>
+        /// <summary>The list's frames as they would stand at rest (the slot up), { x, y, w, h } — what the figures are tested against.</summary>
         // js: scenes/battle/hud/stances.js:203
         private StageBox RestBox(UnitSide side)
         {
             Side s = SideOf(side);
             int n = Math.Max(1, StanceList.Frames(s.RowsCount));
-            float top = StanceList.TopOf(n - 1);
+            float top = TopOf(n - 1);
             return new StageBox(StanceList.LeftOf(side), top, StanceList.Width, StanceList.SlotTop + StanceList.RowHeight - top);
         }
 
@@ -642,11 +645,11 @@ namespace Trial.Battle
             Side s = SideOf(side);
             if (s.High) return new StageBox(StanceList.LeftOf(side), HighTop, StanceList.Width, StanceList.RowHeight);
             int n = Math.Max(1, s.Frames.Count);
-            float top = StanceList.TopOf(n - 1);
+            float top = TopOf(n - 1);
             return new StageBox(StanceList.LeftOf(side), top, StanceList.Width, StanceList.SlotTop + StanceList.RowHeight - top);
         }
 
-        /// <summary>slotOf(side) (§5.11 順 1): the frame a stance just put down goes to — the slot at y 470, or the high place's one frame; null when hidden.</summary>
+        /// <summary>slotOf(side) (§5.11 順 1): the frame a stance just put down goes to — the slot, or the high place's one frame; null when hidden.</summary>
         // js: scenes/battle/hud/stances.js:252
         public StageBox? SlotOf(UnitSide side)
         {

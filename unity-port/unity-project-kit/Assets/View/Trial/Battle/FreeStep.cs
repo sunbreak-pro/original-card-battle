@@ -39,19 +39,19 @@ namespace Trial.Battle
     // js: scenes/battle/field/freestep.js:71
     public sealed class FieldFreeStep
     {
-        /// <summary>TOP: FloorView: the floor's top (y 560; its tiles are 40 tall, to y 600).</summary>
+        /// <summary>TOP: FloorView: the floor's top (its tiles are 40 tall).</summary>
         // js: scenes/battle/field/freestep.js:22
-        private const float Top = 560f;
+        private const float Top = L.FloorTop;
         /// <summary>MARK_H / ARROW_W / STAY_W: the marks: 40 tall; an arrow 64 wide, 留まる 64.</summary>
         // js: scenes/battle/field/freestep.js:24
         private const float MarkH = 40f;
         private const float ArrowW = 64f;
         private const float StayW = 64f;
-        /// <summary>STAY_H / STAY_UNDER_FEET / FEET_Y: 留まる: 28 tall, from 2 px under the feet (FEET_Y 570) to the tile's bottom (600).</summary>
+        /// <summary>STAY_H / STAY_UNDER_FEET / FEET_Y: 留まる: 28 tall, from 2 px under the feet to the tile's bottom.</summary>
         // js: scenes/battle/field/freestep.js:28
         private const float StayH = 28f;
         private const float StayUnderFeet = 2f;
-        private const float FeetY = 570f;
+        private const float FeetY = L.FeetY;
         /// <summary>OVER_FLOOR: the arrows stand this far over the floor.</summary>
         // js: scenes/battle/field/freestep.js:31
         private const float OverFloor = 8f;

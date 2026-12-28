@@ -71,7 +71,6 @@ namespace Trial.Battle.Flow.Tests
             foreach (var (js, value) in JsL)
             {
                 object got = FieldOf(js).GetValue(null);
-                // The one deliberate departure (Koudai-san 2026-11-02): the Unity build flies a stance card slower (BattlePacing).
                 double want = UnityDeparts.TryGetValue(js, out double unity) ? unity : value;
                 Assert.That(Convert.ToDouble(got, CultureInfo.InvariantCulture), Is.EqualTo(want).Within(1e-6), js);
             }
@@ -80,18 +79,31 @@ namespace Trial.Battle.Flow.Tests
         /// <summary>The constants the Unity build plays differently from the JS on purpose, with the Unity value.</summary>
         private static readonly Dictionary<string, double> UnityDeparts = new Dictionary<string, double>
         {
+            // 2026-11-02: a stance card flies slower.
             { "STANCE_FLY_MS", BattlePacing.StanceFlyMs },
+            // 2026-12-28 (#89): the field stands 100 px lower, and the throw line and the guide move out of the panels' way.
+            { "HORIZON_Y", 656 }, { "FEET_Y", 670 }, { "THROW.y", 842 }, { "GUIDE.y", 840 },
         };
 
         [Test]
         public void L_HoldsNothingTheJsDoesNot()
         {
-            var expected = new HashSet<string>(JsL.Select(e => FieldOf(e.Js).DeclaringType.Name + "." + FieldOf(e.Js).Name)) { "L.NumberSize" };
+            var expected = new HashSet<string>(JsL.Select(e => FieldOf(e.Js).DeclaringType.Name + "." + FieldOf(e.Js).Name)) { "L.NumberSize", "L.FieldDrop", "L.FloorTop", "L.PanelTop" };
             var actual = new HashSet<string>();
             foreach (Type t in new[] { typeof(L) }.Concat(typeof(L).GetNestedTypes(BindingFlags.Public)))
                 foreach (FieldInfo f in t.GetFields(BindingFlags.Public | BindingFlags.Static))
                     actual.Add(t.Name + "." + f.Name);
             Assert.That(actual, Is.EquivalentTo(expected));
+        }
+
+        [Test]
+        public void TheLoweredField_KeepsClearOfTheHand()
+        {
+            const float handTop = 896f, tallestPanel = 116f;
+            float panelBottom = L.PanelTop + tallestPanel;
+            Assert.That(L.Throw.Y, Is.GreaterThan(panelBottom), "the throw line runs under the panels");
+            Assert.That(L.Guide.Y, Is.GreaterThan(panelBottom), "the guide line stands under the panels");
+            Assert.That(L.Guide.Y + L.Guide.H, Is.LessThan(handTop), "and over the hand");
         }
 
         [Test]

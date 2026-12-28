@@ -622,7 +622,7 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:629
         Promise AppearEnemies(float ms, float from = 0f);
 
-        /// <summary>setEnemyTurnShade(on) = EnemyTurnShadeView.Show: the black below y 790 on or off (no fade).</summary>
+        /// <summary>setEnemyTurnShade(on) = EnemyTurnShadeView.Show: the black below the throw line on or off (no fade).</summary>
         // js: scenes/battle/field.js:636
         void SetEnemyTurnShade(bool on);
 

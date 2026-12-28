@@ -19,7 +19,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-W, H, FEET = 1920, 1080, 560
+W, H = 1920, 1080
+FEET = 660  # the top of the battle's floor tiles
+HEADER = 80  # the band along the top of the stage covers this much
+SQUEEZE = 0.86  # how far a tall view may be pressed down to fit between the two
 
 
 def rgb(hex_: str) -> np.ndarray:
@@ -65,28 +68,43 @@ def hold_highlights(x: np.ndarray, cap: float) -> np.ndarray:
 
 
 def fit(img: np.ndarray, ground: float) -> np.ndarray:
-    """Put the ground on the feet line, and draw the ground out towards the viewer to fill the stage.
+    """Show the painting from its top edge down to the ground between the header band and the feet line.
 
-    A wide painting ends above the bottom of the stage. Mirroring its last rows reads as water, so the painted ground is
-    stretched instead: least at the feet line, most at the bottom, as a floor seen in perspective would be.
+    A tall view is pressed a little so its top is not lost under the header. The ground is drawn out below the feet line
+    and then turns into one plain painted colour: the panels and the hand stand there, and detail under them is only noise.
     """
     img = cv2.resize(img, (W, round(img.shape[0] * W / img.shape[1])), interpolation=cv2.INTER_AREA)
-    top = max(0, round(img.shape[0] * ground) - FEET)
-    img = img[top : top + H]
-    have, need = img.shape[0] - 1 - FEET, H - 1 - FEET
-    if have >= need:
+    line = img.shape[0] * ground
+    step = min(max((line - 8) / (FEET - HEADER), 1.0), 1 / SQUEEZE)
+    y = np.arange(H, dtype=np.float32)
+    t = np.clip((y - FEET) / (H - 1 - FEET), 0, 1)
+    have = img.shape[0] - 1 - line
+    rows = np.where(y < FEET, line - (FEET - y) * step, line + have * (t + 0.55 * t * (1 - t)))
+    xx, yy = np.meshgrid(np.arange(W, dtype=np.float32), rows.astype(np.float32))
+    out = cv2.remap(img, xx, yy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
+    below = out[FEET + 20 :]
+    plain = np.median(below[:160].reshape(-1, 3), axis=0).astype(np.float32)
+    # broad, faint strokes keep the plain ground painted instead of flat grey
+    small = np.random.default_rng(5).normal(0, 1, (14, 10)).astype(np.float32)
+    strokes = cv2.GaussianBlur(cv2.resize(small, (W, H), interpolation=cv2.INTER_CUBIC), (0, 0), 9)[..., None]
+    ground_ = plain * (1 + 0.035 * strokes)
+    k = smooth((y - FEET - 14) / 70)[:, None, None]
+    return np.clip(out * (1 - k) + ground_ * k, 0, 255).astype(np.uint8)
+
+
+def mend(img: np.ndarray, boxes: list) -> np.ndarray:
+    """Paint out stray flat patches (boxes in source pixels: left, top, right, bottom) with what surrounds them."""
+    if not boxes:
         return img
-    t = np.arange(H - FEET, dtype=np.float32) / need
-    rows = FEET + have * (t + 0.55 * t * (1 - t))
-    yy = np.concatenate([np.arange(FEET, dtype=np.float32), rows])[:, None].repeat(W, 1)
-    # the sides open out by the same measure, so the strokes grow instead of only getting taller
-    spread = np.concatenate([np.ones(FEET, np.float32), 1 / (1 + 0.6 * t)])[:, None]
-    xx = (np.arange(W, dtype=np.float32) - W / 2) * spread + W / 2
-    return cv2.remap(img, xx.astype(np.float32), yy.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    mask = np.zeros(img.shape[:2], np.uint8)
+    for left, top, right, bottom in boxes:
+        mask[top:bottom, left:right] = 255
+    return cv2.inpaint(img, mask, 5, cv2.INPAINT_TELEA)
 
 
 def finish(source: Path, spec: dict) -> np.ndarray:
     img = cv2.cvtColor(cv2.imread(str(source / spec["src"])), cv2.COLOR_BGR2RGB)
+    img = mend(img, spec.get("mend", []))
     if spec.get("flip"):
         img = img[:, ::-1].copy()
     x = fit(calm_specks(img), spec["ground"]).astype(np.float32) / 255
@@ -97,7 +115,7 @@ def finish(source: Path, spec: dict) -> np.ndarray:
     x = x * (1 - share) + grey * (c / (c @ np.array([0.299, 0.587, 0.114], np.float32))) * share
     colour, share, cx, half = spec["mist"]
     yy, xx = np.mgrid[:H, :W].astype(np.float32)
-    k = smooth(1 - np.hypot((xx - cx) / half, (yy - 420) / 270)) * share
+    k = smooth(1 - np.hypot((xx - cx) / half, (yy - 516) / 285)) * share
     # painted unevenness, so the mist does not read as a gradient
     noise = cv2.resize(np.random.default_rng(3).random((9, 24), np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
     k = (k * (0.75 + 0.5 * noise))[..., None]

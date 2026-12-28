@@ -4,7 +4,7 @@
   "layer-2": {"src": "M2_3.jpg", "flip": true, "ground": 0.745, "lift": 0.85, "tint": ["#c9c199", 0.12], "mist": ["#cfcbc0", 0.5, 1200, 760], "warm": 0.45},
   "layer-3": {"src": "M3_4.jpg", "flip": true, "ground": 0.8, "lift": 0.86, "tint": ["#4fb8a8", 0.12], "mist": ["#8fd0c6", 0.48, 1230, 760], "warm": 0.8},
   "layer-4": {"src": "M4_3.jpg", "flip": true, "ground": 0.83, "lift": 0.75, "tint": ["#b9b2e0", 0.15], "mist": ["#cfcbe8", 0.45, 1200, 760], "warm": 0.85},
-  "layer-5": {"src": "M5_4.jpg", "flip": true, "ground": 0.7, "lift": 0.85, "tint": ["#b0505c", 0.1], "mist": ["#d3a3a6", 0.42, 1230, 760], "warm": 0.45},
-  "layer-6": {"src": "M6_4.jpg", "flip": true, "ground": 0.81, "lift": 0.84, "tint": ["#5a78d0", 0.18], "mist": ["#93a6d6", 0.48, 1230, 760], "warm": 0.85},
-  "layer-7": {"src": "N7_6.jpg", "flip": false, "ground": 0.755, "lift": 0.92, "tint": ["#5a4f9a", 0.12], "mist": ["#7a6bb0", 0.42, 1230, 760], "cap": 0.52, "dusk": 0.6, "warm": 0.85}
+  "layer-5": {"src": "P5a_2.jpg", "flip": true, "ground": 0.745, "lift": 0.95, "tint": ["#c0607c", 0.0], "mist": ["#cfb0d4", 0.4, 1230, 760], "warm": 0.6},
+  "layer-6": {"src": "P6b_3.jpg", "mend": [[2251, 162, 2290, 183], [2048, 205, 2092, 232], [2188, 235, 2234, 258], [2166, 274, 2250, 336], [2255, 514, 2304, 550]], "flip": true, "ground": 0.84, "lift": 0.95, "tint": ["#5a78d0", 0.05], "mist": ["#b9c4ea", 0.4, 1230, 760], "warm": 0.85},
+  "layer-7": {"src": "P7b_3.jpg", "flip": true, "ground": 0.745, "lift": 0.95, "tint": ["#5a4f9a", 0.05], "mist": ["#9a8cd0", 0.36, 1230, 760], "warm": 0.85}
 }
