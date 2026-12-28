@@ -145,12 +145,17 @@ const assemblyOf = (rel) => {
 
 const sourcesOf = new Map();
 const listed = new Set();
+// In Unity's last build but deleted since, e.g. after a preview of a branch that added it. The Editor
+// drops such a file on its next compile, so handing it to csc would fail a checkout that is fine.
+const gone = [];
 for (const [name, { sources }] of assemblies) {
   const files = [];
   for (const rel of sources) {
     listed.add(rel);
     if (fromRepo.has(rel)) files.push(fromRepo.get(rel));
-    else if (!isLeftover.has(rel)) files.push(rel); // the Unity repo's own file
+    else if (isLeftover.has(rel)) continue;
+    else if (existsSync(`${projectPath}/${rel}`)) files.push(rel); // the Unity repo's own file
+    else gone.push(rel);
   }
   sourcesOf.set(name, files);
 }
@@ -227,13 +232,20 @@ for (const name of order) {
     const at = /^(.+?\.cs)(\(\d+,\d+\): .*)$/.exec(line.trim());
     console.log(`    ${at ? shown(at[1]) + at[2] : line.trim()}`);
   }
-  if (!ok && errors.length === 0) console.log(`    csc exited ${run.status}${run.error ? `: ${run.error.message}` : ""}`);
+  if (!ok && errors.length === 0) {
+    console.log(`    csc exited ${run.status}${run.error ? `: ${run.error.message}` : ""}`);
+    // An error about the arguments has no file in front, so `diagnostics` does not see it.
+    for (const line of output.filter((l) => /^error CS/.test(l))) console.log(`    ${line.trim()}`);
+  }
 }
 
 if (added.length > 0) console.log(`\nNew files, placed by their nearest .asmdef:\n${added.map((a) => `    ${a}`).join("\n")}`);
 if (unbuilt.size > 0) {
   console.log("\nNot checked (Unity has not compiled these assemblies yet):");
   for (const [name, files] of unbuilt) console.log(`    ${name}: ${files.join(", ")}`);
+}
+if (gone.length > 0) {
+  console.log(`\nGone since Unity's last compile (in neither place, so not compiled):\n${gone.map((g) => `    ${g}`).join("\n")}`);
 }
 if (leftovers.length > 0) {
   console.log(`\nLeft out (in the Unity project, not in this checkout; the Editor still compiles them):\n${leftovers.map((l) => `    ${l}`).join("\n")}`);
