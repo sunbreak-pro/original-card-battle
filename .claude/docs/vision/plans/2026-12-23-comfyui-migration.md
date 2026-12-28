@@ -1,6 +1,6 @@
 # Plan: 画像の生成を Krita から ComfyUI に移す（要件と移行の手順）
 
-- **Status**: IN PROGRESS（段階 4 まで済み。残りは Unity の画面での確認と、段階 5）
+- **Status**: IN PROGRESS（段階 5 まで済み。残りは Unity の画面での確認）
 - **Created**: 2026-12-23
 - **決定の記録**: `.claude/decisions/2026-12-23-comfyui-image-generation.md`
 - **ワークフロー**: `.claude/docs/art_document/prompts/comfyui/`（5 本）
@@ -21,7 +21,7 @@
 | 背景、カードの絵 | ComfyUI（大きさと指示文だけ替え、背景抜きを外す。ワークフローは立ち絵が合格した後に作る） |
 | 一部の描き直し、背景抜き | ComfyUI |
 | 大型の敵の拡大 | ComfyUI（後回し。最初の 1 体には要らない） |
-| 手での加筆、パーツ分け | Krita を**お絵かきソフトとしてだけ**残す。AI のプラグインは外す（仮定 → §6） |
+| 手での加筆、パーツ分け | 使う道具はまだ決めていません。Krita は 2026-12-28 に本体ごと消しました（→ §6） |
 | UI の部品、アイコン、演出 | 対象外（今までどおりコードと SVG で作る） |
 
 ### 2.2 満たすこと
@@ -85,9 +85,11 @@ uv tool install comfy-mcp
 comfy --skip-prompt --workspace=C:\ai\ComfyUI install --nvidia --version latest --skip-manager
 ```
 
+**次の段落は、当時の手順です。** 2026-12-28 に Krita を消したので、いまは `extra_model_paths.yaml` を使いません。モデルは全部 `C:\ai\ComfyUI\models` にあります（段階 5）。
+
 Krita のプラグインが落としたモデルを、そのまま読ませます。`%APPDATA%\krita\ai_diffusion\ComfyUI\ComfyUI\extra_model_paths.yaml` にある `krita-managed` の節を、`C:\ai\ComfyUI\extra_model_paths.yaml` に写します。`base_path` は絶対パスに直します（相対のままでは読めませんでした）。ファイルが見つからなければ、`ai_diffusion\ComfyUI` の中を探します。
 
-足りないモデルは 4 つです。
+足りないモデルは 4 つです。ComfyUI を一から入れ直すときは、段階 5 に書いた 3 つも要ります。Krita のプラグインが落としていたもので、配布元の記録は `tools-and-prerequisites.md` §13 と、この文書の §8 にあります。
 
 | ファイル | 置き場（`models\` の下） | 配布元 | 大きさ |
 | --- | --- | --- | --- |
@@ -96,7 +98,7 @@ Krita のプラグインが落としたモデルを、そのまま読ませま�
 | `ae.safetensors` | `vae` | [Comfy-Org/Z-Image-Turbo](https://huggingface.co/Comfy-Org/Z-Image-Turbo/tree/main/split_files/vae) | 未確認 |
 | `birefnet.safetensors` | `background_removal` | [Comfy-Org/BiRefNet](https://huggingface.co/Comfy-Org/BiRefNet/tree/main/background_removal) | 未確認 |
 
-起動して、Claude Code につなぎます。**Krita は閉じておきます。** 同じ 8188 番を使い、VRAM も取り合うためです。
+起動して、Claude Code につなぎます。
 
 ```powershell
 comfy --workspace=C:\ai\ComfyUI launch --background -- --listen 127.0.0.1 --port 8188 --disable-api-nodes --output-directory C:\Users\user\comfyui-compare\output
@@ -192,17 +194,21 @@ R5 の一部を残したまま、こうだいさんの絵柄の決定に合わ�
 
 `docs/reports/`、`history/`、`handover/` は当時の記録なので直しません。
 
-### 段階 5: Krita の AI を片づける
+### 段階 5: Krita を片づける（2026-12-28 に実施）
 
-Krita のプラグインが落としたモデルを `C:\ai\ComfyUI\models` に移してから、プラグインを外します。**先に外すと、使っているモデルも消えるおそれがあります。** 消す前に、こうだいさんに確かめます。
+PC の容量を空けるため、こうだいさんが、プラグインだけでなく Krita 本体も消すと決めました。
+
+- ComfyUI が Krita のフォルダから読んでいた 3 つのモデル（`animagine-xl-4.0-opt.safetensors`、`flux-2-klein-4b-fp8.safetensors`、`flux2-vae.safetensors`）を `C:\ai\ComfyUI\models` に写し、SHA-256 が元と一致することを確かめてから、Krita のフォルダを消しました。
+- `C:\ai\ComfyUI\extra_model_paths.yaml` は、Krita のフォルダだけを指していたので外しました。控えは、同じフォルダの `extra_model_paths.yaml.before-krita-removal-20261228` です。
+- 消したあとに新しく起動した ComfyUI で、`enemy-zimage`・`enemy-animagine`・`pose-klein4b` が 1 枚ずつ画像を出しました。
 
 ### 戻し方
 
-段階 5 までは、Krita の環境に手を付けません。戻すときは、段階 4 の PR を取り消せば旧い手順に戻ります。
+段階 4 の PR を取り消すと、文書は旧い手順に戻ります。段階 5 で Krita を消したので、旧い手順で生成するには、Krita とプラグインの入れ直しと、モデルの落とし直しも要ります。
 
 ## 6. 置いた仮定
 
-- 「全面的に」は AI での生成を指すと読みました。手での加筆には Krita を残します。ComfyUI には、筆で描き足す機能がほとんど無いためです。加筆は、著作権で守られる部分を作る工程でもあります（`style-guide.md` §6）。
+- 「全面的に」は AI での生成を指すと読みました。手での加筆には Krita を残すつもりでしたが、2026-12-28 に、こうだいさんが本体も消すと決めました。ComfyUI には、筆で描き足す機能がほとんどありません。加筆は、著作権で守られる部分を作る工程でもあります（`style-guide.md` §6）。加筆が要るときは、Krita を入れ直すか、別のソフトを選びます。
 - 1 枚 60 秒以内という条件は、Claude が置いた値です。
 
 ## 7. main のチャットへの申し送り
