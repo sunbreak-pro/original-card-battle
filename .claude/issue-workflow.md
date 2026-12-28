@@ -159,7 +159,7 @@
 
 **`cd {{worktree}} && node scripts/local-ci.mjs` を打ち、最後の表の終了コードを記録します。** 打つコマンドの元はこのスクリプトで、ここには写しません。何を打って何を省くかは `node scripts/local-ci.mjs --list` で出ます。merge-round も同じコマンドを使います。
 
-- 中身は、Web 版のビルド・lint・テスト、C# のテスト、元になる文書の一覧の検査、Markdown の表の検査、スクリプトのテストです。`.cs` か `.asmdef` が変わったときは `unity:check` も打ちます。Unity の NUnit 3.5 と netstandard2.1 にだけ無い API が、`dotnet test` では見つからないためです。
+- 中身は、Web 版のビルド・lint・テスト、C# のテスト、元になる文書の一覧の検査、Markdown の表の検査、スクリプトのテストです。`.cs` か `.asmdef`、またはその確認の道具が変わったときは `unity:check` も打ちます。Unity の NUnit 3.5 と netstandard2.1 にだけ無い API が、`dotnet test` では見つからないためです。
 - 記録と報告書だけの変更では、ビルドとテストを省きます。`.claude/docs/` の変更では省きません。C# のテストが敵の設計書を読むためです。
 - lint の警告 2 件は origin/main からあるもので、exit 0 なら合格です。
 - `dotnet build-server shutdown` は打ちません。理由は実装役と同じです。
