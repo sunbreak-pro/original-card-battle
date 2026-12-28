@@ -1,6 +1,6 @@
 # Plan: 1 つの指示から検証の通った PR まで進める流れを、ComfyUI で作る絵も含めて整える
 
-- **Status**: Draft（こうだいさんの着手の合図待ち）
+- **Status**: IN PROGRESS（Step 0 の #1152 は main に入り、Step 1 は PR #1160、Step 2 は実機での試しの前）
 - **Created**: 2026-12-28
 - **Task**: 一気通貫の流れを整える（着手のときに task-tracker へ登録する）
 - **Project**: `C:/Users/user/orca/original-card-battle`
@@ -109,12 +109,13 @@ PR は 5 本です。1 と 2 は、ComfyUI の PR を待たずに始められま
    - メインのチャットが PR ごとの Issue を作る。番号の無い PR は、`merge-round` が見送るため。見た目の合格の分は、既存の #1075（部品ごとに見て合格を決める流れを作る）を使う
 1. [ ] 全体確認と合格待ちを設定に入れる（承認が要る PR）
    - `scripts/local-ci.mjs` を作る。`.claude/issue-workflow.md` の「全体確認」の 8 つを順に打ち、終了コードの表を出す。失敗したら、最後の行に `FAILED: <名前>, <名前>` を出す（`merge-round` が読む形）
+   - `unity-port/tools/check-unity-compile.mjs` を直す。Unity の最後のビルドに載っていて、もうどこにも無いファイルがあると、変更に関係なく落ちるため（着手してから分かった）
    - `package-lock.json` が前回と違うときだけ `npm ci` を打つ。`unity:check` は `.cs` か `.asmdef` が変わったときだけ打ち、終了コード 2 は「確かめられない」と表示して合格に数える
    - 変更が `.claude/history/`・`.claude/memory/`・`.claude/decisions/`・`docs/reports/` だけのときは、ビルドと `dotnet test` を省く。`.claude/docs/` は省かない。`EnemyPagesTests` が敵の設計書を読むため
    - `ciCommand` に `node scripts/local-ci.mjs` を入れ、「全体確認」の節はこのコマンドを指すだけにする。書き手の確認は残す
    - `.claude/issue-workflow.md` に Issue の 3 つの分け方を入れ、「PR の決まり」に `merge:hold` を付ける条件を足す
    - `.claude/CLAUDE.md` の、Web 版だけの確認を求めている文を、同じコマンドに直す
-   - `.claude/settings.json` の `deny` に、`git -c * push *` の 6 つの形を足す（life-editor と同じ形）
+   - `.claude/settings.json` の `deny` に、`git -c * push *` の 12 の形を足す（life-editor の形に、`+` を付ける形と `-f` で始まる形を加えた）
    - `.claude/decisions/` に「見た目は、こうだいさんが見て合格を出してから入れる」を記録する
 2. [ ] Unity の画面を撮る道具を作る
    - `docs/reports/parts-catalog/capture.sh` をもとに `npm run unity:shots` を作る。撮る画面の名前を渡すと、`Trial.unity` を動かして 1920 × 1080 で撮る
@@ -130,7 +131,9 @@ PR は 5 本です。1 と 2 は、ComfyUI の PR を待たずに始められま
    - `.claude/issue-workflow.md` に、候補を先に作ること、質問に候補を載せること、生成・並列の実装・撮影を同時に動かさないことを書く
    - `visual-production-pipeline` スキルの `character` と `background` の終わりを、`art:check` → `art:verify` → `unity:shots` → 合格ページにつなぐ
    - 背景のワークフローを `prompts/comfyui/` に足す。中身は、進行中の背景の試作で採用されたものを使う。1920 × 1088 で生成しているので、1080 への切り方も決める
-   - 残っている Krita の案内を直す。`style-guide.md` の加筆の 2 か所、`asset-intake.md` の背景の原本、`tools-and-prerequisites.md`、`prompts/comfyui/README.md` の 2 か所
+   - 残っている Krita の案内を直す。`style-guide.md` の加筆の 2 か所、`asset-intake.md` の背景の原本、`tools-and-prerequisites.md`、`prompts/comfyui/README.md` の 2 か所。PR #1152 の確認で、`style-guide.md` の 32 行と `visual-production-pipeline` の `workflows/survey.js` の 113 行も見つかった
+   - 光の設定（`relight.py`）を、`matte_paint.py` と同じく姿勢ごとに分ける。いまの値は待機専用で、倒れや被弾に使うとエラーで止まる
+   - `style-guide.md` §6 の「同じモデルで描き直す」に使う Z-Image のワークフローを足す。いまは予備のモデルの分しか無い
    - Krita の手順を前提にした #82（Krita AI の制作手順を実測する）を閉じ、#81・#85・#1070 に ComfyUI で作る旨をコメントする
 5. [ ] `.claude/CLAUDE.md` を軽くする（1 と、0 の #1078・#1153 のあと）
    - 試遊版の Unity 版の段落と、戦闘描写の段落を `unity-port/` の文書へ移し、CLAUDE.md には行き先だけを残す。この 2 行がいちばん長い
@@ -205,14 +208,12 @@ CLAUDE.md（Step 5）
 - **Unity と ComfyUI を同時に動かしたときのメモリは測っていません。** 測るまでは同時に動かしません。
 - **候補が 1 枚も検査を通らないことがあります。** 移行の試しでは、待機の絵 8 枚のうち、問題の無いものは 1 枚でした。その Issue は今回の起動から外し、残りだけで進めます。
 
-## こうだいさんに決めてもらうこと
+## こうだいさんに決めてもらったこと
 
-**PR #1152 を、竜兵の Unity での確認を待たずに main へ入れてよいか。**
-
-- 何が起きているか: ComfyUI の手順は、下書きの PR #1152 にあります。残っている確認は、竜兵の影絵の判定、暗い層での明るさ、Unity での見え方で、どれも絵そのものの話です。
-- なぜ決める必要があるか: 決まらないと Step 3 と 4 を始められません。main の文書も、消した Krita を案内し続けます。
-- 先に入れると: 残りの確認は #85（長柄の歪み兵の立ち絵と差分を作る）で続けます。絵が不合格になれば、絵柄の節を直す PR がもう 1 本要ります。
-- 待つと: Step 1 と 2 だけを先に進めます。絵の流れは、竜兵の合格のあとになります。
-- 推奨: 先に入れます。Krita に戻る道はもう無く、文書を待たせても守れるものが無いためです。
+- **PR #1152 を、竜兵の Unity での確認を待たずに main へ入れてよいか。** 入れてよい（2026-12-28）。竜兵の絵は、こうだいさんが自分で確かめて合格にしました。
+- **Step 1 と Step 2 を始めてよいか。** 始めます（2026-12-28）。
 
 ## Worklog
+
+- 2026-12-28: PR #1152 を main に入れた（`5164a5d9`、戻る地点は `600671e8`）。別の目での確認で出た後回しの 3 件は、Step 4 に足した。
+- 2026-12-28: `node scripts/local-ci.mjs --all` を main と同じ C# で回した。9 段で約 7 分 27 秒、うち `dotnet test` が 350 秒だった。`unity:check` だけが落ち、原因は変更ではなく、確認の道具の側にあった。直したあとは exit 0。
