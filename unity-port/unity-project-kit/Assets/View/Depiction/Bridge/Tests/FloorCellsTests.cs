@@ -14,7 +14,7 @@ namespace Depiction.Bridge.Tests
 
         private static readonly CardDef[] Hand =
         {
-            CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ReachThrust, CardCatalog.BackLeap,
+            CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ShadowLunge, CardCatalog.BackLeap,
         };
 
         /// <summary>The polearm on the slice's line at the given gap, the writer past the opening.</summary>
@@ -34,14 +34,14 @@ namespace Depiction.Bridge.Tests
         {
             // The player on cell 2: gap 0 is cell 3, gap 1 is cell 4, gap 2 is cell 5.
             Assert.That(FloorCells.ReachOf(CardCatalog.KesaCut, 2, 1, 6), Is.EqualTo(new[] { 3, 4 }), "0〜1");
-            Assert.That(FloorCells.ReachOf(CardCatalog.ReachThrust, 2, 1, 6), Is.EqualTo(new[] { 4, 5 }), "1〜2");
+            Assert.That(FloorCells.ReachOf(CardCatalog.ShadowLunge, 2, 1, 6), Is.EqualTo(new[] { 4, 5 }), "1〜2");
         }
 
         [Test]
         public void TheReach_StopsAtTheEndOfTheLine()
         {
-            Assert.That(FloorCells.ReachOf(CardCatalog.ReachThrust, 4, 1, 6), Is.EqualTo(new[] { 6 }));
-            Assert.That(FloorCells.ReachOf(CardCatalog.ReachThrust, 5, 1, 6), Is.Empty);
+            Assert.That(FloorCells.ReachOf(CardCatalog.ShadowLunge, 4, 1, 6), Is.EqualTo(new[] { 6 }));
+            Assert.That(FloorCells.ReachOf(CardCatalog.ShadowLunge, 5, 1, 6), Is.Empty);
         }
 
         [Test]
@@ -160,7 +160,7 @@ namespace Depiction.Bridge.Tests
             int player = begin.State.Player.Cell;
 
             Assert.That(frame.Hand.First(c => c.Name == "袈裟斬り").ReachCells, Is.EqualTo(new[] { player + 1, player + 2 }));
-            Assert.That(frame.Hand.First(c => c.Name == "伸び突き").ReachCells, Is.EqualTo(new[] { player + 2, player + 3 }));
+            Assert.That(frame.Hand.First(c => c.Name == "影踏み").ReachCells, Is.EqualTo(new[] { player + 2, player + 3 }));
             Assert.That(frame.Hand.First(c => c.Name == "呼吸を整える").ReachCells, Is.Empty);
         }
 

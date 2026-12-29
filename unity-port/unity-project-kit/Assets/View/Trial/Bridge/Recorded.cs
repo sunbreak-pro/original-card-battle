@@ -444,6 +444,8 @@ namespace Trial.Bridge
         public bool NeedsRegion => Raw.NeedsRegion;
 
         public bool Surveyed => Raw.Surveyed;
+        public int DoorNode => Raw.DoorNode;
+        public IReadOnlyList<WildStep> Walk => Raw.Walk;
         public int PendingBattleNode => Raw.PendingBattleNode;
         public Encounter PendingEncounter => Raw.PendingEncounter;
         public int PendingStepNode => Raw.PendingStepNode;
@@ -479,6 +481,7 @@ namespace Trial.Bridge
         public bool CanUseSlot(int index) => Raw.CanUseSlot(index);
         public bool CanUseConsumable(int index) => Raw.CanUseConsumable(index);
         public bool HasSurveyed(int layer) => Raw.HasSurveyed(layer);
+        public Encounter EncounterOf(MapNode node) => Raw.EncounterOf(node);
         public ExplorationState TryDescend() => Raw.TryDescend();
         public LayerProfile NextLayer() => Raw.NextLayer();
         public EventKind? EventAt(int nodeId) => Raw.EventAt(nodeId);

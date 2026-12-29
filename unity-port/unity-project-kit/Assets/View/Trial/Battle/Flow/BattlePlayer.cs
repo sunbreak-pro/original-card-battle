@@ -169,9 +169,9 @@ namespace Trial.Battle
         private const float StageEdge = 16f; // js: scenes/battle/player.js:53
 
         /// <summary>
-        /// The core's numbers player.js reads off BattleCore's Constants (FragileMult, EmpowerMult, HeavyBlowPower) for its
+        /// The core's numbers player.js reads off BattleCore's Constants (FragileMult, EmpowerMult) for its
         /// scene texts. The View rules boundary keeps BattleCore's rule classes out of every View file outside a Bridge
-        /// folder, and no bridge hands these three out yet, so they are copied here; the flow tests pin them to the core's
+        /// folder, and no bridge hands these two out yet, so they are copied here; the flow tests pin them to the core's
         /// (a bridge accessor is asked for in the hand-over, after which these read it).
         /// </summary>
         public static class CoreNumbers
@@ -180,8 +180,6 @@ namespace Trial.Battle
             public const double FragileMult = 1.5;
             /// <summary>Constants.EmpowerMult (§5.1).</summary>
             public const double EmpowerMult = 1.5;
-            /// <summary>Constants.HeavyBlowPower (重撃's +6).</summary>
-            public const int HeavyBlowPower = 6;
         }
 
         /// <summary>
@@ -225,43 +223,6 @@ namespace Trial.Battle
         private const string StanceLine = "構え"; // js: scenes/battle/player.js:99
         private const string StanceSetPrefix = "構え・"; // js: scenes/battle/player.js:100
 
-        /// <summary>
-        /// battle_ui_ux_v2 §5.9 順 1 / 順 12 (review 21): a fired trait's condition is named by one word. The lamp word's head
-        /// → the condition's name. `\d` is JS's ASCII digit; JS's `.` stops at every line terminator and its `$` (no m flag)
-        /// is the end of the input only (.NET's `$` also matches before a final \n), so `(.+)$` is written out.
-        /// </summary>
-        // js: scenes/battle/player.js:106
-        private static readonly (Regex Re, Func<Match, string> Name)[] ConditionNames =
-        {
-            (new Regex("^間合い", RegexOptions.CultureInvariant), m => "間合い"),
-            (new Regex("^残[0-9]", RegexOptions.CultureInvariant), m => "温存"),
-            (new Regex("^連動", RegexOptions.CultureInvariant), m => "連動"),
-            (new Regex("^予兆", RegexOptions.CultureInvariant), m => "予兆"),
-            (new Regex(@"^相手([^\n\r\u2028\u2029]+)\z", RegexOptions.CultureInvariant), m => m.Groups[1].Value + "中"),
-            (new Regex(@"^自分([^\n\r\u2028\u2029]+)\z", RegexOptions.CultureInvariant), m => m.Groups[1].Value + "中"),
-        };
-
-        /// <summary>conditionName(word): the lamp word's head → the condition's one-word name (「間合い0」→「間合い」, 「残4」→「温存」).</summary>
-        // js: scenes/battle/player.js:114
-        public static string ConditionName(string word)
-        {
-            foreach (var (re, name) in ConditionNames)
-            {
-                Match m = re.Match(word);
-                if (m.Success) return name(m);
-            }
-            return word;
-        }
-
-        /// <summary>§5.0 / §5.9 順 9 「主数字に「+6 重撃」」: the trait effects named rather than counted carry their own word.</summary>
-        // js: scenes/battle/player.js:125
-        private static readonly Dictionary<string, Func<string>> NamedEffects = new Dictionary<string, Func<string>>(StringComparer.Ordinal)
-        {
-            ["重撃"] = () => "+" + Str(CoreNumbers.HeavyBlowPower) + " 重撃",
-            ["転換"] = () => "転換",
-            ["追撃"] = () => "追撃",
-        };
-
         /// <summary>§5.0 「−12 ×1.5 脆化」, §5.10 強化 (review 21): the multiplier a blow carried; the factors are the core's.</summary>
         private static readonly string FragileWord = BattleCore.EnumTokens.ToLabel(BattleCore.StatusKind.Fragile); // js: scenes/battle/player.js:131
         private static readonly string EmpowerWord = BattleCore.EnumTokens.ToLabel(BattleCore.StatusKind.Empower); // js: scenes/battle/player.js:132
@@ -290,7 +251,7 @@ namespace Trial.Battle
             public const string EnemyTurn = "— 敵の番 —";
             public static string Mine(string title) => "自分: " + title;
             public static string Foe(string who, string title) => who + ": " + title;
-            public static string Trait(string text) => "　特性: " + text;
+            public static string Fired(string text) => "　条件の効果: " + text;
             public static string Status(string who, string text, int stacks) =>
                 "　" + (!string.IsNullOrEmpty(who) ? who + " " : "") + "状態: " + text + (stacks > 0 ? " " + Str(stacks) : " 消えた");
             public static string Stance(string name, int count) => "　スタンス: " + name + (count > 1 ? "（" + Str(count) + " つ目）" : "");
@@ -354,7 +315,7 @@ namespace Trial.Battle
                 chain != null && chain.Total > 1 ? Str(chain.Index) + " 戦目で倒れた" : "第 " + Str(layer) + " 層で倒れた";
             public static string HpLeft(int hp, int max) => "残 HP " + Str(hp) + " / " + Str(max);
             public const string PlayedHead = "出した札";
-            public static string Traits(int n) => "特性の発動 " + Str(n) + " 回";
+            public static string Fired(int n) => "条件の効果 " + Str(n) + " 回";
             public static string Turns(int n) => Str(n) + " ターン戦った";
             public const string ToJournal = "手記へ";
             public static string Beat(string names) => !string.IsNullOrEmpty(names) ? names + "を倒した。" : "敵を倒した。";
@@ -445,15 +406,6 @@ namespace Trial.Battle
         {
             public readonly int Dir;
             public Wall(int dir) { Dir = dir; }
-        }
-
-        /// <summary>traitOf's answer: { condition, effect, side, kind }.</summary>
-        private sealed class TraitInfo
-        {
-            public string Condition = "";
-            public string Effect = "";
-            public string Side = "";
-            public string Kind = "none";
         }
 
         /// <summary>One blow of multLabelsOf.</summary>
@@ -592,7 +544,7 @@ namespace Trial.Battle
         private readonly List<string> _log = new List<string>();
         /// <summary>What the battle played, for the result screen (§2.5): cards by CardKind, traits fired.</summary>
         private readonly Dictionary<CardKind, int> _tallyPlayed = new Dictionary<CardKind, int>();
-        private int _tallyTraits;
+        private int _tallyFired;
         /// <summary>The end-turn mash window (real ms, review fixes 16 / 17 / 21).</summary>
         private float _mashUntil;
         private float _lastPressAt = float.NegativeInfinity;
@@ -971,12 +923,7 @@ namespace Trial.Battle
                             lines.Add(LogText.Stance(name, StanceCount(ev.After, c, name)));
                         }
                         else if (MoveBlockedLines.Contains(text) || text.StartsWith(StanceLine, StringComparison.Ordinal)) lines.Add("　" + text);
-                        else
-                        {
-                            // §5.9 (review 21): the condition by its name, as the floats say it (「特性: 温存 Guard+3」, not 「残4」).
-                            TraitInfo tr = TraitOf(ev, c);
-                            lines.Add(LogText.Trait(tr != null && tr.Condition.Length > 0 ? tr.Condition + " " + tr.Effect : text));
-                        }
+                        else lines.Add(LogText.Fired(text));
                         break;
                     case CueKind.StatusChange:
                         lines.Add(LogText.Status(c.Target == UnitSide.Enemy ? who : "", text, c.StacksAfter));
@@ -1359,7 +1306,7 @@ namespace Trial.Battle
                 _lineShown = face != null;
                 _field.ShowLine(_lineShown);
             }
-            if (face == null || face.Aim != CardAim.Single) face = null;
+            if (!LandsOnEnemy(face)) face = null;
             if (face == _reachFor) return;
             _reachFor = face;
             if (face != null) _field.ShowReach((IReadOnlyList<int>)face.ReachCells ?? Array.Empty<int>());
@@ -1741,9 +1688,15 @@ namespace Trial.Battle
                     break;
 
                 case CueKind.StaminaChange:
-                    if (cue.Amount > 0)
+                    if (T == UnitSide.Enemy)
                     {
-                        if (T == UnitSide.Player) for (int k = 0; k < cue.Amount; k++) Sfx("pip", k * Ms(EffectId.StaminaRecover));
+                        // An enemy's stamina is not drawn (battle-visual-v1 §4.5): its beat would hold the flow for nothing.
+                        if (cue.Amount > 0) TakePlanned(EffectId.StaminaRecover, cue.Amount);
+                        S.SetStamina(cue.StaminaAfter, cue.StaminaMax);
+                    }
+                    else if (cue.Amount > 0)
+                    {
+                        for (int k = 0; k < cue.Amount; k++) Sfx("pip", k * Ms(EffectId.StaminaRecover));
                         await HoldBeat(EffectId.StaminaRecover,
                             () => S.LightPips(cue.StaminaAfter, cue.StaminaMax, Ms(EffectId.StaminaRecover)),
                             () => S.SetStamina(cue.StaminaAfter, cue.StaminaMax), cue.Amount);
@@ -1794,12 +1747,12 @@ namespace Trial.Battle
                         }, null);
                         break;
                     }
-                    TraitInfo trait = TraitOf(ev, cue);
-                    if (trait != null)
+                    FiredEffect fired = FiredOf(ev, cue);
+                    if (fired != null)
                     {
-                        // §5.9 順 1: the player's card trait left with the card (hand.Release). An enemy's is not named over
+                        // §5.9 順 1: the player's effect left with the card (hand.Release). An enemy's is not named over
                         // its omen (#1081); the number it adds to carries the label.
-                        _pendingSide = new PendingSide { Text = trait.Side, Kind = trait.Kind, Side = T, Unit = tu };
+                        _pendingSide = new PendingSide { Text = fired.Side, Kind = NumberKind(fired.Number), Side = T, Unit = tu };
                         await HoldBeat(EffectId.TraitFire, () => _clock.Wait(Ms(EffectId.TraitFire)), null);
                         break;
                     }
@@ -2001,7 +1954,7 @@ namespace Trial.Battle
                     }
                     // §5.5 順 3 「相手が白く光る」 (review 19): every hit flashes white.
                     Effect(EffectId.HitFlash, () => _field.Flash(T, FxRole.White, Ms(EffectId.HitFlash), tu)).Forget();
-                    Effect(EffectId.TargetRecoil, () => _field.Recoil(T, strong, Ms(EffectId.TargetRecoil), tu)).Forget();
+                    Reel(T, strong, tu);
                     if (strong) Effect(EffectId.ScreenShake, () => _field.ShakeArena(Ms(EffectId.ScreenShake))).Forget();
                     await DrainHp(T, cue.HpAfter, tu);
                     // The player's blow Guard took part of, with a move right after it (#499): as in Attack.
@@ -2105,32 +2058,19 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// A TraitFire cue that is a fired trait of the card played or of the enemy's action (not a stance line, not a stopped
-        /// move): its condition word and the side label its number carries — 「+5 間合い」 — and which number takes it.
+        /// The conditional effect a cue says fired for the card played or the enemy's action; null for the other lines of
+        /// that kind and for one that fires outside a play. Departs from the JS, which read the words back (#1040).
         /// </summary>
         // js: scenes/battle/player.js:1404
-        private static TraitInfo TraitOf(DepictionEvent ev, Cue cue)
+        private static FiredEffect FiredOf(DepictionEvent ev, Cue cue)
         {
-            string text = cue.Text ?? "";
-            if (text.Length == 0 || MoveBlockedLines.Contains(text) || text.StartsWith(StanceLine, StringComparison.Ordinal)) return null;
+            if (cue.Kind != CueKind.TraitFire || cue.Fired == null) return null;
             bool own = cue.Target == UnitSide.Player ? ev.Kind == DepictionEventKind.PlayCard : ev.Kind == DepictionEventKind.EnemyAction;
-            if (!own) return null;
-            int at = text.LastIndexOf(' ');
-            string conditionWord = at > 0 ? text.Substring(0, at) : "";
-            string effectWord = at > 0 ? text.Substring(at + 1) : text;
-            // §5.9 順 1 (review 21): the condition by its one-word name.
-            string condition = conditionWord.Length > 0 ? ConditionName(conditionWord) : "";
-            string kind = GuardEffect.IsMatch(effectWord) ? "guard" : HpEffect.IsMatch(effectWord) ? "hp" : "none";
-            // On a Guard number the effect's own word is the number's kind already: 「+3 温存」, not 「Guard+3 温存」.
-            string shownEffect = kind == "guard" ? GuardEffect.Replace(effectWord, "", 1) : effectWord;
-            // §5.0 「−19 +6 重撃」: a named effect is its own label.
-            string side = NamedEffects.TryGetValue(effectWord, out Func<string> named) ? named() : condition.Length > 0 ? shownEffect + " " + condition : shownEffect;
-            return new TraitInfo { Condition = condition, Effect = effectWord, Side = side, Kind = kind };
+            return own ? cue.Fired : null;
         }
 
-        // js: scenes/battle/player.js:1414 (/^Guard\+/ and /^\+\d|^重撃|^転換|^追撃|^崩し/; the replace drops /^Guard/)
-        private static readonly Regex GuardEffect = new Regex("^Guard(?=\\+)", RegexOptions.CultureInvariant);
-        private static readonly Regex HpEffect = new Regex("^\\+[0-9]|^重撃|^転換|^追撃|^崩し", RegexOptions.CultureInvariant);
+        private static string NumberKind(FiredNumber number) =>
+            number == FiredNumber.Guard ? "guard" : number == FiredNumber.Hp ? "hp" : "none";
 
         /// <summary>§5.0 (review 19): the HP a blow took: its Amount, but never more than the HP its target's panel held.</summary>
         // js: scenes/battle/player.js:1424
@@ -2178,6 +2118,7 @@ namespace Trial.Battle
             if (!byPlayer) SfxBudget(HitSound(cue.System), true);
             await HoldBeat(EffectId.StrikeShape, () => _field.Strike(T, new StrikeOpts { ByPlayer = byPlayer, System = cue.System, Intensity = cue.Intensity, Ms = Ms(EffectId.StrikeShape), Unit = tu, Source = su }), null);
             EffectId stop = strong ? EffectId.HitStopStrong : EffectId.HitStop;
+            _field.Freeze(source, BattlePacing.FreezeMs(strong, _switches), su);
             await HoldBeat(stop, () => _clock.Wait(Ms(stop)), null);
             if (strong) Effect(EffectId.ScreenShake, () => _field.ShakeArena(Ms(EffectId.ScreenShake))).Forget();
 
@@ -2188,14 +2129,13 @@ namespace Trial.Battle
                 return;
             }
             if (byPlayer) SfxBudget(HitSound(cue.System), true);
-            _field.Burst(chest, FxRole.Omen, 200 + 60 * cue.Intensity);
-            // §5.0 (review 19): the HP the blow took, with a fired trait's side label 「+5 間合い」.
+            // §5.0 (review 19): the HP the blow took, with a fired effect's side label 「+5」.
             string shown = Minus + Str(HpLostOf(_hud.Status(T, tu), cue));
             FloatOpts o = Copy(under);
             o.Side = TakeSide("hp", cue);
             FloatEffect(EffectId.DamageNumber, numberAt, shown, FxRole.Ink, BattleLayout.NumberFont(cue.Intensity), o);
             Effect(EffectId.HitFlash, () => _field.Flash(T, FxRole.White, Ms(EffectId.HitFlash), tu)).Forget();
-            Effect(EffectId.TargetRecoil, () => _field.Recoil(T, strong, Ms(EffectId.TargetRecoil), tu)).Forget();
+            Reel(T, strong, tu);
             await DrainHp(T, cue.HpAfter, tu);
             // §5.4 順 2 / §5.5 順 8 (#499): a move right after the blow carries the player on from the lunge.
             if (byPlayer && !EffectPlan.MoveFollows(ev, cue))
@@ -2203,6 +2143,18 @@ namespace Trial.Battle
                 await HoldBeat(EffectId.AttackReturn, () => _field.ReturnHome(source, Ms(EffectId.AttackReturn)), () => _field.SnapHome(source));
             }
             else if (byPlayer) _field.SetPose(source, FigurePose.Idle);
+        }
+
+        /// <summary>
+        /// The struck body gives way once the blow's freeze is over. Departs from the JS, whose body moved with the flash
+        /// (BattlePacing.HitFreezeMs).
+        /// </summary>
+        private void Reel(UnitSide side, bool strong, int unit)
+        {
+            _clock.Wait(BattlePacing.FreezeMs(strong, _switches)).Then(() =>
+            {
+                if (_alive) Effect(EffectId.TargetRecoil, () => _field.Recoil(side, strong, Ms(EffectId.TargetRecoil), unit)).Forget();
+            }).Forget();
         }
 
         /// <summary>The bar drops (blocking), then the grey band follows it down beside the flow.</summary>
@@ -2353,18 +2305,17 @@ namespace Trial.Battle
             _eventFace = face;
             // The result screen's count (review 21, §2.5): the cards played by attribute and the traits they fired.
             if (face != null) _tallyPlayed[face.Kind] = (_tallyPlayed.TryGetValue(face.Kind, out int n) ? n : 0) + 1;
-            _tallyTraits += ev.Cues.Count(c => c.Kind == CueKind.TraitFire && c.Target == UnitSide.Player && TraitOf(ev, c) != null);
+            _tallyFired += ev.Cues.Count(c => c.Target == UnitSide.Player && FiredOf(ev, c) != null);
             BeginPlan(ev);
             _budget = 1; // the release sound (the hand's) is the action
             _essentialLeft = Math.Min(_budget, _essentialLeft);
             StagePoint? to = ev.Aim == CardAim.Single ? ReceiverCentre(UnitOf(ev)) : (StagePoint?)null;
-            // §5.9 順 1 (review 19): a trait the card fires swells its lamp and its condition word leaves with the card.
-            Cue traitCue = ev.Cues.FirstOrDefault(c => c.Kind == CueKind.TraitFire && c.Target == UnitSide.Player && TraitOf(ev, c) != null);
-            TraitInfo trait = traitCue != null ? TraitOf(ev, traitCue) : null;
+            // §5.9 順 1 (review 19): what the card's condition did (「威力 +5」) leaves with the card.
+            Cue firedCue = ev.Cues.FirstOrDefault(c => c.Target == UnitSide.Player && FiredOf(ev, c) != null);
             ReleaseResult rel = null;
             await HoldBeat(EffectId.CardRelease, () =>
             {
-                rel = _hand.Release(cardId, ev, to, new ReleaseOpts { TraitWord = trait != null ? (trait.Condition.Length > 0 ? trait.Condition : trait.Effect) : "" });
+                rel = _hand.Release(cardId, ev, to, new ReleaseOpts { FiredText = firedCue != null ? firedCue.Text : "" });
                 return rel?.Done;
             }, null, 1, () => Released(cardId, ev, rel));
             // The move that went nowhere leans its 40 ms where the move would have played: after the stamina is paid.
@@ -2838,7 +2789,7 @@ namespace Trial.Battle
                 Lines = new[] { ResultText.HpLeft(Math.Max(0, p.Hp), p.HpMax) },
                 BarsLabel = ResultText.PlayedHead,
                 Bars = ResultBars.Select(b => new ResultBar(b.Label, b.Color, b.Kinds.Sum(k => _tallyPlayed.TryGetValue(k, out int n) ? n : 0))).ToList(),
-                Stats = new[] { ResultText.Traits(_tallyTraits), ResultText.Turns(turns) },
+                Stats = new[] { ResultText.Fired(_tallyFired), ResultText.Turns(turns) },
                 Button = ResultText.ToJournal,
             };
         }
@@ -3088,9 +3039,13 @@ namespace Trial.Battle
             return guard > 0 ? new GuardSplit { Raw = raw, Guard = guard } : null;
         }
 
-        /// <summary>A card aimed at one enemy with a power value and an HP loss: its predicted value is the HP it takes, not its power.</summary>
+        /// <summary>The card lands on an enemy: aimed at one, or thrown at every enemy in reach (CardFace.Affects).</summary>
+        private static bool LandsOnEnemy(CardFace face) =>
+            face != null && (face.Aim == CardAim.Single || face.Affects == UnitSide.Enemy);
+
+        /// <summary>A card that lands on an enemy with a power value and an HP loss: its predicted value is the HP it takes, not its power.</summary>
         private static bool IsBlow(CardFace face) =>
-            face != null && face.Aim == CardAim.Single && face.HpLossOn != null && face.HpLossOn.Count > 0
+            LandsOnEnemy(face) && face.HpLossOn != null && face.HpLossOn.Count > 0
             && face.Values != null && face.Values.Any(v => v.Kind == CardValueKind.Power);
 
         /// <summary>The enemy a blow's numbers are read on: the one named, else the card's own target, else the first.</summary>

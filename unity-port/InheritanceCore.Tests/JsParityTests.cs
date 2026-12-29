@@ -125,7 +125,8 @@ namespace InheritanceCore.Tests
             foreach (LifeEnding e in Enum.GetValues(typeof(LifeEnding)).Cast<LifeEnding>().Where(e => e != LifeEnding.Expired))
                 Assert.That(InheritanceText.EndingTitle(e), Is.EqualTo(((JsonObject)t["EndingTitle"]!)[e.ToString()]), e.ToString());
             Assert.That(((JsonObject)t["EndingTitle"]!).ContainsKey("Expired"), Is.False);
-            foreach (NodeKind n in Enum.GetValues(typeof(NodeKind)))
+            // Unknown is the C#'s own node kind (#1085): the JS has no place whose contents wait for the player.
+            foreach (NodeKind n in Enum.GetValues(typeof(NodeKind)).Cast<NodeKind>().Where(n => n != NodeKind.Unknown))
                 Assert.That(InheritanceText.NodeKindLabel(n), Is.EqualTo(((JsonObject)t["NodeKindLabel"]!)[n.ToString()]), n.ToString());
             Assert.That(new[] { LifeEnding.MiasmaDeath, LifeEnding.Fallen, LifeEnding.Completed, LifeEnding.Survived }
                 .Select(e => InheritanceText.EndingSentence(e, 6)), Is.EqualTo((List<object?>)t["EndingSentence"]!));

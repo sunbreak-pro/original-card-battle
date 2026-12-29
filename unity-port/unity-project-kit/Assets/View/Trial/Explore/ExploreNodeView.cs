@@ -156,13 +156,11 @@ namespace Trial.Explore
         /// <summary>The chambers' colours on a strata map (#1050); null on the plain map.</summary>
         private StrataPalette _palette;
 
-        /// <summary>The chamber's painted room, and the disc its icon stands in; null without the layer's pictures.</summary>
-        private MapPicture _picture;
+        /// <summary>The place's landmark on a painted map (MakeLandmark), laid over its light; null elsewhere.</summary>
+        private MapPicture _mark;
 
-        private RectTransform _badge;
-
-        /// <summary>The dark line round an amber frame on paper (DrawEdge).</summary>
-        private RectTransform _edge;
+        /// <summary>The halo and the ring at the foot while the place is lit, and the disc of what a walked place held.</summary>
+        private RectTransform _light, _badge;
 
         /// <summary>The node is drawn as a chamber in the rock (#1050).</summary>
         public bool IsChamber => _palette != null;
@@ -250,63 +248,88 @@ namespace Trial.Explore
         private static string ChamberAfterCss(string corners) =>
             "content: \"\"; position: absolute; inset: -3px; border-radius: " + corners + "; border: 2px solid var(--amber); opacity: 0; pointer-events: none;";
 
-        /// <summary>A drawn room's outline: a circle.</summary>
-        private const string RoomCornersCss = "50%";
-
-        /// <summary>The frame round a drawn room: amber where the player stands and can go, ink where they were, none far off.</summary>
-        private static string RoomFrameCss(NodeStanding at, ChamberPaint p)
-        {
-            string colour = at == NodeStanding.Far ? "transparent" : at == NodeStanding.Revisit ? MapArt.RevisitFrame
-                : at == NodeStanding.Resolved ? MapArt.ResolvedFrame : p.Border;
-            return "background: none; border: " + Num(p.BorderWidth) + "px solid " + colour + ";"
-                   + (at == NodeStanding.Current ? " box-shadow: 0 0 26px " + StrataPalette.CurrentGlow + ";" : "");
-        }
-
-        /// <summary>The dark line on both sides of an amber frame <paramref name="border"/> px wide.</summary>
-        private static string RoomEdgeCss(float border) =>
-            "border-radius: 50%; border: " + Num(border + 2f * MapArt.EdgeWidth) + "px solid " + MapArt.Edge + ";";
-
-        /// <summary>Lays the dark line under the frame while it is amber: where the player stands and can go, or can jump.</summary>
-        private void DrawEdge()
-        {
-            if (_edge) Ui.Remove(_edge);
-            _edge = null;
-            bool amber = Standing == NodeStanding.Current || Standing == NodeStanding.Reachable;
-            if (!_picture || !(amber || Jump)) return;
-            float border = Jump ? 2f : _palette.Chamber(Standing.Value, Kind).BorderWidth;
-            const float o = MapArt.EdgeWidth;
-            BoxGraphic ring = BoxGraphic.Make(Lift, RoomEdgeCss(border), -o, -o, _w + 2f * o, _h + 2f * o, "ocbg-explore-room-edge");
-            ring.raycastTarget = false;
-            _edge = ring.rectTransform;
-            _edge.SetSiblingIndex(_picture.transform.GetSiblingIndex() + 1);
-        }
-
-        /// <summary>The disc the kind's icon stands in on a painted room.</summary>
+        /// <summary>The disc the icon of what a walked place held stands in.</summary>
         private const string BadgeCss = "border-radius: 50%; background: var(--panel-solid); border: 1.5px solid var(--steel);";
 
-        /// <summary>The kind's icon in its disc, in the plain map's colours (steel far off, violet for an elite, the boss's own).</summary>
+        /// <summary>
+        /// A place of the painted map centred on (cx, cy). The landmark is painted in the ground, so a place far off draws
+        /// nothing of its own; one that is lit (where the player stands, can go or can jump) gets its light and its landmark
+        /// over it, and one walked keeps a small mark of what it held. No face is drawn: it only takes the pointer.
+        /// </summary>
+        public static ExploreNodeView MakeLandmark(RectTransform parent, NodePanel n, StrataPalette palette, float cx, float cy, Sprite mark)
+        {
+            if (n == null) throw new ArgumentNullException(nameof(n));
+            float side = WildLook.Target(n.Kind), foot = side / 2f + WildLook.FootDown(n.Kind);
+            var v = new ExploreNodeView { Id = n.Id, Row = n.Row, Kind = n.Kind, Layout = MapLayout.Full, _w = side, _h = side, _palette = palette };
+            v.El = Ui.Div(parent, "ocbg-explore-node ocbg-explore-landmark kind-" + ExploreStyle.KindClass(n.Kind), cx - side / 2f, cy - side / 2f, side, side);
+            UiNode.Of(v.El).PointerEvents = PointerEvents.Auto;
+            v.Hit = ClickArea.On(v.El);
+            v.Lift = Ui.Div(v.El, "ocbg-explore-node-lift", 0f, 0f, side, side);
+            v._lift = CssStates.Of(v.Lift).Base(LiftCss);
+            v._lift.Apply(instant: true);
+            v._mark = MapPicture.Lay(v.Lift, mark, side / 2f - WildLook.PictureFootX, foot - WildLook.PictureFootY, WildLook.PictureSide, WildLook.PictureSide, "ocbg-explore-mark");
+            UiNode.Of(v._mark.rectTransform).Opacity = 0f;
+
+            const string faceCss = "position: absolute; inset: 0; border-radius: 50%; background: none; border: none;";
+            v.FaceBox = BoxGraphic.Make(v.Lift, faceCss, 0f, 0f, side, side, "ocbg-explore-node-face");
+            v.FaceBox.raycastTarget = true;
+            v.Face = v.FaceBox.rectTransform;
+            v._face = CssStates.Of(v.FaceBox).Base(faceCss);
+            v._face.Apply(instant: true);
+            v.After = BoxGraphic.Make(v.Face, ChamberAfterCss("50%"), -3f, -3f, side + 6f, side + 6f, "after");
+            UiNode.Of(v.After).Opacity = 0f;
+            v.PlaceAfter();
+            return v;
+        }
+
+        /// <summary>The light goes on or off with the place's state; the landmark over it shows with it, and once walked.</summary>
+        private void DrawLight()
+        {
+            bool lit = Beckon || Jump || Standing == NodeStanding.Current;
+            UiNode.Of(_mark.rectTransform).Opacity = lit || (Standing.HasValue && Standing != NodeStanding.Far && Standing != NodeStanding.Reachable) ? 1f : 0f;
+            if (lit == (_light != null)) return;
+            if (_light) Ui.Remove(_light);
+            _light = null;
+            if (!lit) return;
+            _light = Ui.Div(Lift, "ocbg-explore-light", 0f, 0f, _w, _h);
+            _light.SetAsFirstSibling();
+            float x = _w / 2f, foot = _h / 2f + WildLook.FootDown(Kind);
+            BoxGraphic halo = BoxGraphic.Make(_light, MapArt.HaloCss, x - WildLook.HaloW / 2f, foot - WildLook.HaloUp - WildLook.HaloH / 2f, WildLook.HaloW, WildLook.HaloH, "halo");
+            halo.raycastTarget = false;
+            CssAnimator.Play(halo, LightAnim);
+            const float o = WildLook.RingEdge;
+            BoxGraphic.Make(_light, MapArt.RingEdgeCss, x - WildLook.RingW / 2f - o, foot - WildLook.RingH / 2f - o, WildLook.RingW + 2f * o, WildLook.RingH + 2f * o, "ring-edge").raycastTarget = false;
+            BoxGraphic.Make(_light, MapArt.RingCss, x - WildLook.RingW / 2f, foot - WildLook.RingH / 2f, WildLook.RingW, WildLook.RingH, "ring").raycastTarget = false;
+        }
+
+        /// <summary>The halo's breathing: the walker's own (explore.css:109).</summary>
+        private const string LightAnim = "ocbg-explore-breathe 2.6s ease-in-out infinite";
+
+        /// <summary>What a walked place held, or a trace, which is known from the start.</summary>
         private void DrawBadge(NodePanel n, Rgba iconColor)
         {
             if (_badge) Ui.Remove(_badge);
-            (float x, float y, float size, float icon) = MapArt.Badge(_w);
-            _badge = BoxGraphic.Make(Lift, BadgeCss, x, y, size, size, "ocbg-explore-room-badge").rectTransform;
+            _badge = null;
+            bool walked = n.Standing != NodeStanding.Far && n.Standing != NodeStanding.Reachable;
+            if (n.Kind == NodeKind.Unknown || n.Kind == NodeKind.Boss || !(walked || n.Kind == NodeKind.Trace)) return;
+            const float size = WildLook.BadgeSide, icon = WildLook.BadgeIcon;
+            _badge = BoxGraphic.Make(Lift, BadgeCss, _w / 2f + WildLook.BadgeX, _h / 2f + WildLook.FootDown(Kind) - WildLook.BadgeUp, size, size, "ocbg-explore-badge").rectTransform;
             Icon = ExploreIcons.Ico(_badge, n.Kind, icon, iconColor);
             Ui.Place(Icon.rectTransform, (size - icon) / 2f, (size - icon) / 2f);
         }
 
         /// <summary>
         /// The chamber of node n centred on (cx, cy) under the nodes layer: the box, the lift, the face (empty until the
-        /// first SetStanding paints it and draws its icon) and the ripple ring. With <paramref name="room"/> the node
-        /// is round, its drawing lies under the face, and the face draws only the frame and its glow.
+        /// first SetStanding paints it and draws its icon) and the ripple ring.
         /// The states are the plain node's (SetStanding / SetLive / SetPinned / SetJump / Commit read the same), so the
         /// scene drives a chamber as it drives a node.
         /// </summary>
-        public static ExploreNodeView MakeChamber(RectTransform parent, NodePanel n, StrataLayout s, StrataPalette palette, float cx, float cy, Sprite room = null)
+        public static ExploreNodeView MakeChamber(RectTransform parent, NodePanel n, StrataLayout s, StrataPalette palette, float cx, float cy)
         {
             if (n == null) throw new ArgumentNullException(nameof(n));
             if (s == null) throw new ArgumentNullException(nameof(s));
             if (palette == null) throw new ArgumentNullException(nameof(palette));
-            float w = room ? MapArt.Round(s.Height(n.Kind)) : s.Width(n.Kind), h = room ? w : s.Height(n.Kind);
+            float w = s.Width(n.Kind), h = s.Height(n.Kind);
             var v = new ExploreNodeView
             {
                 Id = n.Id, Row = n.Row, Kind = n.Kind, Layout = MapLayout.Full, _w = w, _h = h, _icon = s.Icon(n.Kind), _palette = palette,
@@ -322,18 +345,12 @@ namespace Trial.Explore
             v._lift = CssStates.Of(v.Lift).Base(LiftCss).State(SHover, LiftHoverCss).State(SResolved, "");
             v._lift.Apply(instant: true);
 
-            if (room)
-            {
-                float side = MapArt.Drawing(w);
-                v._picture = MapPicture.Room(v.Lift, room, (w - side) / 2f, (w - side) / 2f, side);
-            }
             string Paint(NodeStanding at)
             {
                 ChamberPaint p = palette.Chamber(at, n.Kind);
-                if (!room) return at == NodeStanding.Current ? ChamberCurrentCss(p) : ChamberPaintCss(p);
-                return RoomFrameCss(at, p);
+                return at == NodeStanding.Current ? ChamberCurrentCss(p) : ChamberPaintCss(p);
             }
-            string faceCss = ChamberFaceCss(room ? RoomCornersCss : corners.Css, Paint(NodeStanding.Far));
+            string faceCss = ChamberFaceCss(corners.Css, Paint(NodeStanding.Far));
             v.FaceBox = BoxGraphic.Make(v.Lift, faceCss, 0f, 0f, w, h, "ocbg-explore-node-face");
             v.FaceBox.raycastTarget = true;
             v.Face = v.FaceBox.rectTransform;
@@ -343,12 +360,12 @@ namespace Trial.Explore
                 .State(SRevisit, Paint(NodeStanding.Revisit))
                 .State(SResolved, Paint(NodeStanding.Resolved))
                 .State(SFar, Paint(NodeStanding.Far))
-                .State(SBoss, BossCss + (room ? " outline-color: " + MapArt.BossFrame + ";" : ""), n.Kind == NodeKind.Boss)
+                .State(SBoss, BossCss, n.Kind == NodeKind.Boss)
                 .State(SJump, JumpCss)
                 .State(SBossFar, BossFarCss);
             v._face.Apply(instant: true);
 
-            string afterCss = ChamberAfterCss(room ? RoomCornersCss : corners.Css);
+            string afterCss = ChamberAfterCss(corners.Css);
             v.After = BoxGraphic.Make(v.Face, afterCss, -3f, -3f, w + 6f, h + 6f, "after");
             UiNode.Of(v.After).Opacity = 0f;
             v.PlaceAfter();
@@ -383,10 +400,8 @@ namespace Trial.Explore
             // chamber's icon takes the ink that reads on its own light)
             if (Icon) Ui.Remove(Icon);
             Icon = null;
-            if (_picture)
+            if (_mark)
             {
-                _picture.Ink = MapArt.InkOf(s);
-                DrawEdge();
                 DrawBadge(n, iconColor);
                 return;
             }
@@ -409,11 +424,7 @@ namespace Trial.Explore
         /// <summary>classList.toggle('is-jump', on): trial, a 標の石 aimed that can land here.</summary>
         public void SetJump(bool on)
         {
-            if (Jump != on)
-            {
-                Jump = on;
-                DrawEdge();
-            }
+            Jump = on;
             _faceDirty |= _face.SetState(SJump, on, false);
         }
 
@@ -439,7 +450,9 @@ namespace Trial.Explore
             if (!El) return;
             bool instant = !_styled;
             bool beckoned = _beckon != null && _beckon.Running;
-            bool beckons = Beckon || Jump;
+            // a landmark beckons by its light, not by its face
+            bool beckons = !_mark && (Beckon || Jump);
+            if (_mark) DrawLight();
             if (!beckons && _beckon != null)
             {
                 _beckon.Stop();

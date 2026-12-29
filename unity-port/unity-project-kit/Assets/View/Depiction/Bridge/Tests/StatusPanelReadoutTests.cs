@@ -15,7 +15,7 @@ namespace Depiction.Bridge.Tests
 
         private static readonly CardDef[] Hand =
         {
-            CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ReachThrust, CardCatalog.BackLeap,
+            CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ShadowLunge, CardCatalog.BackLeap,
         };
 
         private static BattleState Started(EnemyDef enemy)

@@ -187,11 +187,11 @@ namespace Trial.Explore
 
         private float SelHOf(NodePanel n) => StrataSize == null ? MapSize.SelH : StrataSize.SelH(n.Kind) - StrataSize.Height(n.Kind) + 2f * HalfHOf(n);
 
-        /// <summary>A chamber's width: a drawn room is round.</summary>
-        private float FaceWOf(NodePanel n) => Pictures != null ? MapArt.Round(StrataSize.Height(n.Kind)) : StrataSize.Width(n.Kind);
+        /// <summary>A chamber's width, or a landmark's target.</summary>
+        private float FaceWOf(NodePanel n) => Pictures != null ? WildLook.Target(n.Kind) : StrataSize.Width(n.Kind);
 
         private float HalfHOf(NodePanel n) => StrataSize == null ? MapSize.Node / 2f
-            : (Pictures != null ? MapArt.Round(StrataSize.Height(n.Kind)) : StrataSize.Height(n.Kind)) / 2f;
+            : (Pictures != null ? WildLook.Target(n.Kind) : StrataSize.Height(n.Kind)) / 2f;
 
         // js: scenes/explore/ExploreScene.js:252
         /// <summary>
@@ -389,7 +389,7 @@ namespace Trial.Explore
                     // a tunnel runs from the upper chamber's floor down to the lower one's ceiling
                     NodePanel up = na.Row <= nb.Row ? na : nb, down = ReferenceEquals(up, na) ? nb : na;
                     Vector2 pu = NodePos(up), pd = NodePos(down);
-                    Tunnel t = StrataSize.TunnelBetween(new MapPoint(pu.x, pu.y), up.Kind, new MapPoint(pd.x, pd.y), down.Kind);
+                    Tunnel t = e.Path ?? StrataSize.TunnelBetween(new MapPoint(pu.x, pu.y), up.Kind, new MapPoint(pd.x, pd.y), down.Kind);
                     rec = ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours, Pictures != null);
                 }
                 else
@@ -429,15 +429,7 @@ namespace Trial.Explore
             bool interlude = HasRootClass(".is-interlude");
             foreach (NodePanel n in scr.Nodes)
             {
-                Vector2 p = NodePos(n);
-                ExploreNodeView rec = strata
-                    ? ExploreNodeView.MakeChamber(NodesLayer, n, StrataSize, StrataColours, p.x, p.y, Pictures?.Room(n))
-                    : ExploreNodeView.Make(NodesLayer, n, MapSize, p.x - MapSize.Node / 2f, p.y - MapSize.Node / 2f);
-                int id = n.Id;
-                rec.Hit.Enter += _ => OnHover(id, true);
-                rec.Hit.Exit += _ => OnHover(id, false);
-                rec.Hit.Click += _ => OnNodeClick(id);
-                if (interlude) rec.SetPointerEvents(false);
+                ExploreNodeView rec = AddNode(n, interlude);
                 if (enter)
                 {
                     UiNode el = UiNode.Of(rec.El);
@@ -458,8 +450,24 @@ namespace Trial.Explore
                         });
                     });
                 }
-                NodeEls[n.Id] = rec;
             }
+        }
+
+        /// <summary>One node of the map on screen, with its pointer handlers.</summary>
+        private ExploreNodeView AddNode(NodePanel n, bool interlude)
+        {
+            Vector2 p = NodePos(n);
+            ExploreNodeView rec = Pictures != null
+                ? ExploreNodeView.MakeLandmark(NodesLayer, n, StrataColours, p.x, p.y, Pictures.Mark(n.Id))
+                : ShownLook == MapLook.Strata ? ExploreNodeView.MakeChamber(NodesLayer, n, StrataSize, StrataColours, p.x, p.y)
+                : ExploreNodeView.Make(NodesLayer, n, MapSize, p.x - MapSize.Node / 2f, p.y - MapSize.Node / 2f);
+            int id = n.Id;
+            rec.Hit.Enter += _ => OnHover(id, true);
+            rec.Hit.Exit += _ => OnHover(id, false);
+            rec.Hit.Click += _ => OnNodeClick(id);
+            if (interlude) rec.SetPointerEvents(false);
+            NodeEls[n.Id] = rec;
+            return rec;
         }
 
         // js: scenes/explore/ExploreScene.js:506
@@ -470,6 +478,12 @@ namespace Trial.Explore
             foreach (NodePanel n in scr.Nodes)
             {
                 if (!NodeEls.TryGetValue(n.Id, out ExploreNodeView rec) || !rec.Alive) continue;
+                if (rec.Kind != n.Kind)
+                {
+                    // a place of the fixed map showed what it holds: its room is made again with that drawing
+                    Ui.Remove(rec.El);
+                    rec = AddNode(n, HasRootClass(".is-interlude"));
+                }
                 if (rec.Standing != n.Standing) rec.SetStanding(n, NodeIconColor(n));
                 rec.SetLive(scr.MapIsLive && !Busy);
                 rec.SetPinned(n.Id == Pinned);
@@ -614,6 +628,14 @@ namespace Trial.Explore
             ExplorationScreen before = Screen;
             bool jump = opt.Jump; // trial: 標の石's jump (ExplorationSession.Jump)
             if (!(jump ? Session.Jump(node.Id, opt.Choice) : Session.Step(node.Id, opt.Choice))) return;
+            if (Session.DoorNode == node.Id)
+            {
+                // the place turned out to be a 休息: the player stands at its door until its card is answered
+                Sfx("uiClick");
+                Pinned = node.Id;
+                Render();
+                return;
+            }
             if (Session.HasPendingStep)
             {
                 StepInfo = new ExploreStepInfo { Before = before, Node = node, Choice = opt.Choice, Jump = jump };
@@ -634,6 +656,8 @@ namespace Trial.Explore
             }
             // The step is in the session already: save it now, so a reload during the walk keeps it (tier1 R1-16).
             Persist();
+            // what the place holds may have been drawn by the step itself (a fixed map): the panel before it says 未知
+            NodeKind kind = Session.State.Map.Node(node.Id).Kind;
             NodePanel fromNode = (before != null ? before.Node(before.CurrentNodeId) : null) ?? node;
             StepOption opt = null;
             foreach (StepOption o in node.Options)
@@ -643,7 +667,7 @@ namespace Trial.Explore
                     if (o.Choice == choice) { opt = o; break; }
             bool fresh = node.Standing == NodeStanding.Reachable || jump;
             StepForecast fc = opt?.Forecast;
-            if (fresh && node.Kind == NodeKind.Carving)
+            if (fresh && kind == NodeKind.Carving)
             {
                 // the carving names the layer: the lineage keeps it for the heirs after (the app's onCarving), saved with
                 // the step so a reload during the walk cannot leave the session's carving read and the lineage's not
@@ -663,8 +687,8 @@ namespace Trial.Explore
             // at most two sounds: the step, then one result (the calendar running out outranks the node's own; the
             // sound keeps the miasma death's name)
             string result = !fresh ? null
-                : node.Kind == NodeKind.Rest ? (choice == RestChoice.Train ? "train" : "rest")
-                : ExploreStyle.StepResult(node.Kind);
+                : kind == NodeKind.Rest ? (choice == RestChoice.Train ? "train" : "rest")
+                : ExploreStyle.StepResult(kind);
             try
             {
                 if (Audio != null) Audio.StepTo(fresh, line, expiry, result);
@@ -673,6 +697,11 @@ namespace Trial.Explore
             Hovered = -1;
             if (jump) Sfx("consumableUse");
             await (jump ? Leap(fromNode, node) : Walk(fromNode, node));
+            if (kind != node.Kind)
+            {
+                Screen = Session.Screen();
+                UpdateMap(Screen);
+            }
             if (NodeEls.TryGetValue(node.Id, out ExploreNodeView arrived) && arrived.Alive)
             {
                 arrived.Arrive();
@@ -686,12 +715,12 @@ namespace Trial.Explore
             // open), it opens again — the choice is made at the place of death (concept-v3 §8.3, R-08 / R-11). Never when
             // the step itself ended the life (the calendar running out on arrival, §6.4): the heir takes nothing, and the
             // trace stays (R-09 / R-10).
-            if (node.Kind == NodeKind.Trace && !Session.State.IsOver && (fresh || TraceWaiting() != null))
+            if (kind == NodeKind.Trace && !Session.State.IsOver && (fresh || TraceWaiting() != null))
                 PendingTrace = new ExploreTraceRef(Session.State.Profile.Layer, node.Id);
-            if (fresh && node.Kind == NodeKind.Rest && choice == RestChoice.Train && !Session.Trial) PendingTraining = true; // trial: TrainingWaiting
-            if (fresh && node.Kind == NodeKind.Carving) Timeout(Dur(300f), () => LayerBanner().Forget());
+            if (fresh && kind == NodeKind.Rest && choice == RestChoice.Train && !Session.Trial) PendingTraining = true; // trial: TrainingWaiting
+            if (fresh && kind == NodeKind.Carving) Timeout(Dur(300f), () => LayerBanner().Forget());
             // the survey says what it raised (X-16); with 写しの帳 the line waits for the pick (onCardAction)
-            if (fresh && node.Kind == NodeKind.Survey && !Session.State.IsOver)
+            if (fresh && kind == NodeKind.Survey && !Session.State.IsOver)
                 NoteBanner(ExploreText.SurveyKicker, ExplorationScreenBuilder.SurveyLine(Session.Raw), "Survey");
             Persist();
             Render();

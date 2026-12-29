@@ -83,7 +83,7 @@ public static class Program
 
     private static Walked Walk(ulong seed, Route route, GreedyPlayer player)
     {
-        var ex = new Expedition(new RunStart { Seed = seed }, null, null, null, null, new ExpeditionOptions { Trial = true });
+        var ex = new Expedition(new RunStart { Seed = seed, MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed) }, null, null, null, null, new ExpeditionOptions { Trial = true });
         ExplorationSession s = ex.Session;
         int owned = ex.Owned.Count, fights = 0, hpAtBoss = 0;
         for (int guard = 0; guard < 500; guard++)
@@ -117,7 +117,7 @@ public static class Program
             if (s.TrainingWaiting) { s.PutOffTraining(); continue; }
             if (state.IsOver) return Done(End.FellBeforeBoss);
             if (UseItem(s)) continue;
-            if (!s.Step(Next(state.Map, state.CurrentNodeId, route))) throw new InvalidOperationException($"seed {seed}: the step was refused");
+            if (!s.Step(s.DoorNode >= 0 ? s.DoorNode : Next(state.Map, state.CurrentNodeId, route, seed))) throw new InvalidOperationException($"seed {seed}: the step was refused");
         }
         throw new InvalidOperationException($"seed {seed}: the walk did not end");
     }
@@ -139,18 +139,20 @@ public static class Program
         return false;
     }
 
-    /// <summary>The next node of the cheapest way down to the boss (each node's cost by <see cref="Cost"/>).</summary>
-    private static int Next(LayerMap map, int from, Route route)
+    /// <summary>The next node of the cheapest way down to the boss (each node's cost by <see cref="Cost"/>). On a fixed map every way costs the same, so the seed picks one.</summary>
+    private static int Next(LayerMap map, int from, Route route, ulong seed)
     {
         var best = new Dictionary<int, double>();
         double Down(int id)
         {
             if (best.TryGetValue(id, out double known)) return known;
             var next = Below(map, id);
-            return best[id] = Cost(map.Node(id).Kind, route) + (next.Count == 0 ? 0 : next.Min(Down));
+            return best[id] = Cost(map.Node(id).Kind, route) + (next.Count > 0 ? next.Min(Down) : map.Node(id).Kind == NodeKind.Boss ? 0 : DeadEnd);
         }
-        return Below(map, from).OrderBy(Down).ThenBy(id => id).First();
+        return Below(map, from).OrderBy(Down).ThenBy(id => map.IsWild ? (seed + 1) * (ulong)(id + 1) % 31 : 0).ThenBy(id => id).First();
     }
+
+    private const double DeadEnd = 1000;
 
     private static List<int> Below(LayerMap map, int id) =>
         map.Successors(id).Where(n => map.Node(n).Row > map.Node(id).Row).ToList();

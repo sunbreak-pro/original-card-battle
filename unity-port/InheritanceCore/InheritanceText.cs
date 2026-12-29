@@ -75,6 +75,7 @@ namespace InheritanceCore
             NodeKind.Event => "イベント",
             NodeKind.Trace => "死亡地点の痕跡",
             NodeKind.Carving => "秘跡の彫り",
+            NodeKind.Unknown => "まだ見ぬ場所",
             _ => throw new InheritanceRuleException($"unknown node kind {kind}"),
         };
 

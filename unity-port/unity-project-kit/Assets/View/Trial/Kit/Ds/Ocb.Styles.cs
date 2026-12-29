@@ -74,26 +74,8 @@ namespace Trial.Kit
         /// <summary>bundle.css:29 <c>.ocb-root .ocb-attr-icon</c></summary>
         public const string AttrIconCss = "position: absolute; left: 68px; top: 21px;";
 
-        /// <summary>bundle.css:30 <c>.ocb-root .ocb-reach</c></summary>
-        public const string ReachCss = "position: absolute; right: 12px; top: 11px; height: 32px; padding: 0 8px; display: flex; align-items: center; gap: 4px; background: var(--panel-solid); border: 1px solid var(--steel); border-radius: var(--radius-tag); font: 700 20px/1 var(--font-mono); color: var(--ink); white-space: nowrap;";
-
-        /// <summary>bundle.css:31 <c>.ocb-root .ocb-reach small</c></summary>
-        public const string ReachSmallCss = "font: 400 14px/1 var(--font-body);";
-
         /// <summary>bundle.css:32 <c>.ocb-root .ocb-card-name</c></summary>
         public const string CardNameCss = "position: absolute; left: 16px; top: 60px; right: 12px; font: 700 22px/28px var(--font-display); letter-spacing: .02em; white-space: nowrap;";
-
-        /// <summary>bundle.css:33 <c>.ocb-root .ocb-values</c></summary>
-        public const string ValuesCss = "position: absolute; left: 16px; top: 94px; display: flex; gap: 14px;";
-
-        /// <summary>bundle.css:34 <c>.ocb-root .ocb-val</c></summary>
-        public const string ValCss = "display: grid; grid-template-columns: 24px auto; column-gap: 4px; align-items: center;";
-
-        /// <summary>bundle.css:35 <c>.ocb-root .ocb-val b</c></summary>
-        public const string ValBCss = "font: 700 36px/40px var(--font-mono); color: var(--val-ink, var(--attr-ink));";
-
-        /// <summary>bundle.css:36 <c>.ocb-root .ocb-val small</c></summary>
-        public const string ValSmallCss = "grid-column: 2; font: 400 16px/18px var(--font-body); color: var(--ink-muted); margin-top: -2px;";
 
         /// <summary>bundle.css:37 <c>.ocb-root .ocb-desc</c></summary>
         public const string DescCss = "position: absolute; left: 16px; top: 156px; width: 188px; height: 66px; font: 400 16px/22px var(--font-body); color: var(--ink); line-break: strict; word-break: normal; overflow-wrap: anywhere;";

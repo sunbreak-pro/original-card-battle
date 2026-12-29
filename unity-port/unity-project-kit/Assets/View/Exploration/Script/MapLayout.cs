@@ -63,6 +63,10 @@ namespace Exploration
         /// <summary>The node's centre from the area's centre, x right (NodePanel.X: 0 = left edge, 1 = right).</summary>
         public static float OffsetX(float x) => (x - 0.5f) * AreaWidth;
 
+        /// <summary>The fractions NodePanel.X and Y take for a stage px point.</summary>
+        public static float FractionX(float px) => (px - AreaCentreX) / AreaWidth + 0.5f;
+        public static float FractionY(float py) => 0.5f - (py - AreaCentreY) / AreaHeight;
+
         /// <summary>The node's centre from the area's centre, y down (NodePanel.Y: 0 = bottom, 1 = top).</summary>
         public static float OffsetY(float y) => (0.5f - y) * AreaHeight;
 

@@ -80,7 +80,7 @@ namespace Exploration
 
     public sealed partial class ExplorationSession
     {
-        private const int None = -1;
+        internal const int None = -1;
 
         private readonly RunStart _start;
 
@@ -257,6 +257,7 @@ namespace Exploration
             if (!MapIsLive) return false;
             if (IsAiming) return false; // Trial extension: a 標の石 being aimed takes Jump, not a step
             if (!ExplorationReducer.CanStep(State, nodeId)) return false;
+            if (DoorNode != None && nodeId != DoorNode) return false;
 
             bool fresh = !State.HasResolved(nodeId);
             if (fresh && ExplorationReducer.Step(State, nodeId, choice).Phase == RunPhase.Expired)
@@ -405,7 +406,7 @@ namespace Exploration
                     int node = PendingStepNode;
                     PendingStepNode = None;
                     if (PendingJumpSlot != None) ApplyJump(PendingJumpSlot, node, PendingStepChoice);
-                    else Apply(node, PendingStepChoice);
+                    else Apply(node, PendingStepChoice, confirmed: true);
                     return true;
 
                 case ScreenAction.Cancel:
@@ -575,6 +576,7 @@ namespace Exploration
             CarvingTaken = CarvingKnownAt(seed); // Trial extension: false in the C# (and outside trial)
             Surveyed = false;
             _surveyedLayers.Clear();
+            ClearWalk();
             PendingBattleNode = None;
             PendingEncounter = null;
             _entryHeld = false;
@@ -610,6 +612,7 @@ namespace Exploration
         {
             State = below;
             Surveyed = false;
+            ClearWalk();
             DescendedTrial(); // Trial extension: the survey's target, the aim and the training wait are per layer
             Arrived(State.CurrentNodeId);
             HoldEntryBattle();
@@ -620,8 +623,12 @@ namespace Exploration
         // press to give, so outside trial the battle starts at once, as it did.
         private void HoldEntryBattle() => _entryHeld = Trial && HasPendingBattle;
 
-        private void Apply(int nodeId, RestChoice choice)
+        private void Apply(int nodeId, RestChoice choice, bool confirmed = false)
         {
+            // a confirmed step is the calendar's last: there is no rest left to choose
+            if (!confirmed && StopsAtDoor(nodeId)) return;
+            Reveal(nodeId);
+            DoorNode = None;
             bool fresh = !State.HasResolved(nodeId);
             int marks = State.TrainingMarks;
             State = ExplorationReducer.Step(State, nodeId, choice);
@@ -648,6 +655,7 @@ namespace Exploration
         private void Arrived(int nodeId)
         {
             var kind = State.Map.Node(nodeId).Kind;
+            _walk.Add(nodeId);
             if (kind == NodeKind.Carving) CarvingTaken = true;
             if (kind == NodeKind.Survey)
             {
@@ -660,8 +668,8 @@ namespace Exploration
             if (kind.IsCombat() && State.Phase != RunPhase.Expired)
             {
                 PendingBattleNode = nodeId;
-                int layer = State.Profile.Layer;
-                PendingEncounter = LayerEncounters.Pick(kind, layer, new SeededRng(EncounterSeed(RunSeed, layer, nodeId)));
+                PendingEncounter = EncounterOf(State.Map.Node(nodeId));
+                _met[nodeId] = PendingEncounter;
             }
             ArrivedTrial(nodeId, kind); // Trial extension: events, 写しの帳 and the layer's survey target
             // Trial extension (js: app/intel.js:67): an intel that wants every resolved node is told last.

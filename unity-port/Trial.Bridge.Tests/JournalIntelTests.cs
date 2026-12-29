@@ -436,18 +436,23 @@ namespace Trial.Bridge.Tests
             // second enemy reads 2.
             List<DeckRow> deck = PrototypeDeck.Build().Select(c => new DeckRow(c.InstanceId, c.Def.Id)).ToList();
             int traced = 0;
-            for (ulong seed = 1; seed <= 40 && traced < 3; seed++)
+            for (ulong seed = 1; seed <= 120 && traced < 3; seed++)
             {
                 LifeStartData start = StartData(seed, deck);
                 Expedition raw = Life.LifeSetup(Clone(start)).Expedition;
-                MapNode survey = raw.Session.State.Map.Nodes.FirstOrDefault(n => n.Kind == NodeKind.Survey);
-                if (survey == null) continue;
                 RecordedExpedition rec = Recorder.RecordExpedition(raw);
                 rec.Session.Act(ScreenAction.WinBattle);
-                foreach (int id in RouteTo(raw.Session.State.Map, raw.Session.State.CurrentNodeId, survey.Id))
+                // down the fixed map until a place turns out to be the survey (the boss is not entered)
+                for (int guard = 0; guard < 12 && !raw.Session.Surveyed; guard++)
                 {
-                    rec.Session.Step(id);
+                    LayerMap map = raw.Session.State.Map;
+                    int next = raw.Session.DoorNode >= 0 ? raw.Session.DoorNode
+                        : map.Successors(raw.Session.State.CurrentNodeId).First(id => map.Node(id).Kind == NodeKind.Boss || map.Successors(id).Count > 0);
+                    if (map.Node(next).Kind == NodeKind.Boss) break;
+                    rec.Session.Step(next);
                     if (raw.Session.HasPendingBattle) rec.Session.Act(ScreenAction.WinBattle);
+                    if (raw.Session.HasPendingEvent) rec.Session.Act(ScreenAction.DeclineEvent);
+                    if (raw.Session.HasPendingFound) rec.Session.Act(ScreenAction.LeaveFound);
                 }
                 if (!raw.Session.Surveyed || raw.Session.State.IsOver) continue;
                 string target = ((JournalIntel)raw.Session.Intel).SurveyedEnemy(1);

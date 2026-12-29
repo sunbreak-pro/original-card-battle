@@ -184,7 +184,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(stamina.StaminaAfter, Is.EqualTo(8));
             Assert.That(stamina.StaminaMax, Is.EqualTo(10));
 
-            Assert.That(ev.Cues[1].Text, Is.EqualTo("間合い0 +5"));
+            Assert.That(ev.Cues[1].Text, Is.EqualTo("威力 +5"));
 
             Cue slash = ev.Cues[2];
             Assert.That(slash.Source, Is.EqualTo(UnitSide.Player), "the attacker is always named (#29)");
@@ -569,11 +569,11 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void ASweepThatFindsThePlayerAtGapOne_StrikesItsBonusOff()
         {
-            var kinds = new[] { CardCatalog.StepInGuard, CardCatalog.KesaCut, CardCatalog.Brace, CardCatalog.Feint, CardCatalog.SideSweep };
+            var kinds = new[] { CardCatalog.SlideStep, CardCatalog.KesaCut, CardCatalog.Brace, CardCatalog.Feint, CardCatalog.SideSweep };
             var (state, writer) = Begin(2, kinds);
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
             writer.Write(begin.Events, begin.State);
-            StepResult play = TurnLoop.PlayCard(begin.State, InHand(begin.State, "step_in_guard"), NoShuffle);
+            StepResult play = TurnLoop.PlayCard(begin.State, InHand(begin.State, "slide_step"), NoShuffle);
             writer.Write(play.Events, play.State);
 
             StepResult end = TurnLoop.EndTurn(play.State, NoShuffle);

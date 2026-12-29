@@ -45,7 +45,7 @@ namespace Trial.Geometry.Tests
         [Test]
         public void ExploreIconsMatchTheJs()
         {
-            Assert.That(ExploreIcons.Names.Count, Is.EqualTo(27));
+            Assert.That(ExploreIcons.Names.Count, Is.EqualTo(28));
             // the ones shared with the DS set are identical strings
             Assert.That(ExploreIcons.Paths["Battle"], Is.EqualTo(DsIcons.Paths["sword"]));
             Assert.That(ExploreIcons.Paths["cards"], Is.EqualTo(DsIcons.Paths["draw"]));
@@ -173,11 +173,11 @@ namespace Trial.Geometry.Tests
         [Test]
         public void EveryShippedStringIsByteIdenticalToTheJs()
         {
-            // 崩し中 (#1081) is Unity's own icon; the rest are the JS's.
+            // 崩し中 (#1081) and the unknown place of the fixed map are Unity's own icons; the rest are the JS's.
             string[] js = DsIcons.Names.Where(n => n != "broken").ToArray();
             Assert.That(Sha(Table(js, DsIcons.Paths)), Is.EqualTo(JsIcons), "ICONS");
             Assert.That(Sha(Table(js, DsIcons.Labels)), Is.EqualTo(JsLabels), "ICON_LABELS");
-            Assert.That(Sha(Table(ExploreIcons.Names, ExploreIcons.Paths)), Is.EqualTo(JsExplore), "EXPLORE_ICONS");
+            Assert.That(Sha(Table(ExploreIcons.Names.Where(n => n != "Unknown").ToArray(), ExploreIcons.Paths)), Is.EqualTo(JsExplore), "EXPLORE_ICONS");
             string figs = string.Join("\n", DsFigures.Figures.Select(f =>
                 string.Join("\t", f.Name, N(f.W), N(f.H), N(f.Body), N(f.Cx), f.Side) + "\n" + string.Join("\n", f.Paths)));
             Assert.That(Sha(figs), Is.EqualTo(JsFigures), "FIGURES");
