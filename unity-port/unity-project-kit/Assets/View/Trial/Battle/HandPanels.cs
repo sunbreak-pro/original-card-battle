@@ -38,6 +38,8 @@ namespace Trial.Battle
             public const float H = 76f;
             public const float Gap = 12f;
             public const float RightLimit = 1620f;
+            /// <summary>Unity: under the number panels (three rows of them), which stand lower than in the JS: beside a lifted end card the board would hide the enemy's HP.</summary>
+            public const float Top = L.PanelTop + 120f;
         }
 
         /// <summary>§7.4 DETAIL: { w: 560, h: 280 }.</summary>
@@ -521,7 +523,10 @@ namespace Trial.Battle
                     float h = UiNode.Of(el).H;
                     _hover = new HoverPart { El = el, Text = face.HoverLine, Lit = lit, Plain = face.Plain, Height = h > 0f ? h : 48f };
                 }
-                var at = ClearOfPanels(ClampX(box.X + box.W / 2f, HoverW) - HoverW / 2f, box.Y - HoverGap - _hover.Height, _hover.Height, box);
+                // Departs from the JS: with the floor lowered (battle-visual-v1 §4.0) a line right over the card would hide the cells
+                // it lights up, so it stops above their row.
+                float bottom = Math.Min(box.Y - HoverGap, L.FloorTop - DetailGap);
+                var at = ClearOfPanels(ClampX(box.X + box.W / 2f, HoverW) - HoverW / 2f, bottom - _hover.Height, _hover.Height, box);
                 if (_hover.El) UiNode.Of(_hover.El).Place(Fixed1(at.Left), Fixed1(at.Top));
             }
             else if (_hover != null)
@@ -539,7 +544,7 @@ namespace Trial.Battle
                     _reach = new ReachPart { El = BuildReachPanel(Layer(BattleLayer.Over), parts), Text = face.ReachHint };
                 }
                 if (_reach.El)
-                    UiNode.Of(_reach.El).Place(Fixed1(reachRight ? box.X + box.W + ReachBox.Gap : box.X - ReachBox.Gap - ReachBox.W), Fixed1(box.Y));
+                    UiNode.Of(_reach.El).Place(Fixed1(reachRight ? box.X + box.W + ReachBox.Gap : box.X - ReachBox.Gap - ReachBox.W), Fixed1(Math.Max(box.Y, ReachBox.Top)));
             }
             else if (_reach != null)
             {
