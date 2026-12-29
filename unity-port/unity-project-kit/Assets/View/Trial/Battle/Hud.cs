@@ -837,7 +837,9 @@ namespace Trial.Battle
                 float tagTop = r.Top - L.MarkPad.Top - L.PredTagH / 2f;
                 float need = v.Tagged ? HudUtil.Clamp(r.Top - L.Omen.OverHead - (tagTop - L.TagLiftGap), 0f, L.TagLift) : 0f;
                 v.Lift = snap || Math.Abs(need - v.Lift) < 0.25f ? need : v.Lift + (need - v.Lift) * liftShare;
-                v.Omen.Place(left, v.Omen.TopOver(r.Top, v.Lift));
+                // Unity addition (#1039): the tag's own rise off a held card is eased already, so the omen takes it whole.
+                float tagRise = v.Tagged && _env.Geom.TagRise != null ? _env.Geom.TagRise(v.Unit) : 0f;
+                v.Omen.Place(left, v.Omen.TopOver(r.Top, v.Lift + tagRise));
                 v.Omen.SetTail(r.X - left);
                 // Review 17 (two enemies passing: the walking one's badge rode over its neighbour's): a walking
                 // enemy's badge goes behind the others until it arrives, as its figure does (battle_ui_ux_v2 §5.7).

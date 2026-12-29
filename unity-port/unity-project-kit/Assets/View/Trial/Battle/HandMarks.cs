@@ -114,6 +114,8 @@ namespace Trial.Battle
         /// </summary>
         private static readonly Rgba EnemyMark = DsTokens.Crimson;
 
+        private const float RiseMs = 120f;
+
         /// <summary>hand.css: .ocbg-battle-pred.is-other { filter: grayscale(0.85) brightness(0.62); }</summary>
         private static readonly ColorFilter OtherTagFilter = ColorFilter.Parse("grayscale(0.85) brightness(0.62)");
 
@@ -128,6 +130,8 @@ namespace Trial.Battle
             public OcbTargetFrame El;
             public GradientGraphic Light;
             public OcbElement Tag;
+            /// <summary>How far Tag stands over the frame's top edge now, clear of the held card (PredTagPlace).</summary>
+            public float Rise;
             /// <summary>The .is-focus class as it stands on El.</summary>
             public bool Focus;
             /// <summary>The .is-other class as it stands on Tag.</summary>
@@ -306,9 +310,31 @@ namespace Trial.Battle
             // as in Unity's 02-grab-attack-in-frame. Only the prediction tag stands in front (layer float, DS rule).
         }
 
-        /// <summary>The tag's middle y on frame `fr` (box = its box now): the frame's top edge (the badge over it rises for it).</summary>
+        /// <summary>The tag's middle y on frame `fr` (box = its box now): the frame's top edge, or over the held card (the badge rises for it).</summary>
         // js: scenes/battle/hand-marks.js:168
-        private static float TagY(Frame fr, HookBox box) => box.Y;
+        private static float TagY(Frame fr, HookBox box) => box.Y - fr.Rise;
+
+        /// <summary>Each tag eases to where it clears the held card (`card`, null for none), as fast as the omen badge lifts.</summary>
+        private void StepRise(float dt, StageBox? card)
+        {
+            float share = (float)(1.0 - Math.Exp(-3.0 * dt / RiseMs));
+            foreach (Frame fr in _frames)
+            {
+                HookBox? box = fr.Tag != null ? BoxOf(fr.Side, fr.Unit) : null;
+                if (box == null) continue;
+                float to = PredTagPlace.Rise(box.Value.Y, box.Value.Cx, fr.Tag.Root.rect.width, card,
+                    fr.Side == UnitSide.Enemy ? PredTagPlace.EnemyMinY : PredTagPlace.PlayerMinY);
+                fr.Rise = Math.Abs(to - fr.Rise) < 0.25f ? to : fr.Rise + (to - fr.Rise) * share;
+            }
+        }
+
+        /// <summary>How far enemy `unit`'s tag stands over its frame's top edge now (0 without one).</summary>
+        public float TagRise(int unit)
+        {
+            foreach (Frame fr in _frames)
+                if (fr.Tag != null && fr.Side == UnitSide.Enemy && (fr.Unit < 0 || fr.Unit == unit)) return fr.Rise;
+            return 0f;
+        }
 
         /// <summary>
         /// hand.css: .ocbg-battle-hooks.is-steel.is-focus svg path:last-child { stroke: var(--ink-muted); stroke-width: 3px; }
@@ -481,11 +507,13 @@ namespace Trial.Battle
             if (_line) { Ui.Remove(_line); _line = null; }
         }
 
-        /// <summary>update() — per frame: follow the figures, and the fade.</summary>
+        /// <summary>update() — per frame: follow the figures, and the fade. `card`: the held card's box now, which the tags keep clear of.</summary>
         // js: scenes/battle/hand-marks.js:277
-        public void Update()
+        public void Update(float dt, StageBox? card)
         {
-            if (_shown) Place();
+            if (!_shown) return;
+            StepRise(dt, card);
+            Place();
         }
 
         /// <summary>destroy().</summary>
