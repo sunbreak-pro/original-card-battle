@@ -433,5 +433,22 @@ namespace InheritanceCore.Tests
             Assert.That(LifeJournal().ToJson().ContainsKey("Moves"), Is.False);
             Assert.That(WithMoves(("a", new[] { "x" })).ToJson().ContainsKey("Moves"), Is.True);
         }
+
+        // ---- the events met ----------------------------------------------------------------------------------
+
+        [Test]
+        public void EventsMet_AddUpOverTheLives_EachUnderItsOwn_AndTheSaveKeepsThem()
+        {
+            Journal Met(string text) => new Journal(events: new[] { new EventNote(0, 1, "泉", true, text) });
+            Lineage l = Fall(Carrying(), Book(), Met("HP 30 → 40"));
+            l = Return(l, Book(), Met("HP 20 → 30"));
+            Assert.That(l.Carryover!.Journal.Events.Select(e => (e.Generation, e.Text)),
+                Is.EqualTo(new[] { (1, "HP 30 → 40"), (2, "HP 20 → 30") }));
+            string saved = Inheritance.Serialize(l);
+            Lineage back = Inheritance.Deserialize(saved);
+            Assert.That(Inheritance.Serialize(back), Is.EqualTo(saved));
+            Assert.That(back.Carryover!.Journal.Events, Has.Count.EqualTo(2));
+            Assert.That(LifeJournal().ToJson().ContainsKey("Events"), Is.False);
+        }
     }
 }

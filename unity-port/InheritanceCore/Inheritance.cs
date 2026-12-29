@@ -337,7 +337,7 @@ namespace InheritanceCore
                 RequireInt(s.Generation, "scribble generation", 1),
                 s.Name ?? "undefined",
                 s.Text ?? "undefined")).ToList();
-            return new Journal(disclosure, pages, journal.Memo, scribbles, moves: KeptMoves(journal.Moves));
+            return new Journal(disclosure, pages, journal.Memo, scribbles, moves: KeptMoves(journal.Moves), events: journal.Events);
         }
 
         /// <summary>
@@ -357,7 +357,8 @@ namespace InheritanceCore
             var pages = a.Pages.Concat(b.Pages.Where(p => !ids.Contains(p.Id)));
             var scribbles = a.Scribbles.Concat(b.Scribbles.Where(
                 s => !a.Scribbles.Any(t => t.Generation == s.Generation && t.Text == s.Text)));
-            return new Journal(sorted, pages, a.Memo, scribbles, moves: KeptMoves(a.Moves.Concat(b.Moves)));
+            return new Journal(sorted, pages, a.Memo, scribbles, moves: KeptMoves(a.Moves.Concat(b.Moves)),
+                events: b.Events.Concat(a.Events).OrderBy(e => e.Generation == 0 ? int.MaxValue : e.Generation));
         }
 
         /// <summary>The enemies' actions as a journal keeps them: enemies in ordinal order, each action once, first seen first.</summary>
@@ -385,7 +386,7 @@ namespace InheritanceCore
             var scribbles = j.Scribbles.Any(s => s.Generation == generation && s.Text == j.Memo)
                 ? j.Scribbles
                 : j.Scribbles.Concat(new[] { new Scribble(generation, name, j.Memo) });
-            return new Journal(j.Disclosure, j.Pages, "", scribbles, moves: j.Moves);
+            return new Journal(j.Disclosure, j.Pages, "", scribbles, moves: j.Moves, events: j.Events);
         }
 
         // -----------------------------------------------------------------------------------------
@@ -756,7 +757,8 @@ namespace InheritanceCore
             bool bonus = survivor != null && survivor.BonusLivesLeft > 0;
             bool passes = survivor != null && survivor.Journal != null && survivor.Generation == generation - 1;
             var journal = carried != null
-                ? new Journal(carried.Journal.Disclosure, carried.Journal.Pages, null, carried.Journal.Scribbles, moves: carried.Journal.Moves)
+                ? new Journal(carried.Journal.Disclosure, carried.Journal.Pages, null, carried.Journal.Scribbles, moves: carried.Journal.Moves,
+                    events: carried.Journal.Events)
                 : passes ? NormalizeJournal(survivor!.Journal) : EmptyJournal();
             Survivor? nextSurvivor = carried != null ? lineage.Survivor : null;
             if (survivor != null)
@@ -1042,6 +1044,8 @@ namespace InheritanceCore
                     .Select(c => c.CardId!));
             }
             var book = MergeJournal(journal, carried.Journal);
+            book = new Journal(book.Disclosure, book.Pages, book.Memo, book.Scribbles, moves: book.Moves,
+                events: book.Events.Select(e => e.Generation == 0 ? e.Of(current.Generation) : e));
 
             var closed = current.Closed(where.Ending, where.Layer, where.NodeId, where.NodeKind, null);
             return new Lineage(

@@ -283,6 +283,8 @@ namespace Trial.Script
             {
                 JournalPage past = PastLivesPage(ctx.Lineage);
                 if (past != null && !pages.Any(p => p.Id == past.Id)) pages.Add(past);
+                JournalPage events = EventsPage(EventNotesOf(ctx));
+                if (events != null && !pages.Any(p => p.Id == events.Id)) pages.Add(events);
             }
             List<JournalPage> ordered = TabOrder.SelectMany(tab => pages.Where(p => p.Tab == tab)).ToList();
             return new JournalBook(ordered, context);
@@ -373,6 +375,35 @@ namespace Trial.Script
             return new JournalPage("rare-pages", JournalTab.Dungeon, MetaText.RarePagesTitle, rows);
         }
 
+        /// <summary>The id of <see cref="EventsPage"/>.</summary>
+        public const string EventsPageId = "events-met";
+
+        /// <summary>Every event the journal holds: the ended lives' (the carry-over's journal), then the running life's.</summary>
+        private static IReadOnlyList<InheritanceCore.EventNote> EventNotesOf(JournalCtx ctx)
+        {
+            IEnumerable<InheritanceCore.EventNote> notes = ctx.Lineage?.Carryover?.Journal.Events ?? Array.Empty<InheritanceCore.EventNote>();
+            return (ctx.Expedition?.Session?.State == null ? notes : notes.Concat(global::Trial.Bridge.Names.EventNotes(ctx.Expedition))).ToList();
+        }
+
+        /// <summary>
+        /// The page of the events met so far (2026-12-29 Koudai-san: the journal keeps them by itself): a row for each kind on
+        /// each layer, with how often it was met, what taking it did the last time, and whether it was ever turned down. Null
+        /// before the first event.
+        /// </summary>
+        public static JournalPage EventsPage(IReadOnlyList<InheritanceCore.EventNote> notes)
+        {
+            if (notes == null || notes.Count == 0) return null;
+            List<JournalRow> rows = notes.GroupBy(e => (e.Layer, e.Name)).OrderBy(g => g.Key.Layer).Select(g =>
+            {
+                var lines = new List<string> { MetaLines.EventTimes(g.Count()) };
+                InheritanceCore.EventNote taken = g.LastOrDefault(e => e.Accepted);
+                if (taken != null) lines.Add(MetaLines.EventTaken(taken.Text));
+                if (g.Any(e => !e.Accepted)) lines.Add(MetaLines.EventDeclined);
+                return new JournalRow(MetaLines.EventLabel(g.Key.Layer, g.Key.Name), string.Join("\n", lines));
+            }).ToList();
+            return new JournalPage(EventsPageId, JournalTab.Dungeon, MetaLines.EventsTitle, rows);
+        }
+
         /// <summary>The id of <see cref="PastLivesPage"/>.</summary>
         public const string PastLivesPageId = "past-lives";
 
@@ -401,7 +432,12 @@ namespace Trial.Script
             if (view.PastLives.Count == 0)
                 rows.Add(new JournalRow("", string.IsNullOrEmpty(view.Empty) ? InheritanceCore.InheritanceText.HallEmpty : view.Empty));
             foreach (InheritanceCore.PastLifeView life in view.PastLives)
-                rows.Add(new JournalRow(PastLifeLabel(life), string.Join("\n", PastLifeLines(lineage, life))));
+            {
+                IEnumerable<string> met = (lineage.Carryover?.Journal.Events ?? Array.Empty<InheritanceCore.EventNote>())
+                    .Where(e => e.Generation == life.Generation)
+                    .Select(MetaLines.EventMet);
+                rows.Add(new JournalRow(PastLifeLabel(life), string.Join("\n", PastLifeLines(lineage, life).Concat(met))));
+            }
             foreach (string rule in view.TraceRules) rows.Add(new JournalRow("", rule));
             return new JournalPage(PastLivesPageId, JournalTab.Dungeon, view.PastLivesHeading, rows);
         }
