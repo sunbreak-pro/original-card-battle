@@ -291,11 +291,14 @@ namespace Trial.Explore
 
         // ---- trial mode: the cards that wait on a choice (ExplorationScreenBuilder's TrialCardKind) ----
 
+        /// <summary>A found item's picture on its line, and the height its row takes for it.</summary>
+        private const float LineItemSize = 32f, LineItemH = 28f;
+
         // js: scenes/explore/ExploreScene.js:963
         /// <summary>
         /// lineIcon(line, ink): a line's icon on the trial cards, by the word it starts with (the line itself is the
         /// bridge's), at (0, 0) of parent: HP heart 20, 最大スタミナ pip outline 18, スタミナ pip 18, 瘴気 miasma 20, カード seal
-        /// 20, 頁 page 20, 消耗品 pouch 20; otherwise .ocbg-explore-fc-dot (an empty 20 px wide spacer, 0 tall). Its size is
+        /// 20, 頁 page 20, 消耗品 the item's picture (the pouch 20 without one); otherwise .ocbg-explore-fc-dot (an empty 20 px wide spacer, 0 tall). Its size is
         /// the returned element's sizeDelta.
         /// </summary>
         private RectTransform LineIcon(RectTransform parent, string line, Rgba ink)
@@ -307,6 +310,13 @@ namespace Trial.Explore
             if (l.StartsWith("瘴気", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "miasma", 20f, ExploreStyle.Phosphor).rectTransform;
             if (l.StartsWith("カード", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "seal", 20f, ink).rectTransform;
             if (l.StartsWith("希少な頁", StringComparison.Ordinal) || l.StartsWith("頁", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "page", 20f, ink).rectTransform;
+            if (ExplorationText.FoundConsumableId(l) is string found && ItemPicture.Has(found))
+            {
+                // the picture reaches past the 20 px column, so the rows' texts stay in line
+                RectTransform box = Ui.Div(parent, "ocbg-explore-line-item", 0f, 0f, 20f, LineItemH);
+                ItemPicture.Make(box, found, (20f - LineItemSize) / 2f, (LineItemH - LineItemSize) / 2f, LineItemSize);
+                return box;
+            }
             if (l.StartsWith("消耗品", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "pouch", 20f, ink).rectTransform;
             return Ui.Div(parent, "ocbg-explore-fc-dot", 0f, 0f, 20f, 0f);
         }

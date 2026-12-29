@@ -1396,7 +1396,7 @@ namespace Trial.Explore
         {
             RectTransform p = Ui.Div(parent, "p");
             RectTransform icon = LineIcon(p, line, ink);
-            Vector2 box = ResLineIconBox(line);
+            Vector2 box = icon ? icon.sizeDelta : new Vector2(20f, 0f);
             float tx = box.x + 8f;
             TextStyle s = RichStyle(style);
             TMP_Text t = Label.Make(p, Rich(line, s, true), s, tx, 0f, Math.Max(1f, width - tx), null, "text");
@@ -1406,19 +1406,6 @@ namespace Trial.Explore
             Ui.Place(t.rectTransform, tx, (h - th) / 2f);
             UiNode.Of(p).Place(0f, 0f, width, h);
             return p;
-        }
-
-        // js: scenes/explore/ExploreScene.js:963 (lineIcon's sizes: heart 20, pip 18, miasma / seal / page / pouch 20, the dot 20 × 0)
-        /// <summary>The box lineIcon(line) takes in its row: its width and its height (the blank dot has none).</summary>
-        private static Vector2 ResLineIconBox(string line)
-        {
-            string l = line ?? "";
-            if (l.StartsWith("HP", StringComparison.Ordinal)) return new Vector2(20f, 20f);
-            if (l.StartsWith("最大スタミナ", StringComparison.Ordinal) || l.StartsWith("スタミナ", StringComparison.Ordinal)) return new Vector2(18f, 18f);
-            if (l.StartsWith("瘴気", StringComparison.Ordinal) || l.StartsWith("カード", StringComparison.Ordinal) ||
-                l.StartsWith("希少な頁", StringComparison.Ordinal) || l.StartsWith("頁", StringComparison.Ordinal) ||
-                l.StartsWith("消耗品", StringComparison.Ordinal)) return new Vector2(20f, 20f);
-            return new Vector2(20f, 0f); // .ocbg-explore-fc-dot: width 20, flex none, empty
         }
 
         /// <summary>A note (p.ocbg-explore-result-note: display block, a size down, wraps).</summary>

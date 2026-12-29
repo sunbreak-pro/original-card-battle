@@ -166,5 +166,21 @@ namespace Trial.Bridge.Tests
             Assert.That(DepartTable.ShelfPicture * 64f / 76f, Is.LessThan(DepartTable.SocketSize - 6f));
             Assert.That(DepartTable.SlotPicture, Is.LessThan(DepartTable.ToolSlots.H));
         }
+
+        [Test]
+        public void AFoundItemsLine_NamesItsPicture()
+        {
+            foreach (ItemDef item in ItemCatalogue.Consumables)
+                Assert.That(ExplorationText.FoundConsumableId(ExplorationText.FoundConsumable(item.Name)), Is.EqualTo(item.Id));
+            Assert.That(ExplorationText.FoundConsumableId(ExplorationText.FoundPages(1)), Is.Null);
+        }
+
+        [Test]
+        public void ALongForecast_BreaksBeforeItsFirstNumber()
+        {
+            Assert.That(ExplorationText.SplitForecast(ExplorationText.HasteEffect), Is.EqualTo(new[] { "次の新しいノード", "1 つで日が進まない" }));
+            Assert.That(ExplorationText.SplitForecast(ExplorationText.MaxStaminaChange(10, 11)), Is.EqualTo(new[] { "最大スタミナ", "10 → 11" }));
+            Assert.That(ExplorationText.SplitForecast("変わらない"), Is.EqualTo(new[] { "変わらない" }));
+        }
     }
 }

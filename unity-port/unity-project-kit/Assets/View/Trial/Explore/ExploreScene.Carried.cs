@@ -302,7 +302,9 @@ namespace Trial.Explore
             public float IconSize;
             public float NameH;
             public float ExtraH;
-            /// <summary>The forecast's lines' line boxes (23 with their numbers at 17px/22px).</summary>
+            /// <summary>The forecast's rows: a change that does not fit the slot takes two.</summary>
+            public List<string> FcLines;
+            /// <summary>The rows' line boxes (23 with their numbers at 17px/22px).</summary>
             public float[] FcLineH;
             /// <summary>The reason's style to draw with (its line pitch) and the y shift that keeps its first baseline.</summary>
             public TextStyle ReasonStyle;
@@ -380,12 +382,19 @@ namespace Trial.Explore
             {
                 if (slot.Forecast != null)
                 {
-                    // one nowrap line per change (flex column): each its own line box
+                    // one nowrap line per change (flex column), each its own line box; the JS lets a long one run out of its slot
                     TextStyle fs = PanelText(SlotFcCss + SlotFclCss, true, TextAlign.Center);
-                    p.FcLineH = new float[slot.Forecast.Count];
-                    for (int i = 0; i < slot.Forecast.Count; i++)
+                    p.FcLines = new List<string>();
+                    foreach (string line in slot.Forecast)
                     {
-                        p.FcLineH[i] = PanelLineOf(fs, HasDigits(slot.Forecast[i])).H;
+                        // 「最大スタミナ 8 → 9」 may reach 4 px into the padding on each side
+                        if (TextMeasure.Width(Rich(line, fs), fs) <= inner + 8f) p.FcLines.Add(line);
+                        else p.FcLines.AddRange(ExplorationText.SplitForecast(line));
+                    }
+                    p.FcLineH = new float[p.FcLines.Count];
+                    for (int i = 0; i < p.FcLines.Count; i++)
+                    {
+                        p.FcLineH[i] = PanelLineOf(fs, HasDigits(p.FcLines[i])).H;
                         p.ExtraH += p.FcLineH[i];
                     }
                 }
@@ -462,9 +471,9 @@ namespace Trial.Explore
                 if (slot.Forecast != null)
                 {
                     TextStyle fs = PanelText(SlotFcCss + SlotFclCss, true, TextAlign.Center);
-                    for (int i = 0; i < slot.Forecast.Count; i++)
+                    for (int i = 0; i < p.FcLines.Count; i++)
                     {
-                        Label.Make(b.Root, Rich(slot.Forecast[i], fs), fs, cx, cy, inner, p.FcLineH[i], "ocbg-explore-slot-fcl");
+                        Label.Make(b.Root, Rich(p.FcLines[i], fs), fs, cx, cy, inner, p.FcLineH[i], "ocbg-explore-slot-fcl");
                         cy += p.FcLineH[i];
                     }
                 }
