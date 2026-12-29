@@ -15,5 +15,7 @@
  "boar_rush": "boar_rush_k_fin",
  "first_aid": "first_aid_k_fin",
  "thrust_away": "thrust_away_h_fin",
- "mow_down": "mow_down_k_fin"
+ "mow_down": "mow_down_k_fin",
+ "blood_gale": "blood_gale_m_fin",
+ "wash_back": "wash_back_m_fin"
 }
