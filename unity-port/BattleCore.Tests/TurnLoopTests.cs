@@ -152,14 +152,14 @@ namespace BattleCore.Tests
         [Test]
         public void OneTurn_EmitsTheSeventeenInOrder()
         {
-            // Deck order: the reach thrust is the first card with a trait that reaches gap 2.
+            // Deck order: 投げ刃 is the first card with a trait that reaches gap 2.
             var rng = NoRng;
             var state = StartUnshuffled(PrototypeDeck.Kinds.ToArray()).State;
 
             var begin = TurnLoop.BeginPlayerTurn(state, rng);
             var traitCard = begin.State.Hand.First(c =>
                 c.Def.Trait != null && TurnLoop.CanPlay(begin.State, c.InstanceId) == PlayRefusal.None);
-            Assert.That(traitCard.Def.Id, Is.EqualTo("reach_thrust"));
+            Assert.That(traitCard.Def.Id, Is.EqualTo("throw_blade"));
             var play = TurnLoop.PlayCard(begin.State, traitCard.InstanceId, rng);
             var end = TurnLoop.EndTurn(play.State, rng);
 
@@ -250,7 +250,7 @@ namespace BattleCore.Tests
         [Test]
         public void ACardOutOfReach_IsRefused_AndThePreviewSaysSo()
         {
-            // Gap 2: the kesa cut (0〜1) cannot be released; the reach thrust (1〜2) and, since v4.5,
+            // Gap 2: the kesa cut (0〜1) cannot be released; 投げ刃 (0〜3) and, since v4.5,
             // the sweep (0〜2) can; a Guard card reads no reach.
             var s = StartUnshuffled(PrototypeDeck.Kinds.ToArray()).State;
             s = TurnLoop.BeginPlayerTurn(s, NoRng).State;
@@ -258,11 +258,11 @@ namespace BattleCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(TurnLoop.CanPlay(s, InHand(s, "kesa_cut")), Is.EqualTo(PlayRefusal.OutOfReach));
-                Assert.That(TurnLoop.CanPlay(s, InHand(s, "reach_thrust")), Is.EqualTo(PlayRefusal.None));
+                Assert.That(TurnLoop.CanPlay(s, InHand(s, "throw_blade")), Is.EqualTo(PlayRefusal.None));
                 Assert.That(TurnLoop.CanPlay(s, InHand(s, "side_sweep")), Is.EqualTo(PlayRefusal.None));
                 Assert.That(TurnLoop.CanPlay(s, InHand(s, "brace")), Is.EqualTo(PlayRefusal.None));
                 Assert.That(TurnLoop.Preview(s, InHand(s, "kesa_cut"))!.InReach, Is.False);
-                Assert.That(TurnLoop.Preview(s, InHand(s, "reach_thrust"))!.InReach, Is.True);
+                Assert.That(TurnLoop.Preview(s, InHand(s, "throw_blade"))!.InReach, Is.True);
                 Assert.That(() => TurnLoop.PlayCard(s, InHand(s, "kesa_cut"), NoRng), Throws.InvalidOperationException);
             });
 
@@ -380,7 +380,7 @@ namespace BattleCore.Tests
             var state = StartUnshuffledAt(1, PrototypeDeck.Kinds.ToArray()).State;
             var s = TurnLoop.BeginPlayerTurn(state, NoRng).State;
 
-            // Deck order: side_sweep(3) kesa_cut(2) reach_thrust(2) brace(2) feint(2) boar_rush(3).
+            // Deck order: side_sweep(3) kesa_cut(2) throw_blade(2) brace(2) feint(2) boar_rush(3).
             var played = new[] { "side_sweep", "kesa_cut", "brace" };
             foreach (var id in played) s = TurnLoop.PlayCard(s, InHand(s, id), NoRng).State;
 
@@ -394,7 +394,7 @@ namespace BattleCore.Tests
         {
             var state = StartUnshuffledAt(1, PrototypeDeck.Kinds.ToArray()).State;
             var s = TurnLoop.BeginPlayerTurn(state, NoRng).State;
-            foreach (var id in new[] { "side_sweep", "kesa_cut", "reach_thrust", "brace" })
+            foreach (var id in new[] { "side_sweep", "kesa_cut", "throw_blade", "brace" })
             {
                 s = TurnLoop.PlayCard(s, InHand(s, id), NoRng).State;
             }
@@ -414,7 +414,7 @@ namespace BattleCore.Tests
 
             // 10 − 3 − 2 − 2 = 3 left → Guard +3.
             var rich = s;
-            foreach (var id in new[] { "side_sweep", "kesa_cut", "reach_thrust" }) rich = TurnLoop.PlayCard(rich, InHand(rich, id), NoRng).State;
+            foreach (var id in new[] { "side_sweep", "kesa_cut", "throw_blade" }) rich = TurnLoop.PlayCard(rich, InHand(rich, id), NoRng).State;
             var richEnd = TurnLoop.EndTurn(rich, NoRng);
             Assert.That(richEnd.Events.OfType<ReserveChecked>().First(),
                 Is.EqualTo(new ReserveChecked(Actor.Player, 3, 3, 3)));
@@ -460,12 +460,12 @@ namespace BattleCore.Tests
             // The player kept 10 stamina, so the 構え Guard 3 soaks part of it: 12 − 3 = 9.
             Assert.That(twelve, Is.EqualTo(new DamageDealt(Actor.Enemy, Actor.Player, 12, 3, 9, 0, 41)));
 
-            // Stepping in one with step_in_guard: the committed sweep still comes, still reaches, without its +3.
-            var deck = Cards.BuildDeck(new[] { CardCatalog.StepInGuard, CardCatalog.SideSweep, CardCatalog.KesaCut,
+            // Stepping in one with slide_step: the committed sweep still comes, still reaches, without its +3.
+            var deck = Cards.BuildDeck(new[] { CardCatalog.SlideStep, CardCatalog.SideSweep, CardCatalog.KesaCut,
                 CardCatalog.Brace, CardCatalog.Feint }, 1);
             var s = TurnLoop.Start(AtGap(2, deck), NoRng).State;
             s = TurnLoop.BeginPlayerTurn(s, NoRng).State;
-            s = TurnLoop.PlayCard(s, InHand(s, "step_in_guard"), NoRng).State;
+            s = TurnLoop.PlayCard(s, InHand(s, "slide_step"), NoRng).State;
             Assert.That(s.Gap, Is.EqualTo(1));
             var end = TurnLoop.EndTurn(s, NoRng);
 
@@ -518,9 +518,9 @@ namespace BattleCore.Tests
         public void Number7_Damage_IsFacePlusTraitMinusGuard_AndNeverBelowZero()
         {
             // Six cards a turn (#351): evade_cut fills the sixth slot so boar_rush stays for turn 2.
-            var state = StartUnshuffledAt(0, CardCatalog.SideSweep, CardCatalog.KesaCut, CardCatalog.ReachThrust,
+            var state = StartUnshuffledAt(0, CardCatalog.SideSweep, CardCatalog.KesaCut, CardCatalog.ShadowLunge,
                 CardCatalog.Brace, CardCatalog.Feint, CardCatalog.EvadeCut, CardCatalog.BoarRush,
-                CardCatalog.BodyCheck, CardCatalog.StepInGuard, CardCatalog.StepOutGuard).State;
+                CardCatalog.BodyCheck, CardCatalog.SlideStep, CardCatalog.StepOutGuard).State;
             var s = TurnLoop.BeginPlayerTurn(state, NoRng).State;
 
             // Gap 0: kesa_cut is a bare 15 against Guard 0 (a starter card has no trait since #1038).
@@ -528,10 +528,10 @@ namespace BattleCore.Tests
             Assert.That(kesa.Events.OfType<DamageDealt>().Single(),
                 Is.EqualTo(new DamageDealt(Actor.Player, Actor.Enemy, 15, 0, 15, 0, 45)));
 
-            // Gap 0: the sweep gets its plain 23; the reach thrust cannot be released at all.
+            // Gap 0: the sweep gets its plain 23; 影踏み (1〜2) cannot be released at all.
             var sweep = TurnLoop.PlayCard(s, InHand(s, "side_sweep"), NoRng);
             Assert.That(sweep.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(23));
-            Assert.That(TurnLoop.CanPlay(s, InHand(s, "reach_thrust")), Is.EqualTo(PlayRefusal.OutOfReach));
+            Assert.That(TurnLoop.CanPlay(s, InHand(s, "shadow_lunge")), Is.EqualTo(PlayRefusal.OutOfReach));
 
             // Turn 2: nothing was played, so 構え 3 soaks 3 of the shove's 6 and the wall takes 3 more.
             var end = TurnLoop.EndTurn(s, NoRng);
@@ -550,19 +550,18 @@ namespace BattleCore.Tests
         public void Number7_GuardSoaksFirst_ThenHp()
         {
             var deck = Cards.BuildDeck(new[] { CardCatalog.BodyCheck, CardCatalog.SideSweep, CardCatalog.KesaCut,
-                CardCatalog.Brace, CardCatalog.Feint, CardCatalog.EvadeCut, CardCatalog.ReachThrust,
-                CardCatalog.BoarRush, CardCatalog.StepInGuard, CardCatalog.StepOutGuard }, 1);
+                CardCatalog.Brace, CardCatalog.Feint, CardCatalog.EvadeCut, CardCatalog.ShadowLunge,
+                CardCatalog.BoarRush, CardCatalog.SlideStep, CardCatalog.StepOutGuard }, 1);
             var s = TurnLoop.Start(AtGap(ScenarioGap, deck), NoRng).State;
             s = TurnLoop.BeginPlayerTurn(s, NoRng).State;
             s = TurnLoop.EndTurn(s, NoRng).State;            // enemy now holds Guard 3; the sweep moved nobody
             s = TurnLoop.BeginPlayerTurn(s, NoRng).State;
 
-            // At gap 2, reach_thrust is a bare 15 (its +5 waits for a skill card since v4.13, #999): Guard 3 soaks 3
-            // and 12 goes through.
+            // At gap 2, shadow_lunge is a bare 10 (its +5 waits for a move): Guard 3 soaks 3 and 7 goes through.
             Assert.That(s.Gap, Is.EqualTo(2));
-            var hit = TurnLoop.PlayCard(s, InHand(s, "reach_thrust"), NoRng);
+            var hit = TurnLoop.PlayCard(s, InHand(s, "shadow_lunge"), NoRng);
             Assert.That(hit.Events.OfType<DamageDealt>().Single(),
-                Is.EqualTo(new DamageDealt(Actor.Player, Actor.Enemy, 15, 3, 12, 0, 48)));
+                Is.EqualTo(new DamageDealt(Actor.Player, Actor.Enemy, 10, 3, 7, 0, 53)));
         }
 
         [Test]
@@ -665,15 +664,15 @@ namespace BattleCore.Tests
         [Test]
         public void AMoveIntoTheEnemy_StopsShort_AndEmitsNoCellsMoved()
         {
-            var s = StartUnshuffledAt(0, CardCatalog.StepInGuard, CardCatalog.SideSweep, CardCatalog.KesaCut,
+            var s = StartUnshuffledAt(0, CardCatalog.SlideStep, CardCatalog.SideSweep, CardCatalog.KesaCut,
                 CardCatalog.Brace, CardCatalog.BoarRush).State;
             s = TurnLoop.BeginPlayerTurn(s, NoRng).State;
 
-            var play = TurnLoop.PlayCard(s, InHand(s, "step_in_guard"), NoRng);
+            var play = TurnLoop.PlayCard(s, InHand(s, "slide_step"), NoRng);
 
             Assert.That(play.Events.OfType<CellsMoved>(), Is.Empty);
             Assert.That(play.Events.OfType<MoveBlocked>(), Is.Empty, "the line stopped it, not 鈍足");
-            Assert.That(play.Events.OfType<GuardGained>().Single(), Is.EqualTo(new GuardGained(Actor.Player, 12, 12)));
+            Assert.That(play.Events.OfType<GuardGained>().Single(), Is.EqualTo(new GuardGained(Actor.Player, 4, 4)));
         }
 
         [Test]
@@ -905,31 +904,30 @@ namespace BattleCore.Tests
         // Walked by hand once, so these are rules and not just a recording (re-walked at START_GAP 3, #169;
         // and for six cards a turn, #351):
         //  T1 gap 3, 10 stamina. evade_cut and both body_checks reach 0〜1 only, so: step_out_guard (Guard 12,
-        //     cell 1, gap 4) → step_in_guard (24, cell 2) → step_out_guard (36, cell 1), 1 left, no 構え.
+        //     cell 1, gap 4) → iron_block (29) → step_out_guard (41, cell 1), 1 left, no 構え.
         //     The omen from gap 3 is 踏み込み: the polearm steps to cell 5 with Guard 2 and keeps
         //     10 − 1 = 9 → 構え 3, Guard 5. Gap 3 again → 踏み込み again.
         //  T2 gap 3, 1 + 3 stamina. kesa_cut is out of reach, so brace (reaching nobody) goes first:
-        //     Guard 9, 2 left. boar_rush reaches 3 since v4.5 (#363), but 2 cannot pay its 3.
+        //     Guard 9, 2 left. boar_rush reaches 3 since v4.5 (#363), but 2 cannot pay its 3;
+        //     throw_blade reaches 0〜3: 8 − 5 = 3, 60 − 3 = 57, 0 left.
         //     踏み込み: the polearm steps to cell 4 with Guard 2, keeps 9 → 5. Gap 2 → the sweep.
-        //  T3 gap 2, 2 + 3 stamina. feint and kesa_cut reach 0〜1 only. reach_thrust 15 − 5 = 10 (its +5 needs a
-        //     skill card first since v4.13, #999): 60 − 10 = 50, 3 left. step_in_guard: Guard 12, cell 2, gap 1, 0 left, no 構え.
-        //     The sweep at gap 1 is a bare 9 into Guard 12: Guard 3, HP 50.
+        //  T3 gap 2, 0 + 3 stamina. feint and kesa_cut reach 0〜1 only. throw_blade 8 − 5 = 3: 57 − 3 = 54, 1 left,
+        //     which pays for nothing else. The sweep at gap 2 is 9 + 3 = 12 into no Guard: HP 50 − 12 = 38.
         private static readonly string[] PinnedHands =
         {
-            "evade_cut,body_check,step_out_guard,step_in_guard,step_out_guard,body_check",
-            "kesa_cut,brace,boar_rush,side_sweep,reach_thrust,feint",
-            "feint,kesa_cut,reach_thrust,step_in_guard,evade_cut,boar_rush",
+            "evade_cut,body_check,step_out_guard,iron_block,step_out_guard,body_check",
+            "kesa_cut,brace,boar_rush,side_sweep,throw_blade,feint",
+            "feint,kesa_cut,throw_blade,iron_block,evade_cut,boar_rush",
         };
 
         // turn, player hp/stamina/Guard/cell, enemy hp/stamina/Guard/cell/statuses, gap, next omen
         private static readonly string[] PinnedSummaries =
         {
-            "T1 P 50/1/36/c1 E 60/9/5/c5/— gap 3 omen 移動",
-            "T2 P 50/2/9/c1 E 60/9/5/c4/— gap 2 omen 攻撃・1〜2",
-            "T3 P 50/0/3/c2 E 50/8/3/c4/— gap 1 omen 攻撃・1〜2",
+            "T1 P 50/1/41/c1 E 60/9/5/c5/— gap 3 omen 移動",
+            "T2 P 50/0/9/c1 E 57/9/5/c4/— gap 2 omen 攻撃・1〜2",
+            "T3 P 38/1/0/c1 E 54/8/3/c4/— gap 2 omen 攻撃・1〜2",
         };
 
-        // T2 is 29 since #1038: brace lost its trait (a starter card), so its play no longer reports one judged.
-        private static readonly int[] PinnedEventCounts = { 45, 29, 36 };
+        private static readonly int[] PinnedEventCounts = { 42, 35, 29 };
     }
 }

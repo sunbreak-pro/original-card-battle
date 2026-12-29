@@ -44,13 +44,13 @@ namespace Exploration.Bridge
 
         // §4.3's table as canon numbers (swordsman_cards_v4.md §3), layer 1 first. The card table owns
         // the layers; v4.10 (#824) dropped #65 and #80, v4.11 (#830) #59, #62 and #70, and #84 背水の陣 joins
-        // layer 7 with #826. v4.18 added #86〜#90.
+        // layer 7 with #826. v4.18 added #86〜#90; v4.19 brought #87 and #88 up to layer 1.
         private static readonly int[][] Numbers =
         {
-            new[] { 58, 60, 86, 89 },
+            new[] { 58, 60, 86, 87, 88, 89 },
             new[] { 61, 63, 90 },
-            new[] { 64, 66, 87 },
-            new[] { 67, 68, 69, 88 },
+            new[] { 64, 66 },
+            new[] { 67, 68, 69 },
             new[] { 71, 72 },
             new[] { 73, 74, 75, 76 },
             new[] { 77, 78, 79 },
@@ -60,7 +60,7 @@ namespace Exploration.Bridge
         // A won fight never deals them (concept-v3.md §4.4).
         private static readonly int[][] ChestNumbers =
         {
-            new[] { 10, 19, 30, 31, 37 },
+            new[] { 19, 30, 31 },
             Array.Empty<int>(),
             Array.Empty<int>(),
             Array.Empty<int>(),

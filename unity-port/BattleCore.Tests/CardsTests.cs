@@ -296,17 +296,17 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void TheCards_FoldToThirtySeventeenNineThirteen()
+        public void TheCards_FoldToTwentyNineSixteenNineThirteen()
         {
-            // swordsman_cards_v4 §4.1 (v4.18), worked out by the rule and not by hand: 攻撃 30 / 防御 17 /
+            // swordsman_cards_v4 §4.1 (v4.19), worked out by the rule and not by hand: 攻撃 29 / 防御 16 /
             // スキル 9 / スタンス 13 with #84 / #85 (#826). 観察・間合い切り・覚悟 moved from スキル to 防御 (#352).
             var counts = CardCatalog.All.GroupBy(c => c.Attribute).ToDictionary(g => g.Key, g => g.Count());
 
             Assert.Multiple(() =>
             {
-                Assert.That(CardCatalog.All.Count, Is.EqualTo(69));
-                Assert.That(counts[BattleAttribute.Attack], Is.EqualTo(30));
-                Assert.That(counts[BattleAttribute.Guard], Is.EqualTo(17));
+                Assert.That(CardCatalog.All.Count, Is.EqualTo(67));
+                Assert.That(counts[BattleAttribute.Attack], Is.EqualTo(29));
+                Assert.That(counts[BattleAttribute.Guard], Is.EqualTo(16));
                 Assert.That(counts[BattleAttribute.Skill], Is.EqualTo(9));
                 Assert.That(counts[BattleAttribute.Stance], Is.EqualTo(13));
                 Assert.That(counts.ContainsKey(BattleAttribute.None), Is.False, "no card folds to nothing");

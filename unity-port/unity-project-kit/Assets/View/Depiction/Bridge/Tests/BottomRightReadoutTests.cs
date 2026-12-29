@@ -21,7 +21,7 @@ namespace Depiction.Bridge.Tests
             new CardInstance("rock-0", CardCatalog.PurgeFlash),
             new CardInstance("kesa-0", CardCatalog.KesaCut),
             new CardInstance("feint-0", CardCatalog.Feint),
-            new CardInstance("reach-0", CardCatalog.ReachThrust),
+            new CardInstance("reach-0", CardCatalog.ShadowLunge),
             new CardInstance("kesa-1", CardCatalog.KesaCut),
         };
 
@@ -111,7 +111,7 @@ namespace Depiction.Bridge.Tests
             var deck = new List<CardInstance>
             {
                 new CardInstance("rally-0", rally),
-                new CardInstance("reach-0", CardCatalog.ReachThrust),
+                new CardInstance("reach-0", CardCatalog.ShadowLunge),
                 new CardInstance("brace-0", CardCatalog.Brace),
                 new CardInstance("brace-1", CardCatalog.Brace),
                 new CardInstance("kesa-0", CardCatalog.KesaCut),
