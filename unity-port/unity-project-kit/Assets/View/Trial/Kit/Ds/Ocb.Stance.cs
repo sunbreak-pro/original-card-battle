@@ -31,6 +31,15 @@ namespace Trial.Kit
 
         private bool _hover;
 
+        /// <summary>Declarations over the slot's own, kept through a hover (a scene's painted frame takes the border away).</summary>
+        public string OverCss { get; private set; } = "";
+
+        public void SetOverCss(string css)
+        {
+            OverCss = css ?? "";
+            Hover = _hover;
+        }
+
         /// <summary>.is-hover: the slot's ground rgba(40,44,58,.92).</summary>
         public bool Hover
         {
@@ -38,7 +47,7 @@ namespace Trial.Kit
             set
             {
                 _hover = value;
-                Ocb.Restyle(Root, Ocb.StanceSlotCss(Foe, Empty, _hover));
+                Ocb.Restyle(Root, Ocb.StanceSlotCss(Foe, Empty, _hover) + OverCss);
             }
         }
     }

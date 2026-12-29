@@ -518,6 +518,12 @@ namespace Trial.Battle
                 }
                 Vector2 at = FrameAt(side, i);
                 slot.Node.Place(at.x, at.y);
+                if (_env?.Frame != null)
+                {
+                    slot.SetOverCss(BattleFrame.NoEdgeCss + (d.Empty ? "background: var(--panel);" : ""));
+                    _env.Frame.Plate(slot.Root, slot.Node.W, slot.Node.H, BattleFrameArt.StancePlate(d.Foe, d.Empty));
+                    if (d.Empty) slot.Node.Opacity = BattleFrameArt.EmptySlotAlpha;
+                }
                 if (s.High && rows.Count > 1)
                 {
                     // The others, folded on the newest's frame; its hover lists every one (oldest first) after the newest's own panel.

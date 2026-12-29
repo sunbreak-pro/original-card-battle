@@ -215,6 +215,8 @@ namespace Trial.Battle
         private bool? _reserve;
         private bool _elite;
         private bool _down;
+        /// <summary>The painted iron over the edge (null without the frame).</summary>
+        private readonly ArtPlate _plate;
         private List<StatusChip> _chips = new List<StatusChip>();
         private string _chipKey = "";
         private int _rows;
@@ -289,6 +291,8 @@ namespace Trial.Battle
             _elNode = UiNode.Of(_el);
             // js: scenes/battle/hud/status.js:85
             _edge = Ocb.El(_el, "ocbg-battle-stat-edge", EdgeCss);
+            _plate = env.Frame?.Plate(_edge, 0f, 0f, FramePlate.Steel);
+            RestyleEdge();
             // js: scenes/battle/hud/status.js:86 OCB.icon('heart', HEART, tok('crimson')), .ocbg-battle-stat-heart (position: absolute)
             _heart = Ocb.Icon(_el, "heart", Heart, DsTokens.Crimson);
             _heart.gameObject.name = "ocbg-battle-stat-heart";
@@ -883,11 +887,13 @@ namespace Trial.Battle
         private void SizeEdge()
         {
             UiNode.Of(_edge).Place(0f, 0f, _elNode.W, _elNode.H);
+            BattleFrame.Fit(_plate, _elNode.W, _elNode.H);
         }
 
         private void RestyleEdge()
         {
-            Ocb.Restyle(_edge, EdgeCss + (_elite ? EdgeEliteCss : "") + (_focus ? EdgeFocusCss : ""));
+            Ocb.Restyle(_edge, EdgeCss + (_elite ? EdgeEliteCss : "") + (_focus ? EdgeFocusCss : "") + (_plate ? BattleFrame.NoEdgeCss : ""));
+            if (_plate) _plate.Art = _env.Frame.PlateArt(BattleFrameArt.PanelPlate(_foe, _elite, _focus, _down));
         }
 
         /// <summary>
@@ -1050,6 +1056,7 @@ namespace Trial.Battle
             }
             if (_down == on) return;
             _down = on;
+            RestyleEdge();
             ApplyLook();
             Ocb.Restyle(_fillEl, BarPartCss + BarFillCss + (on ? DownFillCss : ""));
             if (on) ShowHpLoss(0);

@@ -62,6 +62,7 @@ namespace Trial.Header
         private readonly HeaderActions _actions;
         private readonly RectTransform _tipLayer;
         private readonly RectTransform _root;
+        private readonly bool _onFrame;
         private HeaderContent _content;
 
         private readonly TextStyle _nameS, _tagS, _wordsS, _daysS, _noteS, _numberS, _buttonS, _badgeS, _tipS;
@@ -84,8 +85,9 @@ namespace Trial.Header
         private RectTransform _tip;
         private object _tipOwner;
 
-        private HeaderBar(RectTransform parent, HeaderContent content, HeaderActions actions, RectTransform tipLayer, bool blockPointer)
+        private HeaderBar(RectTransform parent, HeaderContent content, HeaderActions actions, RectTransform tipLayer, bool blockPointer, bool onFrame)
         {
+            _onFrame = onFrame;
             _content = content ?? throw new ArgumentNullException(nameof(content));
             _actions = actions ?? new HeaderActions();
             _tipLayer = tipLayer;
@@ -101,8 +103,8 @@ namespace Trial.Header
             _tipS = Ocb.TextOf(HeaderBand.Css.TipText);
 
             TableBox band = HeaderBand.Band;
-            _root = Ui.Div(parent, "ocbg-header", band.X, band.Y, band.W, band.H);
-            BoxGraphic bandBox = BoxGraphic.On(_root, HeaderBand.Css.Band);
+            _root = Ui.Div(parent, "ocbg-header", band.X, band.Y - (onFrame ? HeaderBand.FrameLift : 0f), band.W, band.H);
+            BoxGraphic bandBox = BoxGraphic.On(_root, onFrame ? HeaderBand.Css.BandOnFrame : HeaderBand.Css.Band);
             // a div takes the pointer: what lies under the band is not reached through it
             bandBox.raycastTarget = blockPointer;
 
@@ -147,10 +149,12 @@ namespace Trial.Header
         /// The band at the top of <paramref name="parent"/> (a 1920 × 1080 stage layer), showing <paramref name="content"/>.
         /// A button's bubble opens in <paramref name="tipLayer"/> when given (a layer over the screen's own, on the same
         /// stage origin), else in the band. <paramref name="blockPointer"/> false lets the pointer through the band's
-        /// empty parts (only the buttons and the chip take it).
+        /// empty parts (only the buttons and the chip take it). <paramref name="onFrame"/>: the band lies on the battle's
+        /// painted lintel, so it draws a shade instead of its own ground, and its buttons no boxes.
         /// </summary>
         public static HeaderBar Create(RectTransform parent, HeaderContent content, HeaderActions actions = null,
-            RectTransform tipLayer = null, bool blockPointer = true) => new HeaderBar(parent, content, actions, tipLayer, blockPointer);
+            RectTransform tipLayer = null, bool blockPointer = true, bool onFrame = false) =>
+            new HeaderBar(parent, content, actions, tipLayer, blockPointer, onFrame);
 
         /// <summary>The band (its node is the screen's to raise or hide).</summary>
         public RectTransform Root => _root ? _root : null;
@@ -530,8 +534,9 @@ namespace Trial.Header
 
             private void Restyle()
             {
-                string css = HeaderBand.Css.Button + (State.Lit ? HeaderBand.Css.ButtonLit : "") +
-                    (_hovered && State.Pressable ? HeaderBand.Css.ButtonHover : "") + (_ring ? FocusCss : "");
+                bool bare = _bar._onFrame;
+                string css = (bare ? HeaderBand.Css.ButtonOnFrame : HeaderBand.Css.Button) + (State.Lit ? HeaderBand.Css.ButtonLit : "") +
+                    (_hovered && State.Pressable ? bare ? HeaderBand.Css.ButtonOnFrameHover : HeaderBand.Css.ButtonHover : "") + (_ring ? FocusCss : "");
                 _box.SetCss(css);
             }
 

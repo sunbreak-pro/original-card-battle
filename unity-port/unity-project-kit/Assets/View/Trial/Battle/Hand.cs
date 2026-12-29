@@ -427,7 +427,7 @@ namespace Trial.Battle
             c.Key = key;
             // c.wrap.innerHTML = ''; c.wrap.appendChild(c.view.el)
             if (c.View != null && c.View.Root) Ui.Remove(c.View.Root);
-            c.View = HandCard.BuildCard(c.Face, c.Wrap);
+            c.View = HandCard.BuildCard(c.Face, c.Wrap, _env.Frame?.Card);
             c.View.SetDim(c.DimA);
             ApplyLamp(c);
             ApplyMods(c);
@@ -449,7 +449,7 @@ namespace Trial.Battle
             GuardSplit split;
             try { split = _opts.PreviewGuard != null ? _opts.PreviewGuard(c.Id, -1) : null; }
             catch (Exception) { split = null; }
-            return new DetailExtra { Lit = c.View != null && c.View.Lit, Preview = preview, Split = split, Mods = HandCard.ModsOf(c.Face, _statusMarks) };
+            return new DetailExtra { Lit = c.View != null && c.View.Lit, Preview = preview, Split = split, Mods = HandCard.ModsOf(c.Face, _statusMarks), Skin = _env.Frame?.Card };
         }
 
         /// <summary>ShowLamp: the face's lamp, or the framed enemy's verdict (CardFace.LitFor(unit)) while a single-target card is up.</summary>
@@ -1783,7 +1783,7 @@ namespace Trial.Battle
                     hold.Opacity = 0f;
                     hold.PointerEvents = PointerEvents.None;
                 }
-                CardFaceView view = HandCard.BuildCard(face, _ghostHold);
+                CardFaceView view = HandCard.BuildCard(face, _ghostHold, _env.Frame?.Card);
                 if (view == null || !view.Root) return null;
                 _ghosts.Add(new KeyValuePair<RectTransform, float>(view.Root, _env.Real.Now));
                 return view.Root;

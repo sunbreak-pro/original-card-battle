@@ -126,6 +126,11 @@ namespace Trial.Bridge
         /// <summary>The place's width under a switch.</summary>
         public static float PlaceW(float contentW, HeaderPlaceWidth mode) => mode == HeaderPlaceWidth.Fixed ? Math.Max(FixedPlaceW, contentW) : contentW;
 
+        // ---- on the battle's painted lintel ------------------------------------------------------------------------
+
+        /// <summary>The band stands this much higher there: its texts end over the iron rail (y 59).</summary>
+        public const float FrameLift = 6f;
+
         // ---- the rule after the place ---------------------------------------------------------------------------
 
         public const float DividerW = 1f, DividerH = 40f;
@@ -454,6 +459,10 @@ namespace Trial.Bridge
         public static class Css
         {
             public const string Band = "background: var(--panel); border-bottom: 1px solid var(--rule); box-shadow: 0 6px 18px rgba(16,20,29,.6);";
+            /// <summary>On the battle's painted lintel (battle-visual-v1 §4.13) the band is only a shade under its texts: open in the middle, where the picture shows, and ending on the iron rail (y 60).</summary>
+            public const string BandOnFrame = "background: linear-gradient(90deg, rgba(11,13,20,.66) 0%, rgba(11,13,20,.66) 40%, rgba(11,13,20,0) 62%, rgba(11,13,20,0) 76%, rgba(11,13,20,.6) 88%) 0 0 / 100% 66px no-repeat;";
+            public const string ButtonOnFrame = "background: transparent; border: 1px solid transparent; border-radius: var(--radius-panel);";
+            public const string ButtonOnFrameHover = "background: rgba(232,168,76,.16);";
             public const string PlaceName = "font: 700 28px/36px var(--font-display); letter-spacing: .04em; white-space: nowrap;";
             public const string Tag = "border: 1px solid var(--steel); border-radius: var(--radius-tag);";
             public const string TagText = "font: 700 16px/26px var(--font-body); white-space: nowrap;";

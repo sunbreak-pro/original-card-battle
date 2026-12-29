@@ -293,7 +293,7 @@ namespace Trial.Battle
                         _opts.OnSettings?.Invoke();
                     },
                 },
-                tipLayer: env.Layer.Over, blockPointer: false);
+                tipLayer: env.Layer.Over, blockPointer: false, onFrame: env.Frame != null);
             foreach (RectTransform rt in _header.PointerTargets) BattleHitTag.Mark(rt);
 
             // ---- the parts, bottom → top inside their layers ----

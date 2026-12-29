@@ -387,7 +387,7 @@ namespace Trial.Battle
                 UiNode.Of(slot);
                 try
                 {
-                    CardFaceView face = HandCard.BuildCard(card.Face, slot);
+                    CardFaceView face = HandCard.BuildCard(card.Face, slot, _env.Frame?.Card);
                     face.Node.SetOrigin(0f, 0f).Scale = RaisedScale;
                 }
                 catch (Exception e)

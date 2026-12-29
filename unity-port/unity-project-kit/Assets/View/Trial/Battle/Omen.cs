@@ -170,6 +170,8 @@ namespace Trial.Battle
         /// <summary>wrap.style.visibility = 'hidden' (drawAlpha: nothing of the badge or its plan shows).</summary>
         private bool _hidden;
         private bool _traitClass;
+        /// <summary>The painted iron under the badge's rows (null without the frame); a rest keeps its dashed edge instead.</summary>
+        private readonly ArtPlate _plate;
 
         // js: scenes/battle/hud/omen.js:44
         private HudOmenBadge(BattleViewEnv env)
@@ -195,6 +197,8 @@ namespace Trial.Battle
             _badge = Ocb.El(_wrap, "ocb-omen ocbg-battle-omen", BadgeCss());
             _badgeNode = UiNode.Of(_badge);
             _badgeNode.Place(0f, 0f, BadgeW, BadgeH);
+            _plate = env.Frame?.Plate(_badge, BadgeW, BadgeH, FramePlate.Violet);
+            if (_plate) RestyleBadge();
             // const tail = h('i', { class: 'ocbg-battle-omen-tail' }); tail.style.display = 'none';
             _tail = PathGraphic.Make(_badge, 0f, 0f, TailW, TailH, "ocbg-battle-omen-tail");
             Ocb.Absolute(_tail);
@@ -230,7 +234,7 @@ namespace Trial.Battle
 
         /// <summary>The badge's rule in force: .ocb-omen, the battle's, then .is-active and .is-rest (bundle.css:56-57 order).</summary>
         private string BadgeCss() =>
-            Ocb.OmenCss + BattleOmenCss + (_acting ? Ocb.OmenActiveCss : "") + (_rest ? Ocb.OmenRestCss : "");
+            Ocb.OmenCss + BattleOmenCss + (_acting ? Ocb.OmenActiveCss : "") + (_rest ? Ocb.OmenRestCss : _plate ? BattleFrame.NoEdgeCss : "");
 
         /// <summary>The badge's border widths and padding (2 px frame, padding 8 12).</summary>
         private BoxStyle BadgeBox() => Ocb.BoxOf(BadgeCss());
@@ -240,6 +244,11 @@ namespace Trial.Battle
         {
             if (!_badge) return;
             Ocb.Restyle(_badge, BadgeCss());
+            if (_plate)
+            {
+                UiNode.Of(_plate).Visible = !_rest;
+                _plate.Art = _env.Frame.PlateArt(_acting ? FramePlate.Phosphor : FramePlate.Violet);
+            }
             TailColor();
         }
 
@@ -284,7 +293,7 @@ namespace Trial.Battle
             for (int i = _badge.childCount - 1; i >= 0; i--)
             {
                 Transform c = _badge.GetChild(i);
-                if (_tail && c == _tail.transform) continue;
+                if ((_tail && c == _tail.transform) || (_plate && c == _plate.transform)) continue;
                 Ui.Remove(c);
             }
         }

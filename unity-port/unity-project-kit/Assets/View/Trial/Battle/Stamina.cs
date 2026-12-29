@@ -90,7 +90,7 @@ namespace Trial.Battle
         {
             _env = env ?? throw new ArgumentNullException(nameof(env));
             // js: scenes/battle/hud/stamina.js:30 .ocb-stamina.ocbg-battle-stamina, at L.STAMINA in layer.hud
-            _el = Ocb.El(env.Layer.Hud, "ocb-stamina ocbg-battle-stamina", Ocb.StaminaCss + TagCss);
+            _el = Ocb.El(env.Layer.Hud, "ocb-stamina ocbg-battle-stamina", Ocb.StaminaCss + TagCss + (env.Frame != null ? BattleFrame.BareCss : ""));
             UiNode.Of(_el).Place(L.Stamina.X, L.Stamina.Y);
             // js: scenes/battle/hud/stamina.js:28 row 1: the dot, the number, 「▸ n」
             _row1 = Ocb.El(_el, "ocb-st-row1", Ocb.StRow1Css);

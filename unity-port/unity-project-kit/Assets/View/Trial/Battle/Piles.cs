@@ -241,11 +241,25 @@ namespace Trial.Battle
         // js: scenes/battle/hud/piles.js:67
         public static HudPiles Create(BattleViewEnv env, PilesOpts opts) => new HudPiles(env, opts);
 
-        private static void RestyleFace(PileHost p)
+        private void RestyleFace(PileHost p)
         {
-            if (!p.Face) return;
-            Ocb.Restyle(p.Face, Ocb.PileFaceStyle(p.Empty, p.Area && p.Area.Hovered) + SheetHudCss);
+            if (p.Face) Ocb.Restyle(p.Face, FaceCss(p));
         }
+
+        /// <summary>The face's rule. In the painted frame the stone's hollow is the edge, except under the pointer; the draw pile keeps the drawn box under its painted back.</summary>
+        private string FaceCss(PileHost p)
+        {
+            bool hover = p.Area && p.Area.Hovered;
+            bool bare = _env.Frame != null && !HasBack(p.Kind, p.Empty) && !hover;
+            return Ocb.PileFaceStyle(p.Empty, hover) + SheetHudCss + (bare ? BattleFrame.BareCss : "");
+        }
+
+        /// <summary>The painted card back lies on the draw pile, whose cards are face down.</summary>
+        private bool HasBack(PileKind kind, bool empty) => _env.Frame != null && kind == PileKind.Draw && !empty;
+
+        /// <summary>The back inside the box's 1 px border, so the hover's border still shows.</summary>
+        private void LayBack(RectTransform sheet) =>
+            ArtPlate.Make(sheet, _env.Frame.PileBack, 1f, 1f, PileLayout.Width - 2f, PileLayout.Height - 2f, name: "back");
 
         /// <summary>PilesView.Bind: the sheets behind, the empty slot, the icon.</summary>
         // js: scenes/battle/hud/piles.js:96
@@ -267,11 +281,13 @@ namespace Trial.Battle
                 // the sheets are the pile's too: a pointer over the part above the face is over the pile
                 BoxGraphic g = sheet.GetComponent<BoxGraphic>();
                 if (g) g.raycastTarget = true;
+                if (_env.Frame != null) LayBack(sheet);
             }
-            string faceCss = Ocb.PileFaceStyle(empty, p.Area && p.Area.Hovered) + SheetHudCss;
+            string faceCss = FaceCss(p);
             RectTransform face = Ocb.El(p.El, "ocb-pile-face", faceCss);
             UiNode.Of(face).Place(0f, 0f, PileLayout.Width, PileLayout.Height);
-            Ocb.Icon(face, HudUtil.PileIcon[kind], PileLayout.IconSize, empty ? DsTokens.Steel : DsTokens.Ink);
+            if (HasBack(kind, empty)) LayBack(face);
+            else Ocb.Icon(face, HudUtil.PileIcon[kind], PileLayout.IconSize, empty ? DsTokens.Steel : DsTokens.Ink);
             Ocb.Flow(face, faceCss, null, PileLayout.Width, PileLayout.Height);
             BoxGraphic fg = face.GetComponent<BoxGraphic>();
             if (fg) fg.raycastTarget = true;
