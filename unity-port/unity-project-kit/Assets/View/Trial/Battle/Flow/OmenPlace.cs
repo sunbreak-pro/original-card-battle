@@ -12,6 +12,19 @@ namespace Trial.Battle
         /// <summary>The strip under an omen, with the 6 px between them.</summary>
         public const float StripRise = 18f;
 
+        /// <summary>The 説明パネル a hover opens: beside the omen, on the hero's side, where no figure stands under it.</summary>
+        public const float DetailW = 400f, DetailGap = 12f, DetailEdge = 16f;
+
+        /// <summary>Left of the omen; right of it where the screen leaves no room.</summary>
+        public static float DetailLeft(StageBox omen)
+        {
+            float left = omen.X - DetailGap - DetailW;
+            return left >= DetailEdge ? left : omen.X + omen.W + DetailGap;
+        }
+
+        /// <summary>Level with the omen's top, and up where its foot would reach the numbers under the feet.</summary>
+        public static float DetailTop(StageBox omen, float height) => Math.Max(MinTop, Math.Min(omen.Y, L.PanelTop - DetailEdge - height));
+
         /// <summary>An omen this far off its head's middle needs the ▼ to say whose it is.</summary>
         public const float TailFrom = 24f;
 

@@ -423,6 +423,11 @@ namespace Depiction
         /// </summary>
         public List<OmenStatus> Statuses = new List<OmenStatus>();
 
+        /// <summary>battle-visual-v1 §4.4 (2026-12-29): the head of the panel a hover opens, the action's name; the kind word below 開示度 2.</summary>
+        public string DetailTitle = "";
+        /// <summary>That panel's lines, one for each thing the action does; below 開示度 2 the single <see cref="OmenDisclosure.UnknownLine"/>.</summary>
+        public List<string> DetailLines = new List<string>();
+
         /// <summary>
         /// battle-visual-v1 §4.4 / battle_ui_ux_v2 §7 (#455): how far the journal has read this enemy,
         /// 0〜2. The writer has already blanked what the level does not show (<see cref="OmenDisclosure"/>),
@@ -449,6 +454,8 @@ namespace Depiction
         public string PlanValueText = "";
         /// <summary>§4.4: the plan's statuses as <see cref="Statuses"/> writes them, drawn at 20 px.</summary>
         public List<OmenStatus> PlanStatuses = new List<OmenStatus>();
+        public string PlanDetailTitle = "";
+        public List<string> PlanDetailLines = new List<string>();
         /// <summary>
         /// The cells the plan aims at, as <see cref="SideGlyph"/> writes them. Empty when none. The plan
         /// badge does not draw it (battle-visual-v1 4.4 gives the plan no reach); it stays in the

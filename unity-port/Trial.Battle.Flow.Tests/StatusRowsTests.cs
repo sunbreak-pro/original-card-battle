@@ -9,17 +9,26 @@ namespace Trial.Battle.Flow.Tests
         [Test]
         public void TheRowsTakeRoomOnlyWhileTheyHoldSomething()
         {
-            Assert.That(StatusRows.Height(false, 0), Is.EqualTo(30f), "HP alone");
-            Assert.That(StatusRows.Height(true, 0), Is.EqualTo(64f), "with Guard");
-            Assert.That(StatusRows.Height(false, 1), Is.EqualTo(64f), "the chips move up into the empty Guard row");
-            Assert.That(StatusRows.Height(true, 1), Is.EqualTo(98f));
-            Assert.That(StatusRows.Height(true, 2), Is.EqualTo(133f));
+            Assert.That(StatusRows.Height(0), Is.EqualTo(26f), "HP, with or without Guard on its bar");
+            Assert.That(StatusRows.Height(1), Is.EqualTo(60f));
         }
 
         [Test]
-        public void OneRowOfChips_EndsOverTheThrowLine()
+        public void TheIcons_StayOnOneRow_OverTheThrowLine()
         {
-            Assert.That(L.PanelTop + StatusRows.Height(true, 1), Is.LessThan(L.Throw.Y));
+            float Row(int n) => n * StatusRows.ChipH + (n - 1) * StatusRows.ChipGap;
+            Assert.That(Row(StatusRows.EnemyChips), Is.LessThanOrEqualTo(StatusPanelLayout.EnemyWidth));
+            Assert.That(Row(StatusRows.PlayerChips), Is.LessThanOrEqualTo(StatusPanelLayout.PlayerWidth));
+            Assert.That(L.PanelTop + StatusRows.Height(1), Is.LessThan(L.Throw.Y));
+        }
+
+        [Test]
+        public void TheGuard_StandsWithinTheRow_AndClearOfTheBarsRightEnd()
+        {
+            Assert.That(StatusRows.GuardIcon, Is.LessThanOrEqualTo(StatusRows.RowH));
+            // Two digits of the 20 px number are 24 px.
+            float badge = StatusRows.GuardInset + StatusRows.GuardIcon + 3f + 24f;
+            Assert.That(badge, Is.LessThan(StatusRows.BarW(StatusPanelLayout.EnemyWidth, true, 180) / 2f));
         }
 
         [Test]

@@ -43,6 +43,7 @@ namespace Depiction.Bridge.Tests
             "Cue.SideLabel", // #455: what rode on a blow, beside its floating number
             "CardFace.ConditionText", "CardFace.CutsRecovery", // #1039: the conditional effect as a sentence
             "UnitFrame.Broken", // #1081: the 崩し中 mark
+            "OmenFrame.DetailTitle", "OmenFrame.DetailLines", "OmenFrame.PlanDetailTitle", "OmenFrame.PlanDetailLines", // #1081: the omen's hover
             "CardFace.ArtId", // #1023: the picture is the same for every copy of a card
         };
 
