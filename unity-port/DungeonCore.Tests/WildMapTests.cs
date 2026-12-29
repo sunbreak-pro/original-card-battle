@@ -33,7 +33,8 @@ public class WildMapTests
         {
             Assert.That(wood.Places.Select(p => p.Id), Is.EqualTo(Enumerable.Range(0, Wood.PlaceCount)));
             Assert.That(wood.Places.Select(p => (p.CellX, p.CellY)), Is.Unique);
-            Assert.That(wood.Places.Select(p => p.Mark), Is.EquivalentTo(Enumerable.Range(0, Wood.PlaceCount)));
+            Assert.That(wood.Places.Select(p => p.Mark), Is.Unique);
+            Assert.That(wood.Places.Select(p => p.Mark), Has.All.InRange(0, Wood.MarkCount - 1));
             Assert.That(wood.Places.Where(p => p.Row == Wood.BossRow).Select(p => (p.Id, p.Mark)), Is.EqualTo(new[] { (Wood.PlaceCount - 1, Wood.BossMark) }));
             Assert.That(wood.Paths.Where(p => p.From == 0).Select(p => wood.WayTo(0, p.To)), Is.EquivalentTo(System.Enum.GetValues<WildWay>()));
             foreach (WildPath p in wood.Paths) Assert.That(wood.Place(p.To).Row, Is.EqualTo(wood.Place(p.From).Row + 1));
@@ -42,6 +43,28 @@ public class WildMapTests
             Assert.That(wood.Places.Count(p => p.DeadEnd), Is.InRange(2, 5));
             Assert.That(wood.Place(wood.TracePlace).DeadEnd, Is.True);
         }
+    }
+
+    [Test]
+    public void ScenesStandApart_OneNextToTheEntry_AndHideTheirOwnEventOnce()
+    {
+        var met = new HashSet<EventKind>();
+        foreach (Wood wood in Woods())
+        {
+            var scenes = wood.Places.Where(p => p.Scene != null).ToList();
+            Assert.That(scenes.Count, Is.InRange(5, 8), $"seed {wood.Seed}");
+            Assert.That(scenes.Count(p => p.Row == 1), Is.EqualTo(1));
+            Assert.That(scenes.Select(p => p.Id), Has.None.EqualTo(0).And.None.EqualTo(Wood.PlaceCount - 1).And.None.EqualTo(wood.TracePlace));
+            Assert.That(wood.Paths.Any(p => wood.Place(p.From).Scene != null && wood.Place(p.To).Scene != null), Is.False);
+            var fresh = new WoodRecord(wood.Seed);
+            foreach (WildPlace p in scenes)
+            {
+                met.Add(p.Scene!.Value);
+                Assert.That(WildRules.HiddenEvent(p, fresh), Is.EqualTo(p.Scene));
+                Assert.That(WildRules.HiddenEvent(p, fresh.With(new WildSeen(p.Id, NodeKind.Event))), Is.Null);
+            }
+        }
+        Assert.That(met, Is.EquivalentTo(new[] { EventKind.Spring, EventKind.HeavyChest, EventKind.StrangeMeal }));
     }
 
     [Test]

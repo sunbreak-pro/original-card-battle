@@ -65,7 +65,7 @@ namespace Exploration
         /// <summary>The open page with the wood painted on it, over the whole stage. No landmark stands in it.</summary>
         public string Ground => Root + Layer + "/ground";
 
-        /// <summary>A landmark (WildPlace.Mark) in full ink.</summary>
+        /// <summary>A landmark or a scene (WildPlace.Mark) in full ink.</summary>
         public string Mark(int mark) => Root + Layer + "/mark-" + mark.ToString("00", CultureInfo.InvariantCulture);
 
         /// <summary>The same landmark, pale: it lies under the full ink, in the same frame.</summary>
@@ -97,7 +97,7 @@ namespace Exploration
             yield return Cairn;
             foreach (WildWay way in Enum.GetValues(typeof(WildWay))) yield return Way(way);
             foreach (WildBlock block in Enum.GetValues(typeof(WildBlock))) yield return Block(block);
-            for (int mark = 0; mark < Wood.PlaceCount; mark++)
+            for (int mark = 0; mark < Wood.MarkCount; mark++)
             {
                 yield return Mark(mark);
                 yield return Pale(mark);

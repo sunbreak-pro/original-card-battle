@@ -75,7 +75,7 @@ namespace DungeonCore
         {
             if (place == null) throw new ArgumentNullException(nameof(place));
             if (path == null) throw new ArgumentNullException(nameof(path));
-            int battle = 46, elite = 8, rest = 12, survey = 8, happening = 26;
+            int battle = 46, elite = 8, rest = 12, survey = 8, happening = 14;
 
             int fights = Run(path, true), quiet = Run(path, false);
             if (fights >= 2)
@@ -148,6 +148,17 @@ namespace DungeonCore
         {
             var weights = KindWeights(place, path, restsKnown);
             return Kinds[Draw(Kinds.Select(k => weights[k]).ToList(), rng)];
+        }
+
+        /// <summary>
+        /// The event waiting in a scene nobody has entered in this wood, or null where the place is drawn. A scene keeps it
+        /// for one visit: a spring that healed on every walk would leave a safer wood behind it, as a rest would.
+        /// </summary>
+        public static EventKind? HiddenEvent(WildPlace place, WoodRecord record)
+        {
+            if (place == null) throw new ArgumentNullException(nameof(place));
+            if (record == null) throw new ArgumentNullException(nameof(record));
+            return record.KindAt(place.Id) == null ? place.Scene : null;
         }
 
         public static EventKind DrawEvent(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng)

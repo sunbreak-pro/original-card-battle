@@ -448,6 +448,8 @@ namespace Trial.Bridge
         public WoodRecord Wood => Raw.Wood;
         public IReadOnlyList<PathShut> ShutNow => Raw.ShutNow;
         public bool IsSeen(int nodeId) => Raw.IsSeen(nodeId);
+        public bool IsKnown(int nodeId) => Raw.IsKnown(nodeId);
+        public bool IsScene(int nodeId) => Raw.IsScene(nodeId);
         public bool CanLand(int nodeId) => Raw.CanLand(nodeId);
         public bool IsRemembered(int nodeId) => Raw.IsRemembered(nodeId);
         public IReadOnlyList<WildStep> Walk => Raw.Walk;
