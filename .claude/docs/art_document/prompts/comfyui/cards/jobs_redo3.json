@@ -1,0 +1,17 @@
+{
+ "width": 1280,
+ "height": 784,
+ "seeds": [
+  31,
+  32,
+  33,
+  34
+ ],
+ "jobs": [
+  {
+   "id": "leap_back",
+   "name": "跳び退り",
+   "text": "Dark fantasy oil painting for a trading card illustration, thick visible opaque brush strokes, no outlines, forms built from clear planes of light, middle tone and shadow, muted dark surroundings, one strong focal point that still reads when the picture is shrunk to a thumbnail. Wide landscape picture, side view on a dusty golden brown plain: on the left a gigantic dark scaly monster paw with long claws smashes down into the ground and throws up a burst of ochre-yellow dust; on the right a lean young traveller-swordsman with messy brown hair, a ragged slate-blue shawl and long torn cloak, dark leather boots and a straight steel longsword, facing left toward the paw, springs away from it backwards to the right, floating high in the air with both knees tucked up and both boots off the ground, body leaning back, one arm stretched out toward the paw, watching it. The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
+  }
+ ]
+}
