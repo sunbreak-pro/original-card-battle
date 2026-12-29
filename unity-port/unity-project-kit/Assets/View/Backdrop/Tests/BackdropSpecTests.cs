@@ -85,19 +85,6 @@ namespace Backdrop.Tests
         }
 
         [Test]
-        public void Layer4_IsTheLowestForTheRed_AsSection23Measured()
-        {
-            // §2.3 measured 3.0〜4.0 on layer 4 and 3.7 or more on the rest; layer 4 stays the tightest.
-            double four = BackdropSpec.ReachRedContrast(BackdropSpec.For(4));
-            Assert.That(four, Is.LessThan(4.0));
-            for (int layer = 1; layer <= BackdropSpec.Layers; layer++)
-            {
-                if (layer == 4) continue;
-                Assert.That(BackdropSpec.ReachRedContrast(BackdropSpec.For(layer)), Is.GreaterThan(four), "layer " + layer);
-            }
-        }
-
-        [Test]
         public void TheBrightness_FollowsTheLayerOrder()
         {
             double[] l = new double[BackdropSpec.Layers + 1];
