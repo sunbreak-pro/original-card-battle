@@ -171,9 +171,14 @@ namespace Trial.Battle
         // Texture px per stage px: a 1440p screen shows the stage at 1.33.
         private const float Density = 1.5f;
         private static readonly int MainTex = Shader.PropertyToID("_MainTex");
+        private static readonly List<Vector3> Points = new List<Vector3>();
+        private static readonly List<Vector4> Uvs = new List<Vector4>();
+        private static readonly List<Color32> Colors = new List<Color32>();
+        private static readonly List<int> Corners = new List<int>();
 
         private RawImage _img;
         private RawImage[] _parts;
+        private Mesh[] _meshes;
         private RenderTexture _rt;
         private CommandBuffer _cmd;
         private MaterialPropertyBlock _block;
@@ -191,6 +196,7 @@ namespace Trial.Battle
             RigSheet sheet = rt.gameObject.AddComponent<RigSheet>();
             sheet._img = img;
             sheet._parts = parts;
+            sheet._meshes = new Mesh[parts.Length];
             return sheet;
         }
 
@@ -200,9 +206,8 @@ namespace Trial.Battle
             {
                 if (_shown == value) return;
                 _shown = value;
-                if (value) Paint();
-                else Release();
-                bool painted = _shown && _rt;
+                bool painted = value && Paint();
+                if (!painted) Release();
                 _img.enabled = painted;
                 // Not `enabled`: a part switched off loses the mesh the sheet is painted from.
                 foreach (RawImage p in _parts)
@@ -215,14 +220,15 @@ namespace Trial.Battle
             if (_shown && _rt) Paint();
         }
 
-        private void Paint()
+        /// <summary>False when there was nothing to paint: the parts then stay as they are.</summary>
+        private bool Paint()
         {
             var frame = (RectTransform)transform;
             Rect r = frame.rect;
             if (!_rt)
             {
                 int w = Mathf.CeilToInt(r.width * Density), h = Mathf.CeilToInt(r.height * Density);
-                if (w < 1 || h < 1) return;
+                if (w < 1 || h < 1) return false;
                 // UNorm, as the gamma target: the parts' colours are kept as they are drawn there.
                 _rt = new RenderTexture(new RenderTextureDescriptor(w, h, Materials.ColorTexturesLinear ? GraphicsFormat.R8G8B8A8_UNorm : GraphicsFormat.R8G8B8A8_SRGB, GraphicsFormat.None))
                 {
@@ -241,14 +247,38 @@ namespace Trial.Battle
             _cmd.ClearRenderTarget(false, true, Color.clear);
             _cmd.SetViewProjectionMatrices(Matrix4x4.identity, Matrix4x4.Ortho(r.xMin, r.xMax, r.yMin, r.yMax, -1f, 1f));
             Matrix4x4 toFrame = frame.worldToLocalMatrix;
-            foreach (RawImage p in _parts)
+            bool any = false;
+            for (int i = 0; i < _parts.Length; i++)
             {
-                Mesh mesh = p && p.enabled ? p.canvasRenderer.GetMesh() : null;
-                if (!mesh || !p.texture) continue;
+                RawImage p = _parts[i];
+                if (!p || !p.enabled || !p.texture || !Copy(p.canvasRenderer.GetMesh(), ref _meshes[i])) continue;
                 _block.SetTexture(MainTex, p.texture);
-                _cmd.DrawMesh(mesh, toFrame * p.rectTransform.localToWorldMatrix, Materials.Ui, 0, 0, _block);
+                _cmd.DrawMesh(_meshes[i], toFrame * p.rectTransform.localToWorldMatrix, Materials.Ui, 0, 0, _block);
+                any = true;
             }
-            UnityEngine.Graphics.ExecuteCommandBuffer(_cmd);
+            if (any) UnityEngine.Graphics.ExecuteCommandBuffer(_cmd);
+            return any;
+        }
+
+        /// <summary>The canvas's mesh has no vertex buffer of its own, so drawing it directly draws nothing: its points go into a mesh that has.</summary>
+        private static bool Copy(Mesh from, ref Mesh to)
+        {
+            if (!from || from.vertexCount == 0) return false;
+            if (!to)
+            {
+                to = new Mesh { name = "Trial RigSheet part", hideFlags = HideFlags.DontSave };
+                to.MarkDynamic();
+            }
+            from.GetVertices(Points);
+            from.GetUVs(0, Uvs);
+            from.GetColors(Colors);
+            from.GetTriangles(Corners, 0);
+            to.Clear();
+            to.SetVertices(Points);
+            to.SetUVs(0, Uvs);
+            to.SetColors(Colors);
+            to.SetTriangles(Corners, 0);
+            return true;
         }
 
         private void Release()
@@ -264,6 +294,9 @@ namespace Trial.Battle
         {
             Release();
             _cmd?.Release();
+            if (_meshes == null) return;
+            foreach (Mesh m in _meshes)
+                if (m) Destroy(m);
         }
     }
 

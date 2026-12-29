@@ -327,6 +327,31 @@ namespace Exploration.Tests
             Assert.That(said, Is.Not.Empty);
         }
 
+        [Test]
+        public void AHoundThatWonIsNotToldAsDown()
+        {
+            const string Down = "獣を狩る走竜を倒した";
+            int told = 0;
+            for (ulong seed = 1; seed <= 20; seed++)
+            {
+                ExplorationSession Gate() => new ExplorationSession(new RunStart
+                {
+                    Seed = seed, Trial = true,
+                    MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed),
+                });
+                ExplorationSession lost = Gate(), won = Gate();
+                foreach (ExplorationSession s in new[] { lost, won })
+                {
+                    s.StartEntryBattle();
+                    Assert.That(s.Screen().Signs.Select(x => x.Cause), Has.None.EqualTo(Down), "the fight still waits");
+                    s.Act(s == lost ? ScreenAction.FallInBattle : ScreenAction.WinBattle);
+                }
+                Assert.That(lost.Screen().Signs.Select(x => x.Cause), Has.None.EqualTo(Down));
+                if (won.Screen().Signs.Any(x => x.Cause == Down)) told++;
+            }
+            Assert.That(told, Is.GreaterThan(0));
+        }
+
         [TestCase(604f)]
         [TestCase(460f)]
         [TestCase(380f)]
