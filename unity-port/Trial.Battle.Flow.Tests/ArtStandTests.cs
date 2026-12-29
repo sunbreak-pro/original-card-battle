@@ -87,14 +87,14 @@ namespace Trial.Battle.Flow.Tests
         [Test]
         public void APictureTheHeightOfTheSample_StandsAsItDid()
         {
-            // 1920 x 1080 sample: 0.462 screen px per picture px for the stag, 0.375 for the hound
+            // 1920 x 1080 sample: 0.462 screen px per picture px for the stag; the hound and the risen sprout at the sizes Koudai-san set
             Assert.That(ArtStand.ScaleOf("vine_crown_stag", Depiction.FigureHeights.Of("vine_crown_stag")), Is.EqualTo(0.462f).Within(0.001f));
-            Assert.That(ArtStand.ScaleOf("shadow_hound", Depiction.FigureHeights.Of("shadow_hound")), Is.EqualTo(0.375f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("shadow_hound", Depiction.FigureHeights.Of("shadow_hound")), Is.EqualTo(0.352f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("sprout_stag", Depiction.FigureHeights.Of("sprout_stag")), Is.EqualTo(0.305f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("mushroom_folk", Depiction.FigureHeights.Of("mushroom_folk")), Is.EqualTo(0.293f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("forest_slime", Depiction.FigureHeights.Of("forest_slime")), Is.EqualTo(0.285f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("sprout_stag_bud", Depiction.FigureHeights.Of("sprout_stag_bud")), Is.EqualTo(0.315f).Within(0.001f));
-            Assert.That(ArtStand.ScaleOf("vine_crown_stag_sprout", Depiction.FigureHeights.Of("vine_crown_stag_sprout")), Is.EqualTo(0.41f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("vine_crown_stag_sprout", Depiction.FigureHeights.Of("vine_crown_stag_sprout")), Is.EqualTo(0.2585f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("no_such_enemy", 226f), Is.EqualTo(0f));
             Assert.That(ArtStand.BodyOf(null), Is.Null);
         }

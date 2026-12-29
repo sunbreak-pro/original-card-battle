@@ -17,7 +17,7 @@
 // StanceSlot / CoversPointer / DrawerRight. Plays 'uiClick' for its buttons.
 //
 // It computes no rule. Every number and word comes from the frame and the cues the player hands over and from the ported
-// texts; every box from the ported layout scripts (StatusPanelLayout, StanceList, FloorSpec, FigureFrame, HeaderBand) or
+// texts; every box from the ported layout scripts (StatusPanelLayout, StanceList, BattleCamera, HeaderBand) or
 // L. Every length runs on env.Clock with the nominal ms handed in.
 //
 // Several enemies (scene addition; Unity draws Enemies[0] only): when the frame carries more than one enemy
@@ -621,6 +621,9 @@ namespace Trial.Battle
 
         // ---- follow the figures (FollowFigures / FollowPanels / KeepX / KeepBottom) ------------------------------------
 
+        private float PanelWidth(int cells, int size) =>
+            StatusPanelLayout.EnemyPanelWidthOn(cells > 0 && _env.Geom.Camera != null ? _env.Geom.Camera.CellWidth : 0f, size);
+
         // js: scenes/battle/hud.js:273
         public void Follow(FollowArgs o)
         {
@@ -648,17 +651,17 @@ namespace Trial.Battle
                     row.Top = fig.Top;
                     row.OmenX = fig.OmenX;
                     row.OmenTop = fig.OmenTop;
-                    row.W = StatusPanelLayout.EnemyPanelWidth(cells, Math.Max(1, fig.Size));
+                    row.W = PanelWidth(cells, Math.Max(1, fig.Size));
                     row.Walking = fig.Walking;
                 }
                 else
                 {
                     int size = isPrimary ? Math.Max(1, o.EnemySize) : Math.Max(1, v.Share != null ? v.Share.Size : 0);
-                    row.X = isPrimary || cells <= 0 || v.Share == null ? o.EnemyX : FloorSpec.FeetX(cells, v.Share.Cell, size);
-                    row.Top = isPrimary ? o.EnemyTop : L.FeetY - FigureFrame.HeightOf(v.Frame != null ? v.Frame.ArtId : null, size);
+                    row.X = isPrimary || cells <= 0 || v.Share == null || _env.Geom.Camera == null ? o.EnemyX : _env.Geom.Camera.FeetX(v.Share.Cell, size);
+                    row.Top = o.EnemyTop;
                     row.OmenX = row.X;
                     row.OmenTop = row.Top;
-                    row.W = StatusPanelLayout.EnemyPanelWidth(cells, size);
+                    row.W = PanelWidth(cells, size);
                     row.Walking = false;
                 }
                 rows.Add(row);

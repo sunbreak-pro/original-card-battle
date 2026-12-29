@@ -38,6 +38,18 @@ namespace Backdrop
 
     public static class BackdropArt
     {
+        /// <summary>
+        /// The part of <paramref name="whole"/> (a crop that fills the screen) a camera <paramref name="near"/> times nearer
+        /// shows: 1/near of it each way, about the middle across and <paramref name="stillY"/> down (a share of the screen's
+        /// height, the feet line), so the ground under the feet does not move.
+        /// </summary>
+        public static ArtCrop Nearer(ArtCrop whole, float near, float stillY)
+        {
+            if (!(near > 1f)) return whole;
+            float k = 1f / near;
+            return new ArtCrop(whole.X + whole.W * (1f - k) / 2f, whole.Y + whole.H * (1f - stillY) * (1f - k), whole.W * k, whole.H * k);
+        }
+
         /// <summary>The art of layer n is the Sprite at Resources/Backdrops/layer-n (n = 1〜7).</summary>
         public const string ResourcePrefix = "Backdrops/layer-";
 

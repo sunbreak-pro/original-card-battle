@@ -71,7 +71,7 @@ namespace Trial.Battle
             // Its near roots spread toward the viewer, under the feet line
             ["sprout_stag_bud"] = new ArtMarks(3f, 770f, 320f, 640f, 834f),
             // It floats: the feet line lies under the picture
-            ["vine_crown_stag_sprout"] = new ArtMarks(3f, 897f, 357f, 714f, 790f),
+            ["vine_crown_stag_sprout"] = new ArtMarks(3f, 854f, 357f, 714f, 790f),
             ["swordsman"] = new ArtMarks(418f, 1434f, 524f, 1152f, 1536f),
         };
 

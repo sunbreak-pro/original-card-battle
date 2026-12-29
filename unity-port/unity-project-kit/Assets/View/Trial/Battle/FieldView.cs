@@ -273,6 +273,8 @@ namespace Trial.Battle
         private int _sizeEnemy = 1;
         private bool _multi;
         private DepictionFrame _lastFrame;
+        private readonly int _layerNo;
+        private BattleCamera _camera;
 
         private readonly List<Fig> _standing = new List<Fig>();
         private readonly List<Fig> _all = new List<Fig>();
@@ -285,6 +287,7 @@ namespace Trial.Battle
             // js: scenes/battle/field.js:114 (opts.layer || env.layerNo || 1)
             int layerNo = _opts.Layer != 0 ? _opts.Layer : env.LayerNo;
             // js: scenes/battle/field.js:117-124
+            _layerNo = layerNo;
             _backdrop = BattleBackdrop.Create(env, layerNo);
             _floor = FieldFloor.Create(env, _backdrop.Tile);
             _fx = FieldFx.Create(env);
@@ -829,7 +832,7 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// Where figure `f` stands on `cell`: its feet in the middle of its cells (FloorSpec.FeetX; battle_ui_ux_v2 §2.1).
+        /// Where figure `f` stands on `cell`: its feet in the middle of its cells (BattleCamera.FeetX; battle_ui_ux_v2 §2.1).
         /// Review 19: a silhouette wider than its cell is no longer moved in off the stance lists; its art may reach behind the
         /// stance list's frame, which is drawn over it. f.Nudge stays 0 (dev/battle-read.js reads it).
         /// </summary>
@@ -1003,7 +1006,7 @@ namespace Trial.Battle
         // ---- the api: frame ---------------------------------------------------------------------------------------
 
         /// <summary>
-        /// ApplyFrame's field half: art and Down, heights (FigureFrame.HeightFor(size); a figure's own on FigureHeights), the floor (FloorView.Bind), the player
+        /// ApplyFrame's field half: art and Down, heights and cells (BattleCamera), the floor (FloorView.Bind), the player
         /// on its cells at once, the enemy's HOME on its cells (moved there now only when first), the stance lights snapped
         /// when first, the enemy-turn shade.
         /// </summary>
@@ -1013,6 +1016,8 @@ namespace Trial.Battle
             if (frame == null) return;
             FloorFrame fl = frame.Floor;
             _lastFrame = frame;
+            List<FrameEnemy> list = EnemiesOf(frame, fl);
+            if (first || _camera == null) SetCamera(fl, list);
             _floor.Bind(fl, new FloorBindOpts { Enemies = frame.Enemies, Unread = UnreadOf(frame) });
             _sizePlayer = fl != null ? Math.Max(1, fl.PlayerSize != 0 ? fl.PlayerSize : 1) : 1;
             _sizeEnemy = fl != null ? Math.Max(1, fl.EnemySize != 0 ? fl.EnemySize : 1) : 1;
@@ -1020,13 +1025,12 @@ namespace Trial.Battle
             string playerArt = frame.Player != null ? frame.Player.ArtId : null;
             string playerPicture = FieldArt.PictureIdOf(UnitSide.Player, playerArt);
             Dress(p, FieldArt.SilhouetteOf(UnitSide.Player, playerArt, _sizePlayer), playerPicture,
-                FigureFrame.HeightOf(playerPicture, _sizePlayer), "");
+                _camera.HeroHeight, "");
             SetDown(UnitSide.Player, frame.Player != null && frame.Player.Down);
             // ApplyFloor: the player stands on its cells now; each enemy's home is its cells (the next return or snap moves it).
             p.HomeX = fl != null && _floor.Shown ? StandX(p, fl.PlayerCell, _sizePlayer) : NoFloorXPlayer;
             p.T[(int)Ch.Pos]++;
             p.X = p.HomeX;
-            List<FrameEnemy> list = EnemiesOf(frame, fl);
             _multi = list.Count > 1;
             int focus = FocusOf(frame);
             _focus = focus >= 0 ? focus : list[0].Unit;
@@ -1037,7 +1041,7 @@ namespace Trial.Battle
                 // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on L.FeetY. The height is the
                 // picture's, so the silhouette that stands in for a missing one keeps the height its cells give.
                 Dress(f, FieldArt.SilhouetteOf(UnitSide.Enemy, e.U.ArtId, e.Size), FieldArt.PictureIdOf(UnitSide.Enemy, e.U.ArtId),
-                    FigureArtShelf.IdleOf(e.U.ArtId) ? FigureFrame.HeightOf(e.U.ArtId, e.Size) : FigureFrame.HeightFor(e.Size), "");
+                    _camera.EnemyHeight(e.U.ArtId, e.Size, FigureArtShelf.IdleOf(e.U.ArtId)), "");
                 // Unity: the JS has no parasites (battle_core_v4 §7.5). One comes up on its own cell, not where its host lay.
                 bool rises = f.Down && !e.U.Down;
                 SetDown(UnitSide.Enemy, e.U.Down, e.Unit);
@@ -1053,6 +1057,17 @@ namespace Trial.Battle
             if (first) SetStanceGlow(UnitSide.Player, StanceGlow.IsOn(frame.Player));
             SetEnemyTurnShade(frame.EnemyTurn);
             Render();
+        }
+
+        /// <summary>Set once, as the battle opens: a parasite that rises later, or an enemy that falls, does not move the camera.</summary>
+        private void SetCamera(FloorFrame fl, List<FrameEnemy> enemies)
+        {
+            var ids = new List<string>();
+            foreach (FrameEnemy e in enemies) ids.Add(e.U.ArtId);
+            _camera = BattleCamera.For(_layerNo, _env.NodeKind == BattleNodeKind.Boss, ids, fl != null ? fl.Cells : 0);
+            _env.Geom.Camera = _camera;
+            _floor.SetCamera(_camera);
+            _backdrop.SetNear(_camera.Near);
         }
 
         /// <summary>The enemies the field draws (standing or not), by unit.</summary>
