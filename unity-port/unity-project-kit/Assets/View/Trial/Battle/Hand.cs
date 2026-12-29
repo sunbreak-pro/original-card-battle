@@ -1103,7 +1103,7 @@ namespace Trial.Battle
         /// <summary>
         /// battle_ui_ux_v2 §2.4 (review fix: no card could be hovered with the journal open): 「開いている間はカードをホバー
         /// できるがプレイできません」. The journal's host covers the screen (its veil closes it on a click); over the veil, outside
-        /// the drawer (env.Geom.JournalCovers), the cards lift and show their panels, and nothing is taken.
+        /// the book (env.Geom.JournalCovers), the cards lift and show their panels, and nothing is taken.
         /// </summary>
         // js: scenes/battle/hand.js:599
         private bool UnderJournalVeil(BattlePointer e, StagePoint p)

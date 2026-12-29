@@ -336,6 +336,8 @@ namespace Trial.Boot
             // journal.js imports EnemyPages itself; Trial.Script cannot, so the drawer is handed it.
             HasEnemyPage = EnemyPages.Has,
             EnemyPage = EnemyPages.Page,
+            // The shelf is Trial.Battle's, which Trial.Meta does not reference.
+            EnemyPicture = FigureArtShelf.IdleOf,
         });
 
         // ------------------------------------------------------------------ main.js:121-210 the save

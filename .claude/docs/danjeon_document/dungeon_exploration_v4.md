@@ -266,7 +266,7 @@ v4 の警告のうち、瘴気で最大スタミナが下がる警告と瘴気�
 
 ### 6.7 手記のドロワー
 
-右から幅 30% で開くドロワーで、上の帯の手記のボタンか J で開閉します。戦闘の手記ドロワー（`battle_ui_ux_v2.md`）と同じ部品を使い、頁の型（`Assets/View/Journal/Script/` の `JournalPage`）を共有します。
+画面の中央に開く見開きの本で、上の帯の手記のボタンか J で開閉します（見た目は `battle-visual-v1.md` §7.5。#1094）。戦闘の手記ドロワー（`battle_ui_ux_v2.md`）と同じ部品を使い、頁の型（`Assets/View/Journal/Script/` の `JournalPage`）を共有します。
 
 - タブは「敵・ダンジョン・メモ」の 3 つに、用語と状態の頁を足した形です（#234、2026-10-03 のこうだいさんの決定。`requirements/tier1-core.md` R1-10、`CAMP_FACILITIES_DESIGN.md` §3.3）。左から「敵ごと / ダンジョン / メモ / 用語」の順に並べます
 - 頁の型の `JournalTab` には、用語と状態の頁のための値を 1 つ足します

@@ -313,10 +313,6 @@ namespace Trial.Battle
     // js: scenes/battle/BattleScene.js
     public static class BattleScene
     {
-        /// <summary>JOURNAL_SHARE: battle_ui_ux_v2 §2.4, the journal drawer takes the right 30 % of the screen.</summary>
-        // js: scenes/battle/BattleScene.js:23
-        public const float JournalShare = 0.3f;
-
         /// <summary>LAYERS: docs/BATTLE_SCENE.md §2.1, bottom → top.</summary>
         // js: scenes/battle/BattleScene.js:26
         public static IReadOnlyList<BattleLayer> Layers => BattleLayers.Order;

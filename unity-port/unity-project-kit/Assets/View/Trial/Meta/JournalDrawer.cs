@@ -1,17 +1,18 @@
-// Port of scenes/meta/journal.js: 手記のドロワー (dungeon_exploration_v4.md §6.7, battle-visual-v1.md §7.5,
-// CAMP_FACILITIES_DESIGN.md §3.3) — a sheet of washi from the right, the right half of the screen wide (960 px; in
-// battle the JS's 576 px, 30 %, as the battle's layout still clears that edge: JournalBookOf.DrawerWidthOf, #1089),
-// reading a Journal.Script JournalBook: which tabs open where (in battle only the enemies' pages, the terms and 遊び方), which
-// rows read 「？」, every word. The tabs run 敵ごと / ダンジョン / メモ / 用語 / 遊び方 (遊び方 is a Unity addition, #1105); in
-// battle 「敵ごと」 is one tab per enemy being fought (named after it, smaller type at 5 and 6 tabs) and the shut tabs are left
-// out of the row (JournalBookOf.DropsShutTabs), while exploring the enemies met sit under one 「敵」 tab with a row of
-// per-enemy tabs below it. J or Esc closes it.
+// Port of scenes/meta/journal.js: 手記 (dungeon_exploration_v4.md §6.7, battle-visual-v1.md §7.5,
+// CAMP_FACILITIES_DESIGN.md §3.3), reading a Journal.Script JournalBook: which tabs open where (in battle only the enemies'
+// pages, the terms and 遊び方), which rows read 「？」, every word. The JS slides a sheet in from the right edge; here it is a
+// book open in the middle of the screen, the same size everywhere (#1094, JournalBookOf.BookX/Y/W/H). The left page holds
+// the tabs, the list of the open tab's pages and the enemy's picture; the right page the text. The tabs run 敵ごと /
+// ダンジョン / メモ / 用語 / 遊び方 (遊び方 is a Unity addition, #1105); in battle 「敵ごと」 is one tab per enemy being fought
+// (named after it, smaller type at 5 and 6 tabs) and the shut tabs are left out of the row (JournalBookOf.DropsShutTabs),
+// while exploring the enemies met sit under one 「敵」 tab and are listed below it. J, Esc or a click beside the book closes it.
 //
 // The engine-free half of journal.js (bookOf, tabsOf, withStanceTerm, rarePagesPage, expeditionPages, enemiesOf) is
-// Trial.Script.JournalBookOf, fed by JournalCtx.ToScript(); this file is the drawer: mountJournal and its closures
+// Trial.Script.JournalBookOf, fed by JournalCtx.ToScript(); this file is the book on the screen: mountJournal and its closures
 // subLabel / go / rowsOf / flushMemo / writesMemo / memoOf / draw / disclosureDots / close / step / the keys / destroy.
 // The look is meta.css's .ocbg-meta-journal block (meta.css:352-387, :426-433) and the washi (meta.css:268-273), copied
-// verbatim below; the drawer lays its column out by hand from those declarations (flex column, block margins, grid).
+// below but for the sheet's own box and the list, which the JS does not have; the pages are laid out by hand from those
+// declarations (flex column, block margins, grid).
 //
 // The memo sheet (the JS textarea) is a TMP_InputField: Japanese input goes through the IME. TMP_InputField reads the
 // composition from the input module's BaseInput, whose stock implementation is the legacy Input class; while the sheet
@@ -21,9 +22,7 @@
 // focused (journal.js:260 stopPropagation) and turns the IME on for it.
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
-using System.Text.RegularExpressions;
 using TMPro;
 using Trial.Bridge;
 using Trial.Geometry;
@@ -45,13 +44,19 @@ namespace Trial.Meta
 {
     public sealed class JournalDrawer : IOverlay
     {
-        // ---- meta.css: the journal drawer, verbatim ------------------------------------------------------------------
+        // ---- meta.css: the journal, verbatim but for the box and the list ------------------------------------------------------------------
 
         /// <summary>meta.css:268 .ocbg-meta-washi's color: what every text of the drawer inherits.</summary>
         public const string WashiColorCss = "color: var(--washi-ink);";
 
-        /// <summary>meta.css:353 .ocbg-meta-journal .ocbg-meta-drawer.</summary>
-        public const string DrawerCss = "display: flex; flex-direction: column; padding: 26px 28px 18px; box-shadow: -18px 0 40px color-mix(in srgb, var(--ground) 70%, transparent); border-left: 1px solid color-mix(in srgb, var(--washi-ink) 25%, transparent);";
+        /// <summary>The two pages' sheet (#1094).</summary>
+        public const string PagesCss = "box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--washi-ink) 25%, transparent);";
+
+        /// <summary>The book's cover, showing CoverEdge around the pages.</summary>
+        public const string CoverCss = "background: color-mix(in srgb, var(--washi-ink) 82%, var(--ground)); border-radius: 6px; box-shadow: 0 18px 48px color-mix(in srgb, var(--ground) 75%, transparent);";
+
+        /// <summary>The shadow in the fold: the pages sink toward the middle.</summary>
+        public const string FoldCss = "background: linear-gradient(90deg, color-mix(in srgb, var(--washi-ink) 0%, transparent), color-mix(in srgb, var(--washi-ink) 22%, transparent) 50%, color-mix(in srgb, var(--washi-ink) 0%, transparent));";
 
         /// <summary>meta.css:354 .ocbg-meta-drawer-head.</summary>
         public const string HeadCss = "display: flex; align-items: center; gap: var(--space-12);";
@@ -95,14 +100,14 @@ namespace Trial.Meta
         /// <summary>meta.css:367 .ocbg-meta-drawer-tabs.is-n6 .ocbg-meta-drawer-tab.</summary>
         public const string TabN6Css = "padding: 0 2px; font: 700 15px/1.15 var(--font-display); letter-spacing: 0; word-break: keep-all; overflow-wrap: anywhere;";
 
-        /// <summary>meta.css:368 .ocbg-meta-drawer-sub.</summary>
-        public const string SubCss = "display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 12px;";
+        /// <summary>A line of the left page's list (#1094; the JS wraps its sub-tabs in a row: meta.css:368-370).</summary>
+        public const string ListRowCss = "font: 700 18px/1.3 var(--font-body); color: var(--washi-ink); border-bottom: 1px dotted color-mix(in srgb, var(--washi-ink) 25%, transparent);";
 
-        /// <summary>meta.css:369 .ocbg-meta-drawer-subtab.</summary>
-        public const string SubtabCss = "padding: 6px 14px; border: var(--stroke-rule) solid color-mix(in srgb, var(--washi-ink) 35%, transparent); border-radius: 16px; font: 700 16px/1.2 var(--font-body); color: var(--washi-ink);";
+        /// <summary>The open page's line.</summary>
+        public const string ListRowOnCss = "background: color-mix(in srgb, var(--washi-ink) 10%, transparent); border-left: 4px solid var(--washi-ink);";
 
-        /// <summary>meta.css:370 .ocbg-meta-drawer-subtab.is-on.</summary>
-        public const string SubtabOnCss = "border: var(--stroke-frame) solid var(--washi-ink); background: color-mix(in srgb, var(--washi-ink) 10%, transparent);";
+        /// <summary>A line under the pointer.</summary>
+        public const string ListRowHoverCss = "background: color-mix(in srgb, var(--washi-ink) 6%, transparent);";
 
         /// <summary>meta.css:371 .ocbg-meta-drawer-titlerow.</summary>
         public const string TitleRowCss = "display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-12); margin-top: 20px; padding-bottom: 12px; border-bottom: var(--stroke-rule) solid color-mix(in srgb, var(--washi-ink) 25%, transparent);";
@@ -172,12 +177,14 @@ namespace Trial.Meta
 
         // ---- the box model the declarations above give (stage px) --------------------------------------------------
 
-        private const float BorderL = 1f, PadT = 26f, PadX = 28f, PadB = 18f;          // .ocbg-meta-drawer
-        private const float ContentX = BorderL + PadX;                                  // 29
+        private const float PadT = 26f, PadB = 24f;
+        private const float LeftX = JournalBookOf.LeftContentX, RightX = JournalBookOf.RightContentX, PageW = JournalBookOf.PageContentW;
+        private const float CoverEdge = 10f, FoldW = 72f;
+        private const float RiseY = 14f;                                               // the book settles by this much as it opens
         private const float HeadGap = 12f, IconSize = 30f, CloseH = 40f, ClosePadX = 14f, CloseBorder = 1f, HintGap = 8f;
         private const float TabsTop = 20f, TabsGap = 6f, TabH = 46f, TabBorderB = 3f;
-        private const float SubTop = 12f, SubGapRow = 6f, SubGapCol = 8f, SubPadY = 6f, SubPadX = 14f;
-        private const float TitleTop = 20f, TitlePadB = 12f, TitleBorder = 1f, TitleGap = 12f;
+        private const float ListTop = 18f, ListRowPadX = 16f, ListRowPadY = 11f, ListPictureGap = 24f;
+        private const float TitlePadB = 12f, TitleBorder = 1f, TitleGap = 12f;
         private const float DotSize = 10f, DotsGap = 4f, DisclosureGap = 10f;
         private const float BodyPadT = 4f, BodyPadR = 8f, BodyPadB = 12f, ScrollbarW = 8f;
         private const float KeysTop = 10f, KeysPadT = 10f, KeysBorder = 1f;
@@ -201,15 +208,11 @@ namespace Trial.Meta
 
         private BoxGraphic _shade;
         private WashiBox _drawer;
-        private RectTransform _tabs, _subtabs, _titleRow;
-        private ScrollArea _body;
+        private RectTransform _bookBox, _tabs, _picture, _titleRow;
+        private ScrollArea _list, _body;
+        private JTab? _listedTab;
         private float _tabsY;
 
-        // js: scenes/meta/journal.js:21 (DRAWER_W). The width is JournalBookOf's for the book's context: 576 in battle,
-        // 960 elsewhere (#1089); the content box is the drawer less its left border and padding (519 / 903).
-        private readonly float _drawerW;
-        private readonly float _drawerX;
-        private readonly float _contentW;
         private global::Trial.Kit.Styler _pd, _ps;
         private Action _popKeys;
 
@@ -231,37 +234,35 @@ namespace Trial.Meta
             _perEnemy = _book.Context == global::Journal.JournalContext.Battle;   // js: journal.js:200 enemyTabs(book)
             _memoText = ctx.Memo ?? "";                                            // js: journal.js:233
             _showsMemo = ctx.OnMemo != null || ctx.Memo != null;                   // js: journal.js:238
-            _drawerW = JournalBookOf.DrawerWidthOf(_book.Context);
-            _drawerX = JournalBookOf.DrawerLeftOf(_book.Context);
-            _contentW = _drawerW - BorderL - PadX * 2f;
 
             // js: scenes/meta/journal.js:178 — the light shade closes on a click
             _shade = MetaStyle.Shade(_root, light: true, onClick: () => Close());
 
-            // js: scenes/meta/journal.js:180 — the washi sheet (role dialog, aria-label 手記)
-            _drawer = MetaStyle.Washi(_root, _drawerX, 0f, _drawerW, MetaUtil.H, DrawerCss, "ocbg-meta-washi ocbg-meta-drawer");
-            Hit.Area(_drawer.Root);   // a click on the sheet stays on it (the shade under it closes)
+            _bookBox = Ui.Div(_root, "journal-book", JournalBookOf.BookX, JournalBookOf.BookY, JournalBookOf.BookW, JournalBookOf.BookH);
+            BoxGraphic.Make(_bookBox, CoverCss, -CoverEdge, -CoverEdge, JournalBookOf.BookW + CoverEdge * 2f, JournalBookOf.BookH + CoverEdge * 2f, "cover");
+            // js: scenes/meta/journal.js:180 — the washi (role dialog, aria-label 手記)
+            _drawer = MetaStyle.Washi(_bookBox, 0f, 0f, JournalBookOf.BookW, JournalBookOf.BookH, PagesCss, "ocbg-meta-washi ocbg-meta-drawer");
+            BoxGraphic.Make(_drawer.Root, FoldCss, JournalBookOf.FoldX - FoldW / 2f, 0f, FoldW, JournalBookOf.BookH, "fold");
+            BoxGraphic.Make(_drawer.Root, "background: color-mix(in srgb, var(--washi-ink) 30%, transparent);", JournalBookOf.FoldX, 0f, 1f, JournalBookOf.BookH, "fold-line");
+            Hit.Area(_drawer.Root);   // a click on the pages stays on them (the shade around the book closes)
 
             BuildHead();
 
             // js: scenes/meta/journal.js:189-197
-            _tabs = Ui.Div(_drawer.Root, "ocbg-meta-drawer-tabs", ContentX, _tabsY, _contentW, TabH);
-            _subtabs = Ui.Div(_drawer.Root, "ocbg-meta-drawer-sub", ContentX, _tabsY + TabH + SubTop, _contentW, 0f);
-            UiNode.Of(_subtabs);
-            _titleRow = Ui.Div(_drawer.Root, "ocbg-meta-drawer-titlerow", ContentX, _tabsY + TabH + TitleTop, _contentW, 0f);
+            _tabs = Ui.Div(_drawer.Root, "ocbg-meta-drawer-tabs", LeftX, _tabsY, PageW, TabH);
+            _picture = Ui.Div(_drawer.Root, "journal-picture", LeftX, ListY, PageW, LeftBottom - ListY);
+            _list = Scroller("journal-list", LeftX, ListY, PageW, LeftBottom - ListY);
+            _titleRow = Ui.Div(_drawer.Root, "ocbg-meta-drawer-titlerow", RightX, _tabsY, PageW, 0f);
             UiNode.Of(_titleRow);
-            _body = ScrollArea.Make(_drawer.Root, "ocbg-meta-drawer-body", ContentX, _tabsY + TabH, _contentW, BodyBottom - (_tabsY + TabH));
-            _body.ShowThumb = true;
-            _body.ThumbWidth = ScrollbarW;
-            BoxGraphic.On(_body.Thumb, MetaStyle.ScrollbarThumbCss + BodyThumbCss);
+            _body = Scroller("ocbg-meta-drawer-body", RightX, _tabsY, PageW, RightBottom - _tabsY);
             BuildKeys();
 
             Draw(false);
 
-            // js: scenes/meta/journal.js:309 — the sheet slides in from the right (220 ms)
-            _pd = global::Trial.Kit.Styler.Of(_drawer.Node, x: _drawerW);
+            // js: scenes/meta/journal.js:309 — 220 ms, as the JS's slide; the book fades in and settles where it lies
+            _pd = global::Trial.Kit.Styler.Of(UiNode.Of(_bookBox), o: 0f, y: RiseY);
             _ps = global::Trial.Kit.Styler.Of(UiNode.Of(_shade.rectTransform), o: 0f);
-            _clock.Tween(_pd, "x", 0f, 220f, Ease.Out);
+            _clock.Tween(_pd, new[] { ("o", 1f), ("y", 0f) }, 220f, Ease.Out);
             _clock.Tween(_ps, "o", 1f, 220f, Ease.Out);
             _sound.Play("journalOpen");
 
@@ -293,9 +294,20 @@ namespace Trial.Meta
             return s;
         }
 
-        private static float FooterY => MetaUtil.H - PadB - (KeysBorder + KeysPadT + KeysLineH);
-        private static float BodyBottom => FooterY - KeysTop;
+        private static float FooterY => JournalBookOf.BookH - PadB - (KeysBorder + KeysPadT + KeysLineH);
+        private static float LeftBottom => FooterY - KeysTop;
+        private static float RightBottom => JournalBookOf.BookH - PadB;
+        private float ListY => _tabsY + TabH + ListTop;
         private const float KeysLineH = 16f;   // font: 400 16px/1
+
+        private ScrollArea Scroller(string name, float x, float y, float w, float h)
+        {
+            ScrollArea a = ScrollArea.Make(_drawer.Root, name, x, y, w, h);
+            a.ShowThumb = true;
+            a.ThumbWidth = ScrollbarW;
+            BoxGraphic.On(a.Thumb, MetaStyle.ScrollbarThumbCss + BodyThumbCss);
+            return a;
+        }
 
         private static TextStyle TextOf(string css) => MetaStyle.Text(WashiColorCss + css);
 
@@ -323,7 +335,8 @@ namespace Trial.Meta
             float headH = Math.Max(Math.Max(h2H, IconSize), Math.Max(CloseH, hintH));
             _tabsY = PadT + headH + TabsTop;
 
-            RectTransform head = Ui.Div(_drawer.Root, "ocbg-meta-drawer-head", ContentX, PadT, _contentW, headH);
+            RectTransform head = Ui.Div(_drawer.Root, "ocbg-meta-drawer-head", LeftX, PadT, PageW, headH);
+            RectTransform headRight = Ui.Div(_drawer.Root, "ocbg-meta-drawer-head-right", RightX, PadT, PageW, headH);
 
             // h2: journal 30 washi-ink and 「手記」 (inline-flex, centred, gap 12)
             float h2TextW = TextMeasure.Width(JBook.Heading, h2);
@@ -332,12 +345,12 @@ namespace Trial.Meta
             Ui.Place(icon.rectTransform, 0f, (h2H - IconSize) / 2f);
             Text(title, JBook.Heading, h2, IconSize + HeadGap, 0f, h2TextW + 0.01f, h2H, "text");
 
-            // the close button 「閉じる（J）」 at the right (margin-left: auto)
+            // the close button 「閉じる（J）」 at the right page's top right
             float closeTextW = TextMeasure.Width(JBook.CloseLabel, closeStyle);
             float closeW = closeTextW + ClosePadX * 2f + CloseBorder * 2f;
-            float closeX = _contentW - closeW;
+            float closeX = PageW - closeW;
             string closeBase = MetaStyle.ButtonCss + CloseCss + (string.IsNullOrEmpty(hint) ? "" : HintCloseCss);
-            BoxGraphic close = BoxGraphic.Make(head, closeBase, closeX, (headH - CloseH) / 2f, closeW, CloseH, "ocbg-meta-drawer-close");
+            BoxGraphic close = BoxGraphic.Make(headRight, closeBase, closeX, (headH - CloseH) / 2f, closeW, CloseH, "ocbg-meta-drawer-close");
             float lh = closeStyle.LineHeightPx;
             Text(close.rectTransform, JBook.CloseLabel, closeStyle, CloseBorder + ClosePadX, (CloseH - lh) / 2f, closeTextW + 0.01f, lh, "text");
             ClickArea closeArea = ClickArea.On(close);
@@ -349,7 +362,7 @@ namespace Trial.Meta
             if (!string.IsNullOrEmpty(hint))
             {
                 float hintW = TextMeasure.Width(hint, hintStyle);
-                Text(head, hint, hintStyle, closeX - HintGap - HeadGap - hintW, (headH - hintH) / 2f, hintW + 0.01f, hintH, "ocbg-meta-drawer-hint");
+                Text(headRight, hint, hintStyle, closeX - HintGap - HeadGap - hintW, (headH - hintH) / 2f, hintW + 0.01f, hintH, "ocbg-meta-drawer-hint");
             }
         }
 
@@ -357,29 +370,18 @@ namespace Trial.Meta
         private void BuildKeys()
         {
             float h = KeysBorder + KeysPadT + KeysLineH;
-            BoxGraphic.Make(_drawer.Root, KeysCss, ContentX, FooterY, _contentW, h, "ocbg-meta-drawer-keys");
+            BoxGraphic.Make(_drawer.Root, KeysCss, LeftX, FooterY, PageW, h, "ocbg-meta-drawer-keys");
             TextStyle s = TextOf(KeysCss);
             s.WhiteSpace = WhiteSpace.NoWrap;
-            Text(_drawer.Root, MetaText.JournalKeys, s, ContentX, FooterY + KeysBorder + KeysPadT, _contentW, s.LineHeightPx, "ocbg-meta-drawer-keys-text");
+            Text(_drawer.Root, MetaText.JournalKeys, s, LeftX, FooterY + KeysBorder + KeysPadT, PageW, s.LineHeightPx, "ocbg-meta-drawer-keys-text");
         }
 
         // ---- the closures of mountJournal ----------------------------------------------------------------------------
 
-        // js: scenes/meta/journal.js:199
-        private List<JPage> PagesOf(JTab tab) => _book.Pages.Where(p => p.Tab == tab).ToList();
-
         // js: scenes/meta/journal.js:202
-        /// <summary>
-        /// A page's label on the row below its tab: the enemy's name, a dungeon page's title (the layer's short: 「第 N 層」), or a
-        /// 遊び方 page's title (#1105).
-        /// </summary>
-        private static string SubLabel(JPage p)
-        {
-            if (p.Tab == JTab.Guide) return p.Title;
-            if (p.Tab != JTab.Dungeon) return JBook.TabText(p);
-            Match m = Regex.Match(p.Id, "^dungeon-([0-9]+)$");
-            return m.Success && int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? MetaText.LayerShort(n) : p.Title;
-        }
+        /// <summary>A page's name in the left page's list: the tab's own word for the memo and the terms, else the page's title.</summary>
+        private static string ListLabel(JPage p) =>
+            p.Tab == JTab.Memo || p.Tab == JTab.Terms ? JBook.TabText(p) : p.Title;
 
         // js: scenes/meta/journal.js:208
         private void Go(JPage next, bool quiet = false)
@@ -630,36 +632,22 @@ namespace Trial.Meta
         // js: scenes/meta/journal.js:271
         private void Draw(bool animate)
         {
-            // the tabs: an even grid, smaller type at 5 and 6 tabs. Only the battle's row (576 px) needs it: outside battle the
-            // row is 960 px and reaches 5 tabs with 遊び方 (#1105), where the labels keep the tab's 20 px.
+            // the tabs: an even grid. The battle's enemy names take smaller type at 5 and 6 tabs; outside battle the row
+            // reaches 5 tabs with 遊び方 (#1105) in short words, which keep the tab's 20 px.
             Ui.Clear(_tabs);
             IReadOnlyList<JournalTabEntry> entries = JournalBookOf.TabsOf(_book, _page);
             int n = Math.Max(1, entries.Count);
-            float tabW = (_contentW - TabsGap * (n - 1)) / n;
+            float tabW = (PageW - TabsGap * (n - 1)) / n;
             bool n5 = _perEnemy && entries.Count == 5, n6 = _perEnemy && entries.Count >= 6;
             for (int i = 0; i < entries.Count; i++) MakeTab(entries[i], i * (tabW + TabsGap), tabW, n5, n6);
 
-            // the row below a tab that holds several pages: the enemies met while exploring, the ダンジョン tab's pages, the
-            // 遊び方 tab's three (in battle too)
-            Ui.Clear(_subtabs);
-            List<JPage> tabPages = _page != null && (_page.Tab == JTab.Enemy ? !_perEnemy : _page.Tab == JTab.Dungeon || _page.Tab == JTab.Guide)
-                ? PagesOf(_page.Tab) : new List<JPage>();
-            bool sub = tabPages.Count > 1;
-            float y = _tabsY + TabH;
-            UiNode.Of(_subtabs).Visible = sub;
-            if (sub)
-            {
-                float subH = DrawSubtabs(tabPages);
-                UiNode.Of(_subtabs).Place(ContentX, y + SubTop, _contentW, subH);
-                y += SubTop + subH;
-            }
+            DrawLeft();
 
             // the title row and the body
             Ui.Clear(_titleRow);
             ClearBody();
-            float rowH = DrawTitleRow(y + TitleTop);
-            float bodyY = y + TitleTop + rowH;
-            Ui.Place(_body.Viewport, ContentX, bodyY, _contentW, Math.Max(0f, BodyBottom - bodyY));
+            float bodyY = _tabsY + DrawTitleRow(_tabsY);
+            Ui.Place(_body.Viewport, RightX, bodyY, PageW, Math.Max(0f, RightBottom - bodyY));
             _body.ScrollHeight = 0f;
             _body.ScrollTop = 0f;
             _body.Refresh();
@@ -667,7 +655,7 @@ namespace Trial.Meta
 
             float client = _body.ClientHeight;
             float minHeight = Math.Max(0f, client - BodyPadT - BodyPadB);
-            float width = _contentW - BodyPadR;
+            float width = PageW - BodyPadR;
             RectTransform list = BuildPage(width, minHeight, out float listH);
             if (BodyPadT + listH + BodyPadB > client + 0.5f)
             {
@@ -758,53 +746,79 @@ namespace Trial.Meta
             return string.Join("\n", lines);
         }
 
+        /// <summary>
+        /// The left page under the tabs (#1094): the open tab's pages one under the other and, for an enemy with a picture, the
+        /// picture beside them; in battle the enemies are the tabs, so the picture has the page to itself.
+        /// </summary>
         // js: scenes/meta/journal.js:289
-        /// <summary>The sub-tabs (flex, wrap, gap 6 8; a line is as tall as its tallest tag). Returns the row's height.</summary>
-        private float DrawSubtabs(List<JPage> pages)
+        private void DrawLeft()
         {
-            var items = new List<(JPage P, string Label, bool On, float W, float H, TextStyle S, float Bw)>();
+            Ui.Clear(_picture);
+            Ui.Clear(_list.Content);
+            IReadOnlyList<JPage> pages = JournalBookOf.ListedPages(_book, _page);
+            string enemy = JournalBookOf.EnemyIdOf(_page);
+            Sprite art = enemy != null ? _ctx.EnemyPicture?.Invoke(enemy) : null;
+            bool listed = pages.Count > 0;
+            float h = LeftBottom - ListY;
+            float listW = !listed ? 0f : art ? JournalBookOf.ListBesidePictureW : PageW;
+            if (art)
+            {
+                float x = listed ? listW + ListPictureGap : 0f;
+                DrawPicture(art, x, PageW - x, h);
+            }
+
+            float top = _page != null && _listedTab == _page.Tab ? _list.ScrollTop : 0f;
+            _listedTab = _page?.Tab;
+            _list.Viewport.gameObject.SetActive(listed);
+            if (!listed) return;
+            Ui.Place(_list.Viewport, LeftX, ListY, listW, h);
+            float total = DrawList(pages, listW, out float onTop, out float onBottom);
+            if (total > h + 0.5f)
+            {
+                Ui.Clear(_list.Content);
+                total = DrawList(pages, listW - ScrollbarW, out onTop, out onBottom);
+            }
+            _list.ScrollHeight = total;
+            _list.ScrollTop = Math.Min(onTop, Math.Max(top, onBottom - h));   // ←→ may open a page out of sight
+            _list.Refresh();
+        }
+
+        /// <summary>The picture whole, as large as the box allows, standing on its bottom edge.</summary>
+        private void DrawPicture(Sprite art, float x, float w, float h)
+        {
+            float aw = art.rect.width, ah = art.rect.height;
+            if (!(aw > 0f) || !(ah > 0f)) return;
+            float k = Math.Min(w / aw, h / ah);
+            ArtImage.Lay(_picture, art, x + (w - aw * k) / 2f, h - ah * k, aw * k, ah * k, 0f, 0f, 1f, 1f, "enemy");
+        }
+
+        /// <summary>The list's lines from its top, a long name on two; returns their height and where the open page's stands.</summary>
+        private float DrawList(IReadOnlyList<JPage> pages, float width, out float onTop, out float onBottom)
+        {
+            float y = 0f;
+            onTop = onBottom = 0f;
+            TextStyle s = TextOf(MetaStyle.ButtonCss + ListRowCss);
+            float textW = Math.Max(1f, width - ListRowPadX * 2f);
             foreach (JPage p in pages)
             {
+                JPage target = p;
                 bool on = _page != null && p.Id == _page.Id;
-                string label = SubLabel(p);
-                TextStyle s = TextOf(MetaStyle.ButtonCss + SubtabCss + (on ? SubtabOnCss : ""));
-                s.WhiteSpace = WhiteSpace.NoWrap;
-                s.Align = TextAlign.Center;
-                float bw = on ? 2f : 1f;
-                items.Add((p, label, on, TextMeasure.Width(label, s) + SubPadX * 2f + bw * 2f, s.LineHeightPx + SubPadY * 2f + bw * 2f, s, bw));
-            }
-            // flex-wrap lines
-            var lines = new List<List<int>>();
-            float x = 0f;
-            foreach (int i in Enumerable.Range(0, items.Count))
-            {
-                if (lines.Count == 0 || (x > 0f && x + items[i].W > _contentW + 0.01f))
+                bool open = _book.CanOpen(p);
+                string label = ListLabel(p);
+                float textH = TextMeasure.Height(label, s, textW);
+                float rowH = textH + ListRowPadY * 2f;
+                string css = MetaStyle.ButtonCss + ListRowCss + (on ? ListRowOnCss : "");
+                BoxGraphic row = BoxGraphic.Make(_list.Content, css, 0f, y, width, rowH, on ? "journal-list-row is-on" : "journal-list-row");
+                Text(row.rectTransform, label, s, ListRowPadX, ListRowPadY, textW, textH, "text");
+                ClickArea area = ClickArea.On(row);
+                area.HoverChanged += over => { if (row && !on) row.SetCss(css + (over && open ? ListRowHoverCss : "")); };
+                area.Click += _ => { if (open) Go(target); };
+                if (on)
                 {
-                    lines.Add(new List<int>());
-                    x = 0f;
+                    onTop = y;
+                    onBottom = y + rowH;
                 }
-                lines[lines.Count - 1].Add(i);
-                x += items[i].W + SubGapCol;
-            }
-            float y = 0f;
-            for (int l = 0; l < lines.Count; l++)
-            {
-                float lineH = lines[l].Max(i => items[i].H);
-                float lx = 0f;
-                foreach (int i in lines[l])
-                {
-                    var it = items[i];
-                    JPage target = it.P;
-                    bool open = _book.CanOpen(target);
-                    BoxGraphic tag = BoxGraphic.Make(_subtabs, MetaStyle.ButtonCss + SubtabCss + (it.On ? SubtabOnCss : ""), lx, y, it.W, lineH,
-                        "ocbg-meta-drawer-subtab" + (it.On ? " is-on" : ""));
-                    float lh = it.S.LineHeightPx;
-                    Text(tag.rectTransform, it.Label, it.S, it.Bw + SubPadX, (lineH - lh) / 2f, Math.Max(1f, it.W - (it.Bw + SubPadX) * 2f) + 0.01f, lh, "text");
-                    ClickArea area = ClickArea.On(tag);
-                    area.Click += _ => { if (open) Go(target); };   // disabled: no click
-                    lx += it.W + SubGapCol;
-                }
-                y += lineH + (l < lines.Count - 1 ? SubGapRow : 0f);
+                y += rowH;
             }
             return y;
         }
@@ -827,7 +841,7 @@ namespace Trial.Meta
             if (_page != null)
             {
                 if (hasDisc) discW = dotsW + DisclosureGap + TextMeasure.Width(disc, ds);
-                float h3W = Math.Max(1f, _contentW - (hasDisc ? discW + TitleGap : 0f));
+                float h3W = Math.Max(1f, PageW - (hasDisc ? discW + TitleGap : 0f));
                 h3H = TextMeasure.Height(_page.Title, h3, h3W);
                 // baselines: the h3's first; the disclosure's is its dots' (the startmost item, synthesized at its bottom)
                 float h3Base = TextMath.CssBaselineFromTop(h3.Spec);
@@ -839,12 +853,12 @@ namespace Trial.Meta
                 Text(_titleRow, _page.Title, h3, 0f, h3Top, h3W, h3H, "h3");
             }
             float rowH = contentH + TitlePadB + TitleBorder;
-            UiNode.Of(_titleRow).Place(ContentX, y, _contentW, rowH);
-            BoxGraphic rule = BoxGraphic.Make(_titleRow, TitleRowCss, 0f, 0f, _contentW, rowH, "border");
+            UiNode.Of(_titleRow).Place(RightX, y, PageW, rowH);
+            BoxGraphic rule = BoxGraphic.Make(_titleRow, TitleRowCss, 0f, 0f, PageW, rowH, "border");
             rule.transform.SetAsFirstSibling();
             if (_page != null && hasDisc)
             {
-                RectTransform d = Ui.Div(_titleRow, "ocbg-meta-disclosure", _contentW - discW, discTop, discW, discH);
+                RectTransform d = Ui.Div(_titleRow, "ocbg-meta-disclosure", PageW - discW, discTop, discW, discH);
                 DisclosureDots(d, _page, 0f, (discH - DotSize) / 2f);
                 Text(d, disc, ds, dotsW + DisclosureGap, (discH - ds.LineHeightPx) / 2f, TextMeasure.Width(disc, ds) + 0.01f, ds.LineHeightPx, "text");
             }
@@ -865,7 +879,7 @@ namespace Trial.Meta
         }
 
         // js: scenes/meta/journal.js:316
-        /// <summary>close(): the memo handed over, journalClose, the shade out (180 ms in) and the sheet back out to the right; then ctx.onClose().</summary>
+        /// <summary>close(): the memo handed over, journalClose, the shade and the book out (180 ms in); then ctx.onClose().</summary>
         public void Close() => CloseAsync().Forget();
 
         private async Promise CloseAsync()
@@ -875,7 +889,7 @@ namespace Trial.Meta
             FlushMemo();
             _sound.Play("journalClose");
             _clock.Tween(_ps, "o", 0f, 180f, Ease.In).Forget();
-            await _clock.Tween(_pd, "x", _drawerW, 180f, Ease.In);
+            await _clock.Tween(_pd, new[] { ("o", 0f), ("y", RiseY) }, 180f, Ease.In);
             if (_alive && _ctx.OnClose != null) _ctx.OnClose();
         }
 

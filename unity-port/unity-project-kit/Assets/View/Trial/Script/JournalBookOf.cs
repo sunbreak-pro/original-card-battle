@@ -132,27 +132,48 @@ namespace Trial.Script
         public static readonly IReadOnlyList<JournalTab> TabOrder = new System.Collections.ObjectModel.ReadOnlyCollection<JournalTab>(
             new[] { JournalTab.Enemy, JournalTab.Dungeon, JournalTab.Memo, JournalTab.Terms, JournalTab.Guide });
 
-        /// <summary>The stage the drawer stands on (1920 × 1080); the drawer stands at its right edge.</summary>
+        // The open book (#1094): the same box in the battle, on the map and at the base. Departs from the JS's sheet at the
+        // right edge (journal.js:21). It stands under the 80 px header band, centred, over a screen that does not move.
         public const int StageW = 1920;
+        public const int BookW = 1520;
+        public const int BookH = 932;
+        public const int BookX = (StageW - BookW) / 2;
+        public const int BookY = 112;
+
+        /// <summary>The fold's x inside the book: the left page (the tabs, the list) ends and the right one (the text) begins.</summary>
+        public const int FoldX = BookW / 2;
+
+        public const int PageOuterPad = 44;
+        public const int PageFoldPad = 36;
+
+        /// <summary>The width a page's content takes, the same on both pages.</summary>
+        public const int PageContentW = FoldX - PageOuterPad - PageFoldPad;
+
+        /// <summary>Where the pages' contents begin, inside the book.</summary>
+        public const int LeftContentX = PageOuterPad;
+        public const int RightContentX = FoldX + PageFoldPad;
+
+        /// <summary>The list's width when an enemy's picture stands beside it; without one it takes the page.</summary>
+        public const int ListBesidePictureW = 272;
+
+        /// <summary>Whether a stage point lies on the open book.</summary>
+        public static bool BookCovers(float x, float y) =>
+            x >= BookX && x < BookX + BookW && y >= BookY && y < BookY + BookH;
 
         /// <summary>
-        /// The drawer's width outside battle: half of the stage. Departs from the JS's 576 (30 %): 2026-11-28 Koudai-san
-        /// asked for the sheet to reach further left, to the right half of the screen (#1089).
+        /// The pages listed on the left page: those of the open page's tab. In battle an enemy's tab is its page, so the
+        /// list says nothing more and is left out.
         /// </summary>
-        public const int DrawerW = StageW / 2;
+        public static IReadOnlyList<JournalPage> ListedPages(JournalBook book, JournalPage page) =>
+            page == null || (page.Tab == JournalTab.Enemy && EnemyTabs(book))
+                ? new List<JournalPage>()
+                : book.Pages.Where(p => p.Tab == page.Tab).ToList();
 
-        /// <summary>
-        /// The drawer's width in battle: the JS's 30 % of 1920. The battle's arena, panels and hand keep clear of a drawer
-        /// edge at 1344 (BattleScene.JournalShare); moving them is a change of the battle screen of its own (#1089).
-        /// </summary>
-        // js: scenes/meta/journal.js:21
-        public const int BattleDrawerW = 576;
-
-        /// <summary>The drawer's width for a book read in `context` (in battle the JS's 576, elsewhere the right half).</summary>
-        public static int DrawerWidthOf(JournalContext context) => context == JournalContext.Battle ? BattleDrawerW : DrawerW;
-
-        /// <summary>The drawer's left edge on the stage for a book read in `context`.</summary>
-        public static int DrawerLeftOf(JournalContext context) => StageW - DrawerWidthOf(context);
+        /// <summary>The enemy an enemy page is about; null for any other page.</summary>
+        public static string EnemyIdOf(JournalPage page) =>
+            page != null && page.Tab == JournalTab.Enemy && page.Id.StartsWith(EnemyPageId(""), StringComparison.Ordinal)
+                ? page.Id.Substring(EnemyPageId("").Length)
+                : null;
 
         /// <summary>An enemy page's id: the drawer finds an enemy's page by it (EnemyPages.PageId: enemy-&lt;id&gt;).</summary>
         // js: bridge/journal/EnemyPages.js:249
@@ -442,7 +463,7 @@ namespace Trial.Script
         /// Departs from the JS (#1105): the battle's row leaves out the tabs that do not open there (ダンジョン and メモ).
         /// With the 遊び方 tab the JS's row would hold 7 tabs in a three-enemy fight, 69 px each in the battle's 519 px, and
         /// 「ダンジョン」 would not fit even at 15 px. Without the shut tabs the row holds the enemies, 用語 and 遊び方: 3, 4 or 5
-        /// tabs, so no label in the row goes under the drawer's 17 px for five (<see cref="MaxBattleTabs"/>).
+        /// tabs, so no label in the row goes under 17 px for five (<see cref="MaxBattleTabs"/>).
         /// </summary>
         public static bool DropsShutTabs(JournalBook book) => book.Context == JournalContext.Battle;
 
