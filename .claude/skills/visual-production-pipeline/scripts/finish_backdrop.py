@@ -13,6 +13,7 @@ Per picture in backdrops.json:
   cap      brightest the picture may get (0 to 1); layer 7's exploration veil is thin, so its labels need a dark picture
   dusk     share of light taken out of the ground towards the bottom, where layer 7's own glow is laid over it
   stars    layer 7's boss fight: { dust, small, large: how many; band: light of the milky band } laid over the sky
+  dye      [colours from dark to light, share]: the same picture in another colouring
   far      [hex, share, top, bottom] in stage pixels: haze across the whole width that pushes what stands on the horizon back
   shear    boxes (source pixels) where thin dark spikes standing up from a skyline are painted over
   recede   a rock too close to the viewer, set farther off: { rock: its outline in source pixels; hole: the box it leaves;
@@ -129,6 +130,17 @@ def shear(img: np.ndarray, boxes: list) -> np.ndarray:
         out = out.copy()
         out[top:bottom, left:right] = cv2.inpaint(part, thin, 7, cv2.INPAINT_TELEA)
     return out
+
+
+def dye(x: np.ndarray, stops: list, share: float) -> np.ndarray:
+    """Give a finished picture (float, 0 to 1) another colouring without touching its drawing: every tone, dark to light, is
+    moved to the colour at the same place in the stops; the rest of the share keeps the hue strokes of the original."""
+    light = x @ np.array([0.299, 0.587, 0.114], np.float32)
+    at = np.linspace(0, 1, len(stops))
+    ramp = np.stack([rgb(c) for c in stops])
+    toned = np.dstack([np.interp(light, at, ramp[:, i]) for i in range(3)]).astype(np.float32)
+    strokes = (x - light[..., None]) * (toned @ np.array([0.299, 0.587, 0.114], np.float32) / np.maximum(light, 0.05))[..., None]
+    return np.clip(toned + strokes * (1 - share), 0, 1)
 
 
 def recede(img: np.ndarray, spec: dict) -> np.ndarray:
@@ -333,6 +345,8 @@ def finish(source: Path, spec: dict) -> np.ndarray:
     noise = cv2.resize(np.random.default_rng(3).random((9, 24), np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
     k = (k * (0.75 + 0.5 * noise))[..., None]
     x = x * (1 - k) + rgb(colour) * k
+    if "dye" in spec:
+        x = dye(x, *spec["dye"])
     if "far" in spec:
         colour, share, top, bottom = spec["far"]
         y = np.arange(H, dtype=np.float32)
