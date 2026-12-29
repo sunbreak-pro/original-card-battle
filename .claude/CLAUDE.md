@@ -10,27 +10,21 @@
 - **決定の置き場**: ゲームの設計の決定は、設計書の本文に入れます。進め方の決定だけを、決定の記録（`.claude/decisions/`）に置きます。本ファイルには今の決まりと理由だけを書き、いつ誰が決めたかは決定の記録に書きます
 - **更新規則**: 実装変更はコードと同一コミットで本ファイルを更新。新機能の要件は `docs/requirements/`、設計原則は `docs/vision/core.md` へ
 - **タスク運用**: 進行中 / 予定は `memory/chat-<self>.md`、変更履歴は `history/chat-<self>.md`（いずれも task-tracker スキル経由で更新、手動編集しない）。**課題追跡の正は GitHub Issues**
-- **関連**: `memory/`(タスク) / `history/`(履歴) / `decisions/`(進め方の決定の記録) / `docs/vision/core.md`(設計原則) / `docs/requirements/`(要件) / `docs/known-issues/`([INDEX](./docs/known-issues/INDEX.md)) / `docs/code-explanation/`(コード解析・脆弱性) / `archive/`(完了プラン)
+- **関連**: `memory/`(タスク) / `history/`(履歴) / `decisions/`(進め方の決定の記録) / `docs/vision/core.md`(設計原則) / `docs/requirements/`(要件) / `docs/known-issues/`([INDEX](./docs/known-issues/INDEX.md)) / `archive/`(完了プラン)
 
 ---
 
 ## Development Commands
 
 ```bash
-npm run dev          # Vite dev server at localhost:5173
-npm run build        # TypeScript check + production build
-npm run lint -- --fix
-npm run test         # Vitest watch mode
-npm run test:run     # Single run
-npm run ci:local     # 全体確認（C# のテストも含む。約 7 分）。npm ci が走ることがあるので、dev サーバーを止めてから打つ
-npx vitest run src/domain/cards/decks/__tests__/deck.test.ts  # Single file
+dotnet test unity-port/UnityCorePort.slnx   # C# のテスト全部
+npm run ci:local     # 全体確認（C# のテスト・文書の検査・scripts のテスト・Unity のコンパイル）
+npm run unity:check  # Unity の Editor を開かずに、C# がコンパイルできるかを確かめる
+npm run unity:sync   # C# を Unity リポへ写す
+npm run issues:test  # scripts/ のテスト
 ```
 
-**Stack:** React 19.2, TypeScript 5.9, Vite 7, Vitest 4.0
-
-**Path alias:** `@/*` → `src/*` (configured in both `vite.config.ts` and `tsconfig.app.json`)
-
-**TypeScript strictness:** `noUnusedLocals`, `noUnusedParameters` — remove unused variables. `verbatimModuleSyntax` — use `import type`. `erasableSyntaxOnly` — use `as const` objects instead of `enum`.
+**Stack:** 画面は Unity 6000.5、規則は C#（`unity-port/`。Unity の Editor 抜きで `dotnet test` が回る）。`scripts/` と `unity-port/tools/` は Node.js 20.12 以上で動き、npm の依存は持たない。ブラウザ版（React）は 2026-12-29 のこうだいさんの決定で消した。中身は git の履歴（`7e305670` まで）にある。
 
 ## Git / Branch Workflow
 
@@ -42,11 +36,6 @@ npx vitest run src/domain/cards/decks/__tests__/deck.test.ts  # Single file
 
 ## Key Rules
 
-### Immutable Code (DO NOT MODIFY)
-
-- `src/domain/cards/decks/deck.ts`
-- `src/domain/cards/decks/deckReducer.ts`
-
 ### Conventions
 
 | Area | Rule |
@@ -57,11 +46,8 @@ npx vitest run src/domain/cards/decks/__tests__/deck.test.ts  # Single file
 | UI text | Japanese |
 | Code | English |
 | Comments | 共通の決まりに従う。このリポジトリでの当てはめは下の「コードのコメント」 |
-| CSS sizing | `vh/vw` (use `px` only for borders) |
-| CSS selectors | Scope with parent: `.battle-screen .card { }` |
-| Adding classes | Use `character-class-creator` skill |
 | Chat language | Japanese。書き方は下の「こうだいさん向けの文章」に従う |
-| State ownership | One context owns each piece of state; others read via hooks |
+| State ownership | One owner holds each piece of state; others only read it |
 
 ### こうだいさん向けの文章
 
@@ -87,115 +73,23 @@ npx vitest run src/domain/cards/decks/__tests__/deck.test.ts  # Single file
 - **古いコメントは、そのファイルを触ったときに直します。** まとめては直しません
 - **確かめるのはレビューです。** 共通の `code-review` スキルが、差分で足した行と変えた行のコメントを見ます。判定役（`role-qa`）も同じ項目で確かめます
 
-### React 19 Patterns
-
-**Ref vs State:** Never access `ref.current` during render — use `useState` for values displayed in UI.
-
-**Render-time derived state:**
-
-```typescript
-const [prevValue, setPrevValue] = useState(currentValue);
-if (currentValue !== prevValue) {
-  setPrevValue(currentValue);
-  setDerivedState(newValue);
-}
-```
-
-**Side effects with setState:**
-
-```typescript
-const guardRef = useRef(false);
-useEffect(() => {
-  if (!guardRef.current) {
-    doSideEffect();
-    setSomeState(value);
-    guardRef.current = true;
-  }
-}, [deps]);
-```
-
-**Mutable result pattern:**
-
-```typescript
-const result = { success: false };
-setResources((prev) => {
-  if (prev.gold < cost) return prev;
-  result.success = true;
-  return { ...prev, gold: prev.gold - cost };
-});
-return result.success;
-```
-
 ## Architecture Overview
-
-### Context Provider Hierarchy (as nested in App.tsx)
-
-```
-ErrorBoundary
-  → GameStateProvider (screen routing, battle config, depth)
-    → SettingsProvider
-      → JournalProvider (overlay UI state)
-        → ToastProvider
-          → ResourceProvider (gold dual-pool, magic stones)
-            → PlayerProvider (player stats, deck, equipment)
-              → InventoryProvider (items, storage)
-                → DungeonRunProvider (dungeon exploration state)
-                  → GuildProvider (quests, rumors)
-```
-
-Battle state is managed by `useBattleOrchestrator` hook (transient, not Context).
-
-### Screen Routing (GameStateContext)
-
-`gameState.screen` drives rendering in `AppContent`:
-
-- `character_select` → `camp` → facility screens (`guild`, `shop`, `blacksmith`, `sanctuary`)
-- `camp` → `dungeon` (DungeonGate) → `dungeon_map` (ExplorationScreen with NodeMap)
-- `camp`/`dungeon_map` → `battle` (BattleScreen or GuildBattleScreen for exams)
-
-Global overlays: `BrightnessOverlay`, `ToastContainer`, `JournalOverlay`
-
-### Battle Orchestrator Hook Composition
-
-```
-useBattleOrchestrator (main orchestrator, ~877 lines)
-  ├── useBattleState       — HP, AP, Guard, Buffs
-  ├── useBattlePhase       — Phase queue, turn management
-  ├── useCardExecution     — Card effect execution
-  ├── useCharacterPhaseExecution — Player/enemy phase logic
-  ├── useSwordEnergy       — Swordsman class ability
-  ├── useElementalChain    — Mage class ability
-  ├── useCardAnimation     — Draw/discard/damage effects
-  └── useTurnTransition    — Turn messages
-```
-
-Battle flow: Init phase queue (speed-sorted) → Player phase (draw, buffs, wait for input) → Enemy phase (AI select, auto-advance) → Phase end (DoT, discard) → Next phase.
 
 ### Core Systems
 
 | System | Key Files | Purpose |
 | --- | --- | --- |
-| **Battle** | `domain/battles/managements/useBattleOrchestrator.ts` | Turn-based card combat with phase queue |
-| **Cards** | `domain/cards/decks/deck.ts`, `deckReducer.ts` | Deck shuffle/draw/discard (IMMUTABLE) |
-| **Mastery** | `unity-port/BattleCore/Mastery.cs` | Mastery tally and rank (`MasteryTally` `RankFor`)。戦闘コアの正は C#。Web 版 `src/` は旧ループで凍結 |
-| **Class Abilities** | `domain/characters/player/` | Sword Energy (swordsman), Elemental Resonance (mage) |
-| **Enemy AI** | `domain/characters/enemy/enemyAI.ts` | Energy-based action selection |
-| **Dungeon** | `domain/dungeon/logic/dungeonLogic.ts` | Procedural map generation (5 depths × 5 floors) |
-| **Camps** | `domain/camps/logic/` | Shop, Blacksmith, Sanctuary, Guild |
-
-### Data vs Logic Separation
-
-- **Card data:** `src/constants/data/cards/` (swordsman, mage card definitions)
-- **Card logic:** `src/domain/cards/` (deck operations, mastery)
-- **Enemy data:** `src/constants/data/characters/enemies/` (per-depth enemy stats)
-- **Enemy logic:** `src/domain/characters/enemy/` (AI, behavior)
-- **Camp data:** `src/constants/data/camps/` (shop items, prices)
-- **Camp logic:** `src/domain/camps/logic/` (stock, pricing, crafting)
-- **Type definitions:** `src/types/` (8 files + barrel export via `index.ts`)
+| **Battle** | `unity-port/BattleCore/`（`TurnLoop.cs`） | 戦闘の規則とターン進行 |
+| **Cards** | `unity-port/BattleCore/`（`Cards.cs` `CardCatalog.cs`） | デッキ操作とカードのデータ |
+| **Mastery** | `unity-port/BattleCore/Mastery.cs` | Mastery tally and rank (`MasteryTally` `RankFor`) |
+| **Enemies** | `unity-port/BattleCore/`（`Enemies.cs` `EnemyAi.cs`） | 敵のデータと決定木 |
+| **Dungeon** | `unity-port/DungeonCore/` | 地図・暦・層ごとの出会い |
+| **Items** | `unity-port/DungeonContent/` | ツールと消耗品の目録 |
+| **View** | `unity-port/unity-project-kit/Assets/View/` | Unity の画面 |
 
 ### Game Loop Flow
 
-> 設計の元になる文書は `docs/vision/concept-v3.md`（「生と継承」）。下のループは設計の目標形。Web 版コード（`src/`）は旧ループ（キャンプ 5 施設 / ライフ制 / AP）のまま残っており、Unity 側で新ループを実装する。
+> 設計の元になる文書は `docs/vision/concept-v3.md`（「生と継承」）。下のループは設計の目標形で、Unity 側で実装する。
 
 ```
 継承の間（遺産候補の確認 / 生存者ボーナス）→ 出立（ツール / 戦闘デッキ）→ ダンジョン（崩壊の暦 × 3 つの領域）→ 戦闘（間合い × スタミナ）
@@ -205,25 +99,19 @@ Battle flow: Init phase queue (speed-sorted) → Player phase (draw, buffs, wait
 
 - **生存ルート:** 生きたまま次のキャラクターへ。生存者は一人まで
 - **死亡:** 成長は消え、手記は死亡地点に残る。次のキャラクターが死亡地点を訪れ、遺産（技術 / 手記の頁）から数個だけ選ぶ。痕跡は回収まで残り、1 つの生で 1 件。浅層の意図的な死では高習熟カードは残らない
-- **実装の正:** 戦闘コアは `unity-port/BattleCore/`（C#）が正（経緯は `.claude/decisions/2026-09-12-battle-core-in-csharp.md`）。TS の `src/ui/battle-lab/core/` は凍結。戦闘の規則は `docs/battle_document/battle_core_v4.md` v4.3（横 1 列のマスの間合い N）で、コアの追従は #162
+- **実装の正:** 戦闘コアは `unity-port/BattleCore/`（C#）が正（経緯は `.claude/decisions/2026-09-12-battle-core-in-csharp.md`）。戦闘の規則は `docs/battle_document/battle_core_v4.md` v4.3（横 1 列のマスの間合い N）で、コアの追従は #162
 - **戦闘描写（経緯は `.claude/decisions/2026-09-20-battle-depiction.md`）:** 画面は `unity-port/unity-project-kit/Assets/View/Depiction/`（`Script/` は純 C# の台本と型、View は名前空間 `Depiction.View`）。C# はこのリポが正で `npm run unity:sync` で写す。プレハブ / シーン / `.meta` は Unity リポが正（`Assets/Prefabs/Depiction/`、撮影用の `Assets/Scenes/BattleDepiction.unity`、縦切りの実戦用 `Assets/Scenes/Battle.unity`）。**View は計算せず、値は全て台本から取る**。敵が 2 体以上のとき、`DepictionPlayer` は敵ごとに人型・数値パネル・予兆の札を持ちます。1 体目はシーンの部品で、2 体目以降は実行時の複製です。部品は `DepictionFrame.Enemies` の添字と揃い、配置と振り分けの計算は `Script/` の `EnemyScreen` `OmenRowLayout` `FloorStripes` `EnemySwatch` が持ちます（#589）。台本を出すのは `IDepictionSource` の実装で、実戦は v4.3 のコアで戦う `Bridge/` の `CoreBattleSource`（`BattleCore.TurnLoop` のイベント列を `CoreScriptWriter` が台本へ写す。`Battle.unity` では `BattleBootstrap` が Inspector の敵 id と乱数の種を `BattleLaunch` へ写し、`DepictionPlayer.UseSource` へ渡す）、撮影用は固定台本の `DepictionRunner`（`DepictionPlayer.scriptedPlayback`）です。手書きの規則を持つ旧い `LiveTurn` は、撮影用のシーンが今も使っていますが、使わなくします（#571）。戦闘の規則は BattleCore だけが持ちます。**View が BattleCore の型を持ってよいのは、計算せず受け渡すときだけ**で、View から `TurnLoop` などの規則を呼びません（検査は #572。経緯は `.claude/decisions/2026-10-18-view-does-not-compute.md`）。探索から入るときは、`ExplorationBootstrap` が `Exploration.Bridge` の `Expedition` で戦闘を組んで `BattleBootstrap.HandIn` に渡し、`Battle.unity` を探索のシーンに重ねて読み込みます（#99）。受け渡しの純 C# は `Assets/View/Exploration/Bridge/`（`unity-port/Exploration.Bridge*.csproj`）です。`Script/` `Bridge/` と EditMode テストは `unity-port/Depiction.Script*.csproj` `Depiction.Bridge*.csproj` 経由で `dotnet test` が回す
 - **試遊版の Unity 版:** ブラウザの試遊版（Artifact「Original Card Battle 試遊版」、元は `origin/claude/nifty-dirac-a99nv7` の `prototypes/browser-game/`）を、見た目・動き・音ごと `unity-port/unity-project-kit/Assets/View/Trial/` に写した。これを今後のゲームの基本の形とする（経緯は `.claude/decisions/2026-10-22-trial-unity-port-as-base.md`）。タイトル → 継承の間 → 出立 → 探索 ↔ 戦闘 → 終わり → 次の探索者まで、Unity リポの `Assets/Scenes/Trial.unity`（`TrialBoot` を 1 つ置くだけ）で遊べる。写し方の決まり・アセンブリの表・確かめ方は `unity-port/TRIAL-PORT.md` が持つ。見た目と手触りは試遊版の JS が正、規則は C# のコアが正。ただし人型の絵だけは、立ち絵ができた敵と主人公に限り立ち絵が勝ちます（#772。主人公は 2026-11-25 のこうだいさんの決定で加えました。絵のない人型はベクターの影絵のままです。絵は `Resources/Trial/FigureArtShelf` の棚から読み、頭の頂から靴底までを人型の高さに合わせます。経緯は `.claude/decisions/2026-11-01-trial-standing-portraits.md`）。待機の絵は網目の計算で少し揺らします（部位と量は `View/Depiction/Script/FigureSway.cs` だけが持ちます。経緯は `.claude/decisions/2026-12-28-enemy-idle-sway.md`）。主人公の攻撃・被ダメージ・倒れる動きは、立ち絵を部品に分けて動かします（形と時刻は `View/Depiction/Script/FigureRig.cs` だけが持ちます。経緯は `.claude/decisions/2026-12-29-player-motion-by-parts.md`）。戦闘の型・守り・移動の動きも、Unity では JS より 0.2〜0.4 s 遅くします。主人公が倒れる動きは 2.0 s です（長さは `View/Trial/Battle/Flow/BattlePacing.cs` だけが持ちます。経緯は `.claude/decisions/2026-11-02-trial-battle-pacing.md`）。攻撃は逆に JS より速くし、防御が割れる動きと HP の減りを同時に流します（光の形は `Battle/Flow/StrikeCut.cs`。経緯は `.claude/decisions/2026-12-29-quicker-sharper-blows.md`）。階層の背景も JS と変えています。層ごとに色を分け、コードで描く遠景（`Backdrop/Script/BackdropScenery.cs`）と星などの粒の組を足しました（#89。値は `BackdropSpec.cs` が持ちます。経緯は `.claude/decisions/2026-11-03-trial-layer-backdrops.md`）。探索の地図と出立の画面も JS と変えています（2026-11-25 のこうだいさんの決定、#1044）。第 1〜6 層の地図は 7〜9 行で、行の数に合わせてノードを縮めます（#1049。大きさは `View/Exploration/Script/MapLayout.cs`）。第 1 層の地図だけは、部屋を空洞、道を通路として描く「層の断面」の形です（#1050。値は `View/Exploration/Script/MapStrata.cs`）。絵が揃っているときは「手記の古地図」で描きます。手記の紙いっぱいに白黒の森を隙間なく描き、最初は入口だけを出し、東西南北の矢印から 1 つ選んで進むと、着いた場所の目印が 1 つずつ見えてくる形です。着くまで中身は見せません。森は種から作り、倒れると作り直し、生きて帰ると同じ森の記録を次の冒険に残します。重い宝箱と精鋭のあとは、近くの道が 1 本ふさがります（2026-12-29 のこうだいさんの決定）。中身の出やすさは、歩いた順番と出来事で変わります（規則は `DungeonCore/Wood.cs`・`WildMap.cs`・`WildRules.cs`、設計書は `dungeon_exploration_v4.md` §3.4）。右の板は「この先の様子」と「ここまでの道」です（#1085。目印の位置と印の大きさは `View/Exploration/Script/WildLook.cs`、絵の名前は `MapArt.cs`。絵が足りなければ、層の断面を色だけで描きます）。層に入ったら地図を出したまま待ち、入口の部屋を押してから入口の戦闘を始めます（#1104。規則は変えず、待つのは画面だけです）。出立は 2 段をやめて「支度の卓」の 1 画面にしました（#1051。配置は `View/Trial/Bridge/DepartTable.cs`）。同じ 1 人が潜り直す形の拠点は、継承の間の代わりに「降り口の前」の場面を出し、「降りる」を押し続けて出立します（#1052。画面は `View/Trial/Meta/GateScene.cs`、配置は `View/Trial/Bridge/DepartGate.cs`）。最初の探索は、最初期の札 11 種を持って始まります。最初の束は、そのうち 10 種（スタンス以外の 9 種と水の構え）を 2 枚ずつ積んだ 20 枚です（#1038）。戦闘画面も JS と変えています（2026-11-28 にこうだいさんが画面の一覧に付けた一言、#1079）。間合いの数字・ターン終了で得る Guard の板・平常時の案内の行は出しません。床のマスは普段は薄くし、札をホバー・ドラッグしている間だけはっきり出します（敵の狙うマスと移る先は常に出します。2026-12-28）。札を敵に重ねている間は札を 83 % に縮め、敵を囲む鉤と予測値の札の枠を緋にします（値は `docs/art_document/battle-visual-v1.md` §5.2）。タイトルの縦書きの文は出さず、手記の引き出しは、戦闘のほかでは画面の右半分（960 px）に広げました（#1089。戦闘は 576 px のままで、幅は `View/Trial/Script/JournalBookOf.cs` が持ちます）。見た目の値は `docs/art_document/battle-visual-v1.md` §2.5 と §4.10 が持ちます。戦闘画面は、層ごとに描いた石と鉄の枠「封印の門」で囲みます（2026-12-29。絵がそろっていない層は今までの見た目。値は `Battle/Flow/BattleFrameArt.cs`、設計書は §4.13）。敵の予兆と、人型の下の HP・Guard は、板も枠も出さず、暗い縁を付けたアイコンと数字を絵の上にじかに出します。Guard は HP の棒の中に置き、敵のスタミナは出しません。予兆にカーソルを置くと行動の説明が出ます（文は `View/Depiction/Bridge/OmenText.cs`。手記が読んでいない敵は「不明」）（2026-12-29、#1081・#1080。置き場は `Battle/Flow/OmenPlace.cs` と `StatusRows.cs`、設計書は §4.4 と §4.5）。札は、上側に札ごとの絵を置き、特性の箱・ランプ・用語を出しません。条件つきの効果は短い 1 文で書きます。間合いは絵のすぐ下の行に、威力などの値は説明文の行に書きます（2026-12-29、#1039・#1023。絵の id と部品の位置は `View/Trial/Geometry/Data/CardArt.cs`、設計書は §6）。拠点・支度の卓・探索・戦闘の上端には、高さ 80 px の同じ帯（共通ヘッダー）を置きます（#1074）。帯は現在地・暦・HP・スタミナと、右端のボタン（所持カード・手記・設定。戦闘は所持カードを出さず、速さを足す）を同じ並びで出し、値と文は `View/Trial/Bridge/HeaderBand.cs` と `HeaderContent.cs` が持ちます（設計書は `battle-visual-v1.md` §4.12）。JS にしか無かった規則（継承 `InheritanceCore`、出立の枠 `DeckLimits`、探索の持ち物とイベント、手記の敵の頁、複数の敵、俊敏の一歩）は opt-in で C# に入れ、外したときの動きは従来の C# のまま。旧い `View/Depiction` `View/Exploration` の画面は触っていない（`Battle.unity` はそのまま動く）
 - **凍結（経緯は `.claude/decisions/2026-09-12-battle-core-in-csharp.md`）:** アーマー（AP / 装備耐久 / 修理）、装備・Gold・ソウル経済、ショップ / 鍛冶屋 / サンクチュアリ。防御は Guard のみ
 
 ## Testing
 
-Tests live in `__tests__/` subdirectories adjacent to source files (e.g., `src/domain/cards/decks/__tests__/deck.test.ts`).
-
-**Pattern:** Pure function unit tests with `describe/it/expect`. Use `vi.spyOn(Math, 'random')` for deterministic shuffles. Create minimal fixtures via helper functions (e.g., `createTestCard()`).
+C# のテストは、アセンブリごとの `unity-port/<名前>.Tests/` に NUnit で置く。画面の側のテストは `Assets/View/**/Tests/` にあり、`dotnet test` からも回る。乱数は `IRng` を注入して固定する。`scripts/` のテストは `scripts/__tests__/`（`npm run issues:test`）。
 
 ## Skills Quick Reference
 
 | Task | Skill |
 | --- | --- |
-| Add new card | `card-creator` |
-| Add new enemy | `enemy-creator` |
-| Add character class | `character-class-creator` |
-| UI/UX work | `ui-ux-creator` |
 | Character art / UI production pipeline | `visual-production-pipeline` |
 | 前のセッションの続きを引き継ぐ | `session-successor` |
 | セッション開始 / `/clear` の後 | `session-loader` |
@@ -290,10 +178,10 @@ worktree はリポジトリの外、設定の `worktreeRoot`（`../workspaces/or
 
 | slug | 担当 | 既定の `area:` | 主に触るパス（目安） |
 | --- | --- | --- | --- |
-| `cards` | カード設計・デッキ・習熟・敵ロースター | `cards` `enemy` | `src/constants/data/cards/`、`src/domain/cards/`、`docs/*_document/` のカードの章 |
-| `design` | 見た目。UI / UX 設計・演出・立ち絵・素材 | `ui` `art` | `src/ui/`、`unity-port/**/View/`、`docs/art_document/`、`briefs/` |
-| `battle` | 戦闘プログラム（C# の BattleCore が正） | `battle` `unity` | `unity-port/BattleCore/`、`unity-port/BattleCore.Tests/`、`src/domain/battles/` |
-| `dungeon` | 探索プログラム。刻限 / 瘴気 / ノード | `dungeon` | `src/domain/dungeon/`、探索の C# と設計書 |
+| `cards` | カード設計・デッキ・習熟・敵ロースター | `cards` `enemy` | `unity-port/BattleCore/CardCatalog*.cs`、`docs/*_document/` のカードの章 |
+| `design` | 見た目。UI / UX 設計・演出・立ち絵・素材 | `ui` `art` | `unity-port/**/View/`、`docs/art_document/`、`briefs/` |
+| `battle` | 戦闘プログラム（C# の BattleCore が正） | `battle` `unity` | `unity-port/BattleCore/`、`unity-port/BattleCore.Tests/` |
+| `dungeon` | 探索プログラム。刻限 / 瘴気 / ノード | `dungeon` | `unity-port/DungeonCore/`、探索の設計書 |
 | `audit` | 監査。設計書と実装の整合、既知課題の棚卸し | `docs` `tooling` | 書かない（下の「読み取り専用」） |
 
 - **宛先ラベルは `lane:<slug>`**。付けなければ `issue-workflow` が上の `area:` から既定の担当を決める（決め方は `.claude/issue-workflow.md` の「選び方」）
@@ -303,7 +191,7 @@ worktree はリポジトリの外、設定の `worktreeRoot`（`../workspaces/or
 - **`audit` は読み取り専用**。整合監査の結果は申し送りにして main へ回し、修正は main が Issue にして持ち主の担当へ配る。書いてよいのは、自分の tracker（`memory/` `history/`）と `comm/outbox/` `comm/handoff/` だけ。コードの修正を含む Issue には `lane:audit` を付けない
 - **待機ブランチは `chore/lane-<slug>`**。担当の作業場所はこのブランチで作り、ここに commit を積まない。Issue に着手するたびに、`<prefix>/<slug>-<issue>` を origin/main から切る
 - **続きの PR は積む**。同じ担当が同じ設計書を触る PR を続けて出すときは、2 本目のブランチを merge 待ちの 1 本目から切る。2 本の PR が、設計書の冒頭の版の行と末尾の改訂履歴を同じ位置で書くので、どちらも main から切ると、片方が merge された時点でもう片方が必ずぶつかるためである。宛先と入れ方は、共通の決まり（claude-dotfiles の `docs/development-flow.md` の「merge」の「方式」）に従う。前の PR に直しが入ったら、`git merge <前のブランチ>` で取り込む。触る設計書が重ならない PR は積まない
-- **試運転はメインだけ**。`npm run dev`・実ブラウザ検証・Unity Editor での手触り確認はメインで行い、各担当は `npm run build` / `npm run lint` / `npm run test:run` / `dotnet test` の静的検証まで。C# を触ったら、`npm run unity:check` で Unity のコンパイルを Editor を開かずに確かめる。Unity の NUnit 3.5 と netstandard2.1 にだけ無い API は、`dotnet test` では見つからないためである。例外は chat-main の `issue-workflow` の仕上げ役（`work-finishers`）だけで、動作確認のために `wf-*` の worktree で Vite の dev サーバーを 1 本ずつ、固定のポート 5273 で起動し、終わったら止める（`.claude/issue-workflow.md` の「動作確認」）。Unity Editor はメインだけのまま
+- **試運転はメインだけ**。Unity Editor での手触り確認はメインで行い、各担当は `dotnet test` などの静的検証まで。C# を触ったら、`npm run unity:check` で Unity のコンパイルを Editor を開かずに確かめる。Unity の NUnit 3.5 と netstandard2.1 にだけ無い API は、`dotnet test` では見つからないためである。
 - **worktree が消えないとき**。`git worktree remove` が `Permission denied` で失敗し、掴んでいるのが Orca のターミナルなら、`orca terminal list --json` でそのターミナルの handle を探し、`orca terminal close --terminal <handle>` で閉じてから消す
 - **one writer per artifact**。同じファイルを 2 つの担当に触らせない
 - **`.claude/comm/.session-name` と `.session-branch` を必ず書く**。ブランチを切り替えるたびに `.session-branch` を更新する。省略すると、共通の hook が担当の worktree からの merge と起票を止め、セッションの最初に警告を出す
@@ -332,8 +220,7 @@ worktree はリポジトリの外、設定の `worktreeRoot`（`../workspaces/or
 | `.claude/docs/INDEX.md` | ドキュメント索引（標準構造 + ゲーム設計書） |
 | `.claude/docs/vision/core.md` | Vision・設計原則 |
 | `.claude/docs/*_document/` | Game design specs (battle, cards, camps, dungeon, enemies, items, journal) |
-| `.claude/docs/code-explanation/` | Code analysis, vulnerability tracker, testing analysis |
-| `.claude/docs/vision/plans/` | 計画書。進行中の計画と、保留中の将来機能（title・NPC・dark market・PixiJS）を置きます |
+| `.claude/docs/vision/plans/` | 計画書。進行中の計画と、保留中の将来機能（title・NPC・dark market）を置きます |
 | `.claude/archive/` | 終えた計画書と過去の資料 |
 | `.claude/docs/known-issues/` | Root Cause + 再発防止知見（INDEX + LESSONS_LEARNED） |
 | `.claude/skills/` | プロジェクト固有スキル（Skills Quick Reference 参照） |

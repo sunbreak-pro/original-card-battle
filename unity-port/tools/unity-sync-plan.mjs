@@ -29,7 +29,7 @@ const treeFiles = (dir, exts) =>
     : [];
 
 /** Every [source in this checkout, destination in the Unity project] pair the sync writes. */
-export function buildSyncPlan({ repoRoot, projectPath, noPolyfill = false, withParity = false }) {
+export function buildSyncPlan({ repoRoot, projectPath, noPolyfill = false }) {
   const kit = `${repoRoot}/unity-port/unity-project-kit`;
   return [
     // engine-free core -> Assets/Core (asmdef sets noEngineReferences)
@@ -45,10 +45,6 @@ export function buildSyncPlan({ repoRoot, projectPath, noPolyfill = false, withP
 
     // EditMode tests -> Assets/Tests
     ...csFiles(`${repoRoot}/unity-port/BattleCore.Tests`)
-      // ParityTests needs System.Text.Json, which Unity does not ship. Parity is
-      // already proven headlessly by `npm run parity:check`, so it stays out of
-      // Unity unless asked for (then port its JSON reading to a TextAsset first).
-      .filter((f) => withParity || basename(f) !== "ParityTests.cs")
       .filter((f) => !(noPolyfill && basename(f) === "IsExternalInit.cs"))
       .map((src) => [src, `${projectPath}/Assets/Tests/${basename(src)}`]),
     // One test fixture is shared with the core's tests, as BattleCore.Tests.csproj links it. It is internal, and the
@@ -56,12 +52,6 @@ export function buildSyncPlan({ repoRoot, projectPath, noPolyfill = false, withP
     [`${kit}/Assets/View/Depiction/Bridge/Tests/RulePolearm.cs`, `${projectPath}/Assets/Tests/RulePolearm.cs`],
     [`${kit}/Assets/Tests/BattleCore.Tests.asmdef`, `${projectPath}/Assets/Tests/BattleCore.Tests.asmdef`],
     [`${kit}/Assets/Core/csc.rsp`, `${projectPath}/Assets/Tests/csc.rsp`],
-    ...(withParity
-      ? [[
-          `${repoRoot}/unity-port/BattleCore.Tests/Fixtures/parity-fixture.json`,
-          `${projectPath}/Assets/Tests/Fixtures/parity-fixture.json`,
-        ]]
-      : []),
 
     // View MonoBehaviours (BattleScreenView + helpers) -> Assets/View
     ...csFiles(`${kit}/Assets/View`).map((src) => [src, `${projectPath}/Assets/View/${basename(src)}`]),
@@ -78,7 +68,7 @@ export function buildSyncPlan({ repoRoot, projectPath, noPolyfill = false, withP
       src,
       `${projectPath}/Assets/View/Resources/Fonts/${basename(src)}`,
     ]),
-    // parity-fixture replay script (npm run unity:trace) -> Resources so the View can load it
+    // recorded replay script -> Resources so the View can load it
     [`${kit}/Assets/View/Resources/trace-actions.txt`, `${projectPath}/Assets/View/Resources/trace-actions.txt`],
 
     // Exploration core + item catalogue (engine-free, like BattleCore) -> Assets/DungeonCore, Assets/DungeonContent

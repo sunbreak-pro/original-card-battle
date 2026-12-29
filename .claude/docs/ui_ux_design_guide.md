@@ -5,7 +5,6 @@
 UI/UX設計の原則と仕様書。**なぜ**そう設計されているか（Why）と**何を**実装すべきか（What）を定義する。
 
 > **関連リソース:**
-> - 実装方法（How）: `.claude/skills/ui-ux-creator/SKILL.md`
 > - CSS変数定義: `src/ui/css/core/variables.css`
 > - アニメーション定義: `src/ui/css/animations/keyframes.css`
 

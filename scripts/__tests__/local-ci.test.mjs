@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import {
   CHECKS,
   formatTable,
-  installReason,
   judge,
   listChangedFiles,
   parseOptions,
@@ -13,19 +12,15 @@ import {
 
 // merge-round takes the first line that ends like the summary line, so no test name here may spell it out.
 
-const STALE = 'node_modules が無い';
 const ran = (steps) => steps.filter((s) => !s.skip).map((s) => s.name);
-const plan = (changedFiles, rest = {}) => ran(planSteps({ changedFiles, install: null, ...rest }));
+const plan = (changedFiles, rest = {}) => ran(planSteps({ changedFiles, ...rest }));
 
-const WITHOUT_UNITY = ['build', 'lint', 'test:run', 'dotnet test', 'sources', 'md:tables', 'issues:test'];
+const WITHOUT_UNITY = ['dotnet test', 'sources', 'md:tables', 'issues:test'];
 const EVERYTHING = [...WITHOUT_UNITY, 'unity:check'];
 const RECORDS_ONLY = ['sources', 'md:tables', 'issues:test'];
 
-test('the eight checks keep the order of the full check and their fixed flags', () => {
+test('the five checks keep the order of the full check and their fixed flags', () => {
   assert.deepEqual(CHECKS.map((c) => c.command), [
-    'npm run build',
-    'npm run lint',
-    'npm run test:run -- --maxWorkers=4',
     'dotnet test unity-port/UnityCorePort.slnx -p:UseSharedCompilation=false --disable-build-servers',
     'npm run sources -- --check',
     'npm run md:tables -- --check',
@@ -39,18 +34,18 @@ test('no check name holds a comma, which would split it in two for merge-round',
 });
 
 test('a source change runs everything but unity:check', () => {
-  assert.deepEqual(plan(['src/App.tsx']), WITHOUT_UNITY);
+  assert.deepEqual(plan(['scripts/sources.mjs']), WITHOUT_UNITY);
 });
 
 test('unity:check runs only for .cs and .asmdef files under unity-port/ and for its own code', () => {
   assert.deepEqual(plan(['unity-port/BattleCore/Mastery.cs']), EVERYTHING);
   assert.deepEqual(plan(['unity-port/unity-project-kit/Assets/Core/BattleCore.asmdef']), EVERYTHING);
   assert.deepEqual(plan(['unity-port/tools/check-unity-compile.mjs']), EVERYTHING);
-  assert.deepEqual(plan(['unity-port/README.md', 'unity-port/tools/parity-check.mjs']), WITHOUT_UNITY);
+  assert.deepEqual(plan(['unity-port/README.md', 'unity-port/tools/fetch-fonts.mjs']), WITHOUT_UNITY);
   assert.deepEqual(plan(['docs/briefs/Sample.cs']), WITHOUT_UNITY);
 });
 
-test('a change that only touches records skips the build, the lint and the tests', () => {
+test('a change that only touches records skips the tests', () => {
   const records = [
     '.claude/history/chat-main.md',
     '.claude/memory/chat-main.md',
@@ -61,12 +56,8 @@ test('a change that only touches records skips the build, the lint and the tests
   for (const file of records) assert.deepEqual(plan([file]), RECORDS_ONLY, file);
 });
 
-test('a change that only touches records skips npm ci even when node_modules is missing', () => {
-  assert.deepEqual(plan(['docs/reports/a.html'], { install: STALE }), RECORDS_ONLY);
-});
-
 test('one file outside the record folders brings every check back', () => {
-  assert.deepEqual(plan(['docs/reports/a.html', 'src/App.tsx']), WITHOUT_UNITY);
+  assert.deepEqual(plan(['docs/reports/a.html', 'scripts/sources.mjs']), WITHOUT_UNITY);
   assert.deepEqual(plan(['.claude/docs/enemy_document/enemy_roster_v4.md']), WITHOUT_UNITY);
   assert.deepEqual(plan(['docs/reports-old/a.html']), WITHOUT_UNITY);
   assert.deepEqual(plan(['src/docs/reports/a.ts']), WITHOUT_UNITY);
@@ -77,21 +68,8 @@ test('an empty diff and an unreadable diff run everything', () => {
   assert.deepEqual(plan(null), EVERYTHING);
 });
 
-test('--all ignores the diff but does not reinstall a current node_modules', () => {
+test('--all ignores the diff', () => {
   assert.deepEqual(plan(['docs/reports/a.html'], { all: true }), EVERYTHING);
-  assert.deepEqual(plan(['docs/reports/a.html'], { all: true, install: STALE }), ['npm ci', ...EVERYTHING]);
-});
-
-test('npm ci comes first when it is needed', () => {
-  assert.deepEqual(plan(['src/App.tsx'], { install: STALE }), ['npm ci', ...WITHOUT_UNITY]);
-});
-
-test('installReason asks for npm ci unless the hashes are both known and equal', () => {
-  assert.equal(installReason({ hasModules: true, lockHash: 'a', stampedHash: 'a' }), null);
-  assert.ok(installReason({ hasModules: false, lockHash: 'a', stampedHash: null }));
-  assert.ok(installReason({ hasModules: true, lockHash: 'b', stampedHash: 'a' }));
-  assert.ok(installReason({ hasModules: true, lockHash: 'a', stampedHash: null }));
-  assert.ok(installReason({ hasModules: true, lockHash: null, stampedHash: null }));
 });
 
 test('judge passes 0 only, except for unity:check without a Unity build', () => {

@@ -1,5 +1,7 @@
 # Phase 3 Kickoff — Windows setup + UGUI battle screen
 
+> Record of 2026-09-05. The TS core, `npm run parity:check`, `npm run unity:trace` and `--with-parity` were removed with the browser version on 2026-12-29.
+
 Everything Claude could prepare without the Unity Editor is done: the battle core
 is ported (`BattleCore/`), proven against the TS core (`dotnet test`, 58/58), and
 now has a Logic layer (`BattleStore`), a View contract (`IBattleView` /

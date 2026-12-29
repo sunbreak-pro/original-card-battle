@@ -1,6 +1,6 @@
 # Documentation Index
 
-`.claude/docs/` 配下のドキュメント索引。標準ハーネス構造（`vision` / `requirements` / `known-issues` / `code-explanation`）とゲーム設計書（`*_document/`）が同居する。
+`.claude/docs/` 配下のドキュメント索引。標準ハーネス構造（`vision` / `requirements` / `known-issues`）とゲーム設計書（`*_document/`）が同居する。
 
 ## Update History
 
@@ -16,10 +16,9 @@
 
 | Directory | Description |
 | --- | --- |
-| `vision/` | 抽象構想・設計原則（`core.md` と、元になる文書の `concept-v3.md`「生と継承」。`concept-v2.md` は SUPERSEDED）。`vision/plans/` は計画書の置き場で、進行中の計画と、保留中の将来機能（title・NPC・dark market・PixiJS）を置きます。終えた計画書は `.claude/archive/` へ移します |
+| `vision/` | 抽象構想・設計原則（`core.md` と、元になる文書の `concept-v3.md`「生と継承」。`concept-v2.md` は SUPERSEDED）。`vision/plans/` は計画書の置き場で、進行中の計画と、保留中の将来機能（title・NPC・dark market）を置きます。終えた計画書は `.claude/archive/` へ移します |
 | `requirements/` | 機能要件定義（Tier 別）。`tier1-core.md` v6（生と継承ループの必須要件 R1-1〜R1-17）/ `tier2-support.md` v3 / `tier3-experimental.md` v2（実験・凍結・廃棄） |
 | `known-issues/` | Root Cause + 再発防止知見（`INDEX.md` で索引、`LESSONS_LEARNED.md` に 8 知見） |
-| `code-explanation/` | コード解析・脆弱性トラッカー（`vulnerability-remediation-guide.md`）・テスト分析 |
 
 ## ゲーム設計書（`*_document/`）
 
@@ -36,10 +35,6 @@
 | `util_doument/` | Utility systems and helpers |
 
 ## Key Documents
-
-### Project Overview (Snapshot)
-
-- `Overall_document/PROJECT_OVERVIEW.md` - 最上流（構想/差別化/成長設計）+ 現状ステータス + 設計書vs実装の差分・未完了・ドキュメント不整合の横断スナップショット（2026-06-07）
 
 ### Battle System
 
