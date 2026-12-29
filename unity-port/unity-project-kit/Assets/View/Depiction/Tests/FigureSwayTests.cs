@@ -81,6 +81,7 @@ namespace Depiction.Tests
         [TestCase("shadow_hound", 0f, 590f, 1110f, 630f)]
         [TestCase("sprout_stag", 0f, 855f, 719f, 907f)]
         [TestCase("mushroom_folk", 0f, 775f, 930f, 890f)]
+        [TestCase("forest_slime", 0f, 745f, 882f, 850f)]
         [TestCase("sprout_stag_bud", 0f, 700f, 640f, 834f)]
         [TestCase("vine_crown_stag", 300f, 1320f, 1160f, 1656f)]
         public void ABeastsFeet_StayOnTheFloorLine(string id, float x0, float y0, float x1, float y1)
@@ -136,6 +137,22 @@ namespace Depiction.Tests
             Assert.That(moved[0], Is.EqualTo(-0.02f).Within(1e-5f), "the left edge goes out");
             Assert.That(moved[1], Is.EqualTo(0.05f).Within(1e-5f), "the top comes down");
             Assert.That(moved[2 * bottomLeft + 1], Is.EqualTo(0f).Within(1e-6f), "the foot line stays");
+        }
+
+        [Test]
+        public void ASoftBody_NarrowsAsItStretches_AndItsSkirtLiesStill()
+        {
+            SwayGrid grid = FigureSway.GridOf(new SwaySpec
+            {
+                ArtWidth = 1000f, ArtHeight = 1000f, BreathLift = 20f, BreathTop = 200f, Waist = 800f, BreathOut = -0.04f, BreathMiddle = 500f,
+            });
+            var moved = new float[2 * grid.PointCount];
+            grid.At(FigureSway.LoopSeconds / 8f, 1f, moved);   // the breath at its fullest
+            Assert.That(moved[1], Is.EqualTo(-0.02f).Within(1e-5f), "the top rises");
+            Assert.That(moved[0], Is.EqualTo(0.02f).Within(1e-5f), "its left edge comes in");
+            int foot = grid.Rows * (grid.Columns + 1);
+            Assert.That(moved[2 * foot], Is.EqualTo(0f).Within(1e-6f));
+            Assert.That(moved[2 * foot + 1], Is.EqualTo(0f).Within(1e-6f));
         }
 
         [Test]

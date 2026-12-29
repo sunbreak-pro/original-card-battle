@@ -865,7 +865,7 @@ namespace Trial.Battle
             HookBox? frame = _marks.BoxOf(UnitSide.Enemy, unit);
             bool omen = geom.OmenBox != null && (geom.OmenShown == null || geom.OmenShown(unit));
             if (frame == null || !omen) return PredTagPlace.CardMinTop;
-            return PredTagPlace.CardTop(frame.Value.Y, geom.OmenBox(unit), at.X, W2 * at.S);
+            return PredTagPlace.CardTop(PredTagPlace.Home(frame.Value.Y), geom.OmenBox(unit), at.X, W2 * at.S);
         }
 
         /// <summary>The held card's box as it stands, or null.</summary>
