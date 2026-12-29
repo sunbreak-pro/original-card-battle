@@ -41,15 +41,19 @@ namespace Exploration
             return rows;
         }
 
+        private static bool Waits(ExplorationSession session, WildStep step) =>
+            step.Kind.IsCombat() && session.HasPendingBattle && session.PendingBattleNode == step.NodeId;
+
+        private static bool Lost(ExplorationSession session, WildStep step) =>
+            step.Kind.IsCombat() && session.State.Phase == RunPhase.Fallen && session.State.CurrentNodeId == step.NodeId;
+
         private static string WalkText(ExplorationSession session, WildStep step)
         {
             if (step.Kind.IsCombat())
             {
                 string name = session.Intel.ForNode(session.State.Map.Node(step.NodeId), session.State.Profile.Layer, session.Surveyed)?.EnemyName;
                 if (string.IsNullOrEmpty(name)) name = "敵";
-                if (session.HasPendingBattle && session.PendingBattleNode == step.NodeId) return name + "が待っている";
-                bool lost = session.State.Phase == RunPhase.Fallen && session.State.CurrentNodeId == step.NodeId;
-                return name + (lost ? "に倒された" : "を倒した");
+                return name + (Waits(session, step) ? "が待っている" : Lost(session, step) ? "に倒された" : "を倒した");
             }
             EventOutcome met = session.Events.FirstOrDefault(e => e.Layer == session.State.Profile.Layer && e.NodeId == step.NodeId);
             if (met != null) return met.Accepted ? met.Name : met.Name + "（見送った）";
