@@ -6,6 +6,8 @@ READ = "Dark fantasy mood, muted dark surroundings, one strong focal point that 
 STYLES = {
  "s1": "Japanese anime style fantasy illustration, soft painterly colouring with visible brush strokes, simplified anime shapes, smooth skin, faint thin outlines, stylised and hand painted. "+READ,
  "s2": "Japanese anime key visual, hand-drawn 2D animation look, clean thin dark ink outlines around every shape, cel shading with two crisp tones of light and shadow, simplified stylised shapes, painted anime background, vivid glowing accent light. "+READ,
+ "p1": "Modern Japanese anime game card illustration, anime character design rendered with rich painterly digital colouring, soft gradients over clear cel shadows, fine coloured line art, luminous rim light, atmospheric painted background, polished and stylish. "+READ,
+ "p2": "Digital painting in Japanese light novel cover style, anime face and proportions, almost no outlines, shapes built from broad flat planes of muted colour with crisp edges, a few bold brush marks, cinematic lighting and deep shadow. "+READ,
  "s3": "Screenshot of a 2D Japanese TV anime action scene, bold black line art, completely flat cel colours with one hard-edged shadow tone, strongly simplified shapes, dramatic anime speed lines and impact effects. "+READ,
 }
 STYLE = STYLES["s2"]
@@ -19,12 +21,12 @@ C = [
  "Abstract wide landscape picture: pure black darkness split open by one single broad streak of molten amber-gold light, perfectly straight and diagonal from the upper right corner to the lower left corner, thick in the middle and tapering to sharp points at both ends, like a glowing tear in black cloth, ragged edges, tiny embers drifting off it."),
 ("side_sweep","横薙ぎ","剣士の全身 1","背中から見た剣士が、背の高い草を水平に刈り払う","背後","引き","草の緑",
  "Wide shot from behind: "+HERO+" stands low with legs wide apart, finishing a wide level swing; a long flat horizontal arc cuts through a field of tall bright green grass, a whole row of cut grass tips flying up in a line. Misty pale green forest beyond."),
-("observe","観察","目","瞳に小さく映る、角のある敵影","正面","最も近い","青灰",
- "Extreme close-up of one large calm anime character's eye filling the whole wide landscape picture, drawn with a thick dark upper lash line, simple flat pale skin and strands of brown hair crossing the edges; the clear blue-grey iris is huge with layered shine, and in the round black pupil a tiny pale horned silhouette holding a spear is reflected. Cold blue-grey light, soft dark edges, still and quiet."),
+("observe","観察","目","前髪の間から、相手をじっと見すえる青い瞳","正面","最も近い","青灰",
+ "Extreme close-up of one single large anime eye filling the whole wide landscape picture, focused and watchful, thick dark upper lash line, a sharp eyebrow, strands of brown hair falling across the edges; the huge clear blue iris glows with layered light and one thin ring of bright pale light around the pupil. Cold blue-grey light, soft dark edges, still and quiet."),
 ("brace","呼吸を整える","顔と息","口元から白い息が長く流れる","横顔","胸から上","淡い白",
  "Close side profile of the lower face, messy brown hair and slate-blue shawl of a young anime hero, eyes closed, slowly breathing out a long curling plume of white frosty breath that drifts across the picture. Quiet dark night-blue background, soft pale light from the front."),
 ("iron_block","鉄の受け","籠手と爪","鉄の籠手をはめた腕が大きな爪を受け止め、火花が散る","正面","近い","火花の橙",
- "Close-up, wide landscape picture: one human forearm in a heavy riveted iron gauntlet raised across the picture from the lower left as a guard, and three huge black curved monster claws coming down from the upper right, scraping to a stop on the iron plate; a fierce burst of bright orange sparks exactly where they meet. Dark charcoal background, strong contrast."),
+ "Wide landscape picture, seen from the side: a forearm in a heavy riveted dark iron gauntlet is held upright and slanted across the middle of the picture like a shield, elbow at the bottom, clenched fist at the top; from the right three huge curved black monster claws press against the outer side of the forearm plate and grind to a stop there; bright orange sparks spray sideways from the plate where the claws touch it. Dark charcoal background, strong contrast."),
 ("footwork","足運び","片足","苔の石に、そっと一歩を置く靴","真横・地面の高さ","接写","苔の緑青",
  "Ground-level side close-up of one worn dark leather boot stepping softly onto a round moss-covered stone, only the boot and lower leg visible, small teal glowing mushrooms and ferns around the stone. Soft damp morning light."),
 ("leap_back","跳び退り","剣士の全身 2","大きな爪から後ろへ跳んで、かかとで地面を削って止まる姿","真横","中くらい","土の黄",
@@ -42,7 +44,7 @@ C = [
 ("feint","牽制","剣の残像","扇のように開く、一本の剣と紫の残像","正面","中くらい","紫",
  "Wide landscape picture: one gloved hand at the bottom centre swings a steel longsword so fast that it leaves a wide open fan of glowing translucent violet afterimages of the same blade, five blades spreading from the one hand like the ribs of a hand fan, the last blade solid bright steel, the others fading into violet light. Black-purple empty background."),
 ("boar_rush","猪突猛進","剣士の全身 3","砂煙が猪の頭の形になり、剣士と一緒に突っ込む","真正面・こちらへ","中くらい","煉瓦の赤",
- "Wide landscape picture, head-on front view: "+HERO+" charging straight toward the viewer, shoulder low, sword trailing low behind; the whole background behind the runner is a towering cloud of dark red dust and smoke, and the smoke itself billows into the ghostly shape of a huge boar's head with two curved tusks of pale smoke and two glowing eyes. Broken branches flying."),
+ "Wide landscape picture, low three-quarter front view: "+HERO+" sprinting at full speed toward the viewer, body leaning far forward, one knee driving up, front shoulder first, sword trailing low behind; behind and around the runner a huge rolling cloud of brick-red dust and smoke swirls into the vague shape of a charging boar's head, two long curved tusks made of pale smoke sweeping forward on both sides of the runner, its edges dissolving into the cloud. Broken branches flying."),
 ("step_in_guard","足捌き・前","自分の目線","斜めに構えた剣ごしに、霧の中の敵影へ寄る","一人称","手前と奥","霧の青緑",
  "First-person view: two gloved hands at the bottom hold a longsword slanting diagonally across the foreground as a guard; past the blade, a narrow forest path leads to one dark horned silhouette waiting in glowing pale teal fog between tree trunks."),
 ("first_aid","応急処置","手当ての手","腕に巻かれた布と、薬草と小瓶","斜め上","接写","布の赤",
@@ -52,7 +54,7 @@ assert len(C)==17 and len({(c[2],c[4],c[5]) for c in C})==17 and len({c[6] for c
 W,H=1280,784
 json.dump({"width":W,"height":H,"seeds":[1,2,3,4],"jobs":[{"id":c[0],"name":c[1],"text":STYLE+c[7]+TAIL} for c in C]},open("jobs.json","w"),ensure_ascii=False,indent=1)
 by={c[0]:c for c in C}
-json.dump({"width":W,"height":H,"seeds":[1,2],"jobs":[{"id":i+"_"+k,"name":by[i][1]+" "+k,"text":STYLES[k]+by[i][7]+TAIL} for k in STYLES for i in ("observe","boar_rush","iron_block")]},open("jobs_style.json","w"),ensure_ascii=False,indent=1)
+json.dump({"width":W,"height":H,"seeds":[1,2],"jobs":[{"id":i+"_"+k,"name":by[i][1]+" "+k,"text":STYLES[k]+by[i][7]+TAIL} for k in ("p1","p2") for i in ("observe","boar_rush","iron_block")]},open("jobs_style2.json","w"),ensure_ascii=False,indent=1)
 with open("table.md","w") as f:
     f.write("# カードの絵 17 枚の違いの表\n\n剣士の全身は 3 枚、遠くの小さな人影が 1 枚です。主役・向き・距離の組と、差し色は、どれも重なりません。\n\n| 札 | 主役 | 場面 | 見る向き | 距離 | 差し色 |\n| --- | --- | --- | --- | --- | --- |\n")
     for c in C: f.write("| "+" | ".join(c[1:7])+" |\n")
