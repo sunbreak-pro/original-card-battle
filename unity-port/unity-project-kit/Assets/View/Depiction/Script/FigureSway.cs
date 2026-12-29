@@ -112,6 +112,8 @@ namespace Depiction
         public float Lag, Whip;
         /// <summary>How the swing grows along the line: along^Power.</summary>
         public float Power = 1f;
+        /// <summary>A Still zone holds this part too (a tail that lies beside a foot).</summary>
+        public bool HeldByStill;
         /// <summary>The part rides on the chest, so the whole of it rises with the breath.</summary>
         public bool RidesBreath;
     }
@@ -130,11 +132,67 @@ namespace Depiction
         public float Tilt = 1f;
     }
 
+    /// <summary>
+    /// How much of a wave a point takes. Above: whole above one row, nothing below another. Outward: nothing left of a slanting
+    /// edge, then growing with the square of the distance to its right, so what hangs behind the body swings more the further out it is.
+    /// </summary>
+    public sealed class SwayRamp
+    {
+        /// <summary>Outward grows until this many reaches from the edge.</summary>
+        private const float MostOut = 1.1f;
+
+        private readonly bool _outward;
+        private readonly float _top, _base, _edgeTop, _edgeBase, _reach;
+
+        private SwayRamp(bool outward, float top, float bottom, float edgeTop, float edgeBase, float reach)
+        {
+            if (!(bottom > top)) throw new ArgumentException("A ramp needs top < bottom.", nameof(bottom));
+            if (outward && !(reach > 0f)) throw new ArgumentException("A ramp needs a reach.", nameof(reach));
+            _outward = outward;
+            _top = top;
+            _base = bottom;
+            _edgeTop = edgeTop;
+            _edgeBase = edgeBase;
+            _reach = reach;
+        }
+
+        public static SwayRamp Above(float whole, float nothing) => new SwayRamp(false, whole, nothing, 0f, 0f, 0f);
+
+        /// <summary>The edge stands at x `edgeTop` down to row `top` and at `edgeBase` from row `bottom` on.</summary>
+        public static SwayRamp Outward(float edgeTop, float edgeBase, float top, float bottom, float reach) =>
+            new SwayRamp(true, top, bottom, edgeTop, edgeBase, reach);
+
+        public float Weight(float x, float y)
+        {
+            float down = FigureSway.Smooth(_top, _base, y);
+            if (!_outward) return 1f - down;
+            float e = Math.Max(0f, Math.Min(MostOut, (x - _edgeTop - (_edgeBase - _edgeTop) * down) / _reach));
+            return e * e;
+        }
+    }
+
+    /// <summary>
+    /// A move that runs through a part instead of swinging it about a joint (leaves in the air). With LagX and LagY 0 the part
+    /// moves as one piece and keeps its shape wherever the ramp is whole (a head with wide antlers).
+    /// </summary>
+    public sealed class SwayWave
+    {
+        public SwayRamp Ramp;
+        /// <summary>The move at the ramp's whole, in px.</summary>
+        public float Dx, Dy;
+        public int Turns = 1;
+        /// <summary>How far behind the loop the wave is (radians): at x 0, y 0, and more per px across and down.</summary>
+        public float Lag, LagX, LagY;
+    }
+
     /// <summary>What moves on one enemy's standing picture.</summary>
     public sealed class SwaySpec
     {
         /// <summary>The size of the picture the points were read from (px). Any shape: wide, square or tall.</summary>
         public float ArtWidth = 640f, ArtHeight = 1536f;
+
+        /// <summary>One loop of every part. A large, slow body takes longer than the standard.</summary>
+        public float LoopSeconds = FigureSway.LoopSeconds;
 
         /// <summary>
         /// The most cells the grid has a side. A rigid part keeps its shape only as far as whole cells lie in it, so a
@@ -165,13 +223,14 @@ namespace Depiction
         /// <summary>What the breath and the nod leave where it is (a weapon planted on the ground and the hand on it).</summary>
         public SwayZone[] Still = Array.Empty<SwayZone>();
         public SwayLimb[] Limbs = Array.Empty<SwayLimb>();
+        public SwayWave[] Waves = Array.Empty<SwayWave>();
         /// <summary>The parts whose shape the moves above must not bend. A Still zone wins over them.</summary>
         public SwayRigid[] Rigid = Array.Empty<SwayRigid>();
     }
 
     public static class FigureSway
     {
-        /// <summary>One loop of every part.</summary>
+        /// <summary>One loop of every part, unless the spec names its own.</summary>
         public const float LoopSeconds = 7.2f;
 
         /// <summary>How strong every sway is. The sample page's steps: 控えめ 0.6, 標準 1, 大きめ 1.6.</summary>
@@ -245,7 +304,64 @@ namespace Depiction
                     },
                 },
             },
+            // 瘴牙の走竜: low on four legs that stand still; the neck carries the head up and down, the tail trails behind.
+            // Values: the enemy's motion.json (its notes.md says how they are read)
+            ["shadow_hound"] = new SwaySpec
+            {
+                ArtWidth = 1308f, ArtHeight = 630f, MaxCells = 96,
+                BreathLift = 7f, BreathTop = 250f, Waist = 400f,
+                Chest = new SwayPoint(700f, 200f), ChestReach = 150f, ChestSwell = 0.006f,
+                // the near hind leg: the tail curls right beside its foot
+                Still = new[] { new SwayZone(30f, 58f, new SwayPoint(1060f, 460f), new SwayPoint(1085f, 590f), new SwayPoint(1030f, 610f)) },
+                Limbs = new[]
+                {
+                    // the neck, slowly and then a little faster over it
+                    new SwayLimb { Zone = HoundNeck(), Angle = 0.05f, Turns = 1, Lag = 0.4f, Whip = 0.7f, Power = 1.3f },
+                    new SwayLimb { Zone = HoundNeck(), Angle = 0.014f, Lag = 1.2f, Whip = 0.7f, Power = 1.3f },
+                    // tail
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(46f, 78f, new SwayPoint(975f, 300f), new SwayPoint(1090f, 380f), new SwayPoint(1200f, 470f),
+                            new SwayPoint(1275f, 535f), new SwayPoint(1282f, 585f), new SwayPoint(1240f, 606f), new SwayPoint(1190f, 603f),
+                            new SwayPoint(1164f, 575f), new SwayPoint(1195f, 545f)),
+                        Angle = 0.055f, Whip = 2.4f, Power = 1.5f, HeldByStill = true,
+                    },
+                },
+                // the head with its horns
+                Rigid = new[]
+                {
+                    new SwayRigid
+                    {
+                        Zone = SwayZone.Inside(40f, new SwayPoint(50f, 385f), new SwayPoint(50f, 325f), new SwayPoint(110f, 285f),
+                            new SwayPoint(190f, 240f), new SwayPoint(330f, 160f), new SwayPoint(400f, 160f), new SwayPoint(395f, 195f),
+                            new SwayPoint(270f, 262f), new SwayPoint(226f, 300f), new SwayPoint(212f, 365f)),
+                        Joint = new SwayPoint(212f, 318f), Bone = new SwayPoint(330f, 295f), Tilt = 0.6f,
+                    },
+                },
+            },
+            // 蔓冠の大鹿: the head with its antlers moves as one piece, the leaves behind it stream, the legs stand still.
+            // Values: the shader of the approved sample (deer.html), whose points lie 60 px in from the picture's edge
+            ["vine_crown_stag"] = new SwaySpec
+            {
+                ArtWidth = 1656f, ArtHeight = 1656f, LoopSeconds = 12f,
+                BreathLift = 4f, BreathTop = 840f, Waist = 1310f, BreathTurns = 3,
+                Waves = new[]
+                {
+                    new SwayWave { Ramp = SwayRamp.Above(560f, 860f), Dx = 5f, Lag = -0.6f },
+                    new SwayWave { Ramp = SwayRamp.Above(560f, 860f), Dy = -7f },
+                    new SwayWave { Ramp = SwayRamp.Above(560f, 860f), Dy = -2f, Turns = 2 },
+                    new SwayWave { Ramp = StagLeaves(), Dx = 10f, Turns = 2, Lag = -0.36f, LagY = 0.006f },
+                    new SwayWave { Ramp = StagLeaves(), Dx = 4f, Turns = 5, Lag = -0.72f, LagX = 0.012f },
+                    new SwayWave { Ramp = StagLeaves(), Dy = 26f, Turns = 2, Lag = -0.09f, LagX = 0.0035f, LagY = -0.002f },
+                    new SwayWave { Ramp = StagLeaves(), Dy = 7f, Turns = 5, Lag = -0.3f, LagX = 0.011f, LagY = -0.006f },
+                },
+            },
         };
+
+        private static SwayZone HoundNeck() => new SwayZone(100f, 170f, new SwayPoint(500f, 290f), new SwayPoint(400f, 290f),
+            new SwayPoint(300f, 295f), new SwayPoint(205f, 300f), new SwayPoint(70f, 345f));
+
+        private static SwayRamp StagLeaves() => SwayRamp.Outward(990f, 1165f, 960f, 1160f, 480f);
 
         /// <summary>Every art id that sways, and its spec.</summary>
         public static IReadOnlyDictionary<string, SwaySpec> All => ByArtId;
@@ -282,6 +398,8 @@ namespace Depiction
         private readonly float[] _probed;
 
         public int PointCount => (Columns + 1) * (Rows + 1);
+
+        public float LoopSeconds => _spec.LoopSeconds;
 
         public SwayGrid(SwaySpec spec, int columns, int rows)
         {
@@ -332,12 +450,23 @@ namespace Depiction
             Array.Clear(_probed, 0, _probed.Length);
             foreach (Wave w in _waves)
             {
-                double a = 2.0 * Math.PI * w.Turns * (seconds % FigureSway.LoopSeconds) / FigureSway.LoopSeconds;
+                double a = 2.0 * Math.PI * w.Turns * (seconds % _spec.LoopSeconds) / _spec.LoopSeconds;
                 float s = strength * (float)Math.Sin(a), c = strength * (float)Math.Cos(a);
                 for (int i = 0; i < into.Length; i++) into[i] += w.Sin[i] * s + w.Cos[i] * c;
                 for (int i = 0; i < _probed.Length; i++) _probed[i] += w.Sin[into.Length + i] * s + w.Cos[into.Length + i] * c;
             }
             for (int k = 0; k < _rigidWeights.Length; k++) Stiffen(k, into);
+        }
+
+        /// <summary>Where a point painted at `at` (picture px) lies now, read from the moves At wrote: what comes out of the body rides on it.</summary>
+        public SwayPoint Moved(SwayPoint at, float[] moves)
+        {
+            float gx = Math.Max(0f, Math.Min(Columns, at.X / _spec.ArtWidth * Columns)), gy = Math.Max(0f, Math.Min(Rows, at.Y / _spec.ArtHeight * Rows));
+            int c = Math.Min(Columns - 1, (int)gx), r = Math.Min(Rows - 1, (int)gy);
+            float fx = gx - c, fy = gy - r;
+            int a = 2 * (r * (Columns + 1) + c), b = a + 2 * (Columns + 1);
+            float Mix(int k) => (moves[a + k] * (1f - fx) + moves[a + 2 + k] * fx) * (1f - fy) + (moves[b + k] * (1f - fx) + moves[b + 2 + k] * fx) * fy;
+            return new SwayPoint(at.X + Mix(0) * _spec.ArtWidth, at.Y + Mix(1) * _spec.ArtHeight);
         }
 
         private void Stiffen(int k, float[] into)
@@ -380,7 +509,13 @@ namespace Depiction
                     limbs = Math.Max(limbs, w);
                 }
                 SwayPoint root = limb.Zone.Line[0];
-                Turn(spec, point, x, y, root, limb.Angle * w * (float)Math.Pow(along, limb.Power), limb.Turns, limb.Lag + limb.Whip * along);
+                Turn(spec, point, x, y, root, limb.Angle * w * (limb.HeldByStill ? free : 1f) * (float)Math.Pow(along, limb.Power), limb.Turns, limb.Lag + limb.Whip * along);
+            }
+
+            foreach (SwayWave wave in spec.Waves)
+            {
+                float w = wave.Ramp.Weight(x, y) * free;
+                Add(spec, point, wave.Dx * w, wave.Dy * w, wave.Turns, wave.Lag + wave.LagX * x + wave.LagY * y);
             }
 
             float up = (y - spec.Chest.Y) / spec.ChestReach;

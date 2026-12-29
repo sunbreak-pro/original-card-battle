@@ -371,6 +371,11 @@ namespace Trial.Battle
         public StagePoint Chest;
         /// <summary>head: L.Head (84 %) of the height up from the feet.</summary>
         public StagePoint Head;
+        /// <summary>
+        /// Unity addition (ArtBody.Omen): the point the omen's foot stands over, px right of the feet and px above them; null =
+        /// over the figure's top, in its middle.
+        /// </summary>
+        public StagePoint? Omen;
         /// <summary>unit: the enemy's unit; −1 for the player.</summary>
         public int Unit = -1;
         /// <summary>down: fallen and gone.</summary>

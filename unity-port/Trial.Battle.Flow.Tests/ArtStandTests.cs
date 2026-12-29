@@ -15,9 +15,9 @@ namespace Trial.Battle.Flow.Tests
             ArtRect act = ArtStand.PlacePose(stand, 1536f, 1664f, 1536f);
             Assert.That(act.H, Is.EqualTo(stand.H).Within(0.01f));
             Assert.That(act.X + act.W / 2f, Is.EqualTo(70f).Within(0.01f));
-            Assert.That(act.W, Is.EqualTo(1664f * 226f / 1536f).Within(0.01f));
+            Assert.That(act.W, Is.EqualTo(1664f * 226f / (1534f - 202f)).Within(0.01f));
             ArtRect tall = ArtStand.PlacePose(stand, 1536f, 640f, 2048f);
-            Assert.That(tall.Y + tall.H, Is.EqualTo(226f).Within(0.01f), "the feet stay on the floor line");
+            Assert.That(tall.Y + tall.H, Is.EqualTo(stand.Y + stand.H).Within(0.01f), "the feet stay on the floor line");
             Assert.That(tall.W, Is.EqualTo(stand.W).Within(0.01f), "the body is not shrunk to fit a taller picture");
         }
 
@@ -72,6 +72,31 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(half.Y, Is.EqualTo(full.Y).Within(Eps));
             Assert.That(half.W, Is.EqualTo(full.W).Within(Eps));
             Assert.That(half.H, Is.EqualTo(full.H).Within(Eps));
+        }
+
+        // Each beast's face, and the omen's box over it (with the strip), in screen px round the feet at (0, 0), y up.
+        [TestCase("shadow_hound", 50f, 170f, 400f, 385f)]
+        [TestCase("vine_crown_stag", 150f, 120f, 690f, 545f)]
+        [TestCase("polearm_warped", 200f, 433f, 405f, 620f)]
+        public void AnOmen_StandsClearOfTheFaceAndTheHorns(string id, float left, float top, float right, float bottom)
+        {
+            float height = Depiction.FigureHeights.Of(id);
+            StagePoint omen = ArtStand.FromFeet(id, height, ArtStand.BodyOf(id).Omen.Value);
+            StagePoint a = ArtStand.FromFeet(id, height, new StagePoint(left, top)), b = ArtStand.FromFeet(id, height, new StagePoint(right, bottom));
+            float headTop = L.FeetY - omen.Y, y1 = OmenPlace.Top(headTop, true) + L.Omen.H + OmenPlace.StripRise, y0 = OmenPlace.Top(headTop, false);
+            Assert.That(y1, Is.LessThanOrEqualTo(headTop - L.Omen.OverHead + 0.01f), "the header does not push it down");
+            bool beside = omen.X - L.Omen.W / 2f >= b.X || omen.X + L.Omen.W / 2f <= a.X, over = y1 <= L.FeetY - a.Y;
+            Assert.That(beside || over, Is.True, "omen at x " + omen.X + ", y " + y0 + "-" + y1);
+        }
+
+        [Test]
+        public void APictureTheHeightOfTheSample_StandsAsItDid()
+        {
+            // 1920 x 1080 sample: 0.462 screen px per picture px for the stag, 0.375 for the hound
+            Assert.That(ArtStand.ScaleOf("vine_crown_stag", Depiction.FigureHeights.Of("vine_crown_stag")), Is.EqualTo(0.462f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("shadow_hound", Depiction.FigureHeights.Of("shadow_hound")), Is.EqualTo(0.375f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("no_such_enemy", 226f), Is.EqualTo(0f));
+            Assert.That(ArtStand.BodyOf(null), Is.Null);
         }
 
         [Test]

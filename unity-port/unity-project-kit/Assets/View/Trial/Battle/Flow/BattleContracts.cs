@@ -837,6 +837,8 @@ namespace Trial.Battle
         public float X;
         /// <summary>top: L.FeetY − its height.</summary>
         public float Top;
+        /// <summary>Unity addition: the point its omen's foot stands over (FigureGeom.Omen); X and Top for a standing human.</summary>
+        public float OmenX, OmenTop;
         /// <summary>size: its cells (≥ 1).</summary>
         public int Size = 1;
         public bool Down;

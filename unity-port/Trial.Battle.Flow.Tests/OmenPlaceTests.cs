@@ -26,6 +26,20 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
+        public void OverAFrameWithATag_TheOmenClearsTheTag([Values] bool strip, [Values(430f, 485f)] float omenOver)
+        {
+            const float top = 430f;
+            float foot = OmenPlace.Top(omenOver, strip, OmenPlace.Lift(top, omenOver, strip)) + L.Omen.H + (strip ? OmenPlace.StripRise : 0f);
+            Assert.That(foot, Is.LessThanOrEqualTo(top - L.MarkPad.Top - L.PredTagH / 2f - L.TagLiftGap + 0.01f));
+        }
+
+        [Test]
+        public void AnOmenWhollyUnderTheTag_DoesNotRise()
+        {
+            Assert.That(OmenPlace.Lift(106f, 323f, true), Is.EqualTo(0f));
+        }
+
+        [Test]
         public void TwoEnemiesOnNeighbouringCells_KeepTheirOmensApart()
         {
             Assert.That(L.Omen.W, Is.LessThan(Depiction.FloorSpec.CellWidth(8)), "the narrowest line has 8 cells");

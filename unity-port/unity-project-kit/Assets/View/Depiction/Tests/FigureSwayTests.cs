@@ -23,7 +23,7 @@ namespace Depiction.Tests
             float reach = 0f;
             for (int step = 0; step < 24; step++)
             {
-                float[] moved = At(artId, FigureSway.LoopSeconds * step / 24f);
+                float[] moved = At(artId, spec.LoopSeconds * step / 24f);
                 for (int r = 0, i = 0; r <= Rows; r++)
                     for (int c = 0; c <= Columns; c++, i++)
                     {
@@ -49,7 +49,7 @@ namespace Depiction.Tests
         public void TheLoop_EndsWhereItBegan()
         {
             foreach (string id in FigureSway.All.Keys)
-                Assert.That(At(id, FigureSway.LoopSeconds), Is.EqualTo(At(id, 0f)).Within(1e-5f), id);
+                Assert.That(At(id, FigureSway.Of(id).LoopSeconds), Is.EqualTo(At(id, 0f)).Within(1e-5f), id);
         }
 
         [Test]
@@ -73,9 +73,35 @@ namespace Depiction.Tests
         [Test]
         public void TheHeadAndTheTail_MoveEnoughToSee()
         {
-            // the picture stands 226 px tall on the screen, so 7 picture px are about one
+            // the body stands 320 px tall on the screen, so 4 picture px are about one
             Assert.That(Reach("polearm_warped", 280f, 440f, 420f, 560f), Is.GreaterThan(7f));
             Assert.That(Reach("polearm_warped", 560f, 1200f, 640f, 1350f), Is.GreaterThan(14f));
+        }
+
+        [TestCase("shadow_hound", 0f, 590f, 1110f, 630f)]
+        [TestCase("vine_crown_stag", 300f, 1320f, 1160f, 1656f)]
+        public void ABeastsFeet_StayOnTheFloorLine(string id, float x0, float y0, float x1, float y1)
+        {
+            Assert.That(Reach(id, x0, y0, x1, y1), Is.LessThan(0.6f));
+        }
+
+        [Test]
+        public void TheStagsHeadAndAntlers_MoveAsOnePiece_AndItsLeavesStream()
+        {
+            SwaySpec spec = FigureSway.Of("vine_crown_stag");
+            var grid = FigureSway.GridOf(spec);
+            var moved = new float[2 * grid.PointCount];
+            for (int step = 0; step < 24; step++)
+            {
+                grid.At(spec.LoopSeconds * step / 24f, 1.6f, moved);
+                SwayPoint tip = grid.Moved(new SwayPoint(160f, 230f), moved), nose = grid.Moved(new SwayPoint(270f, 530f), moved), horn = grid.Moved(new SwayPoint(670f, 200f), moved);
+                Assert.That(nose.X - tip.X, Is.EqualTo(110f).Within(0.05f));
+                Assert.That(nose.Y - tip.Y, Is.EqualTo(300f).Within(0.05f));
+                Assert.That(horn.X - tip.X, Is.EqualTo(510f).Within(0.05f));
+                Assert.That(horn.Y - tip.Y, Is.EqualTo(-30f).Within(0.05f));
+            }
+            Assert.That(Reach("vine_crown_stag", 150f, 120f, 690f, 540f), Is.InRange(8f, 20f));
+            Assert.That(Reach("vine_crown_stag", 1400f, 1000f, 1580f, 1400f), Is.GreaterThan(20f));
         }
 
         [Test]
@@ -84,7 +110,7 @@ namespace Depiction.Tests
             foreach (KeyValuePair<string, SwaySpec> entry in FigureSway.All)
                 for (int step = 0; step < 24; step++)
                 {
-                    float[] moved = At(entry.Key, FigureSway.LoopSeconds * step / 24f, 1.6f);
+                    float[] moved = At(entry.Key, entry.Value.LoopSeconds * step / 24f, 1.6f);
                     for (int r = 0; r <= Rows; r++)
                         for (int c = 0; c <= Columns; c++)
                         {
@@ -141,7 +167,7 @@ namespace Depiction.Tests
                 Assert.That(inside.Count, Is.GreaterThan(8), "the part holds enough points to test");
                 for (int step = 0; step < 24; step++)
                 {
-                    grid.At(FigureSway.LoopSeconds * step / 24f, strength, moved);
+                    grid.At(spec.LoopSeconds * step / 24f, strength, moved);
                     foreach (int a in inside)
                         foreach (int b in inside)
                         {

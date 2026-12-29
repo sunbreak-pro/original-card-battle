@@ -29,6 +29,12 @@ namespace Trial.Battle
 
         public float Seconds => _seconds;
 
+        /// <summary>0..1 through the sway's loop.</summary>
+        public float Turn => _seconds / _grid.LoopSeconds;
+
+        /// <summary>Where a point painted at `at` (picture px) lies now.</summary>
+        public SwayPoint Moved(SwayPoint at) => _grid.Moved(at, _moves);
+
         /// <summary>The sway of `artId`'s standing picture from `seconds` on, or null when FigureSway has no values for it.</summary>
         public static FigureIdle Of(string artId, RawImage art, RawImage flash, float seconds)
         {
@@ -41,7 +47,7 @@ namespace Trial.Battle
         /// <summary>One frame on real time: the battle speed does not hurry a breath.</summary>
         public void Step(float dtRealMs, bool flashShown)
         {
-            _seconds = (_seconds + Math.Min(dtRealMs, MaxStepMs) / 1000f) % FigureSway.LoopSeconds;
+            _seconds = (_seconds + Math.Min(dtRealMs, MaxStepMs) / 1000f) % _grid.LoopSeconds;
             _grid.At(_seconds, Strength, _moves);
             if (_art) _art.Changed();
             if (flashShown && _flash) _flash.Changed();
