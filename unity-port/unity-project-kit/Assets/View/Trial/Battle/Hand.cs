@@ -415,6 +415,8 @@ namespace Trial.Battle
         {
             // h('div', { class: 'ocbg-battle-card ocbg-battle-hit', 'data-card': face.Id }), appended to layer.hand.
             RectTransform wrap = Ui.Div(_env.Layer.Hand, "ocbg-battle-card " + face.Id, 0f, 0f, HandCard.CardW, HandCard.CardH);
+            // The face is first meshed at the draw pile's 0.3 (FlyDrawn).
+            wrap.gameObject.AddComponent<RestScale>();
             UiNode node = UiNode.Of(wrap);
             node.DomOrder = AppendedDom + ++_domSeq;
             // .ocbg-battle-hit (pointer-events: auto): the card's own box takes the pointer, so the pointer over a card is not
