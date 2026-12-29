@@ -216,6 +216,7 @@ namespace Trial.Battle
         private readonly HudTip _tip;
         private readonly HudStanceLists _stances;
         private readonly HudStaminaTag _stamina;
+        private readonly HudItemRow _items;
         private readonly HudStatusPanel _player;
         /// <summary>unit → its views (the JS Map); <see cref="_order"/> keeps the Map's insertion order for every walk.</summary>
         private readonly Dictionary<int, EnemyView> _enemies = new Dictionary<int, EnemyView>();
@@ -306,6 +307,7 @@ namespace Trial.Battle
             // js: scenes/battle/hud.js:113
             _stances = HudStanceLists.Create(env, _tip);
             _stamina = HudStaminaTag.Create(env);
+            _items = new HudItemRow(env, _tip, (slot, dir) => _opts.OnItem?.Invoke(slot, dir));
             _player = HudStatusPanel.Create(env, UnitSide.Player, new StatusPanelDeps
             {
                 Tip = _tip,
@@ -1095,6 +1097,7 @@ namespace Trial.Battle
 
         // js: scenes/battle/hud.js:575
         public IHudStamina Stamina => _stamina;
+        public IHudItems Items => _items;
 
         // js: scenes/battle/hud.js:580
         public void SetEnemyTurn(bool on) => _endTurn.SetEnemyTurn(on);
@@ -1332,6 +1335,7 @@ namespace Trial.Battle
             _piles.Destroy();
             _stances.Destroy();
             _stamina.Destroy();
+            _items.Destroy();
             _player.Destroy();
             _played.Destroy();
             _endTurn.Destroy();

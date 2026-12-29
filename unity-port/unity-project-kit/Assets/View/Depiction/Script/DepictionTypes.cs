@@ -787,6 +787,9 @@ namespace Depiction
         /// where the host stood, under its own <see cref="UnitFrame.ArtId"/>. A motion for it hangs here.
         /// </summary>
         Emerge,
+
+        /// <summary>A consumable used in the player's turn (battle_core_v4 §9.2). Like <see cref="FreeStep"/> it lists only its cues' own steps.</summary>
+        ItemUse,
     }
 
     public enum CueKind

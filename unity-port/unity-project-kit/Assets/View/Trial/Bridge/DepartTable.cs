@@ -155,7 +155,7 @@ namespace Trial.Bridge
         public static readonly TableBox ShelfHead = new TableBox(Shelf.X + 1f + ShelfPadX, Shelf.Y + 1f + ShelfPadY, Shelf.W - 2f - 2f * ShelfPadX, 32f);
 
         /// <summary>One thing on the shelf: the socket (62) for its art and its name under it in two lines at most.</summary>
-        public const float ItemW = 84f, SocketSize = 62f, ItemNameGap = 6f, ItemNameLine = 20f, ItemNameLines = 2f;
+        public const float ItemW = 68f, SocketSize = 62f, ItemNameGap = 6f, ItemNameLine = 20f, ItemNameLines = 2f;
 
         public const float ItemH = SocketSize + ItemNameGap + ItemNameLine * ItemNameLines;
 
@@ -441,6 +441,9 @@ namespace Trial.Bridge
             ["koi_hoshiniku"] = "M5 8c4-3 10-3 14 0v8c-4 3-10 3-14 0zM9 9v6M14 9v6",
             ["wasuremizu"] = "M9 3h6M10 3v4l-3 4v8a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-8l-3-4V3",
             ["shirube_no_ishi"] = "M12 3 7 13h10zM9 13l-2 8h10l-2-8",
+            ["ryushi"] = "M6 11h12l-1.5 9h-9zM5 8h14v3H5zM12 2c1.6 2 1.6 3.4 0 4.4c-1.6-1-1.6-2.4 0-4.4z",
+            ["haidama"] = "M18 14a6 6 0 1 1-12 0a6 6 0 1 1 12 0zM12 8V5l3-2M8 14h3M13 17h2",
+            ["kazakiribane"] = "M4 20 9 15M9 15c-1-6 3-11 11-12c0 8-5 13-11 12zM9 15l7-8",
         };
 
         /// <summary>The line art of a tool or consumable (a 24 × 24 path), or null for an id without one.</summary>

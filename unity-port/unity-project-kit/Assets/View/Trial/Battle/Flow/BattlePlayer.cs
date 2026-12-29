@@ -4,7 +4,7 @@
 // Positions come from the modules (env.Geom); how long an event holds the flow is EffectPlan's (HoldBeat waits each
 // step the plan lists, #495).
 //
-// Every state-changing call goes to ctx.Source itself (AdvanceAuto, EndTurn, TryPlay, TakeFreeStep), never to a kept
+// Every state-changing call goes to ctx.Source itself (AdvanceAuto, EndTurn, TryPlay, TakeFreeStep, UseItem), never to a kept
 // reference, so the save recorder that wraps the source sees it. The modules (hand / field / hud, docs/BATTLE_SCENE.md
 // §6, BattleContracts.cs) draw; this file decides what plays when.
 //
@@ -888,7 +888,7 @@ namespace Trial.Battle
             // Review 21: the writer's turn-start beat of an enemy is titled 敵の番 — no action of its own, so no heading.
             else if (ev.Kind == DepictionEventKind.EnemyAction && !string.IsNullOrEmpty(ev.Title) && ev.Title != DepictionText.EnemyTurn)
                 lines.Add(LogText.Foe(LogWho(UnitSide.Enemy, UnitOf(ev), ev.After), ev.Title));
-            else if ((ev.Kind == DepictionEventKind.PlayCard || ev.Kind == DepictionEventKind.FreeStep) && !string.IsNullOrEmpty(ev.Title))
+            else if ((ev.Kind == DepictionEventKind.PlayCard || ev.Kind == DepictionEventKind.FreeStep || ev.Kind == DepictionEventKind.ItemUse) && !string.IsNullOrEmpty(ev.Title))
                 lines.Add(LogText.Mine(ev.Title));
             // Unity: the JS has no parasites (battle_core_v4 §7.5). The beat has no cue, so its title is the whole line.
             else if (ev.Kind == DepictionEventKind.Emerge) lines.Add(ev.Title);
@@ -2467,6 +2467,7 @@ namespace Trial.Battle
                 PlayVerdict verdict = s.Inspect(id);
                 return verdict != PlayVerdict.Accepted && verdict != PlayVerdict.OutOfRange;
             }, guide ?? "");
+            _hud.Items?.SetItems(ItemSlots.Of(s as ITrialSource, asked));
             FlashIfNothingPlayable(asked);
         }
 
@@ -2574,13 +2575,46 @@ namespace Trial.Battle
                 SourceFailed(err);
                 return false;
             }
-            PlayFreeStep(ev).Forget();
+            PlayOwnEvent(ev).Forget();
             return true;
         }
 
-        /// <summary>The step's event: the walk of one cell and the recount (§5.7 順 10 → 順 1〜2), or what stopped it (順 9 / 11).</summary>
+        /// <summary>
+        /// Unity addition (battle_core_v4 §9.2): uses the consumable in slot <paramref name="index"/>, a move going <paramref name="dir"/>.
+        /// Between cards only, and after 俊敏's choice. Returns whether it was used.
+        /// </summary>
+        public bool UseItem(int index, int dir = 1)
+        {
+            if (!_alive || _halted || _state != BattlePlayerState.Idle || _busy || _overlayOpen() || _hand.IsHolding()) return false;
+            if (_freeStep != null)
+            {
+                RefuseWhileChoosing();
+                return false;
+            }
+            if (!(_ctx.Source is ITrialSource trial)) return false;
+            DepictionEvent ev;
+            try
+            {
+                if (!trial.CanUseItem(index, dir))
+                {
+                    Sfx("refusal");
+                    return false;
+                }
+                Sfx("uiClick");
+                ev = trial.UseItem(index, dir);
+            }
+            catch (Exception err)
+            {
+                SourceFailed(err);
+                return false;
+            }
+            PlayOwnEvent(ev).Forget();
+            return true;
+        }
+
+        /// <summary>The event of a free step (or of an item used, which always has a cue): the walk of one cell and the recount (§5.7 順 10 → 順 1〜2), or what stopped it (順 9 / 11).</summary>
         // js: scenes/battle/player.js:1821
-        private async Promise PlayFreeStep(DepictionEvent ev)
+        private async Promise PlayOwnEvent(DepictionEvent ev)
         {
             _busy = true;
             SetState(BattlePlayerState.Resolving);

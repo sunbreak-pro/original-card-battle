@@ -1,6 +1,7 @@
 // A stand-in for the hud module (hud.js, IHud) for the player's flow tests: number panels that keep the HP the player
 // animates and the frames apply, one omen badge per enemy, the end-turn plate, banners and the result card. Every beat
 // resolves after the ms the player hands it on env.Clock. It fills env.Geom's hud slots and records what the tests read.
+using Depiction.Bridge;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -136,7 +137,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public bool Visible => Bound != null && Bound.Visible;
     }
 
-    public sealed class FakeHud : IHud, IOmenFacade, IHudStamina, IHudEndTurn
+    public sealed class FakeHud : IHud, IOmenFacade, IHudStamina, IHudEndTurn, IHudItems
     {
         private readonly BattleEnv _env;
         private readonly FakeStatus _player;
@@ -219,6 +220,9 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public IOmenBadge OmenOf(int unit = -1) => BadgeOf(unit);
         public IReadOnlyList<int> EnemyUnits() => _enemies.Keys.ToList();
         public IHudStamina Stamina => this;
+        public IHudItems Items => this;
+        public IReadOnlyList<ItemSlot> ItemSlotsNow = System.Array.Empty<ItemSlot>();
+        public void SetItems(IReadOnlyList<ItemSlot> items) => ItemSlotsNow = items;
         public void SetEnemyTurn(bool on) => EnemyTurnOn = on;
         public IHudEndTurn EndTurn => this;
 

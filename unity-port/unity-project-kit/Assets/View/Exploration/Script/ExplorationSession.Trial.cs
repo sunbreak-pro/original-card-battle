@@ -130,6 +130,7 @@ namespace Exploration
             if (!Trial) return true;
             if (item.Kind == ReliefKind.Teleport)
                 return MapIsLive && DoorNode == None && State.Map.Nodes.Any(n => CanLand(n.Id));
+            if (item.Kind == ReliefKind.Battle) return false;
             var before = State;
             return ExplorationScreenBuilder.ChangeLines(before, ExplorationReducer.UseConsumable(before, index)).Count > 0;
         }

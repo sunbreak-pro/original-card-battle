@@ -104,7 +104,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheShelf_HoldsEveryToolAndConsumable_InOneRow_Apart()
         {
-            Assert.That((Tools, Consumables), Is.EqualTo((8, 5)));
+            Assert.That((Tools, Consumables), Is.EqualTo((8, 8)));
             var boxes = new List<(string, TableBox)>();
             for (int i = 0; i < Tools + Consumables; i++) boxes.Add(("item " + i, DepartTable.ShelfItem(i, Tools, Consumables)));
             boxes.Add(("divider", DepartTable.ShelfDivider(Tools, Consumables)));
@@ -268,7 +268,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheTablesWords_ComeFromTheCatalogueAndTheLimits()
         {
-            Assert.That(DepartTable.ShelfLead, Is.EqualTo("左の 8 つが道具（探索の 4 つ、戦闘の 4 つ）、右の 5 つが消耗品です。押すと荷に入ります。"));
+            Assert.That(DepartTable.ShelfLead, Is.EqualTo("左の 8 つが道具（探索の 4 つ、戦闘の 4 つ）、右の 8 つが消耗品です。押すと荷に入ります。"));
             Assert.That(DepartTable.RuleLine(null), Is.EqualTo("20〜40 枚、1 種 3 枚まで"));
             Assert.That(DepartTable.RuleLine(new DeckLimits(deckMax: 45, toolSlots: 4)), Is.EqualTo("20〜45 枚、1 種 3 枚まで"));
             Assert.That(DepartTable.ToolsHeading(2, 3), Is.EqualTo("道具 2 / 3"));

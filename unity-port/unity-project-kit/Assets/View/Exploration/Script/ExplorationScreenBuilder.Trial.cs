@@ -150,6 +150,10 @@ namespace Exploration
                 {
                     if (!canUse && session.CanUseConsumables) reason = ExplorationText.NoJumpNow;
                 }
+                else if (item.Kind == ReliefKind.Battle)
+                {
+                    reason = ExplorationText.InBattleOnly;
+                }
                 else if (session.CanUseConsumables)
                 {
                     var after = ExplorationReducer.UseConsumable(state, i);

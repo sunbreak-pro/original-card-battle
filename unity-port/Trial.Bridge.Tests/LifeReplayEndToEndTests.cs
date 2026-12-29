@@ -126,6 +126,12 @@ namespace Trial.Bridge.Tests
                     source.TakeFreeStep(1);
                     return;
                 }
+                for (int i = 0; i < source.State.Items.Count; i++)
+                {
+                    if (!source.CanUseItem(i)) continue;
+                    source.UseItem(i);
+                    return;
+                }
                 string id = source.AutoCardId;
                 Depiction.CardFace face = string.IsNullOrEmpty(id) ? null : Depiction.DepictionText.Find(source.Frame.Hand, id);
                 if (face != null) source.TryPlay(id, Depiction.DepictionText.RequiredZone(face.Aim), source.TargetFor(id), out Depiction.DepictionEvent _);
@@ -361,10 +367,10 @@ namespace Trial.Bridge.Tests
         }, 2);
 
         // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive; a change to one of
-        // them can ask for other seeds. With layer 1's wood (#1085), 71 and 103 are the only ones of lineages 1〜108 that play
+        // them can ask for other seeds. With layer 1's wood (#1085), 32, 71 and 96 are the only ones of lineages 1〜160 that play
         // the story: in the rest, life 2 falls or misses the trace.
         [TestCase(71UL)]
-        [TestCase(103UL)]
+        [TestCase(96UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
             var app = new App(Inheritance.NewLineage(lineageSeed));

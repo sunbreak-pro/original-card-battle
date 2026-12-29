@@ -37,13 +37,16 @@ namespace DungeonContent
         /// <summary>The effect in a few words with its number, read from <see cref="Amount"/> (tools_and_consumables_v4.md §2, §3).</summary>
         public string EffectLine => Effect.ToLine(Amount);
 
+        /// <summary>What it does when used inside a battle, or null for an item of the map (<see cref="ItemEffects.ToBattleLine"/>).</summary>
+        public string BattleLine => Effect.ToBattleLine(Amount);
+
         public EffectSide Side => Effect.Side();
 
         public override string ToString() => $"{Id}({Effect.ToToken()}:{Amount})";
     }
 
     /// <summary>
-    /// The first pass at what an explorer can carry (Issue #100). Eight tools and five
+    /// The first pass at what an explorer can carry (Issue #100). Eight tools and eight
     /// consumables, chosen so that every effect is one the 80% build can already honour.
     ///
     /// The slots are shared between exploration and battle on purpose (concept-v3.md §14):
@@ -105,7 +108,7 @@ namespace DungeonContent
 
             new ItemDef("yakuso", "薬草", "やくそう",
                 ItemEffect.HealHp, 20,
-                "HP が最大の 20% 戻る。使えるのは探索の間だけ"),
+                "HP が最大の 20% 戻る。戦闘中にも使える"),
 
             new ItemDef("koi_hoshiniku", "濃い干し肉", "こいほしにく",
                 ItemEffect.MaxStamina, 1,
@@ -113,11 +116,23 @@ namespace DungeonContent
 
             new ItemDef("wasuremizu", "忘れ水", "わすれみず",
                 ItemEffect.RefillStamina, 1,
-                "いまのスタミナが全回復する。戦闘の直前に効く"),
+                "いまのスタミナが全回復する。戦闘中に使うと 3 戻る"),
 
             new ItemDef("shirube_no_ishi", "標の石", "しるべのいし",
                 ItemEffect.Teleport, 1,
                 "同じ層の未踏のノードへ 1 度だけ跳ぶ。跳んだ先では普通に 1 日進む"),
+
+            new ItemDef("ryushi", "竜脂", "りゅうし",
+                ItemEffect.Empower, 2,
+                "刃に塗る竜の脂。戦闘中だけ使え、次の攻撃 2 回の威力が 1.5 倍になる"),
+
+            new ItemDef("haidama", "灰玉", "はいだま",
+                ItemEffect.DauntAll, 2,
+                "投げると灰が広がる。戦闘中だけ使え、敵全員の攻撃の威力を 3 下げる"),
+
+            new ItemDef("kazakiribane", "風切り羽", "かざきりばね",
+                ItemEffect.Stride, 2,
+                "戦闘中だけ使え、前か後ろへ 2 マス動く。スタミナは減らない"),
         };
 
         public static IEnumerable<ItemDef> All => Tools.Concat(Consumables);

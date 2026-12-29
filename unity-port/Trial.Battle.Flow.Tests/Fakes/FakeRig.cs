@@ -118,6 +118,14 @@ namespace Trial.Battle.Flow.Tests.Fakes
             Calls.Add("TakeFreeStep:" + dir);
             return Note(_inner.TakeFreeStep(dir), "TakeFreeStep");
         }
+
+        public bool CanUseItem(int index, int dir = 1) => _inner.CanUseItem(index, dir);
+
+        public DepictionEvent UseItem(int index, int dir = 1)
+        {
+            Calls.Add("UseItem:" + index + ":" + dir);
+            return Note(_inner.UseItem(index, dir), "UseItem");
+        }
     }
 
     /// <summary>

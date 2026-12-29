@@ -136,6 +136,9 @@ namespace DungeonCore
             if (index >= 0 && index < carried.Count && carried[index].Kind == ReliefKind.Teleport)
                 throw new ExplorationRuleException("a jump needs a node to jump to, and none is picked yet");
 
+            if (index >= 0 && index < carried.Count && carried[index].Kind == ReliefKind.Battle)
+                throw new ExplorationRuleException("this consumable is used in battle only");
+
             var loadout = state.Loadout.Spend(index, out ReliefItem used);
             return used.Kind switch
             {
@@ -149,13 +152,25 @@ namespace DungeonCore
 
         /// <summary>
         /// Whether <see cref="UseConsumable"/> takes this slot: the run goes on, the slot holds an
-        /// item, and the item is not a jump waiting for a node to jump to.
+        /// item, and the item is neither a jump waiting for a node to jump to nor one used in battle only.
         /// </summary>
         public static bool CanUseConsumable(ExplorationState state, int index)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             var carried = state.Loadout.Consumables;
-            return !state.IsOver && index >= 0 && index < carried.Count && carried[index].Kind != ReliefKind.Teleport;
+            return !state.IsOver && index >= 0 && index < carried.Count && carried[index].Kind is not (ReliefKind.Teleport or ReliefKind.Battle);
+        }
+
+        /// <summary>
+        /// The consumables a battle used up leave their slots (battle_core_v4.md §9.2). <paramref name="indexes"/> are in
+        /// the order of use, each counted among what was left then. It holds for a run the battle ended, too.
+        /// </summary>
+        public static ExplorationState SpendInBattle(ExplorationState state, System.Collections.Generic.IEnumerable<int> indexes)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            var loadout = state.Loadout;
+            foreach (int index in indexes) loadout = loadout.Spend(index, out _);
+            return state.With(loadout: loadout);
         }
 
         /// <summary>

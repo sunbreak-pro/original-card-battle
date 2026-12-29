@@ -146,18 +146,18 @@ namespace Exploration.Bridge
         public const int StandInBossPagePercent = 50;
 
         /// <summary>§4.3: the consumables a fight can drop, in the weight table's column order.</summary>
-        public static readonly IReadOnlyList<string> ConsumableIds = new[] { "hayagake_no_gan", "yakuso", "koi_hoshiniku", "wasuremizu", "shirube_no_ishi" };
+        public static readonly IReadOnlyList<string> ConsumableIds = new[] { "hayagake_no_gan", "yakuso", "koi_hoshiniku", "wasuremizu", "shirube_no_ishi", "ryushi", "haidama", "kazakiribane" };
 
         // §4.3 消耗品の重み, in ConsumableIds' order, layer 1 first. Each row adds to 100.
         private static readonly int[][] ConsumableWeights =
         {
-            new[] { 10, 35, 20, 30, 5 },
-            new[] { 15, 30, 20, 30, 5 },
-            new[] { 20, 30, 20, 25, 5 },
-            new[] { 30, 25, 20, 20, 5 },
-            new[] { 35, 25, 20, 15, 5 },
-            new[] { 40, 25, 20, 10, 5 },
-            new[] { 50, 30, 20, 0, 0 },
+            new[] { 10, 25, 15, 20, 5, 10, 5, 10 },
+            new[] { 15, 20, 15, 20, 5, 10, 5, 10 },
+            new[] { 15, 20, 15, 15, 5, 10, 10, 10 },
+            new[] { 20, 20, 10, 15, 5, 10, 10, 10 },
+            new[] { 25, 15, 10, 10, 5, 10, 15, 10 },
+            new[] { 25, 15, 10, 5, 5, 15, 15, 10 },
+            new[] { 35, 20, 10, 0, 0, 15, 10, 10 },
         };
 
         /// <summary>The chance in percent a 通常戦闘 of a layer 1〜6 drops a card, a consumable and a page.</summary>

@@ -41,6 +41,11 @@ namespace BattleCore
         public BattleItemKind Kind { get; }
 
         public int Amount { get; }
+
+        /// <summary>UI text the battle screen shows; whoever hands the item in writes it (Exploration.Bridge.BattleItems). Empty in a battle set up by hand.</summary>
+        public string Name { get; init; } = "";
+
+        public string Line { get; init; } = "";
     }
 
     /// <summary>Why a consumable cannot be used now. See <see cref="TurnLoop.CanUseItem"/>.</summary>

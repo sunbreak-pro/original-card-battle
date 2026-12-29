@@ -19,12 +19,12 @@ public enum ItemPlace
 /// </summary>
 public static class ItemBench
 {
-    // §9.2's amounts. Oil, ash and leap are candidates with no catalogue entry yet (tools_and_consumables_v4.md §9).
+    // §9.2's amounts (Exploration.Bridge.BattleItems reads them from the catalogue, which this project does not see).
     public static readonly BattleItem Herb = new("yakuso", BattleItemKind.Heal, 20);
     public static readonly BattleItem Water = new("wasuremizu", BattleItemKind.Stamina, 3);
-    public static readonly BattleItem Oil = new("oil", BattleItemKind.Empower, 2);
-    public static readonly BattleItem Ash = new("ash", BattleItemKind.Daunt, 2);
-    public static readonly BattleItem Leap = new("leap", BattleItemKind.Move, 2);
+    public static readonly BattleItem Oil = new("ryushi", BattleItemKind.Empower, 2);
+    public static readonly BattleItem Ash = new("haidama", BattleItemKind.Daunt, 2);
+    public static readonly BattleItem Leap = new("kazakiribane", BattleItemKind.Move, 2);
 
     private static readonly (string Name, BattleItem[] Items)[] Packs =
     {

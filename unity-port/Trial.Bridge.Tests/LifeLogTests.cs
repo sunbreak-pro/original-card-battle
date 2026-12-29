@@ -174,7 +174,7 @@ namespace Trial.Bridge.Tests
             Assert.That(ReplayTable.Standard().Keys, Is.EqualTo(new[]
             {
                 "B.Finish", "B.StartNext",
-                "C.AdvanceAuto", "C.EndTurn", "C.Next", "C.TakeFreeStep", "C.TryPlay",
+                "C.AdvanceAuto", "C.EndTurn", "C.Next", "C.TakeFreeStep", "C.TryPlay", "C.UseItem",
                 "E.Abandon", "E.Learn", "E.Return", "E.StartEncounter", "E.Train",
                 "S.Act", "S.Escape", "S.Jump", "S.OpenTraining", "S.PutOffTraining", "S.Step", "S.Toggle", "S.UseConsumable",
             }));

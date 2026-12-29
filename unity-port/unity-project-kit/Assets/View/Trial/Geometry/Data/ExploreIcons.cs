@@ -49,6 +49,10 @@ namespace Trial.Geometry
         {
             // 早駆けの丸薬 (#888 replaced 浄化の香): a slanted capsule with its seam and three trailing speed lines
             { "hayagake_no_gan", "M7.9 11.9L13.9 5.9A3 3 0 0118.1 10.1L12.1 16.1A3 3 0 017.9 11.9zM10.9 8.9l4.2 4.2M6 18l-3 3M5 14.5l-2 2M9.5 19l-2 2" },
+            // the consumables of a battle (battle_core_v4.md §9.2)
+            { "ryushi", "M6 11h12l-1.5 9h-9zM5 8h14v3H5zM12 2c1.6 2 1.6 3.4 0 4.4c-1.6-1-1.6-2.4 0-4.4z" },
+            { "haidama", "M18 14a6 6 0 11-12 0a6 6 0 0112 0zM12 8V5l3-2M8 14h3M13 17h2" },
+            { "kazakiribane", "M4 20L9 15M9 15c-1-6 3-11 11-12c0 8-5 13-11 12zM9 15l7-8" },
         };
 
         // js: scenes/explore/icons.js:41 FILLED

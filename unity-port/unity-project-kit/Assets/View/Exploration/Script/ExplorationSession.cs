@@ -73,6 +73,7 @@ namespace Exploration
                 ItemEffect.MaxStamina => ReliefItem.MaxStamina(item.Id, item.Amount),
                 ItemEffect.RefillStamina => ReliefItem.RefillStamina(item.Id),
                 ItemEffect.Teleport => ReliefItem.Teleport(item.Id),
+                ItemEffect.Empower or ItemEffect.DauntAll or ItemEffect.Stride => new ReliefItem(item.Id, ReliefKind.Battle, item.Amount),
                 _ => throw new ArgumentOutOfRangeException(nameof(id), id, $"the exploration core has no slot effect for {item.Effect}"),
             };
         }
@@ -479,12 +480,13 @@ namespace Exploration
 
         /// <summary>
         /// The battle on the pending node is over (#99): HP and current stamina come back through the
-        /// core's ReportBattle, and HP 0 is a fall. The stand-in card's two buttons come here as well.
+        /// core's ReportBattle, and HP 0 is a fall. The consumables the fights used leave their slots. The stand-in card's two buttons come here as well.
         /// False when no battle waits.
         /// </summary>
-        public bool ReportBattle(int hpAfter, int staminaAfter)
+        public bool ReportBattle(int hpAfter, int staminaAfter, System.Collections.Generic.IEnumerable<int> spentSlots = null)
         {
             if (!HasPendingBattle) return false;
+            if (spentSlots != null) State = ExplorationReducer.SpendInBattle(State, spentSlots);
             State = ExplorationReducer.ReportBattle(State, hpAfter, staminaAfter);
             if (!State.IsOver && State.Map.Node(PendingBattleNode).Kind == NodeKind.Elite) ShutPath(PendingBattleNode, WildBlock.Log);
             PendingBattleNode = None;

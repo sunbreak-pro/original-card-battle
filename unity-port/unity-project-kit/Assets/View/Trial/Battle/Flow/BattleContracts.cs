@@ -833,6 +833,8 @@ namespace Trial.Battle
         public Action<bool> OnDrawer;
         /// <summary>onOmenHover(unit): the pointer over enemy `unit`'s badge (several enemies); −1 when it leaves.</summary>
         public Action<int> OnOmenHover;
+        /// <summary>A consumable's slot was clicked (or an arrow over a move's): the slot, and the way (+1 forward, −1 back).</summary>
+        public Action<int, int> OnItem;
     }
 
     /// <summary>One enemy figure the panels and badges follow (hud.follow's o.units row).</summary>
@@ -1185,6 +1187,9 @@ namespace Trial.Battle
         /// <summary>stamina: { showCost, glowReserve }.</summary>
         // js: scenes/battle/hud.js:575
         IHudStamina Stamina { get; }
+
+        /// <summary>Unity addition (battle_core_v4 §9.2): the consumables' slots.</summary>
+        IHudItems Items { get; }
 
         /// <summary>setEnemyTurn(on): ShowEnemyTurn's plate half — the end-turn plate at EnemyTurnShadeLayout.EndTurnAlpha (0.4).</summary>
         // js: scenes/battle/hud.js:580

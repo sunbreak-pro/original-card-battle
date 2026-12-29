@@ -153,6 +153,8 @@ namespace Exploration
         // ---- the slots (tools_and_consumables_v4.md §3, encounters_and_rewards_v4.md §4.3)
 
         /// <summary>A slot whose item would change nothing now.</summary>
+        public const string InBattleOnly = "戦闘中に使う品";
+
         public const string NoEffectNow = "いま使っても何も変わらない";
 
         /// <summary>標の石 with nowhere to land.</summary>

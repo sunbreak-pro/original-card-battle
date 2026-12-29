@@ -3,6 +3,7 @@ using System.Text;
 using BattleCore;
 using BattleCore.Sim;
 using Depiction.Bridge;
+using DungeonContent;
 using DungeonCore;
 using Exploration;
 using Exploration.Bridge;
@@ -36,10 +37,11 @@ public enum End
 public sealed record Walked(End End, int Fights, int HpAtBoss, int HpLeft, int Learned);
 
 /// <summary>
-/// dotnet run --project LayerRun.Sim -- [--runs N] [--seed N]: the share of first lives (starter deck, nothing carried)
+/// dotnet run --project LayerRun.Sim -- [--runs N] [--seed N] [--items]: the share of first lives (starter deck, nothing carried)
 /// that reach and beat layer 1's boss, by route and by <see cref="Positioning"/>. The choices off the battlefield are
 /// fixed: rest at a rest node, accept every event, take the first card offered, eat a 薬草 once it is not wasted and
-/// drink 忘れ水 at stamina 4 or less.
+/// drink 忘れ水 at stamina 4 or less. In battle the consumables are used by <see cref="ItemBench.WantsItem"/>.
+/// --items: instead, one policy (Neutral), a row per pack carried from the start, used on the map only and in battle too.
 /// </summary>
 public static class Program
 {
@@ -51,15 +53,23 @@ public static class Program
     {
         Console.OutputEncoding = Encoding.UTF8;
         int runs = 200, seed = 1;
+        bool packs = args.Contains("--items");
+        args = args.Where(a => a != "--items").ToArray();
         for (int i = 0; i < args.Length; i += 2)
         {
             if (i + 1 >= args.Length || !int.TryParse(args[i + 1], out int value) || value < 1 || args[i] is not ("--runs" or "--seed"))
             {
-                Console.Error.WriteLine("usage: LayerRun.Sim [--runs N] [--seed N]");
+                Console.Error.WriteLine("usage: LayerRun.Sim [--runs N] [--seed N] [--items]");
                 return 2;
             }
             if (args[i] == "--runs") runs = value;
             else seed = value;
+        }
+
+        if (packs)
+        {
+            WritePacks(runs, seed);
+            return 0;
         }
 
         Console.Write($"first layer walked whole, starter deck, seed {seed}, {runs} runs per row\n\n");
@@ -79,14 +89,40 @@ public static class Program
         return 0;
     }
 
+    /// <summary>tools_and_consumables_v4.md §9's table.</summary>
+    private static void WritePacks(int runs, int seed)
+    {
+        // On a wood every way down costs the same, so the three planned routes read alike: one of them and the blind walk are enough.
+        var routes = new[] { Route.Fight, Route.Blind };
+        Console.Write($"| carried | used | {string.Join(" | ", routes)} |\n");
+        var packs = new[] { Array.Empty<string>() }.Concat(ItemCatalogue.Consumables
+            .Where(c => c.BattleLine != null).Select(c => Enumerable.Repeat(c.Id, RunLoadout.ConsumableSlots).ToArray()))
+            .Append(new[] { Herb, Herb, Water });
+        foreach (string[] pack in packs)
+        foreach (bool inBattle in new[] { false, true })
+        {
+            var cells = routes.Select(route =>
+            {
+                int won = 0;
+                Parallel.For(0, runs, i =>
+                {
+                    Walked w = Walk(unchecked((ulong)(seed * 1_000_003L + i)), route, new GreedyPlayer(Positioning.Neutral), pack, inBattle);
+                    if (w.End == End.Cleared) Interlocked.Increment(ref won);
+                });
+                return Text(100.0 * won / runs);
+            });
+            Console.Write($"| {(pack.Length == 0 ? "—" : string.Join(" ", pack))} | {(inBattle ? "battle too" : "map only")} | {string.Join(" | ", cells)} |\n");
+        }
+    }
+
     private static string Text(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
     private static string Median(IReadOnlyCollection<Walked> walks, Func<Walked, int> of) =>
         walks.Count == 0 ? "—" : Text(Criteria.Median(walks.Select(of)));
 
-    private static Walked Walk(ulong seed, Route route, GreedyPlayer player)
+    private static Walked Walk(ulong seed, Route route, GreedyPlayer player, string[] pack = null, bool inBattle = true)
     {
-        var ex = new Expedition(new RunStart { Seed = seed, MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed) }, null, null, null, null, new ExpeditionOptions { Trial = true });
+        var ex = new Expedition(new RunStart { Seed = seed, Loadout = new RunLoadout(null, (pack ?? Array.Empty<string>()).Select(TrialItems.Consumable).ToList(), RunLoadout.ToolSlots, true), MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed) }, null, null, null, null, new ExpeditionOptions { Trial = true });
         ExplorationSession s = ex.Session;
         int owned = ex.Owned.Count, fights = 0, hpAtBoss = 0;
         for (int guard = 0; guard < 500; guard++)
@@ -102,7 +138,7 @@ public static class Program
                 while (!battle.Over)
                 {
                     fights++;
-                    if (!Fight(battle, player)) return Done(End.Stalled);
+                    if (!Fight(battle, player, inBattle)) return Done(End.Stalled);
                 }
                 bool won = battle.Won;
                 ex.Return();
@@ -207,7 +243,7 @@ public static class Program
     };
 
     /// <summary>The next fight of the encounter, played on the core as <see cref="Runner"/> does. False when it stalls.</summary>
-    private static bool Fight(EncounterBattle battle, GreedyPlayer player)
+    private static bool Fight(EncounterBattle battle, GreedyPlayer player, bool inBattle)
     {
         BattleLaunch launch = battle.NextLaunch();
         var source = battle.StartNext();
@@ -229,6 +265,8 @@ public static class Program
             if (step != 0) Take(TurnLoop.TakeFreeStep(state, step));
             for (int played = 0; state.Result == GameResult.Ongoing; played++)
             {
+                while (inBattle && state.Items.Count > 0 && ItemBench.WantsItem(state) is { } use)
+                    Take(TurnLoop.UseItem(state, use.Index, use.Direction));
                 Choice choice = player.Choose(state, played);
                 if (choice == null) break;
                 Take(TurnLoop.PlayCard(state, choice.InstanceId, rng, choice.Target));
