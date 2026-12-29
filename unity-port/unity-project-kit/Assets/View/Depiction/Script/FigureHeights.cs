@@ -20,6 +20,9 @@ namespace Depiction
             ["shadow_hound"] = 229f,
             ["sprout_stag"] = 272f,
             ["vine_crown_stag"] = 644f,
+            // To the feet line, not the lowest painted point: the bud's near roots reach 16 px under it, the whirl floats 44 px over it.
+            ["sprout_stag_bud"] = 192f,
+            ["vine_crown_stag_sprout"] = 367f,
             // Head to soles, without the upright sword: beside the 320 px polearm_warped, whose spear reaches over its head.
             ["swordsman"] = 272f,
         };
