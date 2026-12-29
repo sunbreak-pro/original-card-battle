@@ -1,7 +1,8 @@
 // One unit's numbers under its feet (battle-visual-v1 §4.5, §7.3, #1081), with no panel under them: the HP row (number,
 // bar with the grey band that follows it down and the wick stripes of a held card's HP loss), the Guard row (shield and
-// number while there is Guard; an enemy's stamina dot, number and 構えの盾 on the right) and the status chips, which wrap, fold
-// into "+n" and open their 説明パネル on hover (a right click pins it). While there is Guard the whole bar is the Guard's colour.
+// number while there is Guard; an enemy's stamina dot, number and 構えの盾 on the right) and the statuses, each an
+// icon alone (its name, count and effect are in the 説明パネル a hover opens and a right click pins), which wrap and fold into
+// "+n". While there is Guard the whole bar is the Guard's colour.
 // It shows the values it is handed; the bar's width is the only thing derived here (a drawing scale, not a rule). In
 // layer.panels.
 //
@@ -85,7 +86,9 @@ namespace Trial.Battle
         private const string DotCss = "display: block; flex: none; border-radius: 50%; background: var(--ink-muted); box-shadow: 0 0 0 2px var(--ground);";
         /// <summary>hud.css:44 .ocbg-battle-chips</summary>
         private const string ChipsCss = "position: absolute; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px;";
-        /// <summary>hud.css:45 .ocbg-battle-chip, on the opaque ground its panel used to give it</summary>
+        /// <summary>A status with an icon stands as the icon alone, in a box for the pointer.</summary>
+        private const float StatusIconPx = 26f;
+        /// <summary>hud.css:45 .ocbg-battle-chip (a status with no icon, "+n"), on the opaque ground its panel used to give it</summary>
         private const string ChipCss = "background: var(--panel-solid); pointer-events: auto; box-sizing: border-box; color: var(--ink); transform-origin: 50% 50%;";
         /// <summary>hud.css:46 .ocbg-battle-chip .ocb-mono</summary>
         private const string ChipMonoCss = "font-variant-numeric: tabular-nums;";
@@ -418,6 +421,16 @@ namespace Trial.Battle
             bool self = c.Kind == ChipKind.OnSelf || c.Kind == ChipKind.Lasting;
             bool boss = c.Kind == ChipKind.Boss;
             HudStatusIcon? known = HudUtil.StatusIconOf(c.Label);
+            if (rest == null && c.Kind != ChipKind.Lasting && known.HasValue)
+            {
+                RectTransform box = Ui.Div(_chipsEl, "ocbg-battle-statusicon", 0f, 0f, StatusRows.ChipH, StatusRows.ChipH);
+                Ocb.Fixed(box);
+                const float inset = (StatusRows.ChipH - StatusIconPx) / 2f;
+                Ui.Place(Ocb.EdgedIcon(box, known.Value.Id, StatusIconPx, DsTokens.Ink, NumberEdge).rectTransform, inset, inset);
+                var icon = new ChipView { El = box, Node = UiNode.Of(box), Chip = c };
+                TakePointer(icon);
+                return icon;
+            }
             string css = ChipBoxCss(self, boss, false);
             RectTransform node = Ocb.El(_chipsEl, "ocb-chip ocbg-battle-chip" + (self ? " is-self" : "") + (boss ? " is-boss" : ""), css);
             TextStyle text = Ocb.TextOf(Ocb.ChipCss + ChipCss);
@@ -435,25 +448,29 @@ namespace Trial.Battle
             }
             else
             {
-                if (known.HasValue) Ocb.Icon(node, known.Value.Id, 18f, DsTokens.Ink);
                 Ocb.Text(node, c.Label, text, "span");
                 Ocb.Text(node, c.Stacks.ToString(Inv), mono, "ocb-mono");
             }
             Ocb.Flow(node, css);
             var view = new ChipView { El = node, Node = UiNode.Of(node), Chip = c, Rest = rest, Self = self, Boss = boss };
-            // pointer-events: auto (.ocbg-battle-chip): the chip's own box takes the pointer
-            ClickArea area = ClickArea.On(node);
-            area.HoverChanged += on =>
+            TakePointer(view).HoverChanged += on =>
             {
                 // .ocb-chip:hover { border-color: var(--ink); background: rgba(255,255,255,.1) }
                 view.Hover = on;
                 if (view.El) Ocb.Restyle(view.El, ChipBoxCss(view.Self, view.Boss, on));
             };
+            return view;
+        }
+
+        /// <summary>The chip's own box takes the pointer (pointer-events: auto) and opens its 説明パネル.</summary>
+        private ClickArea TakePointer(ChipView view)
+        {
+            ClickArea area = ClickArea.On(view.El);
             // js: scenes/battle/hud/status.js:234
             area.Enter += _ => ShowChipTip(view);
             // js: scenes/battle/hud/status.js:235
             area.Exit += _ => { if (_tip != null) _tip.Hide(view); };
-            // js: scenes/battle/hud/status.js:237 §3.13 (review 21): a right click pins the same panel (効き方 / 減り方) until a
+            // js: scenes/battle/hud/status.js:237 §3.13: a right click pins the same panel (効き方 / 減り方) until a
             // click, Esc or another right click. contextmenu fires on the right button's release (Windows), on the chip under it.
             area.Up += e =>
             {
@@ -461,7 +478,7 @@ namespace Trial.Battle
                 _env.MarkContextPinned(); // e.ocbgPinned = true
                 ShowChipTip(view, true);
             };
-            return view;
+            return area;
         }
 
         /// <summary>
