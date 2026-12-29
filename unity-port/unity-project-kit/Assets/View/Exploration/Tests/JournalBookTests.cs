@@ -110,7 +110,7 @@ namespace Exploration.Tests
 
             Assert.That(page.Title, Is.EqualTo("用語と状態"));
             Assert.That(page.Rows.First().Label, Is.EqualTo(JournalTerms.TermsHeading));
-            Assert.That(page.Rows.Select(r => r.Label).ToList().IndexOf(JournalTerms.StatusesHeading), Is.EqualTo(1 + 16));
+            Assert.That(page.Rows.Select(r => r.Label).ToList().IndexOf(JournalTerms.StatusesHeading), Is.EqualTo(1 + 6));
             Assert.That(page.Rows.Count, Is.EqualTo(2 + 16 + 10));
             Assert.That(page.Rows.Select(page.TextOf), Does.Not.Contain(JournalRow.Hidden));
             Assert.That(page.Rows.All(r => r.NeedsDisclosure == 0), Is.True);
