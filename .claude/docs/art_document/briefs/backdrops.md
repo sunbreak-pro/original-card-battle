@@ -59,7 +59,21 @@ Semi-realistic painterly fantasy environment painting, wide panoramic view of an
 
 ## 写実寄りの文（1・3・4・6 層と、5 層のボス戦）
 
-2026-12-29 のこうだいさんの一言（1・3・4・6 層は塗りが強すぎるので、もう少し写実的に。5 層のボス戦は手前の線や塗りを消し、剣と骨をもう少し手前に）によります。**いま使う絵はこの節のものです。** 1 層と 5 層のボス戦は、上と下の表の文で描いた前の絵を置き換えます。
+2026-12-29 のこうだいさんの一言（1・3・4・6 層は塗りが強すぎるので、もう少し写実的に。5 層のボス戦は手前の線や塗りを消し、剣と骨をもう少し手前に）によります。**いま使う絵はこの節のものです。** ただし 1 層の 2 枚は、下の「立つ場所をひらいた絵」が置き換えました。
+
+- **下絵は、前の絵を大きな明暗だけにぼかしたものです。** 色の欠片が残った下絵からだと、欠片が物の模様になり、アニメの背景に寄りました。ぼかした下絵なら、強さ 0.6〜0.72 で構図を保ったまま本物の岩や木になります
+- **5 層のボス戦は、強さ 0.55 で一度描いた絵の剣と骨を切り抜き、左右の手前へ並べ替えて下絵にしました。** そのあと弱い強さで描き直して、貼った物をなじませます
+- **仕上げで細かなざらつきを少しならします**（`soften`）。写真のままだと、塗りの人物が浮いて見えるためです
+- **絵の上端が足りないと、足りない分が上下に鏡映しになります。** 岩や柱では目立つので、`view` で横幅を 2000 px に切り、`top` を 0 にして、画面の上端まで元の絵で埋めます。空だけの絵なら、鏡映しでも分かりません
+- **1 層のボス戦は、文で右半分に霧を頼んでも出ません。** 下絵の右が暗い岩だからです。大鹿の黒い体が沈まないように、仕上げの霧（`mist`）で明るくします
+
+| 絵 | 強さ | 種 | 文 |
+| --- | --- | --- | --- |
+| 5 層のボス戦 | 0.35 | 2 | Semi-realistic painterly dark fantasy environment painting, wide panoramic view of an empty, silent, ancient place. Thick oil brushwork with visible bristle strokes and broken colour, matte surfaces, dark, heavy, brooding, muted but still coloured, coloured shadows, forms modelled with light, mid and shadow tones, no outlines. A broad still blood-dark lake under a huge dark blood-red sky, a bright glowing crimson sun half sunk behind far heaps of old bones on the opposite shore. Among the heaps and in the shallows far away stand small old swords and broken spears stuck upright in the mud, tattered dark red cloth rags hanging from some of them, and a few curved ribs with dried sinew, all tiny, distant, half lost in red haze. The near water is empty and calm. Deep crimson, oxblood, wine red, near-black maroon, faded bone grey. |
+
+## 写実寄りの文（1・3・4・6 層と、5 層のボス戦）
+
+2026-12-29 のこうだいさんの一言（1・3・4・6 層は塗りが強すぎるので、もう少し写実的に。5 層のボス戦は手前の線や塗りを消し、剣と骨をもう少し手前に）によります。**いま使う絵はこの節のものです。** ただし 1 層の 2 枚は、下の「立つ場所をひらいた絵」が置き換えました。
 
 - **下絵は、前の絵を大きな明暗だけにぼかしたものです。** 色の欠片が残った下絵からだと、欠片が物の模様になり、アニメの背景に寄りました。ぼかした下絵なら、強さ 0.6〜0.72 で構図を保ったまま本物の岩や木になります
 - **5 層のボス戦は、強さ 0.55 で一度描いた絵の剣と骨を切り抜き、左右の手前へ並べ替えて下絵にしました。** そのあと弱い強さで描き直して、貼った物をなじませます
@@ -72,6 +86,20 @@ Semi-realistic painterly fantasy environment painting, wide panoramic view of an
 | 1 層 | 0.6 | 1 | Realistic cinematic film still of a real place: an ancient sunken forest inside a collapsed cavern, weathered broken stone arches wrapped in thick roots and moss, a soft shaft of pale daylight falling through mist, damp earth and leaf litter on the ground. Photographic bark, stone and moss detail, soft dim light, atmospheric depth, a single restrained palette of deep forest green, grey stone and pale daylight. Empty and silent. |
 | 1 層のボス戦 | 0.72 | 1 | Realistic cinematic film still of a real place: the innermost hollow of an ancient sunken forest under a collapsed cavern roof, a colossal old tree at the left with huge shed antlers lying in the moss at its roots, a soft shaft of pale daylight through mist, mossy boulders, damp earth. Pale luminous mist fills the right half. Deep forest green, bark brown, grey stone. Photographic natural detail, soft dim light, atmospheric depth. Empty and silent. |
 | 5 層のボス戦 | 0.3（頭蓋骨だけ 0.42） | 2 | Realistic cinematic film still of a still dark red lake at dusk under a heavy blood-red sky, a glowing crimson sun half sunk behind heaps of old bones covered with torn dark red cloth on the far shore. Old rusted swords and spears stand upright in the shallow water at the left and at the right, a weathered skull and a long curved bone lie half sunk near them, each with a soft reflection. The near water is empty, smooth and dark down to the bottom edge. Natural materials, soft natural light, muted deep crimson and maroon. |
+
+## 立つ場所をひらいた絵
+
+2026-12-29 のこうだいさんの一言（もう少し塗りを残す。地面が少しひらけて、キャラクターがその場にいるような背景にする。どの層も同じ）によります。
+
+- **下絵で、景色を上の 8 割に縮め、下の端まで平らな地面を敷きます。** 文で頼むだけでは、地面は細い帯にしかなりません
+- **仕上げで、足の線を地面の途中に置きます**（`ground` は 0.84〜0.95）。足の線より下にも本物の地面を 90 px 残します（`keep`）。前は足の線のすぐ下で無地になり、人物が絵の縁に立って見えました
+- **塗りは、仕上げで少し戻します**（`brush`。筆の幅と混ぜる割合）
+- **2 層の 2 枚と 7 層裏は、絵を変えずに、`ground` と `keep` だけを直しました**
+
+| 絵 | 強さ | 種 | 文 |
+| --- | --- | --- | --- |
+| 1 層 | 0.45 | 2 | Realistic dark fantasy matte painting for a game battle stage, believable natural materials, softly blended visible brush marks, soft dim light, atmospheric depth. An ancient sunken forest inside a collapsed cavern, weathered broken stone arches wrapped in thick roots and moss, a soft shaft of pale daylight falling through mist onto the ground. The ground is bare trodden earth with thin moss and a few small fallen leaves. Deep forest green, grey stone, earth brown. The whole lower third of the picture is a wide, level, open clearing seen from standing height, empty and unobstructed, its ground clearly visible all the way down to the bottom edge. Empty and silent. |
+| 1 層のボス戦 | 0.58 | 2 | Realistic dark fantasy matte painting for a game battle stage, believable natural materials, softly blended visible brush marks, soft dim light, atmospheric depth. The innermost hollow of an ancient sunken forest under a collapsed cavern roof, a colossal old tree at the left with huge shed antlers lying in the moss at its roots, a soft shaft of pale daylight through mist, mossy boulders far at the back. The ground is bare trodden earth with thin moss. Deep forest green, bark brown, grey stone. The whole lower third of the picture is a wide, level, open clearing seen from standing height, empty and unobstructed, its ground clearly visible all the way down to the bottom edge. Empty and silent. |
 
 ## ボス戦の文
 

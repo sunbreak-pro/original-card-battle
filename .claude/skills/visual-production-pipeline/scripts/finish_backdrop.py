@@ -82,17 +82,36 @@ def hold_highlights(x: np.ndarray, cap: float) -> np.ndarray:
     return x * (bent / light)
 
 
+def brush(img: np.ndarray, reach: int, share: float) -> np.ndarray:
+    """Lay a realistic picture down in small flat strokes: every pixel takes the calmest of the eight patches that touch it."""
+    x = img.astype(np.float32)
+    grey = x @ np.array([0.299, 0.587, 0.114], np.float32)
+    size = (reach, reach)
+    mean, light = cv2.blur(x, size), cv2.blur(grey, size)
+    spread = np.maximum(cv2.blur(grey * grey, size) - light * light, 0)
+    yy, xx = np.mgrid[: img.shape[0], : img.shape[1]].astype(np.float32)
+    total, weight = np.zeros_like(x), np.zeros(grey.shape, np.float32)
+    for k in range(8):
+        dx, dy = (np.float32(reach * 0.62 * f(k * np.pi / 4)) for f in (np.cos, np.sin))
+        at = dict(interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+        w = 1 / (1 + cv2.remap(spread, xx + dx, yy + dy, **at)) ** 4
+        total += cv2.remap(mean, xx + dx, yy + dy, **at) * w[..., None]
+        weight += w
+    return np.clip(x * (1 - share) + total / weight[..., None] * share, 0, 255).astype(np.uint8)
+
+
 def soften(img: np.ndarray, share: float) -> np.ndarray:
     """Take the photograph's finest grain down, so a realistic scene and the painted figures sit in one picture."""
     broad = cv2.bilateralFilter(cv2.bilateralFilter(img, 9, 34, 5), 9, 34, 5).astype(np.float32)
     return (img * (1 - share) + broad * share).astype(np.uint8)
 
 
-def fit(img: np.ndarray, ground: float, top: int = HEADER) -> np.ndarray:
+def fit(img: np.ndarray, ground: float, top: int = HEADER, keep: int = 14) -> np.ndarray:
     """Show the painting from its top edge down to the ground between the header band and the feet line.
 
     A tall view is pressed a little so its top is not lost under the header. The ground is drawn out below the feet line
     and then turns into one plain painted colour: the panels and the hand stand there, and detail under them is only noise.
+    `keep` is how many pixels of real ground stay under the feet, so that the figures stand on something.
     """
     img = cv2.resize(img, (W, round(img.shape[0] * W / img.shape[1])), interpolation=cv2.INTER_AREA)
     line = img.shape[0] * ground
@@ -109,7 +128,7 @@ def fit(img: np.ndarray, ground: float, top: int = HEADER) -> np.ndarray:
     small = np.random.default_rng(5).normal(0, 1, (14, 10)).astype(np.float32)
     strokes = cv2.GaussianBlur(cv2.resize(small, (W, H), interpolation=cv2.INTER_CUBIC), (0, 0), 9)[..., None]
     ground_ = plain * (1 + 0.035 * strokes)
-    k = smooth((y - FEET - 14) / 70)[:, None, None]
+    k = smooth((y - FEET - keep) / (56 + keep))[:, None, None]
     return np.clip(out * (1 - k) + ground_ * k, 0, 255).astype(np.uint8)
 
 
@@ -403,7 +422,9 @@ def finish(source: Path, spec: dict) -> np.ndarray:
             img = img[:, ::-1].copy()
         if "soften" in spec:
             img = soften(img, spec["soften"])
-        x = fit(calm_specks(img), spec["ground"], spec.get("top", HEADER)).astype(np.float32) / 255
+        if "brush" in spec:
+            img = brush(img, *spec["brush"])
+        x = fit(calm_specks(img), spec["ground"], spec.get("top", HEADER), spec.get("keep", 14)).astype(np.float32) / 255
     x = cool_amber(x, spec.get("warm", 0.7)) ** spec.get("lift", 1.0)
     colour, share = spec["tint"]
     grey = (x @ np.array([0.299, 0.587, 0.114], np.float32))[..., None]
