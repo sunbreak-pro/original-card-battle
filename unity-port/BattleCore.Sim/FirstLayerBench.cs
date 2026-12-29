@@ -13,7 +13,7 @@ public sealed record FirstLayerRow(string Fight, Positioning Policy, IReadOnlyLi
 
 /// <summary>
 /// The first layer as a new player meets it: the starter deck (<see cref="Decks.Starter"/>, #1038) against
-/// each normal of layer 1, its boss and its chain, under all five positioning policies.
+/// each normal of layer 1, its boss and its chain opened by each of the normals, under all five positioning policies.
 /// <see cref="LayerBench"/> fights with the six types only, which hold cards nobody has on the first layer.
 /// </summary>
 public static class FirstLayerBench
@@ -25,7 +25,7 @@ public static class FirstLayerBench
         var deck = Decks.Starter();
         var layer = LayerBench.Layers[0];
         var fights = layer.NormalFights.Append(layer.BossFight).Select(f => (f.Name, Fights: (IReadOnlyList<LayerFight>)new[] { f }))
-            .Append((Name: ChainName, Fights: layer.ChainFights)).ToList();
+            .Concat(layer.NormalFights.Select(f => (Name: ChainName + " from " + f.Name, Fights: (IReadOnlyList<LayerFight>)layer.ChainFights.Skip(1).Prepend(f).ToList()))).ToList();
 
         var keys = new List<(string Fight, Positioning Policy)>();
         var jobs = new List<Func<(Outcome Outcome, int Turns, int HpLeft)>>();

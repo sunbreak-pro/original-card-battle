@@ -268,6 +268,23 @@ namespace Trial.Battle
             ["sprout_stag_bud"] = new Variant { Kind = "hound" },
             ["vine_crown_stag"] = new Variant { Kind = "hound", Add = Antlers },
             ["vine_crown_stag_sprout"] = new Variant { Kind = "hound" },
+            // Drawn here too: a wide cap over a short body with a staff, and a mound that leans to the player.
+            ["mushroom_folk"] = new Variant
+            {
+                Def = new FigureArtDef { W = 130f, H = 160f, Body = 80f, Cx = 70f },
+                Paths = new[]
+                {
+                    "M12 66C16 26 42 6 72 6C102 6 126 28 128 66C112 76 92 80 70 80C48 80 28 76 12 66Z",
+                    "M50 76C46 104 42 130 38 156H102C98 130 94 104 90 76Z",
+                    Bar(22, 70, 26, 158, 6),
+                    "M52 96L24 108 26 116 54 108Z",
+                },
+            },
+            ["forest_slime"] = new Variant
+            {
+                Def = new FigureArtDef { W = 180f, H = 130f, Body = 150f, Cx = 90f },
+                Paths = new[] { "M4 126C6 104 22 100 30 78C38 40 66 10 96 14C132 18 144 52 152 84C158 104 174 108 176 126Z" },
+            },
             // 統牙 (elite): a mane of spines down its back
             ["pack_alpha"] = new Variant
             {

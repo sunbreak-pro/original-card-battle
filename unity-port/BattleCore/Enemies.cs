@@ -16,7 +16,7 @@ namespace BattleCore
     /// on words gone before the next blow, and 盾を構える's 追撃 that dies with the phase).
     ///
     /// The thirteen of the 80% roster — the seven normal enemies (§2.1〜§2.7), the three elites (§3) and
-    /// the three bosses (§4〜§6) — and layer 1's two hosts, 瘴角の芽鹿 (§2.8) and 蔓冠の大鹿 (§17.1). Every row is an <see cref="EnemyActionDef"/> written off the same face
+    /// the three bosses (§4〜§6) — and layer 1's 瘴角の芽鹿 (§2.8), 茸の小人 (§2.9), 森のスライム (§2.10) and 蔓冠の大鹿 (§17.1). Every row is an <see cref="EnemyActionDef"/> written off the same face
     /// table the cards use (§6.1); the omen label is read off the action (<see cref="EnemyAi.LabelOf"/>).
     /// An action declares the faces it carries and is counted as one attribute by
     /// <see cref="AttributeRule.Fold"/> (roster v4.5, #257): an action of movement only declares none
@@ -368,6 +368,92 @@ namespace BattleCore
                     Description: "前へ 1、Guard 2"),
                 new EnemyActionDef(
                     "lower_head", "頭を下げる", BattleAttribute.Guard, 1,
+                    new Face(Guard: 3),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 3"),
+            });
+
+        /// <summary>
+        /// roster §2.9: 茸の小人. HP 60, favours gap 2〜3: it throws spores from afar every other phase, toddles in
+        /// between throws so that a player who keeps away is not left alone (roster §10-19), and hops back from a player
+        /// beside it, where it only taps. A 寄生 with no host's body: no second life and no 根の這い.
+        /// </summary>
+        public static readonly EnemyDef MushroomFolk = Build(
+            "mushroom_folk", "茸の小人", EnemyRank.Normal,
+            maxHp: 60, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "hop_away", "staff_tap" },
+            branchAtGapOneToTwo: new[] { "spore_smoke", "spore_ball", "cap_down" },
+            branchAtGapThreePlus: new[] { "spore_ball", "toddle" },
+            lineage: EnemyLineage.Parasite,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "spore_ball", "胞子玉", BattleAttribute.Attack, 2,
+                    new Face(Power: 9, Reach: new Reach(1, 4)),
+                    Description: "間合い 1〜4 に届く。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "spore_smoke", "胞子の煙", BattleAttribute.Skill, 1,
+                    new Face(Reach: new Reach(1, 2), Statuses: new[] { Foe(StatusKind.Fatigue, 2) }),
+                    Description: "間合い 1〜2 に届く。疲労を 2 付与する。疲労が残っているあいだは使わない",
+                    NotWhileFoeHas: StatusKind.Fatigue),
+                new EnemyActionDef(
+                    "staff_tap", "杖で叩く", BattleAttribute.Attack, 1,
+                    new Face(Power: 5),
+                    Description: "間合い 0〜1 に届く"),
+                new EnemyActionDef(
+                    "hop_away", "跳ねて逃げる", BattleAttribute.Guard, 2,
+                    new Face(Move: -2, Guard: 4),
+                    Targets: TargetKind.Self,
+                    Description: "後ろへ 2、Guard 4。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "toddle", "よちよち寄る", BattleAttribute.Guard, 1,
+                    new Face(Move: 1, Guard: 2),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 1、Guard 2"),
+                new EnemyActionDef(
+                    "cap_down", "傘をかぶる", BattleAttribute.Guard, 1,
+                    new Face(Guard: 3),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 3"),
+            });
+
+        /// <summary>
+        /// roster §2.10: 森のスライム. HP 78, favours gap 0: slow and heavy. Left alone at 3+ it closes its
+        /// wounds before it creeps in. A 寄生 with no host's body, as 茸の小人.
+        /// </summary>
+        public static readonly EnemyDef ForestSlime = Build(
+            "forest_slime", "森のスライム", EnemyRank.Normal,
+            maxHp: 78, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "body_press", "stretch_lash", "harden" },
+            branchAtGapOneToTwo: new[] { "stretch_lash", "harden" },
+            branchAtGapThreePlus: new[] { "close_wound", "ooze" },
+            lineage: EnemyLineage.Parasite,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "body_press", "のしかかり", BattleAttribute.Attack, 3,
+                    new Face(Power: 13, Reach: Reach.Only(0)),
+                    Description: "間合い 0 に届く。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "stretch_lash", "体を伸ばす", BattleAttribute.Attack, 2,
+                    new Face(Power: 7, Reach: new Reach(0, 2)),
+                    Description: "間合い 0〜2 に届く"),
+                new EnemyActionDef(
+                    "close_wound", "傷をふさぐ", BattleAttribute.Skill, 2,
+                    new Face(Statuses: new[] { Self(StatusKind.Regen, 2) }),
+                    Targets: TargetKind.Self,
+                    Description: "自分に再生を 2 付与する。再生が残っているあいだは使わない",
+                    NotWhileSelfHas: StatusKind.Regen),
+                new EnemyActionDef(
+                    "ooze", "這い寄る", BattleAttribute.Guard, 1,
+                    new Face(Move: 1, Guard: 2),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 1、Guard 2"),
+                new EnemyActionDef(
+                    "harden", "固まる", BattleAttribute.Guard, 1,
                     new Face(Guard: 3),
                     Targets: TargetKind.Self,
                     Description: "Guard 3"),
@@ -1197,13 +1283,13 @@ namespace BattleCore
         public static readonly IReadOnlyCollection<string> MultiHitRedesignPending = new HashSet<string>();
 
         /// <summary>
-        /// The enemies the game fights, by rank: eight normal, three elite, four bosses. The
+        /// The enemies the game fights, by rank: ten normal, three elite, four bosses. The
         /// encounters, the journal pages, the bench and the screens all read this list. A parasite is not
         /// listed: it only comes out of its host (<see cref="EnemyDef.Parasite"/>).
         /// </summary>
         public static readonly IReadOnlyList<EnemyDef> All = new[]
         {
-            PolearmWarped, ShadowHound, RustedRevenant, CrossbowHunter, MistArcher, TwinBladeWarped, PolearmCrystal, SproutStag,
+            PolearmWarped, ShadowHound, RustedRevenant, CrossbowHunter, MistArcher, TwinBladeWarped, PolearmCrystal, SproutStag, MushroomFolk, ForestSlime,
             ArmoredWarden, PackAlpha, PolearmUnyielding,
             VineCrownStag, MiasmaPriest, AbyssAngler, DistortionRoot,
         };

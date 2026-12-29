@@ -182,7 +182,9 @@ public class LayerBenchTests
         var rows = FirstLayerBench.Run(one);
         Assert.That(rows.Select(r => r.Fight).Distinct(), Is.EqualTo(new[]
         {
-            "polearm_warped", "shadow_hound", "sprout_stag", "vine_crown_stag", FirstLayerBench.ChainName,
+            "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime", "vine_crown_stag",
+            FirstLayerBench.ChainName + " from polearm_warped", FirstLayerBench.ChainName + " from shadow_hound", FirstLayerBench.ChainName + " from sprout_stag",
+            FirstLayerBench.ChainName + " from mushroom_folk", FirstLayerBench.ChainName + " from forest_slime",
         }));
         foreach (var fight in rows.GroupBy(r => r.Fight))
         {

@@ -85,7 +85,7 @@ namespace Exploration.Bridge
             bool spent = false;
             if (contents.Cards > 0)
             {
-                cards = CardPile.Deal(layer, _owned, rng);
+                cards = CardPile.DealChest(layer, _owned, rng);
                 if (cards.Count == 0)
                 {
                     spent = true;

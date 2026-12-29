@@ -24,6 +24,8 @@ public class EncounterTableTests
         ["twin_blade_warped"] = 1,
         ["polearm_crystal"] = 1,
         ["sprout_stag"] = 1,
+        ["mushroom_folk"] = 1,
+        ["forest_slime"] = 1,
         ["armored_warden"] = 2,
         ["pack_alpha"] = 1,
         ["polearm_unyielding"] = 1,

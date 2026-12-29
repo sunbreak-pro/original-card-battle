@@ -56,19 +56,50 @@ namespace Exploration.Bridge
             new[] { 77, 78, 79 },
         };
 
+        // §4.3: the starting cards the first bundle leaves out (swordsman_cards_v4.md §2.1) that only a 重い宝箱 teaches.
+        // A won fight never deals them (concept-v3.md §4.4).
+        private static readonly int[][] ChestNumbers =
+        {
+            new[] { 10, 19, 30, 31, 37 },
+            Array.Empty<int>(),
+            Array.Empty<int>(),
+            Array.Empty<int>(),
+            Array.Empty<int>(),
+            Array.Empty<int>(),
+            Array.Empty<int>(),
+        };
+
         /// <summary>The card ids of a layer's pile, in canon order.</summary>
         public static IReadOnlyList<string> Of(int layer)
         {
             BattleRewards.CheckLayer(layer);
-            return Numbers[layer - 1].Select(n => CardCatalog.ByNumber(n)!.Id).ToList();
+            return Ids(Numbers[layer - 1]);
         }
+
+        /// <summary>What a 重い宝箱 of the layer deals from: the layer's pile, then the cards only a chest teaches.</summary>
+        public static IReadOnlyList<string> OfChest(int layer)
+        {
+            BattleRewards.CheckLayer(layer);
+            return Ids(Numbers[layer - 1].Concat(ChestNumbers[layer - 1]));
+        }
+
+        private static IReadOnlyList<string> Ids(IEnumerable<int> numbers) =>
+            numbers.Select(n => CardCatalog.ByNumber(n)!.Id).ToList();
 
         /// <summary>
         /// §4.3: up to three cards the player does not own. The layer's own pile comes first, and what it
         /// lacks is filled from the shallower layers' piles, the nearest first. Each pile is shuffled, so
         /// which cards of a four-card pile show is drawn. Empty when every pile up to the layer is spent.
         /// </summary>
-        public static IReadOnlyList<string> Deal(int layer, IReadOnlyCollection<string> owned, DungeonCore.IRng rng)
+        public static IReadOnlyList<string> Deal(int layer, IReadOnlyCollection<string> owned, DungeonCore.IRng rng) =>
+            Deal(layer, owned, rng, Of);
+
+        /// <summary><see cref="Deal(int, IReadOnlyCollection{string}, DungeonCore.IRng)"/> for a 重い宝箱, over <see cref="OfChest"/>.</summary>
+        public static IReadOnlyList<string> DealChest(int layer, IReadOnlyCollection<string> owned, DungeonCore.IRng rng) =>
+            Deal(layer, owned, rng, OfChest);
+
+        private static IReadOnlyList<string> Deal(
+            int layer, IReadOnlyCollection<string> owned, DungeonCore.IRng rng, Func<int, IReadOnlyList<string>> pileOf)
         {
             BattleRewards.CheckLayer(layer);
             if (owned == null) throw new ArgumentNullException(nameof(owned));
@@ -77,7 +108,7 @@ namespace Exploration.Bridge
             var dealt = new List<string>();
             for (int l = layer; l >= 1 && dealt.Count < Choices; l--)
             {
-                var left = Of(l).Where(id => !owned.Contains(id)).ToList();
+                var left = pileOf(l).Where(id => !owned.Contains(id)).ToList();
                 rng.Shuffle(left);
                 dealt.AddRange(left.Take(Choices - dealt.Count));
             }

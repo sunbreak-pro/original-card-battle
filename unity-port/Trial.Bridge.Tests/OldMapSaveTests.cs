@@ -15,7 +15,7 @@ namespace Trial.Bridge.Tests
         // Written by the build before #1049 (lineage 11, life 1, nothing carried): the entry fight won, then a step to
         // node 3, the right end of row 1 of the 1,3,3,3,1 map it drew then (a survey there). The entry fight's calls were
         // recorded again under #1038, which took the traits off 袈裟斬り and 呼吸を整える: the fight the old calls played no
-        // longer ends the same way, and once more when 瘴角の芽鹿 joined layer 1 and the entry fight became one with it. The entry fight does not read the map, so the step is the one the old build logged. Its
+        // longer ends the same way, and once more when layer 1's normals changed: it is one with 茸の小人 now. The entry fight does not read the map, so the step is the one the old build logged. Its
         // deck holds two 盾打ち, which v4.11 dropped (#898): the save reads them as 躱し斬り (DroppedCards, #1129), and the
         // fight never plays them.
         internal const string StartBefore = """
@@ -23,7 +23,7 @@ namespace Trial.Bridge.Tests
             """;
 
         internal const string LogBefore = """
-            [["E","StartEncounter",[]],["B","StartNext",[true]],["C","AdvanceAuto",[]],["C","TryPlay",["brace-1","AboveThrowLine"]],["C","TryPlay",["brace-0","AboveThrowLine"]],["C","EndTurn",[]],["C","AdvanceAuto",[],3],["C","TryPlay",["side_sweep-0","Receiver"]],["C","TryPlay",["step_in_guard-0","AboveThrowLine"]],["C","TryPlay",["side_sweep-1","Receiver"]],["C","EndTurn",[]],["C","AdvanceAuto",[],3],["C","TryPlay",["body_check-1","Receiver"]],["C","TryPlay",["feint-0","Receiver"]],["C","EndTurn",[]],["C","AdvanceAuto",[],3],["C","TryPlay",["boar_rush-0","Receiver"]],["C","AdvanceAuto",[],3],["C","EndTurn",[]],["C","AdvanceAuto",[],3],["C","TryPlay",["body_check-1","Receiver"]],["C","TryPlay",["body_check-0","Receiver"]],["C","AdvanceAuto",[]],["B","Finish",["$source"]],["E","Return",[]],["S","Step",[3,"Rest"]]]
+            [["E","StartEncounter",[]],["B","StartNext",[true]],["C","AdvanceAuto",[]],["C","TryPlay",["brace-1","AboveThrowLine"]],["C","TryPlay",["brace-0","AboveThrowLine"]],["C","EndTurn",[]],["C","AdvanceAuto",[],3],["C","TryPlay",["step_in_guard-0","AboveThrowLine"]],["C","TryPlay",["side_sweep-0","Receiver"]],["C","TryPlay",["side_sweep-1","Receiver"]],["C","EndTurn",[]],["C","AdvanceAuto",[],3],["C","TryPlay",["body_check-1","Receiver"]],["C","TryPlay",["feint-0","Receiver"]],["C","EndTurn",[]],["C","AdvanceAuto",[],3],["C","TryPlay",["brace-1","AboveThrowLine"]],["C","EndTurn",[]],["C","AdvanceAuto",[],3],["C","TryPlay",["reach_thrust-0","Receiver"]],["C","AdvanceAuto",[]],["B","Finish",["$source"]],["E","Return",[]],["S","Step",[3,"Rest"]]]
             """;
 
         [Test]
