@@ -22,16 +22,17 @@ namespace BattleCore.Tests
             {
                 Assert.That(Polearm.Id, Is.EqualTo("polearm_warped"));
                 Assert.That(Polearm.Name, Is.EqualTo("錆槍の竜兵"), "#179: the roster name since #128");
-                Assert.That(Polearm.MaxHp, Is.EqualTo(60));
+                Assert.That(Polearm.MaxHp, Is.EqualTo(66));
                 Assert.That(Polearm.MaxStamina, Is.EqualTo(10));
                 Assert.That(Polearm.Recovery, Is.EqualTo(2));
                 Assert.That(Polearm.Size, Is.EqualTo(1));
             });
         }
 
-        [TestCase("sweep", "払い斬り", 2, 9, 0, 0, 0, "1〜2", "攻撃・1〜2")]
-        [TestCase("shove", "柄尻の押し込み", 2, 6, 0, 2, 0, "0", "攻撃・0")]
-        [TestCase("reach_thrust", "穂先の突き", 1, 5, 0, 0, 0, "0〜2", "攻撃・0〜2")]
+        [TestCase("sweep", "払い斬り", 2, 13, 0, 0, 0, "1〜3", "攻撃・1〜3")]
+        [TestCase("shove", "柄尻の押し込み", 2, 8, 0, 1, 0, "0〜1", "攻撃・0〜1")]
+        [TestCase("reach_thrust", "穂先の突き", 1, 6, 0, 0, 0, "0〜2", "攻撃・0〜2")]
+        [TestCase("lunge_thrust", "踏み込み突き", 2, 9, 0, 0, 1, "2〜4", "攻撃・2〜4")]
         [TestCase("guard_up", "柄で受ける", 1, 0, 3, 0, 0, "", "防御")]
         [TestCase("step_forward", "踏み込み", 1, 0, 2, 0, 1, "", "移動")]
         public void Actions_MatchTheRosterTable(
@@ -54,9 +55,9 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void ThereAreExactlyFiveActions_AndNoneCarriesAStatus()
+        public void ThereAreExactlySixActions_AndNoneCarriesAStatus()
         {
-            Assert.That(Polearm.Actions.Keys, Is.EquivalentTo(new[] { "sweep", "shove", "reach_thrust", "guard_up", "step_forward" }));
+            Assert.That(Polearm.Actions.Keys, Is.EquivalentTo(new[] { "sweep", "shove", "reach_thrust", "lunge_thrust", "guard_up", "step_forward" }));
             Assert.That(Polearm.Actions.Values.All(a => a.Face.StatusList.Count == 0), Is.True);
         }
 
@@ -77,12 +78,11 @@ namespace BattleCore.Tests
         [Test]
         public void Traits_MatchTheRosterTable()
         {
-            var sweep = Polearm.Actions["sweep"].Trait!;
             var shove = Polearm.Actions["shove"].Trait!;
 
             Assert.Multiple(() =>
             {
-                Assert.That(sweep, Is.EqualTo(new Trait(TraitCondition.GapAtLeast, TraitEffect.PowerBonus, 3, Threshold: 2)));
+                Assert.That(Polearm.Actions["sweep"].Trait, Is.Null);
                 Assert.That(shove, Is.EqualTo(new Trait(TraitCondition.Unguarded, TraitEffect.PowerBonus, 3)));
                 // roster v4.15 (#396, #446): 柄で受ける's 温存 is gone; it is chosen only at stamina 1.
                 Assert.That(Polearm.Actions["guard_up"].Trait, Is.Null);
@@ -115,14 +115,14 @@ namespace BattleCore.Tests
         {
             Assert.That(Polearm.BranchAtGapZero, Is.EqualTo(new[] { "shove", "guard_up", "reach_thrust" }));
             Assert.That(Polearm.BranchAtGapOneToTwo, Is.EqualTo(new[] { "sweep", "reach_thrust", "guard_up" }));
-            Assert.That(Polearm.BranchAtGapThreePlus, Is.EqualTo(new[] { "step_forward", "guard_up" }));
+            Assert.That(Polearm.BranchAtGapThreePlus, Is.EqualTo(new[] { "lunge_thrust", "step_forward", "guard_up" }));
         }
 
         [TestCase(0, "shove")]
         [TestCase(1, "sweep")]
         [TestCase(2, "sweep")]
-        [TestCase(3, "step_forward")]
-        [TestCase(5, "step_forward")]
+        [TestCase(3, "lunge_thrust")]
+        [TestCase(5, "lunge_thrust")]
         public void TheBranch_FollowsTheGapBand(int gap, string first)
         {
             Assert.That(EnemyAi.ChooseAction(Polearm, gap, stamina: 10)!.Id, Is.EqualTo(first));
@@ -171,24 +171,24 @@ namespace BattleCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(EnemyAi.DecideOmen(Polearm, 2, 10),
-                    Is.EqualTo(new Omen("sweep", new OmenLabel(OmenKind.Attack, new Reach(1, 2)))));
+                    Is.EqualTo(new Omen("sweep", new OmenLabel(OmenKind.Attack, new Reach(1, 3)))));
                 Assert.That(EnemyAi.DecideOmen(Polearm, 0, 10),
-                    Is.EqualTo(new Omen("shove", new OmenLabel(OmenKind.Attack, Reach.Only(0)))));
+                    Is.EqualTo(new Omen("shove", new OmenLabel(OmenKind.Attack, Reach.Default))));
                 Assert.That(EnemyAi.DecideOmen(Polearm, 2, 1).Label.ToText(), Is.EqualTo("攻撃・0〜2"));
                 Assert.That(EnemyAi.DecideOmen(Polearm, 0, 1).Label.ToText(), Is.EqualTo("防御"));
-                Assert.That(EnemyAi.DecideOmen(Polearm, 3, 10).Label.ToText(), Is.EqualTo("移動"));
+                Assert.That(EnemyAi.DecideOmen(Polearm, 3, 1).Label.ToText(), Is.EqualTo("移動"));
             });
         }
 
         [Test]
         public void TheAimedCells_AreCountedFromTheEnemysNearEdge()
         {
-            // The polearm on cell 5: the sweep (1〜2) aims at cells 2 and 3, the shove at cell 4.
+            // The polearm on cell 5: the sweep (1〜3) aims at cells 1 to 3, the shove (0〜1) at 3 and 4.
             var enemy = Fixtures.Combatant(hp: 60, cell: 5);
-            Assert.That(EnemyAi.TargetCells(EnemyAi.LabelOf(Polearm.Actions["sweep"]), enemy), Is.EqualTo(new[] { 2, 3 }));
-            Assert.That(EnemyAi.TargetCells(EnemyAi.LabelOf(Polearm.Actions["shove"]), enemy), Is.EqualTo(new[] { 4 }));
+            Assert.That(EnemyAi.TargetCells(EnemyAi.LabelOf(Polearm.Actions["sweep"]), enemy), Is.EqualTo(new[] { 1, 2, 3 }));
+            Assert.That(EnemyAi.TargetCells(EnemyAi.LabelOf(Polearm.Actions["shove"]), enemy), Is.EqualTo(new[] { 3, 4 }));
             Assert.That(EnemyAi.TargetCells(EnemyAi.LabelOf(Polearm.Actions["guard_up"]), enemy), Is.Empty);
-            // On cell 3 the sweep's far cell would be 0: off the line, so only cell 1 remains.
+            // On cell 3 the sweep's far cells would be 0 and −1: off the line, so only cell 1 remains.
             Assert.That(EnemyAi.TargetCells(EnemyAi.LabelOf(Polearm.Actions["sweep"]), enemy with { Cell = 3 }), Is.EqualTo(new[] { 1 }));
         }
 
@@ -220,38 +220,39 @@ namespace BattleCore.Tests
         // ---- The push and pull this enemy exists to teach (roster §2.1) ----
 
         [Test]
-        public void StayingAtGapTwo_EatsTheSweepAtTwelve_EveryTurn()
+        public void StayingAtGapTwo_EatsTheSweep_EveryTurn()
         {
             for (int turn = 0; turn < 3; turn++)
             {
                 var action = EnemyAi.ChooseAction(Polearm, 2, stamina: 10)!;
                 Assert.That(action.Id, Is.EqualTo("sweep"));
-                Assert.That(RawPower(action, gap: 2, guard: 0, staminaBefore: 10), Is.EqualTo(12));
+                Assert.That(RawPower(action, gap: 2, guard: 0, staminaBefore: 10), Is.EqualTo(13));
             }
         }
 
         [Test]
-        public void SteppingInToGapOne_LightensTheSweepToNine()
+        public void OneCellEitherWay_FromGapTwo_IsStillInsideTheSweep()
         {
-            Assert.That(RawPower(Polearm.Actions["sweep"], gap: 1, guard: 0, staminaBefore: 10), Is.EqualTo(9));
+            Reach reach = Polearm.Actions["sweep"].Face.Reach;
+            Assert.That(new[] { 0, 1, 2, 3, 4 }.Where(reach.Contains), Is.EqualTo(new[] { 1, 2, 3 }), "only stepping adjacent, or two cells off, dodges it");
         }
 
         [Test]
-        public void SteppingAdjacent_GetsShovedBackTwo_AndTheNextOmenIsTheSweep()
+        public void SteppingAdjacent_GetsShovedBackOne_AndTheNextOmenIsTheSweep()
         {
             var shove = EnemyAi.ChooseAction(Polearm, 0, stamina: 10)!;
             Assert.That(shove.Id, Is.EqualTo("shove"));
-            Assert.That(RawPower(shove, gap: 0, guard: 0, staminaBefore: 10), Is.EqualTo(9), "6 + 3 against Guard 0");
-            Assert.That(shove.Face.Push, Is.EqualTo(2));
+            Assert.That(RawPower(shove, gap: 0, guard: 0, staminaBefore: 10), Is.EqualTo(11), "8 + 3 against Guard 0");
+            Assert.That(shove.Face.Push, Is.EqualTo(1));
 
-            // After a two-cell push the gap is 2, and the next omen is the sweep.
-            var next = EnemyAi.DecideOmen(Polearm, 2, stamina: 10);
+            // After a one-cell push the gap is 1, and the next omen is the sweep.
+            var next = EnemyAi.DecideOmen(Polearm, 1, stamina: 10);
             Assert.That(next.ActionId, Is.EqualTo("sweep"));
-            Assert.That(next.Label.ToText(), Is.EqualTo("攻撃・1〜2"));
+            Assert.That(next.Label.ToText(), Is.EqualTo("攻撃・1〜3"));
         }
 
         [Test]
-        public void TheShove_IsSixAgainstAGuard_ButStillPushes()
+        public void TheShove_IsEightAgainstAGuard_ButStillPushes()
         {
             var shove = Polearm.Actions["shove"];
 
@@ -260,10 +261,10 @@ namespace BattleCore.Tests
 
             Assert.Multiple(() =>
             {
-                Assert.That(raw, Is.EqualTo(6));
-                Assert.That(damage, Is.EqualTo(2));
+                Assert.That(raw, Is.EqualTo(8));
+                Assert.That(damage, Is.EqualTo(4));
                 Assert.That(guardAfter, Is.EqualTo(0));
-                Assert.That(shove.Face.Push, Is.EqualTo(2), "Guard soaks the damage, not the push (§2.4)");
+                Assert.That(shove.Face.Push, Is.EqualTo(1), "Guard soaks the damage, not the push (§2.4)");
             });
         }
 
@@ -284,11 +285,11 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void Slow_ShortensTheShove_ToOneCell()
+        public void Slow_ShortensTheShove_ToNothing()
         {
             // §5 (v4.3): 鈍足 on the polearm takes one cell off the push it lands (§21.3).
             var slowed = StatusSet.Of((StatusKind.Slow, 2));
-            Assert.That(Combat.CellsAfterSlow(Polearm.Actions["shove"].Face.Push, slowed), Is.EqualTo(1));
+            Assert.That(Combat.CellsAfterSlow(Polearm.Actions["shove"].Face.Push, slowed), Is.EqualTo(0));
             Assert.That(Combat.CellsAfterSlow(Polearm.Actions["step_forward"].Face.Move, slowed), Is.EqualTo(0));
         }
 

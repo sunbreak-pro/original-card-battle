@@ -238,7 +238,7 @@ namespace BattleCore.Tests
         public void Bleed_KillingALoneEnemy_AtItsTurnStart_WinsBeforeItActs()
         {
             // §17.6 F9 / §9 step 9: the polearm bleeds out before its sweep, so it never acts.
-            var s = Opened(2, Enemies.PolearmWarped);
+            var s = Opened(2, RulePolearm.Def);
             Assert.That(s.Omen!.ActionId, Is.EqualTo("sweep"));
             s = s.WithEnemy(s.Enemy with { Hp = 3, Statuses = StatusSet.Of((StatusKind.Bleed, 2)) });
 
@@ -432,15 +432,15 @@ namespace BattleCore.Tests
                 Assert.That(skill.Events.OfType<StatusConsumed>(), Is.Empty);
                 Assert.That(skill.State.Player.Statuses.Stacks(StatusKind.Intimidate), Is.EqualTo(3));
 
-                // 躱し斬り (10 / 6): both faces lose 3, and one stack goes for the card.
-                Assert.That(preview.RawPower, Is.EqualTo(7));
+                // 躱し斬り (6 / 6): both faces lose 3, and one stack goes for the card.
+                Assert.That(preview.RawPower, Is.EqualTo(3));
                 Assert.That(preview.GuardGain, Is.EqualTo(3));
-                Assert.That(bash.Events.OfType<DamageDealt>().Single(), Is.EqualTo(new DamageDealt(Actor.Player, Actor.Enemy, 7, 0, 7, 0, 53)));
+                Assert.That(bash.Events.OfType<DamageDealt>().Single(), Is.EqualTo(new DamageDealt(Actor.Player, Actor.Enemy, 3, 0, 3, 0, 57)));
                 Assert.That(bash.Events.OfType<GuardGained>().Single(), Is.EqualTo(new GuardGained(Actor.Player, 3, 3)));
                 Assert.That(bash.Events.OfType<StatusConsumed>().Single(), Is.EqualTo(new StatusConsumed(Actor.Player, StatusKind.Intimidate, 2)));
 
                 // Floor 0 on the power and on the Guard.
-                Assert.That(tiny.Events.OfType<DamageDealt>().Single(), Is.EqualTo(new DamageDealt(Actor.Player, Actor.Enemy, 0, 0, 0, 0, 53)));
+                Assert.That(tiny.Events.OfType<DamageDealt>().Single(), Is.EqualTo(new DamageDealt(Actor.Player, Actor.Enemy, 0, 0, 0, 0, 57)));
                 Assert.That(tiny.Events.OfType<StatusConsumed>().Single(), Is.EqualTo(new StatusConsumed(Actor.Player, StatusKind.Intimidate, 1)));
                 Assert.That(guard.Events.OfType<GuardGained>(), Is.Empty);
                 Assert.That(guard.Events.OfType<StatusConsumed>().Single(), Is.EqualTo(new StatusConsumed(Actor.Player, StatusKind.Intimidate, 0)));
@@ -535,7 +535,7 @@ namespace BattleCore.Tests
         [Test]
         public void Focus_AddsTheColumnStep_ToASingleAttack()
         {
-            // §5 集中 (demo: one column right = the scale's step added): a column-2 single attack 13 hits as column 3's 21.
+            // §5 集中 (demo: one column right = the scale's step added): a column-2 single attack 13 hits as 13 + 6.
             var s = WithPlayerStatuses(Opened(1, Idle, Jab(13, column: 2)), (StatusKind.Focus, 2));
 
             var preview = TurnLoop.Preview(s, InHand(s, "jab13"))!;
@@ -543,8 +543,8 @@ namespace BattleCore.Tests
 
             Assert.Multiple(() =>
             {
-                Assert.That(preview.RawPower, Is.EqualTo(21));
-                Assert.That(play.Events.OfType<DamageDealt>().Single(), Is.EqualTo(new DamageDealt(Actor.Player, Actor.Enemy, 21, 0, 21, 0, 39)));
+                Assert.That(preview.RawPower, Is.EqualTo(19));
+                Assert.That(play.Events.OfType<DamageDealt>().Single(), Is.EqualTo(new DamageDealt(Actor.Player, Actor.Enemy, 19, 0, 19, 0, 41)));
                 Assert.That(play.Events.OfType<StatusConsumed>().Single(), Is.EqualTo(new StatusConsumed(Actor.Player, StatusKind.Focus, 1)));
             });
         }
@@ -612,7 +612,7 @@ namespace BattleCore.Tests
                 Assert.That(FocusStep.Of(BattleAttribute.Attack, 4, new Face(Power: 30)), Is.EqualTo(FocusStep.None));
                 Assert.That(FocusStep.Of(BattleAttribute.None, 1, new Face(Move: -2, Guard: 4)), Is.EqualTo(FocusStep.None));
                 Assert.That(FocusStep.Of(BattleAttribute.Attack | BattleAttribute.Guard, 2, new Face(Power: 8, Guard: 6)),
-                    Is.EqualTo(new FocusStep(6, 4, 0)), "a dual card reads the dual scales");
+                    Is.EqualTo(new FocusStep(4, 4, 0)), "a dual card reads the dual scales");
 
                 Assert.That(play.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(30));
                 Assert.That(play.Events.OfType<StatusConsumed>().Single(), Is.EqualTo(new StatusConsumed(Actor.Player, StatusKind.Focus, 0)));
@@ -1201,7 +1201,7 @@ namespace BattleCore.Tests
         [Test]
         public void HeavyBlow_OnCrescentCut_AsTheThirdPlay_AddsSix()
         {
-            // swordsman_cards_v4 v4.10 #68 (#824): 15 alone, 締め: 重撃 adds 6 from the third play on.
+            // swordsman_cards_v4 v4.10 #68 (#824): 9 alone, 締め: 重撃 adds 6 from the third play on.
             var s = Opened(1, Idle, Block, Block, CardCatalog.CrescentCut);
 
             var first = Play(s, "crescent_cut");
@@ -1209,8 +1209,8 @@ namespace BattleCore.Tests
 
             Assert.Multiple(() =>
             {
-                Assert.That(first.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(15));
-                Assert.That(third.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(15 + Constants.HeavyBlowPower));
+                Assert.That(first.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(9));
+                Assert.That(third.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(9 + Constants.HeavyBlowPower));
                 Assert.That(third.Events.OfType<GuardGained>(), Is.Empty, "no Guard face any more");
             });
         }
@@ -1290,7 +1290,7 @@ namespace BattleCore.Tests
 
             Assert.Multiple(() =>
             {
-                Assert.That(full.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(7));
+                Assert.That(full.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(4));
                 Assert.That(full.Events.OfType<StaminaBroken>().Single(), Is.EqualTo(new StaminaBroken(Actor.Player, Actor.Enemy, 1, 9)));
                 AssertInOrder(full.Events, typeof(DamageDealt), typeof(StaminaBroken));
                 Assert.That(full.State.Enemy.Stamina, Is.EqualTo(9));
@@ -1571,7 +1571,7 @@ namespace BattleCore.Tests
             {
                 Assert.That(wolf.Events.OfType<DamageDealt>(), Is.Empty);
                 Assert.That(dry.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(10));
-                Assert.That(rend.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(5));
+                Assert.That(rend.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(3));
                 Assert.That(rend.Events.OfType<StatusApplied>().Single(), Is.EqualTo(new StatusApplied(Actor.Player, Actor.Enemy, StatusKind.Bleed, 1, 1, false)));
                 Assert.That(bleeding.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(13));
                 Assert.That(bleeding.Events.OfType<StanceFired>().Single(), Is.EqualTo(new StanceFired(Actor.Player, "wolf_stance", StanceHook.AttackBonus)));
@@ -1910,7 +1910,7 @@ namespace BattleCore.Tests
         public void AnchorStance_RefusesThePolearmsShove()
         {
             // §4 (錨の構え) / §7.3: push and pull no longer move the holder, so there is no wall either.
-            var s = Opened(0, Enemies.PolearmWarped, CardCatalog.AnchorStance);
+            var s = Opened(0, RulePolearm.Def, CardCatalog.AnchorStance);
             Assert.That(s.Omen!.ActionId, Is.EqualTo("shove"));
 
             var end = End(Play(s, "anchor_stance").State);
@@ -1933,7 +1933,7 @@ namespace BattleCore.Tests
         public void RootBind_BreaksOneStamina_WhenAnEnemyMovesItself()
         {
             // §4 (根縛り) : the polearm's own 踏み込み costs it 1 stamina; the player's own move and a whiff do not.
-            var s = Opened(2, Enemies.PolearmWarped, CardCatalog.RootBind, StepOut);
+            var s = Opened(2, RulePolearm.Def, CardCatalog.RootBind, StepOut);
 
             var bound = Play(s, "root_bind");
             var backed = Play(bound.State, "step_out");
@@ -1969,7 +1969,7 @@ namespace BattleCore.Tests
             // 疲労 already on it takes 1 off that recovery. The polearm at gap 1 holds 1 + 疲労 2: it
             // recovers 1 (2 − 1), sweeps for 2 and is left with 0 and 疲労 1. Next time it recovers only
             // 1, so the omen must be the cost-1 thrust, not a sweep it could not pay for.
-            var s = Opened(1, Enemies.PolearmWarped, Filler);
+            var s = Opened(1, RulePolearm.Def, Filler);
             s = s.WithEnemy(s.Enemy with { Stamina = 1, Statuses = StatusSet.Of((StatusKind.Fatigue, 2)) });
             var end = End(s);
 

@@ -5,6 +5,7 @@
 using System;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -24,7 +25,7 @@ namespace Depiction.Bridge.Tests
         /// </summary>
         private static (BattleState State, DepictionFrame Frame) Begin(int gap, Func<BattleState, BattleState> place)
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
             BattleState state = place(TurnLoop.Start(setup, NoShuffle).State);
             var writer = new CoreScriptWriter(setup.Enemy);
             writer.Opening(state);
@@ -136,8 +137,8 @@ namespace Depiction.Bridge.Tests
             Assert.That(face.Aim, Is.EqualTo(CardAim.Self), "released above the throw line: no one enemy is aimed at");
             Assert.That(string.Join("\n", face.TextLines), Does.Contain(line));
 
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(new[] { def }, 1), 8, StartGap: 0,
-                MoreEnemies: new[] { Enemies.PolearmWarped, Enemies.PolearmWarped });
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { def }, 1), 8, StartGap: 0,
+                MoreEnemies: new[] { RulePolearm.Def, RulePolearm.Def });
             BattleState state = TurnLoop.BeginPlayerTurn(TurnLoop.Start(setup, NoShuffle).State, NoShuffle).State;
             state = state.WithEnemy(1, state.Enemies[1].Body with { Guard = 3 }).WithEnemy(2, state.Enemies[2].Body with { Cell = 8 });
 

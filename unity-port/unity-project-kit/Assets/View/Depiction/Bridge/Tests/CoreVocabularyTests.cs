@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -204,7 +205,7 @@ namespace Depiction.Bridge.Tests
                 Assert.That(CardFaceText.ConditionText(CardCatalog.SideSweep), Is.EqualTo(""));
                 Assert.That(CoreText.Describe(CardCatalog.Focus.Face, CardCatalog.Focus.Attributes),
                     Is.EqualTo("自分に集中を 2 付与する。自分に強化を 2 付与する。カードを 1 枚引く。"));
-                Assert.That(CoreText.Describe(CardCatalog.FlatStrike.Face, CardCatalog.FlatStrike.Attributes), Is.EqualTo("敵に 7 ダメージ。崩し 1。"));
+                Assert.That(CoreText.Describe(CardCatalog.FlatStrike.Face, CardCatalog.FlatStrike.Attributes), Is.EqualTo("敵に 4 ダメージ。崩し 1。"));
                 Assert.That(CoreText.Describe(CardCatalog.FirstAid.Face, CardCatalog.FirstAid.Attributes), Is.EqualTo("HP を 15 回復する。"));
                 Assert.That(CoreText.Describe(new Face(Stance: new StanceDef(StanceHook.TurnStart, Guard: 3)), BattleAttribute.Stance), Is.EqualTo("構え: ターン開始 Guard +3。"));
                 Assert.That(CoreText.StanceText(CardCatalog.WaterStance.Face.Stance), Is.EqualTo("間合い 2 以上で始まるターンに回復 +2"));
@@ -296,7 +297,7 @@ namespace Depiction.Bridge.Tests
                 new CardInstance("water_stance-0", moved),
             };
             for (int i = 0; i < 18; i++) deck.Add(new CardInstance("filler-" + i, CardCatalog.Brace));
-            BattleState state = TurnLoop.Start(new BattleSetup(Enemies.PolearmWarped, deck, BattleSetup.SliceFieldCells), NoShuffle).State;
+            BattleState state = TurnLoop.Start(new BattleSetup(RulePolearm.Def, deck, BattleSetup.SliceFieldCells), NoShuffle).State;
             state = TurnLoop.BeginPlayerTurn(state, NoShuffle).State;
             CardInstance water = state.Hand.First(c => c.Def == moved);
 
@@ -313,7 +314,7 @@ namespace Depiction.Bridge.Tests
             for (int seed = 1; seed <= 20; seed++)
             {
                 var deck = RandomDeck(new SeededRng(seed * 7919), 20 + (seed % 21));
-                var source = new CoreBattleSource(new BattleSetup(Enemies.PolearmWarped, deck, BattleSetup.SliceFieldCells), seed, suggestCards: true);
+                var source = new CoreBattleSource(new BattleSetup(RulePolearm.Def, deck, BattleSetup.SliceFieldCells), seed, suggestCards: true);
                 int guard = 0;
                 while (!source.Finished && guard++ < 2000)
                 {

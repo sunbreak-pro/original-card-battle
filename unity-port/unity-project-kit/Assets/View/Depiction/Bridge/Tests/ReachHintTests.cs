@@ -2,6 +2,7 @@
 // (Depiction.Bridge.Tests.csproj) and in Unity's EditMode runner from the same file.
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -18,7 +19,7 @@ namespace Depiction.Bridge.Tests
         /// <summary>The first frame of turn 1 against the polearm at the given gap, the deck dealt in order.</summary>
         private static DepictionFrame FirstHand(int gap)
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(FiveCards, 1),
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(FiveCards, 1),
                 BattleSetup.SliceFieldCells, StartGap: gap);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             var writer = new CoreScriptWriter(setup.Enemy);

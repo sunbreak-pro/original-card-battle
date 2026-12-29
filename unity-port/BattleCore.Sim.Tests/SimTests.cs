@@ -362,9 +362,9 @@ public class CriteriaTests
             Assert.That(first.NormalMaxHp, Is.EqualTo(96), "the boss's 200 is not a normal enemy");
             Assert.That(first.SingleHitLimit, Is.EqualTo(57));
             Assert.That(first.BlowPasses, Is.False, "58 is over 57");
-            // swordsman_cards_v4 §5-15: a column-3 single attack of 26 stacks to (26 + 9 + 5) × 1.5 = 60.
-            Assert.That(first.DeskCanon.Canon, Is.EqualTo(60));
-            Assert.That(first.DeskCanon.Formula, Is.EqualTo("(26 + 9 + 5) × 1.5 = 60"));
+            // swordsman_cards_v4 §5-15: a column-3 single attack of 26 stacks to (26 + 7 + 5) × 1.5 = 57.
+            Assert.That(first.DeskCanon.Canon, Is.EqualTo(57));
+            Assert.That(first.DeskCanon.Formula, Is.EqualTo("(26 + 7 + 5) × 1.5 = 57"));
         });
     }
 
@@ -391,9 +391,9 @@ public class CriteriaTests
     {
         var heavy = new CardDef("h", "重い札", BattleAttribute.Attack, 2, new Face(Power: 13), new Trait(TraitCondition.FirstPlay, TraitEffect.HeavyBlow));
         var blow = DeskCalc.Of(heavy)!;
-        // Column 2 → 3 on the single scale is +8: (13 + 8 + 5) × 1.5 = 39; with 重撃 +6, 48.
-        Assert.That(blow.Canon, Is.EqualTo(39));
-        Assert.That(blow.WithTrait, Is.EqualTo(48));
+        // Column 2 → 3 on the single scale is +6: (13 + 6 + 5) × 1.5 = 36; with 重撃 +6, 45.
+        Assert.That(blow.Canon, Is.EqualTo(36));
+        Assert.That(blow.WithTrait, Is.EqualTo(45));
         Assert.That(DeskCalc.Of(new CardDef("g", "受け", BattleAttribute.Guard, 2, new Face(Guard: 9))), Is.Null);
     }
 

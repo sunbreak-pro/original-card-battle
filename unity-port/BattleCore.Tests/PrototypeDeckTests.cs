@@ -14,14 +14,14 @@ namespace BattleCore.Tests
         // ---- The canon rows ----
 
         //        id                name            column power guard
-        [TestCase("side_sweep",         "横薙ぎ",         3,     23,   0)]
-        [TestCase("kesa_cut",       "袈裟斬り",     2,     15,   0)]
-        [TestCase("throw_blade",    "投げ刃",       2,     8,    0)]
-        [TestCase("body_check",     "体当たり",     1,     5,    0)]
+        [TestCase("side_sweep",         "横薙ぎ",         3,     15,   0)]
+        [TestCase("kesa_cut",       "袈裟斬り",     2,     9,    0)]
+        [TestCase("throw_blade",    "投げ刃",       2,     4,    0)]
+        [TestCase("body_check",     "体当たり",     1,     3,    0)]
         [TestCase("brace",          "呼吸を整える", 2,     0,    9)]
-        [TestCase("evade_cut",      "躱し斬り",     2,     10,   6)]
-        [TestCase("feint",          "牽制",         2,     10,   0)]
-        [TestCase("boar_rush",      "猪突猛進",     3,     11,   0)]
+        [TestCase("evade_cut",      "躱し斬り",     2,     6,    6)]
+        [TestCase("feint",          "牽制",         2,     6,    0)]
+        [TestCase("boar_rush",      "猪突猛進",     3,     7,    0)]
         [TestCase("iron_block",     "鉄の受け",     3,     0,    17)]
         [TestCase("step_out_guard", "足捌き・後",   3,     0,    12)]
         public void Numbers_MatchTheCanon(string id, string name, int column, int power, int guard)
@@ -128,14 +128,13 @@ namespace BattleCore.Tests
         public void TheNumbers_SitOnTheBandTable_AndTheRulers()
         {
             // swordsman_cards_v4 §1.4 (v4.5): an attack face reads the band table by column and reach
-            // width; 素直 adds 2. Guard faces read the §3.1 rulers, single or dual. The width-3 row of
-            // the band table is the v4.4 attack row that §5 keeps as 集中's base (Columns.SingleAttackPower,
-            // #364, #451), not §3.1's attack row, which is the width-2 row. A card that drifts off them is a typo.
+            // width; 素直 adds 2. Guard faces read the §3.1 rulers, single or dual. The width-2 row of
+            // the band table is §3.1's attack row (Columns.SingleAttackPower). A card that drifts off them is a typo.
             Assert.Multiple(() =>
             {
-                Assert.That(CardCatalog.SideSweep.Face.Power, Is.EqualTo(Columns.Value(Columns.SingleAttackPower, 3) + 2), "width 3 is 集中's base row");
                 Assert.That(CardCatalog.SideSweep.Face.Power, Is.EqualTo(Bands.Single(3, 3) + 2));
                 Assert.That(CardCatalog.KesaCut.Face.Power, Is.EqualTo(Bands.Single(2, 2)));
+                Assert.That(CardCatalog.KesaCut.Face.Power, Is.EqualTo(Columns.Value(Columns.SingleAttackPower, 2)));
                 Assert.That(CardCatalog.ThrowBlade.Face.Power, Is.EqualTo(Bands.Single(5, 2)));
                 Assert.That(CardCatalog.Brace.Face.Guard, Is.EqualTo(Columns.Value(Columns.SingleGuard, 2)));
                 Assert.That(CardCatalog.BodyCheck.Face.Power, Is.EqualTo(Bands.Dual(2, 1)));
@@ -265,12 +264,12 @@ namespace BattleCore.Tests
         [Test]
         public void BoarRush_ReadsTheGapFromBeforeTheMove()
         {
-            // §2.2: played at gap 2 or 3 it is 11 + 6, and only then does the player close in
-            // (swordsman_cards_v4 §5 の 10: 「間合い 3 から 17 を当てて間合い 1 まで詰められます」).
+            // §2.2: played at gap 2 or 3 it is 7 + 6, and only then does the player close in
+            // (swordsman_cards_v4 §5 の 10: 「間合い 3 から 13 を当てて間合い 1 まで詰められます」).
             foreach (int gap in new[] { 2, 3 })
             {
                 var outcome = Traits.Evaluate(CardCatalog.BoarRush.Trait, new TraitContext(Gap: gap));
-                Assert.That(Combat.ComputeRawPower(CardCatalog.BoarRush.Face.Power, outcome.PowerBonus), Is.EqualTo(17), "gap " + gap);
+                Assert.That(Combat.ComputeRawPower(CardCatalog.BoarRush.Face.Power, outcome.PowerBonus), Is.EqualTo(13), "gap " + gap);
             }
         }
 

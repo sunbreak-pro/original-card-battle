@@ -469,11 +469,12 @@ namespace Trial.Bridge.Tests
             }
             Assert.That(traced, Is.GreaterThanOrEqualTo(3), $"traced {traced}");
 
-            // Save and reload after every action of real lives whose deck holds 観察 (the seeds where the screen used to move).
+            // Save and reload after every action of real lives whose deck holds 観察 (the seeds where the screen
+            // used to move, then some whose lives last longer).
             List<DeckRow> rows = deck.Take(deck.Count - 3)
                 .Concat(new[] { new DeckRow("obs-1", "observe"), new DeckRow("obs-2", "observe"), new DeckRow("obs-3", "observe") }).ToList();
             int saves = 0;
-            foreach (ulong seed in new ulong[] { 78, 90, 77, 83, 84, 88, 94 })
+            foreach (ulong seed in new ulong[] { 78, 90, 77, 83, 84, 88, 94, 60, 62, 63, 73, 99, 100 })
             {
                 LifeStartData start = StartData(seed, rows);
                 Expedition raw = Life.LifeSetup(Clone(start)).Expedition;

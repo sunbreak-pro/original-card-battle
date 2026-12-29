@@ -38,6 +38,8 @@ namespace Trial.Battle.Flow.Tests
         internal const int PairCells = 7;
         /// <summary>A seed the greedy player wins the pair on.</summary>
         internal const int PairSeed = 1;
+        /// <summary>HP with which the greedy player sees a won battle through; how often it wins is the simulator's to measure.</summary>
+        internal const int SturdyHp = 200;
         /// <summary>A seed on which both enemies act in one enemy turn (the pause between them shows).</summary>
         internal const int PairPauseSeed = 3;
 
@@ -70,7 +72,7 @@ namespace Trial.Battle.Flow.Tests
         [Test]
         public void TwoEnemies_FightToAWin_WithNoPlanMismatch()
         {
-            CoreBattleSource source = Rig.Launch(Pair[0], PairSeed, PairCells, Pair.Skip(1).ToList());
+            CoreBattleSource source = Rig.Launch(Pair[0], PairSeed, PairCells, Pair.Skip(1).ToList(), playerMaxHp: SturdyHp);
             Rig rig = FightToTheEnd(source);
             Assert.That(rig.Source.Frame.Outcome, Is.EqualTo(BattleOutcome.Won), "the greedy player wins the pair on this seed");
             Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));

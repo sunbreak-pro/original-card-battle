@@ -329,7 +329,7 @@ namespace BattleCore.Tests
         [Test]
         public void Focus_TakesTheBleedStacks_FromTheRightColumn_WithThePower()
         {
-            // §5 集中 (the v4.4 attack step, #364): a column-2 attack (13, 出血 2) resolves as column 3: 21 and 出血 3.
+            // §5 集中: a column-2 attack (13, 出血 2) resolves as column 3: 13 + 6 and 出血 3.
             var cut = Fixtures.Card("cut", 2, new Face(Power: 13, Statuses: new[] { new StatusGrant(StatusKind.Bleed, 2) }));
             var s = WithPlayerStatuses(Opened(1, Idle, cut), (StatusKind.Focus, 1));
 
@@ -337,8 +337,8 @@ namespace BattleCore.Tests
 
             Assert.Multiple(() =>
             {
-                Assert.That(FocusStep.Of(BattleAttribute.Attack, 2, cut.Face), Is.EqualTo(new FocusStep(8, 0, 0, 1)));
-                Assert.That(play.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(21));
+                Assert.That(FocusStep.Of(BattleAttribute.Attack, 2, cut.Face), Is.EqualTo(new FocusStep(6, 0, 0, 1)));
+                Assert.That(play.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(19));
                 Assert.That(play.Events.OfType<StatusApplied>().Single(), Is.EqualTo(new StatusApplied(Actor.Player, Actor.Enemy, StatusKind.Bleed, 3, 3, Refused: false)));
                 Assert.That(play.State.Enemy.Statuses.Stacks(StatusKind.Bleed), Is.EqualTo(3));
             });

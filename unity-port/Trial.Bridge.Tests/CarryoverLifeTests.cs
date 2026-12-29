@@ -128,8 +128,8 @@ namespace Trial.Bridge.Tests
         [Test]
         public void AfterAReturn_TheNextLifeStartsWithEveryTick_AndNoBonus()
         {
-            // Lineage 4: lineage 3 falls on layer 1 since the starter cards lost their traits (#1038).
-            var first = OneLife(Inheritance.NewLineage(4, carryOver: true), surviveAt: 1);
+            // Lineage 24: the walker falls on layer 1 in most of the others.
+            var first = OneLife(Inheritance.NewLineage(24, carryOver: true), surviveAt: 1);
             Assert.That(first.End.Phase, Is.EqualTo(RunPhase.Survived));
             Lineage l = first.Lineage;
             Assert.That(l.Survivor, Is.Null, "no survivor under the carry-over");

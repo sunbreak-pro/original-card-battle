@@ -12,46 +12,46 @@ namespace BattleCore
         /// <summary>#2. The basic attack of the starter (§2.1): no trait since #1038.</summary>
         public static readonly CardDef KesaCut = new CardDef(
             "kesa_cut", "袈裟斬り", BattleAttribute.Attack, 2,
-            new Face(Power: 15),
+            new Face(Power: 9),
             Description: "肩口から斬り下ろす");
 
         /// <summary>#3. A heavy blow into an attack omen (a guard omen shows on about 5% of plays, #208).</summary>
         public static readonly CardDef Overhead = new CardDef(
             "overhead", "大上段", BattleAttribute.Attack, 2,
-            new Face(Power: 15),
+            new Face(Power: 9),
             OmenIs(OmenKind.Attack, TraitEffect.HeavyBlow),
             Description: "振りかぶって叩き落とす");
 
         /// <summary>#4. The light column-1 cut of the starter (§2.1): no trait since #1038.</summary>
         public static readonly CardDef WristCut = new CardDef(
             "wrist_cut", "小手打ち", BattleAttribute.Attack, 1,
-            new Face(Power: 7),
+            new Face(Power: 4),
             Description: "傷を負った相手の手元を軽く打つ");
 
         /// <summary>#5. The plain column-3 attack (#1 突き, its twin, left in v4.10), widened to 0〜2 (width 3) in v4.6 (#401): 21 on the band table plus the 素直 +2.</summary>
         public static readonly CardDef SideSweep = new CardDef(
             "side_sweep", "横薙ぎ", BattleAttribute.Attack, 3,
-            new Face(Power: 23, Reach: new Reach(0, 2)),
+            new Face(Power: 15, Reach: new Reach(0, 2)),
             Description: "水平に薙ぐ");
 
         /// <summary>#6. Breaks 1 stamina, and hits +5 harder at a slowed foe.</summary>
         public static readonly CardDef FlatStrike = new CardDef(
             "flat_strike", "峰打ち", BattleAttribute.Attack, 1,
-            new Face(Power: 7, Break: 1),
+            new Face(Power: 4, Break: 1),
             FoeHas(StatusKind.Slow, TraitEffect.PowerBonus, 5),
             Description: "足の止まった相手の体力を削る");
 
         /// <summary>#8. Reaches 0〜2 (width 3, so 6, not the 7 of 0〜1); a column-1 heavy blow once the foe's stamina is broken.</summary>
         public static readonly CardDef Pierce = new CardDef(
             "pierce", "体幹崩し", BattleAttribute.Attack, 1,
-            new Face(Power: 6, Reach: new Reach(0, 2)),
+            new Face(Power: 3, Reach: new Reach(0, 2)),
             When(TraitCondition.Broken, TraitEffect.HeavyBlow),
             Description: "崩れた相手の芯を突いて崩す");
 
         /// <summary>#9. One of the five cards that reach 3: 0〜3 is width 5 (so 8, not the 15 of 0〜1); draws into an intimidated foe (v4.13, #999).</summary>
         public static readonly CardDef ThrowBlade = new CardDef(
             "throw_blade", "投げ刃", BattleAttribute.Attack, 2,
-            new Face(Power: 8, Reach: new Reach(0, 3)),
+            new Face(Power: 4, Reach: new Reach(0, 3)),
             FoeHas(StatusKind.Intimidate, TraitEffect.Draw, 1),
             Description: "怯んだ相手の隙へ小刀を投げる");
 
@@ -179,14 +179,14 @@ namespace BattleCore
         /// <summary>#30. Hit, then step back one; +3 Guard when stamina is held back.</summary>
         public static readonly CardDef Feint = new CardDef(
             "feint", "牽制", BattleAttribute.Attack, 2,
-            new Face(Power: 10, Move: -1),
+            new Face(Power: 6, Move: -1),
             Reserve(4, TraitEffect.GuardBonus, 3),
             Description: "牽制して退く");
 
         /// <summary>#31. The answer to being shoved away: reaches 1〜3 (two faces, width 4: 11), the gap is read before the move, so from 2 or 3 it lands at 17 and closes in.</summary>
         public static readonly CardDef BoarRush = new CardDef(
             "boar_rush", "猪突猛進", BattleAttribute.Attack, 3,
-            new Face(Power: 11, Move: 2, Reach: new Reach(1, 3)),
+            new Face(Power: 7, Move: 2, Reach: new Reach(1, 3)),
             AtLeast(2, TraitEffect.PowerBonus, 6),
             Description: "遠くから一気に駆けて斬る");
 
@@ -195,21 +195,21 @@ namespace BattleCore
         /// <summary>#32. Bleed 1 on the hit, one more stack into a foe already bleeding.</summary>
         public static readonly CardDef Rend = new CardDef(
             "rend", "皮裂き", BattleAttribute.Attack | BattleAttribute.Skill, 1,
-            new Face(Power: 5, Statuses: new[] { Foe(StatusKind.Bleed, 1) }),
+            new Face(Power: 3, Statuses: new[] { Foe(StatusKind.Bleed, 1) }),
             FoeHas(StatusKind.Bleed, TraitEffect.Status, grant: Foe(StatusKind.Bleed, 1)),
             Description: "皮を裂いて傷口を広げる");
 
         /// <summary>#33. The column-1 attack that slows; a heavy blow when adjacent.</summary>
         public static readonly CardDef BodyCheck = new CardDef(
             "body_check", "体当たり", BattleAttribute.Attack | BattleAttribute.Skill, 1,
-            new Face(Power: 5, Statuses: new[] { Foe(StatusKind.Slow, 2) }),
+            new Face(Power: 3, Statuses: new[] { Foe(StatusKind.Slow, 2) }),
             AtMost(0, TraitEffect.HeavyBlow),
             Description: "詰め切って身体ごとぶつかる");
 
         /// <summary>#34. Reaches 0〜3 (two faces, width 5: 5, not the 10 of 0〜1) with fragile and intimidate; costs one less from a gap of 2 or more.</summary>
         public static readonly CardDef StoneThrow = new CardDef(
             "stone_throw", "石礫", BattleAttribute.Attack | BattleAttribute.Skill, 2,
-            new Face(Power: 5, Reach: new Reach(0, 3), Statuses: new[] { Foe(StatusKind.Fragile, 2), Foe(StatusKind.Intimidate, 2) }),
+            new Face(Power: 3, Reach: new Reach(0, 3), Statuses: new[] { Foe(StatusKind.Fragile, 2), Foe(StatusKind.Intimidate, 2) }),
             AtLeast(2, TraitEffect.CostDown, 1),
             Description: "離れていても石は投げられる");
 
@@ -218,7 +218,7 @@ namespace BattleCore
         /// <summary>#36. Adjacent only (width 1, so 18, not the 16 of 0〜1); after a guard, half its Guard joins the power (v4.13, #999).</summary>
         public static readonly CardDef GuardThrust = new CardDef(
             "guard_thrust", "柄当て", BattleAttribute.Attack | BattleAttribute.Guard, 3,
-            new Face(Power: 18, Guard: 10, Reach: Reach.Only(0)),
+            new Face(Power: 11, Guard: 10, Reach: Reach.Only(0)),
             Combo(BattleAttribute.Guard, TraitEffect.Convert),
             Description: "受けた勢いを柄に乗せて突き出す");
 
