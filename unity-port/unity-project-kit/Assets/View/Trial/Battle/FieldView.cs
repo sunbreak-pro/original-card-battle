@@ -617,9 +617,10 @@ namespace Trial.Battle
             float bsy = scaled ? R3(sy) : 1f;
             if (SetStyle(f, Drawn.BRot, brot) | SetStyle(f, Drawn.BSx, bsx) | SetStyle(f, Drawn.BSy, bsy))
                 f.BodyNode.SetTransform(0f, 0f, bsx, bsy, brot);
-            float bright = f.Bright < 1f ? R3(f.Bright) : 1f;
-            if (SetStyle(f, Drawn.Bright, bright)) f.BodyNode.Filter = bright < 1f ? new ColorFilter(bright) : ColorFilter.None;
-            float flash = f.FlashA > 0f ? R3(f.FlashA) : 0f;
+            bool lit = f.Picture && f.FlashA > 0f;
+            float bright = R3(Math.Min(1f, f.Bright) * (lit ? PictureFlash.Bright(f.FlashA) : 1f));
+            if (SetStyle(f, Drawn.Bright, bright)) f.BodyNode.Filter = bright != 1f ? new ColorFilter(bright) : ColorFilter.None;
+            float flash = f.FlashA > 0f ? R3(lit ? PictureFlash.Fill(f.FlashA) : f.FlashA) : 0f;
             if (SetStyle(f, Drawn.Flash, flash)) f.FlashNode.Opacity = flash;
             float glowA = f.GlowA * f.Alpha;
             float glow = glowA > 0f ? R3(glowA) : 0f;
@@ -670,12 +671,13 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// The art's `filter`: r 0 = FRONT_EDGE (the violet drop-shadow), r &gt; 0 = brightness(1 + BACK_LIFT_STEP × r), else none.
+        /// The art's `filter`: r 0 = FRONT_EDGE (the violet drop-shadow), r &gt; 0 = brightness(1 + BACK_LIFT_STEP × r) on a silhouette, else none.
         /// </summary>
         // js: scenes/battle/field.js:281
         private static void ApplyEdge(Fig f, int r)
         {
-            f.ArtNode.Filter = r > 0 ? new ColorFilter(R2(1f + BackLiftStep * r)) : ColorFilter.None;
+            // A painting stands apart by its own colours, and lifted this far its light parts burn out.
+            f.ArtNode.Filter = r > 0 && !f.Picture ? new ColorFilter(R2(1f + BackLiftStep * r)) : ColorFilter.None;
             PathGraphic svg = f.ArtSvg;
             if (!svg) return;
             bool front = r == 0;
