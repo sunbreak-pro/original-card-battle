@@ -13,6 +13,11 @@ in the Unity Editor at the same quality; it becomes the base form of the game.
   beats play 0.2–0.4 s slower in Unity. Every such length lives in `$KV/Battle/Flow/BattlePacing.cs`, which gives the
   Trial's own `EffectSwitches` their lengths (`EffectSwitches.SetLength`, opt-in). The catalog and `Battle.unity` keep
   the old lengths. Add any later departure there, not in the ported files.
+- **Blows are quicker and sharper than the JS's (Koudai-san, 2026-12-29).** The light, the blade and the result (number,
+  flash, HP) land together at the end of `StrikeShape`; a Guard that lets HP through breaks while the HP drops
+  (`EffectSwitches.SetGuardBesideHp`, opt-in); the hit stop freezes the picture beside the flow
+  (`BattlePacing.HitFreezeMs`). The shapes of the four systems are `$KV/Battle/Flow/StrikeCut.cs` (pure geometry, tested),
+  drawn by `Battle/StrikeCutView.cs`; the JS's arc, line, band and ripple are gone from `Fx.cs`.
 - The existing Unity views (`View/Depiction`, `View/Exploration`, `View/Journal`) are not changed by this work; they
   keep serving `Battle.unity` and `BattleDepiction.unity`. Their pure C# (`Script/`, `Bridge/`) is reused.
 

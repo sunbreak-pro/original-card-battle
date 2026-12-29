@@ -677,6 +677,12 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:733
         Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1);
 
+        /// <summary>
+        /// The striker's own motion stands still for `ms` as its blow lands; a figure whose picture does not move has none. Not
+        /// in the JS (BattlePacing.HitFreezeMs).
+        /// </summary>
+        void Freeze(UnitSide side, float ms, int unit = -1);
+
         /// <summary>recoil(side, strong, ms, unit) = Recoil: Hit pose, leans away 7° (12° strong), shakes 10 px (20) ×3.</summary>
         // js: scenes/battle/field.js:763
         Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1);
