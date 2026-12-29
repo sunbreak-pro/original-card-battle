@@ -21,7 +21,8 @@ namespace Exploration.Bridge.Tests
         public void EveryRealBoss_HasARowInTheUniqueCardTable()
         {
             var missing = RealEnemies(table => table.Boss).Where(id => UniqueCards.OfBoss(id).Count == 0).ToList();
-            Assert.That(missing, Is.Empty, "a real boss in LayerEncounters with no row in UniqueCards.BossCards");
+            // roster §17.1: 蔓冠の大鹿's cards are not decided yet. Give it a row and take it off here when they are.
+            Assert.That(missing, Is.EqualTo(new[] { "vine_crown_stag" }), "a real boss in LayerEncounters with no row in UniqueCards.BossCards");
         }
 
         [Test]
@@ -37,7 +38,7 @@ namespace Exploration.Bridge.Tests
             // The two tests above pass on an empty list; this keeps them from passing for that reason.
             Assert.Multiple(() =>
             {
-                Assert.That(RealEnemies(table => table.Boss).Count, Is.EqualTo(3), "セルク / ガルド / 歪みの根");
+                Assert.That(RealEnemies(table => table.Boss).Count, Is.EqualTo(4), "大鹿 / セルク / ガルド / 歪みの根");
                 Assert.That(RealEnemies(table => table.Elite).Count, Is.EqualTo(3), "門竜 / 統牙の長竜 / 不退の槍竜");
             });
         }

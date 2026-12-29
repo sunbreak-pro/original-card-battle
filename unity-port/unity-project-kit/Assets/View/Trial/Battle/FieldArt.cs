@@ -220,6 +220,9 @@ namespace Trial.Battle
             return o;
         }
 
+        private static readonly string[] Antlers =
+            { Bar(72, 54, 58, 22, 5), Bar(64, 36, 46, 26, 4), Bar(84, 54, 94, 20, 5), Bar(90, 36, 108, 28, 4) };
+
         // js: scenes/battle/field/art.js:87 (VARIANTS)
         private static readonly Dictionary<string, Variant> Variants = new Dictionary<string, Variant>(StringComparer.Ordinal)
         {
@@ -259,6 +262,12 @@ namespace Trial.Battle
                 Add = new[] { "M34 146L6 160 0 190 22 178Z", "M42 142L30 130 24 146Z", "M26 170L12 168 14 182Z" },
             },
             ["shadow_hound"] = new Variant { Kind = "hound" },
+            // Unity: the JS never had layer 1's parasite hosts. The four-legged figure with antlers (or the bare one, for a
+            // parasite) stands in until their standing art is on the shelf.
+            ["sprout_stag"] = new Variant { Kind = "hound", Add = Antlers },
+            ["sprout_stag_bud"] = new Variant { Kind = "hound" },
+            ["vine_crown_stag"] = new Variant { Kind = "hound", Add = Antlers },
+            ["vine_crown_stag_sprout"] = new Variant { Kind = "hound" },
             // 統牙 (elite): a mane of spines down its back
             ["pack_alpha"] = new Variant
             {

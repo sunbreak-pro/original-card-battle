@@ -138,6 +138,11 @@ public static class Decks
         new SimDeck("initial", "初期デッキ", PrototypeDeck.Kinds.Select(d => (CardId: d.Id, Copies: PrototypeDeck.Copies)).ToList(),
             "試運転のデッキ（PrototypeDeck、10 種 × 2）");
 
+    /// <summary>The deck the first expedition sets out with (<see cref="StarterDeck"/>, #1038): ten kinds × 2, no trait on any.</summary>
+    public static SimDeck Starter() =>
+        new SimDeck("starter", "最初の束", StarterDeck.Kinds.Select(d => (CardId: d.Id, Copies: StarterDeck.Copies)).ToList(),
+            "最初の探索が持って出る束（StarterDeck、10 種 × 2）");
+
     /// <summary>
     /// swordsman_cards_v4 §2's initial kinds (thirty-two since v4.11, #830), named one by one so that a
     /// change to the catalog's order cannot change the deck. battle_core_v4 §14-4 reasons about this

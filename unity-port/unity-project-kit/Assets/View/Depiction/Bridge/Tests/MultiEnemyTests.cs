@@ -235,11 +235,11 @@ namespace Depiction.Bridge.Tests
                     }
                 }
             }
-            // 13 × 13 ordered pairs less the 16 of two large enemies; the nine one-cell enemies in threes.
-            Assert.That(fitted, Is.EqualTo(13 * 13 - 16 + 9 * 9 * 9));
-            Assert.That(threes, Is.EqualTo(9 * 9 * 9));
+            // 15 × 15 ordered pairs less the 25 of two large enemies; the ten one-cell enemies in threes.
+            Assert.That(fitted, Is.EqualTo(15 * 15 - 25 + 10 * 10 * 10));
+            Assert.That(threes, Is.EqualTo(10 * 10 * 10));
             List<string[]> cases = PairsThatFit().Select(c => new[] { (string)c.Arguments[0], (string)c.Arguments[1] }).ToList();
-            Assert.That(cases.Count, Is.EqualTo(13 * 13 - 16), "one case per two-enemy line that fits");
+            Assert.That(cases.Count, Is.EqualTo(15 * 15 - 25), "one case per two-enemy line that fits");
             Assert.That(cases.Sum(c => LinesBeginningWith(c[0], c[1]).Count), Is.EqualTo(fitted), "the cases play every line that fits");
         }
 
@@ -828,6 +828,7 @@ namespace Depiction.Bridge.Tests
                 case DepictionEventKind.EnemyAction:
                 case DepictionEventKind.NextOmen:
                 case DepictionEventKind.Defeat:
+                case DepictionEventKind.Emerge:
                     Assert.That(ev.Unit, Is.GreaterThanOrEqualTo(0), at + ": an enemy's beat names its enemy");
                     break;
                 case DepictionEventKind.TurnStart:
@@ -853,6 +854,14 @@ namespace Depiction.Bridge.Tests
                 Assert.That(ctx.Down[ev.Unit], Is.False, at + ": an enemy falls once");
                 Assert.That(ev.After.Enemies[ev.Unit].Unit.Down, Is.True, at + ": and is down from its beat on");
                 ctx.Defeats.Add(ev.Unit);
+            }
+            if (ev.Kind == DepictionEventKind.Emerge)
+            {
+                // battle_core_v4 §7.5: a host's fall is not its unit's last; the parasite in its place has to fall too.
+                Assert.That(ctx.Down[ev.Unit], Is.True, at + ": the host has fallen first");
+                Assert.That(ev.After.Enemies[ev.Unit].Unit.Down, Is.False, at + ": the parasite is up from its beat on");
+                ctx.Down[ev.Unit] = false;
+                ctx.Defeats.Remove(ev.Unit);
             }
             CheckFrame(ev.After, ctx, at);
         }
@@ -1158,7 +1167,9 @@ namespace Depiction.Bridge.Tests
         public static List<Spec> Scenarios()
         {
             var list = new List<Spec>();
-            List<string> ids = Enemies.All.Select(d => d.Id).ToList();
+            // The enemies the snapshot was taken with. The two hosts of layer 1 came after it, so there is no
+            // earlier script of theirs to keep: ParasiteScriptTests reads what the writer does with them.
+            List<string> ids = Enemies.All.Where(d => d.Parasite == null).Select(d => d.Id).ToList();
             // The unattended source, as EncounterBattle.StartNext(true) builds it, for every enemy.
             foreach (string id in ids)
             {

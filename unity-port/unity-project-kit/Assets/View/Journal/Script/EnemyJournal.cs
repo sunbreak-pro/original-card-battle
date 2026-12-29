@@ -88,8 +88,9 @@ namespace Journal
         public static string PageId(string enemyId) => "enemy-" + enemyId;
 
         /// <summary>
-        /// The fourteen the roster gives a 手記 to, in the roster's order: the normal seven (§2), the
-        /// three elites (§3), the three bosses (§4〜§6) and the extra boss (§7). The eight of §8 have no
+        /// The sixteen the roster gives a 手記 to and the game can meet, by rank: the normal eight (§2), the
+        /// three elites (§3), layer 1's boss (§17.1), the three bosses (§4〜§6) and 竜王 (§12). A parasite has
+        /// no page of its own: its host's page says what comes out. The eight of §8 have no
         /// id yet and no 手記.
         /// </summary>
         public static readonly IReadOnlyList<EnemyJournalEntry> All = new[]
@@ -137,6 +138,12 @@ namespace Journal
                 "突き進んで 2 マス詰めてくる。3 以上だと +3",
                 "大穂の突きは隣に届かない。予兆を見て隣へ入れば空振りになる。隣に入ると引き突きで退かれるので、退いた先へ届く札を残しておく。右端へ押し込めば退けなくなる。押す / 引くが効く"),
             new EnemyJournalEntry(
+                "sprout_stag", "瘴角の芽鹿", "1〜2",
+                "角でかち上げて 1 マス押し返す",
+                "角突き。毎ターン来る",
+                "駆け足で 1 マス寄ってくる",
+                "角突きは隣に届かない。予兆を見て隣へ入れば空振りになる。倒すと、角の芽が抜け出して隣へ跳ねてくるので、届く札とスタミナを残しておく。隣でターンを始めると、根に絡まれて回復が 1 減る"),
+            new EnemyJournalEntry(
                 "armored_warden", "鉄壁の門竜", "0",
                 "打ち下ろしで崩し、盾打ちで鈍足。隣にいると崩しが 1 増える",
                 "盾で押し出ながら寄ってくる",
@@ -154,6 +161,13 @@ namespace Journal
                 "長穂の突き。2 手目は甲で受けるだけ",
                 "穂先を据えてから、穂で 2 マス掛け寄せる。掛け寄せた後は突いてくる",
                 "1〜2 に立っていると突きは 1 回だけで、もう 1 手は守りになる。1〜2 に届く札で削るのが近道。突き放しと掛け寄せは鈍足で 1 マスに減る。掛け寄せが 1 マスになれば、5 から引かれても突きが届かない。隣へ入るのは後ろに 2 マス空いているときだけにする。押す / 引くが効く"),
+            new EnemyJournalEntry(
+                "vine_crown_stag", "蔓冠の大鹿", "1〜2",
+                "大角の薙ぎが重い。続けては来ない",
+                "枝角で突いてくる",
+                "歩いて寄り、光の種を飛ばす",
+                "倒れると、葉と光の粒が抜け出して隣へ寄ってくる。余力を残しておく",
+                "隣で 2 ターン過ごすと、蹴って離してくる"),
             new EnemyJournalEntry(
                 "miasma_priest", "大黒蛇 セルク", "2 以上",
                 "鎌首の打ち込み。隣では +5。2 ターン居続けると払いのけで 2 マス押し返す。Guard を切らすと払いのけが重い",
