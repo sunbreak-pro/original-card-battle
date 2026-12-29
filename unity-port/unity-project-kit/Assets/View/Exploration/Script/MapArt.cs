@@ -234,18 +234,98 @@ namespace Exploration
         /// <summary>The card beside a room: its width, its padding, the room between it and the hollow.</summary>
         public const float CardW = 348f, CardPad = 16f, CardGap = 26f, CardEdge = 8f;
 
+        /// <summary>What covering a whole thing costs a card, and what a px of distance from its own box does.</summary>
+        public const float KeepClear = 10000f, WalkBackCost = 60f, OtherRoomCost = 25f, DepthCost = 100f, PanelCost = 100f, CarriedCost = 1000f;
+        private const float DistanceCost = 0.15f, Margin = 8f, Step = 12f;
+
         /// <summary>
-        /// The top-left corner of a card <paramref name="w"/> × <paramref name="h"/> beside a box centred on (x, y) and
-        /// <paramref name="boxW"/> wide: on its right, or on its left when the right would run into the panel; held
-        /// between the header band and the foot.
+        /// What the card of room <paramref name="own"/> (-1: a layer's card) must not or should rather not cover: never its
+        /// own room, the room under the player or one the player can go to next; the carried items only when those rooms
+        /// leave no other place. The sheet ends at <paramref name="panelBottom"/> (it gives way when the items take more lines).
         /// </summary>
-        public static MapPoint CardAt(float x, float y, float boxW, float w, float h)
+        public static List<CardObstacle> Obstacles(ExplorationScreen screen, int own, float panelBottom)
         {
-            float left = x + boxW / 2f + CardGap;
-            if (left + w > StrataLayout.DetailLeft - CardEdge) left = x - boxW / 2f - CardGap - w;
-            if (left < CardEdge) left = CardEdge;
-            float top = Math.Min(y - h / 2f, StrataLayout.StageBottom - CardEdge - h);
-            return new MapPoint(left, Math.Max(StrataLayout.StageTop + CardEdge, top));
+            var list = new List<CardObstacle>();
+            foreach (NodePanel n in screen.Nodes)
+            {
+                float cost = n.Id == own || n.Standing == NodeStanding.Current || n.Standing == NodeStanding.Reachable ? KeepClear
+                    : n.Standing == NodeStanding.Revisit ? WalkBackCost : OtherRoomCost;
+                list.Add(new CardObstacle(MapLayout.AreaCentreX + MapLayout.OffsetX(n.X), MapLayout.AreaCentreY + MapLayout.OffsetY(n.Y),
+                    screen.Strata.Width(n.Kind), screen.Strata.Height(n.Kind), cost));
+            }
+            float right = StageW - CardEdge, bottom = StrataLayout.StageBottom;
+            list.Add(Between(StrataLayout.DetailLeft, PanelTop, right, panelBottom, PanelCost));
+            list.Add(Between(StrataLayout.DetailLeft, panelBottom, right, bottom, CarriedCost));
+            float depthBottom = StrataLayout.DepthMiddle(screen.Depths, screen.Depths.Count) + StrataLayout.DepthCellH / 2f;
+            list.Add(Between(StrataLayout.DepthX, StrataLayout.DepthY, StrataLayout.DepthX + StrataLayout.DepthW, depthBottom, DepthCost));
+            return list;
+        }
+
+        /// <summary>
+        /// The top-left corner of a card <paramref name="w"/> × <paramref name="h"/> for a box centred on (x, y): the
+        /// place that covers the least of <paramref name="obstacles"/>, near the box and to its right where that is as
+        /// good. It may lie over the sheet, which the card's own words stand in for, and stays between the band and the foot.
+        /// </summary>
+        public static MapPoint CardAt(float x, float y, float boxW, float boxH, float w, float h, IReadOnlyList<CardObstacle> obstacles)
+        {
+            float top = StrataLayout.StageTop + CardEdge, bottom = Math.Max(top, StrataLayout.StageBottom - CardEdge - h);
+            float right = StageW - CardEdge - w;
+            float besideR = x + boxW / 2f + CardGap, besideL = x - boxW / 2f - CardGap - w;
+            float level = Math.Max(top, Math.Min(bottom, y - h / 2f));
+            float best = float.PositiveInfinity, bestX = besideR, bestY = level;
+
+            void Try(float left, float at)
+            {
+                if (left < CardEdge || left > right) return;
+                float gapX = Math.Max(0f, Math.Max(left - (x + boxW / 2f), x - boxW / 2f - (left + w)));
+                float gapY = Math.Max(0f, Math.Max(at - (y + boxH / 2f), y - boxH / 2f - (at + h)));
+                float cost = DistanceCost * (Math.Abs(gapX - CardGap) + gapY + 0.1f * Math.Abs(at - level)) + (left < x ? 1f : 0f);
+                for (int i = 0; i < obstacles.Count && cost < best; i++) cost += obstacles[i].CostUnder(left, at, w, h, Margin);
+                if (cost >= best) return;
+                best = cost;
+                bestX = left;
+                bestY = at;
+            }
+
+            Try(besideR, level);
+            Try(besideL, level);
+            for (float at = top; at <= bottom; at += Step)
+                for (float left = CardEdge; left <= right; left += Step)
+                    Try(left, at);
+            return new MapPoint(bestX, bestY);
+        }
+
+        private static CardObstacle Between(float left, float top, float right, float bottom, float cost) =>
+            new CardObstacle((left + right) / 2f, (top + bottom) / 2f, right - left, bottom - top, cost);
+
+        private const float StageW = 1920f, PanelTop = 112f;
+    }
+
+    /// <summary>A box on the stage that a card should not cover, and what covering all of it costs.</summary>
+    public readonly struct CardObstacle
+    {
+        public CardObstacle(float centreX, float centreY, float w, float h, float cost)
+        {
+            CentreX = centreX;
+            CentreY = centreY;
+            W = w;
+            H = h;
+            Cost = cost;
+        }
+
+        public float CentreX { get; }
+        public float CentreY { get; }
+        public float W { get; }
+        public float H { get; }
+        public float Cost { get; }
+
+        /// <summary>The cost of a card at (left, top): the share of this box, grown by <paramref name="margin"/>, that it covers.</summary>
+        public float CostUnder(float left, float top, float w, float h, float margin)
+        {
+            float hw = W / 2f + margin, hh = H / 2f + margin;
+            float ox = Math.Min(left + w, CentreX + hw) - Math.Max(left, CentreX - hw);
+            float oy = Math.Min(top + h, CentreY + hh) - Math.Max(top, CentreY - hh);
+            return ox <= 0f || oy <= 0f ? 0f : Cost * ox * oy / (4f * hw * hh);
         }
     }
 }

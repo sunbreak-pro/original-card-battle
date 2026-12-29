@@ -330,27 +330,33 @@ namespace Exploration.Tests
             }
         }
 
+        // the heights: a hovered room's words, the entry's card with its button, the rest's card with both of its choices
         [Test]
-        public void ARoomsCardStaysOnTheMapAndOffItsRoom()
+        public void ARoomsCardCoversNeitherItsRoomNorTheOneUnderThePlayerNorANextOne([Values(90f, 220f, 320f, 616f)] float h)
         {
-            for (ulong seed = 1; seed <= 20; seed++)
+            for (ulong seed = 1; seed <= 30; seed++)
             {
                 var screen = new ExplorationSession(new RunStart { Seed = seed }).Screen();
                 foreach (NodePanel n in screen.Nodes)
                 {
-                    float x = MapLayout.AreaCentreX + MapLayout.OffsetX(n.X), y = MapLayout.AreaCentreY + MapLayout.OffsetY(n.Y);
-                    float w = screen.Strata.Width(n.Kind);
-                    foreach (float h in new[] { 90f, 320f, 560f })
-                    {
-                        MapPoint at = MapSheet.CardAt(x, y, w, MapSheet.CardW, h);
-                        Assert.That(at.X, Is.GreaterThanOrEqualTo(0f));
-                        Assert.That(at.X + MapSheet.CardW, Is.LessThanOrEqualTo(StrataLayout.DetailLeft));
-                        Assert.That(at.Y, Is.GreaterThanOrEqualTo(StrataLayout.StageTop));
-                        Assert.That(at.Y + h, Is.LessThanOrEqualTo(StrataLayout.StageBottom));
-                        Assert.That(at.X >= x + w / 2f || at.X + MapSheet.CardW <= x - w / 2f, Is.True, $"seed {seed} node {n.Id}");
-                    }
+                    var all = MapSheet.Obstacles(screen, n.Id, 700f);
+                    CardObstacle own = all.Single(o => o.CentreX == MapLayout.AreaCentreX + MapLayout.OffsetX(n.X) && o.CentreY == MapLayout.AreaCentreY + MapLayout.OffsetY(n.Y));
+                    MapPoint at = MapSheet.CardAt(own.CentreX, own.CentreY, own.W, own.H, MapSheet.CardW, h, all);
+                    Assert.That(at.X, Is.InRange(0f, 1920f - MapSheet.CardW));
+                    Assert.That(at.Y, Is.GreaterThanOrEqualTo(StrataLayout.StageTop));
+                    Assert.That(at.Y + h, Is.LessThanOrEqualTo(StrataLayout.StageBottom));
+                    foreach (CardObstacle o in all.Where(o => o.Cost == MapSheet.KeepClear))
+                        Assert.That(o.CostUnder(at.X, at.Y, MapSheet.CardW, h, 0f), Is.Zero, $"seed {seed} node {n.Id} card at {at.X}, {at.Y}");
                 }
             }
+        }
+
+        [Test]
+        public void ACardWithNothingInItsWayStandsRightOfItsRoom()
+        {
+            MapPoint at = MapSheet.CardAt(600f, 500f, 170f, 104f, MapSheet.CardW, 200f, new CardObstacle[0]);
+            Assert.That(at.X, Is.EqualTo(600f + 85f + MapSheet.CardGap));
+            Assert.That(at.Y, Is.EqualTo(400f));
         }
 
         // ------------------------------------------------------------------ geometry
