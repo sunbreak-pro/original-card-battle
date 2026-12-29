@@ -13,7 +13,7 @@
 //
 // On a map drawn as the rock's cross-section (#1050, MapLook.Strata: layer 1) the edge is a tunnel instead
 // (MakeTunnel): Exploration.Tunnel's curve stroked thick in the rock's colours, driven by the same classes. With the
-// layer's pictures (MapArt) it is a ribbon of the painted passage instead, tinted by the class.
+// layer's pictures (MapArt) it is a path of ink on the journal's page instead.
 using System;
 using System.Globalization;
 using Exploration;
@@ -64,8 +64,6 @@ namespace Trial.Explore
         private PathLayer _base;
         private CssStates _states;
         private float[] _inlineDash;
-        private MapPicture _art;
-        private float _artWidth, _artScale;
 
         /// <summary>The tunnel this edge is drawn as on a strata map (#1050); null on the plain map.</summary>
         public Tunnel Tunnel { get; private set; }
@@ -82,6 +80,9 @@ namespace Trial.Explore
         private static string TunnelCss(StrataLayout s, StrataPalette p) =>
             "stroke: " + p.TunnelFar + "; stroke-width: " + Num(s.TunnelWidth) + "; stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
 
+        /// <summary>A path of ink on the journal's page, not walked.</summary>
+        private const string PaperPathCss = MapArt.PathFar + " stroke-linecap: butt; fill: none; transition: stroke 300ms, stroke-width 300ms;";
+
         /// <summary>A tunnel walked: lit by the place.</summary>
         private static string TunnelWalkedCss(StrataPalette p) => "stroke: " + p.TunnelWalked + ";";
 
@@ -92,34 +93,22 @@ namespace Trial.Explore
         /// The edge of a strata map drawn as tunnel <paramref name="t"/>: the thick curve, driven like a plain edge
         /// (SetClass / the draw-in).
         /// </summary>
-        public static ExploreEdgeView MakeTunnel(RectTransform parent, EdgeLine e, Tunnel t, StrataLayout s, StrataPalette p, Sprite passage = null)
+        public static ExploreEdgeView MakeTunnel(RectTransform parent, EdgeLine e, Tunnel t, StrataLayout s, StrataPalette p, bool onPaper = false)
         {
             if (t == null) throw new ArgumentNullException(nameof(t));
             var v = new ExploreEdgeView { Edge = e, X1 = t.Start.X, Y1 = t.Start.Y, X2 = t.End.X, Y2 = t.End.Y, Tunnel = t };
             v.G = Ui.Div(parent, "g", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
-            if (passage)
-            {
-                v._artWidth = s.TunnelWidth * MapArt.TunnelScale;
-                v._artScale = s.Scale;
-                v._art = MapPicture.Along(v.G, passage, null, null, "ocbg-explore-passage");
-                v.DrawPassage(1f);
-                v._art.Tint = MapArt.TunnelTint(false, false);
-                return v;
-            }
             string d = Curve(t, false);
-            string baseCss = TunnelCss(s, p);
+            string baseCss = onPaper ? PaperPathCss : TunnelCss(s, p);
 
             v.Base = PathGraphic.Make(v.G, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-tunnel");
             v._base = v.Base.Add(LineLayer(d, baseCss));
-            v._states = CssStates.Of(v.Base).Base(baseCss).State("." + ClsWalked, TunnelWalkedCss(p)).State("." + ClsLit, TunnelLitCss(p));
+            v._states = CssStates.Of(v.Base).Base(baseCss)
+                .State("." + ClsWalked, onPaper ? MapArt.PathWalked : TunnelWalkedCss(p))
+                .State("." + ClsLit, onPaper ? MapArt.PathLit : TunnelLitCss(p));
             v._states.Apply(instant: true);
             return v;
         }
-
-        /// <summary>The painted passage from its upper end to <paramref name="share"/> of its length.</summary>
-        private void DrawPassage(float share) => _art.SetRibbon(
-            MapArt.Ribbon(Tunnel, _artWidth + 2f * MapArt.LipWidth * _artScale, MapArt.LipSoftness * _artScale, share),
-            MapArt.Ribbon(Tunnel, _artWidth, MapArt.TunnelSoftness * _artScale, share));
 
         /// <summary>The tunnel's curve as an SVG path ("M x y C …"), from its upper end, or from its lower end when reversed.</summary>
         internal static string Curve(Tunnel t, bool reversed)
@@ -158,11 +147,6 @@ namespace Trial.Explore
             if (cls == Cls) return;
             bool first = Cls == null;
             Cls = cls;
-            if (_art)
-            {
-                _art.Tint = MapArt.TunnelTint(cls == ClsLit, cls == ClsWalked);
-                return;
-            }
             _states.SetState("." + ClsWalked, cls == ClsWalked, false);
             _states.SetState("." + ClsLit, cls == ClsLit, false);
             _states.Apply(instant: first);
@@ -179,11 +163,6 @@ namespace Trial.Explore
         public void BeginDrawIn(float length)
         {
             if (!G) return;
-            if (_art)
-            {
-                DrawPassage(0f);
-                return;
-            }
             _inlineDash = new[] { length, length + 1f };
             ApplyStatic();
             Base.DashOffset = length;
@@ -193,7 +172,7 @@ namespace Trial.Explore
         /// <summary>base.style.transition = 'stroke-dashoffset {ms}ms cubic-bezier(.22,.61,.36,1)' (it replaces the rule's).</summary>
         public void DrawTransition(float ms)
         {
-            if (!G || _art) return;
+            if (!G) return;
             _states.SetTransitions("stroke-dashoffset " + ms.ToString("R", CultureInfo.InvariantCulture) + "ms " + DrawInEase);
         }
 
@@ -201,8 +180,7 @@ namespace Trial.Explore
         public void SetDrawOffset(float offset)
         {
             if (!G) return;
-            if (_art) DrawPassage(1f - offset / Tunnel.Length);
-            else Base.DashOffset = offset;
+            Base.DashOffset = offset;
         }
 
         // js: scenes/explore/ExploreScene.js:476
@@ -210,11 +188,6 @@ namespace Trial.Explore
         public void EndDrawIn()
         {
             if (!G) return;
-            if (_art)
-            {
-                DrawPassage(1f);
-                return;
-            }
             _inlineDash = null;
             _states.SetTransitions(null);
             ApplyStatic();

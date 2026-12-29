@@ -21,7 +21,7 @@ namespace Exploration.Tests
             MapArt art = MapArt.ForLayer(1);
             var all = art.All().ToList();
             Assert.That(all, Is.Unique);
-            Assert.That(all, Has.Member("ExploreMap/layer-1/ground").And.Member("ExploreMap/layer-1/passage"));
+            Assert.That(all, Has.Member("ExploreMap/journal-1/ground"));
             foreach (NodeKind kind in Enum.GetValues(typeof(NodeKind)))
                 for (int v = 0; v < 6; v++)
                     Assert.That(all, Has.Member(art.Room(kind, v)), $"{kind} {v}");
@@ -45,54 +45,58 @@ namespace Exploration.Tests
         }
 
         [Test]
-        public void TheRoomsThePlayerCanEnterAreTheBrightest()
+        public void TheRoomsThePlayerCanEnterHaveTheFullInk()
         {
-            float reachable = MapArt.RoomTint(NodeStanding.Reachable).Mean;
-            Assert.That(MapArt.RoomTint(NodeStanding.Current).Mean, Is.EqualTo(reachable));
+            Assert.That(MapArt.InkOf(NodeStanding.Current), Is.EqualTo(1f));
+            Assert.That(MapArt.InkOf(NodeStanding.Reachable), Is.EqualTo(1f));
             foreach (NodeStanding s in Enum.GetValues(typeof(NodeStanding)))
-                if (s != NodeStanding.Current && s != NodeStanding.Reachable)
-                    Assert.That(MapArt.RoomTint(s).Mean, Is.LessThan(reachable - 0.15f), $"{s}");
-            Assert.That(MapArt.TunnelTint(true, false).Mean, Is.GreaterThan(MapArt.TunnelTint(false, true).Mean));
-            Assert.That(MapArt.TunnelTint(false, true).Mean, Is.GreaterThan(MapArt.TunnelTint(false, false).Mean));
-        }
-
-        [Test]
-        public void ARibbonFollowsItsTunnelAtItsWidth()
-        {
-            var s = StrataLayout.ForRows(8);
-            Tunnel t = s.TunnelBetween(new MapPoint(300f, 200f), NodeKind.Battle, new MapPoint(520f, 330f), NodeKind.Rest);
-            var rows = MapArt.Ribbon(t, 20f, 5f);
-            MapPoint start = t.AlongCurve(0f), end = t.AlongCurve(t.Length);
-            Assert.That(Gap(Middle(rows[0]), start), Is.LessThan(0.01f));
-            Assert.That(Gap(Middle(rows[rows.Count - 1]), end), Is.LessThan(0.01f));
-            foreach (RibbonRow r in rows)
-            {
-                Assert.That(Gap(r.InnerA, r.InnerB), Is.EqualTo(20f).Within(0.01f));
-                Assert.That(Gap(r.OuterA, r.OuterB), Is.EqualTo(30f).Within(0.01f));
-            }
-            Assert.That(Gap(Middle(MapArt.Ribbon(t, 20f, 5f, 0.5f).Last()), t.AlongCurve(t.Length / 2f)), Is.LessThan(0.01f));
-            Assert.That(MapArt.Ribbon(t, 20f, 5f, 0f), Is.Empty);
+                if (s != NodeStanding.Current && s != NodeStanding.Reachable) Assert.That(MapArt.InkOf(s), Is.InRange(0.4f, 0.9f), $"{s}");
         }
 
         [TestCase(7)]
         [TestCase(8)]
         [TestCase(9)]
-        public void TheKindsMarkStaysInsideTheRoomsPicture(int rows)
+        public void ARoundRoomKeepsTheWalkerAndItsNeighboursOff(int rows)
+        {
+            StrataLayout s = StrataLayout.ForRows(rows);
+            float pitch = MapLayout.AreaHeight / (rows - 1), room = MapArt.Round(s.ChamberH) / 2f, boss = MapArt.Round(s.BossH) / 2f;
+            // the last row over the boss, with the walker's disc between them
+            Assert.That(pitch - room - Math.Max(boss, s.WalkerDiscTop), Is.GreaterThanOrEqualTo(StrataLayout.MinClearance));
+            Assert.That(MapArt.Round(s.ChamberH), Is.LessThan(s.ChamberW), "the rooms of a row stand no closer than the chambers");
+        }
+
+        [TestCase(7)]
+        [TestCase(8)]
+        [TestCase(9)]
+        public void APathEndsUnderItsRoundRooms(int rows)
+        {
+            StrataLayout s = StrataLayout.ForRows(rows);
+            var from = new MapPoint(300f, 200f);
+            foreach (NodeKind below in new[] { NodeKind.Battle, NodeKind.Boss })
+            {
+                var to = new MapPoint(900f, 200f + MapLayout.AreaHeight / (rows - 1));
+                Tunnel t = s.TunnelBetween(from, NodeKind.Battle, to, below);
+                Assert.That(Gap(from, t.Start), Is.LessThan(MapArt.Round(s.ChamberH) / 2f));
+                Assert.That(Gap(to, t.End), Is.LessThan(MapArt.Round(s.Height(below)) / 2f));
+            }
+        }
+
+        [TestCase(7)]
+        [TestCase(8)]
+        [TestCase(9)]
+        public void TheKindsMarkStaysOnTheRoomsDrawing(int rows)
         {
             StrataLayout s = StrataLayout.ForRows(rows);
             foreach (NodeKind kind in new[] { NodeKind.Battle, NodeKind.Boss })
             {
-                float w = s.Width(kind), h = s.Height(kind);
-                var (bw, bh) = MapArt.RoomBox(w, h);
-                var (x, y, size, icon) = MapArt.Badge(w, h);
+                float round = MapArt.Round(s.Height(kind)), over = (MapArt.Drawing(round) - round) / 2f;
+                var (x, y, size, icon) = MapArt.Badge(round);
                 Assert.That(size, Is.GreaterThanOrEqualTo(26f));
                 Assert.That(icon, Is.LessThan(size));
-                Assert.That(x, Is.GreaterThanOrEqualTo(-(bw - w) / 2f));
-                Assert.That(y + size, Is.LessThanOrEqualTo(h + (bh - h) / 2f));
+                Assert.That(x, Is.GreaterThanOrEqualTo(-over));
+                Assert.That(y + size, Is.LessThanOrEqualTo(round + over));
             }
         }
-
-        private static MapPoint Middle(RibbonRow r) => new MapPoint((r.InnerA.X + r.InnerB.X) / 2f, (r.InnerA.Y + r.InnerB.Y) / 2f);
 
         private static float Gap(MapPoint a, MapPoint b) => (float)Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
     }
