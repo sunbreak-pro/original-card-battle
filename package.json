@@ -7,19 +7,9 @@
     "node": ">=20.12"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "eslint .",
-    "preview": "vite preview",
-    "test": "vitest",
-    "test:run": "vitest run",
-    "test:coverage": "vitest run --coverage",
-    "parity:gen": "node unity-port/tools/gen-parity.mjs",
-    "parity:check": "node unity-port/tools/parity-check.mjs",
     "unity:sync": "node unity-port/tools/sync-unity-project.mjs",
     "unity:check": "node unity-port/tools/check-unity-compile.mjs",
     "unity:shots": "node unity-port/tools/unity-shots.mjs",
-    "unity:trace": "node unity-port/tools/gen-trace-actions.mjs",
     "fonts:fetch": "node unity-port/tools/fetch-fonts.mjs",
     "issues:next": "node scripts/issues-next.mjs",
     "issues:prio": "node scripts/issue-prio.mjs",
@@ -28,28 +18,5 @@
     "md:tables": "node scripts/md-tables.mjs",
     "ci:local": "node scripts/local-ci.mjs",
     "comfy": "node scripts/comfy.mjs"
-  },
-  "dependencies": {
-    "@pixi/react": "^8.0.5",
-    "pixi.js": "^8.18.1",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0"
-  },
-  "devDependencies": {
-    "@eslint/js": "^9.39.1",
-    "@testing-library/jest-dom": "^6.9.1",
-    "@types/node": "^24.10.1",
-    "@types/react": "^19.2.10",
-    "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^5.1.1",
-    "eslint": "^9.39.1",
-    "eslint-plugin-react-hooks": "^7.0.1",
-    "eslint-plugin-react-refresh": "^0.4.24",
-    "globals": "^16.5.0",
-    "jsdom": "^28.0.0",
-    "typescript": "~5.9.3",
-    "typescript-eslint": "^8.46.4",
-    "vite": "^7.2.4",
-    "vitest": "^4.0.18"
   }
 }

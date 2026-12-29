@@ -2,7 +2,7 @@
 // Drop the ported battle core into the real Unity project's Assets/ tree.
 //
 // The core lives once, here, in `unity-port/BattleCore/*.cs`, and is proven by
-// `npm run parity:check`. The Unity project is a *consumer* of that source: this
+// `dotnet test`. The Unity project is a *consumer* of that source: this
 // script copies it (plus the kit's asmdefs and View skeleton) into Assets/, so
 // the Unity side never becomes a second, drifting copy.
 //
@@ -15,11 +15,10 @@
 // their .meta, after listing them.
 //
 // Usage:
-//   node unity-port/tools/sync-unity-project.mjs [projectPath] [--dry-run] [--prune] [--no-polyfill] [--with-parity]
+//   node unity-port/tools/sync-unity-project.mjs [projectPath] [--dry-run] [--prune] [--no-polyfill]
 //
 //   --prune         also remove the leftovers and their .meta (with --dry-run: list them only)
 //   --no-polyfill   skip IsExternalInit.cs (use if Unity reports a duplicate definition)
-//   --with-parity   also copy ParityTests.cs + fixture (needs System.Text.Json — see README)
 //   npm run unity:sync -- --dry-run
 //   npm run unity:sync -- --prune --dry-run
 //
@@ -34,7 +33,6 @@ const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
 const prune = args.includes("--prune");
 const noPolyfill = args.includes("--no-polyfill");
-const withParity = args.includes("--with-parity");
 const positional = args.filter((a) => !a.startsWith("-"));
 
 const projectPath = resolveProjectPath(positional[0]);
@@ -57,7 +55,7 @@ if (!existsSync(kit)) {
 
 // --- what goes where (unity-sync-plan.mjs, shared with unity:check) ------------
 
-const plan = buildSyncPlan({ repoRoot, projectPath, noPolyfill, withParity });
+const plan = buildSyncPlan({ repoRoot, projectPath, noPolyfill });
 
 // --- copy -------------------------------------------------------------------
 
