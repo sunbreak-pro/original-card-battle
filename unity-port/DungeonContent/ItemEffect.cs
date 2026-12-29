@@ -27,7 +27,7 @@ namespace DungeonContent
         /// <summary>Restores HP, as a share of the maximum.</summary>
         HealHp,
 
-        /// <summary>Raises max stamina for the rest of the life. Shares the ±4 clamp.</summary>
+        /// <summary>Raises max stamina for the rest of the life. Shares the −4..+10 range of the temporary changes.</summary>
         MaxStamina,
 
         /// <summary>Refills current stamina.</summary>
@@ -79,6 +79,28 @@ namespace DungeonContent
             ItemEffect.OpeningStamina => EffectSide.Battle,
             ItemEffect.OpeningGuard => EffectSide.Battle,
             ItemEffect.BluntBossState => EffectSide.Battle,
+            _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, null),
+        };
+
+        /// <summary>
+        /// What the effect does at <paramref name="amount"/>, short enough for one line of 出立's reading panel
+        /// (DepartTableTests holds the length).
+        /// </summary>
+        public static string ToLine(this ItemEffect effect, int amount) => effect switch
+        {
+            ItemEffect.EntryDayFree => "層の入口で日が進まない",
+            ItemEffect.ShortHandover => $"生還後、次の代の出立まで {amount} 日",
+            ItemEffect.NextStepFree => $"次の新しいノード {amount} つで日が進まない",
+            ItemEffect.ChooseSurveyTarget => "情報収集の相手を自分で選ぶ",
+            ItemEffect.InterludeHeal => $"階層間の休憩の HP 回復 +{amount}%",
+            ItemEffect.HealHp => $"HP が最大の {amount}% 回復",
+            ItemEffect.MaxStamina => $"最大スタミナ +{amount}",
+            ItemEffect.RefillStamina => "スタミナが全回復",
+            ItemEffect.Teleport => $"未踏のノードへ {amount} 度だけ跳ぶ",
+            ItemEffect.WiderStart => $"開始の間合い +{amount}",
+            ItemEffect.OpeningStamina => $"開始のスタミナ +{amount}",
+            ItemEffect.OpeningGuard => $"最初の 1 撃の前に Guard {amount}",
+            ItemEffect.BluntBossState => $"ボス専用の状態 −{amount}",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, null),
         };
 

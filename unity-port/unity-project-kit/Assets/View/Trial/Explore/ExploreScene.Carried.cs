@@ -180,7 +180,7 @@ namespace Trial.Explore
                     else counts.Add(new KeyValuePair<string, int>(id, 1));
                 }
                 foreach (KeyValuePair<string, int> kv in counts)
-                    chips.Add((ExploreIcons.ItemIcon(kv.Key), ExplorationText.ItemName(kv.Key), kv.Value > 1 ? "×" + kv.Value.ToString(CultureInfo.InvariantCulture) : null));
+                    chips.Add((kv.Key, ExplorationText.ItemName(kv.Key), kv.Value > 1 ? "×" + kv.Value.ToString(CultureInfo.InvariantCulture) : null));
                 if (pages > 0) chips.Add(("page", null, ExploreText.Pages(pages)));
                 y += gap;
                 y += CarriedFoundRow(x0, y, cw, ExploreText.Found, chips, "ocbg-explore-found");
@@ -257,10 +257,12 @@ namespace Trial.Explore
                 float eh = PanelLineOf(es, HasDigits(effectText)).H;
                 float contentH = Math.Max(nTop + ns.LineHeightPx, eTop + eh);
                 float nw = TextMeasure.Width(t.Name, ns), ew = TextMeasure.Width(effect, es);
-                float w = 1f + 10f + nw + 6f + ew + 10f + 1f, h = 1f + 2f + contentH + 2f + 1f;
+                float pic = ItemPicture.Has(t.Id) ? ChipPictureSize + 6f : 0f;
+                float w = 1f + 10f + pic + nw + 6f + ew + 10f + 1f, h = 1f + 2f + contentH + 2f + 1f;
                 BoxGraphic chip = BoxGraphic.Make(tools, ToolChipCss + (battle ? ToolChipBattleCss : ""), 0f, 0f, w, h, battle ? "ocbg-explore-tool is-battle" : "ocbg-explore-tool");
-                Label.Make(chip.rectTransform, t.Name, ns, 1f + 10f, 1f + 2f + nTop, nw, ns.LineHeightPx, "ocbg-explore-tool-name");
-                Label.Make(chip.rectTransform, effect, es, 1f + 10f + nw + 6f, 1f + 2f + eTop, ew, eh, "ocbg-explore-tool-effect");
+                if (pic > 0f) ItemPicture.Make(chip.rectTransform, t.Id, 1f + 10f, (h - ChipPictureSize) / 2f, ChipPictureSize);
+                Label.Make(chip.rectTransform, t.Name, ns, 1f + 10f + pic, 1f + 2f + nTop, nw, ns.LineHeightPx, "ocbg-explore-tool-name");
+                Label.Make(chip.rectTransform, effect, es, 1f + 10f + pic + nw + 6f, 1f + 2f + eTop, ew, eh, "ocbg-explore-tool-effect");
                 string note = ExploreText.ToolNote(t.Name, t.Side, t.Note);
                 ClickArea area = ClickArea.On(chip);
                 area.Enter += _ =>
@@ -357,6 +359,12 @@ namespace Trial.Explore
             return gy;
         }
 
+        /// <summary>A slot's painted picture: larger than the line icon (its edge is inside), and a one-line slot still fits 120.</summary>
+        private const float PictureSize = 44f;
+
+        /// <summary>A tool chip's picture (the chip's line is 22 to 23 tall).</summary>
+        private const float ChipPictureSize = 22f;
+
         private ExSlotPlan SlotPlan(SlotPanel slot, bool trial, float inner)
         {
             var p = new ExSlotPlan { Slot = slot, Empty = slot.Name == ExplorationText.EmptySlot };
@@ -364,7 +372,7 @@ namespace Trial.Explore
             // trial: what using it changes (or why not), under its name — one line per change, so a forecast of two
             // changes (浄化の香 across a 20% line) wraps inside its slot instead of widening the row
             p.Extra = trial && !p.Empty ? (slot.Forecast != null ? string.Join("　", slot.Forecast) : slot.Reason ?? "") : "";
-            p.IconSize = p.Empty ? 0f : trial ? 34f : 40f;
+            p.IconSize = p.Empty ? 0f : ItemPicture.Has(p.Id) ? PictureSize : trial ? 34f : 40f;
             p.Gap = trial ? 2f : 6f;
             p.PadTop = trial ? 12f : 8f;
             p.NameH = TextMeasure.Height(slot.Name ?? "", SlotNameStyle(p.Empty), inner);
@@ -443,7 +451,7 @@ namespace Trial.Explore
             float cy = 2f + p.PadTop + (h - 2f - p.PadTop - 8f - 2f - p.ContentH) / 2f;
             if (!p.Empty)
             {
-                PanelIcon(b.Root, ExploreIcons.ItemIcon(p.Id), p.IconSize, ExploreStyle.Ink, cx + (inner - p.IconSize) / 2f, cy);
+                Ui.Place(ExploreIcons.ItemMark(b.Root, p.Id, p.IconSize, ExploreStyle.Ink), cx + (inner - p.IconSize) / 2f, cy);
                 cy += p.IconSize + p.Gap;
             }
             Label.Make(b.Root, slot.Name ?? "", SlotNameStyle(p.Empty), cx, cy, inner, p.NameH, "ocbg-explore-slot-name");
@@ -527,7 +535,7 @@ namespace Trial.Explore
                 float w = 1f + 10f + inner + 10f + 1f, h = 1f + 1f + ih + 1f + 1f;
                 BoxGraphic chip = BoxGraphic.Make(row, ChipCss, 0f, 0f, w, h, "ocbg-explore-chip");
                 float cx = 1f + 10f, top = 2f;
-                PanelIcon(chip.rectTransform, icon, 18f, ExploreStyle.Ink, cx, top + (ih - 18f) / 2f);
+                Ui.Place(ExploreIcons.ItemMark(chip.rectTransform, icon, 18f, ExploreStyle.Ink), cx, top + (ih - 18f) / 2f);
                 cx += 18f;
                 if (text != null)
                 {

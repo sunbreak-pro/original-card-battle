@@ -218,11 +218,11 @@ namespace Exploration.Tests
         [Test]
         public void TheBattleTools_StayBattleOnly_ButShowInTheInventory()
         {
-            // js: test/ext/world.test.mjs:299
+            // js: test/ext/world.test.mjs:299 (the JS prints no effect for a battle tool)
             var s = Trial(1, new[] { Flute, Thread });
             var tools = s.Screen().ToolCards;
             Assert.That(tools.Select(t => (t.Name, t.Side, t.Effect)),
-                Is.EqualTo(new[] { ("息継ぎの笛", "戦闘", ""), ("帰り道の糸", "探索", ExplorationText.ReturnEffect) }));
+                Is.EqualTo(new[] { ("息継ぎの笛", "戦闘", "開始のスタミナ +3"), ("帰り道の糸", "探索", ExplorationText.ReturnEffect) }));
             Assert.That(s.Screen().ToolsLabel, Is.EqualTo("ツール: 息継ぎの笛・帰り道の糸（2 / 3）"));
         }
 

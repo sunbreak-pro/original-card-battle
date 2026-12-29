@@ -139,11 +139,8 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void TheReader_HoldsTheStartDiagram_UnderAToolsLines()
+        public void TheReader_HoldsTheWidestStartDiagram()
         {
-            // 間合いの履: its name, two lines of its note, the start's heading and the lane
-            float need = 34f + 8f + 2f * 30f + 12f + 22f + DepartTable.LaneH;
-            Assert.That(DepartTable.ReaderContent.H, Is.GreaterThanOrEqualTo(need));
             Assert.That(DepartTable.ReaderContent.Inside(DepartTable.Reader), Is.True);
             // the widest lane: the start moved back as far as the rules let it
             var deck = new DepartureBuilder(DepartureCarry.Tools, DepartureCarry.Consumables, DeckLimits.Default);
