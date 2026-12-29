@@ -13,7 +13,7 @@ namespace Trial.Bridge.Tests
 {
     public sealed class EnemyPagesTests
     {
-        private static readonly string[] Bosses = { "miasma_priest", "abyss_angler", "distortion_root" };
+        private static readonly string[] Bosses = { "vine_crown_stag", "miasma_priest", "abyss_angler", "distortion_root" };
 
         // ------------------------------------------------------------------ J-1
 
@@ -233,7 +233,7 @@ namespace Trial.Bridge.Tests
                         Assert.That(listed.Contains(id + "/" + action.Id), Is.True, $"{id}/{action.Id} is listed");
                 }
                 int statuses = EnemyPages.Entry(id).Special.Count(s => s.Status != null);
-                Assert.That(statuses, Is.EqualTo(Bosses.Contains(id) ? 2 : 0), $"{id}'s own statuses");
+                Assert.That(statuses, Is.EqualTo(Bosses.Contains(id) && id != "vine_crown_stag" ? 2 : 0), $"{id}'s own statuses");
             }
             Assert.That(EnemyPages.SpecialText("polearm_warped"), Is.EqualTo("なし"));
             Assert.That(EnemyPages.SpecialText("armored_warden"),
@@ -296,8 +296,11 @@ namespace Trial.Bridge.Tests
             string path = ParityPath();
             Assert.That(path, Is.Not.Null, "EnemyPages.parity.txt is beside the tests");
             string J(object v) => InheritanceCore.Json.Stringify(v);
-            var lines = new List<string> { "ids|" + J(EnemyPages.Ids.Cast<object>().ToList()) };
-            foreach (string id in EnemyPages.Ids)
+            // The browser trial never got layer 1's two hosts, so there is no JS page to compare theirs with
+            // (J2 reads them against the roster).
+            var ids = EnemyPages.Ids.Where(id => Enemies.ById(id).Parasite == null).ToList();
+            var lines = new List<string> { "ids|" + J(ids.Cast<object>().ToList()) };
+            foreach (string id in ids)
             {
                 for (int d = 0; d <= 2; d++)
                 {

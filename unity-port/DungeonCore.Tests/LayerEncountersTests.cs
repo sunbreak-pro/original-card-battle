@@ -14,9 +14,11 @@ namespace DungeonCore.Tests
             ["mist_archer"] = (4, 6),
             ["twin_blade_warped"] = (4, 7),
             ["polearm_crystal"] = (3, 4),
+            ["sprout_stag"] = (1, 3),
             ["armored_warden"] = (4, 5),
             ["pack_alpha"] = (5, 7),
             ["polearm_unyielding"] = (5, 6),
+            ["vine_crown_stag"] = (1, 1),
             ["miasma_priest"] = (3, 3),
             ["abyss_angler"] = (6, 6),
             ["distortion_root"] = (7, 7),
@@ -32,9 +34,11 @@ namespace DungeonCore.Tests
             ["mist_archer"] = 1,
             ["twin_blade_warped"] = 1,
             ["polearm_crystal"] = 1,
+            ["sprout_stag"] = 1,
             ["armored_warden"] = 2,
             ["pack_alpha"] = 1,
             ["polearm_unyielding"] = 1,
+            ["vine_crown_stag"] = 2,
             ["miasma_priest"] = 2,
             ["abyss_angler"] = 2,
             ["distortion_root"] = 2,
@@ -46,7 +50,7 @@ namespace DungeonCore.Tests
         // enemy_roster_v4.md §9, one row per layer, one array per column.
         private static readonly string[][] SectionNineNormal =
         {
-            new[] { "polearm_warped", "shadow_hound" },
+            new[] { "polearm_warped", "shadow_hound", "sprout_stag" },
             new[] { "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter" },
             new[] { "rusted_revenant", "crossbow_hunter", "polearm_crystal" },
             new[] { "rusted_revenant", "mist_archer", "twin_blade_warped", "polearm_crystal" },
@@ -77,9 +81,10 @@ namespace DungeonCore.Tests
             new[] { "pack_alpha" },
         };
 
+        // Layer 1's is roster §17's, which stands over §9 until the three regions are added.
         private static readonly string[][] SectionNineBoss =
         {
-            Array.Empty<string>(),
+            new[] { "vine_crown_stag" },
             Array.Empty<string>(),
             new[] { "miasma_priest" },
             Array.Empty<string>(),
@@ -122,7 +127,7 @@ namespace DungeonCore.Tests
             // encounters_and_rewards_v4.md §2.1. "," = fought back to back, "+" = on the field together.
             var expected = new[]
             {
-                ("polearm_warped | shadow_hound", "polearm_warped,shadow_hound", "shadow_hound"),
+                ("polearm_warped | shadow_hound | sprout_stag", "polearm_warped,shadow_hound", "vine_crown_stag"),
                 ("polearm_warped | shadow_hound | rusted_revenant | crossbow_hunter", ThePair, "rusted_revenant"),
                 ("rusted_revenant | crossbow_hunter | polearm_crystal", ThePair, "miasma_priest"),
                 (
@@ -173,10 +178,10 @@ namespace DungeonCore.Tests
         }
 
         [Test]
-        public void BossesAreRealOnlyOnLayersThreeSixAndSeven()
+        public void BossesAreRealOnlyOnLayersOneThreeSixAndSeven()
         {
-            // §9 places a boss on layers 3, 6 and 7 only; the rest borrow one (§2.2).
-            var realBossLayers = new[] { 3, 6, 7 };
+            // §9 places a boss on layers 3, 6 and 7 and §17 one on layer 1; the rest borrow one (§2.2).
+            var realBossLayers = new[] { 1, 3, 6, 7 };
             foreach (var table in LayerEncounters.All)
             {
                 bool real = realBossLayers.Contains(table.Layer);

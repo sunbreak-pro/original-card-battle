@@ -181,9 +181,9 @@ namespace Depiction.Bridge
             if (state == null) throw new ArgumentNullException(nameof(state));
             _turn = Math.Max(1, state.Turn);
             _player.CopyFrom(state.Player, null);
-            // Every enemy. A track of a later enemy whose def changed (a writer reused for another battle)
-            // starts afresh; one the state no longer has goes.
-            for (int k = 1; k < _tracks.Count && k < state.Enemies.Count; k++)
+            // Every enemy. A track whose def is not the state's (a writer reused for another battle, or one
+            // whose parasite had come out) starts afresh; one the state no longer has goes.
+            for (int k = 0; k < _tracks.Count && k < state.Enemies.Count; k++)
             {
                 if (!ReferenceEquals(_tracks[k].Def, state.Enemies[k].Def)) _tracks[k] = new EnemyTrack(state.Enemies[k].Def);
             }

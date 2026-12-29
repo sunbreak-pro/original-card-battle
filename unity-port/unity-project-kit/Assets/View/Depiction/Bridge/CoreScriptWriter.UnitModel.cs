@@ -49,7 +49,8 @@ namespace Depiction.Bridge
         /// </summary>
         private sealed class EnemyTrack
         {
-            public readonly EnemyDef Def;
+            /// <summary>What the figure on screen is: the host until its parasite comes out (<see cref="Become"/>), then the parasite.</summary>
+            public EnemyDef Def { get; private set; }
             public readonly UnitModel Model = new UnitModel();
             public Omen Omen;
             public bool OmenVisible;
@@ -78,6 +79,25 @@ namespace Depiction.Bridge
             public EnemyTrack(EnemyDef def)
             {
                 Def = def;
+            }
+
+            /// <summary>
+            /// battle_core_v4 §7.5: the host's parasite stands in its place, with its own numbers and none of
+            /// the host's words, Guard, stances or omens.
+            /// </summary>
+            public void Become(EnemyDef parasite, CombatantState body)
+            {
+                Def = parasite;
+                Model.CopyFrom(body, parasite);
+                Omen = null;
+                OmenVisible = false;
+                OmenPreview = null;
+                OmenPreviewFor = null;
+                Plan = null;
+                PlanVisible = false;
+                PlanChanged = false;
+                ReserveHeld = null;
+                FallPending = false;
             }
         }
     }

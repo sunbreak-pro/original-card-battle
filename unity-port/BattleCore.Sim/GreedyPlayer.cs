@@ -202,6 +202,7 @@ public sealed class GreedyPlayer
                 continue;
             }
             value -= enemy.Body.Hp;
+            if (Lurks(enemy)) value -= HeldBack(enemy.Def.Parasite!);
             value += FoeStatusValue(enemy.Body.Statuses);
             value -= EnemyStaminaValue * enemy.Body.Stamina;
         }
@@ -212,6 +213,17 @@ public sealed class GreedyPlayer
         value += FollowUpValue * player.FollowUp;
         return value;
     }
+
+    /// <summary>Whether the enemy is a host whose parasite has not come out yet (battle_core_v4 §7.5).</summary>
+    private static bool Lurks(EnemyUnit enemy) => enemy.Def.Parasite != null && enemy.Host == null;
+
+    /// <summary>
+    /// What a parasite still inside its host is worth against the player: its full HP and stamina, as
+    /// they are read once it is out, and the host's own <see cref="KillBonus"/>, which the board does not
+    /// pay when the host falls. Left out, felling the host read as the enemy gaining HP, and the player
+    /// never struck the last blow.
+    /// </summary>
+    private static double HeldBack(EnemyDef parasite) => parasite.MaxHp + EnemyStaminaValue * parasite.MaxStamina + KillBonus;
 
     /// <summary>The HP the shown omens would take off the player if the turn ended now (0 for a rest or a whiff).</summary>
     public static int Incoming(BattleState state)

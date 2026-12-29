@@ -763,6 +763,12 @@ namespace Depiction
         /// line). Appended last so every value above keeps its number.
         /// </summary>
         FreeStep,
+        /// <summary>
+        /// A parasite comes out of its fallen host (battle_core_v4 §7.5): the beat after the host's Defeat and
+        /// before the parasite's own next omen. It has no cues; the frame after it shows the parasite standing
+        /// where the host stood, under its own <see cref="UnitFrame.ArtId"/>. A motion for it hangs here.
+        /// </summary>
+        Emerge,
     }
 
     public enum CueKind

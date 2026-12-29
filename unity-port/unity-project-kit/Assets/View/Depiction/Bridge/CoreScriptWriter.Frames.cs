@@ -99,34 +99,35 @@ namespace Depiction.Bridge
             frame.Played = PlayedOf(after.Player.PlayedThisTurn);
             // battle_ui_ux_v2 §1.1 B6 (#455): a 追撃 waiting for the next attack face, as the core keeps it.
             frame.Played.FollowUp = after.Player.FollowUp;
+            BattleState board = WithHosts(after);
             foreach (CardInstance card in _hand)
             {
                 // Every number on the face is read against the enemy the card would go to (TargetOf);
                 // with one enemy that is 0, the target the one-enemy writer read.
-                int target = TargetOf(after, card.InstanceId);
-                PlayPreview preview = TurnLoop.Preview(after, card.InstanceId, target);
-                CardFace face = CoreText.Face(card, preview, CoreText.ReachesNobody(after, card.InstanceId));
-                face.ReachCells = FloorCells.ReachOf(card.Def, _player.Cell, _player.Size, after.FieldCells);
+                int target = TargetOf(board, card.InstanceId);
+                PlayPreview preview = TurnLoop.Preview(board, card.InstanceId, target);
+                CardFace face = CoreText.Face(card, preview, CoreText.ReachesNobody(board, card.InstanceId));
+                face.ReachCells = FloorCells.ReachOf(card.Def, _player.Cell, _player.Size, board.FieldCells);
                 // battle-visual-v1 §6.3 (#242): lit when any enemy in reach satisfies the trait, with each
                 // enemy's own verdict for the one a held card frames. A card the state no longer holds
                 // (the hand mirrored here runs ahead of it mid-event) keeps the preview's lamp.
                 List<bool> perEnemy;
-                bool lit = CardFaceText.Lamps(after, card.InstanceId, out perEnemy);
+                bool lit = CardFaceText.Lamps(board, card.InstanceId, out perEnemy);
                 if (preview != null)
                 {
                     face.TraitLit = lit;
                     face.LitOn = perEnemy;
                 }
                 // battle-visual-v1 §4.5 (#507): the HP the card would take off each enemy, wall included.
-                face.HpLossOn = CardFaceText.HpLoss(after, card.InstanceId);
+                face.HpLossOn = CardFaceText.HpLoss(board, card.InstanceId);
                 // §4.9 / §5.3 (#455): the 構えの予告 once this card's cost is paid, the rule's own
                 // Combat.ReserveGuard on what would be left.
                 face.StanceHintAfterPay = waiting ? ReserveHint(_player.Stamina - face.Cost) : "";
                 // §5.2's frames per enemy, and the receiver the card goes to unnamed.
-                face.ReachOn = ReachOn(after, card.Def);
+                face.ReachOn = ReachOn(board, card.Def);
                 face.TargetUnit = AimsAtOne(card.Def) ? target : -1;
                 // §5.2 / §6.3: the cost and the 構えの予告 while the card frames each enemy.
-                face.CostOn = CostOn(after, card, face.Cost);
+                face.CostOn = CostOn(board, card, face.Cost);
                 face.StanceHintAfterPayOn = face.CostOn.Select(cost => waiting ? ReserveHint(_player.Stamina - cost) : "").ToList();
                 frame.Hand.Add(face);
             }
@@ -187,14 +188,38 @@ namespace Depiction.Bridge
         private BattleState AsShown(BattleState after)
         {
             if (after.Enemies.Count == 0) return after;
-            BattleState shown = after with { Player = after.Player with { Cell = _player.Cell, Stamina = _player.Stamina } };
+            BattleState shown = WithHosts(after);
+            shown = shown with { Player = shown.Player with { Cell = _player.Cell, Stamina = _player.Stamina } };
+            for (int k = 0; k < after.Enemies.Count && k < _tracks.Count; k++)
+            {
+                EnemyTrack track = _tracks[k];
+                EnemyUnit unit = shown.Enemies[k];
+                shown = shown.WithUnit(k, unit with { Body = unit.Body with { Cell = track.Model.Cell }, Omen = track.Omen ?? unit.Omen });
+            }
+            return shown;
+        }
+
+        /// <summary>
+        /// <paramref name="after"/> with every parasite that has not come out on screen yet put back as its host, at the
+        /// host's own HP (0 once it has fallen). The move leaves the parasite standing at once (battle_core_v4 §7.5), so a
+        /// frame up to the Emerge beat would otherwise read the host's omen against the parasite's actions, and offer a
+        /// card on an enemy the screen shows fallen.
+        /// </summary>
+        private BattleState WithHosts(BattleState after)
+        {
+            BattleState board = after;
             for (int k = 0; k < after.Enemies.Count && k < _tracks.Count; k++)
             {
                 EnemyTrack track = _tracks[k];
                 EnemyUnit unit = after.Enemies[k];
-                shown = shown.WithUnit(k, unit with { Body = unit.Body with { Cell = track.Model.Cell }, Omen = track.Omen ?? unit.Omen });
+                if (ReferenceEquals(unit.Def, track.Def)) continue;
+                board = board.WithUnit(k, new EnemyUnit(track.Def, unit.Body with
+                {
+                    Hp = track.Model.Hp, MaxHp = track.Model.HpMax, Stamina = track.Model.Stamina, MaxStamina = track.Model.StaminaMax,
+                    Guard = track.Model.Guard, Cell = track.Model.Cell, Size = track.Model.Size,
+                }, track.Omen));
             }
-            return shown;
+            return board;
         }
 
         /// <summary>
