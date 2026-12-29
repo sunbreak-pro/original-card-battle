@@ -447,6 +447,41 @@ namespace Depiction
                     },
                 },
             },
+            // 茸の小人: the body leans about its roots, which stand still with the staff's foot; the cap keeps its shape.
+            // Values: the enemy's motion.json
+            ["mushroom_folk"] = new SwaySpec
+            {
+                ArtWidth = 930f, ArtHeight = 890f, MaxCells = 80, LoopSeconds = 7.4f,
+                BreathLift = 6f, BreathTop = 420f, Waist = 740f,
+                Limbs = new[]
+                {
+                    // the body, slowly and then a little faster over it
+                    new SwayLimb { Zone = FolkBody(), Angle = 0.05f, Turns = 1, Lag = 0.3f, Whip = 0.7f, Power = 1.4f },
+                    new SwayLimb { Zone = FolkBody(), Angle = 0.014f, Turns = 3, Lag = 1.4f, Whip = 0.7f, Power = 1.4f },
+                    // the staff and the hand on it, then the root that hangs on the chest
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(48f, 100f, new SwayPoint(220f, 820f), new SwayPoint(155f, 480f), new SwayPoint(110f, 290f), new SwayPoint(40f, 20f)),
+                        Angle = 0.016f, Turns = 1, Lag = 1.5f, Whip = 0.3f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(14f, 34f, new SwayPoint(432f, 400f), new SwayPoint(404f, 430f), new SwayPoint(414f, 478f)),
+                        Angle = 0.1f, Lag = 1f, Whip = 0.5f,
+                    },
+                },
+                Rigid = new[]
+                {
+                    new SwayRigid
+                    {
+                        Zone = SwayZone.Inside(44f, new SwayPoint(166f, 300f), new SwayPoint(190f, 230f), new SwayPoint(320f, 150f), new SwayPoint(400f, 60f),
+                            new SwayPoint(490f, 44f), new SwayPoint(570f, 75f), new SwayPoint(640f, 190f), new SwayPoint(735f, 265f), new SwayPoint(752f, 330f),
+                            new SwayPoint(710f, 384f), new SwayPoint(640f, 394f), new SwayPoint(430f, 380f), new SwayPoint(330f, 362f),
+                            new SwayPoint(220f, 360f), new SwayPoint(170f, 325f)),
+                        Joint = new SwayPoint(470f, 350f), Bone = new SwayPoint(470f, 480f), Tilt = 0.75f,
+                    },
+                },
+            },
             // 蔓冠の大鹿: the head with its antlers moves as one piece, the leaves behind it stream, the legs stand still.
             // Values: the shader of the approved sample (deer.html), whose points lie 60 px in from the picture's edge
             ["vine_crown_stag"] = new SwaySpec
@@ -474,6 +509,9 @@ namespace Depiction
 
         private static SwayZone BudStem() => new SwayZone(230f, 360f, new SwayPoint(325f, 690f), new SwayPoint(322f, 460f),
             new SwayPoint(320f, 250f), new SwayPoint(320f, 20f));
+
+        private static SwayZone FolkBody() => new SwayZone(170f, 330f, new SwayPoint(472f, 760f), new SwayPoint(455f, 600f),
+            new SwayPoint(480f, 400f), new SwayPoint(470f, 40f));
 
         // Ten tips round the whirl, each a tenth of a swing after the one before it. A long leaf swings by a smaller angle than
         // the motion.json's 0.1, so that no tip goes further than 14 px and no cell beside it folds over.

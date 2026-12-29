@@ -195,6 +195,31 @@ namespace Depiction
                     },
                 },
             },
+            // 茸の小人: the light round its eyes, the haze and the spores that fall from under its cap
+            ["mushroom_folk"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(480f, 818f), Rides = false, Behind = true, Radius = 370f, Flat = 0.15f, Alpha = 0.6f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(470f, 815f), Rides = false, Behind = true, Radius = 190f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(220f, 828f), Rides = false, Behind = true, Radius = 60f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(364f, 317f), Radius = 30f, Alpha = 0.34f, Depth = 0.6f, Turns = 2, Color = new AuraColor(110, 220, 196) },
+                    new AuraGlow { At = new SwayPoint(422f, 309f), Radius = 40f, Alpha = 0.38f, Depth = 0.6f, Turns = 2, Color = new AuraColor(110, 220, 196) },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(450f, 390f), Count = 10, Drift = new SwayPoint(-60f, 110f), Rise = 30f, Sway = 34f, Spread = 420f,
+                        SizeFrom = 50f, SizeTo = 130f, Alpha = 0.3f, Colors = new[] { new AuraColor(52, 108, 104), new AuraColor(70, 70, 120) },
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(460f, 380f), Lit = true, Count = 26, Drift = new SwayPoint(-50f, 210f), Rise = 60f, Sway = 46f, Spread = 540f, Tall = 40f,
+                        SizeFrom = 26f, SizeTo = 36f, Alpha = 0.9f, Colors = new[] { new AuraColor(150, 236, 212), new AuraColor(190, 226, 190) },
+                    },
+                },
+            },
             // 蔓冠の大鹿: mist off the antlers and low over the hooves, lit buds, fireflies (「多め」, no butterflies: Koudai-san, 2026-12-29).
             // The sample drew the mist in a shader; these wisps stand in for it.
             ["vine_crown_stag"] = new AuraSpec
