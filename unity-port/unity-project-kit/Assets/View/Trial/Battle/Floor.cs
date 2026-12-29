@@ -7,7 +7,7 @@
 // The line of cells; the cells the omen aims at in red stripes (6 px apart on those that meet the boundary its action
 // reads) with a red frame and an 8 px light; a violet dashed frame on the cell a moving omen takes the enemy to; and the
 // cells a hovered or held card reaches in amber. Every cell comes from the script (DepictionFrame.Floor,
-// CardFace.ReachCells); FloorSpec holds the arithmetic. Looks: OCB.FloorTile.
+// CardFace.ReachCells); BattleCamera holds the arithmetic. Looks: OCB.FloorTile.
 //
 // Departs from the JS (2026-11-28 Koudai-san, #1079): the gap chip between the player and the enemy (its range icon, its
 // number and its brackets) is not drawn; the range is read from the cells.
@@ -102,6 +102,8 @@ namespace Trial.Battle
         private static readonly List<int> NoCells = new List<int>();
 
         // ---- state ---------------------------------------------------------------------------------------
+
+        private BattleCamera _camera;
 
         /// <summary>One tile: { el, key, lit, reachA, reachToken, threat, fade } (floor.js:101).</summary>
         private sealed class TileState
@@ -241,6 +243,14 @@ namespace Trial.Battle
         // js: scenes/battle/field/floor.js:208
         public bool Shown => _cells > 0;
 
+        /// <summary>Where the cells of the coming binds stand (BattleCamera). A camera of another line lays the tiles anew.</summary>
+        public void SetCamera(BattleCamera camera)
+        {
+            if (camera.Same(_camera)) return;
+            _camera = camera;
+            if (_cells > 0) Build(0);
+        }
+
         /// <summary>build(n): the tiles for a line of n cells (OCB.FloorTile each, in the layer's tile fill).</summary>
         // js: scenes/battle/field/floor.js:89
         private void Build(int n)
@@ -248,12 +258,12 @@ namespace Trial.Battle
             foreach (TileState t in _tiles) t.El?.Remove();
             _tiles.Clear();
             _cells = n;
-            float w = n > 0 ? FloorSpec.TileWidth(n) : 0f;
+            float w = n > 0 ? _camera.TileWidth : 0f;
             for (int c = 1; c <= n; c++)
             {
                 OcbFloorTile el = Ocb.FloorTile(_root, w, L.FloorH);
                 el.Root.name = "ocb-tile ocbg-battle-tile";
-                el.Node.Place(FloorSpec.TileLeft(n, c), Top);
+                el.Node.Place(_camera.TileLeft(c), Top);
                 if (_tileFill != null && el.Box) el.Box.BackgroundColor = CssColor.Parse(_tileFill);
                 // the tiles stand before anything else the root holds (the wall edges)
                 el.Root.SetSiblingIndex(c - 1);
@@ -658,7 +668,7 @@ namespace Trial.Battle
         public Promise EdgeFlash(int dir, float ms)
         {
             if (_cells == 0 || !_root || _clock == null) return Promise.Resolved();
-            float x = dir < 0 ? FloorSpec.Left : FloorSpec.Right;
+            float x = dir < 0 ? _camera.Left : _camera.Right;
             BoxGraphic el = BoxGraphic.Make(_root, WallEdgeCss, Round1(x - WallEdgeW / 2f), Top - WallEdgeUp, WallEdgeW,
                 WallEdgeUp + L.FloorH, "ocbg-battle-wall-edge");
             return _clock.Run(Math.Max(1f, ms), Ease.Out, t => { if (el) el.Opacity = Round3(1f - 0.3f * t); })
@@ -668,14 +678,14 @@ namespace Trial.Battle
 
         /// <summary>feetX(cell, size) = FloorView.FeetOf's x: the middle of the cells a figure takes; null without a floor.</summary>
         // js: scenes/battle/field/floor.js:437
-        public float? FeetX(int cell, int size) => _cells > 0 ? FloorSpec.FeetX(_cells, cell, size) : (float?)null;
+        public float? FeetX(int cell, int size) => _cells > 0 ? _camera.FeetX(cell, size) : (float?)null;
 
         /// <summary>cellBox(cell): tile `cell`'s box (before the arena's slide), or null.</summary>
         // js: scenes/battle/field/floor.js:441
         public StageBox? CellBox(int cell)
         {
             if (_cells <= 0 || cell < 1 || cell > _cells) return null;
-            return new StageBox(FloorSpec.TileLeft(_cells, cell), Top, FloorSpec.TileWidth(_cells), L.FloorH);
+            return new StageBox(_camera.TileLeft(cell), Top, _camera.TileWidth, L.FloorH);
         }
 
         /// <summary>destroy(): root.remove().</summary>

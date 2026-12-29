@@ -442,6 +442,9 @@ namespace Trial.Battle
     /// </summary>
     public sealed class BattleGeom
     {
+        /// <summary>How near the battle is seen, set by the field as the battle opens (a unity addition); null before.</summary>
+        public BattleCamera Camera { get; set; }
+
         // ---- field (field.js:1014-1061) ----
 
         /// <summary>
