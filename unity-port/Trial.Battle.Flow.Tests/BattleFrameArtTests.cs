@@ -52,16 +52,6 @@ namespace Trial.Battle.Tests
         }
 
         [Test]
-        public void APanelsGroove_SaysItsState_BeforeItsSide()
-        {
-            Assert.That(BattleFrameArt.PanelPlate(false, false, false, false), Is.EqualTo(FramePlate.Amber));
-            Assert.That(BattleFrameArt.PanelPlate(true, false, false, false), Is.EqualTo(FramePlate.Violet));
-            Assert.That(BattleFrameArt.PanelPlate(true, true, false, false), Is.EqualTo(FramePlate.Phosphor));
-            Assert.That(BattleFrameArt.PanelPlate(true, true, true, false), Is.EqualTo(FramePlate.Amber));
-            Assert.That(BattleFrameArt.PanelPlate(true, true, true, true), Is.EqualTo(FramePlate.Steel));
-        }
-
-        [Test]
         public void AStanceSlotsGroove_IsBareIron_WhileItIsEmpty()
         {
             Assert.That(BattleFrameArt.StancePlate(false, true), Is.EqualTo(FramePlate.Steel));

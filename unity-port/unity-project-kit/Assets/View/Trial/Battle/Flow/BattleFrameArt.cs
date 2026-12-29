@@ -71,10 +71,6 @@ namespace Trial.Battle
             return paths;
         }
 
-        /// <summary>A number panel's groove: a beaten one loses its colour, the focus and an elite come before the side.</summary>
-        public static FramePlate PanelPlate(bool foe, bool elite, bool focus, bool down) =>
-            down ? FramePlate.Steel : focus ? FramePlate.Amber : elite ? FramePlate.Phosphor : foe ? FramePlate.Violet : FramePlate.Amber;
-
         /// <summary>A stance slot's groove: an empty one is bare iron.</summary>
         public static FramePlate StancePlate(bool foe, bool empty) => empty ? FramePlate.Steel : foe ? FramePlate.Violet : FramePlate.Crimson;
     }

@@ -1,7 +1,7 @@
 // The battle's painted frame on the screen (BattleFrameArt holds the paths and the places). BattleViewEnv.Frame is null
 // while a picture is missing, and every part then keeps the look it draws in code; with it, the parts set into the stone
-// (the stamina, the piles, the attributes, the header) drop their own boxes, and the free ones (the number panels, the
-// omen, the stances, the cards, the end-turn plate) take the frame's iron.
+// (the stamina, the piles, the attributes, the header) drop their own boxes, and the free ones (the stances, the
+// cards, the end-turn plate) take the frame's iron. The omens and the units' numbers have no box to frame.
 using System.Collections.Generic;
 using Trial.Kit;
 using UnityEngine;

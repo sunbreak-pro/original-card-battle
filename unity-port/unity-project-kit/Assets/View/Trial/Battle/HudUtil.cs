@@ -14,23 +14,6 @@ using UnityEngine;
 
 namespace Trial.Battle
 {
-    /// <summary>An icon and its colour (OMEN_ICON's rows): the CSS colour as the JS writes it, and resolved.</summary>
-    public readonly struct HudIconLook
-    {
-        public readonly string Icon;
-        /// <summary>The CSS colour ('var(--phosphor)').</summary>
-        public readonly string Color;
-
-        public HudIconLook(string icon, string color)
-        {
-            Icon = icon;
-            Color = color;
-        }
-
-        /// <summary>The colour as an Rgba (dusk tokens).</summary>
-        public Rgba Rgba => CssColor.Parse(Color);
-    }
-
     /// <summary>KIND_LOOK's rows: a card attribute's icon, ink and frame colour (CSS as the JS writes them, and resolved).</summary>
     public readonly struct HudKindLook
     {
@@ -144,25 +127,19 @@ namespace Trial.Battle
 
         // js: scenes/battle/hud/util.js:50
         /// <summary>
-        /// OMEN_ICON — OmenIconArt.Of + OmenBadgeView.RoleColor: the omen kind's icon and its colour. Attack in phosphor and
-        /// Guard in the Guard colour (as their numbers), 休み in steel (it is drawn as 空き, DS OMEN_KIND), the rest in body ink.
-        /// None draws no icon (no row).
+        /// OMEN_ICON: the omen kind's icon and the colour of its shape (battle-visual-v1 §4.4). The number beside it is white in
+        /// every kind. None draws no icon (no row).
         /// </summary>
-        public static readonly IReadOnlyDictionary<OmenIcon, HudIconLook> OmenIconLook = new Dictionary<OmenIcon, HudIconLook>
+        public static readonly IReadOnlyDictionary<OmenIcon, OcbOmenKind> OmenIconLook = new Dictionary<OmenIcon, OcbOmenKind>
         {
-            [Depiction.OmenIcon.Attack] = new HudIconLook("sword", Tok("phosphor")),
-            [Depiction.OmenIcon.Guard] = new HudIconLook("shield", Tok("guard")),
-            [Depiction.OmenIcon.Status] = new HudIconLook("star", Tok("ink")),
-            [Depiction.OmenIcon.Move] = new HudIconLook("back", Tok("ink")),
-            [Depiction.OmenIcon.Stance] = new HudIconLook("flag", Tok("ink")),
-            [Depiction.OmenIcon.Rest] = new HudIconLook("rest", Tok("steel")),
-            [Depiction.OmenIcon.Seal] = new HudIconLook("seal", Tok("ink")),
+            [Depiction.OmenIcon.Attack] = Ocb.OmenKind["攻撃"],
+            [Depiction.OmenIcon.Guard] = Ocb.OmenKind["防御"],
+            [Depiction.OmenIcon.Status] = Ocb.OmenKind["技"],
+            [Depiction.OmenIcon.Move] = Ocb.OmenKind["移動"],
+            [Depiction.OmenIcon.Stance] = Ocb.OmenKind["構え"],
+            [Depiction.OmenIcon.Rest] = Ocb.OmenKind["休み"],
+            [Depiction.OmenIcon.Seal] = Ocb.OmenKind["状態"],
         };
-
-        // js: scenes/battle/hud/util.js:61
-        /// <summary>OmenBadgeView.RoleColor for the omen's number: attack phosphor, guard Guard, the rest body ink.</summary>
-        public static string OmenValueColor(OmenIcon icon) =>
-            icon == Depiction.OmenIcon.Attack ? Tok("phosphor") : icon == Depiction.OmenIcon.Guard ? Tok("guard") : Tok("ink");
 
         // js: scenes/battle/hud/util.js:66
         /// <summary>GLYPH_ICON — VisualArt.StatusIcon: the 付録 A icon of a status a 状態付与 omen puts on; None (a boss's word) has none.</summary>
@@ -216,16 +193,6 @@ namespace Trial.Battle
             }
             return label != null && _statusIds.TryGetValue(label, out HudStatusIcon hit) ? hit : (HudStatusIcon?)null;
         }
-
-        // js: scenes/battle/hud/util.js:101
-        /// <summary>
-        /// shieldIcon(OCB, size, solid): the solid / dashed shield of battle-visual §4.5 (Guard &gt; 0 / Guard 0, 構えの盾) — solid:
-        /// stroked guard, filled guard at 0.2; else stroked steel, dashed. At (0, 0) of parent.
-        /// </summary>
-        public static PathGraphic ShieldIcon(RectTransform parent, float size, bool solid) =>
-            solid
-                ? Ocb.Icon(parent, "shield", size, DsTokens.Guard, fill: DsTokens.Guard, fillOpacity: 0.2f)
-                : Ocb.Icon(parent, "shield", size, DsTokens.Steel, dashed: true);
 
         // ---- the one tooltip ----------------------------------------------------------------------------
 

@@ -73,11 +73,11 @@ namespace Trial.Battle
         /// <summary>HEAD — … toward the head (84%).</summary>
         public const float Head = 0.84f; // js: scenes/battle/layout.js:20
 
-        /// <summary>OMEN — battle-visual §4.4 / OmenBadgeView: the badge 200×98, its bottom 14 px over the enemy's head (DepictionPlayer.OmenOverHead).</summary>
+        /// <summary>OMEN — battle-visual §4.4: the omen's nominal box, an icon and a two-digit number, its bottom 14 px over the enemy's head (OmenPlace). The JS has a 200×98 plate.</summary>
         public static class Omen // js: scenes/battle/layout.js:23
         {
-            public const float W = 200f;
-            public const float H = 98f;
+            public const float W = 160f;
+            public const float H = 60f;
             public const float OverHead = 14f;
         }
 

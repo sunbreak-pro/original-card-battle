@@ -992,13 +992,13 @@ namespace Trial.Battle
         void Bind(OmenFrame o);
 
         /// <summary>
-        /// setSwatchShown(on, aimed) (several enemies): the hatch swatch stands on the badge while `aimed`, turned the way of
+        /// setSwatchShown(on, aimed) (several enemies): the hatched strip stands under the omen while `aimed`, turned the way of
         /// `stripe` (its enemy's EnemyFrame.StripeDirection, #589; the JS read it off the omen as OmenFrame.Hatch).
         /// </summary>
         // js: scenes/battle/hud/omen.js:169
         void SetSwatchShown(bool on, bool aimed, int stripe = 0);
 
-        /// <summary>setTail(dx): the ▼ under the badge at dx px from its left edge (its enemy's head), or null for none.</summary>
+        /// <summary>setTail(dx): its enemy's head stands dx px from its left edge, or null for none; the ▼ is drawn there when that is far off its middle.</summary>
         // js: scenes/battle/hud/omen.js:181
         void SetTail(float? dx);
 
@@ -1022,7 +1022,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:263
         Promise Blink(float ms);
 
-        /// <summary>flare(ms): the omen swells 18 % and back as the enemy carries it out, its kind word flashing (out).</summary>
+        /// <summary>flare(ms): the omen swells 18 % and back as the enemy carries it out, flashing (out).</summary>
         // js: scenes/battle/hud/omen.js:268
         Promise Flare(float ms);
 
@@ -1030,11 +1030,11 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:278
         Promise Reveal(float ms);
 
-        /// <summary>traitWord(word, ms) (§5.9 順 12): the enemy's fired trait's condition word swells in inside the badge's right end over ms, holds 900, fades 200; '' resolves at once.</summary>
+        /// <summary>traitWord(word, ms) (§5.9 順 12): the enemy's fired trait's condition word swells in over the omen during ms, holds 900, fades 200; '' resolves at once.</summary>
         // js: scenes/battle/hud/omen.js:289
         Promise TraitWord(string word, float ms);
 
-        /// <summary>setActing(on) (§4.4 敵の番): the phosphor edge and the violet light while the enemy acts on this omen.</summary>
+        /// <summary>setActing(on) (§4.4 敵の番): larger, over a violet light, while the enemy acts on this omen.</summary>
         // js: scenes/battle/hud/omen.js:302
         void SetActing(bool on);
 
@@ -1054,7 +1054,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:318
         void HideAllNow();
 
-        /// <summary>strikeSide(ms): the punished side did not apply — the reach glyph greys out, is struck and shakes.</summary>
+        /// <summary>strikeSide(ms): the punished side did not apply — the omen shakes.</summary>
         // js: scenes/battle/hud/omen.js:320
         Promise StrikeSide(float ms);
 
@@ -1062,7 +1062,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:326
         void StrikeSideNow();
 
-        /// <summary>box(): the badge's box (200×98) as it stands.</summary>
+        /// <summary>box(): the omen's nominal box (L.Omen, and its strip) as it stands.</summary>
         // js: scenes/battle/hud/omen.js:337
         StageBox Box();
 

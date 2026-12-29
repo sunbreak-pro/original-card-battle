@@ -1,167 +1,118 @@
-// The omen plate and the reserve omen (vendor/ds/bundle.js:300-338, bundle.css:54-68). The plate is the one DS piece
-// with a CSS transition (`transition: box-shadow .12s`, the .is-active glow); it runs on the document clock through
-// CssStates. The battle switches it off (battle.css:49-52): States.SetTransitions("none").
-using System;
+// The enemy's omen as it stands on the picture (battle-visual-v1 §4.4, #1081): a solid icon and a white number, each with a
+// dark edge of its own, and no panel. The DS's plate (vendor/ds/bundle.js:300-338) had one, and with it a kind word, a hit mark
+// and a corner swatch; what each of those said is now in the shape, the grey struck look and the strip under it. The edged
+// pieces are the number panels' too (§4.5).
 using System.Collections.Generic;
-using TMPro;
 using Trial.Geometry;
 using UnityEngine;
 
 namespace Trial.Kit
 {
-    /// <summary>OmenPlate's d (bundle.js:302): { kind, icon, value, angle, hit: true | false | null, statusIcons, active }.</summary>
+    /// <summary>What an omen draws. Every part may be missing: an enemy the journal has not read shows its icon alone.</summary>
     public sealed class OcbOmenData
     {
-        /// <summary>攻撃 / 防御 / 移動 / 構え / 技 / 状態 / 休み.</summary>
-        public string Kind = "技";
-        /// <summary>d.icon: an OMEN_KIND key used in place of the kind for the icon and colour (null = the kind's).</summary>
+        /// <summary>The kind's icon and colour (Ocb.OmenKindOf); null draws none.</summary>
         public string Icon;
-        /// <summary>String(d.value), or null for none.</summary>
+        public Rgba Color = DsTokens.Ink;
         public string Value;
-        /// <summary>The swatch's hatch angle, or null for none.</summary>
-        public float? Angle;
-        /// <summary>The hit mark: true hit, false miss, null none.</summary>
-        public bool? Hit;
+        /// <summary>The statuses it puts on, drawn beside the icon in place of a number.</summary>
         public List<string> StatusIcons = new List<string>();
-        public bool Active;
-    }
-
-    /// <summary>A built omen plate (200×98) with el.update.</summary>
-    public sealed class OcbOmenPlate : OcbElement
-    {
-        /// <summary>The plate's classes (.is-active, .is-rest) and its box-shadow transition.</summary>
-        public CssStates States { get; internal set; }
-        public OcbElement Row1 { get; internal set; }
-        public OcbElement Row2 { get; internal set; }
-        public PathGraphic KindIcon { get; internal set; }
-        /// <summary>The value (null without one).</summary>
-        public TextMeshProUGUI ValueLabel { get; internal set; }
-        public TextMeshProUGUI KindLabel { get; internal set; }
-        /// <summary>The hit mark (null without one).</summary>
-        public OcbElement HitMark { get; internal set; }
-        /// <summary>The swatch (null without one).</summary>
-        public OcbElement Swatch { get; internal set; }
-
-        // js: vendor/ds/bundle.js:315
-        /// <summary>el.update(d): the rows built again, .is-rest and .is-active set (the glow transitions .12s).</summary>
-        public void Update(OcbOmenData d) => Ocb.UpdateOmen(this, d ?? new OcbOmenData());
+        /// <summary>Statuses with no icon (a boss's own), by name.</summary>
+        public List<string> StatusWords = new List<string>();
+        /// <summary>It will not reach: grey, unfilled and struck through.</summary>
+        public bool Miss;
+        /// <summary>The next action's size, beside the coming one.</summary>
+        public bool Small;
+        /// <summary>A white and phosphor light round it: the enemy is acting on it, or it has just changed.</summary>
+        public bool Lit;
     }
 
     public static partial class Ocb
     {
-        // js: vendor/ds/bundle.js:313
+        /// <summary>The coming action: icon, number, status icons, the gap between them; and the next one's.</summary>
+        public const float OmenIconPx = 60f, OmenValuePx = 52f, OmenStatusPx = 32f, OmenGapPx = 6f, OmenNextIconPx = 34f, OmenNextValuePx = 28f, OmenNextStatusPx = 22f;
+
+        /// <summary>The strip under an omen: the way its enemy's stripes run on the floor.</summary>
+        public const float OmenStripW = 72f, OmenStripH = 12f;
+
+        private const string OmenRowCss = "display: flex; align-items: center;";
+        private static readonly Rgba MissInk = Rgba.Bytes(152, 160, 178), MissLine = Rgba.Bytes(201, 206, 219);
+        private static readonly Rgba EdgeShade = Rgba.Black.WithAlpha(0.45f);
+
+        /// <summary>The sword as a blade with a body: the DS's is an outline whose blade is too thin to fill.</summary>
+        private const string SolidSword = "M21 3l-1.4 4.6-9.6 9.6-3.2-3.2 9.6-9.6zM4.4 12.8l6.8 6.8M7.8 16.2L3.8 20.2";
+        /// <summary>An action that changed: a turning arrow (the DS has none).</summary>
+        private const string SwapPath = "M20 12a8 8 0 11-2.4-5.7M20 3v4.6h-4.6";
+        private const float SolidStroke = 2.6f;
+        private static readonly HashSet<string> Solid = new HashSet<string> { "sword", "shield", "bleed", "star", "flag", "heart" };
+
         /// <summary>
-        /// OmenPlate(d): .ocb-omen 200×98 (panel-solid, 2px violet, radius 6, padding 8 12, column, space-between).
-        /// Row 1 (52 tall, gap 8): the kind's icon 34, the value (700 48/52 mono in the kind's colour), the status icons
-        /// 28, the swatch 22 at margin-left auto (not for 休み). Row 2 (26 tall, 400 16/22): the kind's word (状態 reads
-        /// 技) and the hit mark (30×26: hit = 2px phosphor + person 18; miss = 2px dashed --miss + person 18 + the
-        /// slash). .is-active: phosphor border + --shadow-omen-active; .is-rest: 2px dashed steel. At (0, 0) of parent.
+        /// An icon that reads with no panel under it: its path `edge` px wider in the ground colour below it. `solid` fills the
+        /// shapes that have a body; the open ones (an arrow, 休み) stay strokes.
         /// </summary>
-        public static OcbOmenPlate OmenPlate(RectTransform parent, OcbOmenData d)
+        public static PathGraphic EdgedIcon(RectTransform parent, string name, float size, Rgba color, float edge, bool solid = true, bool dashed = false, bool lit = false)
         {
-            OcbOmenPlate el = Make<OcbOmenPlate>(parent, "ocb-omen", OmenCss);
-            el.States = CssStates.Of(el.Root);
-            el.States.Base(OmenCss).State(".is-active", OmenActiveCss).State(".is-rest", OmenRestCss);
-            // The JS's first update runs on a detached element: its classes are set before it is ever styled, so an
-            // active plate is lit from the start (no .12s glow on creation). Only later updates transition.
-            UpdateOmen(el, d ?? new OcbOmenData(), instant: true);
-            return el;
+            bool fill = solid && Solid.Contains(name ?? "");
+            string d = name == "swap" ? SwapPath : fill && name == "sword" ? SolidSword : DsIcons.Get(name).D;
+            PathGraphic g = PathGraphic.Make(parent, 0f, 0f, size, size, "icon " + name);
+            g.ViewBox = IconDef.Box24;
+            float under = SolidStroke + 2f * edge * 24f / size;
+            if (lit) g.Add(new PathLayer(d).WithStroke(DsTokens.Phosphor, under, Cap.Round, Join.Round).WithShadow(0f, 0f, 10f, DsTokens.Phosphor));
+            g.Add(new PathLayer(d).WithStroke(DsTokens.Ground, under, Cap.Round, Join.Round).WithShadow(0f, 3f, 4f, EdgeShade));
+            if (fill) g.AddFill(d, color);
+            g.AddStroke(d, color, SolidStroke, Cap.Round, Join.Round, dashed ? new[] { IconDef.DashOn, IconDef.DashOff + 1f } : null);
+            NoShrink(g);
+            return g;
         }
 
-        internal static void UpdateOmen(OcbOmenPlate el, OcbOmenData d, bool instant = false)
+        /// <summary>A number that reads with no panel under it: 700 mono on a line as tall as itself, `edge` px of the ground colour round it.</summary>
+        public static TextStyle EdgedNumber(float px, float edge, Rgba color) =>
+            TextOf("font: 700 " + Num(px) + "px/" + Num(px) + "px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap;")
+                .WithColor(color).WithOutline(edge, DsTokens.Ground);
+
+        /// <summary>Words that read with no panel under them. The spacing keeps one character's edge off the next one's strokes.</summary>
+        public static TextStyle EdgedWord(float px, Rgba color) =>
+            TextOf("font: 700 " + Num(px) + "px/" + Num(px + 8f) + "px var(--font-body); letter-spacing: .06em; white-space: nowrap;")
+                .WithColor(color).WithOutline(2.5f, DsTokens.Ground);
+
+        /// <summary>The omen's row at (0, 0) of parent, as wide as what it holds and as tall as its icon.</summary>
+        public static OcbElement Omen(RectTransform parent, OcbOmenData d)
         {
-            if (!el.Root) return;
-            // el.innerHTML = ''
-            Ui.Clear(el.Root);
-            OcbOmenKind k = OmenKindOf(d.Icon, d.Kind);
-            Rgba color = k.Color;
-            bool changed = el.States.SetState(".is-rest", d.Kind == "休み", false);
-            changed |= el.States.SetState(".is-active", d.Active, false);
-            if (changed || instant) el.States.Apply(instant);
-
-            BoxStyle bs = BoxOf(el.States.Effective());
-            Insets bw = bs.BorderWidths, pad = bs.Padding;
-            float innerW = el.W - bw.Horizontal - pad.Horizontal;
-
-            el.Row1 = Make<OcbElement>(el.Root, "ocb-omen-row1", OmenRow1Css);
-            el.KindIcon = Icon(el.Row1.Root, k.Icon, 34f, color);
-            el.ValueLabel = null;
-            if (d.Value != null) el.ValueLabel = Text(el.Row1.Root, d.Value, TextOf(OmenCss + OmenRow1Css + OmenRow1BCss).WithColor(color), "b");
-            foreach (string s in d.StatusIcons ?? new List<string>()) Icon(el.Row1.Root, s, 28f, DsTokens.Ink);
-            el.Swatch = null;
-            if (d.Angle.HasValue && d.Kind != "休み")
-            {
-                el.Swatch = Swatch(el.Row1.Root, d.Angle.Value, 22f);
-                AutoMarginLeft(el.Swatch.Root);   // .ocb-omen-row1 .ocb-swatch { margin-left: auto }
-            }
-            Flow(el.Row1.Root, OmenRow1Css, null, innerW);
-
-            el.Row2 = Make<OcbElement>(el.Root, "ocb-omen-row2", OmenRow2Css);
-            el.KindLabel = Text(el.Row2.Root, d.Kind == "状態" ? "技" : d.Kind, TextOf(OmenCss + OmenRow2Css), "span");
-            el.HitMark = null;
-            if (d.Hit.HasValue) el.HitMark = HitMark(el.Row2.Root, d.Hit.Value);
-            Flow(el.Row2.Root, OmenRow2Css, null, innerW);
-
-            // the column: space-between, the rows stretched to the content width
-            Flow(el.Root, el.States.Effective());
-            el.SetPart("row1", el.Row1.Root);
-            el.SetPart("row2", el.Row2.Root);
+            float icon = d.Small ? OmenNextIconPx : OmenIconPx, value = d.Small ? OmenNextValuePx : OmenValuePx, status = d.Small ? OmenNextStatusPx : OmenStatusPx;
+            float edge = d.Small ? 2.5f : 4f, statusEdge = d.Small ? 2f : 2.5f;
+            string css = OmenRowCss + "gap: " + Num(OmenGapPx) + "px;";
+            OcbElement row = Make<OcbElement>(parent, "ocb-omen", css);
+            if (!string.IsNullOrEmpty(d.Icon)) EdgedIcon(row.Root, d.Icon, icon, d.Miss ? MissInk : d.Color, edge, !d.Miss, lit: d.Lit);
+            foreach (string s in d.StatusIcons) EdgedIcon(row.Root, s, status, d.Miss ? MissInk : DsTokens.Ink, statusEdge, !d.Miss);
+            foreach (string w in d.StatusWords) Text(row.Root, w, EdgedWord(d.Small ? 16f : 22f, d.Miss ? MissInk : DsTokens.Ink), "word");
+            TMPro.TextMeshProUGUI b = null;
+            if (!string.IsNullOrEmpty(d.Value)) b = Text(row.Root, d.Value, EdgedNumber(value, edge, d.Miss ? MissInk : DsTokens.Ink), "b");
+            Flow(row.Root, css, null, null, icon);
+            // Made after the row is laid out: the glow is the number's sibling and would take a place in it.
+            if (b != null && d.Lit) TextGlow.For(b, new[] { new TextShadow(0f, 0f, 18f, DsTokens.Phosphor) });
+            if (d.Miss) StrikeThrough(row);
+            return row;
         }
 
-        // js: vendor/ds/bundle.js:326
-        /// <summary>
-        /// .ocb-hitmark (30×26, radius 4, the person icon 18 centred): is-hit = 2px solid --phosphor; is-miss = 2px dashed
-        /// --miss with ::after, a 2px --miss line from left 2 to right 2 at top 50%, rotated −24°.
-        /// </summary>
-        public static OcbElement HitMark(RectTransform parent, bool hit)
+        private static void StrikeThrough(OcbElement row)
         {
-            string css = HitmarkCss + (hit ? HitmarkHitCss : HitmarkMissCss);
-            OcbElement mark = Make<OcbElement>(parent, "ocb-hitmark", css);
-            Fixed(mark.Root);
-            Icon(mark.Root, "person", 18f, hit ? DsTokens.Phosphor : DsTokens.Miss);
-            if (!hit)
-            {
-                // ::after in the padding box: left 2, right 2, top 50%, height 2, rotate(-24deg) about its centre
-                Insets bw = mark.Box.Style.BorderWidths;
-                float pw = mark.W - bw.Horizontal, ph = mark.H - bw.Vertical;
-                RectTransform after = El(mark.Root, "after", HitmarkMissAfterCss);
-                Absolute(after);
-                UiNode an = UiNode.Of(after);
-                an.Place(bw.Left + 2f, bw.Top + ph * 0.5f, pw - 4f, 2f);
-                an.SetStyleTransform(rot: -24f);
-                mark.SetPart("after", after);
-            }
-            Flow(mark.Root, css);
-            return mark;
+            const float over = 8f, h = 4f, edge = 2.5f;
+            RectTransform line = El(row.Root, "strike", "background: " + CssColor.ToCss(MissLine) + "; border-radius: 2px; box-shadow: 0 0 0 " + Num(edge) + "px var(--ground);");
+            Absolute(line);
+            UiNode n = UiNode.Of(line);
+            n.Place(-over, (row.H - h) * 0.5f, row.W + 2f * over, h);
+            n.SetStyleTransform(rot: -14f);
         }
 
-        // js: vendor/ds/bundle.js:333
-        /// <summary>
-        /// ReserveOmen(d): .ocb-omen-reserve 170×66 at opacity .62 (2px dashed ink-muted, panel-solid, radius 6,
-        /// padding 6 10, flex centred, gap 8): the kind's icon 24, the value (700 28/1 mono in the kind's colour), the
-        /// kind (16 px), and 「予定」 (400 14/16, 1px dashed ink-muted, radius 3, padding 0 4) at right 6, bottom 6.
-        /// </summary>
-        public static OcbElement ReserveOmen(RectTransform parent, OcbOmenData d)
+        /// <summary>The strip at (0, 0) of parent: red stripes at `angle`, as its enemy's cells on the floor have them.</summary>
+        public static OcbElement OmenStrip(RectTransform parent, float angle)
         {
-            d = d ?? new OcbOmenData();
-            OcbOmenKind k = OmenKindOf(d.Icon, d.Kind);
-            OcbElement el = Make<OcbElement>(parent, "ocb-omen-reserve", OmenReserveCss);
-            Icon(el.Root, k.Icon, 24f, k.Color);
-            if (d.Value != null) el.SetPart("b", Text(el.Root, d.Value, TextOf(OmenReserveCss + OmenReserveBCss).WithColor(k.Color), "b"));
-            el.SetPart("kind", Text(el.Root, d.Kind, TextOf(OmenReserveCss + "font-size:16px"), "span"));
-            // .ocb-plan: position absolute in the plate's padding box
-            OcbElement plan = Make<OcbElement>(el.Root, "ocb-plan", OmenReservePlanCss);
-            Absolute(plan.Root);
-            BoxStyle ps = plan.Box.Style;
-            Insets pb = ps.BorderWidths, pp = ps.Padding;
-            TextStyle pts = TextOf(OmenReserveCss + OmenReservePlanCss);
-            TextMeshProUGUI pl = Text(plan.Root, "予定", pts);
-            Ui.Place(pl.rectTransform, pb.Left + pp.Left, pb.Top + pp.Top);
-            float w = TextWidth("予定", pts) + pp.Horizontal + pb.Horizontal, h = pts.LineHeightPx + pp.Vertical + pb.Vertical;
-            Insets bw = el.Box.Style.BorderWidths;
-            plan.Node.Place(el.W - bw.Right - 6f - w, el.H - bw.Bottom - 6f - h, w, h);   // right 6, bottom 6
-            el.SetPart("plan", plan.Root);
-            Flow(el.Root, OmenReserveCss);
+            const float border = 2f;
+            OcbElement el = Make<OcbElement>(parent, "ocb-omen-strip", "width: " + Num(OmenStripW) + "px; height: " + Num(OmenStripH)
+                + "px; border: " + Num(border) + "px solid var(--reach-red); border-radius: 3px; background: rgba(16,20,29,.85); box-shadow: 0 0 0 2px var(--ground);");
+            HatchGraphic hatch = Hatch(el.Root, border, border, OmenStripW - 2f * border, OmenStripH - 2f * border, angle, 6f, null, 2.5f);
+            hatch.ClipRect = new RectF(0f, 0f, OmenStripW - 2f * border, OmenStripH - 2f * border);
+            hatch.ClipRadius = 1f;
             return el;
         }
     }

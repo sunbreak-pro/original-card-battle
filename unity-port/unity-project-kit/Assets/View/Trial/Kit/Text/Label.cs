@@ -133,7 +133,7 @@ namespace Trial.Kit
                 t.margin = new Vector4(0f, halfLeading, st.MarginRight, -room);
             }
 
-            st.Glow = TextShadows.Apply(t, style.Shadows);
+            st.Glow = TextShadows.Apply(t, style);
             st.Filter = UiNode.FilterAt(t.transform);
             st.ApplyColor();
             if (st.Text != null) SetText(t, st.Text);
@@ -415,7 +415,7 @@ namespace Trial.Kit
         {
             TMP_Text t = T;
             if (!t || Style == null) return;
-            Glow = TextShadows.Apply(t, Style.Shadows);
+            Glow = TextShadows.Apply(t, Style);
             ApplyColor();
         }
 

@@ -171,7 +171,7 @@ namespace Trial.Geometry
     {
         public const float W = 1920f, H = 1080f;
         public const float FloorX0 = 300f, FloorX1 = 1620f, FloorY = 560f, CellH = 40f, CellGap = 3f;
-        public const float FootY = 570f, OmenGap = 14f, OmenW = 200f, OmenH = 98f;
+        public const float FootY = 570f, OmenGap = 14f, OmenW = 160f, OmenH = 60f;
         public const float PanelY = 614f, PanelSelfW = 300f, PanelFoeW = 210f, Edge = 24f;
         public const float StanceY = 470f, StanceW = 250f, StanceH = 52f, StanceGap = 6f;
         public const int StanceMax = 3;

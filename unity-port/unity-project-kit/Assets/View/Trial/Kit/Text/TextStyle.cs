@@ -34,6 +34,9 @@ namespace Trial.Kit
         public int LineClamp;
         /// <summary>text-shadow layers in CSS order; null or empty = none.</summary>
         public TextShadow[] Shadows;
+        /// <summary>An outline round the glyphs, px (0 = none), for text that stands on the picture with no panel under it. It takes the face's one underlay, so a small shadow gives way to it.</summary>
+        public float OutlinePx;
+        public Rgba OutlineColor;
         public bool Italic;
         public bool TabularNums;
         /// <summary>text-wrap: balance.</summary>
@@ -121,6 +124,8 @@ namespace Trial.Kit
         public TextStyle WithFamily(Family f) { TextStyle s = Clone(); s.Family = f; return s; }
         public TextStyle WithOverflow(TextOverflow o, int lineClamp = 0) { TextStyle s = Clone(); s.Overflow = o; s.LineClamp = lineClamp; return s; }
         public TextStyle WithShadows(params TextShadow[] shadows) { TextStyle s = Clone(); s.Shadows = shadows; return s; }
+
+        public TextStyle WithOutline(float px, Rgba c) { TextStyle s = Clone(); s.OutlinePx = px; s.OutlineColor = c; return s; }
 
         /// <summary>Everything that changes how the text lays out (not its colour or shadows): the measuring cache key.</summary>
         public string LayoutKey()

@@ -109,16 +109,20 @@ namespace Trial.Kit
         public static string ReachText(int min, int max) => ReachText(min.ToString(System.Globalization.CultureInfo.InvariantCulture), max.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         // js: vendor/ds/bundle.js:304
-        /// <summary>OMEN_KIND: an omen's kind (or icon key) → icon and colour.</summary>
+        /// <summary>
+        /// OMEN_KIND: an omen's kind (or icon key) → icon and colour. Unity draws the omen without a panel (battle-visual-v1
+        /// §4.4): the attack's shape is crimson where the DS has phosphor, and the rest a step brighter than steel, so both read on
+        /// every layer's backdrop.
+        /// </summary>
         public static readonly IReadOnlyDictionary<string, OcbOmenKind> OmenKind = new Dictionary<string, OcbOmenKind>(StringComparer.Ordinal)
         {
-            ["攻撃"] = new OcbOmenKind("sword", "var(--phosphor)"),
+            ["攻撃"] = new OcbOmenKind("sword", "var(--crimson)"),
             ["防御"] = new OcbOmenKind("shield", "var(--guard)"),
             ["移動"] = new OcbOmenKind("back", "var(--ink)"),
             ["構え"] = new OcbOmenKind("flag", "var(--ink)"),
             ["技"] = new OcbOmenKind("star", "var(--ink)"),
             ["状態"] = new OcbOmenKind("seal", "var(--ink)"),
-            ["休み"] = new OcbOmenKind("rest", "var(--steel)"),
+            ["休み"] = new OcbOmenKind("rest", "var(--ink-muted)"),
         };
 
         /// <summary>OMEN_KIND[d.icon || d.kind] || OMEN_KIND['技'] (bundle.js:317, 334).</summary>
