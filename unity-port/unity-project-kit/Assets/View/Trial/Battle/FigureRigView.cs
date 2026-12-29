@@ -87,6 +87,14 @@ namespace Trial.Battle
             else if (pose == FigurePose.Idle) _rig.SendHome();
         }
 
+        /// <summary>He goes down on a knee over `ms`; false with reduced motion, which keeps the figure still.</summary>
+        public bool Down(float ms)
+        {
+            if (CssTime.ReducedMotion) return false;
+            _rig.Down(ms / 1000f);
+            return true;
+        }
+
         public void Rest()
         {
             _rig.Rest();
