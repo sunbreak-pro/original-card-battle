@@ -1,4 +1,4 @@
-> **2026-09-12 決定: C# が正。** 戦闘コアは `BattleCore/` が持つ。TS の `src/ui/battle-lab/core/` は v2 のまま凍結。
+> **2026-09-12 決定: C# が正。** 戦闘コアは `BattleCore/` が持つ。移植元の TS（ブラウザ版）は 2026-12-29 に消した。
 >
 > **2026-09-21（#69）: v3 を v4.2 で置き換えた。** 投入量 0〜3・近 / 中 / 遠の 3 段・空振り回避は消え、固定コスト（列 1〜4）・近間 / 遠間の 2 値・手札 5 枚・スタック制の状態になった（正本は `.claude/docs/battle_document/battle_core_v4.md`）。v3 は git の履歴に残る。
 >
@@ -50,8 +50,6 @@ unity-port/
 │   ├── CardsTests.cs           手札 6 枚・全捨て・再シャッフル・同じ種で同じ結果
 │   ├── PrototypeDeckTests.cs   試作デッキ 10 種の数値が正本と一致・選定の条件・重撃・仮の届く間合いとマス数のムーブ
 │   ├── TurnLoopTests.cs        縦切りの合格条件（並び 17 件・数値 8 点・終端 3 点）を間合い N で読み直し、届かない札の拒否・空振り・敵の踏み込み・壁、固定の種で 3 ターン
-│   └── Fixtures/
-│       └── parity-fixture.json TS 実装を FixedRng(0) 相当で走らせた正解データ
 ├── BattleCore.Sim/ ・ BattleCore.Sim.Tests/   §13 の基準 19 項目を貪欲な打ち手で測る試験台（コンソール。BattleCore を読むだけ。#53）
 ├── LayerRun.Sim/   最初の束で一層を通して歩き、勝率を測る道具（コンソール。本物の地図・休息・消耗品・報酬の札を含む。`dotnet run --project LayerRun.Sim -- --runs 1000`）
 ├── Depiction.Script/ ・ Depiction.Script.Tests/   戦闘描写の台本の型（kit の `Assets/View/Depiction/Script/` と `Tests/` を `dotnet test` で回すための器）
@@ -80,8 +78,8 @@ unity-port/
 ├── Exploration.Script/ ・ Exploration.Script.Tests/   探索の画面の組み立て役（kit の `Assets/View/Exploration/Script/` と `Tests/` を `dotnet test` で回す器。#101）
 ├── Journal.Script/             手記のドロワーの頁の型（kit の `Assets/View/Journal/Script/` を回す器。戦闘の画面と共有）
 ├── tools/
-│   ├── gen-parity.mjs          fixture を live TS から再生成
-│   └── parity-check.mjs        再生成 → ドリフト検出 → dotnet test（ワンコマンド）
+│   ├── sync-unity-project.mjs  C# を Unity プロジェクトへ写す（unity:sync）
+│   └── check-unity-compile.mjs Editor を開かずにコンパイルを確かめる（unity:check）
 ├── unity-project-kit/          Unity プロジェクトへの drop-in（asmdef / View 雛形 / gitignore）
 └── PHASE3-KICKOFF.md           Phase 3（実 Unity + UGUI）の Windows 手順 + MCP 選定
 ```
@@ -181,11 +179,9 @@ dotnet test unity-port/UnityCorePort.slnx
 
 BattleCore 162 件、Depiction 53 件、Depiction.Bridge 30 件が green になります（2026-09-21 #74 時点）。
 
-## パリティ（v2 移植の証跡。もう回らない）
+## パリティ（v2 移植の証跡）
 
-2026-09-12 に C# が正になるまで、TS コアとの同一出力を `ParityTests.cs` が証明していました。v3 で状態の形が変わって `V2_PARITY` 付きの死んだコードになり、v4.2（#69）で削除しました。
-
-`tools/gen-parity.mjs` / `parity-check.mjs` と `BattleCore.Tests/Fixtures/parity-fixture.json` は当時の記録として残しています。`npm run parity:check` の `dotnet test` 部分は通りますが、照合するテストはもうありません。fixture は `.gitattributes` で LF 固定です。
+2026-09-12 に C# が正になるまで、TS コアとの同一出力を `ParityTests.cs` が証明していました。テストは v4.2（#69）で、正解データと再生成の道具はブラウザ版と一緒に 2026-12-29 に消しました。git の履歴（`7e305670` まで）に残っています。
 
 ## Phase 3（実 Unity + UGUI）へ
 
