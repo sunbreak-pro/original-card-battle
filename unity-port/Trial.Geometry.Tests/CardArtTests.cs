@@ -6,9 +6,9 @@ namespace Trial.Geometry.Tests
     public class CardArtTests
     {
         [Test]
-        public void FifteenCards_HaveAPicture_AndTheRestHaveNone()
+        public void SeventeenCards_HaveAPicture_AndTheRestHaveNone()
         {
-            Assert.That(CardArt.Ids.Distinct().Count(), Is.EqualTo(15));
+            Assert.That(CardArt.Ids.Distinct().Count(), Is.EqualTo(17));
             Assert.That(CardArt.PathOf("kesa_cut"), Is.EqualTo("CardArt/kesa_cut"));
             Assert.That(CardArt.PathOf("war_cry"), Is.Null);
             Assert.That(CardArt.PathOf(null), Is.Null);
