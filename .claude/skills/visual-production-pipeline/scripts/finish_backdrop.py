@@ -82,17 +82,36 @@ def hold_highlights(x: np.ndarray, cap: float) -> np.ndarray:
     return x * (bent / light)
 
 
+def brush(img: np.ndarray, reach: int, share: float) -> np.ndarray:
+    """Lay a realistic picture down in small flat strokes: every pixel takes the calmest of the eight patches that touch it."""
+    x = img.astype(np.float32)
+    grey = x @ np.array([0.299, 0.587, 0.114], np.float32)
+    size = (reach, reach)
+    mean, light = cv2.blur(x, size), cv2.blur(grey, size)
+    spread = np.maximum(cv2.blur(grey * grey, size) - light * light, 0)
+    yy, xx = np.mgrid[: img.shape[0], : img.shape[1]].astype(np.float32)
+    total, weight = np.zeros_like(x), np.zeros(grey.shape, np.float32)
+    for k in range(8):
+        dx, dy = (np.float32(reach * 0.62 * f(k * np.pi / 4)) for f in (np.cos, np.sin))
+        at = dict(interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+        w = 1 / (1 + cv2.remap(spread, xx + dx, yy + dy, **at)) ** 4
+        total += cv2.remap(mean, xx + dx, yy + dy, **at) * w[..., None]
+        weight += w
+    return np.clip(x * (1 - share) + total / weight[..., None] * share, 0, 255).astype(np.uint8)
+
+
 def soften(img: np.ndarray, share: float) -> np.ndarray:
     """Take the photograph's finest grain down, so a realistic scene and the painted figures sit in one picture."""
     broad = cv2.bilateralFilter(cv2.bilateralFilter(img, 9, 34, 5), 9, 34, 5).astype(np.float32)
     return (img * (1 - share) + broad * share).astype(np.uint8)
 
 
-def fit(img: np.ndarray, ground: float, top: int = HEADER) -> np.ndarray:
+def fit(img: np.ndarray, ground: float, top: int = HEADER, keep: int = 14) -> np.ndarray:
     """Show the painting from its top edge down to the ground between the header band and the feet line.
 
     A tall view is pressed a little so its top is not lost under the header. The ground is drawn out below the feet line
     and then turns into one plain painted colour: the panels and the hand stand there, and detail under them is only noise.
+    `keep` is how many pixels of real ground stay under the feet, so that the figures stand on something.
     """
     img = cv2.resize(img, (W, round(img.shape[0] * W / img.shape[1])), interpolation=cv2.INTER_AREA)
     line = img.shape[0] * ground
@@ -109,7 +128,7 @@ def fit(img: np.ndarray, ground: float, top: int = HEADER) -> np.ndarray:
     small = np.random.default_rng(5).normal(0, 1, (14, 10)).astype(np.float32)
     strokes = cv2.GaussianBlur(cv2.resize(small, (W, H), interpolation=cv2.INTER_CUBIC), (0, 0), 9)[..., None]
     ground_ = plain * (1 + 0.035 * strokes)
-    k = smooth((y - FEET - 14) / 70)[:, None, None]
+    k = smooth((y - FEET - keep) / (56 + keep))[:, None, None]
     return np.clip(out * (1 - k) + ground_ * k, 0, 255).astype(np.uint8)
 
 
@@ -387,6 +406,54 @@ def floating_seat(x: np.ndarray, source: Path, spec: dict) -> np.ndarray:
     return x
 
 
+def flood(x: np.ndarray, spec: dict) -> np.ndarray:
+    """Turn everything below the horizon into still water that mirrors the painting above it (float, 0 to 1).
+
+    The ripples live on a flat plane seen in perspective, so they are fine at the horizon and broad at the feet, and they
+    smear the mirror mostly up and down, as real water does. The mirror weakens toward the viewer into the water's own colour.
+    """
+    horizon = spec["horizon"]
+    rng = np.random.default_rng(spec.get("seed", 4))
+    below = np.arange(H - horizon, dtype=np.float32)[:, None] + 1.5
+    depth = 9000 / below
+    across = (np.arange(W, dtype=np.float32)[None] - W / 2) * depth / 420
+
+    def ripples(size_x: float, size_z: float) -> np.ndarray:
+        """Smooth noise on the water plane, about -1 to 1; it fades where a ripple is finer than a pixel row."""
+        n = 256
+        tile = cv2.GaussianBlur(np.tile(rng.normal(0, 1, (n, n)).astype(np.float32), (3, 3)), (0, 0), 1.6)[n : 2 * n, n : 2 * n]
+        tile /= tile.std() * 2
+        u, v = across / size_x, np.repeat(depth / size_z, W, axis=1)
+        value = cv2.remap(tile, np.mod(u, n).astype(np.float32), np.mod(v, n).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        return value * np.clip(size_z * below**2 / 9000 / 0.6, 0, 1)
+
+    long, short = ripples(9.0, 1.1), ripples(3.0, 0.35)
+    wave = (0.65 * long + 0.35 * short) * spec.get("swell", 1.0)
+    xx = np.repeat(np.arange(W, dtype=np.float32)[None], H - horizon, axis=0)
+    mirror = np.zeros((H - horizon, W, 3), np.float32)
+    shifts = np.linspace(-1, 1, 7, dtype=np.float32)
+    for shift in shifts:
+        rows = horizon - (1 + wave * 0.30 + shift * 0.05) * spec.get("squash", 1.0) * below - 2
+        mirror += cv2.remap(x, xx + wave * 0.05 * below, np.clip(np.abs(rows), 0, horizon - 1), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+    mirror /= len(shifts)
+    colour, near, far = spec["water"]
+    strength = near + (far - near) * np.exp(-below / 90)
+    water = mirror * strength[..., None] + rgb(colour) * (1 - strength[..., None])
+    # each ripple's far slope catches the bright haze over the horizon
+    colour, share = spec["glint"]
+    crest = np.clip(wave - 0.35, 0, 1) * share * np.exp(-below / 170)
+    water = water * (1 - crest[..., None]) + rgb(colour) * crest[..., None]
+    out = x.copy()
+    y = np.arange(H, dtype=np.float32)
+    # a painting that already has water keeps it down to `join`; the computed water carries it on under the feet
+    start, full = spec.get("join", [horizon - 1, horizon])
+    k = smooth((y[horizon:] - start) / (full - start))[:, None, None]
+    out[horizon:] = out[horizon:] * (1 - k) + water * k
+    colour, share = spec["haze"]
+    k = (share * np.where(y < horizon, np.exp((y - horizon) / 26), np.exp((horizon - y) / 15)))[:, None, None]
+    return out * (1 - k) + rgb(colour) * k
+
+
 def finish(source: Path, spec: dict) -> np.ndarray:
     if "sky" in spec:
         x = over_void(source, spec).astype(np.float32) / 255
@@ -403,7 +470,9 @@ def finish(source: Path, spec: dict) -> np.ndarray:
             img = img[:, ::-1].copy()
         if "soften" in spec:
             img = soften(img, spec["soften"])
-        x = fit(calm_specks(img), spec["ground"], spec.get("top", HEADER)).astype(np.float32) / 255
+        if "brush" in spec:
+            img = brush(img, *spec["brush"])
+        x = fit(calm_specks(img), spec["ground"], spec.get("top", HEADER), spec.get("keep", 14)).astype(np.float32) / 255
     x = cool_amber(x, spec.get("warm", 0.7)) ** spec.get("lift", 1.0)
     colour, share = spec["tint"]
     grey = (x @ np.array([0.299, 0.587, 0.114], np.float32))[..., None]
@@ -427,6 +496,11 @@ def finish(source: Path, spec: dict) -> np.ndarray:
         x = cloud_lightning(x, spec["arcs"])
     if "seat" in spec:
         x = floating_seat(x, source, spec["seat"])
+    if "patch" in spec:
+        # stray pieces left at the top by the mirrored edge, in output pixels; the lake must not mirror them either
+        x = mend((np.clip(x, 0, 1) * 255).astype(np.uint8), spec["patch"]).astype(np.float32) / 255
+    if "lake" in spec:
+        x = flood(x, spec["lake"])
     if "cap" in spec:
         x = hold_highlights(x, spec["cap"])
     if "gleam" in spec:
