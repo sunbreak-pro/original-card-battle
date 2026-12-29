@@ -225,7 +225,7 @@ namespace Exploration
 
         public static readonly StrataLayout Full = new StrataLayout(FullChamberH);
 
-        /// <summary>The places of a fixed map (WildLook).</summary>
+        /// <summary>The places of a wood (WildLook).</summary>
         public static readonly StrataLayout Wild = new StrataLayout(WildLook.RoomH) { WalkerUp = WildLook.WalkerUp };
 
         private StrataLayout(float chamberH)

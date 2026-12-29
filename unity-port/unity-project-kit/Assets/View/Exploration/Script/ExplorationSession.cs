@@ -486,6 +486,7 @@ namespace Exploration
         {
             if (!HasPendingBattle) return false;
             State = ExplorationReducer.ReportBattle(State, hpAfter, staminaAfter);
+            if (!State.IsOver && State.Map.Node(PendingBattleNode).Kind == NodeKind.Elite) ShutPath(PendingBattleNode, WildBlock.Log);
             PendingBattleNode = None;
             PendingEncounter = null;
             _entryHeld = false; // a battle reported without the press (an unattended fight) leaves no hold for a later node
@@ -577,6 +578,8 @@ namespace Exploration
             Surveyed = false;
             _surveyedLayers.Clear();
             ClearWalk();
+            _shutNow.Clear();
+            Wood = null;
             PendingBattleNode = None;
             PendingEncounter = null;
             _entryHeld = false;
@@ -656,6 +659,7 @@ namespace Exploration
         {
             var kind = State.Map.Node(nodeId).Kind;
             _walk.Add(nodeId);
+            Remember(nodeId);
             if (kind == NodeKind.Carving) CarvingTaken = true;
             if (kind == NodeKind.Survey)
             {

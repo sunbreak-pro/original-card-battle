@@ -23,7 +23,8 @@ namespace DungeonCore
             ulong seed,
             IReadOnlyList<MapNode> nodes,
             IReadOnlyDictionary<int, IReadOnlyList<int>> edges,
-            bool wild = false)
+            Wood? wood = null,
+            WoodRecord? record = null)
         {
             if (nodes == null) throw new ArgumentNullException(nameof(nodes));
             if (edges == null) throw new ArgumentNullException(nameof(edges));
@@ -31,7 +32,8 @@ namespace DungeonCore
 
             Layer = layer;
             Seed = seed;
-            IsWild = wild;
+            Wood = wood;
+            Record = record;
             Nodes = nodes;
             _edges = edges;
             _byId = nodes.ToDictionary(n => n.Id);
@@ -55,8 +57,27 @@ namespace DungeonCore
         /// <summary>The seed this map was generated from. Same seed and spec, same map.</summary>
         public ulong Seed { get; }
 
-        /// <summary>A fixed map whose places are drawn as they are entered (<see cref="WildMap"/>).</summary>
-        public bool IsWild { get; }
+        /// <summary>A map whose places are drawn as they are entered (<see cref="WildMap"/>).</summary>
+        public bool IsWild => Wood != null;
+
+        /// <summary>The places and paths of a wild map, or null.</summary>
+        public Wood? Wood { get; }
+
+        /// <summary>What is known of the wood, this walk's finds included, or null on a generated map.</summary>
+        public WoodRecord? Record { get; }
+
+        /// <summary>This map with the place the player entered written on the wood's record.</summary>
+        public LayerMap Remember(int nodeId) =>
+            Record == null ? this : new LayerMap(Layer, Seed, Nodes, _edges, Wood, Record.With(new WildSeen(nodeId, Node(nodeId).Kind)));
+
+        /// <summary>This map with one path of the wood shut for as long as the wood stands.</summary>
+        public LayerMap Shut(WildShut shut)
+        {
+            if (Wood == null || Record == null) throw new InvalidOperationException("only a wood's path can be shut");
+            if (!Wood.Paths.Contains(shut.Path)) throw new ArgumentException($"no path joins {shut.Path.From} and {shut.Path.To}", nameof(shut));
+            WoodRecord record = Record.With(shut);
+            return new LayerMap(Layer, Seed, Nodes, WildMap.EdgesOf(Wood, record), Wood, record);
+        }
 
         /// <summary>This map with what one unknown place turned out to hold.</summary>
         public LayerMap Reveal(int nodeId, NodeKind kind)
@@ -65,7 +86,7 @@ namespace DungeonCore
                 throw new InvalidOperationException($"node {nodeId} is known already");
             if (kind == NodeKind.Unknown || kind == NodeKind.Boss)
                 throw new ArgumentException($"a place cannot turn out to hold {kind}", nameof(kind));
-            return new LayerMap(Layer, Seed, Nodes.Select(n => n.Id == nodeId ? n with { Kind = kind } : n).ToList(), _edges, IsWild);
+            return new LayerMap(Layer, Seed, Nodes.Select(n => n.Id == nodeId ? n with { Kind = kind } : n).ToList(), _edges, Wood, Record);
         }
 
         public IReadOnlyList<MapNode> Nodes { get; }

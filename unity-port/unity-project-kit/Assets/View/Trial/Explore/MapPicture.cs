@@ -102,8 +102,20 @@ namespace Trial.Explore
 
         public Sprite Ground { get; }
 
-        /// <summary>The landmark of a place alone, laid over its light.</summary>
-        public Sprite Mark(int nodeId) => ArtImage.Load(_art.Mark(nodeId));
+        public Sprite Select => ArtImage.Load(_art.Select);
+
+        /// <summary>A landmark (NodePanel.Mark) in full ink.</summary>
+        public Sprite Mark(int mark) => ArtImage.Load(_art.Mark(mark));
+
+        /// <summary>The same landmark, pale.</summary>
+        public Sprite Pale(int mark) => ArtImage.Load(_art.Pale(mark));
+
+        /// <summary>The arrow toward a place not seen yet.</summary>
+        public Sprite Way(DungeonCore.WildWay way) => ArtImage.Load(_art.Way(way));
+
+        public Sprite Cairn => ArtImage.Load(_art.Cairn);
+
+        public Sprite Block(DungeonCore.WildBlock block) => ArtImage.Load(_art.Block(block));
 
         /// <summary>The drawing of what a place held, or null for a place not entered yet.</summary>
         public Sprite Room(int nodeId, DungeonCore.NodeKind kind) =>

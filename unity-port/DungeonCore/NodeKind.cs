@@ -40,7 +40,7 @@ namespace DungeonCore
         /// </summary>
         Carving,
 
-        /// <summary>A place of a fixed map (WildMap) nobody has entered yet: what it holds is drawn as the player enters.</summary>
+        /// <summary>A place of a wood (WildMap) nobody has entered yet: what it holds is drawn as the player enters.</summary>
         Unknown,
     }
 

@@ -442,13 +442,13 @@ namespace Trial.Bridge.Tests
                 Expedition raw = Life.LifeSetup(Clone(start)).Expedition;
                 RecordedExpedition rec = Recorder.RecordExpedition(raw);
                 rec.Session.Act(ScreenAction.WinBattle);
-                // down the fixed map until a place turns out to be the survey (the boss is not entered)
+                // away from the entry until a place turns out to be the survey (the boss is not entered)
                 for (int guard = 0; guard < 12 && !raw.Session.Surveyed; guard++)
                 {
                     LayerMap map = raw.Session.State.Map;
                     int next = raw.Session.DoorNode >= 0 ? raw.Session.DoorNode
-                        : map.Successors(raw.Session.State.CurrentNodeId).First(id => map.Node(id).Kind == NodeKind.Boss || map.Successors(id).Count > 0);
-                    if (map.Node(next).Kind == NodeKind.Boss) break;
+                        : map.Successors(raw.Session.State.CurrentNodeId).FirstOrDefault(id => map.Successors(id).Count > 0, -1);
+                    if (next < 0) break; // only the boss or a dead end lies ahead
                     rec.Session.Step(next);
                     if (raw.Session.HasPendingBattle) rec.Session.Act(ScreenAction.WinBattle);
                     if (raw.Session.HasPendingEvent) rec.Session.Act(ScreenAction.DeclineEvent);

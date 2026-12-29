@@ -890,10 +890,11 @@ namespace InheritanceCore
         };
 
         // js: core/inheritance/Inheritance.js:718
-        private static PlayerKnowledge PlayerAfter(Lineage lineage, Journal? journal, bool rootDefeated = false)
+        private static PlayerKnowledge PlayerAfter(Lineage lineage, Journal? journal, bool alive, bool rootDefeated = false)
         {
             bool carving = lineage.Player.CarvingTaken || (journal?.CarvingTaken ?? false);
-            return lineage.Player.With(carvingTaken: carving, rootDefeated: rootDefeated ? true : (bool?)null);
+            return lineage.Player.With(carvingTaken: carving, rootDefeated: rootDefeated ? true : (bool?)null)
+                .WithWood(alive ? journal?.Wood ?? lineage.Player.Wood : null);
         }
 
         /// <summary>
@@ -934,7 +935,7 @@ namespace InheritanceCore
                 null,
                 lineage.Traces.Concat(new[] { trace }),
                 lineage.Survivor,
-                PlayerAfter(lineage, journal),
+                PlayerAfter(lineage, journal, alive: false),
                 lineage.Calendar);
         }
 
@@ -998,7 +999,7 @@ namespace InheritanceCore
                 null,
                 traces,
                 survivor,
-                PlayerAfter(lineage, journal, rootDefeated: cleared),
+                PlayerAfter(lineage, journal, alive: true, rootDefeated: cleared),
                 lineage.Calendar);
         }
 
@@ -1043,7 +1044,7 @@ namespace InheritanceCore
                 null,
                 lineage.Traces,
                 lineage.Survivor,
-                PlayerAfter(lineage, journal, rootDefeated: cleared),
+                PlayerAfter(lineage, journal, alive, rootDefeated: cleared),
                 lineage.Calendar,
                 new Carryover(cards, owned, book));
         }

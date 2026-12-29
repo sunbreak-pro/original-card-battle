@@ -173,7 +173,7 @@ namespace Trial.Geometry.Tests
         [Test]
         public void EveryShippedStringIsByteIdenticalToTheJs()
         {
-            // 崩し中 (#1081) and the unknown place of the fixed map are Unity's own icons; the rest are the JS's.
+            // 崩し中 (#1081) and the unknown place of a wood are Unity's own icons; the rest are the JS's.
             string[] js = DsIcons.Names.Where(n => n != "broken").ToArray();
             Assert.That(Sha(Table(js, DsIcons.Paths)), Is.EqualTo(JsIcons), "ICONS");
             Assert.That(Sha(Table(js, DsIcons.Labels)), Is.EqualTo(JsLabels), "ICON_LABELS");

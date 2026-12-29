@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace DungeonCore
 {
-    /// <summary>One new place entered on a fixed map, in the order the life walked: what it held and how it went.</summary>
+    /// <summary>One new place entered on a wood, in the order the life walked: what it held and how it went.</summary>
     public sealed record WildStep(int NodeId, NodeKind Kind, EventKind? Event = null, bool Accepted = false, IReadOnlyList<string>? Enemies = null);
 
     /// <summary>What the walk so far has done to the wood. The screen says these in words, never as numbers.</summary>
@@ -30,7 +30,7 @@ namespace DungeonCore
     }
 
     /// <summary>
-    /// What a place of a fixed map holds, drawn as the player enters (dungeon_exploration_v4.md §3.4). The weights move with the places entered
+    /// What a place of a wood holds, drawn as the player enters (dungeon_exploration_v4.md §3.4). The weights move with the places entered
     /// before it and their order; the numbers are a first proposal, not measured in play.
     /// </summary>
     public static class WildRules
@@ -43,6 +43,12 @@ namespace DungeonCore
 
         /// <summary>From this row on, a life that has not rested yet finds a rest more easily.</summary>
         private const int LateRow = 4;
+
+        /// <summary>
+        /// The most rests one wood holds, those found on earlier walks counted: a found rest stays, so without a cap every
+        /// walk that comes back would leave a safer wood behind it.
+        /// </summary>
+        public const int RestCap = 3;
 
         public const int EnemyBase = 20;
 
@@ -61,8 +67,11 @@ namespace DungeonCore
 
         private static int Beaten(IReadOnlyList<WildStep> path, string enemy) => path.Count(s => s.Enemies != null && s.Enemies.Contains(enemy));
 
-        /// <summary>The weight of each kind for a place about to be entered. Every weight is 0 or more, and 戦闘 is never 0.</summary>
-        public static IReadOnlyDictionary<NodeKind, int> KindWeights(WildPlace place, IReadOnlyList<WildStep> path)
+        /// <summary>
+        /// The weight of each kind for a place about to be entered. Every weight is 0 or more, and 戦闘 is never 0.
+        /// <paramref name="restsKnown"/> counts the rests on the map, walked or not.
+        /// </summary>
+        public static IReadOnlyDictionary<NodeKind, int> KindWeights(WildPlace place, IReadOnlyList<WildStep> path, int restsKnown = 0)
         {
             if (place == null) throw new ArgumentNullException(nameof(place));
             if (path == null) throw new ArgumentNullException(nameof(path));
@@ -89,6 +98,7 @@ namespace DungeonCore
             else if (place.Row >= LateRow) rest += 20;
             // the way in is gentle: no elite and no need of a rest yet
             if (place.Row <= 1) elite = rest = 0;
+            if (restsKnown >= RestCap) rest = 0;
             if (path.Any(s => s.Kind == NodeKind.Survey)) survey = 0;
             return new Dictionary<NodeKind, int>
             {
@@ -133,10 +143,10 @@ namespace DungeonCore
             return Math.Max(1, w / (1 + Beaten(path, enemy)));
         }
 
-        /// <summary>What waits in a place entered now. The boss, the entry and a trace are not drawn.</summary>
-        public static NodeKind DrawKind(WildPlace place, IReadOnlyList<WildStep> path, IRng rng)
+        /// <summary>What waits in a place entered now. The boss, the entry, a trace and a rest found on an earlier walk are not drawn.</summary>
+        public static NodeKind DrawKind(WildPlace place, IReadOnlyList<WildStep> path, IRng rng, int restsKnown = 0)
         {
-            var weights = KindWeights(place, path);
+            var weights = KindWeights(place, path, restsKnown);
             return Kinds[Draw(Kinds.Select(k => weights[k]).ToList(), rng)];
         }
 
@@ -152,6 +162,32 @@ namespace DungeonCore
             if (kind != NodeKind.Battle) return LayerEncounters.Pick(kind, layer, rng);
             var pool = LayerEncounters.Of(layer).Normal;
             return pool[Draw(pool.Select(e => EnemyWeight(e.EnemyIds.First(), place, path)).ToList(), rng)];
+        }
+
+        /// <summary>
+        /// The path that falls shut near <paramref name="at"/>, or null when none can: one the life has not walked, first of
+        /// those that leave the place itself. The boss and the place of a trace stay within reach over what is left.
+        /// </summary>
+        public static WildPath? DrawShut(LayerMap map, int at, IReadOnlyCollection<int> entered, IRng rng)
+        {
+            if (map?.Wood == null || map.Record == null) throw new ArgumentException("only a wood's path can fall shut", nameof(map));
+            if (rng == null) throw new ArgumentNullException(nameof(rng));
+            var keep = new[] { map.Wood.Places.Count - 1, map.Wood.TracePlace };
+            var free = map.Wood.Paths.Where(p => !map.Record.IsShut(p) && !(entered.Contains(p.From) && entered.Contains(p.To)))
+                .Where(p => Reaches(map.Shut(new WildShut(p, WildBlock.Rocks)), at, keep)).ToList();
+            var here = free.Where(p => p.From == at || p.To == at).ToList();
+            var pool = here.Count > 0 ? here : free.Where(p => entered.Contains(p.From) || entered.Contains(p.To)).ToList();
+            return pool.Count == 0 ? null : pool[rng.NextInt(0, pool.Count)];
+        }
+
+        private static bool Reaches(LayerMap map, int from, IEnumerable<int> targets)
+        {
+            var met = new HashSet<int> { from };
+            var open = new Queue<int>(met);
+            while (open.Count > 0)
+                foreach (int next in map.Neighbours(open.Dequeue()))
+                    if (met.Add(next)) open.Enqueue(next);
+            return targets.All(met.Contains);
         }
 
         /// <summary>What the walk so far has changed, the newest cause first where they come from one step.</summary>

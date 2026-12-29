@@ -119,13 +119,13 @@ namespace Trial.Bridge.Tests
             Assert.That(s.HasPendingBattle, Is.True, "the node still waits on its battle");
             if (!FightThrough(play)) return null;
 
-            // down the fixed map until a place turns out to be a rest, taken as 訓練する at its door
-            for (int guard = 0; guard < 12 && !s.TrainingWaiting; guard++)
+            AnswerCards(s);
+            // from place to place, back where a path ends, until a place turns out to be a rest, taken as 訓練する at its door
+            for (int guard = 0; guard < 24 && !s.TrainingWaiting; guard++)
             {
                 LayerMap map = s.State.Map;
                 int next = ex.Raw.Session.DoorNode >= 0 ? ex.Raw.Session.DoorNode
-                    : map.Successors(s.State.CurrentNodeId).First(id => map.Node(id).Kind == NodeKind.Boss || map.Successors(id).Count > 0);
-                if (map.Node(next).Kind == NodeKind.Boss) return null;
+                    : map.Neighbours(s.State.CurrentNodeId).OrderBy(id => s.State.HasResolved(id)).First(id => map.Node(id).Kind != NodeKind.Boss);
                 if (!s.Step(next, RestChoice.Train)) return null;
                 if (s.HasPendingStep) return null;   // the step would end the life
                 AnswerCards(s);

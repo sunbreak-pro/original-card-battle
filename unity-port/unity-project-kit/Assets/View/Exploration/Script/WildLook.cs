@@ -1,7 +1,6 @@
-// How the first layer's fixed map (DungeonCore.WildMap) lies on its picture: the trees cover the
-// whole page, and a place is one landmark painted among them (a well, a statue …), which says nothing of what waits
-// there (2026-12-29 Koudai-san). A place the player can enter lights up, and only the paths walked or open are drawn.
-// The picture was laid from these same numbers: moving one here needs the ground painted again.
+// How the first layer's wood (DungeonCore.Wood) lies on its picture: the trees cover the whole page, and a place is one
+// landmark standing among them (a well, a statue …), which says nothing of what waits there. The map shows only the places
+// the player entered; toward the others it shows the way out of the place they stand on (2026-12-29 Koudai-san).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,19 +10,10 @@ namespace Exploration
 {
     public static class WildLook
     {
-        /// <summary>The centre of each place, in stage px, by the place's id: scattered, never on lines (2026-12-29 Koudai-san).</summary>
-        private static readonly MapPoint[] FirstLayer =
-        {
-            new MapPoint(652f, 212f),
-            new MapPoint(366f, 232f), new MapPoint(1000f, 205f),
-            new MapPoint(152f, 322f), new MapPoint(500f, 350f), new MapPoint(826f, 322f), new MapPoint(1212f, 262f),
-            new MapPoint(104f, 482f), new MapPoint(286f, 466f), new MapPoint(676f, 528f), new MapPoint(1072f, 418f), new MapPoint(1238f, 446f),
-            new MapPoint(212f, 640f), new MapPoint(462f, 644f), new MapPoint(1046f, 694f), new MapPoint(866f, 640f),
-            new MapPoint(104f, 800f), new MapPoint(420f, 838f), new MapPoint(908f, 848f), new MapPoint(1236f, 822f),
-            new MapPoint(664f, 846f),
-        };
+        /// <summary>The lattice of a wood on the stage (px): the first cell's middle, the cells' steps, and how far a place may stand off its cell's middle.</summary>
+        private const float CellX0 = 100f, CellY0 = 204f, CellW = 190f, CellH = 160f, OffX = 34f, OffY = 26f;
 
-        /// <summary>What stands at each place, by the place's id: its word (WildText.MarkName). Its picture goes by the id (MapArt.Mark).</summary>
+        /// <summary>The landmarks, by WildPlace.Mark: their words are WildText.MarkName's, their pictures MapArt's.</summary>
         private static readonly string[] Marks =
         {
             "gate", "well", "wolf", "stump", "spiral", "rock", "tower", "ring", "shrine", "grave", "arms",
@@ -31,63 +21,100 @@ namespace Exploration
         };
 
         /// <summary>How far a path bends off the straight line, as a share of its length; neighbours bend opposite ways.</summary>
-        private const float Bend = 0.16f, BendBack = 0.8f;
+        private const float Bend = 0.12f, BendBack = 0.8f;
 
         /// <summary>A chamber's height when the pictures are missing and the places are drawn in the layer's colours.</summary>
         public const float RoomH = 64f;
 
         /// <summary>How far over a place's centre the walker stands: clear of the landmark's top.</summary>
-        public const float WalkerUp = 84f;
+        public const float WalkerUp = 66f;
 
         /// <summary>The landmark's foot under the place's centre; the boss's gate is taller.</summary>
         public static float FootDown(NodeKind kind) => kind == NodeKind.Boss ? 34f : 24f;
 
         /// <summary>The side of the pointer's target round a landmark.</summary>
-        public static float Target(NodeKind kind) => kind == NodeKind.Boss ? 124f : 104f;
+        public static float Target(NodeKind kind) => kind == NodeKind.Boss ? 100f : 80f;
 
         /// <summary>A landmark's picture is a square of this side, its foot at (PictureFootX, PictureFootY).</summary>
         public const float PictureSide = 144f, PictureFootX = 72f, PictureFootY = 122f;
 
-        /// <summary>The light of a place the player can enter (or stands in): the halo's box and the ring at the foot.</summary>
-        public const float HaloW = 176f, HaloH = 174f, HaloUp = 32f, RingW = 104f, RingH = 30f, RingBorder = 3f, RingEdge = 2f;
+        /// <summary>The sign over a landmark the player can go to: its box, and its top from the landmark's foot. The landmark itself keeps its size (2026-12-29 Koudai-san).</summary>
+        public const float SelectW = 32f, SelectH = 28f, SelectUp = 102f;
+
+        /// <summary>A landmark the player walked is half as dark as the one they stand on or can go to.</summary>
+        public const float InkWalked = 0.5f;
 
         /// <summary>The mark of what a walked place held: a disc at the landmark's lower right, from its foot.</summary>
         public const float BadgeX = 24f, BadgeUp = 18f, BadgeSide = 34f, BadgeIcon = 22f;
 
-        private static readonly IReadOnlyDictionary<(int, int), Tunnel> FirstLayerPaths = Paths(WildMap.Of(1, 0));
+        /// <summary>The cairn of a place an earlier walk entered: its box, from the landmark's foot. It stands where the badge would.</summary>
+        public const float CairnX = 26f, CairnUp = 24f, CairnW = 40f, CairnH = 33f;
 
-        public static MapPoint PlaceAt(int layer, int id)
+        /// <summary>
+        /// The arrow toward a place not seen yet: its side, its target's side, and its middle from the middle of the place
+        /// the player stands on (above the walker, under the landmark's foot, or beside it).
+        /// </summary>
+        public const float WaySide = 58f, WayTarget = 72f, WayUp = 128f, WayDown = 86f, WayAcross = 104f, WayLevel = -6f;
+
+        /// <summary>The arrow's word (「北」): its size, and its middle from the arrow's, beside an upright arrow and over a level one.</summary>
+        public const float WayWordSize = 24f, WayWordAside = 42f, WayWordOver = -42f;
+
+        /// <summary>What lies on a shut path: its box, and how far over the lower place's middle it lies on an upright path.</summary>
+        public const float BlockW = 84f, BlockH = 60f, BlockUp = 116f, BlockLevel = 20f;
+
+        public static MapPoint PlaceAt(WildPlace place) =>
+            new MapPoint(CellX0 + CellW * place.CellX + OffX * place.OffX, CellY0 + CellH * place.CellY + OffY * place.OffY);
+
+        public static string MarkOf(WildPlace place) => Marks[place.Mark];
+
+        public static MapPoint WayAt(WildPlace from, WildWay way)
         {
-            if (!WildMap.Has(layer)) throw new ArgumentOutOfRangeException(nameof(layer), layer, "the layer has no fixed map");
-            return FirstLayer[id];
+            MapPoint at = PlaceAt(from);
+            return way switch
+            {
+                WildWay.North => new MapPoint(at.X, at.Y - WayUp),
+                WildWay.South => new MapPoint(at.X, at.Y + WayDown),
+                WildWay.East => new MapPoint(at.X + WayAcross, at.Y + WayLevel),
+                WildWay.West => new MapPoint(at.X - WayAcross, at.Y + WayLevel),
+                _ => throw new ArgumentOutOfRangeException(nameof(way), way, null),
+            };
         }
 
-        public static string MarkAt(int layer, int id)
+        /// <summary>The middle of what shuts a path: clear of a walker standing at either end.</summary>
+        public static MapPoint BlockAt(Wood wood, WildPath path)
         {
-            if (!WildMap.Has(layer)) throw new ArgumentOutOfRangeException(nameof(layer), layer, "the layer has no fixed map");
-            return Marks[id];
+            WildPlace a = wood.Place(path.From), b = wood.Place(path.To);
+            MapPoint p = PlaceAt(a), q = PlaceAt(b);
+            if (a.CellX != b.CellX) return new MapPoint((p.X + q.X) / 2f, (p.Y + q.Y) / 2f + BlockLevel);
+            MapPoint lower = p.Y > q.Y ? p : q;
+            return new MapPoint(lower.X, lower.Y - BlockUp);
         }
 
-        /// <summary>The path from a place down to the next one, from foot to foot; null when no path joins them.</summary>
-        public static Tunnel Path(int layer, int from, int to) =>
-            WildMap.Has(layer) && FirstLayerPaths.TryGetValue((from, to), out Tunnel path) ? path : null;
-
-        private static IReadOnlyDictionary<(int, int), Tunnel> Paths(LayerMap map)
+        /// <summary>The path from a place to the next one, from foot to foot.</summary>
+        public static Tunnel Path(Wood wood, int from, int to)
         {
-            var paths = new Dictionary<(int, int), Tunnel>();
-            foreach (MapNode node in map.Nodes)
-                foreach (int to in map.Successors(node.Id))
-                {
-                    MapPoint from = FirstLayer[node.Id], down = FirstLayer[to];
-                    var a = new MapPoint(from.X, from.Y + FootDown(node.Kind));
-                    var b = new MapPoint(down.X, down.Y + FootDown(map.Node(to).Kind));
-                    float dx = b.X - a.X, dy = b.Y - a.Y, s = paths.Count % 2 == 1 ? Bend : -Bend;
-                    var c1 = new MapPoint(a.X + dx * 0.3f - dy * s, a.Y + dy * 0.3f + dx * s);
-                    var c2 = new MapPoint(a.X + dx * 0.7f + dy * s * BendBack, a.Y + dy * 0.7f - dx * s * BendBack);
-                    paths[(node.Id, to)] = new Tunnel(from, a, c1, c2, b, down);
-                }
-            return paths;
+            WildPlace start = wood.Place(from), end = wood.Place(to);
+            MapPoint p = PlaceAt(start), q = PlaceAt(end);
+            var a = new MapPoint(p.X, p.Y + FootDown(start.Row == Wood.BossRow ? NodeKind.Boss : NodeKind.Unknown));
+            var b = new MapPoint(q.X, q.Y + FootDown(end.Row == Wood.BossRow ? NodeKind.Boss : NodeKind.Unknown));
+            float dx = b.X - a.X, dy = b.Y - a.Y, s = (from + to) % 2 == 1 ? Bend : -Bend;
+            var c1 = new MapPoint(a.X + dx * 0.3f - dy * s, a.Y + dy * 0.3f + dx * s);
+            var c2 = new MapPoint(a.X + dx * 0.7f + dy * s * BendBack, a.Y + dy * 0.7f - dx * s * BendBack);
+            return new Tunnel(p, a, c1, c2, b, q);
         }
+    }
+
+    /// <summary>What lies on a shut path of the map, and where.</summary>
+    public sealed class BlockPanel
+    {
+        public BlockPanel(WildShut shut, MapPoint at)
+        {
+            Shut = shut;
+            At = at;
+        }
+
+        public WildShut Shut { get; }
+        public MapPoint At { get; }
     }
 
     /// <summary>One line of 「この先の様子」: how the wood stands now, and what the player did that made it so.</summary>
@@ -120,25 +147,65 @@ namespace Exploration
         public string Place { get; }
     }
 
-    /// <summary>The words of a fixed map. They say what leans which way, and never a number (2026-12-29 Koudai-san).</summary>
+    /// <summary>The words of a wood. They say what leans which way, and never a number (2026-12-29 Koudai-san).</summary>
     public static class WildText
     {
         public const string SignHeading = "この先の様子", WalkHeading = "ここまでの道";
 
-        public const string Hint = "光っている場所へ進めます。通った所へは日数を使わずに移れます。";
+        public const string Hint = "矢印の方角か、印の付いた場所へ進めます。通った所へは日数を使わずに移れます。";
 
         public const string DoorHint = "休める場所が見つかりました。休むか、訓練するかを選んでください。";
 
-        public const string DoorNote = "休める場所を見つけた";
+        public const string DoorNote = "休める場所を見つけた。生きて帰れば、地図に残る";
 
-        public const string FarNote = "まだ遠くて、様子が分からない";
+        /// <summary>A rest an earlier walk found, not entered yet in this one.</summary>
+        public const string KnownRestNote = "前に見つけた、休める場所";
 
-        private static readonly SignRow Quiet = new SignRow("変わった様子はない", "進んだ道と出来事で、この先に出会うものが変わる");
+        /// <summary>The way toward a place not seen yet.</summary>
+        public const string WayNote = "まだ行ったことのない道。着くまで、何があるかは分からない";
 
-        public static IReadOnlyList<SignRow> Signs(IReadOnlyList<WildStep> walk)
+        /// <summary>The way into the boss's place, which can be felt from next door.</summary>
+        public const string BossWayNote = "すぐ先に、大きな気配がある";
+
+        /// <summary>A place an earlier walk entered; what it holds now is drawn anew.</summary>
+        public static string RememberedNote(NodeKind before) =>
+            before == NodeKind.Rest ? KnownRestNote : $"前に来たときは「{ExplorationText.KindLabel(before)}」だった。今は分からない";
+
+        public static string WayName(WildWay way) => way switch
         {
-            List<SignRow> rows = WildRules.Signs(walk).Select(Row).ToList();
-            if (rows.Count == 0) rows.Add(Quiet);
+            WildWay.North => "北",
+            WildWay.East => "東",
+            WildWay.South => "南",
+            WildWay.West => "西",
+            _ => throw new ArgumentOutOfRangeException(nameof(way), way, null),
+        };
+
+        /// <summary>The way the boss lies from the entry, which is all the map tells of it until it is found.</summary>
+        public static SignRow BossSign(Wood wood)
+        {
+            WildPlace boss = wood.Places[wood.Places.Count - 1], entry = wood.Places[0];
+            int dx = boss.CellX - entry.CellX, dy = boss.CellY - entry.CellY;
+            string ns = dy < 0 ? "北" : "南", ew = dx > 0 ? "東" : "西";
+            string way = Math.Abs(dx) > 2 * Math.Abs(dy) ? ew : Math.Abs(dy) > 2 * Math.Abs(dx) ? ns : ns + ew;
+            return new SignRow($"大きな気配が、入口の門から見て{way}のほうにある", "この森の主がいる");
+        }
+
+        /// <summary>A path that fell shut on this walk.</summary>
+        public static SignRow ShutSign(PathShut shut)
+        {
+            string way = shut.FromHere ? WayName(shut.Way) + "への道" : "通ってきた所の、" + WayName(shut.Way) + "への道";
+            return shut.Block == WildBlock.Rocks
+                ? new SignRow(way + "が、落石でふさがれた", "重い宝箱を開けた音で、岩がくずれた")
+                : new SignRow(way + "が、倒木でふさがれた", "手ごわい敵が倒れて、木が巻きこまれた");
+        }
+
+        /// <summary>The newest shut path first, then where the boss is until it is seen, then how the walk changed the wood.</summary>
+        public static IReadOnlyList<SignRow> Signs(IReadOnlyList<WildStep> walk, IReadOnlyList<PathShut> shut, Wood wood, bool bossSeen)
+        {
+            var rows = new List<SignRow>();
+            if (shut.Count > 0) rows.Add(ShutSign(shut[shut.Count - 1]));
+            if (!bossSeen) rows.Add(BossSign(wood));
+            rows.AddRange(WildRules.Signs(walk).Select(Row));
             return rows;
         }
 
@@ -153,8 +220,8 @@ namespace Exploration
             _ => throw new ArgumentOutOfRangeException(nameof(sign), sign, null),
         };
 
-        /// <summary>What can be seen of a place from next door: the part of the wood it lies in, and a path that ends there.</summary>
-        public static IReadOnlyList<string> Look(WildPlace place)
+        /// <summary>What can be told of a place from next door: the part of the wood it lies in, and, once seen, that the path ends there.</summary>
+        public static IReadOnlyList<string> Look(WildPlace place, bool seen)
         {
             var lines = new List<string>
             {
@@ -167,7 +234,7 @@ namespace Exploration
                     _ => throw new ArgumentOutOfRangeException(nameof(place), place.Quarter, null),
                 },
             };
-            if (place.DeadEnd) lines.Add("道はここで終わっている");
+            if (seen && place.DeadEnd) lines.Add("道はここで終わっている");
             return lines;
         }
 
@@ -199,7 +266,7 @@ namespace Exploration
         };
     }
 
-    /// <summary>The right panel of a fixed map (stage px inside the panel): the signs, a rule, and the last places walked.</summary>
+    /// <summary>The right panel of a wood (stage px inside the panel): the signs, a rule, and the last places walked.</summary>
     public static class WildSheet
     {
         public const float SignTextLine = 28f, SignCauseLine = 22f, SignGap = 8f, RuleGap = 10f, WalkRowH = 54f, WalkPicture = 46f;

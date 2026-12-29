@@ -111,7 +111,7 @@ namespace Exploration
         private static IReadOnlyList<StepOption> JumpOptions(ExplorationSession session, MapNode node, int slot, NodeStanding standing)
         {
             var state = session.State;
-            if (!ExplorationReducer.CanTeleport(state, node.Id)) return new StepOption[0];
+            if (!session.CanLand(node.Id)) return new StepOption[0];
             var arrival = standing == NodeStanding.Far ? null : ArrivalEvent(session, node);
             StepForecast ForecastOf(RestChoice choice) => Forecast(state, node.Id, choice, slot, arrival);
             if (node.Kind == NodeKind.Rest)

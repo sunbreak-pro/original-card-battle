@@ -18,7 +18,7 @@ namespace Trial.Geometry
             { "Event", "M12 3l9 9-9 9-9-9zM10 9.6a2 2 0 113 1.7c-.7.5-1 1-1 1.9M12 16.2h.01" },
             { "Trace", "M6 21V11a6 6 0 0112 0v10M3.5 21h17M12 10c1.3 1.5 2 2.6 2 3.8a2 2 0 01-4 0c0-1.2.7-2.3 2-3.8z" },
             { "Carving", "M6 3h12v18H6zM9 8c2-1.6 4 1.6 6 0M9 12.5c2-1.6 4 1.6 6 0M9 17h6" },
-            // a place of the fixed map not entered yet (ours: the JS has none)
+            // a place of a wood not entered yet (ours: the JS has none)
             { "Unknown", "M8.5 8.8a3.6 3.6 0 117 .9c0 2.4-3.5 2.8-3.5 5.3M12 18.6h.01" },
             // band and tools
             { "gear", "M12 8.6a3.4 3.4 0 110 6.8a3.4 3.4 0 010-6.8zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" },

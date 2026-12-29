@@ -1,5 +1,5 @@
-// The session's half of a fixed map (DungeonCore.WildMap, 2026-12-29 Koudai-san): it keeps the walk of the layer, and
-// draws what a place holds as the player enters it (WildRules). On a generated map nothing here acts.
+// The session's half of a wood (DungeonCore.WildMap, 2026-12-29 Koudai-san): it keeps the walk of the layer, draws what a
+// place holds as the player enters it (WildRules), and writes what is learned on the wood's record. On a generated map nothing here acts.
 using System.Collections.Generic;
 using System.Linq;
 using DungeonCore;
@@ -11,6 +11,47 @@ namespace Exploration
         private readonly List<int> _walk = new List<int>();
         private readonly Dictionary<int, Encounter> _met = new Dictionary<int, Encounter>();
         private readonly Dictionary<int, EventKind> _wildEvents = new Dictionary<int, EventKind>();
+
+        private readonly List<PathShut> _shutNow = new List<PathShut>();
+
+        /// <summary>
+        /// The wood with everything written on it so far, for the lineage to keep when the life comes back. It outlives the
+        /// layer; null until the life enters one.
+        /// </summary>
+        public WoodRecord Wood { get; private set; }
+
+        /// <summary>The paths that fell shut on this walk, newest last.</summary>
+        public IReadOnlyList<PathShut> ShutNow => _shutNow.ToList();
+
+        /// <summary>
+        /// Whether the map shows a place: one entered on this walk or an earlier one, the entry, or the trace, whose place
+        /// the life before gave away. Every place of a generated map is shown.
+        /// </summary>
+        public bool IsSeen(int nodeId)
+        {
+            LayerMap map = State.Map;
+            if (!map.IsWild) return true;
+            MapNode node = map.Node(nodeId);
+            return node.Row == 0 || node.Kind == NodeKind.Trace || map.Record.KindAt(nodeId) != null;
+        }
+
+        /// <summary>How many cells off a 標の石 finds a place of a wood the map does not show.</summary>
+        private const int StoneReach = 2;
+
+        /// <summary>
+        /// Whether a 標の石 can land on a place. In a wood it finds the places on the map and those near the player; the
+        /// screen shows the near ones only while the stone is aimed.
+        /// </summary>
+        public bool CanLand(int nodeId)
+        {
+            if (!ExplorationReducer.CanTeleport(State, nodeId)) return false;
+            if (IsSeen(nodeId)) return true;
+            WildPlace here = State.Map.Wood.Place(State.CurrentNodeId), there = State.Map.Wood.Place(nodeId);
+            return System.Math.Abs(here.CellX - there.CellX) + System.Math.Abs(here.CellY - there.CellY) <= StoneReach;
+        }
+
+        /// <summary>A place entered on an earlier walk and not on this one.</summary>
+        public bool IsRemembered(int nodeId) => State.Map.IsWild && nodeId != DoorNode && State.Map.Record.KindAt(nodeId) != null && !_walk.Contains(nodeId);
 
         /// <summary>
         /// The place whose rest was found and not chosen yet, or −1. The player stands at its door: what it holds is known
@@ -28,7 +69,7 @@ namespace Exploration
 
         /// <summary>
         /// The fight behind a combat node: the one met there, or the one the node's seed draws. Null when the node holds no
-        /// fight, and for a place of a fixed map whose fight is not known before it is entered.
+        /// fight, and for a place of a wood whose fight is not known before it is entered.
         /// </summary>
         public Encounter EncounterOf(MapNode node)
         {
@@ -43,10 +84,32 @@ namespace Exploration
             _walk.Clear();
             _met.Clear();
             _wildEvents.Clear();
+            _shutNow.Clear();
             DoorNode = None;
         }
 
-        private WildPlace PlaceOf(int nodeId) => WildMap.Places(State.Profile.Layer).First(p => p.Id == nodeId);
+        private void Remember(int nodeId)
+        {
+            if (!State.Map.IsWild) return;
+            State = State.With(map: State.Map.Remember(nodeId));
+            Wood = State.Map.Record;
+        }
+
+        /// <summary>One path near <paramref name="nodeId"/> falls shut, when one can (WildRules.DrawShut).</summary>
+        private void ShutPath(int nodeId, WildBlock block)
+        {
+            if (!State.Map.IsWild) return;
+            var rng = new SeededRng(unchecked(WildRules.Seed(LayerSeed(RunSeed, State.Profile.Layer), nodeId, _walk.Count) + ShutSalt));
+            WildPath path = WildRules.DrawShut(State.Map, State.CurrentNodeId, _walk, rng);
+            if (path == null) return;
+            State = State.With(map: State.Map.Shut(new WildShut(path, block)));
+            Wood = State.Map.Record;
+            int from = _walk.Contains(path.From) ? path.From : path.To;
+            _shutNow.Add(new PathShut(State.Map.Wood.WayTo(from, from == path.From ? path.To : path.From), from == State.CurrentNodeId, block));
+        }
+
+        /// <summary>Keeps the path that falls shut from following the draw of what the place held.</summary>
+        private const ulong ShutSalt = 0x5C0FUL;
 
         private IRng WildRng(int nodeId) => new SeededRng(WildRules.Seed(LayerSeed(RunSeed, State.Profile.Layer), nodeId, _walk.Count));
 
@@ -54,13 +117,14 @@ namespace Exploration
         private void Reveal(int nodeId)
         {
             if (State.Map.Node(nodeId).Kind != NodeKind.Unknown) return;
-            WildPlace place = PlaceOf(nodeId);
+            WildPlace place = State.Map.Wood.Place(nodeId);
             IReadOnlyList<WildStep> walk = Walk;
             IRng rng = WildRng(nodeId);
-            NodeKind kind = WildRules.DrawKind(place, walk, rng);
+            NodeKind kind = WildRules.DrawKind(place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest));
             if (kind == NodeKind.Event) _wildEvents[nodeId] = WildRules.DrawEvent(State.Profile.Layer, place, walk, rng);
             else if (kind.IsCombat()) _met[nodeId] = WildRules.DrawEncounter(kind, State.Profile.Layer, place, walk, rng);
             State = State.With(map: State.Map.Reveal(nodeId, kind));
+            Remember(nodeId);
         }
 
         /// <summary>True when the player must choose between rest and training first: the place turned out to be a 休息.</summary>
@@ -73,4 +137,7 @@ namespace Exploration
             return true;
         }
     }
+
+    /// <summary>A path that fell shut on this walk: the way it led, whether it left the place the player stood on, and what lies on it.</summary>
+    public sealed record PathShut(WildWay Way, bool FromHere, WildBlock Block);
 }
