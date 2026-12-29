@@ -1,0 +1,52 @@
+{
+ "brace": {
+  "strength": 0.45,
+  "strength2": 0.57,
+  "prompt": "Painterly dark fantasy card illustration, thick confident brushwork, deep smooth shadow swallowing the edges, one single colored light. Under a huge pale moon, the same young swordsman with short messy ash brown hair and light blue eyes, calm stern anime face, ragged muted steel blue cloth mantle and long torn cloak fastened by one round golden button, dark navy tunic, two brown leather belts, black leather sleeves with brown elbow guards, black fingerless gloves, dark trousers, round brown knee guards, tall dark boots with folded brown cuffs, a black iron lantern with an amber flame at his right hip, one straight steel longsword with a thin golden crossguard, stands facing us with both hands resting on the pommel of the planted sword, breathing slowly with closed eyes, cold silver moonlight on his hair and shoulders."
+ },
+ "dash_in": {
+  "strength": 0.45,
+  "strength2": 0.57,
+  "prompt": "Painterly dark fantasy card illustration, thick confident brushwork, deep smooth shadow swallowing the edges, one single colored light. In heavy night rain, the same young swordsman with short messy ash brown hair and light blue eyes, calm stern anime face, ragged muted steel blue cloth mantle and long torn cloak fastened by one round golden button, dark navy tunic, two brown leather belts, black leather sleeves with brown elbow guards, black fingerless gloves, dark trousers, round brown knee guards, tall dark boots with folded brown cuffs, a black iron lantern with an amber flame at his right hip, one straight steel longsword with a thin golden crossguard, dashes to the right, body leaning far forward, cloak streaming behind, sword held ahead, electric blue light and splashing water behind his rear foot."
+ },
+ "leap_back": {
+  "strength": 0.45,
+  "strength2": 0.57,
+  "prompt": "Painterly dark fantasy card illustration, thick confident brushwork, deep smooth shadow swallowing the edges, one single colored light. The same young swordsman with short messy ash brown hair and light blue eyes, calm stern anime face, ragged muted steel blue cloth mantle and long torn cloak fastened by one round golden button, dark navy tunic, two brown leather belts, black leather sleeves with brown elbow guards, black fingerless gloves, dark trousers, round brown knee guards, tall dark boots with folded brown cuffs, a black iron lantern with an amber flame at his right hip, one straight steel longsword with a thin golden crossguard, is in the air leaping backward to the left, while on the right a giant dark stag smashes its branching antlers into the ground and the earth bursts in ochre gold dust and fire light."
+ },
+ "water_stance": {
+  "strength": 0.35,
+  "strength2": 0.47,
+  "prompt": "Painterly dark fantasy card illustration, thick confident brushwork, deep smooth shadow swallowing the edges, one single colored light. Seen from far away and slightly above, a small figure in a blue cloak with an amber lantern stands on a still black lake at night, glowing turquoise rings of water spread around his feet, dark pine shore far behind."
+ },
+ "feint": {
+  "strength": 0.45,
+  "strength2": 0.57,
+  "prompt": "Painterly dark fantasy card illustration, thick confident brushwork, deep smooth shadow swallowing the edges, one single colored light. The same young swordsman with short messy ash brown hair and light blue eyes, calm stern anime face, ragged muted steel blue cloth mantle and long torn cloak fastened by one round golden button, dark navy tunic, two brown leather belts, black leather sleeves with brown elbow guards, black fingerless gloves, dark trousers, round brown knee guards, tall dark boots with folded brown cuffs, a black iron lantern with an amber flame at his right hip, one straight steel longsword with a thin golden crossguard, holds the sword over his shoulder and looks to the left, while translucent glowing violet afterimages of the blade fan out behind him in the violet dark."
+ },
+ "boar_rush": {
+  "strength": 0.45,
+  "strength2": 0.57,
+  "prompt": "Painterly dark fantasy card illustration, thick confident brushwork, deep smooth shadow swallowing the edges, one single colored light. A colossal boar spirit of deep crimson smoke with ivory tusks and burning eyes looms behind the same young swordsman with short messy ash brown hair and light blue eyes, calm stern anime face, ragged muted steel blue cloth mantle and long torn cloak fastened by one round golden button, dark navy tunic, two brown leather belts, black leather sleeves with brown elbow guards, black fingerless gloves, dark trousers, round brown knee guards, tall dark boots with folded brown cuffs, a black iron lantern with an amber flame at his right hip, one straight steel longsword with a thin golden crossguard, who stands small in front with a wide stance and the sword over his shoulder, crimson light around his silhouette."
+ },
+ "observe": {
+  "strength": 0.55,
+  "strength2": 0.67,
+  "prompt": "Painterly dark fantasy card illustration, thick confident brushwork, deep smooth shadow swallowing the edges, one single colored light. Extreme close-up of a young man's face in darkness, short messy ash brown hair falling between the eyes, one light blue eye lit by icy light, and in its iris the small reflection of a dark deer with branching antlers and a white mask face, the other half of the face sinks in shadow."
+ },
+ "first_aid": {
+  "strength": 0.5,
+  "strength2": 0.62,
+  "prompt": "Painterly dark fantasy card illustration, thick confident brushwork, deep smooth shadow swallowing the edges, one single colored light. Looking down at the hands of a young swordsman sitting on a stone floor, black leather sleeves and black fingerless gloves, he winds a scarlet cloth bandage around his forearm, dark navy tunic and steel blue cloak around him, a black iron lantern with an amber flame beside him."
+ },
+ "footwork": {
+  "strength": 0.55,
+  "strength2": 0.67,
+  "prompt": "Painterly dark fantasy card illustration, thick confident brushwork, deep smooth shadow swallowing the edges, one single colored light. Close view at ground level of two tall dark leather boots with folded brown cuffs and round brown knee guards stepping to the right across wet broken stone, a swirl of glowing yellow green light trailing from the rear heel."
+ },
+ "mow_down": {
+  "strength": 0.4,
+  "strength2": 0.52,
+  "prompt": "Painterly dark fantasy card illustration, thick confident brushwork, deep smooth shadow swallowing the edges, one single colored light. Seen from above in the dark, a great ring of pale golden light swept by a sword around the same young swordsman with short messy ash brown hair and light blue eyes, calm stern anime face, ragged muted steel blue cloth mantle and long torn cloak fastened by one round golden button, dark navy tunic, two brown leather belts, black leather sleeves with brown elbow guards, black fingerless gloves, dark trousers, round brown knee guards, tall dark boots with folded brown cuffs, a black iron lantern with an amber flame at his right hip, one straight steel longsword with a thin golden crossguard, with four monsters thrown back at its edge as dark shapes with golden rims: a mushroom creature, a flame shaped slime, a deer with a white mask, a spined lizard hound."
+ }
+}
