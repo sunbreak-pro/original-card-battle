@@ -474,7 +474,7 @@ namespace Trial.Bridge.Tests
             List<DeckRow> rows = deck.Take(deck.Count - 3)
                 .Concat(new[] { new DeckRow("obs-1", "observe"), new DeckRow("obs-2", "observe"), new DeckRow("obs-3", "observe") }).ToList();
             int saves = 0;
-            foreach (ulong seed in new ulong[] { 78, 90, 77, 83, 84, 88, 94, 60, 62, 63, 73, 99, 100 })
+            foreach (ulong seed in new ulong[] { 78, 90, 77, 83, 84, 88, 94, 60, 62, 63, 73, 99, 100, 101, 102, 103, 104 })
             {
                 LifeStartData start = StartData(seed, rows);
                 Expedition raw = Life.LifeSetup(Clone(start)).Expedition;
