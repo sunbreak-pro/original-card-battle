@@ -184,7 +184,8 @@ namespace Trial.Bridge.Tests
                 // With nothing new next to it, the walk heads back over resolved nodes toward the nearest new one. The
                 // longer maps of #1049 leave pockets a walk that only looks one step ahead would pace in forever.
                 MapNode node = pick(fresh.Count > 0 ? fresh : new List<MapNode> { TowardFresh(st) ?? open[0] }, st);
-                if (node.Kind == NodeKind.Trace) opts.OnTrace?.Invoke(st.Profile.Layer);
+                // The way to the nearest new node can lead back over the trace this life already took.
+                if (node.Kind == NodeKind.Trace && !st.HasResolved(node.Id)) opts.OnTrace?.Invoke(st.Profile.Layer);
                 Assert.That(s.Step(node.Id), Is.True, "step refused");
             }
         }
