@@ -224,5 +224,34 @@ namespace InheritanceCore.Tests
             var carving = DieAt(Inheritance.NoteCarving(Inheritance.NewLineage(Seed)), 2);
             Assert.That(Inheritance.HallView(carving).Traces[0].PlaceLine, Is.EqualTo("第 2 層　龍神の秘跡"));
         }
+
+        [Test]
+        public void TheWoodStaysWithALifeThatCameBack_AndIsGoneWithOneThatFell()
+        {
+            var wood = new WoodRecord(18446744073709551615UL, new[] { new WildSeen(4, NodeKind.Rest), new WildSeen(1, NodeKind.Battle) },
+                new[] { new WildShut(Wood.Grow(18446744073709551615UL).Paths[5], WildBlock.Log) });
+            foreach (bool carryOver in new[] { false, true })
+            {
+                Lineage lineage = Inheritance.NewLineage(5UL, carryOver);
+                Assert.That(Json.Stringify(lineage.Player.ToJson()), Does.Not.Contain("Wood"));
+                Lineage End(Lineage of, RunPhase phase, WoodRecord? found) => Inheritance.RecordEnd(Inheritance.StartLife(of).Lineage, null,
+                    new LifePlace(1, 4, NodeKind.Battle, phase), null, new Journal(wood: found));
+
+                lineage = End(lineage, RunPhase.Survived, wood);
+                Assert.That(lineage.Player.Wood, Is.SameAs(wood));
+                WoodRecord read = Inheritance.Deserialize(Inheritance.Serialize(lineage)).Player.Wood!;
+                Assert.That((read.Seed, read.Seen, read.Shut), Is.EqualTo((wood.Seed, wood.Seen, wood.Shut)));
+                Assert.That(Inheritance.NoteCarving(lineage).Player.Wood, Is.SameAs(wood));
+                Assert.That(End(lineage, RunPhase.Fallen, wood).Player.Wood, Is.Null);
+            }
+        }
+
+        [TestCase("{\"Seed\":\"5\",\"Seen\":[{\"NodeId\":21,\"Kind\":\"Rest\"}],\"Shut\":[]}")]
+        [TestCase("{\"Seed\":\"5\",\"Seen\":[{\"NodeId\":2,\"Kind\":\"9\"}],\"Shut\":[]}")]
+        [TestCase("{\"Seed\":\"5\",\"Seen\":[],\"Shut\":[{\"From\":0,\"To\":20,\"Block\":\"Log\"}]}")]
+        [TestCase("{\"Seed\":5,\"Seen\":[],\"Shut\":[]}")]
+        [TestCase("{\"Seed\":\"5\"}")]
+        public void AWoodThatDoesNotFitItsSeedIsRefused(string json) =>
+            Assert.That(() => PlayerKnowledge.WoodFromJson(Json.Parse(json)), Throws.InstanceOf<Exception>());
     }
 }

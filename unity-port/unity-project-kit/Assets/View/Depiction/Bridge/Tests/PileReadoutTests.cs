@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -14,7 +15,7 @@ namespace Depiction.Bridge.Tests
 
         private static readonly CardDef[] Kinds =
         {
-            CardCatalog.PurgeFlash, CardCatalog.Brace, CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.ReachThrust,
+            CardCatalog.PurgeFlash, CardCatalog.Brace, CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.ShadowLunge,
         };
 
         /// <summary>20 cards, dealt in this order (NoShuffle): the first hand holds 遠間の構え and 呼吸を整える (a card on oneself, so the gap does not matter).</summary>
@@ -22,9 +23,9 @@ namespace Depiction.Bridge.Tests
 
         private static (CoreScriptWriter Writer, BattleState State, DepictionFrame Opening) Opened()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Deck(), BattleSetup.SliceFieldCells, StartGap: 2);
+            var setup = new BattleSetup(RulePolearm.Def, Deck(), BattleSetup.SliceFieldCells, StartGap: 2);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             return (writer, state, writer.Opening(state));
         }
 

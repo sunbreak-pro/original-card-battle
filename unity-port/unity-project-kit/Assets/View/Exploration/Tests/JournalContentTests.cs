@@ -51,9 +51,9 @@ namespace Exploration.Tests
             JournalPage page = EnemyJournal.Page("shadow_hound", 2);
 
             Assert.That(page.Rows.Select(r => r.Label), Is.EqualTo(new[] { "間合い 0", "間合い 1〜2", "間合い 3 以上", "得意な間合い", "弱点" }));
-            Assert.That(page.TextOf(page.Rows[0]), Is.EqualTo("噛みつき。出血が 2 スタック残る"));
+            Assert.That(page.TextOf(page.Rows[0]), Is.EqualTo("噛みつき。1 マス下がっても届き、出血が 1 スタック残る"));
             Assert.That(page.TextOf(page.Rows[3]), Is.EqualTo("0"));
-            Assert.That(page.TextOf(page.Rows[4]), Does.StartWith("HP 80 で、通常の敵では低め。"));
+            Assert.That(page.TextOf(page.Rows[4]), Does.StartWith("離れても 1 ターンで詰められる。"));
         }
 
         [Test]

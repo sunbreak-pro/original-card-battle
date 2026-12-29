@@ -92,21 +92,31 @@ namespace Trial.Bridge
         public string SurveyTarget(int layer, LayerMap map)
         {
             if (_ex == null || map == null) return null;
-            ulong runSeed = _ex.Session.RunSeed;
             List<MapNode> nodes = map.Nodes.OrderBy(n => n.Id).ToList();
             foreach (NodeKind kind in SurveyOrder)
             {
                 foreach (MapNode node in nodes)
                 {
                     if (node.Kind != kind) continue;
-                    foreach (string id in EncounterAt(runSeed, node, layer).EnemyIds)
+                    foreach (string id in Behind(node, layer).EnemyIds)
                     {
                         if (_ex.DisclosureOf(id) < JournalPage.MaxDisclosure) return id;
                     }
                 }
             }
+            // a wood's places are not known before they are entered: the layer's own fights stand in for them
+            if (map.IsWild)
+            {
+                LayerEncounterTable table = LayerEncounters.Of(layer);
+                foreach (string id in table.Elite.Concat(table.Normal).SelectMany(e => e.EnemyIds))
+                    if (_ex.DisclosureOf(id) < JournalPage.MaxDisclosure) return id;
+            }
             return null;
         }
+
+        /// <summary>The fight behind a node: on a wood the one the walk drew (ExplorationSession.EncounterOf), else the seed's.</summary>
+        private Encounter Behind(MapNode node, int layer) =>
+            _ex.Session.State != null && _ex.Session.State.Map.IsWild ? _ex.Session.EncounterOf(node) : EncounterAt(_ex.Session.RunSeed, node, layer);
 
         /// <summary>
         /// What a node the session just resolved means for the journal, on top of what the session did (called at the end
@@ -169,7 +179,7 @@ namespace Trial.Bridge
         public NodeIntel ForNode(MapNode node, int layer, bool surveyed)
         {
             if (_ex == null || node == null || !node.Kind.IsCombat()) return null;
-            Encounter encounter = EncounterAt(_ex.Session.RunSeed, node, layer);
+            Encounter encounter = Behind(node, layer);
             if (encounter == null || !encounter.EnemyIds.Any()) return null;
 
             // A JS Map: the enemies in the encounter's order, each once.

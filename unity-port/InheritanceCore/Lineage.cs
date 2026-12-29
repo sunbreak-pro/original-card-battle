@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using BattleCore;
 using DungeonCore;
@@ -55,10 +56,11 @@ namespace InheritanceCore
     /// <summary>The player's own knowledge, kept across lives (R-01, R-18, R-20).</summary>
     public sealed class PlayerKnowledge
     {
-        public PlayerKnowledge(bool carvingTaken = false, bool rootDefeated = false)
+        public PlayerKnowledge(bool carvingTaken = false, bool rootDefeated = false, WoodRecord? wood = null)
         {
             CarvingTaken = carvingTaken;
             RootDefeated = rootDefeated;
+            Wood = wood;
         }
 
         /// <summary>The layer-two carving was read: layer 2 shows 龍神の秘跡 from now on.</summary>
@@ -67,14 +69,64 @@ namespace InheritanceCore
         /// <summary>歪みの根 was defeated once (the out-of-game unlock of 根の裂け目).</summary>
         public bool RootDefeated { get; }
 
-        public PlayerKnowledge With(bool? carvingTaken = null, bool? rootDefeated = null) =>
-            new PlayerKnowledge(carvingTaken ?? CarvingTaken, rootDefeated ?? RootDefeated);
+        /// <summary>
+        /// The wood of layer 1 as the last life left it (dungeon_exploration_v4.md §3.4): a life that came back finds the same
+        /// wood with what it wrote on the map. Null when the life did not come back, and the next one enters a new wood.
+        /// </summary>
+        public WoodRecord? Wood { get; }
 
-        public JsonObject ToJson() => new JsonObject
+        public PlayerKnowledge With(bool? carvingTaken = null, bool? rootDefeated = null) =>
+            new PlayerKnowledge(carvingTaken ?? CarvingTaken, rootDefeated ?? RootDefeated, Wood);
+
+        public PlayerKnowledge WithWood(WoodRecord? wood) => new PlayerKnowledge(CarvingTaken, RootDefeated, wood);
+
+        /// <summary>Wood is the C#'s own key, written only when there is one, so a lineage without them stays the JS's byte for byte.</summary>
+        public JsonObject ToJson()
         {
-            ["CarvingTaken"] = CarvingTaken,
-            ["RootDefeated"] = RootDefeated,
+            var o = new JsonObject
+            {
+                ["CarvingTaken"] = CarvingTaken,
+                ["RootDefeated"] = RootDefeated,
+            };
+            if (Wood != null) o["Wood"] = WoodToJson(Wood);
+            return o;
+        }
+
+        public static JsonObject WoodToJson(WoodRecord wood) => new JsonObject
+        {
+            // a JSON number holds no ulong
+            ["Seed"] = wood.Seed.ToString(CultureInfo.InvariantCulture),
+            ["Seen"] = wood.Seen.Select(s => (object?)new JsonObject { ["NodeId"] = s.NodeId, ["Kind"] = s.Kind.ToString() }).ToList(),
+            ["Shut"] = wood.Shut.Select(s => (object?)new JsonObject
+            {
+                ["From"] = s.Path.From, ["To"] = s.Path.To, ["Block"] = s.Block.ToString(),
+            }).ToList(),
         };
+
+        /// <summary>The wood of a save, or null when the key is absent. A record that does not fit the wood its seed grows is refused.</summary>
+        public static WoodRecord? WoodFromJson(object? json)
+        {
+            if (Js.IsNullish(json)) return null;
+            if (!ulong.TryParse(Js.Get(json, "Seed") as string, NumberStyles.None, CultureInfo.InvariantCulture, out ulong seed))
+                throw new InheritanceRuleException("the seed of a wood must be a whole number in a string");
+            Wood wood = DungeonCore.Wood.Grow(seed);
+            int last = wood.Places.Count - 1;
+            var record = new WoodRecord(seed,
+                WoodList(json, "Seen").Select(s => new WildSeen(Js.RequireInt(Js.Get(s, "NodeId"), "a place of a wood", 0, last), WoodName<NodeKind>(s, "Kind"))),
+                WoodList(json, "Shut").Select(s => new WildShut(
+                    new WildPath(Js.RequireInt(Js.Get(s, "From"), "a shut path's start", 0, last), Js.RequireInt(Js.Get(s, "To"), "a shut path's end", 0, last)),
+                    WoodName<WildBlock>(s, "Block"))));
+            if (record.Shut.Any(s => !wood.Paths.Contains(s.Path))) throw new InheritanceRuleException("a shut path is not one of the wood's");
+            return record;
+        }
+
+        private static List<object?> WoodList(object? json, string key) =>
+            Js.Get(json, key) as List<object?> ?? throw new InheritanceRuleException($"a wood's {key} must be a list");
+
+        private static T WoodName<T>(object? json, string key) where T : struct, Enum =>
+            Js.Get(json, key) is string name && Enum.TryParse(name, out T value) && Enum.IsDefined(typeof(T), value) && value.ToString() == name
+                ? value
+                : throw new InheritanceRuleException($"a wood's {key} is not one of the known names");
     }
 
     /// <summary>
@@ -388,8 +440,8 @@ namespace InheritanceCore
     /// A journal as this module keeps it: 開示度 by enemy id, the rare pages, the memo and the 走り書き inherited
     /// from earlier heirs. The page of terms and statuses is not part of it (tier1 R1-10). A journal handed in
     /// may be loose (titles missing, 開示度 0, any order); <see cref="Inheritance.NormalizeJournal"/> gives the
-    /// kept form. <see cref="CarvingTaken"/> is an input only (the life read the carving: recordEnd records it
-    /// on the player); a normalised journal never carries it and its JSON has no such key.
+    /// kept form. <see cref="CarvingTaken"/> and <see cref="Wood"/> are inputs only (what the life read and the map it wrote:
+    /// recordEnd records them on the player); a normalised journal never carries them and its JSON has no such keys.
     /// </summary>
     public sealed class Journal
     {
@@ -398,13 +450,15 @@ namespace InheritanceCore
             IEnumerable<JournalPage>? pages = null,
             string? memo = null,
             IEnumerable<Scribble>? scribbles = null,
-            bool carvingTaken = false)
+            bool carvingTaken = false,
+            WoodRecord? wood = null)
         {
             Disclosure = new OrderedMap<int>(disclosure ?? Array.Empty<KeyValuePair<string, int>>());
             Pages = Frozen.List(pages ?? Array.Empty<JournalPage>());
             Memo = memo ?? "";
             Scribbles = Frozen.List(scribbles ?? Array.Empty<Scribble>());
             CarvingTaken = carvingTaken;
+            Wood = wood;
         }
 
         /// <summary>
@@ -416,11 +470,12 @@ namespace InheritanceCore
             IEnumerable<KeyValuePair<string, int>>? disclosure = null,
             string? memo = null,
             IEnumerable<Scribble>? scribbles = null,
-            bool carvingTaken = false)
+            bool carvingTaken = false,
+            WoodRecord? wood = null)
         {
             Inheritance.RequireInt(pageCount, "page count", 0);
             var pages = Enumerable.Range(1, pageCount).Select(i => new JournalPage("page-" + i, InheritanceText.RarePageTitle(i)));
-            return new Journal(disclosure, pages, memo, scribbles, carvingTaken);
+            return new Journal(disclosure, pages, memo, scribbles, carvingTaken, wood);
         }
 
         /// <summary>A journal whose rare pages are given by id only (titled 「希少な頁 n」 by their place).</summary>
@@ -438,6 +493,7 @@ namespace InheritanceCore
         public string Memo { get; }
         public IReadOnlyList<Scribble> Scribbles { get; }
         public bool CarvingTaken { get; }
+        public WoodRecord? Wood { get; }
 
         /// <summary>The journal as the JS writes it: Disclosure, Pages, Memo, Scribbles.</summary>
         public JsonObject ToJson()

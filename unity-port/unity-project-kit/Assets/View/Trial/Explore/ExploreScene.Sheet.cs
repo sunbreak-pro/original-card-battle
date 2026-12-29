@@ -67,10 +67,15 @@ namespace Trial.Explore
             RoomCard = null;
         }
 
-        /// <summary>The sheet: a row for each kind on the map (its drawing, its icon, its name and what waits there).</summary>
+        /// <summary>The sheet: a row for each kind on the map (its icon, its name and what waits there).</summary>
         private void DrawSheet()
         {
             RectTransform body = DetailBody;
+            if (Screen.Signs != null)
+            {
+                DrawWildSheet();
+                return;
+            }
             float w = ExploreStyle.DetailW - 2f * MapSheet.Pad;
             float x = MapSheet.Pad, y = MapSheet.Pad;
             Label.Make(body, ExplorationText.KindSheetHeading, PanelText(SheetHeadingCss), x, y, w, MapSheet.HeadingLine, "sheet-heading");
@@ -81,13 +86,6 @@ namespace Trial.Explore
             {
                 RectTransform line = Ui.Div(body, "ocbg-explore-kind", x, y, w, rowH);
                 float tx = 0f;
-                Sprite picture = Pictures?.Room(row.Kind);
-                if (picture)
-                {
-                    float side = Math.Min(MapSheet.PictureW, rowH - 4f);
-                    MapPicture.Room(line, picture, (MapSheet.PictureW - side) / 2f, (rowH - side) / 2f, side);
-                    tx = MapSheet.PictureW + MapSheet.PictureGap;
-                }
                 PathGraphic icon = ExploreIcons.Ico(line, row.Kind, MapSheet.Icon, KindColor(row.Kind));
                 Ui.Place(icon.rectTransform, tx, (rowH - MapSheet.Icon) / 2f);
                 tx += MapSheet.Icon + MapSheet.IconGap;
@@ -97,6 +95,42 @@ namespace Trial.Explore
                 y += rowH;
             }
             Label.Make(body, ExplorationText.KindSheetFoot, note, x, y + MapSheet.FootGap, w, MapSheet.FootLine, "sheet-foot");
+        }
+
+        /// <summary>The sheet of a wood (WildSheet): how the wood stands and why, then the places walked last.</summary>
+        private void DrawWildSheet()
+        {
+            RectTransform body = DetailBody;
+            float w = ExploreStyle.DetailW - 2f * MapSheet.Pad;
+            float x = MapSheet.Pad, y = MapSheet.Pad;
+            TextStyle heading = PanelText(SheetHeadingCss), name = PanelText(SheetNameCss), note = PanelText(SheetNoteCss);
+            (int signs, int walk) = WildSheet.Fit(UiNode.Of(Detail).H, Screen.Signs.Count, Screen.Walk.Count);
+            Label.Make(body, WildText.SignHeading, heading, x, y, w, MapSheet.HeadingLine, "sheet-heading");
+            y += MapSheet.HeadingLine + MapSheet.HeadingGap;
+            for (int i = 0; i < signs; i++)
+            {
+                SignRow sign = Screen.Signs[i];
+                Label.Make(body, sign.Text, name, x, y, w, WildSheet.SignTextLine, "sign");
+                Label.Make(body, sign.Cause, note, x, y + WildSheet.SignTextLine, w, WildSheet.SignCauseLine, "cause");
+                y += WildSheet.SignH;
+            }
+            y += WildSheet.RuleGap;
+            BoxGraphic.Make(body, "background: var(--rule);", x, y, w, 1f, "rule").raycastTarget = false;
+            y += WildSheet.RuleGap;
+            Label.Make(body, WildText.WalkHeading, heading, x, y, w, MapSheet.HeadingLine, "sheet-heading");
+            y += MapSheet.HeadingLine + MapSheet.HeadingGap;
+            for (int i = Screen.Walk.Count - walk; i < Screen.Walk.Count; i++)
+            {
+                WalkRow row = Screen.Walk[i];
+                RectTransform line = Ui.Div(body, "ocbg-explore-walk", x, y, w, WildSheet.WalkRowH);
+                const float side = WildSheet.WalkPicture, tx = side + MapSheet.PictureGap;
+                Sprite picture = Pictures?.Room(row.NodeId, row.Kind);
+                if (picture) MapPicture.Room(line, picture, 0f, 0f, side);
+                else Ui.Place(ExploreIcons.Ico(line, row.Kind, MapSheet.Icon, KindColor(row.Kind)).rectTransform, (side - MapSheet.Icon) / 2f, (side - MapSheet.Icon) / 2f);
+                Label.Make(line, row.Text, name, tx, 0f, w - tx, MapSheet.NameLine, "name");
+                Label.Make(line, row.Place, note, tx, MapSheet.NameLine, w - tx, MapSheet.NoteLine, "note");
+                y += WildSheet.WalkRowH;
+            }
         }
 
         /// <summary>
@@ -130,7 +164,7 @@ namespace Trial.Explore
                 foreach (string line in opt.Forecast.Lines) y += CardText(line, CardLineCss, pad, y, cw);
                 foreach (string warning in opt.Forecast.Warnings) y += CardText("！ " + warning, CardLineCss, pad, y, cw);
             }
-            Vector2 p = NodePos(node);
+            Vector2 p = SpotPos(node);
             FinishCard(y + pad, p.x, p.y, FaceWOf(node), 2f * HalfHOf(node), node.Id, buttons);
         }
 

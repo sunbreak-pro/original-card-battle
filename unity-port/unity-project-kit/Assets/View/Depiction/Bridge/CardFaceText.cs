@@ -29,8 +29,10 @@ namespace Depiction.Bridge
             face.PrintedCost = def.Cost;
             face.Values = Values(def.Face, def.Attributes);
             face.Lasting = def.Face.Stance != null && def.Attribute.HasFlag(BattleAttribute.Stance);
-            face.TextLines = face.Lasting ? LastingLines(def.Face) : TextLines(def.Face, def.Attributes);
+            face.TextLines = face.Lasting ? LastingLines(def.Face) : TextLines(def.Face, def.Attributes, AimsAtAll(def));
             face.ConditionText = ConditionText(def);
+            face.TargetWord = TargetWord(def);
+            face.KindWord = AttributeWord(def.Attribute);
             face.CutsRecovery = CutsRecovery(def);
             face.HoverLine = HoverLine(def);
             face.Detail = Detail(def);
@@ -53,32 +55,43 @@ namespace Depiction.Bridge
         {
             var values = new List<CardValue>();
             if (face.Stance != null && attributes.HasFlag(BattleAttribute.Stance)) return values;
-            if (attributes.HasFlag(BattleAttribute.Attack)) values.Add(Value(CardValueKind.Power, CoreText.FacePower(face).ToString(), "威力"));
-            if (face.Move > 0) values.Add(Value(CardValueKind.Close, face.Move.ToString(), "詰める"));
-            else if (face.Move < 0) values.Add(Value(CardValueKind.Back, (-face.Move).ToString(), "離れる"));
-            if (face.Push > 0) values.Add(Value(CardValueKind.Push, face.Push.ToString(), "押す"));
-            else if (face.Push < 0) values.Add(Value(CardValueKind.Pull, (-face.Push).ToString(), "引く"));
-            if (face.Guard > 0) values.Add(Value(CardValueKind.Guard, face.Guard.ToString(), "Guard"));
-            if (face.Heal > 0) values.Add(Value(CardValueKind.Heal, "+" + face.Heal, "回復"));
-            if (face.Draw > 0) values.Add(Value(CardValueKind.Draw, face.Draw.ToString(), "ドロー"));
+            if (attributes.HasFlag(BattleAttribute.Attack)) values.Add(Value(CardValueKind.Power, CoreText.FacePower(face).ToString(), "威力", "敵に ", " ダメージ"));
+            if (face.Move > 0) values.Add(Value(CardValueKind.Close, face.Move.ToString(), "詰める", "", " マス詰める"));
+            else if (face.Move < 0) values.Add(Value(CardValueKind.Back, (-face.Move).ToString(), "離れる", "", " マス離れる"));
+            if (face.Push > 0) values.Add(Value(CardValueKind.Push, face.Push.ToString(), "押す", "敵を ", " マス押す"));
+            else if (face.Push < 0) values.Add(Value(CardValueKind.Pull, (-face.Push).ToString(), "引く", "敵を ", " マス引く"));
+            if (face.Guard > 0) values.Add(Value(CardValueKind.Guard, face.Guard.ToString(), "Guard", "Guard ", " を得る"));
+            if (face.Heal > 0) values.Add(Value(CardValueKind.Heal, "+" + face.Heal, "回復", "HP ", " 回復"));
+            if (face.Draw > 0) values.Add(Value(CardValueKind.Draw, face.Draw.ToString(), "ドロー", "カードを ", " 枚引く"));
             return values;
         }
 
-        private static CardValue Value(CardValueKind kind, string number, string word)
+        private static CardValue Value(CardValueKind kind, string number, string word, string before, string after)
         {
-            return new CardValue { Kind = kind, Number = number, Word = word };
+            return new CardValue { Kind = kind, Number = number, Word = word, Before = before, After = after };
         }
+
+        private const string AllFoes = "届く敵すべて";
+
+        /// <summary>§6.1: whom the card is played on, short enough to stand beside its reach.</summary>
+        public static string TargetWord(CardDef def) => !Directed(def) ? "自分" : AimsAtAll(def) ? "敵すべて" : "敵 1 体";
+
+        /// <summary>The card lands on every enemy in reach (§7.4 all) and is released above the throw line.</summary>
+        public static bool AimsAtAll(CardDef def) => def.Targets == TargetKind.All && Directed(def);
 
         // ---- §6.1 説明 ----------------------------------------------------------------------------
 
         /// <summary>
         /// The rows under the values: the statuses first (「敵に 鈍足 2・疲労 2」, 「自分に 強化 2」),
         /// then what has no column (崩し, スタミナ, and any value past the second). At most three rows.
+        /// A card that hits every enemy in reach says so first, on its status row when it has one: nothing else on the
+        /// face tells it from a card aimed at one.
         /// </summary>
-        public static List<string> TextLines(Face face, BattleAttribute attributes)
+        public static List<string> TextLines(Face face, BattleAttribute attributes, bool everyone = false)
         {
             var lines = new List<string>();
-            lines.AddRange(StatusRows(face, onSelf: false, head: "敵に "));
+            lines.AddRange(StatusRows(face, onSelf: false, head: everyone ? AllFoes + "に " : "敵に "));
+            if (everyone && lines.Count == 0) lines.Add(AllFoes + "に当たる");
             lines.AddRange(StatusRows(face, onSelf: true, head: "自分に "));
             if (face.Break > 0) lines.Add("崩し " + face.Break);
             if (face.StaminaGain > 0) lines.Add("スタミナ +" + face.StaminaGain);
@@ -237,7 +250,7 @@ namespace Depiction.Bridge
         {
             string kind = AttributeWord(def.Attribute);
             if (!Directed(def)) return kind + " ・ 自分";
-            string whom = def.Targets == TargetKind.All ? "届く敵すべて" : "敵 1 体";
+            string whom = def.Targets == TargetKind.All ? AllFoes : "敵 1 体";
             return kind + " ・ " + whom + " ・ 間合い " + def.Face.ReachOrDefault.ToText();
         }
 
@@ -342,15 +355,15 @@ namespace Depiction.Bridge
         /// push the enemy cannot take, decision A of 2026-10-17), so a Guard card that pushes, such as
         /// 盾押し, has a stripe too although it does not attack. The preview keeps the enemy standing,
         /// so the number is cut to the HP the enemy has. 0 for a slot out of reach or fallen. Empty
-        /// for a card aimed at nobody, a card not in the hand, and a card aimed at every enemy in reach
-        /// — the core previews that one on the nearest alone, and no card in the catalogue has it yet.
+        /// for a card aimed at nobody and a card not in the hand. A card aimed at every enemy in reach is read on each
+        /// (TurnLoop.PreviewLanding).
         /// </summary>
         public static List<int> HpLoss(BattleState state, string instanceId)
         {
             var loss = new List<int>();
             if (state == null) throw new ArgumentNullException(nameof(state));
             CardInstance card = Find(state, instanceId);
-            if (card == null || !Directed(card.Def) || card.Def.Targets != TargetKind.One) return loss;
+            if (card == null || !Directed(card.Def) ) return loss;
 
             var living = new HashSet<int>(state.Living);
             for (int i = 0; i < state.Enemies.Count; i++)
@@ -358,8 +371,7 @@ namespace Depiction.Bridge
                 int hp = 0;
                 if (living.Contains(i))
                 {
-                    PlayPreview preview = TurnLoop.Preview(state, instanceId, i);
-                    if (preview != null && preview.InReach) hp = Math.Min(preview.Damage, state.Enemies[i].Body.Hp);
+                    hp = Math.Min(TurnLoop.PreviewLanding(state, instanceId, i).Damage, state.Enemies[i].Body.Hp);
                 }
                 loss.Add(hp);
             }
@@ -414,28 +426,19 @@ namespace Depiction.Bridge
         // ---- the words of a trait condition (#575) ---------------------------------------------
 
         /// <summary>
-        /// One condition in each of the forms the screen words it (#575): the clause of the card's sentence and,
-        /// for the signals inside the battle, the short line and the word (CoreText.ConditionWord, HitLabel; #1040
-        /// takes these two off the screen). One row a condition in <see cref="Table"/>, so a condition added to
-        /// BattleCore without a row stops at <see cref="Of"/> instead of leaving one of the forms empty.
+        /// How the screen words one condition (#575): the clause of the card's sentence. One row a condition in
+        /// <see cref="Table"/>, so a condition added to BattleCore without a row stops at <see cref="Of"/> instead of
+        /// leaving a card's sentence without its condition.
         /// </summary>
         public sealed class ConditionWords
         {
-            public ConditionWords(Func<Trait, string> shortForm, Func<Trait, CardDef, string> clause, string term)
+            public ConditionWords(Func<Trait, CardDef, string> clause)
             {
-                Short = shortForm;
                 Clause = clause;
-                Term = term;
             }
-
-            /// <summary>The fired trait's line, with no spaces ("間合い2以上", "残4").</summary>
-            public Func<Trait, string> Short { get; }
 
             /// <summary>swordsman_cards_v4 §1.2: the clause before the comma ("間合いが 2 以上なら").</summary>
             public Func<Trait, CardDef, string> Clause { get; }
-
-            /// <summary>The word a fired condition is signalled with ("間合い", "温存").</summary>
-            public string Term { get; }
 
             /// <summary>The row of <paramref name="condition"/>. A condition BattleCore added without a row stops here.</summary>
             public static ConditionWords Of(BattleCore.TraitCondition condition)
@@ -445,102 +448,69 @@ namespace Depiction.Bridge
                 throw new ArgumentOutOfRangeException(nameof(condition), condition, "No words for the trait condition " + condition);
             }
 
-            /// <summary>The attribute in the short line: the same word as everywhere, in brackets ("(攻撃)").</summary>
-            private static string Bracketed(BattleAttribute attribute) => "(" + AttributeWord(attribute) + ")";
-
             /// <summary>Every condition BattleCore knows, one row each.</summary>
             public static readonly IReadOnlyDictionary<BattleCore.TraitCondition, ConditionWords> Table =
                 new Dictionary<BattleCore.TraitCondition, ConditionWords>
                 {
                     {
                         BattleCore.TraitCondition.GapAtMost, new ConditionWords(
-                            t => t.Threshold == 0 ? "間合い0" : "間合い" + t.Threshold + "以下",
-                            (t, d) => t.Threshold == 0 ? "間合いが 0 なら" : "間合いが " + t.Threshold + " 以下なら",
-                            "間合い")
+                            (t, d) => t.Threshold == 0 ? "間合いが 0 なら" : "間合いが " + t.Threshold + " 以下なら")
                     },
                     {
                         BattleCore.TraitCondition.GapAtLeast, new ConditionWords(
-                            t => "間合い" + t.Threshold + "以上",
-                            (t, d) => "間合いが " + t.Threshold + " 以上なら",
-                            "間合い")
+                            (t, d) => "間合いが " + t.Threshold + " 以上なら")
                     },
                     {
                         BattleCore.TraitCondition.Unguarded, new ConditionWords(
-                            t => "無防備",
-                            (t, d) => "敵の Guard が 0 なら",
-                            "無防備")
+                            (t, d) => "敵の Guard が 0 なら")
                     },
                     {
                         BattleCore.TraitCondition.Reserve, new ConditionWords(
-                            t => "残" + t.Threshold,
-                            (t, d) => "出した後のスタミナが " + t.Threshold + " 以上なら",
-                            "温存")
+                            (t, d) => "出した後のスタミナが " + t.Threshold + " 以上なら")
                     },
                     {
                         BattleCore.TraitCondition.Combo, new ConditionWords(
-                            t => "連動" + Bracketed(t.Attribute),
-                            (t, d) => "このターンに先に" + AttributeWord(t.Attribute) + "の札を出していれば",
-                            "連動")
+                            (t, d) => "このターンに先に" + AttributeWord(t.Attribute) + "の札を出していれば")
                     },
                     {
                         BattleCore.TraitCondition.Moved, new ConditionWords(
-                            t => "移動後",
-                            (t, d) => "このターンに自分が動いた後なら",
-                            "移動後")
+                            (t, d) => "このターンに自分が動いた後なら")
                     },
                     {
                         BattleCore.TraitCondition.OmenIs, new ConditionWords(
-                            t => "予兆" + OmenWord(t.Omen),
-                            (t, d) => "敵の予兆が" + OmenWord(t.Omen) + "なら",
-                            "予兆")
+                            (t, d) => "敵の予兆が" + OmenWord(t.Omen) + "なら")
                     },
                     {
                         BattleCore.TraitCondition.Desperate, new ConditionWords(
-                            t => "死力",
-                            (t, d) => "出す前のスタミナが " + Constants.DesperateThreshold + " 以下なら",
-                            "死力")
+                            (t, d) => "出す前のスタミナが " + Constants.DesperateThreshold + " 以下なら")
                     },
                     {
                         BattleCore.TraitCondition.FirstPlay, new ConditionWords(
-                            t => "初手",
-                            (t, d) => "このターンに最初に出す札なら",
-                            "初手")
+                            (t, d) => "このターンに最初に出す札なら")
                     },
                     {
                         BattleCore.TraitCondition.Finisher, new ConditionWords(
-                            t => "締め",
-                            (t, d) => "このターンに " + Constants.FinisherPlayNumber + " 枚目以降に出すなら",
-                            "締め")
+                            (t, d) => "このターンに " + Constants.FinisherPlayNumber + " 枚目以降に出すなら")
                     },
                     {
                         BattleCore.TraitCondition.Broken, new ConditionWords(
-                            t => "崩し後",
-                            (t, d) => "敵のスタミナが " + Constants.BrokenBelow + " 未満なら",
-                            "崩し後")
+                            (t, d) => "敵のスタミナが " + Constants.BrokenBelow + " 未満なら")
                     },
                     {
                         BattleCore.TraitCondition.Chain, new ConditionWords(
-                            t => "連打",
-                            (t, d) => "直前に出した札も" + AttributeWord(d.Attribute) + "の札なら",
-                            "連打")
+                            (t, d) => "直前に出した札も" + AttributeWord(d.Attribute) + "の札なら")
                     },
                     {
                         BattleCore.TraitCondition.Thin, new ConditionWords(
-                            t => "手薄",
-                            (t, d) => "出した後の手札が " + Constants.ThinHandMax + " 枚以下なら",
-                            "手薄")
+                            (t, d) => "出した後の手札が " + Constants.ThinHandMax + " 枚以下なら")
                     },
                     {
                         BattleCore.TraitCondition.FoeHas, new ConditionWords(
-                            t => "相手" + WatchWord(t),
-                            (t, d) => "敵に" + WatchWord(t) + "が付いていれば",
-                            "敵の状態")
+                            (t, d) => "敵に" + WatchWord(t) + "が付いていれば")
                     },
                     {
                         BattleCore.TraitCondition.SelfHas, new ConditionWords(
-                            t => "自分" + WatchWord(t),
-                            (t, d) => "自分に" + WatchWord(t) + "が付いていれば",
-                            "自分の状態")
+                            (t, d) => "自分に" + WatchWord(t) + "が付いていれば")
                     },
                 };
         }

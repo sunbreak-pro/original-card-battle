@@ -6,6 +6,8 @@ using Depiction;
 using Trial.Geometry;
 using Trial.Kit;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace Trial.Battle
@@ -23,14 +25,17 @@ namespace Trial.Battle
         private readonly FigureRig _rig;
         private readonly Part[] _parts;
         private readonly RigTrailView _trail;
+        private readonly RigSheet _sheet;
         /// <summary>A walk that follows the blow takes the step in over; the stride lets go of it at this rate (stage px per ms).</summary>
         private const float LetGo = 0.2f;
 
         private float _breath, _strodeFrom, _carried;
         private bool _walked;
+        private float _frozen;
 
-        private FigureRigView(FigureRig rig, Part[] parts, RigTrailView trail)
+        private FigureRigView(FigureRig rig, Part[] parts, RigTrailView trail, RigSheet sheet)
         {
+            _sheet = sheet;
             _rig = rig;
             _parts = parts;
             _trail = trail;
@@ -66,7 +71,9 @@ namespace Trial.Battle
                     "ocbg-battle-rig-flash-fill");
                 parts[i] = part;
             }
-            return new FigureRigView(rig, parts, trail);
+            var arts = new RawImage[parts.Length];
+            for (int i = 0; i < arts.Length; i++) arts[i] = parts[i].Art;
+            return new FigureRigView(rig, parts, trail, RigSheet.Make(art, arts, picture));
         }
 
         /// <summary>The body's picture: what stands for the figure's one picture.</summary>
@@ -82,21 +89,34 @@ namespace Trial.Battle
                 _strodeFrom = footX;
                 _carried = 0f;
                 _walked = false;
+                _frozen = 0f;
             }
-            else if (pose == FigurePose.Hit) _rig.Hit();
+            else if (pose == FigurePose.Hit)
+            {
+                _frozen = 0f;
+                _rig.Hit();
+            }
             else if (pose == FigurePose.Idle) _rig.SendHome();
         }
+
+        /// <summary>The whole figure stands still for the next `ms` of the battle's time, the light behind the blade with it.</summary>
+        public void Freeze(float ms) => _frozen = Math.Max(0f, ms);
 
         /// <summary>He goes down on a knee over `ms`; false with reduced motion, which keeps the figure still.</summary>
         public bool Down(float ms)
         {
             if (CssTime.ReducedMotion) return false;
+            _frozen = 0f;
             _rig.Down(ms / 1000f);
             return true;
         }
 
+        /// <summary>While he fades, his parts are shown as one picture: each fading by itself would show the part behind it.</summary>
+        public bool Fading { set { if (_sheet) _sheet.Shown = value; } }
+
         public void Rest()
         {
+            Fading = false;
             _rig.Rest();
             Draw(true);
         }
@@ -110,6 +130,9 @@ namespace Trial.Battle
                 return;
             }
             if (!(scale > 0f)) return;
+            float still = Math.Min(_frozen, dtSceneMs);
+            _frozen -= still;
+            dtSceneMs -= still;
             _breath += Math.Min(dtRealMs, 100f) / 1000f;
             _walked |= walking;
             _carried = _walked ? Math.Max(0f, _carried - LetGo * dtSceneMs) : footX - _strodeFrom;
@@ -137,6 +160,110 @@ namespace Trial.Battle
                 if (flash && p.CutSway) p.CutSway.Changed();
             }
             if (_trail) _trail.Show(_rig.Trail);
+        }
+    }
+
+    /// <summary>The parts of the figure drawn over each other into one picture, which stands in their place while it is shown.</summary>
+    [AddComponentMenu("")]
+    [RequireComponent(typeof(RawImage))]
+    internal sealed class RigSheet : MonoBehaviour
+    {
+        // Texture px per stage px: a 1440p screen shows the stage at 1.33.
+        private const float Density = 1.5f;
+        private static readonly int MainTex = Shader.PropertyToID("_MainTex");
+
+        private RawImage _img;
+        private RawImage[] _parts;
+        private RenderTexture _rt;
+        private CommandBuffer _cmd;
+        private MaterialPropertyBlock _block;
+        private bool _shown;
+
+        public static RigSheet Make(RectTransform parent, RawImage[] parts, ArtRect picture)
+        {
+            // Kneeling he reaches past the picture's own rect: the sword on one side, the cape on the other.
+            RectTransform rt = Ui.Div(parent, "ocbg-battle-rig-sheet", picture.X - picture.W * 0.5f, picture.Y, picture.W * 2f, picture.H * 1.1f);
+            RawImage img = rt.gameObject.AddComponent<RawImage>();
+            img.raycastTarget = false;
+            img.color = Materials.VertexColor(Rgba.White);
+            img.enabled = false;
+            ArtFilter.On(img);
+            RigSheet sheet = rt.gameObject.AddComponent<RigSheet>();
+            sheet._img = img;
+            sheet._parts = parts;
+            return sheet;
+        }
+
+        public bool Shown
+        {
+            set
+            {
+                if (_shown == value) return;
+                _shown = value;
+                if (value) Paint();
+                else Release();
+                bool painted = _shown && _rt;
+                _img.enabled = painted;
+                // Not `enabled`: a part switched off loses the mesh the sheet is painted from.
+                foreach (RawImage p in _parts)
+                    if (p) p.canvasRenderer.SetAlpha(painted ? 0f : 1f);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_shown && _rt) Paint();
+        }
+
+        private void Paint()
+        {
+            var frame = (RectTransform)transform;
+            Rect r = frame.rect;
+            if (!_rt)
+            {
+                int w = Mathf.CeilToInt(r.width * Density), h = Mathf.CeilToInt(r.height * Density);
+                if (w < 1 || h < 1) return;
+                // UNorm, as the gamma target: the parts' colours are kept as they are drawn there.
+                _rt = new RenderTexture(new RenderTextureDescriptor(w, h, Materials.ColorTexturesLinear ? GraphicsFormat.R8G8B8A8_UNorm : GraphicsFormat.R8G8B8A8_SRGB, GraphicsFormat.None))
+                {
+                    name = "Trial RigSheet",
+                    hideFlags = HideFlags.DontSave,
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp,
+                };
+                _rt.Create();
+                _img.texture = _rt;
+            }
+            _cmd = _cmd ?? new CommandBuffer { name = "Trial RigSheet" };
+            _block = _block ?? new MaterialPropertyBlock();
+            _cmd.Clear();
+            _cmd.SetRenderTarget(_rt);
+            _cmd.ClearRenderTarget(false, true, Color.clear);
+            _cmd.SetViewProjectionMatrices(Matrix4x4.identity, Matrix4x4.Ortho(r.xMin, r.xMax, r.yMin, r.yMax, -1f, 1f));
+            Matrix4x4 toFrame = frame.worldToLocalMatrix;
+            foreach (RawImage p in _parts)
+            {
+                Mesh mesh = p && p.enabled ? p.canvasRenderer.GetMesh() : null;
+                if (!mesh || !p.texture) continue;
+                _block.SetTexture(MainTex, p.texture);
+                _cmd.DrawMesh(mesh, toFrame * p.rectTransform.localToWorldMatrix, Materials.Ui, 0, 0, _block);
+            }
+            UnityEngine.Graphics.ExecuteCommandBuffer(_cmd);
+        }
+
+        private void Release()
+        {
+            if (_img) _img.texture = null;
+            if (!_rt) return;
+            _rt.Release();
+            Destroy(_rt);
+            _rt = null;
+        }
+
+        private void OnDestroy()
+        {
+            Release();
+            _cmd?.Release();
         }
     }
 

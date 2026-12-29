@@ -355,6 +355,13 @@ namespace Depiction.Bridge
             if (Inspect(cardId, aimed) != PlayVerdict.Accepted) return "";
             PlayPreview preview = TurnLoop.Preview(_state, cardId, aimed);
             if (preview == null) return "";
+            // A card that hits every enemy in reach is previewed on the nearest; the frame of each asks for its own.
+            CardInstance held = Held(cardId);
+            if (target >= 0 && held != null && CardFaceText.AimsAtAll(held.Def))
+            {
+                int raw = TurnLoop.PreviewLanding(_state, cardId, target).Raw;
+                return raw > 0 ? raw.ToString() : "";
+            }
             if (preview.Attacks) return preview.RawPower.ToString();
             return preview.GuardGain > 0 ? preview.GuardGain.ToString() : "";
         }
@@ -404,6 +411,13 @@ namespace Depiction.Bridge
         {
             EnemyFrame enemy = unit >= 0 && unit < Frame.Enemies.Count ? Frame.Enemies[unit] : null;
             return enemy != null && enemy.Gap >= 0 ? CoreText.GapGlyph(enemy.Gap) : Frame.Player.RangeGlyph;
+        }
+
+        private CardInstance Held(string cardId)
+        {
+            foreach (CardInstance card in _state.Hand)
+                if (card.InstanceId == cardId) return card;
+            return null;
         }
 
         /// <summary>The enemy a call is about: <paramref name="target"/>, or <see cref="TargetFor"/>'s when it names none (negative; the JS's `target ?? this.TargetFor(cardId)`).</summary>

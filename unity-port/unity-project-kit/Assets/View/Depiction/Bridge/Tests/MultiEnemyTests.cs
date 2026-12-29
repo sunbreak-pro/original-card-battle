@@ -23,6 +23,7 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -41,9 +42,12 @@ namespace Depiction.Bridge.Tests
             "DepictionFrame.Enemies",
             "StanceRow.Decay", "StanceRow.Effect", // #605: the stance frame's hover panel
             "Cue.SideLabel", // #455: what rode on a blow, beside its floating number
+            "Cue.Fired", // #1040: the effect that fired, as data
             "CardFace.ConditionText", "CardFace.CutsRecovery", // #1039: the conditional effect as a sentence
             "UnitFrame.Broken", // #1081: the 崩し中 mark
+            "OmenFrame.DetailTitle", "OmenFrame.DetailLines", "OmenFrame.PlanDetailTitle", "OmenFrame.PlanDetailLines", // #1081: the omen's hover
             "CardFace.ArtId", // #1023: the picture is the same for every copy of a card
+            "CardFace.TargetWord", "CardFace.KindWord", "CardValue.Before", "CardValue.After", // the values are rows of the text
         };
 
         // ======================================================================= 1. one enemy, as before
@@ -133,6 +137,9 @@ namespace Depiction.Bridge.Tests
             }
         }
 
+        /// <summary>HP with which the unattended starter deck sometimes beats the pair: the run has to see both of them fall.</summary>
+        private const int SturdyHp = 120;
+
         // js: test/depiction/MultiEnemy.test.mjs:106
         [Test]
         public void TheRosterPair_SeedsOneToForty_PlaysToTheEndUnattended_FrameFollowsTheCore()
@@ -143,7 +150,7 @@ namespace Depiction.Bridge.Tests
             int hitBack = 0;
             for (int seed = 1; seed <= 40; seed++)
             {
-                CoreBattleSource source = Launch(Pair, seed, PairCells);
+                CoreBattleSource source = Launch(Pair, seed, PairCells, SturdyHp);
                 Fight ctx = FightToTheEnd(source, "pair|" + seed);
                 if (source.State.Result == GameResult.Won) won++;
                 else lost++;
@@ -556,7 +563,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void ATwoEnemyFight_IsWritten_WhereTheOneEnemyWriterThrew()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, PrototypeDeck.Build(), 8, MoreEnemies: new[] { Enemies.ById("crossbow_hunter") });
+            var setup = new BattleSetup(RulePolearm.Def, PrototypeDeck.Build(), 8, MoreEnemies: new[] { Enemies.ById("crossbow_hunter") });
             var source = new CoreBattleSource(setup, 1);
             for (int i = 0; i < 20 && !source.Finished; i++)
             {
@@ -703,11 +710,11 @@ namespace Depiction.Bridge.Tests
 
         // ======================================================================= the driver and its checks
 
-        private static CoreBattleSource Launch(IReadOnlyList<string> ids, int seed, int cells)
+        private static CoreBattleSource Launch(IReadOnlyList<string> ids, int seed, int cells, int playerMaxHp = Constants.PlayerMaxHp)
         {
             return new BattleLaunch
             {
-                EnemyId = ids[0], MoreEnemyIds = ids.Skip(1).ToList(), Seed = seed, FieldCells = cells, AutoPlay = true,
+                EnemyId = ids[0], MoreEnemyIds = ids.Skip(1).ToList(), Seed = seed, FieldCells = cells, AutoPlay = true, PlayerMaxHp = playerMaxHp,
             }.CreateSource();
         }
 
@@ -1135,17 +1142,17 @@ namespace Depiction.Bridge.Tests
             return Path.Combine(Path.GetDirectoryName(here) ?? "", GoldenName);
         }
 
-        /// <summary>swordsman_cards_v4 §2's initial thirty-two, v4.11 (BattleCore.Sim's Decks.InitialFortyIds).</summary>
+        /// <summary>swordsman_cards_v4 §2's initial thirty, v4.19 (BattleCore.Sim's Decks.InitialFortyIds).</summary>
         private static readonly string[] InitialFortyIds =
         {
             "kesa_cut", "overhead", "wrist_cut", "side_sweep",
-            "flat_strike", "pierce", "throw_blade", "reach_thrust",
+            "flat_strike", "pierce", "throw_blade",
             "brace", "iron_block", "low_guard", "riposte_guard",
             "water_stance", "first_aid",
             "focus", "observe", "war_cry", "second_wind", "footwork",
             "back_leap", "slide_step", "break_off", "feint",
             "boar_rush", "rend", "body_check", "stone_throw",
-            "guard_thrust", "step_in_guard", "step_out_guard", "iron_wall", "twist_away",
+            "guard_thrust", "step_out_guard", "iron_wall", "twist_away",
         };
 
         /// <summary>A card of the test's own: 俊敏 2 on the player (as the JS's FreeStep.test.mjs), so the writer is fed free steps.</summary>

@@ -273,7 +273,6 @@ namespace Depiction.Bridge
             _strike = CoreText.SystemOf(played.Card.Def);
             _traitLit = false;
             _traitPower = 0;
-            _traitOfPower = null;
             ev.Systems.Clear();
             ev.Systems.AddRange(CardSystems.Of(played.Card.Def));
             _playedPower = -1;
@@ -309,7 +308,6 @@ namespace Depiction.Bridge
             _strike = CoreText.SystemOf(executed.Action);
             _traitLit = false;
             _traitPower = 0;
-            _traitOfPower = null;
             ev.Systems.Clear();
             ev.Systems.AddRange(CardSystems.Of(executed.Action));
             ev.Cues.Add(new Cue { Kind = CueKind.EnemyWindup, Target = UnitSide.Enemy, System = _strike, Unit = executed.Unit });

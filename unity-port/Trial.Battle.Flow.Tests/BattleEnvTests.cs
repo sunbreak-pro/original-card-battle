@@ -314,7 +314,7 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(new HudOpts().ChainTotal, Is.EqualTo(1));
             Assert.That(new FollowArgs().Units, Is.Empty);
             Assert.That(new ResultInfo().Lines, Is.Empty);
-            Assert.That(new ReleaseOpts().TraitWord, Is.EqualTo(""));
+            Assert.That(new ReleaseOpts().FiredText, Is.EqualTo(""));
             Assert.That(new FigureGeom().Unit, Is.EqualTo(-1));
             Assert.That(new BattlePointer().IsMouse, Is.True);
         }

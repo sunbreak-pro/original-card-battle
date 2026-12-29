@@ -133,13 +133,13 @@ namespace BattleCore.Tests
         public void Binding_StopsTheHoldersOwnMove_AndKeepsTheMovementCardsOutOfPlay()
         {
             // roster §4.1: 「付いている間、自分の移動の効果が働かない。移動が中心の札は使えない」.
-            var s = WithPlayer(Opened(Idle, 3, CardCatalog.Footwork, CardCatalog.StepInGuard), (StatusKind.Binding, 1));
-            var step = TurnLoop.PlayCard(s, InHand(s, "step_in_guard"), NoShuffle);
+            var s = WithPlayer(Opened(Idle, 3, CardCatalog.Footwork, CardCatalog.StepOutGuard), (StatusKind.Binding, 1));
+            var step = TurnLoop.PlayCard(s, InHand(s, "step_out_guard"), NoShuffle);
 
             Assert.Multiple(() =>
             {
                 Assert.That(TurnLoop.CanPlay(s, InHand(s, "footwork")), Is.EqualTo(PlayRefusal.Bound), "足運び moves and does nothing else");
-                Assert.That(TurnLoop.CanPlay(s, InHand(s, "step_in_guard")), Is.EqualTo(PlayRefusal.None), "a guard card with a step can be played");
+                Assert.That(TurnLoop.CanPlay(s, InHand(s, "step_out_guard")), Is.EqualTo(PlayRefusal.None), "a guard card with a step can be played");
                 Assert.That(step.State.Player.Cell, Is.EqualTo(s.Player.Cell), "but the step does not resolve");
                 Assert.That(step.Events.OfType<MoveBlocked>().Single(), Is.EqualTo(new MoveBlocked(Actor.Player, StatusKind.Binding)));
                 Assert.That(step.Events.OfType<CellsMoved>(), Is.Empty);
@@ -182,7 +182,7 @@ namespace BattleCore.Tests
             // 呪縛 stops the holder's own moves only; a push still throws a bound player two cells back.
             // セルク's 払いのけ comes only under pusher since roster v4.15 (#396, #446), so the 錆槍's
             // 柄尻の押し込み (the same 2-cell push at gap 0) opens the phase here.
-            var s = Opened(Enemies.PolearmWarped, 0);
+            var s = Opened(RulePolearm.Def, 0);
             Assert.That(s.Omen!.ActionId, Is.EqualTo("shove"));
             s = WithPlayer(s, (StatusKind.Binding, 2));
             var end = TurnLoop.EndTurn(s, NoShuffle);

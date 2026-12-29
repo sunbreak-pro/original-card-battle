@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -17,15 +18,15 @@ namespace Depiction.Bridge.Tests
         private static readonly CardDef[] Hand =
         {
             CardCatalog.KesaCut with { Trait = CardCatalog.StarterTableTraits["kesa_cut"] },
-            CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ReachThrust, CardCatalog.BackLeap,
+            CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ShadowLunge, CardCatalog.BackLeap,
         };
 
         /// <summary>Plays 袈裟斬り (+5 at 間合い 0) at <paramref name="gap"/> against an enemy holding <paramref name="enemyStatuses"/>.</summary>
         private static List<Cue> PlayKesaCut(int gap, StatusSet enemyStatuses, StatusSet playerStatuses = null)
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(state);
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
             BattleState ready = begin.State.WithEnemy(begin.State.Enemy with { Statuses = enemyStatuses });
@@ -40,9 +41,9 @@ namespace Depiction.Bridge.Tests
             cues.Single(c => (c.Kind == CueKind.Hit || c.Kind == CueKind.Slash) && c.HpAfter != Cue.Unchanged);
 
         [Test]
-        public void ATraitsAdd_IsNamedByItsCondition()
+        public void ATraitsAdd_IsTheNumberAlone()
         {
-            Assert.That(Wound(PlayKesaCut(0, StatusSet.Empty)).SideLabel, Is.EqualTo("+5 間合い"));
+            Assert.That(Wound(PlayKesaCut(0, StatusSet.Empty)).SideLabel, Is.EqualTo("+5"));
         }
 
         [Test]
@@ -55,7 +56,7 @@ namespace Depiction.Bridge.Tests
         public void AFragileTarget_PutsTheMultiplierAfterTheTrait()
         {
             var fragile = StatusSet.Of((StatusKind.Fragile, 1));
-            Assert.That(Wound(PlayKesaCut(0, fragile)).SideLabel, Is.EqualTo("+5 間合い ×1.5 脆化"));
+            Assert.That(Wound(PlayKesaCut(0, fragile)).SideLabel, Is.EqualTo("+5 ×1.5 脆化"));
             Assert.That(Wound(PlayKesaCut(1, fragile)).SideLabel, Is.EqualTo("×1.5 脆化"));
         }
 
@@ -76,9 +77,9 @@ namespace Depiction.Bridge.Tests
         private static List<Cue> PlayTenUnderBackwater(StatusSet enemyStatuses)
         {
             var hand = new[] { CardCatalog.Backwater, Ten, CardCatalog.Feint, CardCatalog.Brace, CardCatalog.BackLeap };
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(hand, 1), BattleSetup.SliceFieldCells, StartGap: 1);
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(hand, 1), BattleSetup.SliceFieldCells, StartGap: 1);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(state);
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
             BattleState ready = begin.State.WithEnemy(begin.State.Enemy with { Statuses = enemyStatuses });
@@ -109,12 +110,12 @@ namespace Depiction.Bridge.Tests
         public void ABlowTakenUnderBackwater_SaysTimesTwo()
         {
             // 穂先の突き (5, reaches 0〜2) into a player holding 背水の陣: 5 × 2 = 10.
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: 1);
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: 1);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(state);
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
-            EnemyActionDef thrust = Enemies.PolearmWarped.Actions["reach_thrust"];
+            EnemyActionDef thrust = RulePolearm.Def.Actions["reach_thrust"];
             BattleState ready = begin.State.WithOmen(0, EnemyAi.OmenOf(thrust));
             ready = ready with { Player = ready.Player.WithStance(CardCatalog.Backwater.Face.Stance, CardCatalog.Backwater.Id) };
             writer.Write(begin.Events, ready);
@@ -131,8 +132,8 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheLabel_LeavesAStanceOfTimesOneOut()
         {
-            Assert.That(CoreText.HitLabel(0, null, null, (1, "背水の陣"), null), Is.EqualTo(""));
-            Assert.That(CoreText.HitLabel(0, null, StatusKind.Empower, null, (2, "背水の陣")), Is.EqualTo("×1.5 強化 ×2 背水の陣"));
+            Assert.That(CoreText.HitLabel(0, null, (1, "背水の陣"), null), Is.EqualTo(""));
+            Assert.That(CoreText.HitLabel(0, StatusKind.Empower, null, (2, "背水の陣")), Is.EqualTo("×1.5 強化 ×2 背水の陣"));
         }
 
         [Test]

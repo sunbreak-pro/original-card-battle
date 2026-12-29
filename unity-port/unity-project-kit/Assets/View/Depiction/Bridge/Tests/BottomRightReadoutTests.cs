@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -21,15 +22,15 @@ namespace Depiction.Bridge.Tests
             new CardInstance("rock-0", CardCatalog.PurgeFlash),
             new CardInstance("kesa-0", CardCatalog.KesaCut),
             new CardInstance("feint-0", CardCatalog.Feint),
-            new CardInstance("reach-0", CardCatalog.ReachThrust),
+            new CardInstance("reach-0", CardCatalog.ShadowLunge),
             new CardInstance("kesa-1", CardCatalog.KesaCut),
         };
 
         private static (CoreScriptWriter Writer, BattleState State, DepictionFrame Frame) Begun()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Deck(), BattleSetup.SliceFieldCells, StartGap: 2);
+            var setup = new BattleSetup(RulePolearm.Def, Deck(), BattleSetup.SliceFieldCells, StartGap: 2);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(state);
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
             return (writer, begin.State, writer.Write(begin.Events, begin.State).Last().After);
@@ -111,16 +112,16 @@ namespace Depiction.Bridge.Tests
             var deck = new List<CardInstance>
             {
                 new CardInstance("rally-0", rally),
-                new CardInstance("reach-0", CardCatalog.ReachThrust),
+                new CardInstance("reach-0", CardCatalog.ShadowLunge),
                 new CardInstance("brace-0", CardCatalog.Brace),
                 new CardInstance("brace-1", CardCatalog.Brace),
                 new CardInstance("kesa-0", CardCatalog.KesaCut),
                 new CardInstance("feint-0", CardCatalog.Feint),
                 new CardInstance("kesa-1", CardCatalog.KesaCut),
             };
-            var setup = new BattleSetup(Enemies.PolearmWarped, deck, BattleSetup.SliceFieldCells, StartGap: 2);
+            var setup = new BattleSetup(RulePolearm.Def, deck, BattleSetup.SliceFieldCells, StartGap: 2);
             BattleState start = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(start);
             StepResult begin = TurnLoop.BeginPlayerTurn(start, NoShuffle);
             DepictionFrame opened = writer.Write(begin.Events, begin.State).Last().After;

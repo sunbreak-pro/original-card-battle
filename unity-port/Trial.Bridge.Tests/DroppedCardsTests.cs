@@ -19,7 +19,7 @@ namespace Trial.Bridge.Tests
         // Nine kinds that are none of the successors: × 2 with one more kind, a deck of 20 (§8's floor).
         private static readonly string[] Filler =
         {
-            "side_sweep", "kesa_cut", "reach_thrust", "brace", "feint", "boar_rush", "step_in_guard", "step_out_guard", "wrist_cut",
+            "side_sweep", "rend", "throw_blade", "brace", "feint", "boar_rush", "back_leap", "step_out_guard", "wrist_cut",
         };
 
         private static List<DeckRow> Rows(params string[] ids)
@@ -55,6 +55,8 @@ namespace Trial.Bridge.Tests
         [TestCase("snap_guard", "iron_block")]       // #59 咄嗟の受け → #12 鉄の受け
         [TestCase("leg_sweep", "body_check")]        // #62 足払い → #33 体当たり
         [TestCase("mist_step", "water_stance")]      // #70 霞み足 → #16 水の構え
+        [TestCase("reach_thrust", "kesa_cut")]       // v4.19: #10 伸び突き → #2 袈裟斬り
+        [TestCase("step_in_guard", "slide_step")]    // v4.19: #37 足捌き・前 → #27 摺り足
         public void EachDroppedCard_InASavedDeck_ReadsAsItsSuccessor_AndTheLifeBuilds(string dropped, string successor)
         {
             Assert.Throws<KeyNotFoundException>(() => CardCatalog.ById(dropped), "the card table no longer knows it");
@@ -72,11 +74,12 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void TheTable_HoldsTheNineDroppedCards_AndEverySimilarCardIsInTheCatalog()
+        public void TheTable_HoldsTheElevenDroppedCards_AndEverySimilarCardIsInTheCatalog()
         {
             Assert.That(DroppedCards.Similar.Keys, Is.EquivalentTo(new[]
             {
                 "probe_thrust", "deep_breath", "spirit_roar", "shield_bash", "whirlwind", "hunter_mark", "snap_guard", "leg_sweep", "mist_step",
+                "reach_thrust", "step_in_guard",
             }));
             foreach (var pair in DroppedCards.Similar)
             {

@@ -59,7 +59,7 @@ namespace Depiction
                 After = Snapshot(50, 0, 8, PlayerCell, 51, HandWithout(Kesagiri), attackNear),
             };
             kesagiri.Cues.Add(new Cue { Kind = CueKind.StaminaChange, Target = UnitSide.Player, Amount = -1, StaminaAfter = 8, StaminaMax = 10 });
-            kesagiri.Cues.Add(new Cue { Kind = CueKind.TraitFire, Target = UnitSide.Player, Text = "初手 +3" });
+            kesagiri.Cues.Add(new Cue { Kind = CueKind.TraitFire, Target = UnitSide.Player, Text = "威力 +3" });
             kesagiri.Cues.Add(new Cue { Kind = CueKind.Slash, Source = UnitSide.Player, Target = UnitSide.Enemy, Amount = 9, Intensity = EffectStrength.Uniform, HpAfter = 51 });
             script.Events.Add(kesagiri);
 
@@ -89,7 +89,7 @@ namespace Depiction
                 CellsMoved = PlayerCell - PlayerCellAfterStep,
             });
             ushirotobi.Cues.Add(new Cue { Kind = CueKind.GuardGain, Target = UnitSide.Player, Amount = 4, Intensity = EffectStrength.Uniform, GuardAfter = 4 });
-            ushirotobi.Cues.Add(new Cue { Kind = CueKind.TraitFire, Target = UnitSide.Player, Text = "予兆 +3" });
+            ushirotobi.Cues.Add(new Cue { Kind = CueKind.TraitFire, Target = UnitSide.Player, Text = "Guard +3" });
             ushirotobi.Cues.Add(new Cue { Kind = CueKind.GuardGain, Target = UnitSide.Player, Amount = 3, Intensity = EffectStrength.Uniform, GuardAfter = 7 });
             script.Events.Add(ushirotobi);
 

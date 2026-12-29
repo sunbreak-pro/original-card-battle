@@ -260,6 +260,8 @@ namespace Trial.Battle
             Hit = OmenHit.None,
             Statuses = o.PlanStatuses ?? new List<OmenStatus>(),
             Disclosure = o.Disclosure,
+            DetailTitle = o.PlanDetailTitle,
+            DetailLines = o.PlanDetailLines ?? new List<string>(),
             PlanVisible = false,
         };
 
@@ -558,6 +560,9 @@ namespace Trial.Battle
 
         // js: scenes/battle/hud/omen.js:339
         public bool Visible => _badgeAlpha > 0.001f;
+
+        /// <summary>The frame of the omen on screen (an elite's second action as its own), or null while none shows.</summary>
+        public OmenFrame Showing => Visible && _display ? _frame : null;
 
         /// <summary>destroy().</summary>
         // js: scenes/battle/hud/omen.js:340

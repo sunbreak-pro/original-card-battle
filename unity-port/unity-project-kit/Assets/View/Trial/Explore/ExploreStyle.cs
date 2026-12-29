@@ -98,6 +98,7 @@ namespace Trial.Explore
                 case NodeKind.Event: return "event";
                 case NodeKind.Trace: return "trace";
                 case NodeKind.Carving: return "carving";
+                case NodeKind.Unknown: return "unknown";
                 default: return kind.ToString().ToLowerInvariant();
             }
         }

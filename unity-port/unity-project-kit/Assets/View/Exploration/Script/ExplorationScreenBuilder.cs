@@ -28,7 +28,9 @@ namespace Exploration
             var nodes = NodePanels(session);
 
             // Trial extension (js: ExplorationScreenBuilder.js:717): the aim's hint.
+            bool wild = state.Map.IsWild, door = session.DoorNode != ExplorationSession.None;
             string hint = entryWait ? EntryBattleHint : !mapLive ? "" : session.IsAiming ? ExplorationText.AimHint
+                : door ? WildText.DoorHint : wild ? WildText.Hint
                 : "明るい枠のノードへ進めます。踏んだノードへは日数を使わずに移れます。";
             var (nextDays, daysForecast) = DaysAhead(session);
             MapLook look = MapLooks.ForLayer(state.Profile.Layer);
@@ -50,13 +52,16 @@ namespace Exploration
                 MaxStaminaLabel = MaxStaminaLabel(state),
                 MarksLabel = $"訓練の刻み {state.TrainingMarks}",
                 Nodes = nodes,
-                Edges = Edges(state, nodes, entryWait),
+                Edges = Edges(session, nodes, entryWait),
                 Layout = MapLayout.ForRows(state.Map.RowCount),
                 Look = look,
-                Strata = strata ? StrataLayout.ForRows(state.Map.RowCount) : null,
+                Strata = !strata ? null : wild ? StrataLayout.Wild : StrataLayout.ForRows(state.Map.RowCount),
                 Palette = strata ? StrataPalette.For(state.Profile.BackdropLayer) : null,
                 Kinds = strata ? KindRow.For(nodes) : null,
-                Art = strata ? MapArt.ForLayer(state.Profile.BackdropLayer) : null,
+                Signs = wild ? WildText.Signs(session.Walk, session.ShutNow, state.Map.Wood, state.Map.Nodes.Any(n => n.Kind == NodeKind.Boss && session.IsSeen(n.Id))) : null,
+                Blocks = Blocks(session),
+                Walk = WalkRows(session),
+                Art = strata && wild ? MapArt.ForLayer(state.Profile.BackdropLayer) : null,
                 Depths = Depths(session),
                 Calendar = new CalendarBar(state.DaysLeft, nextDays, state.Calendar.IsFrozen),
                 Hp = state.Hp,
@@ -110,28 +115,41 @@ namespace Exploration
                 var standing = StandingOf(state, node.Id);
                 int rowWidth = map.Row(node.Row).Count;
 
-                var lines = standing == NodeStanding.Far ? new string[0] : ContentLines(session, node);
+                var lines = standing == NodeStanding.Far || !session.IsSeen(node.Id) && standing != NodeStanding.Reachable ? new string[0] : ContentLines(session, node);
                 // Trial extension (js: ExplorationScreenBuilder.js:692): while a 標の石 is aimed, the nodes it can land
                 // on take its jump instead.
                 var jumps = mapLive && session.IsAiming ? JumpOptions(session, node, session.AimingSlot, standing) : null;
-                var options = entryWait ? EntryOptions(state, node)
+                bool shut = session.DoorNode != ExplorationSession.None && node.Id != session.DoorNode;
+                var options = entryWait ? EntryOptions(state, node) : shut ? new StepOption[0]
                     : jumps ?? (mapLive ? Options(state, node, standing, ArrivalEvent(session, node)) : new StepOption[0]);
                 bool entry = entryWait && node.Id == state.CurrentNodeId;
-                string note = entry ? EntryBattleNote : jumps != null && jumps.Count > 0 ? ExplorationText.JumpNote : NoteOf(standing);
+                string note = entry ? EntryBattleNote : jumps != null && jumps.Count > 0 ? ExplorationText.JumpNote : WildNote(session, node, standing) ?? NoteOf(standing);
+                WildPlace place = WildPlaceOf(state, node.Id);
+                bool seen = session.IsSeen(node.Id) || (session.IsAiming && session.CanLand(node.Id));
+                WildWay? way = !seen && standing == NodeStanding.Reachable ? map.Wood.WayTo(state.CurrentNodeId, node.Id) : (WildWay?)null;
+                MapPoint? at = place == null ? (MapPoint?)null : WildLook.PlaceAt(place);
+                MapPoint? spot = way.HasValue ? WildLook.WayAt(map.Wood.Place(state.CurrentNodeId), way.Value) : at;
+                string label = way.HasValue ? WildText.WayName(way.Value) + "へ" : node.Kind == NodeKind.Unknown ? PlaceName(state, node.Id) : ExplorationText.KindLabel(node.Kind);
                 nodes.Add(new NodePanel(node)
                 {
-                    X = (node.Column + 0.5f) / rowWidth,
-                    Y = map.RowCount == 1 ? 0.5f : 1f - (float)node.Row / (map.RowCount - 1),
+                    X = at.HasValue ? MapLayout.FractionX(at.Value.X) : (node.Column + 0.5f) / rowWidth,
+                    Y = at.HasValue ? MapLayout.FractionY(at.Value.Y) : map.RowCount == 1 ? 0.5f : 1f - (float)node.Row / (map.RowCount - 1),
+                    SpotX = spot.HasValue ? MapLayout.FractionX(spot.Value.X) : (node.Column + 0.5f) / rowWidth,
+                    SpotY = spot.HasValue ? MapLayout.FractionY(spot.Value.Y) : map.RowCount == 1 ? 0.5f : 1f - (float)node.Row / (map.RowCount - 1),
+                    Seen = seen,
+                    Way = way,
+                    Remembered = session.IsRemembered(node.Id),
+                    Mark = place?.Mark ?? -1,
                     Glyph = ExplorationText.Glyph(node.Kind),
-                    KindLabel = ExplorationText.KindLabel(node.Kind),
+                    KindLabel = label,
                     Standing = standing,
                     Lines = lines,
                     Options = options,
                     Note = note,
-                    Title = $"{ExplorationText.Glyph(node.Kind)}　{ExplorationText.KindLabel(node.Kind)}",
+                    Title = $"{ExplorationText.Glyph(node.Kind)}　{label}",
                     Detail = Detail(note, lines, options),
                     // While the entry waits (#1104) only the entry beckons, so the press has one place to go.
-                    Beckons = entryWait ? entry : standing == NodeStanding.Reachable,
+                    Beckons = entryWait ? entry : !shut && standing == NodeStanding.Reachable,
                 });
             }
             return nodes;
@@ -175,14 +193,18 @@ namespace Exploration
         }
 
         /// <summary>Every link of the map; none is lit while the entry's battle waits on the press (#1104), as no step can be taken yet.</summary>
-        private static List<EdgeLine> Edges(ExplorationState state, IReadOnlyList<NodePanel> nodes, bool entryWait)
+        private static List<EdgeLine> Edges(ExplorationSession session, IReadOnlyList<NodePanel> nodes, bool entryWait)
         {
+            var state = session.State;
+            bool Open(int from, int to) => session.DoorNode == ExplorationSession.None || from == session.DoorNode || to == session.DoorNode;
             var edges = new List<EdgeLine>();
             foreach (var node in state.Map.Nodes.OrderBy(n => n.Id))
             {
                 foreach (int to in state.Map.Successors(node.Id).OrderBy(id => id))
                 {
-                    edges.Add(new EdgeLine(node.Id, to, !entryWait && Lit(state, nodes, node.Id, to)));
+                    edges.Add(new EdgeLine(node.Id, to, !entryWait && Open(node.Id, to) && Lit(state, nodes, node.Id, to),
+                        state.Map.IsWild ? WildLook.Path(state.Map.Wood, node.Id, to) : null,
+                        session.IsSeen(node.Id) && session.IsSeen(to)));
                 }
             }
             return edges;
@@ -333,6 +355,10 @@ namespace Exploration
                     lines.Add(session.Keeper != null && session.Keeper.InheritedTraceId != null &&
                         session.Keeper.InheritedLayer == state.Profile.Layer ? ExplorationText.TraceCollected : "前の生の遺産を受け取れる");
                     lines.Add("受け取れるのは 1 つの生で 1 件");
+                    break;
+
+                case NodeKind.Unknown:
+                    lines.AddRange(WildText.Look(WildPlaceOf(state, node.Id), session.IsSeen(node.Id)));
                     break;
 
                 case NodeKind.Carving:

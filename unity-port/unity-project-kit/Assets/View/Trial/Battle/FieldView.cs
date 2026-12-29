@@ -601,7 +601,11 @@ namespace Trial.Battle
             // DefeatShape's fade is the body's (and its stance light's); the foot light fades with it, unless a fall among
             // standing enemies keeps it for its own 300 ms after (battle_ui_ux_v2 §5.15 順 5, fadeFoot).
             float alpha = f.Alpha >= 1f ? 1f : R3(f.Alpha);
-            if (SetStyle(f, Drawn.Alpha, alpha)) f.BodyNode.Opacity = alpha;
+            if (SetStyle(f, Drawn.Alpha, alpha))
+            {
+                f.BodyNode.Opacity = alpha;
+                if (f.Rig != null) f.Rig.Fading = f.Kneeling && alpha < 1f;
+            }
             float footA = (f.FootKeep ? 1f : f.Alpha) * f.FootA;
             if (f.Foot)
             {
@@ -1206,7 +1210,7 @@ namespace Trial.Battle
             if (f == null) return;
             if (f.Falling && pose != FigurePose.Down) return;
             f.Pose = pose;
-            f.Rig?.Pose(pose, _env.Fx.Ms(EffectId.AttackLunge), f.X);
+            f.Rig?.Pose(pose, BattlePacing.BladeMeetsMs(_env.Fx.Switches), f.X);
         }
 
         /// <summary>FigureView.SetDown: gone (hidden whole) or standing, at rest either way.</summary>
@@ -1286,7 +1290,10 @@ namespace Trial.Battle
 
         // ---- the api: beats ---------------------------------------------------------------------------------------
 
-        /// <summary>Lunge: Act pose, `px` toward the other side (ease out). The player's home is unchanged.</summary>
+        /// <summary>
+        /// Lunge: Act pose, `px` toward the other side. It gathers speed (ease in, the JS eases out), so the figure is at its
+        /// fastest as the blow comes. The player's home is unchanged.
+        /// </summary>
         // js: scenes/battle/field.js:706
         public Promise Lunge(UnitSide side, float px, float ms, int unit = -1)
         {
@@ -1297,7 +1304,7 @@ namespace Trial.Battle
             // An enemy's step in stops short of an ally standing in its way, as its motion does (RoomToward).
             float to = from + (side == UnitSide.Player ? px : Math.Min(px, RoomToward(f, Toward(side)))) * Toward(side);
             if (side != UnitSide.Player) f.Acting = true;
-            return Own(f, Ch.Pos, ms, Ease.Out, t => { f.X = Lerp(from, to, t); });
+            return Own(f, Ch.Pos, ms, Ease.In, t => { f.X = Lerp(from, to, t); });
         }
 
         /// <summary>ReturnHome: back to its home (inout), then standing.</summary>
@@ -1364,6 +1371,8 @@ namespace Trial.Battle
             }));
         }
 
+        public void Freeze(UnitSide side, float ms, int unit = -1) => FigOf(side, unit)?.Rig?.Freeze(ms);
+
         /// <summary>
         /// Recoil: the struck figure leans away from the blow (7°, 12° when strong) and shakes (UiTween.Shake: 10 px, 20 when
         /// strong, 3 round trips) in its Hit pose.
@@ -1372,7 +1381,7 @@ namespace Trial.Battle
         public Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1)
         {
             Fig f = FigOf(side, unit);
-            if (f == null) return Promise.Resolved();
+            if (f == null || f.Falling) return Promise.Resolved();
             float lean = (strong ? 12f : 7f) * (side == UnitSide.Player ? -1f : 1f);
             float amp = strong ? 20f : 10f;
             SetPose(side, FigurePose.Hit, f.Unit);
@@ -1615,7 +1624,7 @@ namespace Trial.Battle
         // ---- the api: fx (DepictionFx) ----------------------------------------------------------------------------
 
         /// <summary>
-        /// DepictionFx.Strike across `side`'s chest: the player's blow in ink, the enemy's in its violet. Review 19: the shape
+        /// DepictionFx.Strike across `side`'s chest: the player's blow in amber (the JS drew it in ink), the enemy's in its violet. Review 19: the shape
         /// reaches no further than BLOW_CLEAR short of any other standing figure but its striker (BlowRoomOf), and past the
         /// struck body only a little (fx.js BLOW_PAST).
         /// </summary>
@@ -1635,7 +1644,7 @@ namespace Trial.Battle
             }
             return _fx.Strike(f != null ? ChestOf(f) : NoPoint, new FxStrikeArgs
             {
-                ColorName = o.ByPlayer ? "ink" : "violet",
+                ColorName = o.ByPlayer ? "amber" : "violet",
                 Tier = o.Intensity,
                 TowardLeft = !o.ByPlayer,
                 System = o.System,
@@ -1679,7 +1688,7 @@ namespace Trial.Battle
                 : Flash(other.Side, FxRole.White, ms, other.Side == UnitSide.Player ? -1 : other.Unit);
             Promise ripple = _fx.Strike(ChestOf(f), new FxStrikeArgs
             {
-                ColorName = "ink", Tier = 2, TowardLeft = d > 0, System = StrikeSystem.Strike, Ms = Math.Max(ms, 200f),
+                ColorName = "ink", Tier = 2, TowardLeft = d > 0, System = StrikeSystem.Strike, Ms = Math.Max(ms, 200f), Landed = true,
             });
             // Promise.all([lit, ripple]).then(() => {}): the same microtask hop as the JS.
             return Promise.All(lit, ripple).Then(() => { });

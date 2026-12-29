@@ -233,6 +233,29 @@ namespace Exploration
         /// <summary>0 = bottom of the map area, 1 = top. The entry sits on top, the boss at the bottom.</summary>
         public float Y { get; init; }
 
+        /// <summary>
+        /// The map shows the place. False only in a wood, for a place not entered yet: the view draws nothing of it but,
+        /// when the player can go there now, its <see cref="Way"/>.
+        /// </summary>
+        public bool Seen { get; init; } = true;
+
+        /// <summary>The way toward a place not seen yet, from where the player stands; null for every other place.</summary>
+        public WildWay? Way { get; init; }
+
+        /// <summary>Where the arrow of <see cref="Way"/> stands, in the fractions of X and Y; the place's own X and Y elsewhere.</summary>
+        public float SpotX { get; init; }
+
+        public float SpotY { get; init; }
+
+        /// <summary>An earlier walk entered the place, and this one has not.</summary>
+        public bool Remembered { get; init; }
+
+        /// <summary>The landmark on the place (WildPlace.Mark); -1 outside a wood.</summary>
+        public int Mark { get; init; } = -1;
+
+        /// <summary>Whether the view can keep what it drew for <paramref name="o"/>, but for the standing.</summary>
+        public bool DrawnAs(NodePanel o) => o != null && Kind == o.Kind && Seen == o.Seen && Way == o.Way && SpotX == o.SpotX && SpotY == o.SpotY && Remembered == o.Remembered;
+
         /// <summary>The one-character stand-in for the node's icon (戦・精・主・休・調・事・痕・彫).</summary>
         public string Glyph { get; init; }
 
@@ -268,8 +291,10 @@ namespace Exploration
     /// <summary>A link between two nodes. Lit when it leads from where the player stands to somewhere they can go.</summary>
     public sealed class EdgeLine
     {
-        public EdgeLine(int from, int to, bool lit)
+        public EdgeLine(int from, int to, bool lit, Tunnel path = null, bool shown = true)
         {
+            Shown = shown;
+            Path = path;
             From = from;
             To = to;
             Lit = lit;
@@ -278,6 +303,12 @@ namespace Exploration
         public int From { get; }
         public int To { get; }
         public bool Lit { get; }
+
+        /// <summary>Both ends are on the map. A wood's other paths are not drawn.</summary>
+        public bool Shown { get; }
+
+        /// <summary>The painted path of a wood (WildLook), or null: the view draws its own line between the nodes.</summary>
+        public Tunnel Path { get; }
     }
 
     /// <summary>One consumable slot. A panel, not a card, for the same reason as NodePanel (#598).</summary>
@@ -544,6 +575,18 @@ namespace Exploration
 
         /// <summary>What the sheet on a strata map's right says of each kind of room (#1085); empty on a plain map.</summary>
         public IReadOnlyList<KindRow> Kinds { get => _kinds; init => _kinds = value ?? new KindRow[0]; }
+
+        /// <summary>The depth column is drawn. A wood fills the column's room, so its map has none.</summary>
+        public bool ShowsDepths => Look == MapLook.Strata && Walk == null;
+
+        /// <summary>What lies on the shut paths of a wood; empty elsewhere.</summary>
+        public IReadOnlyList<BlockPanel> Blocks { get; init; } = new BlockPanel[0];
+
+        /// <summary>「この先の様子」 of a wood (WildText); null on a generated map, whose panel lists the kinds.</summary>
+        public IReadOnlyList<SignRow> Signs { get; init; }
+
+        /// <summary>「ここまでの道」 of a wood, the oldest place first; null on a generated one.</summary>
+        public IReadOnlyList<WalkRow> Walk { get; init; }
 
         /// <summary>The pictures of a strata map, or null for a layer drawn without them.</summary>
         public MapArt Art { get; init; }
