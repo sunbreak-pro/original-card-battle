@@ -181,7 +181,7 @@ namespace Trial.Script.Tests
             Assert.That(hall.First.Id, Is.EqualTo(JournalBookOf.PastLivesPageId));
             Assert.That(JournalBookOf.TabsOf(hall, hall.First).Select(t => (t.Label, t.Open, t.On)), Is.EqualTo(new[]
             {
-                ("敵", false, false), ("ダンジョン", true, true), ("メモ", false, false), ("用語", true, false),
+                ("敵", false, false), ("ダンジョン", true, true), ("メモ", false, false), ("用語", true, false), ("遊び方", true, false),
             }));
         }
 
@@ -194,7 +194,8 @@ namespace Trial.Script.Tests
                 Mode = JournalCtx.Battle, Lineage = l, EnemyIds = new[] { "shadow_hound" },
             });
             Assert.That(battle.Pages.Select(p => p.Id), Has.None.EqualTo(JournalBookOf.PastLivesPageId));
-            Assert.That(battle.Pages.Where(battle.CanOpen).Select(p => p.Tab).Distinct(), Is.EquivalentTo(new[] { JournalTab.Enemy, JournalTab.Terms }));
+            Assert.That(battle.Pages.Where(battle.CanOpen).Select(p => p.Tab).Distinct(),
+                Is.EquivalentTo(new[] { JournalTab.Enemy, JournalTab.Terms, JournalTab.Guide }), "遊び方 opens in battle too (#1105)");
 
             // nor when a page of it is handed in
             JournalBook handed = JournalBookOf.BookOf(new JournalCtx
