@@ -544,6 +544,7 @@ namespace Trial.Battle
         private int _heldUnit = -1;
         private CardFace _hoveredFace;
         private CardFace _reachFor;
+        private bool _lineShown;
         private bool _finishedCalled;
         private Action _resultSkip;
         /// <summary>When (real ms) the result card had risen (null before), and the last press that asked to skip it.</summary>
@@ -1339,11 +1340,19 @@ namespace Trial.Battle
             _hud.LiftOmen(_heldFace != null ? _hand.TaggedUnits() : Array.Empty<int>());
         }
 
-        /// <summary>UpdateFloorReach: the cells an enemy-aimed card reaches light while it is hovered (not busy) or held.</summary>
+        /// <summary>
+        /// UpdateFloorReach: the cells an enemy-aimed card reaches light while it is hovered (not busy) or held. Unlike the JS,
+        /// the whole line of cells is shown for any such card, a step or a guard included, and stands faint otherwise.
+        /// </summary>
         // js: scenes/battle/player.js:780
         private void UpdateFloorReach()
         {
             CardFace face = _heldFace ?? (!_busy ? _hoveredFace : null);
+            if (_lineShown != (face != null))
+            {
+                _lineShown = face != null;
+                _field.ShowLine(_lineShown);
+            }
             if (face == null || face.Aim != CardAim.Single) face = null;
             if (face == _reachFor) return;
             _reachFor = face;
@@ -1351,7 +1360,7 @@ namespace Trial.Battle
             else _field.HideReach();
         }
 
-        /// <summary>ShowEnemyTurn: the shade below y 790 and the end-turn plate at 40%.</summary>
+        /// <summary>ShowEnemyTurn: the shade below the throw line and the end-turn plate at 40%.</summary>
         // js: scenes/battle/player.js:790
         private void ShowEnemyTurn(bool on)
         {
@@ -1775,18 +1784,10 @@ namespace Trial.Battle
                     TraitInfo trait = TraitOf(ev, cue);
                     if (trait != null)
                     {
-                        // §5.9 順 1 / 順 12 (review 19): the player's card trait left with the card (hand.Release); an enemy's
-                        // swells its condition word at the right end of its badge. The number it adds to carries the label.
+                        // §5.9 順 1: the player's card trait left with the card (hand.Release). An enemy's is not named over
+                        // its omen (#1081); the number it adds to carries the label.
                         _pendingSide = new PendingSide { Text = trait.Side, Kind = trait.Kind, Side = T, Unit = tu };
-                        await HoldBeat(EffectId.TraitFire, () =>
-                        {
-                            if (T == UnitSide.Enemy && trait.Condition.Length > 0)
-                            {
-                                IOmenBadge b = _hud.OmenOf(foe);
-                                Safe(() => b.TraitWord(trait.Condition, L.TraitWordMs)).Forget();
-                            }
-                            return _clock.Wait(Ms(EffectId.TraitFire));
-                        }, null);
+                        await HoldBeat(EffectId.TraitFire, () => _clock.Wait(Ms(EffectId.TraitFire)), null);
                         break;
                     }
                     await HoldBeat(EffectId.TraitFire, () => FireTrait(T, labelAt, cue.Text, tu, rise), null);
@@ -1859,7 +1860,7 @@ namespace Trial.Battle
                     IOmenBadge badge = _hud.OmenOf(foe);
                     if (_actingUnit != null && _actingUnit.Value != foe) _hud.Omen.SetActing(false);
                     _actingUnit = foe >= 0 ? foe : 0;
-                    // §3.10 (review fix): an elite's or a boss's second action — the plan drops into the lower slot (150 ms).
+                    // §3.10 (review fix): an elite's or a boss's second action — it becomes the omen, if no frame made it so yet.
                     Safe(() => badge.PromotePlan(_switches.IsOn(EffectId.OmenShow) ? PlanDropMs : 0)).Forget();
                     badge.SetActing(true);
                     Effect(EffectId.OmenExecute, () => badge.Flare(Ms(EffectId.OmenExecute))).Forget();

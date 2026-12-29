@@ -382,6 +382,11 @@ namespace Depiction
         /// 構え is judged after the enemy acts.
         /// </summary>
         public bool ReserveLikely;
+        /// <summary>
+        /// battle-visual-v1 §4.5 崩し中 (#1081), an enemy's only: the mark and its panel text while its stamina meets the 崩し後
+        /// condition (battle_core_v4 §2.3), null while it does not. Not one of <see cref="Statuses"/>: the core puts no such status.
+        /// </summary>
+        public StatusChip Broken;
         /// <summary>battle-visual-v1 §4.5 (#455): an elite's number panel has a phosphor frame.</summary>
         public bool Elite;
         /// <summary>The unit carries the gap tag (the player). With a floor the floor's one number says it instead.</summary>

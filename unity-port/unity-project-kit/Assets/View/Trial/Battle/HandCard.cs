@@ -57,6 +57,8 @@ namespace Trial.Battle
         public GuardSplit Split;
         /// <summary>The status marks that apply (modsOf).</summary>
         public IReadOnlyList<CardMod> Mods = Array.Empty<CardMod>();
+        /// <summary>The battle's painted card frame, or null.</summary>
+        public OcbCardSkin Skin;
     }
 
     /// <summary>
@@ -624,14 +626,15 @@ namespace Trial.Battle
 
         /// <summary>
         /// buildCard(OCB, face): one card face (CardView.EnsureParts + Bind), 216×304 at (0, 0) of parent (null: none yet; the
-        /// hand or the field adopts it). The lamp starts at face.TraitLit, the sheet at 0.
+        /// hand or the field adopts it). The lamp starts at face.TraitLit, the sheet at 0. `skin`: the battle's painted frame, or null.
         /// </summary>
         // js: scenes/battle/hand-card.js:254
-        public static CardFaceView BuildCard(CardFace face, RectTransform parent = null)
+        public static CardFaceView BuildCard(CardFace face, RectTransform parent = null, OcbCardSkin skin = null)
         {
             if (face == null) throw new ArgumentNullException(nameof(face));
             string kindClass = KindClass(face.Kind);
             OcbCard card = Ocb.CardShell(parent, kindClass.Substring(3)); // .is-attack → attr "attack"; .is-move keeps the steel
+            card.Skin = skin;
             card.Root.name = "ocb-card ocbg-battle-face " + kindClass;
             HandFaceState st = card.Root.gameObject.AddComponent<HandFaceState>();
             st.Card = card;
@@ -775,7 +778,7 @@ namespace Trial.Battle
             st.HolderH = Ocb.Px(holderRule.Layout.Height) ?? 243f;
             st.Holder = Ocb.El(st.Clip, "ocb-detail-card", Ocb.DetailCardCss);
             UiNode.Of(st.Holder).Place(st.Pad.Left, st.Pad.Top, st.HolderW, st.HolderH);
-            CardFaceView mini = BuildCard(face, st.Holder);
+            CardFaceView mini = BuildCard(face, st.Holder, extra?.Skin);
             mini.Node.SetOrigin(0f, 0f);
             mini.Node.SetStyleTransform(sx: 0.8f, sy: 0.8f);
             if (extra != null && extra.Mods != null) mini.SetMods(extra.Mods);

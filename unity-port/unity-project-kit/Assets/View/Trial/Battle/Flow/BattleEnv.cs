@@ -233,7 +233,7 @@ namespace Trial.Battle
         Marks,
         /// <summary>z 40, hud (+ the hand's guide line): corner, speed, journal, stamina tag, piles, played, reserve hint, end turn.</summary>
         Hud,
-        /// <summary>z 50, field: the enemy-turn shade below y 790.</summary>
+        /// <summary>z 50, field: the enemy-turn shade below the throw line.</summary>
         Shade,
         /// <summary>z 60, hand: the fan.</summary>
         Hand,

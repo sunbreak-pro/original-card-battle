@@ -38,6 +38,8 @@ namespace Trial.Battle
             public const float H = 76f;
             public const float Gap = 12f;
             public const float RightLimit = 1620f;
+            /// <summary>Unity: under the number panels (three rows of them), which stand lower than in the JS. The board drops here only where it would lie on one.</summary>
+            public const float Top = L.PanelTop + 120f;
         }
 
         /// <summary>§7.4 DETAIL: { w: 560, h: 280 }.</summary>
@@ -48,13 +50,12 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// Review 17 (§3.13): where the detail may stand over the field — the floor's row (FloorView: its top at y 560, its tiles
-        /// 40 tall) stays clear by DetailGap, as do the omen badges; its top no higher than under the corner buttons (y 20–76).
+        /// battle_ui_ux_v2 §3.13: where the detail may stand over the field — the floor's row stays clear by DetailGap, as do the omen badges; its top no higher than under the corner buttons (y 20–76).
         /// </summary>
         private static class DetailFloor // js: scenes/battle/hand-panels.js:21
         {
-            public const float Top = 560f;
-            public const float H = 40f;
+            public const float Top = L.FloorTop;
+            public const float H = L.FloorH;
         }
 
         private const float DetailGap = 4f; // js: scenes/battle/hand-panels.js:22
@@ -66,7 +67,7 @@ namespace Trial.Battle
 
         /// <summary>
         /// How fast the guide line fades out and back. Review fix (scene choice): it steps aside while a hovered card's panels
-        /// (the hover line, the reach panel) or the detail stand in its band (y ≈ 757, where the lifted card's top, the hover
+        /// (the hover line, the reach panel) or the detail stand in its band (L.Guide.Y, where the lifted card's top, the hover
         /// line and the detail land), as it already does for the refusal line — torn pieces of it showed between them. It
         /// stays up under a held or selected card (Unity's RefreshPlayableLook and the design system's guideIdle).
         /// </summary>
@@ -103,7 +104,7 @@ namespace Trial.Battle
         /// <summary>hand.css:37 <c>.ocbg-battle-termtip</c></summary>
         private const string TermTipCss = "position: absolute; left: 0; top: 0; pointer-events: none;";
 
-        /// <summary>hand.css:49 <c>.ocbg-battle-guide</c> (handGuide: centre x 960, y ≈ 757, body 22 px in ink, no panel)</summary>
+        /// <summary>hand.css:49 <c>.ocbg-battle-guide</c> (handGuide: centre x 960, L.Guide.Y, body 22 px in ink, no panel)</summary>
         private const string GuideCss = "position: absolute; left: 0; width: 1920px; display: flex; align-items: center; justify-content: center; font: 400 22px/28px var(--font-body); color: var(--ink); text-shadow: 0 1px 3px var(--ground), 0 0 8px var(--ground); white-space: nowrap; pointer-events: none;";
 
         /// <summary>hand.css:52 <c>.ocbg-battle-refusal</c> (RefusalLineView: RefusalLineLayout's box, centred on x 960)</summary>
@@ -146,7 +147,7 @@ namespace Trial.Battle
 
         private readonly BattleViewEnv _env;
 
-        // the guide line (handGuide): centre x 960, y ≈ 757, body 22 px, no panel
+        // the guide line (handGuide): centre x 960, L.Guide.Y, body 22 px, no panel
         private RectTransform _guide;
         private TextMeshProUGUI _guideSpan;
         private string _guideShown = "";
@@ -172,7 +173,7 @@ namespace Trial.Battle
         private HandPanels(BattleViewEnv env)
         {
             _env = env;
-            // ---- the guide line (handGuide): centre x 960, y ≈ 757, body 22 px, no panel ----------------------
+            // ---- the guide line (handGuide): centre x 960, L.Guide.Y, body 22 px, no panel ----------------------
             _guide = Ui.Div(env != null ? env.Layer.Hud : null, "ocbg-battle-guide");
             UiNode.Of(_guide).Place(0f, L.Guide.Y, L.W, L.Guide.H);
             _guideSpan = Label.Make(_guide, "", Ocb.TextOf(GuideCss), "span");
@@ -522,7 +523,10 @@ namespace Trial.Battle
                     float h = UiNode.Of(el).H;
                     _hover = new HoverPart { El = el, Text = face.HoverLine, Lit = lit, Plain = face.Plain, Height = h > 0f ? h : 48f };
                 }
-                var at = ClearOfPanels(ClampX(box.X + box.W / 2f, HoverW) - HoverW / 2f, box.Y - HoverGap - _hover.Height, _hover.Height, box);
+                // Departs from the JS: with the floor lowered (battle-visual-v1 §4.0) a line right over the card would hide the cells
+                // it lights up, so it stops above their row.
+                float bottom = Math.Min(box.Y - HoverGap, L.FloorTop - DetailGap);
+                var at = ClearOfPanels(ClampX(box.X + box.W / 2f, HoverW) - HoverW / 2f, bottom - _hover.Height, _hover.Height, box);
                 if (_hover.El) UiNode.Of(_hover.El).Place(Fixed1(at.Left), Fixed1(at.Top));
             }
             else if (_hover != null)
@@ -540,7 +544,12 @@ namespace Trial.Battle
                     _reach = new ReachPart { El = BuildReachPanel(Layer(BattleLayer.Over), parts), Text = face.ReachHint };
                 }
                 if (_reach.El)
-                    UiNode.Of(_reach.El).Place(Fixed1(reachRight ? box.X + box.W + ReachBox.Gap : box.X - ReachBox.Gap - ReachBox.W), Fixed1(box.Y));
+                {
+                    float left = reachRight ? box.X + box.W + ReachBox.Gap : box.X - ReachBox.Gap - ReachBox.W;
+                    bool onPanel = StatusPanels().Any(p => left < p.X + p.W + PanelGap && left + ReachBox.W > p.X - PanelGap
+                        && box.Y < p.Y + p.H + PanelGap && box.Y + ReachBox.H > p.Y - PanelGap);
+                    UiNode.Of(_reach.El).Place(Fixed1(left), Fixed1(onPanel ? Math.Max(box.Y, ReachBox.Top) : box.Y));
+                }
             }
             else if (_reach != null)
             {

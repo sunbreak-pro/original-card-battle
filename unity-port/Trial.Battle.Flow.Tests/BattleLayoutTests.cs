@@ -21,7 +21,7 @@ namespace Trial.Battle.Flow.Tests
             ("OMEN.w", 200), ("OMEN.h", 98), ("OMEN.overHead", 14),
             ("RECEIVER.w", 340), ("RECEIVER.h", 340),
             ("MARK_PAD.x", 46), ("MARK_PAD.top", 22), ("MARK_PAD.bottom", 12), ("MARK_PAD.hook", 26), ("MARK_PAD.width", 3),
-            ("TAG_LIFT", 80), ("TAG_LIFT_GAP", 4), ("PRED_TAG_H", 60), ("STANCE_FLY_MS", 300), ("TRAIT_WORD_MS", 150),
+            ("TAG_LIFT", 80), ("TAG_LIFT_GAP", 4), ("PRED_TAG_H", 60), ("STANCE_FLY_MS", 300), 
             ("THROW.y", 790), ("THROW.x0", 400), ("THROW.x1", 1520), ("THROW.belowAlpha", 0.6),
             ("STAMINA.x", 32), ("STAMINA.y", 846), ("STAMINA.w", 236), ("STAMINA.h", 84),
             ("END_TURN.x", 1672), ("END_TURN.y", 976), ("END_TURN.w", 224), ("END_TURN.h", 72),
@@ -71,7 +71,6 @@ namespace Trial.Battle.Flow.Tests
             foreach (var (js, value) in JsL)
             {
                 object got = FieldOf(js).GetValue(null);
-                // The one deliberate departure (Koudai-san 2026-11-02): the Unity build flies a stance card slower (BattlePacing).
                 double want = UnityDeparts.TryGetValue(js, out double unity) ? unity : value;
                 Assert.That(Convert.ToDouble(got, CultureInfo.InvariantCulture), Is.EqualTo(want).Within(1e-6), js);
             }
@@ -80,18 +79,35 @@ namespace Trial.Battle.Flow.Tests
         /// <summary>The constants the Unity build plays differently from the JS on purpose, with the Unity value.</summary>
         private static readonly Dictionary<string, double> UnityDeparts = new Dictionary<string, double>
         {
+            // 2026-11-02: a stance card flies slower.
             { "STANCE_FLY_MS", BattlePacing.StanceFlyMs },
+            // 2026-12-29 (#89): the field stands 180 px lower, and the throw line and the guide move out of the panels' way.
+            // 2026-12-29 (#1081): the omen is an icon and a number with no plate.
+            { "OMEN.w", 140 }, { "OMEN.h", 52 },
+            { "HORIZON_Y", 736 }, { "FEET_Y", 750 }, { "THROW.y", 893 }, { "GUIDE.y", 96 },
         };
 
         [Test]
         public void L_HoldsNothingTheJsDoesNot()
         {
-            var expected = new HashSet<string>(JsL.Select(e => FieldOf(e.Js).DeclaringType.Name + "." + FieldOf(e.Js).Name)) { "L.NumberSize" };
+            var expected = new HashSet<string>(JsL.Select(e => FieldOf(e.Js).DeclaringType.Name + "." + FieldOf(e.Js).Name)) { "L.NumberSize", "L.FieldDrop", "L.FloorTop", "L.FloorH", "L.PanelTop", "L.LiftClear", "L.LiftSlideMax" };
             var actual = new HashSet<string>();
             foreach (Type t in new[] { typeof(L) }.Concat(typeof(L).GetNestedTypes(BindingFlags.Public)))
                 foreach (FieldInfo f in t.GetFields(BindingFlags.Public | BindingFlags.Static))
                     actual.Add(t.Name + "." + f.Name);
             Assert.That(actual, Is.EquivalentTo(expected));
+        }
+
+        [Test]
+        public void TheLoweredField_KeepsClearOfTheHand()
+        {
+            const float handTop = 896f, tallestPanel = 116f;
+            float panelBottom = L.PanelTop + tallestPanel;
+            Assert.That(L.Throw.Y, Is.GreaterThan(panelBottom), "the throw line runs under the panels");
+            Assert.That(L.Throw.Y, Is.LessThan(handTop), "and over the hand");
+            const float headerBottom = 80f;
+            Assert.That(L.Guide.Y, Is.GreaterThan(headerBottom), "the guide line stands under the header");
+            Assert.That(L.Guide.Y + L.Guide.H, Is.LessThan(OmenPlace.MinTop), "and over the omen of a large enemy");
         }
 
         [Test]
@@ -172,6 +188,18 @@ namespace Trial.Battle.Flow.Tests
         public void EnemyNameOf_IsEmpty_ForNoIdOrAnUnknownOne(string id)
         {
             Assert.That(BattleLayout.EnemyNameOf(id), Is.EqualTo(""));
+        }
+
+        [Test]
+        public void ALiftedCard_SlidesOffAPanelItWouldHalfHide_ButNoFurtherThanItMay()
+        {
+            var foe = new PanelBox(1409f, L.PanelTop, 202f, 76f, 0f);
+            Assert.That(L.LiftSlide(1330f, 216f, new[] { foe }), Is.EqualTo(1409f - L.LiftClear - 1438f).Within(1e-3f));
+            Assert.That(L.LiftSlide(900f, 216f, new[] { foe }), Is.EqualTo(0f), "clear of it already");
+            Assert.That(L.LiftSlide(1500f, 216f, new[] { foe }), Is.EqualTo(0f), "too far to slide: it stays over its place");
+            var other = new PanelBox(1000f, L.PanelTop, 200f, 76f, 0f);
+            Assert.That(L.LiftSlide(1330f, 216f, new[] { foe, other }), Is.EqualTo(0f), "not from one panel onto another");
+            Assert.That(L.LiftSlide(1330f, 216f, null), Is.EqualTo(0f));
         }
     }
 }

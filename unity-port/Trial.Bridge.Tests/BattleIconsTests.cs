@@ -1,0 +1,43 @@
+using System;
+using System.Linq;
+using BattleCore;
+using Depiction.Bridge;
+using NUnit.Framework;
+using Trial.Geometry;
+
+namespace Trial.Bridge.Tests
+{
+    public class BattleIconsTests
+    {
+        [Test]
+        public void EveryOmenIcon_HasAPicture()
+        {
+            foreach (string icon in new[] { "sword", "shield", "star", "flag", "rest", "seal", "back", "forward" })
+                Assert.That(BattleIcons.IdOf(icon), Is.Not.Null, icon);
+            Assert.That(BattleIcons.IdOf("back"), Is.EqualTo(BattleIcons.IdOf("forward")), "the one pair of boots");
+            Assert.That(BattleIcons.Mirrored("forward"), Is.True);
+            Assert.That(BattleIcons.Mirrored("back"), Is.False);
+            Assert.That(BattleIcons.IdOf("heart"), Is.Null);
+            Assert.That(BattleIcons.IdOf(null), Is.Null);
+        }
+
+        [Test]
+        public void EveryBossWordOfTheCore_HasAPicture()
+        {
+            foreach (StatusKind kind in Enum.GetValues(typeof(StatusKind)))
+            {
+                bool boss = StatusChipText.KindOf(kind) == Depiction.ChipKind.Boss;
+                Assert.That(BattleIcons.BossWordId(kind.ToLabel()) != null, Is.EqualTo(boss), kind.ToString());
+            }
+        }
+
+        [Test]
+        public void TheIds_AreOnceEach_AndNameTheirFiles()
+        {
+            Assert.That(BattleIcons.Ids.Count, Is.EqualTo(29));
+            Assert.That(BattleIcons.Ids.Distinct().Count(), Is.EqualTo(29));
+            Assert.That(BattleIcons.PathOf("bleed"), Is.EqualTo("BattleIcon/bleed"));
+            Assert.That(BattleIcons.PathOf("bleed", miss: true), Is.EqualTo("BattleIcon/bleed-grey"));
+        }
+    }
+}

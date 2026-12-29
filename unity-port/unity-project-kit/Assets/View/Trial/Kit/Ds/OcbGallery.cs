@@ -4,8 +4,7 @@
 // the battle screen, 302 / 306 for the deck's cards).
 //
 // Put it on an empty GameObject in a scene and press Play. Keys: 1–5 or PgUp / PgDn change the page; on the battle
-// page B shows the banner, R the refusal line; L / U toggle the first card's lamp and dark sheet; O toggles an omen's
-// .is-active (its box-shadow .12s transition); P replays the stamina pips' ocb-pip-lit; E opens / closes the end paper.
+// page B shows the banner, R the refusal line; L / U toggle the first card's lamp and dark sheet; P replays the stamina pips' ocb-pip-lit; E opens / closes the end paper.
 // The sample cards are the DS prototype's SCRIPT cards (bundle.js:966-1040), the texts its own.
 using System;
 using System.Collections.Generic;
@@ -37,7 +36,6 @@ namespace Trial.Kit
 
         private OcbElement _banner, _refusal;
         private OcbCard _firstCard;
-        private OcbOmenPlate _omen;
         private OcbStaminaPlate _stamina;
         private OcbStaminaData _staminaData;
         private OcbEnd _end;
@@ -70,6 +68,12 @@ namespace Trial.Kit
             _popKeys = null;
         }
 
+        private static OcbOmenData OmenOf(string kind, string value)
+        {
+            OcbOmenKind k = Ocb.OmenKindOf(null, kind);
+            return new OcbOmenData { Icon = k.Icon, Color = k.Color, Value = value };
+        }
+
         private bool OnKey(KeyEvent e)
         {
             if (e.Repeat) return false;
@@ -82,9 +86,6 @@ namespace Trial.Kit
                 case "r": case "R": if (_refusal != null) _refusal.Node.Visible = !_refusal.Node.Visible; return true;
                 case "l": case "L": if (_firstCard != null) _firstCard.SetLamp(!_firstCard.Lit); return true;
                 case "u": case "U": if (_firstCard != null) _firstCard.Unpayable = !_firstCard.Unpayable; return true;
-                case "o": case "O":
-                    if (_omen != null) _omen.Update(new OcbOmenData { Kind = "攻撃", Value = "9", Angle = 45f, Hit = true, Active = !_omen.States.Has(".is-active") });
-                    return true;
                 case "p": case "P": if (_stamina != null) _stamina.Update(_staminaData); return true;
                 case "e": case "E": if (_end != null) _end.Node.Visible = !_end.Node.Visible; return true;
             }
@@ -190,9 +191,10 @@ namespace Trial.Kit
             Ui.Place(Ocb.FootLight(pg, ef.Body * 2f, true).rectTransform, ex - ef.Body, 540f);
             Ui.Place(Ocb.Figure(pg, "spearman").rectTransform, ex - ef.Cx, DsLayout.FootY - ef.H);
 
-            // the omen 14 px over the head, the reserve plate beside it
-            At(Ocb.OmenPlate(pg, new OcbOmenData { Kind = "攻撃", Value = "9", Angle = 45f, Hit = true }), ex - 100f, DsLayout.FootY - ef.H - DsLayout.OmenGap - DsLayout.OmenH);
-            At(Ocb.ReserveOmen(pg, new OcbOmenData { Kind = "移動", Value = "1" }), ex + 116f, DsLayout.FootY - ef.H - DsLayout.OmenGap - 66f);
+            // the omen 14 px over the head
+            OcbElement omen = Ocb.Omen(pg, OmenOf("攻撃", "9"));
+            float omenTop = DsLayout.FootY - ef.H - DsLayout.OmenGap - DsLayout.OmenH;
+            At(omen, ex - omen.W / 2f, omenTop);
 
             // stance slots, status panels
             At(Ocb.StanceSlot(pg, new OcbStanceData { Name = "水の構え", Count = 1 }), DsLayout.Edge, DsLayout.StanceY);
@@ -380,19 +382,20 @@ namespace Trial.Kit
             hs.Hover = true;
 
             y = 430f;
-            Note(pg, "OmenPlate: every kind (O toggles the first's .is-active), hit / miss marks; ReserveOmen", x, y - 22f, 1200f);
-            string[] kinds = { "攻撃", "防御", "移動", "構え", "技", "状態", "休み" };
+            Note(pg, "Omen: every kind, one that will not reach, one lit; the strip", x, y - 22f, 1200f);
+            string[] kinds = { "攻撃", "防御", "移動", "構え", "技", "状態", "休み", "攻撃", "攻撃" };
             for (int i = 0; i < kinds.Length; i++)
             {
-                var d = new OcbOmenData { Kind = kinds[i], Value = kinds[i] == "休み" || kinds[i] == "状態" ? null : (i + 3).ToString(), Angle = i < 2 ? 45f : (float?)null,
-                    Hit = i == 0 ? true : i == 1 ? false : (bool?)null, Active = false };
-                if (kinds[i] == "技") d.StatusIcons.Add("brittle");
+                OcbOmenData d = OmenOf(kinds[i], kinds[i] == "攻撃" || kinds[i] == "防御" ? (i + 3).ToString() : null);
                 if (kinds[i] == "状態") { d.StatusIcons.Add("slow"); d.StatusIcons.Add("fatigue"); }
-                OcbOmenPlate p = At(Ocb.OmenPlate(pg, d), x + i * 214f, y);
-                if (i == 0) _omen = p;
+                d.Miss = i == 7;
+                d.Lit = i == 8;
+                At(Ocb.Omen(pg, d), x + i * 160f, y);
             }
             for (int i = 0; i < 3; i++)
-                At(Ocb.ReserveOmen(pg, new OcbOmenData { Kind = kinds[i], Value = (i + 2).ToString() }), x + 1500f + (i % 2) * 190f, y + (i / 2) * 76f);
+            {
+                At(Ocb.OmenStrip(pg, new[] { 45f, -45f, 90f }[i]), x + 1500f + i * 110f, y + 60f);
+            }
 
             y = 600f;
             Note(pg, "StaminaPlate (P replays the lit pip), Pile (hover)", x, y - 22f, 600f);

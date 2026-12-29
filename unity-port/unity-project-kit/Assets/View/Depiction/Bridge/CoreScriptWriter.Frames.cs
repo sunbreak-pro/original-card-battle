@@ -52,6 +52,7 @@ namespace Depiction.Bridge
                 // §4.5 構えの盾: solid while the stamina it holds meets 構え's threshold (残り 3 以上), the
                 // rule's own Combat.ReserveGuard; an elite's panel takes the phosphor frame.
                 unit.ReserveLikely = !track.Model.Down && Combat.ReserveGuard(track.Model.Stamina) > 0;
+                if (!track.Model.Down && track.Model.Stamina < Constants.BrokenBelow) unit.Broken = StatusChipText.BrokenChip();
                 unit.Elite = track.Def.Rank == EnemyRank.Elite;
                 var enemy = new EnemyFrame
                 {

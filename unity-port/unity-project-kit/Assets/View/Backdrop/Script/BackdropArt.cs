@@ -23,6 +23,19 @@ namespace Backdrop
         public static ArtCrop Whole => new ArtCrop(0f, 0f, 1f, 1f);
     }
 
+    /// <summary>One stop of the battle's dark earth: <see cref="At"/> runs 0 at the horizon to 1 at the bottom of the stage.</summary>
+    public readonly struct EarthStop
+    {
+        public readonly float At;
+        public readonly float Alpha;
+
+        public EarthStop(float at, float alpha)
+        {
+            At = at;
+            Alpha = alpha;
+        }
+    }
+
     public static class BackdropArt
     {
         /// <summary>The art of layer n is the Sprite at Resources/Backdrops/layer-n (n = 1〜7).</summary>
@@ -36,10 +49,45 @@ namespace Backdrop
             HasSlot(layer) ? ResourcePrefix + layer.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
 
         /// <summary>
+        /// The Resources path of <paramref name="layer"/>'s art for its boss fight (2026-12-28 Koudai-san, #89), or null for a
+        /// layer without a slot. A layer without this picture fights its boss before the layer's own art.
+        /// </summary>
+        public static string BossResourcePath(int layer) => HasSlot(layer) ? ResourcePath(layer) + "-boss" : null;
+
+        /// <summary>
         /// Whether the code-drawn far view (BackdropScenery) is drawn: only while the layer has no art. The art is one opaque
         /// picture of the far view and the ground, so drawing both would stack two far views.
         /// </summary>
         public static bool DrawsFarView(bool hasArt) => !hasArt;
+
+        /// <summary>
+        /// How much of a haze's light is kept over the art. The hazes were tuned to light flat gradients; at full strength they
+        /// wash out a painting that already carries its own light and mist, so over art they only make that light breathe.
+        /// </summary>
+        public const float HazeOverArt = 0.4f;
+
+        /// <summary>The share of each haze's opacity a battle draws (battle-visual-v1 §2.4).</summary>
+        public static float HazeShare(bool hasArt) => hasArt ? HazeOverArt : 1f;
+
+        // The ground of the battle, from the horizon (At 0) to the bottom of the stage (At 1), as the share of the ground token.
+        // The plain earth is the design system's (field.css:9). Over art it opens at the horizon so the painted ground shows
+        // under the feet, and is as dark as the plain earth where the hand and the panels stand.
+        private static readonly EarthStop[] PlainEarth = { new EarthStop(0f, 0.80f), new EarthStop(1f, 0.92f) };
+        private static readonly EarthStop[] ArtEarth =
+        {
+            new EarthStop(0f, 0.12f), new EarthStop(0.16f, 0.40f), new EarthStop(0.42f, 0.78f), new EarthStop(1f, 0.92f),
+        };
+
+        // Layer 7 has no ground: its art is an open sky with floating rock, which has to show under the feet too.
+        private const int VoidLayer = 7;
+        private static readonly EarthStop[] VoidEarth =
+        {
+            new EarthStop(0f, 0f), new EarthStop(0.30f, 0.18f), new EarthStop(0.52f, 0.60f), new EarthStop(1f, 0.92f),
+        };
+
+        /// <summary>How dark the battle's earth is from the horizon down, top → bottom.</summary>
+        public static System.Collections.Generic.IReadOnlyList<EarthStop> Earth(int layer, bool hasArt) =>
+            !hasArt ? PlainEarth : layer == VoidLayer ? VoidEarth : ArtEarth;
 
         /// <summary>
         /// The crop that fills a <paramref name="boxW"/> × <paramref name="boxH"/> box with an

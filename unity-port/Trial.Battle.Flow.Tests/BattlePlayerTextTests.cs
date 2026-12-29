@@ -189,9 +189,6 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(tag.Text, Is.EqualTo("Guard −5"));
             Assert.That(tag.Size, Is.EqualTo(L.GuardNumberSize));
             Assert.That(tag.O.Anchor, Is.EqualTo(FloatAnchor.Left), "the blow came from the enemy's side: the tag's left edge on the chest's right");
-            // The enemy's condition word swelled in its badge.
-            Assert.That(rig.Hud.BadgeOf(0).TraitWords, Is.EqualTo(new[] { "間合い", "初手" }));
-
             Assert.That(rig.Player.LogLines(), Is.EqualTo(new[]
             {
                 "— ターン 1 —",

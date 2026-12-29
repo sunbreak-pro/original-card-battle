@@ -49,6 +49,16 @@ namespace Backdrop
         // 5 and 6 a little below 3); only the starry layer 7 is dark and keeps the thin veil.
         private static readonly float[] VeilAlpha = { 0.70f, 0.70f, 0.68f, 0.70f, 0.62f, 0.63f, 0.30f };
 
+        // Over a layer's art: the paintings of 6 and 7 carry bright light (an aurora, lightning) the code-drawn places do not.
+        private static readonly float[] VeilAlphaOverArt = { 0.70f, 0.70f, 0.68f, 0.70f, 0.62f, 0.68f, 0.72f };
+
+        /// <summary>The veil of <paramref name="layer"/> while its painted art is laid, or while the code draws its far view.</summary>
+        public static Rgba VeilOf(int layer, bool hasArt)
+        {
+            int at = BackdropSpec.Clamp(layer);
+            return VeilColor[at - 1].WithAlpha((hasArt ? VeilAlphaOverArt : VeilAlpha)[at - 1]);
+        }
+
         /// <summary>The exploration backdrop of <paramref name="layer"/>; anything outside 1〜7 is held to the nearest end.</summary>
         public static ExplorationBackdrop For(int layer)
         {
@@ -57,7 +67,7 @@ namespace Backdrop
             {
                 Layer = at,
                 Place = BackdropSpec.For(at),
-                Veil = VeilColor[at - 1].WithAlpha(VeilAlpha[at - 1]),
+                Veil = VeilOf(at, false),
             };
         }
 

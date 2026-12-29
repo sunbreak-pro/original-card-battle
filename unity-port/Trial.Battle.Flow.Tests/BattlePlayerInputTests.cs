@@ -140,6 +140,26 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
+        public void TheFloorsCells_ShowOnlyWhileACardIsHoveredOrHeld()
+        {
+            Rig rig = ToFirstWait(startGap: 0);
+            rig.Run(1000);
+            CardFace blow = rig.Source.Frame.Hand.First(f => f.Aim == CardAim.Single);
+            CardFace own = rig.Source.Frame.Hand.First(f => f.Aim != CardAim.Single);
+            Assert.That(rig.Field.LineOn, Is.False, "at rest");
+            rig.Input(() => rig.Player.HandCallbacks.OnHover(blow));
+            Assert.That((rig.Field.LineOn, rig.Field.ReachOn), Is.EqualTo((true, true)), "an enemy-aimed card also lights its reach");
+            rig.Input(() => rig.Player.HandCallbacks.OnHover(own));
+            Assert.That((rig.Field.LineOn, rig.Field.ReachOn), Is.EqualTo((true, false)), "the player's own card shows the cells alone");
+            rig.Input(() => rig.Player.HandCallbacks.OnHover(null));
+            Assert.That(rig.Field.LineOn, Is.False);
+            rig.Input(() => rig.Player.HandCallbacks.OnHoldStart(own, -1));
+            Assert.That(rig.Field.LineOn, Is.True, "held without a hover");
+            rig.Input(() => rig.Player.HandCallbacks.OnHoldEnd(own));
+            Assert.That(rig.Field.LineOn, Is.False);
+        }
+
+        [Test]
         public void ACardTheRulesRefuse_ShakesHome_WithTheSourcesLine()
         {
             Rig rig = ToFirstWait(startGap: 0);

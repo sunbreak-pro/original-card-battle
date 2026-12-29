@@ -152,50 +152,6 @@ namespace Trial.Kit
         /// <summary>bundle.css:52 <c>.ocb-root .ocb-term</c></summary>
         public const string TermCss = "text-decoration: underline dotted var(--ink-muted) 2px; text-underline-offset: 4px;";
 
-        // ---- omen plate (200×98) ---------------------------------------------------------------------------------
-
-        /// <summary>bundle.css:55 <c>.ocb-root .ocb-omen</c></summary>
-        public const string OmenCss = "position: relative; width: 200px; height: 98px; background: var(--panel-solid); border: var(--stroke-frame) solid var(--violet); border-radius: var(--radius-panel); padding: 8px 12px; display: flex; flex-direction: column; justify-content: space-between; transition: box-shadow .12s;";
-
-        /// <summary>bundle.css:56 <c>.ocb-root .ocb-omen.is-active</c></summary>
-        public const string OmenActiveCss = "border-color: var(--phosphor); box-shadow: var(--shadow-omen-active);";
-
-        /// <summary>bundle.css:57 <c>.ocb-root .ocb-omen.is-rest</c></summary>
-        public const string OmenRestCss = "border: var(--stroke-frame) dashed var(--steel);";
-
-        /// <summary>bundle.css:58 <c>.ocb-root .ocb-omen-row1</c></summary>
-        public const string OmenRow1Css = "display: flex; align-items: center; gap: 8px; height: 52px;";
-
-        /// <summary>bundle.css:59 <c>.ocb-root .ocb-omen-row1 b</c></summary>
-        public const string OmenRow1BCss = "font: 700 48px/52px var(--font-mono);";
-
-        /// <summary>bundle.css:60 <c>.ocb-root .ocb-omen-row1 .ocb-swatch</c></summary>
-        public const string OmenRow1SwatchCss = "margin-left: auto;";
-
-        /// <summary>bundle.css:61 <c>.ocb-root .ocb-omen-row2</c></summary>
-        public const string OmenRow2Css = "display: flex; align-items: center; justify-content: space-between; height: 26px; font: 400 16px/22px var(--font-body);";
-
-        /// <summary>bundle.css:62 <c>.ocb-root .ocb-hitmark</c></summary>
-        public const string HitmarkCss = "width: 30px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 4px; position: relative;";
-
-        /// <summary>bundle.css:63 <c>.ocb-root .ocb-hitmark.is-hit</c></summary>
-        public const string HitmarkHitCss = "border: 2px solid var(--phosphor);";
-
-        /// <summary>bundle.css:64 <c>.ocb-root .ocb-hitmark.is-miss</c></summary>
-        public const string HitmarkMissCss = "border: 2px dashed var(--miss);";
-
-        /// <summary>bundle.css:65 <c>.ocb-root .ocb-hitmark.is-miss::after</c></summary>
-        public const string HitmarkMissAfterCss = "content: \"\"; position: absolute; left: 2px; right: 2px; top: 50%; height: 2px; background: var(--miss); transform: rotate(-24deg);";
-
-        /// <summary>bundle.css:66 <c>.ocb-root .ocb-omen-reserve</c></summary>
-        public const string OmenReserveCss = "width: 170px; height: 66px; opacity: .62; border: var(--stroke-frame) dashed var(--ink-muted); background: var(--panel-solid); border-radius: var(--radius-panel); padding: 6px 10px; display: flex; align-items: center; gap: 8px; position: relative;";
-
-        /// <summary>bundle.css:67 <c>.ocb-root .ocb-omen-reserve b</c></summary>
-        public const string OmenReserveBCss = "font: 700 28px/1 var(--font-mono);";
-
-        /// <summary>bundle.css:68 <c>.ocb-root .ocb-omen-reserve .ocb-plan</c></summary>
-        public const string OmenReservePlanCss = "position: absolute; right: 6px; bottom: 6px; font: 400 14px/16px var(--font-body); border: 1px dashed var(--ink-muted); border-radius: 3px; padding: 0 4px;";
-
         // ---- floor -----------------------------------------------------------------------------------------------
 
         /// <summary>bundle.css:71 <c>.ocb-root .ocb-tile</c></summary>

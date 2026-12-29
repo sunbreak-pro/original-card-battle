@@ -106,6 +106,14 @@ namespace Trial.Kit
         public bool InStage = true;
     }
 
+    /// <summary>A painted frame for a card: the iron, the line inside it (white, coloured by the attribute) and the cost's ring.</summary>
+    public sealed class OcbCardSkin
+    {
+        public Sprite Base, Inlay, Cost;
+        /// <summary>How far the frame reaches outside the face, and the ring outside the cost circle (px).</summary>
+        public float Outset, CostOutset;
+    }
+
     /// <summary>A built card: its parts in paint order and its state classes.</summary>
     public sealed class OcbCard : OcbElement
     {
@@ -144,6 +152,32 @@ namespace Trial.Kit
         public string FitText { get; internal set; }
 
         private bool _lit, _lampOn, _unpayable;
+        private OcbCardSkin _skin;
+        private ArtPlate _frame, _inlay;
+
+        /// <summary>The painted frame, or null for the drawn one. Set it before the parts: the bars give way at once, the cost and the edge when they are built.</summary>
+        public OcbCardSkin Skin
+        {
+            get => _skin;
+            set
+            {
+                _skin = value;
+                if (ClipBefore) UiNode.Of(ClipBefore).Visible = value == null;
+                if (ClipAfter) UiNode.Of(ClipAfter).Visible = value == null;
+            }
+        }
+
+        private string EdgeCss() => Ocb.CardEdgeCss + (_lit ? Ocb.CardLitEdgeCss : "") + (_skin != null ? "border-color: transparent;" : "");
+
+        /// <summary>The frame stands over the dark sheet, so it darkens with it; the line takes the edge's colour.</summary>
+        private void TintFrame()
+        {
+            if (!_frame || !_inlay) return;
+            float k = 1f - DimOpacity;
+            _frame.Tint = new Rgba(k, k, k);
+            Rgba c = Ocb.BoxOf(Ocb.CardEdgeCss + (_lit ? Ocb.CardLitEdgeCss : ""), Vars).Top.Color;
+            _inlay.Tint = new Rgba(c.R * k, c.G * k, c.B * k, c.A);
+        }
 
         // ---- states ----------------------------------------------------------------------------------------
 
@@ -155,7 +189,8 @@ namespace Trial.Kit
             {
                 _lit = value;
                 if (Root) Ocb.Restyle(Root, Ocb.CardRootCss(Attr, _lit), Vars);
-                if (Edge != null && Edge.Root) Ocb.Restyle(Edge.Root, Ocb.CardEdgeCss + (_lit ? Ocb.CardLitEdgeCss : ""), Vars);
+                if (Edge != null && Edge.Root) Ocb.Restyle(Edge.Root, EdgeCss(), Vars);
+                TintFrame();
             }
         }
 
@@ -187,6 +222,7 @@ namespace Trial.Kit
             {
                 _unpayable = value;
                 if (Dim != null && Dim.Root) Ocb.Restyle(Dim.Root, Ocb.CardDimCss + (_unpayable ? Ocb.CardUnpayableDimCss : ""), Vars, opacity: true);
+                TintFrame();
             }
         }
 
@@ -194,7 +230,12 @@ namespace Trial.Kit
         public float DimOpacity
         {
             get => Dim != null && Dim.Node ? Dim.Node.Opacity : 0f;
-            set { if (Dim != null && Dim.Node) Dim.Node.Opacity = value; }
+            set
+            {
+                if (Dim == null || !Dim.Node || Dim.Node.Opacity == value) return;
+                Dim.Node.Opacity = value;
+                TintFrame();
+            }
         }
 
         internal void SetFlags(bool lit, bool lampOn, bool unpayable)
@@ -213,13 +254,15 @@ namespace Trial.Kit
         /// </summary>
         public OcbElement CostPart(string text, bool down, string downText = null)
         {
-            string css = Ocb.CostCss + (down ? Ocb.CostDownCss : "");
+            string css = Ocb.CostCss + (down ? Ocb.CostDownCss : "") + (_skin != null ? "border-color: transparent;" + (down ? "" : "background: rgba(0,0,0,.7);") : "");
             OcbElement cost = Ocb.Make<OcbElement>(Root, "ocb-cost", css, Vars);
             cost.Place(16f, 11f);   // .ocb-cost left 16, top 11
             Insets bw = cost.Box.Style.BorderWidths;
             float cw = cost.W - bw.Horizontal, ch = cost.H - bw.Vertical;
             TextStyle ts = Ocb.TextOf(Ocb.CardCss + css, Vars);
             float lh = ts.LineHeightPx;
+            if (_skin != null)
+                ArtPlate.Make(cost.Root, _skin.Cost, -_skin.CostOutset, -_skin.CostOutset, cost.W + 2f * _skin.CostOutset, cost.H + 2f * _skin.CostOutset, name: "ring");
             // display: flex, centred: the text's line box in the middle of the content box
             CostLabel = Ocb.Text(cost.Root, text, ts, bw.Left, bw.Top + (ch - lh) * 0.5f, cw, lh, TextAlign.Center, "text");
             cost.SetPart("text", CostLabel);
@@ -467,8 +510,15 @@ namespace Trial.Kit
         /// <summary>.ocb-card-edge: inset 0, 2px solid --attr, radius 6 (.is-lit: --wick).</summary>
         public OcbElement EdgePart()
         {
-            Edge = Ocb.Make<OcbElement>(Root, "ocb-card-edge", Ocb.CardEdgeCss + (_lit ? Ocb.CardLitEdgeCss : ""), Vars);
+            Edge = Ocb.Make<OcbElement>(Root, "ocb-card-edge", EdgeCss(), Vars);
             Edge.Node.Place(0f, 0f, DsTokens.CardW, DsTokens.CardH);
+            if (_skin != null)
+            {
+                float o = _skin.Outset, w = DsTokens.CardW + 2f * o, h = DsTokens.CardH + 2f * o;
+                _frame = ArtPlate.Make(Edge.Root, _skin.Base, -o, -o, w, h, name: "iron");
+                _inlay = ArtPlate.Make(Edge.Root, _skin.Inlay, -o, -o, w, h, name: "line");
+                TintFrame();
+            }
             SetPart("edge", Edge.Root);
             return Edge;
         }

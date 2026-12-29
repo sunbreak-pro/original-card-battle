@@ -21,20 +21,63 @@ namespace Trial.Battle
         /// <summary>H.</summary>
         public const float H = 1080f; // js: scenes/battle/layout.js:12
 
+        /// <summary>
+        /// Unity addition (2026-12-28 Koudai-san, #89): the horizon, the floor, the figures, the panels under them and the stance
+        /// lists stand this far lower than the JS puts them, so more of the painted place shows between the header and the figures.
+        /// </summary>
+        public const float FieldDrop = 180f;
+        /// <summary>The floor tiles' top (floor.js TOP 560).</summary>
+        public const float FloorTop = 560f + FieldDrop;
+        /// <summary>The tiles' height: half the JS's 40 (FloorSpec.Height), battle-visual-v1 §4.2 (2026-12-29 Koudai-san).</summary>
+        public const float FloorH = 20f;
+
+        /// <summary>The number panels' top: 14 px under the floor's 20 px cells. JS 614, under 40 px cells.</summary>
+        public const float PanelTop = FloorTop + 20f + 14f;
+
+        /// <summary>A lifted card keeps this far from a number panel's side, and slides no further than this for it.</summary>
+        public const float LiftClear = 16f, LiftSlideMax = 56f;
+
+        /// <summary>
+        /// Unity addition: how far a lifted card (centre x, width) slides sideways off the number panels, which stand at its
+        /// height here. A card that would have to slide further than LiftSlideMax, or onto another panel, stays where it is.
+        /// </summary>
+        public static float LiftSlide(float x, float w, IReadOnlyList<PanelBox> panels)
+        {
+            if (panels == null) return 0f;
+            float best = 0f;
+            bool hit = false;
+            foreach (PanelBox p in panels)
+            {
+                if (!Over(x, w, p)) continue;
+                hit = true;
+                foreach (float slide in new[] { p.X - LiftClear - (x + w / 2f), p.X + p.W + LiftClear - (x - w / 2f) })
+                {
+                    if (Math.Abs(slide) > LiftSlideMax || (best != 0f && Math.Abs(slide) >= Math.Abs(best))) continue;
+                    bool clear = true;
+                    foreach (PanelBox q in panels) clear &= !Over(x + slide, w, q);
+                    if (clear) best = slide;
+                }
+            }
+            return hit ? best : 0f;
+        }
+
+        private static bool Over(float x, float w, PanelBox p) =>
+            x - w / 2f < p.X + p.W + LiftClear - 0.01f && x + w / 2f > p.X - LiftClear + 0.01f;
+
         /// <summary>HORIZON_Y — layout.md: the horizon; below it the ground is dark (floor, hand and numbers stay on dark ground).</summary>
-        public const float HorizonY = 556f; // js: scenes/battle/layout.js:15
-        /// <summary>FEET_Y — FloorSpec top 560 + FeetBelowTop 10 (FloorView.FeetOf).</summary>
-        public const float FeetY = 570f; // js: scenes/battle/layout.js:17
+        public const float HorizonY = 556f + FieldDrop; // js: scenes/battle/layout.js:15
+        /// <summary>FEET_Y — the floor's top + FeetBelowTop 10 (FloorView.FeetOf).</summary>
+        public const float FeetY = FloorTop + 10f; // js: scenes/battle/layout.js:17
         /// <summary>CHEST — battle_ui_ux_v2 §0 / §5.0: numbers rise from the chest (65% of the height from the feet) …</summary>
         public const float Chest = 0.65f; // js: scenes/battle/layout.js:19
         /// <summary>HEAD — … toward the head (84%).</summary>
         public const float Head = 0.84f; // js: scenes/battle/layout.js:20
 
-        /// <summary>OMEN — battle-visual §4.4 / OmenBadgeView: the badge 200×98, its bottom 14 px over the enemy's head (DepictionPlayer.OmenOverHead).</summary>
+        /// <summary>OMEN — battle-visual §4.4: the omen's nominal box, an icon and a two-digit number, its bottom 14 px over the enemy's head (OmenPlace). The JS has a 200×98 plate.</summary>
         public static class Omen // js: scenes/battle/layout.js:23
         {
-            public const float W = 200f;
-            public const float H = 98f;
+            public const float W = 140f;
+            public const float H = 52f;
             public const float OverHead = 14f;
         }
 
@@ -67,13 +110,11 @@ namespace Trial.Battle
         public const float PredTagH = 60f; // js: scenes/battle/layout.js:37
         /// <summary>STANCE_FLY_MS — battle_ui_ux_v2 §5.11 順 1 / 順 8: a stance card (an enemy's stance omen) flies to the end of the stance list over this (out).</summary>
         public const float StanceFlyMs = BattlePacing.StanceFlyMs; // js: scenes/battle/layout.js:39 (300; Unity 2026-11-02: BattlePacing)
-        /// <summary>TRAIT_WORD_MS — §5.9 順 12: an enemy's fired trait's condition word swells in at the right end of its badge over this (out).</summary>
-        public const float TraitWordMs = 150f; // js: scenes/battle/layout.js:41
 
-        /// <summary>THROW — ThrowLineView / battle-visual §5.3: the amber dashed line, only while a self card is held.</summary>
+        /// <summary>THROW — ThrowLineView / battle-visual §5.3: the amber dashed line, only while a self card is held. JS 790: between the lowered panels and the hand here.</summary>
         public static class Throw // js: scenes/battle/layout.js:43
         {
-            public const float Y = 790f;
+            public const float Y = 893f;
             public const float X0 = 400f;
             public const float X1 = 1520f;
             public const float BelowAlpha = 0.6f;
@@ -104,10 +145,10 @@ namespace Trial.Battle
             public const float H = 132f;
         }
 
-        /// <summary>GUIDE — layout.md 案内の行: centre x 960, y ≈ 757, body 22 px, no panel.</summary>
+        /// <summary>GUIDE — layout.md 案内の行: centre x 960, body 22 px, no panel. JS 743: under the header here, since the lowered panels take the room over the hand.</summary>
         public static class Guide // js: scenes/battle/layout.js:51
         {
-            public const float Y = 743f;
+            public const float Y = 96f;
             public const float H = 28f;
         }
 

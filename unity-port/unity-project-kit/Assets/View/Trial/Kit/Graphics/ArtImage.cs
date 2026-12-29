@@ -56,16 +56,25 @@ namespace Trial.Kit
             float cropX, float cropY, float cropW, float cropH, string name = "art")
         {
             if (!parent || !art || !art.texture) return null;
-            Texture2D source = art.texture;
             RectTransform rt = Ui.Div(parent, name, x, y, w, h);
             var img = rt.gameObject.AddComponent<RawImage>();
             img.raycastTarget = false;
-            img.texture = Shown(source);
+            img.texture = TextureOf(art);
             img.color = Materials.VertexColor(Rgba.White);
-            Rect r = SpriteRect(art);
-            float tw = source.width, th = source.height;
-            img.uvRect = new Rect((r.x + cropX * r.width) / tw, (r.y + cropY * r.height) / th, cropW * r.width / tw, cropH * r.height / th);
+            Rect uv = UvOf(art);
+            img.uvRect = new Rect(uv.x + cropX * uv.width, uv.y + cropY * uv.height, cropW * uv.width, cropH * uv.height);
             return img;
+        }
+
+        /// <summary>The texture to draw <paramref name="art"/> with: its own, or the linear twin the gamma target needs.</summary>
+        public static Texture TextureOf(Sprite art) => art && art.texture ? Shown(art.texture) : null;
+
+        /// <summary>Where the sprite lies in <see cref="TextureOf"/>, in fractions of the texture (v from the bottom).</summary>
+        public static Rect UvOf(Sprite art)
+        {
+            Rect r = SpriteRect(art);
+            float tw = art.texture.width, th = art.texture.height;
+            return new Rect(r.x / tw, r.y / th, r.width / tw, r.height / th);
         }
 
         // A sprite packed tightly into an atlas has no textureRect; its rect is then the best there is.

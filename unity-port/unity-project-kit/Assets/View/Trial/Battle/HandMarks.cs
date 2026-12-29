@@ -5,7 +5,7 @@
 //
 // The hold decorations of the hand module: ports of TargetMarkView.cs (the four corner hooks around the figure a held
 // card lands on, with the one predicted value on the top edge, battle-visual-v1 §5.2 / §5.3) and ThrowLineView.cs (the
-// amber dashed line at y 790 a self card is released above), plus the zone fade of DepictionPlayer.BeginHold
+// amber dashed line at L.Throw.Y a self card is released above), plus the zone fade of DepictionPlayer.BeginHold
 // (EffectId.ReceiverShow / ThrowLineShow). ReceiverView draws nothing since #242: the receiver is only the box
 // ReceiverDrop tests (the field's geom.Receiver(s)).
 //

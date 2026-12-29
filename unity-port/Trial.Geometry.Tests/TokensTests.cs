@@ -95,7 +95,7 @@ namespace Trial.Geometry.Tests
         {
             // bundle.js:1310-1320
             Assert.That((DsLayout.W, DsLayout.H, DsLayout.FloorX0, DsLayout.FloorX1, DsLayout.FloorY), Is.EqualTo((1920f, 1080f, 300f, 1620f, 560f)));
-            Assert.That((DsLayout.CellH, DsLayout.CellGap, DsLayout.FootY, DsLayout.OmenGap, DsLayout.OmenW, DsLayout.OmenH), Is.EqualTo((40f, 3f, 570f, 14f, 200f, 98f)));
+            Assert.That((DsLayout.CellH, DsLayout.CellGap, DsLayout.FootY, DsLayout.OmenGap, DsLayout.OmenW, DsLayout.OmenH), Is.EqualTo((40f, 3f, 570f, 14f, 140f, 52f)));
             Assert.That((DsLayout.PanelY, DsLayout.PanelSelfW, DsLayout.PanelFoeW, DsLayout.Edge), Is.EqualTo((614f, 300f, 210f, 24f)));
             Assert.That((DsLayout.StanceY, DsLayout.StanceW, DsLayout.StanceH, DsLayout.StanceGap, DsLayout.StanceMax), Is.EqualTo((470f, 250f, 52f, 6f, 3)));
             Assert.That((DsLayout.DistY, DsLayout.ThrowX0, DsLayout.ThrowX1), Is.EqualTo((563f, 400f, 1520f)));
