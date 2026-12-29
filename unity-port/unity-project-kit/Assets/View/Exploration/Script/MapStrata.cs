@@ -5,8 +5,9 @@
 // The chambers stand where the plain map puts its nodes (ExplorationScreenBuilder's fractions over the area) and keep
 // one screen with no scrolling (2026-11-25 Koudai-san): the design canvas draws a five-row map with 170 × 104 chambers,
 // and a map of more rows draws them smaller so that each row's chamber, the walker standing on the one below and the
-// tunnel between them still fit one row's height. The label stands beside its chamber instead of under it, so the
-// rows give their height to the chambers. Every size, curve and colour the view draws is here; the view computes none.
+// tunnel between them still fit one row's height. A chamber carries no name (2026-11-28 Koudai-san, #1085): the sheet on
+// the map's right says what each kind is (KindRow), so the shorter chambers of a long map stay wide enough for their
+// picture (MapArt). Every size, curve and colour the view draws is here; the view computes none.
 using System;
 using System.Collections.Generic;
 using Backdrop;
@@ -74,7 +75,7 @@ namespace Exploration
     /// <summary>
     /// One tunnel: a cubic curve from inside the upper chamber's floor to inside the lower chamber's ceiling. It leaves
     /// and enters straight down, and turns in the middle of the rock between the two rows, so it never runs past
-    /// another chamber or a label (every chamber of a row stands on the same height).
+    /// another chamber (every chamber of a row stands on the same height).
     /// </summary>
     public sealed class Tunnel
     {
@@ -205,20 +206,14 @@ namespace Exploration
         /// <summary>The least room between any two things drawn on the map (chambers, labels, the walker).</summary>
         public const float MinClearance = 4f;
 
-        /// <summary>The label at full size (the canvas's 18 px) and on a smaller map (16 px, never less).</summary>
-        public const float FullLabelSize = 18f, SmallLabelSize = 16f;
-
-        /// <summary>A label's line takes its size + 4.</summary>
-        public const float LabelLeading = 4f;
-
-        /// <summary>A label holds at most this many letters on a line; a longer one breaks into even lines.</summary>
-        public const int LabelLetters = 4;
+        /// <summary>How many times its height a chamber and the boss's are wide on a long map (never wider than at five rows).</summary>
+        public const float WideRatio = 2.1f, WideBossRatio = 2.2f;
 
         /// <summary>The border of the chamber the player stands in, one they can walk to, any other.</summary>
         public const float CurrentBorder = 4f, ReachableBorder = 3f, OtherBorder = 2f;
 
         // The canvas's values at full size, scaled with the chamber.
-        private const float BaseIcon = 50f, BaseBossIcon = 60f, BaseLabelGap = 16f, BaseTunnel = 22f, BaseWalkerLift = 6f,
+        private const float BaseIcon = 50f, BaseBossIcon = 60f, BaseTunnel = 22f, BaseWalkerLift = 6f,
             BaseWalkerBox = 52f, BaseWalkerGlowInset = -24f, BaseWalkerDiscInset = 6f, BaseWalkerIcon = 24f, BaseSelSide = 21f,
             BaseSelAbove = 20f, BaseSelBelow = 20f, BaseSelHook = 30f;
 
@@ -228,16 +223,15 @@ namespace Exploration
         /// <summary>The share of a chamber's half width a tunnel may lean out from its centre, and how deep inside it starts.</summary>
         private const float TunnelLean = 0.4f, TunnelInside = 0.6f;
 
-        public static readonly StrataLayout Full = new StrataLayout(FullChamberH, FullLabelSize);
+        public static readonly StrataLayout Full = new StrataLayout(FullChamberH);
 
-        private StrataLayout(float chamberH, float labelSize)
+        private StrataLayout(float chamberH)
         {
             Scale = chamberH / FullChamberH;
             ChamberH = chamberH;
-            ChamberW = Even(FullChamberW * Scale);
+            ChamberW = Even(Math.Min(FullChamberW, chamberH * WideRatio));
             BossH = Even(FullBossH * Scale);
-            BossW = Even(FullBossW * Scale);
-            LabelSize = labelSize;
+            BossW = Even(Math.Min(FullBossW, BossH * WideBossRatio));
         }
 
         /// <summary>The sizes for a map of <paramref name="rowCount"/> rows.</summary>
@@ -249,7 +243,7 @@ namespace Exploration
             // the boss, the walker's disc over the boss and the rock left between them share one row's height.
             float scale = (spacing - MinRock) / (FullChamberH / 2f + FullBossH / 2f + DiscReach);
             float h = Math.Min(FullChamberH, 2f * (float)Math.Floor(scale * FullChamberH / 2f + 1e-4f));
-            return h >= FullChamberH ? Full : new StrataLayout(h, SmallLabelSize);
+            return h >= FullChamberH ? Full : new StrataLayout(h);
         }
 
         /// <summary>Chamber height / 104: what the sizes below are scaled by.</summary>
@@ -265,35 +259,6 @@ namespace Exploration
 
         /// <summary>The kind's line icon in the chamber.</summary>
         public float Icon(NodeKind kind) => (kind == NodeKind.Boss ? BaseBossIcon : BaseIcon) * Scale;
-
-        /// <summary>The label's text size (16 px or more, under 24) and its line.</summary>
-        public float LabelSize { get; }
-
-        public float LabelLine => LabelSize + LabelLeading;
-
-        /// <summary>The room between a chamber's right side and its label.</summary>
-        public float LabelGap => BaseLabelGap * Scale;
-
-        /// <summary>The label's lines: up to four letters on a line, a longer label broken into lines as even as can be.</summary>
-        public static IReadOnlyList<string> LabelLines(string label)
-        {
-            label = label ?? "";
-            if (label.Length <= LabelLetters) return new[] { label };
-            int lines = (label.Length + LabelLetters - 1) / LabelLetters;
-            int per = (label.Length + lines - 1) / lines;
-            var result = new List<string>();
-            for (int at = 0; at < label.Length; at += per) result.Add(label.Substring(at, Math.Min(per, label.Length - at)));
-            return result;
-        }
-
-        /// <summary>The label's box: as wide as its longest line (one full-width letter a letter), its lines tall.</summary>
-        public (float W, float H) LabelBox(string label)
-        {
-            IReadOnlyList<string> lines = LabelLines(label);
-            int longest = 0;
-            foreach (string l in lines) longest = Math.Max(longest, l.Length);
-            return (longest * LabelSize, lines.Count * LabelLine);
-        }
 
         /// <summary>The tunnel's width (a thick line through the rock).</summary>
         public float TunnelWidth => BaseTunnel * Scale;
@@ -311,7 +276,7 @@ namespace Exploration
         /// <summary>How far the walker's disc rises above the centre of the chamber it stands in.</summary>
         public float WalkerDiscTop => WalkerUp + WalkerBox / 2f - WalkerDiscInset;
 
-        /// <summary>The selection frame's four hooks round the chamber (the label stands outside it).</summary>
+        /// <summary>The selection frame's four hooks round the chamber.</summary>
         public float SelW(NodeKind kind) => Width(kind) + 2f * BaseSelSide * Scale;
 
         public float SelH(NodeKind kind) => Height(kind) + (BaseSelAbove + BaseSelBelow) * Scale;
@@ -376,9 +341,18 @@ namespace Exploration
         public static float DepthH(int layers) =>
             DepthHeadingLine + DepthGap + DepthCurrentH + (layers - 1) * (DepthGap + DepthCellH);
 
-        /// <summary>The window over the detail panel: the chosen chamber against the layer's light.</summary>
-        public const float WindowH = 150f, WindowRadius = 6f, WindowFigureH = 110f, WindowFigureGap = 40f, WindowUnknownW = 80f,
-            WindowUnknownH = 120f, WindowUnknownBorder = 3f, WindowMarkSize = 40f, WindowIcon = 72f;
+        /// <summary>The middle of a layer's cell in the depth column (stage px): the current layer's cell is the taller one.</summary>
+        public static float DepthMiddle(IReadOnlyList<DepthCell> cells, int layer)
+        {
+            float y = DepthY + DepthHeadingLine + DepthGap;
+            foreach (DepthCell cell in cells)
+            {
+                float h = cell.Mark == DepthMark.Current ? DepthCurrentH : DepthCellH;
+                if (cell.Layer == layer) return y + h / 2f;
+                y += h + DepthGap;
+            }
+            return y;
+        }
     }
 
     /// <summary>A chamber's look: its fill (top to bottom), its border, its icon's colour.</summary>
@@ -555,16 +529,22 @@ namespace Exploration
 
     public sealed class DepthCell
     {
-        public DepthCell(int layer, DepthMark mark, string note, bool king)
+        public DepthCell(int layer, DepthMark mark, bool reached, string note, bool king, string title, IReadOnlyList<string> lines)
         {
             Layer = layer;
             Mark = mark;
+            Reached = reached;
             Note = note ?? "";
             King = king;
+            Title = title ?? "";
+            Lines = lines ?? new string[0];
         }
 
         public int Layer { get; }
         public DepthMark Mark { get; }
+
+        /// <summary>This life or one before it stood on the layer; one nobody reached shows 「？」 for its number.</summary>
+        public bool Reached { get; }
 
         /// <summary>The words under the number ("" for none).</summary>
         public string Note { get; }
@@ -572,7 +552,12 @@ namespace Exploration
         /// <summary>The king room (its cell takes the boss's double frame).</summary>
         public bool King { get; }
 
-        public string Number => Layer.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        /// <summary>The card's words while the pointer is on the cell: the layer's name, then what is known of it.</summary>
+        public string Title { get; }
+
+        public IReadOnlyList<string> Lines { get; }
+
+        public string Number => Reached ? Layer.ToString(System.Globalization.CultureInfo.InvariantCulture) : ExplorationText.UnknownLayer;
     }
 
     /// <summary>The calendar as one bar: what is left, the share the next new node takes (dashed), a tick every ten days.</summary>
@@ -632,12 +617,5 @@ namespace Exploration
             float pitch = Math.Min(pitch0, width / (count - 1f + share));
             return (pitch * share, pitch);
         }
-    }
-
-    /// <summary>What stands in the detail panel's window: an enemy whose name the journal knows, or one it does not.</summary>
-    public enum WindowFigure
-    {
-        Known,
-        Unknown,
     }
 }
