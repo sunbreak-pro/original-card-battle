@@ -14,7 +14,7 @@ namespace Exploration
         /// <summary>The centre of each place, in stage px, by the place's id: scattered, never on lines (2026-12-29 Koudai-san).</summary>
         private static readonly MapPoint[] FirstLayer =
         {
-            new MapPoint(640f, 190f),
+            new MapPoint(640f, 212f),
             new MapPoint(398f, 262f), new MapPoint(985f, 205f),
             new MapPoint(158f, 300f), new MapPoint(528f, 384f), new MapPoint(812f, 330f), new MapPoint(1182f, 272f),
             new MapPoint(106f, 488f), new MapPoint(330f, 470f), new MapPoint(700f, 548f), new MapPoint(1010f, 424f), new MapPoint(1226f, 512f),
@@ -37,22 +37,22 @@ namespace Exploration
         public const float RoomH = 64f;
 
         /// <summary>How far over a place's centre the walker stands: clear of the landmark's top.</summary>
-        public const float WalkerUp = 50f;
+        public const float WalkerUp = 84f;
 
         /// <summary>The landmark's foot under the place's centre; the boss's gate is taller.</summary>
         public static float FootDown(NodeKind kind) => kind == NodeKind.Boss ? 34f : 24f;
 
         /// <summary>The side of the pointer's target round a landmark.</summary>
-        public static float Target(NodeKind kind) => kind == NodeKind.Boss ? 108f : 84f;
+        public static float Target(NodeKind kind) => kind == NodeKind.Boss ? 124f : 104f;
 
         /// <summary>A landmark's picture is a square of this side, its foot at (PictureFootX, PictureFootY).</summary>
-        public const float PictureSide = 128f, PictureFootX = 64f, PictureFootY = 104f;
+        public const float PictureSide = 144f, PictureFootX = 72f, PictureFootY = 122f;
 
         /// <summary>The light of a place the player can enter (or stands in): the halo's box and the ring at the foot.</summary>
-        public const float HaloW = 150f, HaloH = 144f, HaloUp = 20f, RingW = 86f, RingH = 26f, RingBorder = 3f, RingEdge = 2f;
+        public const float HaloW = 176f, HaloH = 174f, HaloUp = 32f, RingW = 104f, RingH = 30f, RingBorder = 3f, RingEdge = 2f;
 
         /// <summary>The mark of what a walked place held: a disc at the landmark's lower right, from its foot.</summary>
-        public const float BadgeX = 14f, BadgeUp = 18f, BadgeSide = 34f, BadgeIcon = 22f;
+        public const float BadgeX = 24f, BadgeUp = 18f, BadgeSide = 34f, BadgeIcon = 22f;
 
         private static readonly IReadOnlyDictionary<(int, int), Tunnel> FirstLayerPaths = Paths(WildMap.Of(1, 0));
 
