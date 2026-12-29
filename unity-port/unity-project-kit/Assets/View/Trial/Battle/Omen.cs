@@ -260,6 +260,7 @@ namespace Trial.Battle
             Hit = OmenHit.None,
             Statuses = o.PlanStatuses ?? new List<OmenStatus>(),
             Disclosure = o.Disclosure,
+            ActionId = o.ActionId,
             DetailTitle = o.PlanDetailTitle,
             DetailLines = o.PlanDetailLines ?? new List<string>(),
             PlanVisible = false,

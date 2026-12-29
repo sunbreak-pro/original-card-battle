@@ -68,7 +68,7 @@ namespace Trial.Bridge
         {
             "Screen", "CanOpen", "DisclosureOf", "HandIn", "PreviewFor", "Inspect", "RefusalText", "HasPlayableCard",
             "toJSON", "equals", "constructor", "NextLaunch", "TryDescend", "MapOf", "SyncLife", "CanUseSlot", "EventAt", "CanTeleport", "TargetFor",
-            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph",
+            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph", "MovesAfter", "MovesDuring",
         });
 
         /// <summary>The calls the facades log, as "Tag.Method" (app.md §2.4; rules.md §7.2).</summary>
@@ -322,6 +322,7 @@ namespace Trial.Bridge
         public IReadOnlyList<EventOutcome> Events => Raw.Events;
         public IReadOnlyDictionary<string, int> JournalLevels => Raw.JournalLevels;
         public LifeJournal Journal => Raw.Journal;
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> Moves => Raw.Moves;
         public ExpeditionLegacy Legacy => Raw.Legacy;
         public IReadOnlyList<LegacyPage> InheritedLegacyPages => Raw.InheritedLegacyPages;
         public int DisclosureOf(string enemyId) => Raw.DisclosureOf(enemyId);
@@ -552,6 +553,8 @@ namespace Trial.Bridge
         public int HpAfter => Raw.HpAfter;
         public int StaminaAfter => Raw.StaminaAfter;
         public BattleLaunch NextLaunch() => Raw.NextLaunch();
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> MovesAfter(int fights) => Raw.MovesAfter(fights);
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> MovesDuring(IReadOnlyList<BattleEvent> history) => Raw.MovesDuring(history);
     }
 
     /// <summary>

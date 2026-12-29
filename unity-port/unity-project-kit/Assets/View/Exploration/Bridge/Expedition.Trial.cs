@@ -9,6 +9,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using BattleCore;
+using Depiction.Bridge;
 using DungeonCore;
 using InheritanceCore;
 
@@ -348,6 +349,48 @@ namespace Exploration.Bridge
             }
         }
 
+        private IReadOnlyDictionary<string, IReadOnlyList<string>> _startMoves;
+        private IReadOnlyDictionary<string, IReadOnlyList<string>> _moves = NoMoves;
+        private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> NoMoves = new Dictionary<string, IReadOnlyList<string>>();
+
+        /// <summary>
+        /// The enemies' actions the journal holds, by enemy id, in the order they were seen (2026-12-29 Koudai-san: one by
+        /// one, as they are seen). An enemy whose every action is here reads at 開示度 2, as one a 情報収集 named does.
+        /// </summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> Moves
+        {
+            get
+            {
+                SyncLife();
+                return _moves;
+            }
+        }
+
+        private bool KnowsAllMoves(string enemyId) =>
+            _moves.TryGetValue(enemyId, out IReadOnlyList<string> seen) && MoveSight.KnowsAll(enemyId, seen);
+
+        /// <summary>
+        /// Every enemy with an action written down has its page open: a parasite that came out of its host is in no
+        /// encounter's list, so the levels the encounter raises leave it out.
+        /// </summary>
+        private void OpenPagesOfMoves()
+        {
+            foreach (string id in _moves.Keys)
+                _journal[id] = Math.Max(DisclosureOf(id), KnowsAllMoves(id) ? ObservedDisclosure : FoughtDisclosure);
+        }
+
+        /// <summary>The encounter's actions go into the journal, won or lost; returns what was not there yet.</summary>
+        private IReadOnlyList<LearnedMoves> WriteMoves(EncounterBattle battle)
+        {
+            IReadOnlyDictionary<string, IReadOnlyList<string>> was = _moves;
+            _moves = battle.MovesAfter(battle.Fought.Count);
+            return _moves
+                .Select(p => new LearnedMoves(p.Key, p.Value.Skip(was.TryGetValue(p.Key, out IReadOnlyList<string> had) ? had.Count : 0)
+                    .Select(id => Enemies.ById(p.Key).Actions[id].Name)))
+                .Where(m => m.Names.Count > 0)
+                .ToList();
+        }
+
         /// <summary>The journal's 開示度 of every enemy fought, before the encounter's result is written. js: Expedition.js:207.</summary>
         // js: bridge/exploration/Expedition.js:207
         private Dictionary<string, int> DisclosureBefore(EncounterBattle battle)
@@ -369,7 +412,7 @@ namespace Exploration.Bridge
         /// <summary>Return's result card (js: Expedition.js:258): kept until CloseResult, none when the life ended there.</summary>
         // js: bridge/exploration/Expedition.js:258
         private void KeepResult(EncounterBattle battle, BattleReturn back, IReadOnlyDictionary<string, int> disclosure,
-            IReadOnlyDictionary<string, int> was, bool pileSpent, IReadOnlyList<string> benched)
+            IReadOnlyDictionary<string, int> was, bool pileSpent, IReadOnlyList<string> benched, IReadOnlyList<LearnedMoves> written)
         {
             _eventsClosed = Session.Events.Count;
             if (back.Died)
@@ -381,7 +424,7 @@ namespace Exploration.Bridge
                 .Where(id => disclosure[id] > (was.TryGetValue(id, out int before) ? before : 0))
                 .Select(id => new KeyValuePair<string, int>(id, disclosure[id]))
                 .ToList();
-            _result = ResultCard.ForBattle(back, raised, pileSpent, benched, DeckMax, Session.State);
+            _result = ResultCard.ForBattle(back, raised, pileSpent, benched, DeckMax, Session.State, written);
         }
 
         /// <summary>Learn's trial part (js: Expedition.js:300): the pick is made on the result card, so the card is done with.</summary>
@@ -398,6 +441,7 @@ namespace Exploration.Bridge
         /// </summary>
         private void BeginLifeTrial()
         {
+            _moves = _startMoves ?? NoMoves;
             _result = null;
             _eventsClosed = 0;
             _taken = null;
@@ -432,7 +476,7 @@ namespace Exploration.Bridge
             new ReadOnlyCollection<KeyValuePair<string, int>>(new KeyValuePair<string, int>[0]);
 
         private ResultCard(ResultCardKind kind, BattleReturn back, IReadOnlyList<KeyValuePair<string, int>> raised, bool pileSpent,
-            IReadOnlyList<string> benched, int deckMax, ExplorationState state, EventOutcome outcome)
+            IReadOnlyList<string> benched, int deckMax, ExplorationState state, EventOutcome outcome, IReadOnlyList<LearnedMoves> moves = null)
         {
             Kind = kind;
             Back = back;
@@ -442,13 +486,14 @@ namespace Exploration.Bridge
             DeckMax = deckMax;
             State = state;
             Outcome = outcome;
+            Moves = moves ?? Array.Empty<LearnedMoves>();
         }
 
         public static ResultCard ForBattle(BattleReturn back, IEnumerable<KeyValuePair<string, int>> raised, bool pileSpent,
-            IEnumerable<string> benched, int deckMax, ExplorationState state) =>
+            IEnumerable<string> benched, int deckMax, ExplorationState state, IReadOnlyList<LearnedMoves> moves = null) =>
             new ResultCard(ResultCardKind.Battle, back,
                 new ReadOnlyCollection<KeyValuePair<string, int>>((raised ?? NoLevels).ToArray()), pileSpent,
-                new ReadOnlyCollection<string>((benched ?? Array.Empty<string>()).ToArray()), deckMax, state, null);
+                new ReadOnlyCollection<string>((benched ?? Array.Empty<string>()).ToArray()), deckMax, state, null, moves);
 
         public static ResultCard ForEvent(EventOutcome outcome) =>
             new ResultCard(ResultCardKind.Event, null, null, false, null, 0, null, outcome);
@@ -460,6 +505,9 @@ namespace Exploration.Bridge
 
         /// <summary>The enemies whose 開示度 rose in this battle, with the level after it, in the journal's order (Battle only).</summary>
         public IReadOnlyList<KeyValuePair<string, int>> Raised { get; }
+
+        /// <summary>The enemies' actions this battle wrote into the journal for the first time (Battle only).</summary>
+        public IReadOnlyList<LearnedMoves> Moves { get; }
 
         /// <summary>The reward wanted a card and every pile was spent: a consumable came instead (§4.3; Battle only).</summary>
         public bool PileSpent { get; }
@@ -475,6 +523,20 @@ namespace Exploration.Bridge
 
         /// <summary>The event (Event only).</summary>
         public EventOutcome Outcome { get; }
+    }
+
+    /// <summary>One enemy's actions a battle showed for the first time, by name.</summary>
+    public sealed class LearnedMoves
+    {
+        public LearnedMoves(string enemyId, IEnumerable<string> names)
+        {
+            EnemyId = enemyId;
+            Names = names.ToList();
+        }
+
+        public string EnemyId { get; }
+
+        public IReadOnlyList<string> Names { get; }
     }
 
     /// <summary>One card a take gave (js: app/life.js:128 / bridge/exploration/TraceGain.js:42 rows).</summary>

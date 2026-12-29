@@ -46,6 +46,9 @@ namespace Trial.Explore
         // js: scenes/explore/text.js:20
         public static string JournalLine(string name, int level, int max) => name + "　開示度 " + N(level) + " / " + N(max);
 
+        /// <summary>The actions a battle wrote into the journal for the first time.</summary>
+        public static string JournalMoves(string name, string moves) => name + "の技　" + moves;
+
         public const string Found = "拾った物";
 
         // js: scenes/explore/text.js:22

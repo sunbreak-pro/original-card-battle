@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using BattleCore;
+using Depiction.Bridge;
 using Journal;
 
 namespace Trial.Bridge
@@ -400,6 +401,31 @@ namespace Trial.Bridge
             if (e.Adaptations.Count > 0) rows.Add(new JournalRow(AdaptationsLabel, AdaptationsText(enemyId), AtObservation));
             return new JournalPage(PageId(enemyId), JournalTab.Enemy, def.Name, rows, disclosure);
         }
+
+        /// <summary>
+        /// <see cref="Page(string, int)"/> of a journal that writes the enemy's actions one by one: under the roster's rows, a
+        /// row for each action seen (<paramref name="moves"/>, by enemy id), named and worded as its omen's hover, and how
+        /// many are still to be seen. At 開示度 2 every action stands there.
+        /// </summary>
+        public static JournalPage Page(string enemyId, int disclosure, IReadOnlyDictionary<string, IReadOnlyList<string>> moves)
+        {
+            JournalPage page = Page(enemyId, disclosure);
+            IReadOnlyDictionary<string, EnemyActionDef> all = Enemies.ById(enemyId).Actions;
+            IReadOnlyList<string> seen = null;
+            moves?.TryGetValue(enemyId, out seen);
+            List<EnemyActionDef> known = all.Values
+                .Where(a => disclosure >= AtObservation || (seen != null && seen.Contains(a.Id))).ToList();
+            IEnumerable<JournalRow> rows = page.Rows
+                .Concat(known.Select(a => new JournalRow(MoveLabel(a.Name), string.Join("\n", OmenText.Lines(a, null)))));
+            if (known.Count < all.Count) rows = rows.Append(new JournalRow(UnseenMovesLabel, UnseenMoves(all.Count - known.Count)));
+            return new JournalPage(page.Id, page.Tab, page.Title, rows.ToList(), page.Disclosure);
+        }
+
+        public static string MoveLabel(string name) => "技　" + name;
+
+        public const string UnseenMovesLabel = "まだ見ていない技";
+
+        public static string UnseenMoves(int count) => count.ToString(CultureInfo.InvariantCulture) + " つ";
 
         /// <summary>
         /// The 自分のメモ row (battle_ui_ux_v2.md §2.4): the player's memo, read only. In battle it ends on

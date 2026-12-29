@@ -333,5 +333,33 @@ namespace Trial.Bridge.Tests
             Assert.That(EnemyPages.PageId("x"), Is.EqualTo("enemy-x"));
             Assert.That(EnemyPages.NameOf("abyss_angler"), Is.EqualTo("獄竜 ガルド"));
         }
+
+        // ------------------------------------------------------------------ the actions, one by one
+
+        [Test]
+        public void ThePage_NamesTheActionsSeen_AndOnlyCountsTheRest()
+        {
+            EnemyDef def = Enemies.All.First(d => d.Actions.Count >= 3);
+            EnemyActionDef seen = def.Actions.Values.First();
+            var moves = new Dictionary<string, IReadOnlyList<string>> { [def.Id] = new[] { seen.Id } };
+            JournalPage page = EnemyPages.Page(def.Id, 1, moves);
+            Assert.That(page.Rows.Count(r => r.Label == EnemyPages.MoveLabel(seen.Name)), Is.EqualTo(1));
+            Assert.That(page.Rows.Last().Label, Is.EqualTo(EnemyPages.UnseenMovesLabel));
+            Assert.That(page.Rows.Last().Text, Is.EqualTo(EnemyPages.UnseenMoves(def.Actions.Count - 1)));
+            foreach (EnemyActionDef other in def.Actions.Values.Where(a => a.Name != seen.Name))
+                Assert.That(page.Rows.Any(r => r.Label == EnemyPages.MoveLabel(other.Name)), Is.False, other.Name);
+        }
+
+        [Test]
+        public void AnEnemyReadWhole_ShowsEveryAction()
+        {
+            foreach (EnemyDef def in Enemies.All)
+            {
+                JournalPage page = EnemyPages.Page(def.Id, 2, null);
+                foreach (EnemyActionDef a in def.Actions.Values)
+                    Assert.That(page.Rows.Any(r => r.Label == EnemyPages.MoveLabel(a.Name) && !string.IsNullOrEmpty(r.Text)), Is.True, def.Id + "/" + a.Id);
+                Assert.That(page.Rows.Any(r => r.Label == EnemyPages.UnseenMovesLabel), Is.False);
+            }
+        }
     }
 }

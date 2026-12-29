@@ -205,5 +205,32 @@ namespace Trial.Script.Tests
             Assert.That(handed.Pages.Select(p => p.Id), Has.None.EqualTo(JournalBookOf.PastLivesPageId));
             Assert.That(handed.Find(JournalBookOf.PastLivesPageId).Tab, Is.EqualTo(JournalTab.Enemy), "Find falls back to the first that opens");
         }
+
+        // ------------------------------------------------------------------ the events met
+
+        [Test]
+        public void TheEventsMet_MakeAPage_AndAreNamedUnderTheirLife()
+        {
+            LifeStart s = Inheritance.StartLife(Inheritance.CarryingOver(Inheritance.NewLineage(7UL)), 1UL);
+            var journal = new InheritanceCore.Journal(events: new[]
+            {
+                new EventNote(0, 1, "泉", true, "HP 30 → 40"), new EventNote(0, 1, "泉", true, "HP 20 → 30"),
+                new EventNote(0, 1, "重い宝箱", false, ""),
+            });
+            Lineage l = Inheritance.RecordDeath(s.Lineage, null, new LifePlace(1, 1, null, RunPhase.Fallen), Deck, journal);
+
+            JournalBook book = JournalBookOf.BookOf(new JournalCtx { Mode = JournalCtx.Explore, Lineage = l });
+            JournalPage page = book.Find(JournalBookOf.EventsPageId);
+            Assert.That(page.Rows.Select(r => (r.Label, r.Text)), Is.EqualTo(new[]
+            {
+                ("第 1 層　泉", "2 回出会った\n前に受けたとき　HP 20 → 30"),
+                ("第 1 層　重い宝箱", "1 回出会った\n見送ったこともある"),
+            }));
+            Assert.That(LifeRows(JournalBookOf.PastLivesPage(l))[0].Text,
+                Does.EndWith("第 1 層　泉　HP 30 → 40\n第 1 層　泉　HP 20 → 30\n第 1 層　重い宝箱　見送った"));
+        }
+
+        [Test]
+        public void NoEventMet_NoPage() => Assert.That(JournalBookOf.EventsPage(System.Array.Empty<EventNote>()), Is.Null);
     }
 }

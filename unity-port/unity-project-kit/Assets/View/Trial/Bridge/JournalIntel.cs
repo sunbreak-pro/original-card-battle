@@ -215,7 +215,7 @@ namespace Trial.Bridge
             {
                 if (!EnemyPages.Has(def.Id)) continue;
                 int d = LevelOf(def.Id);
-                if (d >= 1) pages.Add(EnemyPages.Page(def.Id, d));
+                if (d >= 1) pages.Add(EnemyPages.Page(def.Id, d, _ex.Moves));
             }
             return pages;
         }

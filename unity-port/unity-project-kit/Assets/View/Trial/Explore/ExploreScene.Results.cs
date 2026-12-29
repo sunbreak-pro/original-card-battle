@@ -455,6 +455,11 @@ namespace Trial.Explore
                 string line = ExploreText.JournalLine(name, pair.Value, global::Journal.JournalPage.MaxDisclosure);
                 journalRows.Add((parent, width) => ResIconRow(parent, width, "journal", 18f, ink, null, line, true, pStyle));
             }
+            foreach (LearnedMoves learned in res != null ? res.Moves : Array.Empty<LearnedMoves>())
+            {
+                string line = ExploreText.JournalMoves(Expedition.EnemyName(learned.EnemyId), string.Join("・", learned.Names));
+                journalRows.Add((parent, width) => ResIconRow(parent, width, "journal", 18f, ink, null, line, true, pStyle));
+            }
             Section(ExploreText.Journal, journalRows);
             var foundRows = bk.Reward.Consumables.Select(id => (Func<RectTransform, float, RectTransform>)((parent, width) =>
                 ResIconRow(parent, width, id, 28f, ink, null, ExplorationText.ItemName(id), false, pStyle))).ToList();

@@ -132,27 +132,48 @@ namespace Trial.Script
         public static readonly IReadOnlyList<JournalTab> TabOrder = new System.Collections.ObjectModel.ReadOnlyCollection<JournalTab>(
             new[] { JournalTab.Enemy, JournalTab.Dungeon, JournalTab.Memo, JournalTab.Terms, JournalTab.Guide });
 
-        /// <summary>The stage the drawer stands on (1920 × 1080); the drawer stands at its right edge.</summary>
+        // The open book (#1094): the same box in the battle, on the map and at the base. Departs from the JS's sheet at the
+        // right edge (journal.js:21). It stands under the 80 px header band, centred, over a screen that does not move.
         public const int StageW = 1920;
+        public const int BookW = 1520;
+        public const int BookH = 932;
+        public const int BookX = (StageW - BookW) / 2;
+        public const int BookY = 112;
+
+        /// <summary>The fold's x inside the book: the left page (the tabs, the list) ends and the right one (the text) begins.</summary>
+        public const int FoldX = BookW / 2;
+
+        public const int PageOuterPad = 44;
+        public const int PageFoldPad = 36;
+
+        /// <summary>The width a page's content takes, the same on both pages.</summary>
+        public const int PageContentW = FoldX - PageOuterPad - PageFoldPad;
+
+        /// <summary>Where the pages' contents begin, inside the book.</summary>
+        public const int LeftContentX = PageOuterPad;
+        public const int RightContentX = FoldX + PageFoldPad;
+
+        /// <summary>The list's width when an enemy's picture stands beside it; without one it takes the page.</summary>
+        public const int ListBesidePictureW = 272;
+
+        /// <summary>Whether a stage point lies on the open book.</summary>
+        public static bool BookCovers(float x, float y) =>
+            x >= BookX && x < BookX + BookW && y >= BookY && y < BookY + BookH;
 
         /// <summary>
-        /// The drawer's width outside battle: half of the stage. Departs from the JS's 576 (30 %): 2026-11-28 Koudai-san
-        /// asked for the sheet to reach further left, to the right half of the screen (#1089).
+        /// The pages listed on the left page: those of the open page's tab. In battle an enemy's tab is its page, so the
+        /// list says nothing more and is left out.
         /// </summary>
-        public const int DrawerW = StageW / 2;
+        public static IReadOnlyList<JournalPage> ListedPages(JournalBook book, JournalPage page) =>
+            page == null || (page.Tab == JournalTab.Enemy && EnemyTabs(book))
+                ? new List<JournalPage>()
+                : book.Pages.Where(p => p.Tab == page.Tab).ToList();
 
-        /// <summary>
-        /// The drawer's width in battle: the JS's 30 % of 1920. The battle's arena, panels and hand keep clear of a drawer
-        /// edge at 1344 (BattleScene.JournalShare); moving them is a change of the battle screen of its own (#1089).
-        /// </summary>
-        // js: scenes/meta/journal.js:21
-        public const int BattleDrawerW = 576;
-
-        /// <summary>The drawer's width for a book read in `context` (in battle the JS's 576, elsewhere the right half).</summary>
-        public static int DrawerWidthOf(JournalContext context) => context == JournalContext.Battle ? BattleDrawerW : DrawerW;
-
-        /// <summary>The drawer's left edge on the stage for a book read in `context`.</summary>
-        public static int DrawerLeftOf(JournalContext context) => StageW - DrawerWidthOf(context);
+        /// <summary>The enemy an enemy page is about; null for any other page.</summary>
+        public static string EnemyIdOf(JournalPage page) =>
+            page != null && page.Tab == JournalTab.Enemy && page.Id.StartsWith(EnemyPageId(""), StringComparison.Ordinal)
+                ? page.Id.Substring(EnemyPageId("").Length)
+                : null;
 
         /// <summary>An enemy page's id: the drawer finds an enemy's page by it (EnemyPages.PageId: enemy-&lt;id&gt;).</summary>
         // js: bridge/journal/EnemyPages.js:249
@@ -262,6 +283,8 @@ namespace Trial.Script
             {
                 JournalPage past = PastLivesPage(ctx.Lineage);
                 if (past != null && !pages.Any(p => p.Id == past.Id)) pages.Add(past);
+                JournalPage events = EventsPage(EventNotesOf(ctx));
+                if (events != null && !pages.Any(p => p.Id == events.Id)) pages.Add(events);
             }
             List<JournalPage> ordered = TabOrder.SelectMany(tab => pages.Where(p => p.Tab == tab)).ToList();
             return new JournalBook(ordered, context);
@@ -352,6 +375,35 @@ namespace Trial.Script
             return new JournalPage("rare-pages", JournalTab.Dungeon, MetaText.RarePagesTitle, rows);
         }
 
+        /// <summary>The id of <see cref="EventsPage"/>.</summary>
+        public const string EventsPageId = "events-met";
+
+        /// <summary>Every event the journal holds: the ended lives' (the carry-over's journal), then the running life's.</summary>
+        private static IReadOnlyList<InheritanceCore.EventNote> EventNotesOf(JournalCtx ctx)
+        {
+            IEnumerable<InheritanceCore.EventNote> notes = ctx.Lineage?.Carryover?.Journal.Events ?? Array.Empty<InheritanceCore.EventNote>();
+            return (ctx.Expedition?.Session?.State == null ? notes : notes.Concat(global::Trial.Bridge.Names.EventNotes(ctx.Expedition))).ToList();
+        }
+
+        /// <summary>
+        /// The page of the events met so far (2026-12-29 Koudai-san: the journal keeps them by itself): a row for each kind on
+        /// each layer, with how often it was met, what taking it did the last time, and whether it was ever turned down. Null
+        /// before the first event.
+        /// </summary>
+        public static JournalPage EventsPage(IReadOnlyList<InheritanceCore.EventNote> notes)
+        {
+            if (notes == null || notes.Count == 0) return null;
+            List<JournalRow> rows = notes.GroupBy(e => (e.Layer, e.Name)).OrderBy(g => g.Key.Layer).Select(g =>
+            {
+                var lines = new List<string> { MetaLines.EventTimes(g.Count()) };
+                InheritanceCore.EventNote taken = g.LastOrDefault(e => e.Accepted);
+                if (taken != null) lines.Add(MetaLines.EventTaken(taken.Text));
+                if (g.Any(e => !e.Accepted)) lines.Add(MetaLines.EventDeclined);
+                return new JournalRow(MetaLines.EventLabel(g.Key.Layer, g.Key.Name), string.Join("\n", lines));
+            }).ToList();
+            return new JournalPage(EventsPageId, JournalTab.Dungeon, MetaLines.EventsTitle, rows);
+        }
+
         /// <summary>The id of <see cref="PastLivesPage"/>.</summary>
         public const string PastLivesPageId = "past-lives";
 
@@ -380,7 +432,12 @@ namespace Trial.Script
             if (view.PastLives.Count == 0)
                 rows.Add(new JournalRow("", string.IsNullOrEmpty(view.Empty) ? InheritanceCore.InheritanceText.HallEmpty : view.Empty));
             foreach (InheritanceCore.PastLifeView life in view.PastLives)
-                rows.Add(new JournalRow(PastLifeLabel(life), string.Join("\n", PastLifeLines(lineage, life))));
+            {
+                IEnumerable<string> met = (lineage.Carryover?.Journal.Events ?? Array.Empty<InheritanceCore.EventNote>())
+                    .Where(e => e.Generation == life.Generation)
+                    .Select(MetaLines.EventMet);
+                rows.Add(new JournalRow(PastLifeLabel(life), string.Join("\n", PastLifeLines(lineage, life).Concat(met))));
+            }
             foreach (string rule in view.TraceRules) rows.Add(new JournalRow("", rule));
             return new JournalPage(PastLivesPageId, JournalTab.Dungeon, view.PastLivesHeading, rows);
         }
@@ -442,7 +499,7 @@ namespace Trial.Script
         /// Departs from the JS (#1105): the battle's row leaves out the tabs that do not open there (ダンジョン and メモ).
         /// With the 遊び方 tab the JS's row would hold 7 tabs in a three-enemy fight, 69 px each in the battle's 519 px, and
         /// 「ダンジョン」 would not fit even at 15 px. Without the shut tabs the row holds the enemies, 用語 and 遊び方: 3, 4 or 5
-        /// tabs, so no label in the row goes under the drawer's 17 px for five (<see cref="MaxBattleTabs"/>).
+        /// tabs, so no label in the row goes under 17 px for five (<see cref="MaxBattleTabs"/>).
         /// </summary>
         public static bool DropsShutTabs(JournalBook book) => book.Context == JournalContext.Battle;
 

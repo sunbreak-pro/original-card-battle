@@ -91,7 +91,7 @@ namespace Depiction.Bridge
             {
                 OmenFrame omen = frame.Enemies[k].Omen;
                 if (omen.Visible) omen.Hit = HitMark(k, frame.Enemies[k].AimCells);
-                OmenDisclosure.Apply(omen, DisclosureOf(k));
+                OmenDisclosure.Apply(omen, DisclosureOf(k), Knows(_tracks[k], _tracks[k].Omen), Knows(_tracks[k], _tracks[k].Plan));
             }
             bool waiting = _playerActs && after.Result == GameResult.Ongoing;
             // battle-visual-v1 §4.9 (#455): the attributes the player has played this turn, as the core
@@ -258,6 +258,7 @@ namespace Depiction.Bridge
             OmenPreview preview = Equals(track.OmenPreviewFor, track.Omen) ? track.OmenPreview : null;
             OmenFrame frame = CoreText.OmenOf(track.Omen, track.Def, preview);
             if (track.Omen == null) return frame;
+            frame.ActionId = track.Omen.ActionId;
             EnemyActionDef action = ActionNow(after, unit, track.Omen.ActionId);
             frame.DetailTitle = action != null ? action.Name : frame.KindLabel;
             frame.DetailLines = OmenText.Lines(action, preview);

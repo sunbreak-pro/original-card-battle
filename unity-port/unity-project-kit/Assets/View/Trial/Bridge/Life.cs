@@ -389,6 +389,7 @@ namespace Trial.Bridge
                 // The carry-over (#1025): the 段 and the kinds earlier lives grew; none for a life of the generations.
                 StartMastery = start.Mastery,
                 StartOwned = start.Owned,
+                StartMoves = Inheritance.JournalFromJson(start.Journal).Moves,
             };
             var expedition = new Expedition(runStart, DeckFromData(c.Deck), c.BattleToolIds, intel, journal, options);
             intel.Bind(expedition);

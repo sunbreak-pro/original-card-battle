@@ -52,8 +52,8 @@ namespace Trial.Battle
         private const float Edge = 24f;
 
         /// <summary>
-        /// battle_ui_ux_v2 §2.3 / §2.4: while the journal drawer (right 30 %) is open the figures slide 15 % of the screen to
-        /// the left, and while the pile list (left) is open 15 % to the right, over 220 ms (out); both open, they stay. The
+        /// battle_ui_ux_v2 §2.3 / §2.4: while the pile list (left) is open the figures slide 15 % of the screen to the
+        /// right, over 220 ms (out); the JS's journal drawer slid them left, the book does not (#1094). The
         /// floor slides with them (the figures stand on its cells), and so does everything placed from the figures (panels,
         /// badges, hooks, receivers, effects) through env.Geom. Review 19 / 21: at least 15 %, and as much more as brings
         /// every standing figure's art DRAWER_KEEP inside what the drawer leaves; never so far that a figure's art leaves
@@ -62,7 +62,7 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:57
         private const float ArenaShiftShare = 0.15f;
         private const float ArenaShiftMs = 220f;
-        /// <summary>battle_ui_ux_v2 §2.4: either drawer takes 30 % of the screen; a figure the slide brings out of it keeps this far inside.</summary>
+        /// <summary>battle_ui_ux_v2 §2.4: the drawer takes 30 % of the screen; a figure the slide brings out of it keeps this far inside.</summary>
         // js: scenes/battle/field.js:60
         private const float DrawerShare = 0.3f;
         private const float DrawerKeep = 12f;
@@ -1114,8 +1114,8 @@ namespace Trial.Battle
         public void ShowLine(bool on) => _floor.ShowLine(on);
 
         /// <summary>
-        /// battle_ui_ux_v2 §2.4: the arena slides `dir` × 15 % of the screen (−1 left for the journal, +1 right for the pile
-        /// list, 0 back) over 220 ms (out), on real time so it runs while the journal holds the scene.
+        /// battle_ui_ux_v2 §2.4: the arena slides `dir` × 15 % of the screen (+1 right for the pile list, 0 back; the
+        /// JS's −1 was the journal's, which moves nothing now: #1094) over 220 ms (out), on real time.
         /// </summary>
         // js: scenes/battle/field.js:598
         public void SetShift(int dir)

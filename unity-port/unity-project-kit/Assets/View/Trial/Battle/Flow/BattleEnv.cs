@@ -530,13 +530,13 @@ namespace Trial.Battle
 
         // ---- scene (BattleScene.js:210-212) ----
 
-        /// <summary>geom.journalCovers(pt): the journal's drawer (the right 30 %) covers `pt` while it is open.</summary>
+        /// <summary>geom.journalCovers(pt): the journal's book covers `pt` while it is open.</summary>
         // js: scenes/battle/BattleScene.js:210
         public Func<StagePoint, bool> JournalCovers { get; set; }
 
-        /// <summary>geom.journalEdge(): the journal drawer's left edge (1344) while it is open, else null.</summary>
+        /// <summary>The journal is open. (The JS hands its drawer's left edge, which the open book does not have: #1094.)</summary>
         // js: scenes/battle/BattleScene.js:212
-        public Func<float?> JournalEdge { get; set; }
+        public Func<bool> JournalOpen { get; set; }
     }
 
     // ---- env ---------------------------------------------------------------------------------------

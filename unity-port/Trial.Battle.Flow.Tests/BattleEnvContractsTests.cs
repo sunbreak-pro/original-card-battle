@@ -84,6 +84,8 @@ namespace Trial.Battle.Flow.Tests
         {
             [typeof(IField)] = new[] { "showGapTo", "recountGap", "setGap" },
             [typeof(IHud)] = new[] { "reserveHint" },
+            // The journal is a book over the middle of the screen, with no edge to clear (#1094); JournalOpen says it is up.
+            [typeof(BattleGeom)] = new[] { "journalEdge" },
         };
 
         private static string Pascal(string camel) => char.ToUpperInvariant(camel[0]) + camel.Substring(1);

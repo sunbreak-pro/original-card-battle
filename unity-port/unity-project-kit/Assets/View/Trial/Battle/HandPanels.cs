@@ -336,8 +336,7 @@ namespace Trial.Battle
 
         /// <summary>
         /// Review 19 (with the pile list open while 俊敏's choice waited, the guide's first character stood under the drawer):
-        /// the line keeps GuideClear inside the part of the screen an open drawer leaves — the pile list's (left) or the
-        /// journal's (right) — moving off its centre only as far as that needs.
+        /// the line keeps GuideClear right of the pile list's open drawer, moving off its centre only as far as that needs.
         /// </summary>
         // js: scenes/battle/hand-panels.js:189
         private void PlaceGuide()
@@ -345,19 +344,14 @@ namespace Trial.Battle
             if (!_guide) return;
             UiNode node = UiNode.Of(_guide);
             float left = _env?.Geom.DrawerRight != null ? _env.Geom.DrawerRight() : 0f;
-            float? journal = _env?.Geom.JournalEdge != null ? _env.Geom.JournalEdge() : null;
-            if (!(left > 0f) && journal == null)
+            if (!(left > 0f))
             {
                 if (node.PropTranslateX != 0f) node.PropTranslateX = 0f;
                 return;
             }
             // guideSpan.offsetWidth: the layout width rounded to a whole px
             if (_guideW < 0f) _guideW = _guideSpan ? (float)Math.Round(_guideSpan.rectTransform.rect.width, MidpointRounding.AwayFromZero) : 0f;
-            float lo = left > 0f ? left + GuideClear : 0f;
-            float hi = journal.HasValue ? journal.Value - GuideClear : L.W;
-            float x0 = L.W / 2f - _guideW / 2f;
-            float x1 = L.W / 2f + _guideW / 2f;
-            float dx = x0 < lo ? lo - x0 : x1 > hi ? hi - x1 : 0f;
+            float dx = Math.Max(0f, left + GuideClear - (L.W / 2f - _guideW / 2f));
             float t = Math.Abs(dx) > 0.5f ? Fixed1(dx) : 0f;
             if (node.PropTranslateX != t) node.PropTranslateX = t;
         }

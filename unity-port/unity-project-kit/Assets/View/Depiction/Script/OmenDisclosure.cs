@@ -49,17 +49,29 @@ namespace Depiction
         /// </summary>
         public static OmenFrame Apply(OmenFrame omen, int level)
         {
+            return Apply(omen, level, false, false);
+        }
+
+        /// <summary>
+        /// <see cref="Apply(OmenFrame, int)"/> where the journal writes the enemy's actions one by one: an action already
+        /// written down (<paramref name="knowsOmen"/>, <paramref name="knowsPlan"/>) shows whole whatever the level.
+        /// </summary>
+        public static OmenFrame Apply(OmenFrame omen, int level, bool knowsOmen, bool knowsPlan)
+        {
             if (omen == null) throw new ArgumentNullException(nameof(omen));
-            omen.Disclosure = Clamp(level);
-            if (!ShowsNumbers(level))
+            omen.Disclosure = knowsOmen ? Full : Clamp(level);
+            if (!ShowsNumbers(level) && !knowsOmen)
             {
                 omen.ValueText = "";
-                omen.PlanValueText = "";
                 omen.Statuses.Clear();
-                omen.PlanStatuses.Clear();
                 omen.DetailTitle = omen.KindLabel;
-                omen.PlanDetailTitle = omen.PlanKindLabel;
                 Hide(omen.DetailLines);
+            }
+            if (!ShowsNumbers(level) && !knowsPlan)
+            {
+                omen.PlanValueText = "";
+                omen.PlanStatuses.Clear();
+                omen.PlanDetailTitle = omen.PlanKindLabel;
                 Hide(omen.PlanDetailLines);
             }
             if (!ShowsPlan(level)) omen.PlanVisible = false;

@@ -102,6 +102,8 @@ namespace Trial.Battle
             public bool Shown = true;
             /// <summary>v.disclosure: the 開示度 its badge last showed (null before the first omen).</summary>
             public int? Disclosure;
+            /// <summary>The action its badge last showed: only the same omen, read further, plays the reveal.</summary>
+            public string OmenId;
             /// <summary>v.lift.y: the badge's lift for a prediction tag now.</summary>
             public float Lift;
             /// <summary>v.tagged: its frame shows the held card's prediction tag (liftOmen).</summary>
@@ -240,7 +242,7 @@ namespace Trial.Battle
 
         /// <summary>The header's turn and fight tags as last shown (they change once a turn).</summary>
         private string _tagKey;
-        /// <summary>The journal's button is lit: the journal is open (JournalEdge stands).</summary>
+        /// <summary>The journal's button is lit: the journal is open.</summary>
         private bool _journalLit;
         /// <summary>The battle is over: the journal's button stays off, as the end-turn plate does.</summary>
         private bool _ended;
@@ -382,7 +384,7 @@ namespace Trial.Battle
 
         private void SyncJournalButton()
         {
-            bool open = _env.Geom.JournalEdge?.Invoke() != null;
+            bool open = _env.Geom.JournalOpen?.Invoke() ?? false;
             if (open == _journalLit) return;
             _journalLit = open;
             ShowJournalButton();
@@ -599,8 +601,9 @@ namespace Trial.Battle
                     v.Omen.Bind(e.OmenFrame);
                     // scene addition: a 開示度 that rose mid-battle shows itself once (the writer re-blanks the frame)
                     int d = e.OmenFrame.Disclosure;
-                    if (!first && v.Disclosure != null && d > v.Disclosure.Value) v.Omen.Reveal(_env.Fx.Ms(EffectId.OmenShow)).Forget();
+                    if (!first && v.Disclosure != null && d > v.Disclosure.Value && v.OmenId == e.OmenFrame.ActionId) v.Omen.Reveal(_env.Fx.Ms(EffectId.OmenShow)).Forget();
                     v.Disclosure = d;
+                    v.OmenId = e.OmenFrame.ActionId;
                 }
                 // battle_ui_ux_v2 §2.2.6: a fallen enemy's panel stays under its emptied cell, grey.
                 v.Shown = true;
@@ -696,14 +699,11 @@ namespace Trial.Battle
             foreach (FollowRow r in rows) r.V.Status.SetWidth(r.W);
             _player.SetWidth(StatusPanelLayout.PlayerWidth);
 
-            // The pile list's drawer (left) covers its share of the screen: the row keeps DRAWER_CLEAR right of it. Review 19: the
-            // journal's (right) the same — the row and the badges keep DRAWER_CLEAR left of its edge (with the trio on 8 cells
-            // the third enemy's panel and badge stood under it).
-            float? journalEdge = _env.Geom.JournalEdge?.Invoke();
+            // The pile list's drawer (left) covers its share of the screen: the row and the badges keep DRAWER_CLEAR right of it.
             float lo = Math.Max(StatusPanelLayout.EdgeInset, _piles.Open ? _piles.DrawerRight() + DrawerClear : 0f);
-            float hi = journalEdge != null ? Math.Min(L.W - StatusPanelLayout.EdgeInset, journalEdge.Value - DrawerClear) : L.W - StatusPanelLayout.EdgeInset;
+            float hi = L.W - StatusPanelLayout.EdgeInset;
             float badgeLo = Math.Max(Edge, _piles.Open ? _piles.DrawerRight() + DrawerClear : 0f);
-            float badgeHi = journalEdge != null ? Math.Min(L.W - Edge, journalEdge.Value - DrawerClear) : L.W - Edge;
+            float badgeHi = L.W - Edge;
 
             // StatusPanelLayout.Place for one enemy; the same rule spread over the row for several.
             _tPanels.Clear();
@@ -827,9 +827,9 @@ namespace Trial.Battle
                     spread.Add(HudUtil.Clamp(r.OmenX - HudOmenBadge.BadgeW / 2f, badgeLo, badgeHi - HudOmenBadge.BadgeW));
             }
             float slideShare = (float)(1.0 - Math.Exp(-3.0 * speed * _dtReal / BadgeSlideMs));
-            // Review 19: with a drawer open the row has less room (the trio beside the journal); its badges may slide twice as far
+            // Review 19: with the pile list open the row has less room; its badges may slide twice as far
             // apart, so none covers its neighbour.
-            float slideMax = journalEdge != null || _piles.Open ? BadgeSlideMax * 2f : BadgeSlideMax;
+            float slideMax = _piles.Open ? BadgeSlideMax * 2f : BadgeSlideMax;
             float liftShare = (float)(1.0 - Math.Exp(-3.0 * speed * _dtReal / OmenLiftMs));
             for (int i = 0; i < badgeRows.Count; i++)
             {

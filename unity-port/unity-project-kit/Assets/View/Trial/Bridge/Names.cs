@@ -38,8 +38,16 @@ namespace Trial.Bridge
                 memo ?? "",
                 (scribbles ?? Array.Empty<Scribble>()).ToList(),
                 expedition.Session.CarvingTaken,
-                expedition.Session.Wood);
+                expedition.Session.Wood,
+                expedition.Moves,
+                EventNotes(expedition));
         }
+
+        /// <summary>The events the running life met, as the journal keeps them (generation 0: the life's end stamps it).</summary>
+        public static IReadOnlyList<EventNote> EventNotes(Expedition expedition) =>
+            expedition.Session.Events
+                .Select(e => new EventNote(0, e.Layer, e.Name, e.Accepted, e.Accepted ? e.Summary : ""))
+                .ToList();
 
         /// <summary>
         /// <see cref="LifeJournal(Expedition, string, IEnumerable{Scribble})"/> with the router's live life: its memo and

@@ -10,6 +10,17 @@ namespace Trial.Script
 {
     public static class MetaLines
     {
+        // the ダンジョン tab's events met, kept by themselves (2026-12-29 Koudai-san)
+        public const string EventsTitle = "出会った出来事";
+        public const string EventDeclined = "見送ったこともある";
+        public static string EventLabel(int layer, string name) => "第 " + layer + " 層　" + name;
+        public static string EventTimes(int n) => n + " 回出会った";
+        public static string EventTaken(string text) => "前に受けたとき　" + text;
+
+        /// <summary>An event in a past life's row.</summary>
+        public static string EventMet(InheritanceCore.EventNote e) =>
+            EventLabel(e.Layer, e.Name) + "　" + (e.Accepted ? e.Text : "見送った");
+
         /// <summary>
         /// A past life's trace line on its card. HallView says 「痕跡：第 n 代 …が受け取った」 once a trace is
         /// collected, but visiting collects a trace even with 「何も受け取らない」 (INHERITANCE.md R-10, 試作で決めたこと

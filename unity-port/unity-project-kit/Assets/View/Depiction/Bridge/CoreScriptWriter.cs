@@ -106,6 +106,14 @@ namespace Depiction.Bridge
         /// </summary>
         public IReadOnlyList<int> Disclosures { get; set; }
 
+        /// <summary>
+        /// The enemies' actions seen so far, read on through the battle; null for a battle whose journal keeps levels only
+        /// (every one but the trial's). An action seen shows whole from its next omen on, in this battle too.
+        /// </summary>
+        internal MoveSight Sight { get; set; }
+
+        private bool Knows(EnemyTrack track, Omen omen) => Sight != null && omen != null && Sight.Knows(track.Def.Id, omen.ActionId);
+
         /// <summary>#589: how far the journal has read enemy <paramref name="unit"/>.</summary>
         private int DisclosureOf(int unit)
         {
@@ -258,6 +266,7 @@ namespace Depiction.Bridge
                     // event and the same place in it.
                     if (opened.Kind == DepictionEventKind.NextOmen) FlushHeldReserve(current, opened.Unit);
                 }
+                Sight?.Read(e);
                 if (current == null) continue; // TurnLoop.Start's first omen: folded into Opening, not played.
                 Apply(e, current);
                 _afterTraits = e is TraitEvaluated;

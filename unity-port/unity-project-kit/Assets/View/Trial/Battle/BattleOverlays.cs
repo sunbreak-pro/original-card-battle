@@ -50,9 +50,8 @@ namespace Trial.Battle
         {
             BattleViewEnv env = _s.Env;
             // js: scenes/battle/BattleScene.js:210
-            env.Geom.JournalCovers = p => _journal != null && p.X >= L.W * (1f - BattleScene.JournalShare);
-            // js: scenes/battle/BattleScene.js:212
-            env.Geom.JournalEdge = () => _journal != null ? L.W * (1f - BattleScene.JournalShare) : (float?)null;
+            env.Geom.JournalCovers = p => _journal != null && global::Trial.Script.JournalBookOf.BookCovers(p.X, p.Y);
+            env.Geom.JournalOpen = () => _journal != null;
             // The pile list does not hold the turn: as in Unity (DepictionPlayer.UpdateEndTurn never looks at it), the plate
             // and X end the turn with the list open, and the list stays open and follows the new piles. Only the cards wait
             // for it to close (§3.5, syncPause).
@@ -89,14 +88,14 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// updateShift(): battle_ui_ux_v2 §2.3 / §2.4 — the figures slide 15 % left while the journal drawer (right) is open,
-        /// 15 % right while the pile list (left) is open, and stay when both are.
+        /// updateShift(): battle_ui_ux_v2 §2.3 — the figures slide 15 % right while the pile list (left) is open. The JS also
+        /// slides them left for the journal's drawer; the open book lies over the middle, so nothing moves for it (#1094).
         /// </summary>
         // js: scenes/battle/BattleScene.js:217
         internal void UpdateShift()
         {
             if (_s.Destroyed) return;
-            _s.FieldModule.SetShift((_s.HudView.DrawerOpen() ? 1 : 0) - (_journal != null ? 1 : 0));
+            _s.FieldModule.SetShift(_s.HudView.DrawerOpen() ? 1 : 0);
         }
 
         /// <summary>
@@ -113,7 +112,6 @@ namespace Trial.Battle
             catch (Exception err) { _s.Env.Log.Error(null, err); }
             if (j.Host) Ui.Remove(j.Host);
             SyncPause();
-            UpdateShift();
         }
 
         /// <summary>
@@ -146,7 +144,6 @@ namespace Trial.Battle
             }
             _journal = new OpenJournal { Opened = opened, Host = jhost };
             SyncPause();
-            UpdateShift();
         }
 
         /// <summary>

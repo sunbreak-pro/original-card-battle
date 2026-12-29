@@ -436,6 +436,35 @@ namespace InheritanceCore
         public JsonObject ToJson() => new JsonObject { ["Generation"] = Generation, ["Name"] = Name, ["Text"] = Text };
     }
 
+    /// <summary>An event a life met, as the journal keeps it (2026-12-29 Koudai-san: kept without being asked).</summary>
+    public sealed class EventNote
+    {
+        /// <param name="generation">The life that met it; 0 while that life is still running (its end stamps it).</param>
+        /// <param name="name">「泉」 and the like, the key the journal gathers a layer's meetings under.</param>
+        /// <param name="text">What it did (「HP 30 → 40」); empty when it was turned down.</param>
+        public EventNote(int generation, int layer, string name, bool accepted, string text)
+        {
+            Generation = generation;
+            Layer = layer;
+            Name = name ?? throw new ArgumentNullException(nameof(name));
+            Accepted = accepted;
+            Text = text ?? "";
+        }
+
+        public int Generation { get; }
+        public int Layer { get; }
+        public string Name { get; }
+        public bool Accepted { get; }
+        public string Text { get; }
+
+        public EventNote Of(int generation) => new EventNote(generation, Layer, Name, Accepted, Text);
+
+        public JsonObject ToJson() => new JsonObject
+        {
+            ["Generation"] = Generation, ["Layer"] = Layer, ["Name"] = Name, ["Accepted"] = Accepted, ["Text"] = Text,
+        };
+    }
+
     /// <summary>
     /// A journal as this module keeps it: 開示度 by enemy id, the rare pages, the memo and the 走り書き inherited
     /// from earlier heirs. The page of terms and statuses is not part of it (tier1 R1-10). A journal handed in
@@ -451,7 +480,9 @@ namespace InheritanceCore
             string? memo = null,
             IEnumerable<Scribble>? scribbles = null,
             bool carvingTaken = false,
-            WoodRecord? wood = null)
+            WoodRecord? wood = null,
+            IEnumerable<KeyValuePair<string, IReadOnlyList<string>>>? moves = null,
+            IEnumerable<EventNote>? events = null)
         {
             Disclosure = new OrderedMap<int>(disclosure ?? Array.Empty<KeyValuePair<string, int>>());
             Pages = Frozen.List(pages ?? Array.Empty<JournalPage>());
@@ -459,6 +490,9 @@ namespace InheritanceCore
             Scribbles = Frozen.List(scribbles ?? Array.Empty<Scribble>());
             CarvingTaken = carvingTaken;
             Wood = wood;
+            Moves = new OrderedMap<IReadOnlyList<string>>((moves ?? Array.Empty<KeyValuePair<string, IReadOnlyList<string>>>())
+                .Select(p => new KeyValuePair<string, IReadOnlyList<string>>(p.Key, Frozen.List(p.Value))));
+            Events = Frozen.List(events ?? Array.Empty<EventNote>());
         }
 
         /// <summary>
@@ -471,11 +505,13 @@ namespace InheritanceCore
             string? memo = null,
             IEnumerable<Scribble>? scribbles = null,
             bool carvingTaken = false,
-            WoodRecord? wood = null)
+            WoodRecord? wood = null,
+            IEnumerable<KeyValuePair<string, IReadOnlyList<string>>>? moves = null,
+            IEnumerable<EventNote>? events = null)
         {
             Inheritance.RequireInt(pageCount, "page count", 0);
             var pages = Enumerable.Range(1, pageCount).Select(i => new JournalPage("page-" + i, InheritanceText.RarePageTitle(i)));
-            return new Journal(disclosure, pages, memo, scribbles, carvingTaken, wood);
+            return new Journal(disclosure, pages, memo, scribbles, carvingTaken, wood, moves, events);
         }
 
         /// <summary>A journal whose rare pages are given by id only (titled 「希少な頁 n」 by their place).</summary>
@@ -489,24 +525,41 @@ namespace InheritanceCore
 
         /// <summary>開示度 by enemy id, in JS object order (array-index-like ids first, then as set).</summary>
         public IReadOnlyDictionary<string, int> Disclosure { get; }
+
+        /// <summary>The enemies' actions written down one by one, action ids by enemy id in the order they were seen. The C#'s own.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> Moves { get; }
+
+        /// <summary>The events met, oldest first, over every life the journal came through. The C#'s own.</summary>
+        public IReadOnlyList<EventNote> Events { get; }
         public IReadOnlyList<JournalPage> Pages { get; }
         public string Memo { get; }
         public IReadOnlyList<Scribble> Scribbles { get; }
         public bool CarvingTaken { get; }
         public WoodRecord? Wood { get; }
 
-        /// <summary>The journal as the JS writes it: Disclosure, Pages, Memo, Scribbles.</summary>
+        /// <summary>
+        /// The journal as the JS writes it: Disclosure, Pages, Memo, Scribbles. Moves and Events are the C#'s own keys, written
+        /// only when there are some, so a journal without them stays the JS's byte for byte.
+        /// </summary>
         public JsonObject ToJson()
         {
             var disclosure = new JsonObject();
             foreach (var pair in Disclosure) disclosure[pair.Key] = pair.Value;
-            return new JsonObject
+            var o = new JsonObject
             {
                 ["Disclosure"] = disclosure,
                 ["Pages"] = Pages.Select(p => (object?)p.ToJson()).ToList(),
                 ["Memo"] = Memo,
                 ["Scribbles"] = Scribbles.Select(s => (object?)s.ToJson()).ToList(),
             };
+            if (Moves.Count > 0)
+            {
+                var moves = new JsonObject();
+                foreach (var pair in Moves) moves[pair.Key] = pair.Value.Select(id => (object?)id).ToList();
+                o["Moves"] = moves;
+            }
+            if (Events.Count > 0) o["Events"] = Events.Select(e => (object?)e.ToJson()).ToList();
+            return o;
         }
     }
 
