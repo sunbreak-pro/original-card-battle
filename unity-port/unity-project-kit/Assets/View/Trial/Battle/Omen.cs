@@ -1,4 +1,4 @@
-// One enemy's omen and its next one (battle-visual-v1 §4.4, #1081), in layer.panels: a solid icon and a white number over
+// One enemy's omen (battle-visual-v1 §4.4, #1081), in layer.panels: a solid icon and a white number over
 // the enemy's own head, with no panel under them. It began as a port of scenes/battle/hud/omen.js (OmenBadgeView): the
 // contract, the beats and their times are still that file's, the look is Unity's own. What the 200×98 plate said in words
 // and marks is now said this way:
@@ -6,12 +6,11 @@
 //   the hit mark         an attack that will not reach is grey and struck through; one that will has no mark
 //   the corner swatch    with several enemies, a strip under the omen, striped as this enemy's cells on the floor
 //   the acting edge      the omen grows, over a violet light
-//   「予定」              the next action stands small and fainter at the upper right
-//   「予定変更」          that one lit, with a turning arrow beside it, until the next frame
+//   「予定」, 「予定変更」  not said: an elite's second action is not drawn until its first is done, then as the omen itself
 //   the ▼                every omen stands over its own head; the ▼ comes only when a drawer has pushed it off
 // What the journal has not read is already off the frame (OmenDisclosure): this draws what is there.
 //
-// The wrap holds the place, the scale and the z; under it the next omen, and the face (the omen itself with its light and
+// The wrap holds the place, the scale and the z; under it the face (the omen itself with its light and
 // strip), which hud.flyOmenToStances copies. `visibility: hidden` and `display: none` are both SetActive(false).
 using System;
 using System.Collections.Generic;
@@ -30,11 +29,6 @@ namespace Trial.Battle
         public const float BadgeW = L.Omen.W;
         public const float BadgeH = L.Omen.H;
 
-        /// <summary>The next omen: its middle this far right of the omen's, and how strongly it shows until it changes.</summary>
-        private const float PlanDx = 46f;
-        private const float PlanAlpha = 0.72f;
-        /// <summary>The turning arrow beside a next omen that changed.</summary>
-        private const float SwapPx = 24f;
         private const float ActingScale = 1.18f;
         /// <summary>The ▼: 16 wide, 9 tall, in the 14 px between the omen and the head.</summary>
         private const float TailW = 16f;
@@ -43,6 +37,8 @@ namespace Trial.Battle
         /// <summary>DROP_PX — §5.8 提示 「頭上へ降りる」: how far over its place an omen starts its drop (scene choice).</summary>
         // js: scenes/battle/hud/omen.js:28
         private const float DropPx = 24f;
+        /// <summary>An elite's second action fades in this long once its first is done.</summary>
+        private const float SecondInMs = 150f;
         /// <summary>§5.9 順 12: an enemy's fired trait's word stands this long after swelling in, then fades over the next (scene choice).</summary>
         // js: scenes/battle/hud/omen.js:30
         private const float TraitWordHoldMs = 900f;
@@ -60,8 +56,6 @@ namespace Trial.Battle
         private readonly BattleViewEnv _env;
         private RectTransform _wrap;
         private UiNode _wrapNode;
-        private RectTransform _plan;
-        private UiNode _planNode;
         /// <summary>The omen's face: its light, its row (icon, number, strike), its strip, the ▼.</summary>
         private RectTransform _badge;
         private UiNode _badgeNode;
@@ -72,7 +66,9 @@ namespace Trial.Battle
         private OmenFrame _frame;
         private bool _shown;
         private float _badgeAlpha;
-        private float _planAlpha;
+        /// <summary>The frame has a second action behind the omen on screen.</summary>
+        private bool _planDue;
+        private float _comeIn = 1f;
         private float _x;
         private float _y;
         private bool _acting;
@@ -89,7 +85,7 @@ namespace Trial.Battle
         private bool _placed;
         /// <summary>wrap.style.display (show()).</summary>
         private bool _display = true;
-        /// <summary>wrap.style.visibility = 'hidden' (drawAlpha: nothing of the omen or the next one shows).</summary>
+        /// <summary>wrap.style.visibility = 'hidden' (drawAlpha: nothing of the omen shows).</summary>
         private bool _hidden;
         private bool _traitClass;
 
@@ -103,10 +99,6 @@ namespace Trial.Battle
             _wrapNode = UiNode.Of(_wrap);
             _wrapNode.Place(0f, 0f, BadgeW, BadgeH);
             _wrapNode.Z = WrapZ;
-            // First, so under the omen: it scales with it but keeps its own alpha.
-            _plan = Ui.Div(_wrap, "ocbg-battle-plan");
-            _planNode = UiNode.Of(_plan);
-            _planNode.Visible = false;
             _badge = Ui.Div(_wrap, "ocbg-battle-omen");
             _badgeNode = UiNode.Of(_badge);
             _badgeNode.Place(0f, 0f, BadgeW, BadgeH);
@@ -121,11 +113,11 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:44
         public static HudOmenBadge Create(BattleViewEnv env) => new HudOmenBadge(env);
 
-        /// <summary>el: the wrap (badge, plan, tail) — the hud fades it.</summary>
+        /// <summary>el: the wrap (badge, tail) — the hud fades it.</summary>
         // js: scenes/battle/hud/omen.js:152
         public RectTransform El => _wrap;
 
-        /// <summary>The omen itself, without the next one: hud.flyOmenToStances flies a copy of it.</summary>
+        /// <summary>The omen itself: hud.flyOmenToStances flies a copy of it.</summary>
         // js: scenes/battle/hud.js:619 (v.omen.el.querySelector('.ocbg-battle-omen'))
         public RectTransform Face => _badge ? _badge : _wrap;
 
@@ -147,11 +139,8 @@ namespace Trial.Battle
             }
         }
 
-        /// <summary>The next omen shows, or is about to: the place needs its room over the omen.</summary>
-        public bool HasPlan => _frame != null && _frame.PlanVisible;
-
         /// <summary>The omen's top for a head at `headTop`, raised by `lift` (OmenPlace).</summary>
-        public float TopOver(float headTop, float lift) => OmenPlace.Top(headTop, Strip, HasPlan, lift);
+        public float TopOver(float headTop, float lift) => OmenPlace.Top(headTop, Strip, lift);
 
         private void PlaceTail()
         {
@@ -183,13 +172,6 @@ namespace Trial.Battle
             }
         }
 
-        private void ClearPlan()
-        {
-            if (!_plan) return;
-            Ui.Clear(_plan);
-            _planNode.Visible = false;
-        }
-
         /// <summary>OmenBadgeView.StatusRow: at most two statuses, by icon, or by name where the design system has none.</summary>
         // js: scenes/battle/hud/omen.js:34
         private static void AddStatuses(OcbOmenData d, IReadOnlyList<OmenStatus> statuses)
@@ -219,9 +201,8 @@ namespace Trial.Battle
         private void DrawAlpha()
         {
             if (!_wrap) return;
-            _badgeNode.Opacity = Fixed(_badgeAlpha * _blink, 3);
-            _planNode.Opacity = Fixed(_planAlpha * (_frame != null && _frame.PlanChanged ? 1f : PlanAlpha), 3);
-            _hidden = _badgeAlpha <= 0.001f && _planAlpha <= 0.001f;
+            _badgeNode.Opacity = Fixed(_badgeAlpha * _blink * _comeIn, 3);
+            _hidden = _badgeAlpha <= 0.001f;
             ApplyShown();
         }
 
@@ -274,29 +255,6 @@ namespace Trial.Battle
             PlaceTail();
         }
 
-        // js: scenes/battle/hud/omen.js:136
-        private void DrawPlan(OmenFrame o)
-        {
-            if (!_plan || o == null) return;
-            ClearPlan();
-            _planNode.PropTranslateX = 0f;
-            _planNode.PropTranslateY = 0f;
-            if (!o.PlanVisible) return;
-            _planNode.Visible = true;
-            OcbOmenData d = DataOf(IconOf(o.PlanIcon, 0), o.PlanStatuses, o.PlanValueText);
-            d.Small = true;
-            d.Lit = o.PlanChanged;
-            OcbElement row = Ocb.Omen(_plan, d);
-            float w = row.W;
-            if (o.PlanChanged)
-            {
-                PathGraphic swap = Ocb.EdgedIcon(_plan, "swap", SwapPx, DsTokens.Wick, 2.5f, lit: true);
-                Ui.Place(swap.rectTransform, w + Ocb.OmenGapPx, (row.H - SwapPx) / 2f);
-                w += Ocb.OmenGapPx + SwapPx;
-            }
-            _planNode.Place(BadgeW / 2f + PlanDx - w / 2f, -OmenPlace.PlanRise, w, row.H);
-        }
-
         /// <summary>The frame promotePlan draws: the plan's words and number as the badge's (no side glyph, no hit mark, no plan).</summary>
         // js: scenes/battle/hud/omen.js:216
         private static OmenFrame Promoted(OmenFrame o) => new OmenFrame
@@ -310,28 +268,61 @@ namespace Trial.Battle
             Statuses = o.PlanStatuses ?? new List<OmenStatus>(),
             Disclosure = o.Disclosure,
             PlanVisible = false,
-            PlanIcon = o.PlanIcon,
-            PlanKindLabel = o.PlanKindLabel,
-            PlanValueText = o.PlanValueText,
-            PlanStatuses = o.PlanStatuses,
-            PlanSideGlyph = o.PlanSideGlyph,
-            PlanChanged = o.PlanChanged,
         };
 
         // ---- api (omen.js:151) ------------------------------------------------------------------------------------------
 
-        /// <summary>OmenBadgeView.Bind: the omen as the frame has it, and the next one when PlanVisible.</summary>
+        /// <summary>
+        /// OmenBadgeView.Bind: the omen as the frame has it. A frame whose first action is spent and whose second still waits
+        /// has the second as its omen (2026-12-29 Koudai-san: only the coming action shows).
+        /// </summary>
         // js: scenes/battle/hud/omen.js:154
         public void Bind(OmenFrame o)
         {
             if (o == null) return;
+            _planDue = o.PlanVisible;
+            if (!o.Visible && _planDue)
+            {
+                bool standing = _badgeAlpha > 0.001f;
+                Promote(o);
+                if (!standing) ComeIn(SecondInMs).Forget();
+                return;
+            }
             _frame = o;
             _shown = o.Visible;
             _badgeAlpha = _shown ? 1f : 0f;
-            _planAlpha = o.PlanVisible ? 1f : 0f;
             DrawBadge(o);
-            DrawPlan(o);
             DrawAlpha();
+        }
+
+        /// <summary>
+        /// The second action becomes the omen. The frame says neither whether it hits nor which cells it aims at (OmenFrame has
+        /// no PlanHit, the floor no plan cells), so it is neither struck nor striped until a frame has it as its omen.
+        /// </summary>
+        private void Promote(OmenFrame o)
+        {
+            _frame = Promoted(o);
+            _planDue = false;
+            _shown = true;
+            _badgeAlpha = 1f;
+            DrawBadge(_frame);
+            DrawAlpha();
+        }
+
+        private Promise ComeIn(float ms)
+        {
+            if (!(ms > 0f) || _env == null) return Promise.Resolved();
+            _comeIn = 0f;
+            DrawAlpha();
+            return _env.Clock.Run(ms, Ease.Out, t =>
+            {
+                _comeIn = t;
+                DrawAlpha();
+            }).Then(() =>
+            {
+                _comeIn = 1f;
+                DrawAlpha();
+            });
         }
 
         /// <summary>
@@ -384,70 +375,27 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// battle_ui_ux_v2 §3.10 (review fix): an elite's or a boss's second action. Its first omen is spent (the badge hidden)
-        /// and the plan still stands over the empty slot: the plan drops into the lower slot over `ms` (Ease.Out), turns full size and is the omen the enemy acts on, so the acting light and a
-        /// struck bonus have their badge. The next frame binds what the script says. Resolves true when it promoted the plan,
-        /// false when there was nothing to promote.
+        /// battle_ui_ux_v2 §3.10: the enemy acts on its second action before a frame made it the omen (Bind). Resolves true when it
+        /// promoted it, false when there was nothing to promote.
         /// </summary>
         // js: scenes/battle/hud/omen.js:210
         public Promise<bool> PromotePlan(float ms)
         {
-            OmenFrame o = _frame;
-            if (o == null || !o.PlanVisible || _badgeAlpha > 0.001f || _planAlpha <= 0.001f) return Promise<bool>.FromResult(false);
-            // The frame says neither whether the plan hits nor which cells it aims at (OmenFrame has no PlanHit, the floor no plan
-            // cells), so the promoted omen is neither struck nor striped until the next frame.
-            OmenFrame promoted = Promoted(o);
-            _frame = promoted;
-            _shown = true;
-            DrawBadge(promoted);
-            if (!(ms > 0f) || _env == null)
-            {
-                FinishPromote();
-                return Promise<bool>.FromResult(true);
-            }
+            if (!_planDue || _frame == null || _badgeAlpha > 0.001f) return Promise<bool>.FromResult(false);
+            Promote(_frame);
             var done = new PromiseSource<bool>();
-            _env.Clock.Run(ms, Ease.Out, t =>
-            {
-                if (_planNode)
-                {
-                    _planNode.PropTranslateX = Fixed(-PlanDx * t, 1);
-                    _planNode.PropTranslateY = Fixed(OmenPlace.PlanRise * t, 1);
-                }
-                _planAlpha = 1f - t;
-                _badgeAlpha = t;
-                DrawAlpha();
-            }).Then(() =>
-            {
-                FinishPromote();
-                done.Resolve(true);
-            }).Forget();
+            ComeIn(ms).Then(() => done.Resolve(true)).Forget();
             return done.Promise;
-        }
-
-        // js: scenes/battle/hud/omen.js:224 (finish)
-        private void FinishPromote()
-        {
-            _badgeAlpha = 1f;
-            _planAlpha = 0f;
-            if (_planNode)
-            {
-                _planNode.PropTranslateX = 0f;
-                _planNode.PropTranslateY = 0f;
-            }
-            ClearPlan();
-            DrawAlpha();
         }
 
         /// <summary>
         /// The omen comes in (battle_ui_ux_v2 §5.8 提示 「敵ごとの札が頭上へ降りる」 260 out, §5.16 順 1 the two rows together;
-        /// review 16 — Unity's PopIn scales 0.6 → 1): the badge (or the plan alone, a 予定変更 after the first omen is spent)
-        /// drops DROP_PX into place and fades in over `ms` (Ease.Out).
+        /// review 16 — Unity's PopIn scales 0.6 → 1): the badge drops DROP_PX into place and fades in over `ms` (Ease.Out).
         /// </summary>
         // js: scenes/battle/hud/omen.js:244
         public Promise PopIn(float ms)
         {
             float to = _shown ? 1f : 0f;
-            float planTo = _planAlpha;
             if (!(ms > 0f) || _env == null)
             {
                 _badgeAlpha = to;
@@ -459,21 +407,18 @@ namespace Trial.Battle
             // From the first frame on: over its place and clear (the bind just before put it up whole).
             _drop = -DropPx;
             _badgeAlpha = 0f;
-            _planAlpha = 0f;
             DrawAlpha();
             PlaceNow();
             return _env.Clock.Run(ms, Ease.Out, t =>
             {
                 _drop = -DropPx * (1f - t);
                 _badgeAlpha = to * t;
-                _planAlpha = planTo * t;
                 DrawAlpha();
                 PlaceNow();
             }).Then(() =>
             {
                 _drop = 0f;
                 _badgeAlpha = to;
-                _planAlpha = planTo;
                 DrawAlpha();
                 PlaceNow();
             });
@@ -513,7 +458,7 @@ namespace Trial.Battle
 
         /// <summary>
         /// Scene addition: the badge was read further (OmenFrame.Disclosure rose between two frames, the journal's 開示度 handed
-        /// in mid-battle): it swells once as its numbers and plan come in. Unity has no such beat.
+        /// in mid-battle): it swells once as its numbers come in. Unity has no such beat.
         /// </summary>
         // js: scenes/battle/hud/omen.js:278
         public Promise Reveal(float ms)
@@ -542,7 +487,7 @@ namespace Trial.Battle
             RectTransform tag = Ocb.Text(_wrap, word, Ocb.EdgedWord(TraitWordPx, DsTokens.Ink), "ocbg-battle-omen-trait").rectTransform;
             UiNode tn = UiNode.Of(tag);
             tn.PointerEvents = PointerEvents.None;
-            tn.Place((BadgeW - tn.W) / 2f, -tn.H - TraitWordGap - (HasPlan ? OmenPlace.PlanRise : 0f));
+            tn.Place((BadgeW - tn.W) / 2f, -tn.H - TraitWordGap);
             _traitTags.Add(tag);
             _traitClass = true; // wrap.classList.add('is-trait')
             ApplyZ();
@@ -585,7 +530,7 @@ namespace Trial.Battle
             if (_frame != null) DrawBadge(_frame);
         }
 
-        /// <summary>FadeOut: the badge fades (Ease.In); the plan stays (a spent first omen keeps it up).</summary>
+        /// <summary>FadeOut: the badge fades (Ease.In).</summary>
         // js: scenes/battle/hud/omen.js:307
         public Promise FadeOut(float ms)
         {
@@ -610,12 +555,12 @@ namespace Trial.Battle
             DrawAlpha();
         }
 
-        /// <summary>FadeOutAll: a fall takes the badge and its plan together.</summary>
+        /// <summary>FadeOutAll: a fall takes the badge, and the second action with it.</summary>
         // js: scenes/battle/hud/omen.js:313
         public Promise FadeOutAll(float ms)
         {
             float b = _badgeAlpha;
-            float p = _planAlpha;
+            _planDue = false;
             if (_env == null)
             {
                 HideAllNow();
@@ -624,7 +569,6 @@ namespace Trial.Battle
             return _env.Clock.Run(ms, Ease.In, t =>
             {
                 _badgeAlpha = Lerp(b, 0f, t);
-                _planAlpha = Lerp(p, 0f, t);
                 DrawAlpha();
             });
         }
@@ -633,7 +577,7 @@ namespace Trial.Battle
         public void HideAllNow()
         {
             _badgeAlpha = 0f;
-            _planAlpha = 0f;
+            _planDue = false;
             DrawAlpha();
         }
 

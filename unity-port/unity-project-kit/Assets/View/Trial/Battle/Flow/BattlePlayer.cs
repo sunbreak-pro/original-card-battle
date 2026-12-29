@@ -1868,7 +1868,7 @@ namespace Trial.Battle
                     IOmenBadge badge = _hud.OmenOf(foe);
                     if (_actingUnit != null && _actingUnit.Value != foe) _hud.Omen.SetActing(false);
                     _actingUnit = foe >= 0 ? foe : 0;
-                    // §3.10 (review fix): an elite's or a boss's second action — the plan drops into the lower slot (150 ms).
+                    // §3.10 (review fix): an elite's or a boss's second action — it becomes the omen, if no frame made it so yet.
                     Safe(() => badge.PromotePlan(_switches.IsOn(EffectId.OmenShow) ? PlanDropMs : 0)).Forget();
                     badge.SetActing(true);
                     Effect(EffectId.OmenExecute, () => badge.Flare(Ms(EffectId.OmenExecute))).Forget();

@@ -12,11 +12,8 @@ namespace Trial.Battle
         public const float RowGap = 4f;
         public const float ChipH = Depiction.StatusPanelLayout.ChipHeight, ChipGap = Depiction.StatusPanelLayout.ChipGap;
 
-        /// <summary>The HP row, left to right: the swatch (several enemies), the heart, the number, the bar.</summary>
-        public const float Swatch = 16f, Heart = 24f, PartGap = 7f, BarH = 16f;
-
-        /// <summary>An elite's bar gives this much at each end to its diamonds.</summary>
-        public const float EliteInset = 13f, Diamond = 12f;
+        /// <summary>The HP row, left to right: the swatch (several enemies), the number, the bar.</summary>
+        public const float Swatch = 16f, PartGap = 7f, BarH = 16f;
 
         public const float GuardTop = RowH + RowGap;
 
@@ -25,16 +22,13 @@ namespace Trial.Battle
         public static float Height(bool guardRow, int chipRows) =>
             chipRows > 0 ? ChipTop(guardRow) + chipRows * ChipH + (chipRows - 1) * ChipGap : guardRow ? GuardTop + RowH : RowH;
 
-        public static float HeartLeft(bool swatch) => swatch ? Swatch + PartGap : 0f;
-
-        public static float NumberLeft(bool swatch) => HeartLeft(swatch) + Heart + PartGap;
+        public static float NumberLeft(bool swatch) => swatch ? Swatch + PartGap : 0f;
 
         /// <summary>The number's slot: as many 28 px digits as the unit's most HP has, so the bar does not move as HP falls.</summary>
         public static float NumberW(int hpMax) => hpMax >= 100 ? 52f : 36f;
 
-        public static float BarLeft(bool swatch, int hpMax, bool elite) => NumberLeft(swatch) + NumberW(hpMax) + PartGap + (elite ? EliteInset : 0f);
+        public static float BarLeft(bool swatch, int hpMax) => NumberLeft(swatch) + NumberW(hpMax) + PartGap;
 
-        public static float BarW(float width, bool swatch, int hpMax, bool elite) =>
-            Math.Max(8f, width - BarLeft(swatch, hpMax, elite) - (elite ? EliteInset : 0f));
+        public static float BarW(float width, bool swatch, int hpMax) => Math.Max(8f, width - BarLeft(swatch, hpMax));
     }
 }

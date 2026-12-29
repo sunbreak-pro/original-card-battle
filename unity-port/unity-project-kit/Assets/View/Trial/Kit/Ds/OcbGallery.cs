@@ -191,13 +191,10 @@ namespace Trial.Kit
             Ui.Place(Ocb.FootLight(pg, ef.Body * 2f, true).rectTransform, ex - ef.Body, 540f);
             Ui.Place(Ocb.Figure(pg, "spearman").rectTransform, ex - ef.Cx, DsLayout.FootY - ef.H);
 
-            // the omen 14 px over the head, the next one at its upper right
+            // the omen 14 px over the head
             OcbElement omen = Ocb.Omen(pg, OmenOf("攻撃", "9"));
             float omenTop = DsLayout.FootY - ef.H - DsLayout.OmenGap - DsLayout.OmenH;
             At(omen, ex - omen.W / 2f, omenTop);
-            OcbOmenData next = OmenOf("移動", null);
-            next.Small = true;
-            At(Ocb.Omen(pg, next), ex + 30f, omenTop - 28f);
 
             // stance slots, status panels
             At(Ocb.StanceSlot(pg, new OcbStanceData { Name = "水の構え", Count = 1 }), DsLayout.Edge, DsLayout.StanceY);
@@ -385,7 +382,7 @@ namespace Trial.Kit
             hs.Hover = true;
 
             y = 430f;
-            Note(pg, "Omen: every kind, one that will not reach, one lit; the next action's size; the strip", x, y - 22f, 1200f);
+            Note(pg, "Omen: every kind, one that will not reach, one lit; the strip", x, y - 22f, 1200f);
             string[] kinds = { "攻撃", "防御", "移動", "構え", "技", "状態", "休み", "攻撃", "攻撃" };
             for (int i = 0; i < kinds.Length; i++)
             {
@@ -397,9 +394,6 @@ namespace Trial.Kit
             }
             for (int i = 0; i < 3; i++)
             {
-                OcbOmenData d = OmenOf(kinds[i], i < 2 ? (i + 2).ToString() : null);
-                d.Small = true;
-                At(Ocb.Omen(pg, d), x + 1500f + i * 110f, y);
                 At(Ocb.OmenStrip(pg, new[] { 45f, -45f, 90f }[i]), x + 1500f + i * 110f, y + 60f);
             }
 

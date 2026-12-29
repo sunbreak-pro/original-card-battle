@@ -8,22 +8,21 @@ namespace Trial.Battle.Flow.Tests
         [Test]
         public void AnOmensFoot_Stands14OverItsHead_WithTheStripOrWithout()
         {
-            Assert.That(OmenPlace.Top(430f, false, false) + L.Omen.H, Is.EqualTo(430f - 14f));
-            Assert.That(OmenPlace.Top(430f, true, false) + L.Omen.H + OmenPlace.StripRise, Is.EqualTo(430f - 14f));
+            Assert.That(OmenPlace.Top(430f, false) + L.Omen.H, Is.EqualTo(430f - 14f));
+            Assert.That(OmenPlace.Top(430f, true) + L.Omen.H + OmenPlace.StripRise, Is.EqualTo(430f - 14f));
         }
 
         [Test]
         public void ALift_RaisesIt()
         {
-            Assert.That(OmenPlace.Top(430f, false, false, 42f), Is.EqualTo(OmenPlace.Top(430f, false, false) - 42f));
+            Assert.That(OmenPlace.Top(430f, false, 42f), Is.EqualTo(OmenPlace.Top(430f, false) - 42f));
         }
 
         [Test]
-        public void OverAHeadAtTheTopOfTheScreen_TheOmenAndTheNextOneStayUnderTheHeader([Values(-100f, 80f, 200f)] float headTop, [Values] bool strip)
+        public void OverAHeadAtTheTopOfTheScreen_TheOmenStaysUnderTheHeader([Values(-100f, 80f, 200f)] float headTop, [Values] bool strip)
         {
-            Assert.That(OmenPlace.Top(headTop, strip, false), Is.EqualTo(OmenPlace.MinTop));
-            Assert.That(OmenPlace.Top(headTop, strip, true) - OmenPlace.PlanRise, Is.EqualTo(OmenPlace.MinTop));
-            Assert.That(OmenPlace.Top(headTop, strip, true, 80f) - OmenPlace.PlanRise, Is.EqualTo(OmenPlace.MinTop), "a lift does not push it under the header");
+            Assert.That(OmenPlace.Top(headTop, strip), Is.EqualTo(OmenPlace.MinTop));
+            Assert.That(OmenPlace.Top(headTop, strip, 80f), Is.EqualTo(OmenPlace.MinTop), "a lift does not push it under the header");
         }
 
         [Test]

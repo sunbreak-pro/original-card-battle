@@ -495,7 +495,7 @@ namespace Trial.Battle
             };
             // (the JS marks both elements with data-unit for its tests; nothing reads it on screen)
             // The boss colour's double frame belongs to the bosses' own words and statuses (battle-visual-v1 §2.1);
-            // the panel keeps the rule frame, or the elite's phosphor one (StatusBarView.SetElite).
+            // every enemy's bar has the same edge, an elite's too.
             _enemies[unit] = v;
             _order.Add(v);
             return v;
@@ -1156,7 +1156,6 @@ namespace Trial.Battle
             StageBox? slotAt = StanceSlotBox(UnitSide.Enemy);
             if (slotAt == null || !v.Omen.Visible) return Promise.Resolved();
             StageBox slot = slotAt.Value;
-            // The badge alone (an elite's plan stays for its second action).
             RectTransform face = v.Omen.Face ? v.Omen.Face : v.Omen.El;
             RectTransform floatLayer = _env.Layer.Float;
             RectTransform ghost = null;

@@ -984,10 +984,10 @@ namespace Trial.Battle
         void SetFocus(bool on);
     }
 
-    /// <summary>hud.omenOf(unit): one enemy's omen badge (+ its plan) — hud/omen.js; OmenBadgeView.</summary>
+    /// <summary>hud.omenOf(unit): one enemy's omen badge — hud/omen.js; OmenBadgeView.</summary>
     public interface IOmenBadge
     {
-        /// <summary>bind(o) = OmenBadgeView.Bind: the badge as the frame has it (shown when Visible), the plan when PlanVisible; null ignored.</summary>
+        /// <summary>bind(o) = OmenBadgeView.Bind: the badge as the frame has it (shown when Visible); its second action once the first is spent (PlanVisible without Visible); null ignored.</summary>
         // js: scenes/battle/hud/omen.js:154
         void Bind(OmenFrame o);
 
@@ -1010,11 +1010,11 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:197
         void SetMoveDir(int dir);
 
-        /// <summary>promotePlan(ms) (§3.10): an elite's second action — the plan drops into the lower slot over ms and turns solid; resolves true when it promoted, false when there was nothing to.</summary>
+        /// <summary>promotePlan(ms) (§3.10): an elite's second action becomes the omen, fading in over ms; resolves true when it promoted, false when there was nothing to.</summary>
         // js: scenes/battle/hud/omen.js:210
         Promise<bool> PromotePlan(float ms);
 
-        /// <summary>popIn(ms) (§5.8 提示): the badge (and its plan) drops 24 px into place and fades in (out); 0 at once.</summary>
+        /// <summary>popIn(ms) (§5.8 提示): the badge drops 24 px into place and fades in (out); 0 at once.</summary>
         // js: scenes/battle/hud/omen.js:244
         Promise PopIn(float ms);
 

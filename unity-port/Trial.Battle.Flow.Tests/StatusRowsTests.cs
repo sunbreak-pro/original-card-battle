@@ -23,17 +23,16 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
-        public void TheBar_EndsAtTheRowsRightEdge_AndAnElitesLeavesRoomForItsDiamonds([Values] bool swatch, [Values(48, 180)] int hpMax)
+        public void TheBar_EndsAtTheRowsRightEdge([Values] bool swatch, [Values(48, 180)] int hpMax)
         {
             float w = StatusPanelLayout.EnemyWidth;
-            Assert.That(StatusRows.BarLeft(swatch, hpMax, false) + StatusRows.BarW(w, swatch, hpMax, false), Is.EqualTo(w));
-            Assert.That(StatusRows.BarLeft(swatch, hpMax, true) + StatusRows.BarW(w, swatch, hpMax, true), Is.EqualTo(w - StatusRows.EliteInset));
+            Assert.That(StatusRows.BarLeft(swatch, hpMax) + StatusRows.BarW(w, swatch, hpMax), Is.EqualTo(w));
         }
 
         [Test]
         public void OnTheNarrowestLine_TheBarStillShows([Values(48, 180)] int hpMax)
         {
-            Assert.That(StatusRows.BarW(StatusPanelLayout.EnemyPanelWidth(8, 1), true, hpMax, false), Is.GreaterThanOrEqualTo(40f));
+            Assert.That(StatusRows.BarW(StatusPanelLayout.EnemyPanelWidth(8, 1), true, hpMax), Is.GreaterThanOrEqualTo(40f));
         }
     }
 }
