@@ -295,7 +295,7 @@ namespace Exploration.Tests
             journal.Follow(session);
             MapNode elite = session.State.Map.Nodes.First(n => n.Kind == NodeKind.Elite);
 
-            // Layer 1's elite slot is the one chain 錆槍 → 瘴牙 (encounters_and_rewards_v4.md §2).
+            // Layer 1's elite slot is the one chain 錆槍 → 森のスライム (encounters_and_rewards_v4.md §2).
             NodeIntel chain = journal.ForNode(elite, 1, false);
             Assert.That(chain.EnemyName, Is.EqualTo("錆槍の竜兵 → ？"));
             Assert.That(chain.Disclosure, Is.Zero);
