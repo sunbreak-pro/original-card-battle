@@ -20,13 +20,13 @@ namespace Trial.Kit
     {
         public float Grow;
         public float Shrink = 1f;
-        public float? Basis;
-        public float? BasisPercent;
+        [NonSerialized] public float? Basis;
+        [NonSerialized] public float? BasisPercent;
         public float MarginL, MarginR, MarginT, MarginB;
         public bool AutoMarginL, AutoMarginR, AutoMarginT, AutoMarginB;
-        public float? MinMain;
-        public float? MaxMain;
-        public Align? Self;
+        [NonSerialized] public float? MinMain;
+        [NonSerialized] public float? MaxMain;
+        [NonSerialized] public Align? Self;
         public int Order;
         /// <summary>A fixed width / height: the item is not stretched on the cross axis.</summary>
         public bool FixedCross;
