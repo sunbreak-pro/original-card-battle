@@ -87,7 +87,10 @@ namespace Depiction
 
     public sealed class CardFace
     {
+        /// <summary>The dealt card's own id: each copy in the deck has a different one ("iron_block-1").</summary>
         public string Id;
+        /// <summary>The definition's id ("iron_block"), the same for every copy: what the card's picture is looked up by.</summary>
+        public string ArtId;
         public string Name;
         public int Cost;
         public CardKind Kind;

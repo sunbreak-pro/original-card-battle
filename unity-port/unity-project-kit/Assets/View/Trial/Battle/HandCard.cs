@@ -473,7 +473,7 @@ namespace Trial.Battle
             card.Root.name = "ocb-card ocbg-battle-face " + kindClass;
             HandFaceState st = card.Root.gameObject.AddComponent<HandFaceState>();
             st.Card = card;
-            card.ArtPart(face.Id, KindIcon(face.Kind));
+            card.ArtPart(face.ArtId, KindIcon(face.Kind));
             CostPart(st, face);
             card.AttrIconPart(KindIcon(face.Kind), InkOf(KindInk(face.Kind)));
             ReachPart(card, face);
