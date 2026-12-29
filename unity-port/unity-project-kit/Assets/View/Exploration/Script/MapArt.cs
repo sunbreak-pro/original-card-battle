@@ -73,6 +73,12 @@ namespace Exploration
         /// <summary>The open page the map is drawn on, over the whole stage.</summary>
         public string Ground => Root + Layer + "/ground";
 
+        /// <summary>How many drawings of a wood there are (where they stand: MapForests).</summary>
+        public const int Forests = 6;
+
+        /// <summary>One drawing of a wood (<paramref name="variant"/> from 0).</summary>
+        public string Forest(int variant) => Root + Layer + "/forest-" + (variant % Forests + 1);
+
         public static int VariantsOf(NodeKind kind) => Variants.TryGetValue(kind, out int n) ? n : 1;
 
         /// <summary>One picture of a kind's room (<paramref name="variant"/> from 0).</summary>
@@ -83,6 +89,7 @@ namespace Exploration
         public IEnumerable<string> All()
         {
             yield return Ground;
+            for (int i = 0; i < Forests; i++) yield return Forest(i);
             foreach (KeyValuePair<NodeKind, int> v in Variants)
                 for (int i = 0; i < v.Value; i++)
                     yield return Room(v.Key, i);

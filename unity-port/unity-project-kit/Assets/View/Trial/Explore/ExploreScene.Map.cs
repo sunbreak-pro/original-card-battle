@@ -370,7 +370,11 @@ namespace Trial.Explore
             Pictures = strata ? MapPictures.Of(scr) : null;
             Ui.Clear(GroundLayer);
             if (Pictures != null)
+            {
                 MapPicture.Lay(GroundLayer, Pictures.Ground, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ground");
+                foreach (MapForest f in MapForests.For(scr))
+                    MapPicture.Lay(GroundLayer, Pictures.Forest(f.Variant), f.Left, f.Top, f.Width, f.Height, "forest");
+            }
             Trail = null; // went with the edges (textContent = '')
             TrailLine = null;
             TrailStates = null;
