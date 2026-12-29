@@ -233,7 +233,7 @@ namespace BattleCore.Tests
         [Test]
         public void OneCellEitherWay_FromGapTwo_IsStillInsideTheSweep()
         {
-            Reach reach = Polearm.Actions["sweep"].Face.Reach;
+            Reach reach = Polearm.Actions["sweep"].Face.Reach!;
             Assert.That(new[] { 0, 1, 2, 3, 4 }.Where(reach.Contains), Is.EqualTo(new[] { 1, 2, 3 }), "only stepping adjacent, or two cells off, dodges it");
         }
 
