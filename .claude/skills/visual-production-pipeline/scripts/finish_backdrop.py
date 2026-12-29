@@ -496,6 +496,9 @@ def finish(source: Path, spec: dict) -> np.ndarray:
         x = cloud_lightning(x, spec["arcs"])
     if "seat" in spec:
         x = floating_seat(x, source, spec["seat"])
+    if "patch" in spec:
+        # stray pieces left at the top by the mirrored edge, in output pixels; the lake must not mirror them either
+        x = mend((np.clip(x, 0, 1) * 255).astype(np.uint8), spec["patch"]).astype(np.float32) / 255
     if "lake" in spec:
         x = flood(x, spec["lake"])
     if "cap" in spec:
