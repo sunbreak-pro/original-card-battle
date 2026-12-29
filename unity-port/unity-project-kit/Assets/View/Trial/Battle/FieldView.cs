@@ -949,7 +949,7 @@ namespace Trial.Battle
         // ---- the api: frame ---------------------------------------------------------------------------------------
 
         /// <summary>
-        /// ApplyFrame's field half: art and Down, heights (FigureFrame.HeightFor(size); an enemy's own on FigureHeights), the floor (FloorView.Bind), the player
+        /// ApplyFrame's field half: art and Down, heights (FigureFrame.HeightFor(size); a figure's own on FigureHeights), the floor (FloorView.Bind), the player
         /// on its cells at once, the enemy's HOME on its cells (moved there now only when first), the stance lights snapped
         /// when first, the enemy-turn shade.
         /// </summary>
@@ -964,8 +964,9 @@ namespace Trial.Battle
             _sizeEnemy = fl != null ? Math.Max(1, fl.EnemySize != 0 ? fl.EnemySize : 1) : 1;
             Fig p = _hero;
             string playerArt = frame.Player != null ? frame.Player.ArtId : null;
-            Dress(p, FieldArt.SilhouetteOf(UnitSide.Player, playerArt, _sizePlayer), FieldArt.PictureIdOf(UnitSide.Player, playerArt),
-                FigureFrame.HeightFor(_sizePlayer), "");
+            string playerPicture = FieldArt.PictureIdOf(UnitSide.Player, playerArt);
+            Dress(p, FieldArt.SilhouetteOf(UnitSide.Player, playerArt, _sizePlayer), playerPicture,
+                FigureFrame.HeightOf(playerPicture, _sizePlayer), "");
             SetDown(UnitSide.Player, frame.Player != null && frame.Player.Down);
             // ApplyFloor: the player stands on its cells now; each enemy's home is its cells (the next return or snap moves it).
             p.HomeX = fl != null && _floor.Shown ? StandX(p, fl.PlayerCell, _sizePlayer) : NoFloorXPlayer;

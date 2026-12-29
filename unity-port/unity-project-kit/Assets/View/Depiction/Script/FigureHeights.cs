@@ -1,4 +1,4 @@
-// The height each enemy's figure stands on the 1920 x 1080 screen, when it is not the 226 / 264 px its
+// The height a figure stands on the 1920 x 1080 screen, when it is not the 226 / 264 px its
 // cells give (battle-visual-v1 §4.3 大型の敵, #843). The height is the picture's, a look and not a rule,
 // so it sits beside the art, keyed by the art id the script names (UnitFrame.ArtId, the roster's
 // internal id, the folder under Assets/Art/Characters) and never in BattleCore. Both screens read it:
@@ -14,6 +14,8 @@ namespace Depiction
     {
         private static readonly Dictionary<string, float> ByArtId = new Dictionary<string, float>(StringComparer.Ordinal)
         {
+            // Head to soles, without the upright sword: beside the 320 px polearm_warped, whose spear reaches over its head.
+            ["swordsman"] = 272f,
         };
 
         /// <summary>Every art id with a height of its own, and that height in px.</summary>

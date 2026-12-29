@@ -1,0 +1,7 @@
+{
+  "character": "swordsman",
+  "paint": {
+    "idle_stand": { "level": "strong", "protect": [[455, 460, 535, 565], [400, 820, 485, 1020]] },
+    "act_thrust": { "level": "strong", "protect": [[365, 555, 470, 640], [295, 890, 380, 1075]] }
+  }
+}
