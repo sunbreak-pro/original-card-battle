@@ -349,11 +349,46 @@ namespace Trial.Bridge.Tests
             return got;
         }
 
-        // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive; a change to one of
-        // them can ask for other seeds. With layer 1's fixed map (#1085) and the cards of swordsman_cards_v4 v4.19, lineage 2
-        // plays the story (1033 saved points; its heir falls on layer 2), and it is the only one of lineages 1〜32 that does. In
-        // the rest, life 2 falls or misses the trace.
+        [TestCase(1UL)]
         [TestCase(2UL)]
+        [TestCase(3UL)]
+        [TestCase(4UL)]
+        [TestCase(5UL)]
+        [TestCase(6UL)]
+        [TestCase(7UL)]
+        [TestCase(8UL)]
+        [TestCase(9UL)]
+        [TestCase(10UL)]
+        [TestCase(11UL)]
+        [TestCase(12UL)]
+        [TestCase(13UL)]
+        [TestCase(14UL)]
+        [TestCase(15UL)]
+        [TestCase(16UL)]
+        [TestCase(17UL)]
+        [TestCase(18UL)]
+        [TestCase(19UL)]
+        [TestCase(20UL)]
+        [TestCase(21UL)]
+        [TestCase(22UL)]
+        [TestCase(23UL)]
+        [TestCase(24UL)]
+        [TestCase(25UL)]
+        [TestCase(26UL)]
+        [TestCase(27UL)]
+        [TestCase(28UL)]
+        [TestCase(29UL)]
+        [TestCase(30UL)]
+        [TestCase(31UL)]
+        [TestCase(32UL)]
+        [TestCase(33UL)]
+        [TestCase(34UL)]
+        [TestCase(35UL)]
+        [TestCase(36UL)]
+        [TestCase(37UL)]
+        [TestCase(38UL)]
+        [TestCase(39UL)]
+        [TestCase(40UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
             var app = new App(Inheritance.NewLineage(lineageSeed));

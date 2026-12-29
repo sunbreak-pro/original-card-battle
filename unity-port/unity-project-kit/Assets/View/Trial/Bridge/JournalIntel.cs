@@ -104,7 +104,7 @@ namespace Trial.Bridge
                     }
                 }
             }
-            // a fixed map's places are not known before they are entered: the layer's own fights stand in for them
+            // a wood's places are not known before they are entered: the layer's own fights stand in for them
             if (map.IsWild)
             {
                 LayerEncounterTable table = LayerEncounters.Of(layer);
@@ -114,7 +114,7 @@ namespace Trial.Bridge
             return null;
         }
 
-        /// <summary>The fight behind a node: on a fixed map the one the walk drew (ExplorationSession.EncounterOf), else the seed's.</summary>
+        /// <summary>The fight behind a node: on a wood the one the walk drew (ExplorationSession.EncounterOf), else the seed's.</summary>
         private Encounter Behind(MapNode node, int layer) =>
             _ex.Session.State != null && _ex.Session.State.Map.IsWild ? _ex.Session.EncounterOf(node) : EncounterAt(_ex.Session.RunSeed, node, layer);
 

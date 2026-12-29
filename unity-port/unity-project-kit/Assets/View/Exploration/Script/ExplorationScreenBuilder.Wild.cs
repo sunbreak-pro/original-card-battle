@@ -1,4 +1,4 @@
-// The screen of a fixed map (DungeonCore.WildMap): its signs, the walk so far, and the door of a 休息 just found.
+// The screen of a wood (DungeonCore.WildMap): its signs, what shuts its paths, the walk so far, and the door of a 休息 just found.
 using System.Collections.Generic;
 using System.Linq;
 using DungeonCore;
@@ -8,17 +8,28 @@ namespace Exploration
     public static partial class ExplorationScreenBuilder
     {
         private static WildPlace WildPlaceOf(ExplorationState state, int nodeId) =>
-            state.Map.IsWild ? WildMap.Places(state.Profile.Layer).First(p => p.Id == nodeId) : null;
+            state.Map.Wood?.Place(nodeId);
 
-        /// <summary>A place's note where the fixed map says other words than a generated one, or null.</summary>
+        /// <summary>A place's note where a wood says other words than a generated one, or null.</summary>
         private static string WildNote(ExplorationSession session, MapNode node, NodeStanding standing)
         {
             if (!session.State.Map.IsWild) return null;
             if (node.Id == session.DoorNode) return WildText.DoorNote;
-            return standing == NodeStanding.Far ? WildText.FarNote : null;
+            if (standing != NodeStanding.Far && standing != NodeStanding.Reachable) return null;
+            if (!session.IsSeen(node.Id)) return node.Kind == NodeKind.Boss ? WildText.BossWayNote : WildText.WayNote;
+            return session.IsRemembered(node.Id) ? WildText.RememberedNote(session.State.Map.Record.KindAt(node.Id).Value) : null;
         }
 
-        private static string PlaceName(ExplorationState state, int nodeId) => WildText.MarkName(WildLook.MarkAt(state.Profile.Layer, nodeId));
+        private static string PlaceName(ExplorationState state, int nodeId) => WildText.MarkName(WildLook.MarkOf(state.Map.Wood.Place(nodeId)));
+
+        /// <summary>What lies on the shut paths that touch a place on the map.</summary>
+        private static IReadOnlyList<BlockPanel> Blocks(ExplorationSession session)
+        {
+            LayerMap map = session.State.Map;
+            if (!map.IsWild) return new BlockPanel[0];
+            return map.Record.Shut.Where(s => session.IsSeen(s.Path.From) || session.IsSeen(s.Path.To))
+                .Select(s => new BlockPanel(s, WildLook.BlockAt(map.Wood, s.Path))).ToList();
+        }
 
         private static IReadOnlyList<WalkRow> WalkRows(ExplorationSession session)
         {

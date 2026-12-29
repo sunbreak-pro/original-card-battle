@@ -58,7 +58,8 @@ namespace Exploration
                 Strata = !strata ? null : wild ? StrataLayout.Wild : StrataLayout.ForRows(state.Map.RowCount),
                 Palette = strata ? StrataPalette.For(state.Profile.BackdropLayer) : null,
                 Kinds = strata ? KindRow.For(nodes) : null,
-                Signs = wild ? WildText.Signs(session.Walk) : null,
+                Signs = wild ? WildText.Signs(session.Walk, session.ShutNow, state.Map.Wood, state.Map.Nodes.Any(n => n.Kind == NodeKind.Boss && session.IsSeen(n.Id))) : null,
+                Blocks = Blocks(session),
                 Walk = WalkRows(session),
                 Art = strata && wild ? MapArt.ForLayer(state.Profile.BackdropLayer) : null,
                 Depths = Depths(session),
@@ -114,7 +115,7 @@ namespace Exploration
                 var standing = StandingOf(state, node.Id);
                 int rowWidth = map.Row(node.Row).Count;
 
-                var lines = standing == NodeStanding.Far ? new string[0] : ContentLines(session, node);
+                var lines = standing == NodeStanding.Far || !session.IsSeen(node.Id) && standing != NodeStanding.Reachable ? new string[0] : ContentLines(session, node);
                 // Trial extension (js: ExplorationScreenBuilder.js:692): while a 標の石 is aimed, the nodes it can land
                 // on take its jump instead.
                 var jumps = mapLive && session.IsAiming ? JumpOptions(session, node, session.AimingSlot, standing) : null;
@@ -123,12 +124,22 @@ namespace Exploration
                     : jumps ?? (mapLive ? Options(state, node, standing, ArrivalEvent(session, node)) : new StepOption[0]);
                 bool entry = entryWait && node.Id == state.CurrentNodeId;
                 string note = entry ? EntryBattleNote : jumps != null && jumps.Count > 0 ? ExplorationText.JumpNote : WildNote(session, node, standing) ?? NoteOf(standing);
-                MapPoint? at = map.IsWild ? WildLook.PlaceAt(state.Profile.Layer, node.Id) : (MapPoint?)null;
-                string label = node.Kind == NodeKind.Unknown ? PlaceName(state, node.Id) : ExplorationText.KindLabel(node.Kind);
+                WildPlace place = WildPlaceOf(state, node.Id);
+                bool seen = session.IsSeen(node.Id) || (session.IsAiming && session.CanLand(node.Id));
+                WildWay? way = !seen && standing == NodeStanding.Reachable ? map.Wood.WayTo(state.CurrentNodeId, node.Id) : (WildWay?)null;
+                MapPoint? at = place == null ? (MapPoint?)null : WildLook.PlaceAt(place);
+                MapPoint? spot = way.HasValue ? WildLook.WayAt(map.Wood.Place(state.CurrentNodeId), way.Value) : at;
+                string label = way.HasValue ? WildText.WayName(way.Value) + "へ" : node.Kind == NodeKind.Unknown ? PlaceName(state, node.Id) : ExplorationText.KindLabel(node.Kind);
                 nodes.Add(new NodePanel(node)
                 {
                     X = at.HasValue ? MapLayout.FractionX(at.Value.X) : (node.Column + 0.5f) / rowWidth,
                     Y = at.HasValue ? MapLayout.FractionY(at.Value.Y) : map.RowCount == 1 ? 0.5f : 1f - (float)node.Row / (map.RowCount - 1),
+                    SpotX = spot.HasValue ? MapLayout.FractionX(spot.Value.X) : (node.Column + 0.5f) / rowWidth,
+                    SpotY = spot.HasValue ? MapLayout.FractionY(spot.Value.Y) : map.RowCount == 1 ? 0.5f : 1f - (float)node.Row / (map.RowCount - 1),
+                    Seen = seen,
+                    Way = way,
+                    Remembered = session.IsRemembered(node.Id),
+                    Mark = place?.Mark ?? -1,
                     Glyph = ExplorationText.Glyph(node.Kind),
                     KindLabel = label,
                     Standing = standing,
@@ -192,7 +203,8 @@ namespace Exploration
                 foreach (int to in state.Map.Successors(node.Id).OrderBy(id => id))
                 {
                     edges.Add(new EdgeLine(node.Id, to, !entryWait && Open(node.Id, to) && Lit(state, nodes, node.Id, to),
-                        state.Map.IsWild ? WildLook.Path(state.Profile.Layer, node.Id, to) : null));
+                        state.Map.IsWild ? WildLook.Path(state.Map.Wood, node.Id, to) : null,
+                        session.IsSeen(node.Id) && session.IsSeen(to)));
                 }
             }
             return edges;
@@ -346,7 +358,7 @@ namespace Exploration
                     break;
 
                 case NodeKind.Unknown:
-                    lines.AddRange(WildText.Look(WildPlaceOf(state, node.Id)));
+                    lines.AddRange(WildText.Look(WildPlaceOf(state, node.Id), session.IsSeen(node.Id)));
                     break;
 
                 case NodeKind.Carving:

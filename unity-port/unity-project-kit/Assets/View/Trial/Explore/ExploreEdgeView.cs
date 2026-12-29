@@ -42,8 +42,8 @@ namespace Trial.Explore
         /// <summary>ExploreScene.js:475 the draw-in's inline transition timing (ms = dur(520)).</summary>
         public const string DrawInEase = "cubic-bezier(.22,.61,.36,1)";
 
-        /// <summary>The g's classes (updateMap).</summary>
-        public const string ClsLit = "is-lit", ClsWalked = "is-walked", ClsNone = "";
+        /// <summary>The g's classes (updateMap). Known is a wood's own: a path this walk has not taken, between two places on the map.</summary>
+        public const string ClsLit = "is-lit", ClsWalked = "is-walked", ClsKnown = "is-known", ClsNone = "";
 
         // ------------------------------------------------------------------ the record buildMap keeps ({ edge, g, base, coords })
 
@@ -60,6 +60,12 @@ namespace Trial.Explore
 
         /// <summary>The g's class drawn last (null until updateMap drew it).</summary>
         public string Cls;
+
+        /// <summary>A path is drawn only when both its ends are on the map and it is not shut; the walk can still follow it.</summary>
+        public void SetShown(bool on)
+        {
+            if (G && G.gameObject.activeSelf != on) G.gameObject.SetActive(on);
+        }
 
         /// <summary>What lies under a path of the painted map (null elsewhere).</summary>
         public PathGraphic Under;
@@ -112,6 +118,7 @@ namespace Trial.Explore
                 v.Under = PathGraphic.Make(v.G, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-path-under");
                 v._under = v.Under.Add(LineLayer(d, PaperUnderCss));
                 v._underStates = CssStates.Of(v.Under).Base(PaperUnderCss)
+                    .State("." + ClsKnown, MapArt.PathKnownUnder)
                     .State("." + ClsWalked, MapArt.PathWalkedUnder)
                     .State("." + ClsLit, MapArt.PathLitUnder);
                 v._underStates.Apply(instant: true);
@@ -119,6 +126,7 @@ namespace Trial.Explore
             v.Base = PathGraphic.Make(v.G, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-tunnel");
             v._base = v.Base.Add(LineLayer(d, baseCss));
             v._states = CssStates.Of(v.Base).Base(baseCss)
+                .State("." + ClsKnown, onPaper ? MapArt.PathKnown : "")
                 .State("." + ClsWalked, onPaper ? MapArt.PathWalked : TunnelWalkedCss(p))
                 .State("." + ClsLit, onPaper ? MapArt.PathLit : TunnelLitCss(p));
             v._states.Apply(instant: true);
@@ -164,9 +172,11 @@ namespace Trial.Explore
             Cls = cls;
             _states.SetState("." + ClsWalked, cls == ClsWalked, false);
             _states.SetState("." + ClsLit, cls == ClsLit, false);
+            if (Tunnel != null) _states.SetState("." + ClsKnown, cls == ClsKnown, false);
             _states.Apply(instant: first);
             if (_underStates)
             {
+                _underStates.SetState("." + ClsKnown, cls == ClsKnown, false);
                 _underStates.SetState("." + ClsWalked, cls == ClsWalked, false);
                 _underStates.SetState("." + ClsLit, cls == ClsLit, false);
                 _underStates.Apply(instant: first);

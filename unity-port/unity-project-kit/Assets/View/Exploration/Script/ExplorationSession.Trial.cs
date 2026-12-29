@@ -129,7 +129,7 @@ namespace Exploration
             var item = carried[index];
             if (!Trial) return true;
             if (item.Kind == ReliefKind.Teleport)
-                return MapIsLive && DoorNode == None && State.Map.Nodes.Any(n => ExplorationReducer.CanTeleport(State, n.Id));
+                return MapIsLive && DoorNode == None && State.Map.Nodes.Any(n => CanLand(n.Id));
             var before = State;
             return ExplorationScreenBuilder.ChangeLines(before, ExplorationReducer.UseConsumable(before, index)).Count > 0;
         }
@@ -143,7 +143,7 @@ namespace Exploration
         public bool Jump(int nodeId, RestChoice choice = RestChoice.Rest)
         {
             if (!IsAiming || !MapIsLive) return false;
-            if (!ExplorationReducer.CanTeleport(State, nodeId)) return false;
+            if (!CanLand(nodeId)) return false;
 
             int slot = AimingSlot;
             if (ExplorationReducer.Teleport(State, slot, nodeId, choice).Phase == RunPhase.Expired)
@@ -446,6 +446,7 @@ namespace Exploration
             int layer = before.Profile.Layer;
             State = ExplorationReducer.ApplyEvent(before, kind, accept);
             var after = State;
+            if (accept && kind == EventKind.HeavyChest) ShutPath(nodeId, WildBlock.Rocks);
 
             var found = ChestFind.None;
             if (accept && kind == EventKind.HeavyChest && Keeper != null)

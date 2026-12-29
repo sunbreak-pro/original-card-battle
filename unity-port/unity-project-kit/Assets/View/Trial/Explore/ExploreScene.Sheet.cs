@@ -97,7 +97,7 @@ namespace Trial.Explore
             Label.Make(body, ExplorationText.KindSheetFoot, note, x, y + MapSheet.FootGap, w, MapSheet.FootLine, "sheet-foot");
         }
 
-        /// <summary>The sheet of a fixed map (WildSheet): how the wood stands and why, then the places walked last.</summary>
+        /// <summary>The sheet of a wood (WildSheet): how the wood stands and why, then the places walked last.</summary>
         private void DrawWildSheet()
         {
             RectTransform body = DetailBody;
@@ -164,7 +164,7 @@ namespace Trial.Explore
                 foreach (string line in opt.Forecast.Lines) y += CardText(line, CardLineCss, pad, y, cw);
                 foreach (string warning in opt.Forecast.Warnings) y += CardText("！ " + warning, CardLineCss, pad, y, cw);
             }
-            Vector2 p = NodePos(node);
+            Vector2 p = SpotPos(node);
             FinishCard(y + pad, p.x, p.y, FaceWOf(node), 2f * HalfHOf(node), node.Id, buttons);
         }
 

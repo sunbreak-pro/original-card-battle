@@ -332,6 +332,7 @@ namespace Exploration.Bridge
             Trial = start.Trial,
             CarvingKnown = start.CarvingKnown,
             MapFor = start.MapFor,
+            DeepestBefore = start.DeepestBefore,
         };
 
         /// <summary>The enemies of the fights fought, each once, in the order the journal is written (js: the 開示度 Map's order).</summary>

@@ -445,6 +445,11 @@ namespace Trial.Bridge
 
         public bool Surveyed => Raw.Surveyed;
         public int DoorNode => Raw.DoorNode;
+        public WoodRecord Wood => Raw.Wood;
+        public IReadOnlyList<PathShut> ShutNow => Raw.ShutNow;
+        public bool IsSeen(int nodeId) => Raw.IsSeen(nodeId);
+        public bool CanLand(int nodeId) => Raw.CanLand(nodeId);
+        public bool IsRemembered(int nodeId) => Raw.IsRemembered(nodeId);
         public IReadOnlyList<WildStep> Walk => Raw.Walk;
         public int PendingBattleNode => Raw.PendingBattleNode;
         public Encounter PendingEncounter => Raw.PendingEncounter;

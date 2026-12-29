@@ -1,5 +1,5 @@
 // The first layer's map as a page of the journal (battle-visual-v1 §2.5): which pictures it takes from Resources, the inks
-// of its paths and the light of the places the player can enter, the sheet that says what each kind of room is, and
+// of its paths, the sheet that says what each kind of room is, and
 // where the small card beside a room opens. The pictures are optional: a view that does not find them all draws the
 // chambers and tunnels in the layer's colours (StrataPalette). Every number the view draws is here or in WildLook.
 using System;
@@ -33,10 +33,9 @@ namespace Exploration
         public const string PathFarUnder = "stroke: transparent; stroke-width: 9;", PathWalkedUnder = "stroke: rgba(230,220,194,.9); stroke-width: 9; stroke-dasharray: none;",
             PathLitUnder = "stroke: #1c140c; stroke-width: 11; stroke-dasharray: 1 19;";
 
-        /// <summary>The light of a place the player can enter: a halo that breathes, and a ring at the landmark's foot.</summary>
-        public const string HaloCss = "border-radius: 50%; background: radial-gradient(closest-side, rgba(240,168,60,.1) 45%, rgba(240,168,60,.6) 72%, rgba(232,168,76,0));",
-            RingCss = "border-radius: 50%; background: rgba(232,168,76,.35); border: 3px solid #e8a84c;",
-            RingEdgeCss = "border-radius: 50%; border: 7px solid #1c140c;";
+        /// <summary>A path between two places on the map that this walk has not taken: a thin broken line.</summary>
+        public const string PathKnown = "stroke: rgba(42,28,16,.6); stroke-width: 2.5; stroke-dasharray: 7 7;",
+            PathKnownUnder = "stroke: rgba(230,220,194,.9); stroke-width: 7; stroke-dasharray: none;";
 
         private const string Root = "ExploreMap/journal-";
 
@@ -63,11 +62,26 @@ namespace Exploration
 
         public int Layer { get; }
 
-        /// <summary>The open page with the wood and its landmarks painted on it, over the whole stage (WildLook says where).</summary>
+        /// <summary>The open page with the wood painted on it, over the whole stage. No landmark stands in it.</summary>
         public string Ground => Root + Layer + "/ground";
 
-        /// <summary>The landmark of one place alone, laid over its light.</summary>
-        public string Mark(int nodeId) => Root + Layer + "/mark-" + nodeId.ToString("00", CultureInfo.InvariantCulture);
+        /// <summary>A landmark (WildPlace.Mark) in full ink.</summary>
+        public string Mark(int mark) => Root + Layer + "/mark-" + mark.ToString("00", CultureInfo.InvariantCulture);
+
+        /// <summary>The same landmark, pale: it lies under the full ink, in the same frame.</summary>
+        public string Pale(int mark) => Root + Layer + "/pale-" + mark.ToString("00", CultureInfo.InvariantCulture);
+
+        /// <summary>The sign over a landmark the player can go to.</summary>
+        public string Select => Root + Layer + "/select";
+
+        /// <summary>The arrow toward a place not seen yet.</summary>
+        public string Way(WildWay way) => Root + Layer + "/way-" + way.ToString().ToLowerInvariant();
+
+        /// <summary>The cairn on a place an earlier walk entered.</summary>
+        public string Cairn => Root + Layer + "/cairn";
+
+        /// <summary>What lies on a shut path.</summary>
+        public string Block(WildBlock block) => Root + Layer + "/block-" + block.ToString().ToLowerInvariant();
 
         public static int VariantsOf(NodeKind kind) => Variants.TryGetValue(kind, out int n) ? n : 1;
 
@@ -79,7 +93,15 @@ namespace Exploration
         public IEnumerable<string> All()
         {
             yield return Ground;
-            foreach (WildPlace place in WildMap.Places(Layer)) yield return Mark(place.Id);
+            yield return Select;
+            yield return Cairn;
+            foreach (WildWay way in Enum.GetValues(typeof(WildWay))) yield return Way(way);
+            foreach (WildBlock block in Enum.GetValues(typeof(WildBlock))) yield return Block(block);
+            for (int mark = 0; mark < Wood.PlaceCount; mark++)
+            {
+                yield return Mark(mark);
+                yield return Pale(mark);
+            }
             foreach (KeyValuePair<NodeKind, int> v in Variants)
                 for (int i = 0; i < v.Value; i++)
                     yield return Room(v.Key, i);
@@ -158,14 +180,16 @@ namespace Exploration
             var list = new List<CardObstacle>();
             foreach (NodePanel n in screen.Nodes)
             {
+                if (!n.Seen && !n.Way.HasValue) continue;
                 float cost = n.Id == own || n.Standing == NodeStanding.Current || n.Standing == NodeStanding.Reachable ? KeepClear
                     : n.Standing == NodeStanding.Revisit ? WalkBackCost : OtherRoomCost;
-                list.Add(new CardObstacle(MapLayout.AreaCentreX + MapLayout.OffsetX(n.X), MapLayout.AreaCentreY + MapLayout.OffsetY(n.Y),
+                list.Add(new CardObstacle(MapLayout.AreaCentreX + MapLayout.OffsetX(n.SpotX), MapLayout.AreaCentreY + MapLayout.OffsetY(n.SpotY),
                     screen.Strata.Width(n.Kind), screen.Strata.Height(n.Kind), cost));
             }
             float right = StageW - CardEdge, bottom = StrataLayout.StageBottom;
             list.Add(Between(StrataLayout.DetailLeft, PanelTop, right, panelBottom, PanelCost));
             list.Add(Between(StrataLayout.DetailLeft, panelBottom, right, bottom, CarriedCost));
+            if (!screen.ShowsDepths) return list;
             float depthBottom = StrataLayout.DepthMiddle(screen.Depths, screen.Depths.Count) + StrataLayout.DepthCellH / 2f;
             list.Add(Between(StrataLayout.DepthX, StrataLayout.DepthY, StrataLayout.DepthX + StrataLayout.DepthW, depthBottom, DepthCost));
             return list;

@@ -28,7 +28,7 @@ namespace Trial.Bridge.Tests
             """;
 
         [Test]
-        public void ALifeSavedBeforeTheFixedMap_Resumes_AtTheEntry_WhenItsStepIsNotAPathThere()
+        public void ALifeSavedBeforeTheWood_Resumes_WhereItsStepLeadsThere()
         {
             LifeStartData start = LifeStartData.FromJson(Json.Parse(StartBefore));
             LifeLog log = LifeLog.FromJson(Json.Parse(LogBefore));
@@ -38,11 +38,11 @@ namespace Trial.Bridge.Tests
             ExplorationState state = live.Raw.Session.State;
             Assert.Multiple(() =>
             {
-                Assert.That(state.Map.RowCount, Is.InRange(7, 9), "the layer is the fixed map");
+                Assert.That(state.Map.RowCount, Is.InRange(7, 9), "the layer is a wood");
                 Assert.That(live.Log.Count, Is.EqualTo(log.Count), "every call replays");
-                Assert.That(state.Map.Node(3).Row, Is.EqualTo(2), "place 3 is no longer next to the entry");
-                Assert.That(state.CurrentNodeId, Is.EqualTo(state.Map.EntryId), "the refused step leaves the life at the entry");
-                Assert.That(state.DaysLeft, Is.EqualTo(Calendar.TotalDays - 1));
+                Assert.That(state.Map.Node(3).Row, Is.EqualTo(1), "place 3 is next to the entry");
+                Assert.That(state.CurrentNodeId, Is.EqualTo(3));
+                Assert.That(state.DaysLeft, Is.EqualTo(Calendar.TotalDays - 2));
             });
         }
 

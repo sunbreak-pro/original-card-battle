@@ -37,7 +37,8 @@ namespace Trial.Bridge
                 disclosure,
                 memo ?? "",
                 (scribbles ?? Array.Empty<Scribble>()).ToList(),
-                expedition.Session.CarvingTaken);
+                expedition.Session.CarvingTaken,
+                expedition.Session.Wood);
         }
 
         /// <summary>
