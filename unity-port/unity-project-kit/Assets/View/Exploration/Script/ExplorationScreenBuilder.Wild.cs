@@ -47,7 +47,9 @@ namespace Exploration
             {
                 string name = session.Intel.ForNode(session.State.Map.Node(step.NodeId), session.State.Profile.Layer, session.Surveyed)?.EnemyName;
                 if (string.IsNullOrEmpty(name)) name = "敵";
-                return session.HasPendingBattle && session.PendingBattleNode == step.NodeId ? name + "が待っている" : name + "を倒した";
+                if (session.HasPendingBattle && session.PendingBattleNode == step.NodeId) return name + "が待っている";
+                bool lost = session.State.Phase == RunPhase.Fallen && session.State.CurrentNodeId == step.NodeId;
+                return name + (lost ? "に倒された" : "を倒した");
             }
             EventOutcome met = session.Events.FirstOrDefault(e => e.Layer == session.State.Profile.Layer && e.NodeId == step.NodeId);
             if (met != null) return met.Accepted ? met.Name : met.Name + "（見送った）";

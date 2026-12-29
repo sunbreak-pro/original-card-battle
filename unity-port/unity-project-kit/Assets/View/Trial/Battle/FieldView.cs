@@ -601,7 +601,11 @@ namespace Trial.Battle
             // DefeatShape's fade is the body's (and its stance light's); the foot light fades with it, unless a fall among
             // standing enemies keeps it for its own 300 ms after (battle_ui_ux_v2 §5.15 順 5, fadeFoot).
             float alpha = f.Alpha >= 1f ? 1f : R3(f.Alpha);
-            if (SetStyle(f, Drawn.Alpha, alpha)) f.BodyNode.Opacity = alpha;
+            if (SetStyle(f, Drawn.Alpha, alpha))
+            {
+                f.BodyNode.Opacity = alpha;
+                if (f.Rig != null) f.Rig.Fading = f.Kneeling && alpha < 1f;
+            }
             float footA = (f.FootKeep ? 1f : f.Alpha) * f.FootA;
             if (f.Foot)
             {

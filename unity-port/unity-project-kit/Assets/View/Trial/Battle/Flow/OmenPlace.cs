@@ -22,8 +22,16 @@ namespace Trial.Battle
             return left >= DetailEdge ? left : omen.X + omen.W + DetailGap;
         }
 
-        /// <summary>Level with the omen's top, and up where its foot would reach the numbers under the feet.</summary>
-        public static float DetailTop(StageBox omen, float height) => Math.Max(MinTop, Math.Min(omen.Y, L.PanelTop - DetailEdge - height));
+        /// <summary>
+        /// Level with the omen's top, and up where its foot would reach the numbers under the feet, or where it would lie over
+        /// the hero (`heroLeft` to `heroRight`, from `heroTop` down): it then ends above the hero's head.
+        /// </summary>
+        public static float DetailTop(StageBox omen, float height, float heroLeft, float heroRight, float heroTop)
+        {
+            float left = DetailLeft(omen), foot = L.PanelTop - DetailEdge;
+            if (left < heroRight && left + DetailW > heroLeft) foot = Math.Min(foot, heroTop - DetailGap);
+            return Math.Max(MinTop, Math.Min(omen.Y, foot - height));
+        }
 
         /// <summary>An omen this far off its head's middle needs the ▼ to say whose it is.</summary>
         public const float TailFrom = 24f;

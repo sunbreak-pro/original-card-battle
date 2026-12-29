@@ -1309,10 +1309,14 @@ namespace Trial.Battle
             var rows = new List<string>();
             foreach (string line in o.DetailLines) rows.Add(HudDetailTip.Esc(line));
             StageBox at = _hoverOmen.Omen.Box();
+            FigureGeom hero = _env.Geom.Figure?.Invoke(UnitSide.Player, -1);
             _tip.Show(tip.Finish(rows), n =>
             {
                 UiNode node = UiNode.Of(n);
-                node.Place(OmenPlace.DetailLeft(at), OmenPlace.DetailTop(at, node.H));
+                float top = hero != null
+                    ? OmenPlace.DetailTop(at, node.H, hero.ArtX0, hero.ArtX1, hero.Top)
+                    : OmenPlace.DetailTop(at, node.H, 0f, 0f, 0f);
+                node.Place(OmenPlace.DetailLeft(at), top);
             }, _omenTipOwner);
         }
 

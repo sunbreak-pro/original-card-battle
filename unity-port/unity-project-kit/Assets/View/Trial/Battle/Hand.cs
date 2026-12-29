@@ -76,7 +76,7 @@ namespace Trial.Battle
         /// <summary>hand.css .ocbg-battle-card-trait: its text.</summary>
         private const string FiredTextTextCss = "font: 700 20px/26px var(--font-body); color: var(--ink); white-space: nowrap;";
         /// <summary>The word box: padding 2 / 10, border --stroke-frame (2), line height 26, margin-bottom 6 over the trait box.</summary>
-        private const float FiredTextPadX = 10f, FiredTextPadY = 2f, FiredTextBorder = 2f, FiredTextLine = 26f, FiredTextGap = 6f;
+        private const float FiredTextPadX = 10f, FiredTextPadY = 2f, FiredTextBorder = 2f, FiredTextLine = 26f, FiredTextGap = 14f;
 
         /// <summary>The DOM order an appendChild gives (after every element made before): above UiNode's creation counter.</summary>
         private const double AppendedDom = 1e9;
@@ -958,28 +958,29 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// §5.9 順 1: on the released card, the fired condition's word stands over its sentence — a child of the card, so it
-        /// shrinks and fades away with it. The JS also swells the card's lamp, which is gone (#1039).
+        /// §5.9 順 1: on the released card, the fired condition's word stands over the card — a child of it, so it shrinks and
+        /// fades away with it. The JS puts it over the condition's sentence, where it hid the lines above (battle-visual-v1
+        /// §6.3), and also swells the card's lamp, which is gone (#1039).
         /// </summary>
         // js: scenes/battle/hand.js:504
         private static void FiredSignal(CardItem c, string word)
         {
             RectTransform box = c.View != null ? c.View.ConditionBox : null;
-            if (box && !string.IsNullOrEmpty(word)) FiredTextTag(box, word);
+            if (box && !string.IsNullOrEmpty(word)) FiredTextTag(c.View.Root, word);
         }
 
         /// <summary>
-        /// h('span', { class: 'ocbg-battle-card-trait' }, word) appended to the sentence's box (hand.css): position absolute, left 0,
-        /// bottom 100% + margin-bottom 6, padding 2 10, panel-solid, 2 px wick border, radius 4, 700 20/26 body ink, nowrap,
+        /// h('span', { class: 'ocbg-battle-card-trait' }, word) appended to the card (hand.css, there to the sentence's box): position absolute, left 0,
+        /// bottom 100% + margin-bottom 14 (the card's frame reaches 8 px out), padding 2 10, panel-solid, 2 px wick border, radius 4, 700 20/26 body ink, nowrap,
         /// glow 0 0 12 amber 45 %.
         /// </summary>
-        private static void FiredTextTag(RectTransform box, string word)
+        private static void FiredTextTag(RectTransform card, string word)
         {
             TextStyle style = TextStyle.FromCss(FiredTextTextCss);
             float tw = Trial.Kit.TextMeasure.Width(word, style);
             float w = tw + 2f * (FiredTextPadX + FiredTextBorder);
             float h = FiredTextLine + 2f * (FiredTextPadY + FiredTextBorder);
-            BoxGraphic tag = BoxGraphic.Make(box, FiredTextBoxCss, 0f, -FiredTextGap - h, w, h, "ocbg-battle-card-trait");
+            BoxGraphic tag = BoxGraphic.Make(card, FiredTextBoxCss, 0f, -FiredTextGap - h, w, h, "ocbg-battle-card-trait");
             Ocb.Absolute(tag);
             Label.Make((RectTransform)tag.transform, word, style, FiredTextPadX + FiredTextBorder, FiredTextPadY + FiredTextBorder, tw, FiredTextLine, "word");
         }

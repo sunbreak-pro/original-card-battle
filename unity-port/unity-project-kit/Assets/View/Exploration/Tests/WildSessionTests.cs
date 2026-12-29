@@ -230,6 +230,26 @@ namespace Exploration.Tests
             Assert.That(blocks, Is.EquivalentTo(Enum.GetValues(typeof(WildBlock))));
         }
 
+        [Test]
+        public void TheWalkSaysWhoWon()
+        {
+            var said = new List<string>();
+            for (ulong seed = 1; seed <= 40; seed++)
+            {
+                ExplorationSession s = Enter(seed);
+                Assert.That(s.Screen().Walk[0].Text, Does.EndWith("を倒した"));
+                s.Step(Onward(s));
+                if (!s.HasPendingBattle) continue;
+                Assert.That(s.Screen().Walk.Last().Text, Does.EndWith("が待っている"));
+                s.Act(ScreenAction.FallInBattle);
+                IReadOnlyList<WalkRow> walk = s.Screen().Walk;
+                Assert.That(walk.Last().Text, Does.EndWith("に倒された"));
+                Assert.That(walk[0].Text, Does.EndWith("を倒した"));
+                said.Add(walk.Last().Text);
+            }
+            Assert.That(said, Is.Not.Empty);
+        }
+
         [TestCase(604f)]
         [TestCase(460f)]
         [TestCase(380f)]
