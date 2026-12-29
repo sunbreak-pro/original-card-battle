@@ -8,28 +8,16 @@
 // Exit code: 0 every check passed, 1 at least one failed, 2 unknown option.
 // On 1 the last line is `FAILED: <name>, <name>`: merge-round reads the names from it, splitting on ", ".
 import { execFileSync, spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const NODE_MODULES = join(ROOT, 'node_modules');
-// Inside node_modules on purpose: merge-round keeps that folder while it swaps the tree under it, and
-// deleting the folder has to forget the hash with it.
-const LOCK_STAMP = join(NODE_MODULES, '.local-ci-lock-hash');
 
-// No build, lint or test reads these. .claude/docs/ is absent because EnemyPagesTests and the canon
+// `dotnet test` reads none of these. .claude/docs/ is absent because EnemyPagesTests and the canon
 // tests parse the design documents there.
 const RECORD_FOLDERS = ['.claude/history/', '.claude/memory/', '.claude/decisions/', 'docs/reports/'];
 
-const INSTALL = { name: 'npm ci', command: 'npm ci' };
-
 export const CHECKS = [
-  { name: 'build', command: 'npm run build', skipForRecords: true },
-  { name: 'lint', command: 'npm run lint', skipForRecords: true },
-  // Capped because the default of one worker per core exhausts the memory of this PC.
-  { name: 'test:run', command: 'npm run test:run -- --maxWorkers=4', skipForRecords: true },
   {
     name: 'dotnet test',
     // Compiler servers outlive the run and are shared between worktrees; shutting them down afterwards
@@ -59,22 +47,12 @@ export function parseOptions(argv) {
 }
 
 /**
- * Why `npm ci` has to run, or null when node_modules matches the lock file. A hash that cannot be read
- * counts as changed.
- */
-export function installReason({ hasModules, lockHash, stampedHash }) {
-  if (!hasModules) return 'node_modules が無い';
-  if (lockHash === null || stampedHash === null) return '前回の npm ci の記録が無い';
-  return lockHash === stampedHash ? null : 'package-lock.json が前回の npm ci から変わった';
-}
-
-/**
  * Every step in order; `skip` holds the reason a step is left out, or null when it runs.
  *
  * `changedFiles` is null when git could not tell. That case and an empty list (main itself) run
  * everything: neither says that a check is safe to leave out.
  */
-export function planSteps({ changedFiles, install, all = false }) {
+export function planSteps({ changedFiles, all = false }) {
   const canSkip = !all && changedFiles !== null && changedFiles.length > 0;
   const recordsOnly = canSkip && changedFiles.every(isRecord);
   const noUnityCode = canSkip && !changedFiles.some(isUnityCode);
@@ -85,11 +63,7 @@ export function planSteps({ changedFiles, install, all = false }) {
     if (check.unityOnly && noUnityCode) return 'Unity の .cs・.asmdef と、確認の道具に変更が無い';
     return null;
   };
-  const installSkip = recordsOnly ? recordsReason : install === null ? 'node_modules が package-lock.json と合っている' : null;
-  return [
-    { ...INSTALL, skip: installSkip },
-    ...CHECKS.map((check) => ({ name: check.name, command: check.command, skip: skipFor(check) })),
-  ];
+  return CHECKS.map((check) => ({ name: check.name, command: check.command, skip: skipFor(check) }));
 }
 
 /** `code` is null when the process never started or was killed by a signal. */
@@ -148,22 +122,6 @@ function readChangedFiles() {
   }
 }
 
-function lockHash() {
-  try {
-    return createHash('sha256').update(readFileSync(join(ROOT, 'package-lock.json'))).digest('hex');
-  } catch {
-    return null;
-  }
-}
-
-function stampedHash() {
-  try {
-    return readFileSync(LOCK_STAMP, 'utf8').trim();
-  } catch {
-    return null;
-  }
-}
-
 // Waits for the write: stdout is a pipe under merge-round, and a buffered line would land after the output
 // of the child that starts next.
 const say = (text) => new Promise((resolve) => process.stdout.write(`${text}\n`, resolve));
@@ -179,15 +137,6 @@ function runStep(step) {
   });
 }
 
-async function runInstall(step) {
-  // Dropped first so that an install that dies halfway is not taken for a finished one next time.
-  rmSync(LOCK_STAMP, { force: true });
-  const hash = lockHash();
-  const result = await runStep(step);
-  if (result.code === 0 && hash !== null) writeFileSync(LOCK_STAMP, `${hash}\n`);
-  return result;
-}
-
 async function main(argv) {
   const options = parseOptions(argv);
   if (options.unknown.length) {
@@ -197,14 +146,12 @@ async function main(argv) {
   }
 
   const { files, error } = readChangedFiles();
-  const install = installReason({ hasModules: existsSync(NODE_MODULES), lockHash: lockHash(), stampedHash: stampedHash() });
-  const steps = planSteps({ changedFiles: files, install, all: options.all });
+  const steps = planSteps({ changedFiles: files, all: options.all });
   await say(files === null ? `origin/main との差分が取れないので、全部打つ: ${error}` : `origin/main との差分: ${files.length} 件`);
 
   if (options.list) {
     for (const step of steps) {
-      const why = step.name === INSTALL.name && install ? `（${install}）` : '';
-      await say(step.skip ? `省く  ${step.name}（${step.skip}）` : `打つ  ${step.name}: ${step.command}${why}`);
+      await say(step.skip ? `省く  ${step.name}（${step.skip}）` : `打つ  ${step.name}: ${step.command}`);
     }
     return;
   }
@@ -216,7 +163,7 @@ async function main(argv) {
       continue;
     }
     await say(`\n=== ${step.name}: ${step.command}`);
-    results.push(await (step.name === INSTALL.name ? runInstall(step) : runStep(step)));
+    results.push(await runStep(step));
   }
 
   const { exitCode, lastLine } = summarize(results);
