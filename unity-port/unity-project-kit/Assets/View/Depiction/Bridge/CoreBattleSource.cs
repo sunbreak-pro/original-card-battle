@@ -23,6 +23,7 @@
 // first. The event's Kind is DepictionEventKind.FreeStep. A source that never calls them behaves as before.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BattleCore;
 
 namespace Depiction.Bridge
@@ -103,8 +104,12 @@ namespace Depiction.Bridge
         /// #589: the 開示度 per enemy, in the core's enemy order. Null, or an enemy past its end, reads
         /// <paramref name="disclosure"/>, as the battle has always read its one level.
         /// </param>
+        /// <param name="moves">
+        /// The enemies' actions the journal holds, by enemy id: the battle then shows an action whole once it is seen
+        /// (<see cref="MoveSight"/>). Null: the levels alone decide.
+        /// </param>
         public CoreBattleSource(BattleSetup setup, int seed, bool suggestCards = false, int stopAfterTurns = 0, int chainIndex = 1, int chainTotal = 1,
-            int disclosure = OmenDisclosure.Full, IReadOnlyList<int> disclosures = null)
+            int disclosure = OmenDisclosure.Full, IReadOnlyList<int> disclosures = null, IReadOnlyDictionary<string, IReadOnlyList<string>> moves = null)
         {
             if (setup == null) throw new ArgumentNullException(nameof(setup));
             if (stopAfterTurns < 0) throw new ArgumentOutOfRangeException(nameof(stopAfterTurns), stopAfterTurns, "0 or more.");
@@ -115,6 +120,7 @@ namespace Depiction.Bridge
             StepResult start = TurnLoop.Start(setup, _rng);
             _state = start.State;
             _history.AddRange(start.Events);
+            if (moves != null) _writer.Sight = new MoveSight(_state.Enemies.Select(e => e.Def.Id), moves).Read(start.Events);
             Frame = _writer.Opening(_state);
         }
 

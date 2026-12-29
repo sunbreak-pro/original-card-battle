@@ -85,7 +85,7 @@ namespace Trial.Script.Tests
         {
             string seen = Row(PlayGuide.BattlePageId, "予兆がどこまで見えるか");
             Assert.That(seen, Does.Contain($"開示度 {OmenDisclosure.Unread}〜{OmenDisclosure.Full}"));
-            Assert.That(OmenDisclosure.ShowsNumbers(OmenDisclosure.Full), Is.True, "観察 (開示度 2): the numbers");
+            Assert.That(OmenDisclosure.ShowsNumbers(OmenDisclosure.Full), Is.True, "every action seen (開示度 2): the numbers");
             Assert.That(OmenDisclosure.ShowsNumbers(OmenDisclosure.Partial), Is.False, "fought once (開示度 1): no numbers yet");
             Assert.That(OmenDisclosure.Partial, Is.EqualTo(1));
         }

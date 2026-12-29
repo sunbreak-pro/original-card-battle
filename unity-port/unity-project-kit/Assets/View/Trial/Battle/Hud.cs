@@ -102,6 +102,8 @@ namespace Trial.Battle
             public bool Shown = true;
             /// <summary>v.disclosure: the 開示度 its badge last showed (null before the first omen).</summary>
             public int? Disclosure;
+            /// <summary>The action its badge last showed: only the same omen, read further, plays the reveal.</summary>
+            public string OmenId;
             /// <summary>v.lift.y: the badge's lift for a prediction tag now.</summary>
             public float Lift;
             /// <summary>v.tagged: its frame shows the held card's prediction tag (liftOmen).</summary>
@@ -597,8 +599,9 @@ namespace Trial.Battle
                     v.Omen.Bind(e.OmenFrame);
                     // scene addition: a 開示度 that rose mid-battle shows itself once (the writer re-blanks the frame)
                     int d = e.OmenFrame.Disclosure;
-                    if (!first && v.Disclosure != null && d > v.Disclosure.Value) v.Omen.Reveal(_env.Fx.Ms(EffectId.OmenShow)).Forget();
+                    if (!first && v.Disclosure != null && d > v.Disclosure.Value && v.OmenId == e.OmenFrame.ActionId) v.Omen.Reveal(_env.Fx.Ms(EffectId.OmenShow)).Forget();
                     v.Disclosure = d;
+                    v.OmenId = e.OmenFrame.ActionId;
                 }
                 // battle_ui_ux_v2 §2.2.6: a fallen enemy's panel stays under its emptied cell, grey.
                 v.Shown = true;

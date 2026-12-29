@@ -52,6 +52,12 @@ namespace Depiction.Bridge
         /// </summary>
         public List<int> Disclosures;
 
+        /// <summary>
+        /// The enemies' actions the journal holds, by enemy id, for a journal that writes them one by one (the trial's).
+        /// Null: the levels alone decide what an omen shows.
+        /// </summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> Moves;
+
         /// <summary>battle_ui_ux_v2 §7: 開示度 2, everything the omen has.</summary>
         public const int DefaultDisclosure = OmenDisclosure.Full;
 
@@ -186,7 +192,7 @@ namespace Depiction.Bridge
                     perEnemy.Add(OmenDisclosure.Clamp(level));
                 }
             }
-            return new CoreBattleSource(BuildSetup(), Seed, AutoPlay, StopAfterTurns, ChainIndex, ChainTotal, OmenDisclosure.Clamp(Disclosure), perEnemy);
+            return new CoreBattleSource(BuildSetup(), Seed, AutoPlay, StopAfterTurns, ChainIndex, ChainTotal, OmenDisclosure.Clamp(Disclosure), perEnemy, Moves);
         }
 
         private static void CheckDisclosure(int level, string name)

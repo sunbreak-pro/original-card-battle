@@ -444,6 +444,9 @@ namespace Depiction
         /// </summary>
         public int Disclosure = OmenDisclosure.Full;
 
+        /// <summary>The core's id of the action the omen shows, so the screen can tell an omen read further from the next one.</summary>
+        public string ActionId = "";
+
         /// <summary>
         /// #50, §17.6 F11: the 予定 of an elite or a boss — the second action it plans, shown beside the
         /// omen. It is not a commitment (the tree is read again after the first action). It stays up

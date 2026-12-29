@@ -413,5 +413,25 @@ namespace InheritanceCore.Tests
             whole["Carryover"] = 5;
             Assert.Throws<InheritanceRuleException>(() => Inheritance.FromJson(whole));
         }
+
+        // ---- the enemies' actions ---------------------------------------------------------------------------
+
+        private static Journal WithMoves(params (string Enemy, string[] Moves)[] moves) => new Journal(
+            moves: moves.Select(m => new KeyValuePair<string, IReadOnlyList<string>>(m.Enemy, m.Moves)));
+
+        [Test]
+        public void MovesSeen_StayThroughAFall_AndTheSave()
+        {
+            Lineage fallen = Fall(Carrying(), Book(), WithMoves(("sabiyari", new[] { "thrust", "sweep" })));
+            Journal next = Inheritance.StartLife(Inheritance.Deserialize(Inheritance.Serialize(fallen)), 7).Journal;
+            Assert.That(next.Moves["sabiyari"], Is.EqualTo(new[] { "thrust", "sweep" }));
+        }
+
+        [Test]
+        public void AJournalWithoutMoves_WritesTheSameKeysAsBefore()
+        {
+            Assert.That(LifeJournal().ToJson().ContainsKey("Moves"), Is.False);
+            Assert.That(WithMoves(("a", new[] { "x" })).ToJson().ContainsKey("Moves"), Is.True);
+        }
     }
 }

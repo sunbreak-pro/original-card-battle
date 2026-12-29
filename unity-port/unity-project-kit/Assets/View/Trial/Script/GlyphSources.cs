@@ -83,7 +83,11 @@ namespace Trial.Script
                 if (def != null) texts.Add(def.Name);
             foreach (string id in EnemyPages.Ids)
             {
-                try { Walk(EnemyPages.Page(id, JournalPage.MaxDisclosure), texts, 3); }
+                try
+                {
+                    Walk(EnemyPages.Page(id, JournalPage.MaxDisclosure, null), texts, 3); // every action's row
+                    Walk(EnemyPages.Page(id, 1, null), texts, 3); // the row of the actions not seen yet
+                }
                 catch (Exception) { /* no page: nothing to show */ }
             }
             return texts;

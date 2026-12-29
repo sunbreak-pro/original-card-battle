@@ -52,5 +52,8 @@ namespace Exploration.Bridge
         /// the initial kinds and the deck's. Null or empty: none.
         /// </summary>
         public IReadOnlyList<string> StartOwned { get; set; }
+
+        /// <summary>The enemies' actions the journal the explorer sets out with holds, by enemy id. Null or empty: none.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> StartMoves { get; set; }
     }
 }

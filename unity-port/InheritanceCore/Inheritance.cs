@@ -337,7 +337,7 @@ namespace InheritanceCore
                 RequireInt(s.Generation, "scribble generation", 1),
                 s.Name ?? "undefined",
                 s.Text ?? "undefined")).ToList();
-            return new Journal(disclosure, pages, journal.Memo, scribbles);
+            return new Journal(disclosure, pages, journal.Memo, scribbles, moves: KeptMoves(journal.Moves));
         }
 
         /// <summary>
@@ -357,8 +357,15 @@ namespace InheritanceCore
             var pages = a.Pages.Concat(b.Pages.Where(p => !ids.Contains(p.Id)));
             var scribbles = a.Scribbles.Concat(b.Scribbles.Where(
                 s => !a.Scribbles.Any(t => t.Generation == s.Generation && t.Text == s.Text)));
-            return new Journal(sorted, pages, a.Memo, scribbles);
+            return new Journal(sorted, pages, a.Memo, scribbles, moves: KeptMoves(a.Moves.Concat(b.Moves)));
         }
+
+        /// <summary>The enemies' actions as a journal keeps them: enemies in ordinal order, each action once, first seen first.</summary>
+        private static IEnumerable<KeyValuePair<string, IReadOnlyList<string>>> KeptMoves(IEnumerable<KeyValuePair<string, IReadOnlyList<string>>> moves) =>
+            moves.GroupBy(p => p.Key, p => p.Value, StringComparer.Ordinal)
+                .OrderBy(g => g.Key, StringComparer.Ordinal)
+                .Select(g => new KeyValuePair<string, IReadOnlyList<string>>(g.Key, g.SelectMany(ids => ids).Distinct(StringComparer.Ordinal).ToList()))
+                .Where(p => p.Value.Count > 0);
 
         /// <summary>
         /// The journal a new heir carries into the life: StartLife's Journal (a survivor's whole journal, R-13) with
@@ -378,7 +385,7 @@ namespace InheritanceCore
             var scribbles = j.Scribbles.Any(s => s.Generation == generation && s.Text == j.Memo)
                 ? j.Scribbles
                 : j.Scribbles.Concat(new[] { new Scribble(generation, name, j.Memo) });
-            return new Journal(j.Disclosure, j.Pages, "", scribbles);
+            return new Journal(j.Disclosure, j.Pages, "", scribbles, moves: j.Moves);
         }
 
         // -----------------------------------------------------------------------------------------
@@ -749,7 +756,7 @@ namespace InheritanceCore
             bool bonus = survivor != null && survivor.BonusLivesLeft > 0;
             bool passes = survivor != null && survivor.Journal != null && survivor.Generation == generation - 1;
             var journal = carried != null
-                ? new Journal(carried.Journal.Disclosure, carried.Journal.Pages, null, carried.Journal.Scribbles)
+                ? new Journal(carried.Journal.Disclosure, carried.Journal.Pages, null, carried.Journal.Scribbles, moves: carried.Journal.Moves)
                 : passes ? NormalizeJournal(survivor!.Journal) : EmptyJournal();
             Survivor? nextSurvivor = carried != null ? lineage.Survivor : null;
             if (survivor != null)
