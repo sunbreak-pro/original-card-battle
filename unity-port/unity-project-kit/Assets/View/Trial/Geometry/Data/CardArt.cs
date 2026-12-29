@@ -38,11 +38,12 @@ namespace Trial.Geometry
         public const int TextSize = 16, TextMinSize = 14;
         public const float TextPitch = 22f / 16f;
 
-        /// <summary>The cards with a picture of their own: the starter's eleven and six the first layer teaches.</summary>
+        /// <summary>The cards with a picture of their own: the starter's eleven and eight the first layer teaches.</summary>
         public static readonly IReadOnlyList<string> Ids = new[]
         {
             "wrist_cut", "kesa_cut", "side_sweep", "observe", "brace", "iron_block", "footwork", "leap_back", "dash_in",
             "water_stance", "iron_wall", "shield_push", "feint", "boar_rush", "first_aid", "mow_down", "thrust_away",
+            "blood_gale", "wash_back",
         };
 
         private static readonly HashSet<string> Known = new HashSet<string>(Ids, StringComparer.Ordinal);
