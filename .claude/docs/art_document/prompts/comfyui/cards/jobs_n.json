@@ -1,0 +1,44 @@
+{
+ "feint": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick visible brush strokes, forms built from painted planes of light and shadow with no outlines, matte surfaces, deep shadow at the edges, one single coloured light. Side view: a young swordsman with short messy ash brown hair and light blue eyes, stern face, ragged dull ash grey cloth mantle and long torn dull ash grey cloak fastened by one round golden button, dark navy tunic, brown leather belts, black leather sleeves, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at his hip, lunges to the right and thrusts one straight steel sword forward at full reach; behind him to the left two translucent violet afterimages of himself show the poses before, one with the sword raised overhead and one with the sword held forward; violet light."
+ },
+ "boar_rush": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick visible brush strokes, forms built from painted planes of light and shadow with no outlines, matte surfaces, deep shadow at the edges, one single coloured light. Side view: a young swordsman with short messy ash brown hair and light blue eyes, stern face, ragged dull ash grey cloth mantle and long torn dull ash grey cloak fastened by one round golden button, dark navy tunic, brown leather belts, black leather sleeves, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at his hip, charges to the right with body leaning forward and one straight steel sword levelled ahead in both hands; right behind him a colossal crimson boar spirit with ivory tusks and a burning red eye charges in the same direction, its body dissolving into red smoke."
+ },
+ "leap_back": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick visible brush strokes, forms built from painted planes of light and shadow with no outlines, matte surfaces, deep shadow at the edges, one single coloured light. Side view: a young swordsman with short messy ash brown hair and light blue eyes, stern face, ragged dull ash grey cloth mantle and long torn dull ash grey cloak fastened by one round golden button, dark navy tunic, brown leather belts, black leather sleeves, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at his hip, is high in the air leaping back to the upper left with one straight steel sword held low in front, faint golden afterimages between him and the enemy; at the lower right a giant black stag with a white bone mask, branching antlers and a mane of green leaves slams its lowered head onto the ground, which bursts in golden dust and fire light."
+ },
+ "shield_push": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick visible brush strokes, forms built from painted planes of light and shadow with no outlines, matte surfaces, deep shadow at the edges, one single coloured light. Side view: a young swordsman with short messy ash brown hair and light blue eyes, stern face, ragged dull ash grey cloth mantle and long torn dull ash grey cloak fastened by one round golden button, dark navy tunic, brown leather belts, black leather sleeves, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at his hip, steps in and rams a round wooden shield with an iron rim to the right; the blow bursts in copper light and a mushroom creature with a huge violet cap, one glowing pale green eye and root legs is thrown over backwards to the right, off the ground."
+ },
+ "thrust_away": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick visible brush strokes, forms built from painted planes of light and shadow with no outlines, matte surfaces, deep shadow at the edges, one single coloured light. Side view: a young swordsman with short messy ash brown hair and light blue eyes, stern face, ragged dull ash grey cloth mantle and long torn dull ash grey cloak fastened by one round golden button, dark navy tunic, brown leather belts, black leather sleeves, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at his hip, stands in a wide stance and strikes forward to the right with his open palm; a cyan shock wave bursts from the palm and a dragon headed lizard soldier in worn leather and steel plates is hurled backwards through the air to the right, arms and legs trailing."
+ },
+ "iron_block": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick visible brush strokes, forms built from painted planes of light and shadow with no outlines, matte surfaces, deep shadow at the edges, one single coloured light. Close side view: a black dragon hound with blue black scales, swept back horns and a violet eye bites down with its jaws around the middle of a raised steel plated forearm, the clenched steel fist stands above its snout; behind the forearm at the right the stern face of a young man with short messy ash brown hair in a dull ash grey cloak, seen in profile facing left; orange glow and sparks between the teeth and the steel."
+ }
+}

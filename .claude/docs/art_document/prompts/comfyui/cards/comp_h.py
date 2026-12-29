@@ -77,9 +77,9 @@ def footwork():
 def mow_down():
     im=dark((26,23,18)); yy,xx=np.mgrid[0:H,0:W]/np.float64(K); u,v=(xx-480)/360,(yy-335)/165; r=np.hypot(u,v); th=np.arctan2(v,u); wd=.035+.05*np.clip((np.cos(th-.5)+1)/2,0,1); g=np.exp(-((r-1)/wd)**2)+.45*np.exp(-np.abs(r-1)/.16)
     im=Image.fromarray(((1-(1-np.asarray(im)/255.)*(1-np.clip(g[...,None]*np.array([1.,.86,.55]),0,1)))*255).astype('uint8')); t=(1.,.86,.55)
-    for p,h,x,y,fl,dx,dy,a in (('forest_slime/chr_forest_slime_idle_stand.png',150,625,20,False,-.5,1,-24),('mushroom_folk/chr_mushroom_folk_idle_stand.png',165,125,12,True,.5,1,30),('shadow_hound/chr_shadow_hound_idle_stand.png',180,585,350,False,-.5,-1,-20),('sprout_stag/chr_sprout_stag_idle_stand.png',265,30,262,True,.7,-.8,27)):
+    for p,h,x,y,fl,dx,dy,a in (('forest_slime/chr_forest_slime_idle_stand.png',190,635,-8,False,-.5,1,-22),('mushroom_folk/chr_mushroom_folk_idle_stand.png',255,8,70,True,.7,.3,30),('shadow_hound/chr_shadow_hound_idle_stand.png',200,580,350,False,-.5,-1,-18)):   # three at most (2026-12-29)
         c=relight(turn(foe(p,h,fl),a),t,dx,dy,key=1.1,rim=1.7,own=.5); im=smear(im,c,x,y,(480-x-c.width/K/2)*.28,(300-y-c.height/K/2)*.28,t,k=.5); put(im,c,x,y)   # thrown outward by the cut
-    return put(im,relight(size(hero('act_cut'),.27),t,0,1,key=1.7,rim=1.2,width=5),345,180)
+    return put(im,relight(size(hero('act_cut'),.33),t,0,1,key=1.8,rim=1.2,width=6),330,150)
 if __name__=='__main__':
     os.makedirs(O,exist_ok=True)
     for n,f in C.items():
