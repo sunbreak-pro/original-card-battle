@@ -170,7 +170,7 @@ namespace Exploration.Bridge.Tests
             WalkTo(full, n => n.Kind == NodeKind.Boss);
             Win(full);
             Assert.That(full.PendingResult.PileSpent, Is.False);
-            // Layer 1's pile (#58 / #60 / #86 / #89) less #60 跳び退り, a starter card since #1038.
+            // Layer 1's pile (#58 / #60 / #86〜#89) less #60 跳び退り, a starter card since #1038.
             Assert.That(full.Offer.Count, Is.EqualTo(3));
         }
 
@@ -184,7 +184,7 @@ namespace Exploration.Bridge.Tests
             WalkTo(ex, n => n.Kind == NodeKind.Boss);
             Win(ex);
             Assert.That(ex.DeckMax, Is.EqualTo(20));
-            Assert.That(ex.OfferFits, Is.EqualTo(new[] { false, false, false }), "layer 1's pile (#58 / #60 / #86 / #89) less #60 跳び退り, a starter card since #1038");
+            Assert.That(ex.OfferFits, Is.EqualTo(new[] { false, false, false }), "layer 1's pile (#58 / #60 / #86〜#89) less #60 跳び退り, a starter card since #1038");
             Assert.That(ex.Learn(ex.Offer[0]), Is.True);
             Assert.That(ex.Deck.Count, Is.EqualTo(20));
 

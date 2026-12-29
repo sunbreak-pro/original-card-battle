@@ -1,8 +1,8 @@
 namespace BattleCore
 {
     /// <summary>
-    /// swordsman_cards_v4.md §3: the learned thirty-two (#41-#79 less the four v4.10 dropped, #824, and the six
-    /// v4.11 dropped, #830, then #84 背水の陣 and #85 覚醒 with their rules, #826), in canon order, grouped by where
+    /// swordsman_cards_v4.md §3: the learned thirty-seven (#41-#79 less the four v4.10 dropped, #824, and the six
+    /// v4.11 dropped, #830, then #84 背水の陣 and #85 覚醒 with their rules, #826, and v4.18's five #86〜#90), in canon order, grouped by where
     /// they are found. None of them is 素直; all but #84 and #85 carry a trait, except #60 and #63, which joined
     /// the starter (§2.1) and carry none since #1038.
     /// </summary>
@@ -305,7 +305,7 @@ namespace BattleCore
             Targets: TargetKind.All,
             Description: "受けた構えから、並んだ敵をまとめて薙ぐ");
 
-        /// <summary>#87 (探索: 三層). Every enemy at 0〜2 (two faces, width 3 + 1, so 7) with bleed 1; one more stack after an attack.</summary>
+        /// <summary>#87 (探索: 一層). Every enemy at 0〜2 (two faces, width 3 + 1, so 7) with bleed 1; one more stack after an attack.</summary>
         public static readonly CardDef BloodGale = new CardDef(
             "blood_gale", "血風", BattleAttribute.Attack | BattleAttribute.Skill, 2,
             new Face(Power: 7, Reach: new Reach(0, 2), Statuses: new[] { Foe(StatusKind.Bleed, 1) }),
@@ -313,7 +313,7 @@ namespace BattleCore
             Targets: TargetKind.All,
             Description: "斬った勢いで、届く敵すべてに血を流させる");
 
-        /// <summary>#88 (探索: 四層). Every enemy at 0〜2 (two faces, width 3 + 1, so 11), each shoved one cell, the far one first; +3 Guard after a move.</summary>
+        /// <summary>#88 (探索: 一層). Every enemy at 0〜2 (two faces, width 3 + 1, so 11), each shoved one cell, the far one first; +3 Guard after a move.</summary>
         public static readonly CardDef WashBack = new CardDef(
             "wash_back", "押し流し", BattleAttribute.Attack, 3,
             new Face(Power: 11, Push: 1, Reach: new Reach(0, 2)),

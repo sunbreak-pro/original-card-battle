@@ -52,14 +52,14 @@ public static class Decks
         }, "§19.8-1: 温存で溜め、締め / 手薄 / 連打 / 連動 で放つ"),
 
         // §19.8-2 振り子: guard far, strike close. The close cards read 間合い 0 (体当たり, and 弾き, which took
-        // the seat of 盾打ち when v4.11 dropped it, #898: the same 間合い 0: Guard +3); 伸び突き reaches 1〜2 and
+        // the seat of 盾打ち when v4.11 dropped it, #898: the same 間合い 0: Guard +3); 投げ刃 reaches 0〜3 (it took 伸び突き's place in v4.19) and
         // 猪突猛進 pays at 2 or more; the movement cards (S10) carry the swing both
         // ways, and 水の構え (stance only: +2 recovery on turns that start at 2 or more) pays for the
         // turns that start far.
         new SimDeck("pendulum", "振り子", new[]
         {
-            ("kesa_cut", 3), ("deflect", 2), ("body_check", 2), ("reach_thrust", 2), ("boar_rush", 1),
-            ("back_leap", 3), ("slide_step", 2), ("footwork", 2), ("step_in_guard", 1), ("step_out_guard", 1),
+            ("kesa_cut", 3), ("deflect", 2), ("body_check", 2), ("throw_blade", 2), ("boar_rush", 1),
+            ("back_leap", 3), ("slide_step", 3), ("footwork", 2), ("step_out_guard", 1),
             ("water_stance", 1),
         }, "§19.8-2: 溜めで離れ、放ちで詰める。間合いの境目の札と移動の札"),
 
@@ -104,14 +104,14 @@ public static class Decks
         }, "§19.8-5: 1 ターン目にスタンス、残りは列 1 の安い札。鉄壁の構えの割引が効くよう防御の札を 6 枚"),
 
         // §19.8-6 背水: run stamina dry and strike from 2 or more with the cards that grow there and under
-        // 死力 — 伸び突き / 覚悟 (覚悟 is 防御 since v4.5 and gives 再生 under 死力). v4.10 dropped the
+        // 死力 — 影踏み / 覚悟 (覚悟 is 防御 since v4.5 and gives 再生 under 死力). v4.10 dropped the
         // attack card 背水の陣 (#80), and its three copies went to 投げ刃 / 探り突き / 石礫, which strike
-        // from afar; v4.11 dropped 探り突き, and 棘の一射 (0〜3, 死力: 重撃 since v4.13) took its three (#898).
+        // from afar; v4.11 dropped 探り突き, and 棘の一射 (0〜3, 死力: 重撃 since v4.13) took its three (#898); v4.19 dropped 伸び突き, and 影踏み (1〜2) took its three.
         // 後ろ跳び / 間合い切り / 跳び退り keep the gap and one 足運び steps back into 1〜2 when
         // the enemy keeps to 3 or more.
         new SimDeck("back_to_water", "背水", new[]
         {
-            ("reach_thrust", 3), ("resolve", 2), ("throw_blade", 3), ("thorn_shot", 3),
+            ("shadow_lunge", 3), ("resolve", 2), ("throw_blade", 3), ("thorn_shot", 3),
             ("back_leap", 2), ("break_off", 2), ("leap_back", 1), ("footwork", 1), ("stone_throw", 3),
         }, "§19.8-6: 遠間 × 死力 で伸びる札。後ろへ動く札で間合いを保つ"),
     };
@@ -144,7 +144,7 @@ public static class Decks
             "最初の探索が持って出る束（StarterDeck、10 種 × 2）");
 
     /// <summary>
-    /// swordsman_cards_v4 §2's initial kinds (thirty-two since v4.11, #830), named one by one so that a
+    /// swordsman_cards_v4 §2's initial kinds (thirty since v4.19), named one by one so that a
     /// change to the catalog's order cannot change the deck. battle_core_v4 §14-4 reasons about this
     /// deck (「初期 40 種を 1 枚ずつ入れたデッキ」 when it was written), so §13 基準 11 is judged on it.
     /// The id stays "initial_forty" so the bench's JSON keeps its key.
@@ -152,13 +152,13 @@ public static class Decks
     public static readonly IReadOnlyList<string> InitialFortyIds = new[]
     {
         "kesa_cut", "overhead", "wrist_cut", "side_sweep",
-        "flat_strike", "pierce", "throw_blade", "reach_thrust",
+        "flat_strike", "pierce", "throw_blade",
         "brace", "iron_block", "low_guard", "riposte_guard",
         "water_stance", "first_aid",
         "focus", "observe", "war_cry", "second_wind", "footwork",
         "back_leap", "slide_step", "break_off", "feint",
         "boar_rush", "rend", "body_check", "stone_throw",
-        "guard_thrust", "step_in_guard", "step_out_guard", "iron_wall", "twist_away",
+        "guard_thrust", "step_out_guard", "iron_wall", "twist_away",
     };
 
     /// <summary>The initial kinds × 1 (<see cref="InitialFortyIds"/>): §13 基準 11's deck.</summary>
@@ -168,7 +168,7 @@ public static class Decks
 
     /// <summary>
     /// swordsman_cards_v4 §5-5: every 素直 card (no trait, not a stance) × 3. A reference row, not a
-    /// §13 criterion. Since v4.11 (#830) the five plain kinds make 15 cards, under §8's floor of 20, as
+    /// §13 criterion. Since v4.19 the four plain kinds make 12 cards, under §8's floor of 20, as
     /// §5-5 writes it; the report marks the deck invalid and the bench still fights it. The starter cards that lost their
     /// trait in #1038 carry none without being 素直 (no +2, swordsman_cards_v4 §2.1), so they stay out.
     /// </summary>

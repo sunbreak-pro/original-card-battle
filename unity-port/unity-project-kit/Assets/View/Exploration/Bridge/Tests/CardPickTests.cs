@@ -56,8 +56,8 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void AWonBattlesCardReward_LaysOutLayerOnesUnownedCards_OneToPick()
         {
-            // Layer 1's pile is #58 / #60 / #86 / #89 (swordsman_cards_v4 §3), and #60 跳び退り is a starter card
-            // since #1038, so the pile lays out the other three.
+            // Layer 1's pile is #58 / #60 / #86〜#89 (swordsman_cards_v4 §3), and #60 跳び退り is a starter card
+            // since #1038, so the pile lays out three of the other five.
             Expedition expedition = WinUntilACardIsOffered();
             CardPick pick = CardPicks.For(expedition);
             var ids = pick.Choices.Select(c => c.CardId).ToList();
@@ -65,8 +65,8 @@ namespace Exploration.Bridge.Tests
             {
                 Assert.That(pick.Kind, Is.EqualTo(PickKind.PileCard));
                 Assert.That(pick.Title, Is.EqualTo(CardPicks.PileTitle));
-                Assert.That(ids, Is.EquivalentTo(CardPile.Of(1).Except(Expedition.InitialKinds)), "layer 1 deals its own pile");
-                Assert.That(ids, Is.EquivalentTo(new[] { CardCatalog.ShieldPush.Id, CardCatalog.MowDown.Id, CardCatalog.ThrustAway.Id }));
+                Assert.That(ids, Is.SubsetOf(CardPile.Of(1).Except(Expedition.InitialKinds)), "layer 1 deals its own pile");
+                Assert.That(ids, Is.Unique.And.Count.EqualTo(CardPile.Choices));
             });
 
             Assert.That(CardPicks.Choose(expedition, ids[0]), Is.True);
