@@ -2,6 +2,8 @@
 
 This file contains detailed explanations, code examples, and error messages for critical lessons learned during development.
 
+> The files named here belong to the browser (React) version, removed on 2026-12-29. Its code is in the git history up to `7e305670`.
+
 ---
 
 ## 1. CSS Class Name Collision

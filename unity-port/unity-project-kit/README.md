@@ -43,8 +43,8 @@ npm run unity:sync
 `unity-port/tools/sync-unity-project.mjs` copies `BattleCore/*.cs` →
 `Assets/Core/`, `BattleCore.Tests/*.cs` → `Assets/Tests/`, and this kit's
 asmdefs + `BattleScreenView.cs` into place. It is idempotent, so re-run it after
-every change to the C# core. `ParityTests.cs` is excluded by default (see the
-caveats below); `--with-parity` and `--no-polyfill` cover the exceptions.
+every change to the C# core. `--no-polyfill` leaves out `IsExternalInit.cs` (see the
+caveats below).
 
 **Never edit the copies under `Assets/Core/` — they are overwritten. Edit
 `unity-port/BattleCore/`.**
@@ -97,14 +97,6 @@ exploration screen (`Assets/View/Exploration/`) and the journal drawer
   netstandard2.1. Some Unity 6 versions now ship this type themselves — if you
   get a _duplicate definition_ error for `IsExternalInit`, just delete
   `Assets/Core/IsExternalInit.cs`.
-- **`ParityTests.cs` is excluded from Unity.** It uses `System.Text.Json`, which
-  Unity does not ship, so copying it in would fail to compile and take the whole
-  test assembly down with it. It also reads the fixture via
-  `AppContext.BaseDirectory`, which differs under Unity's test runner. Parity is
-  already proven by the headless `npm run parity:check`, so Unity does not need
-  it; to run it there anyway, pass `--with-parity` and first port the JSON
-  reading to a `TextAsset` + `JsonUtility` (or add a JSON package).
-  Expected EditMode test count in Unity: **57** (58 headless minus parity).
 - **Don't hand-edit scene/prefab YAML.** GUID/fileID references break easily.
   Do placement and reference wiring in the Editor (or via Unity MCP with a
   read-only-first, confirm-before-write posture). See `../PHASE3-KICKOFF.md`.

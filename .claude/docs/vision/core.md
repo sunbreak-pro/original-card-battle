@@ -34,10 +34,8 @@
 
 ## 設計原則
 
-- **データとロジックの分離**: ゲームデータと振る舞いを混在させない（TS 版は `src/constants/data/` と `src/domain/`、C# 版は `unity-port/BattleCore/` の Types / Constants と Reducer）
+- **データとロジックの分離**: ゲームデータと振る舞いを混在させない（`unity-port/BattleCore/` の Types / Constants / CardCatalog と TurnLoop）
 - **状態の単一所有**: 各 state は 1 つの所有者が持ち、他は読むだけ
-- **不可侵コード**: `deck.ts` / `deckReducer.ts` はシャッフル決定性の核。改変禁止
-- **C# が正**: 戦闘コアの正は `unity-port/BattleCore/`（2026-09-12）。TS の battle-lab コアは凍結し、パリティ検証はしない
+- **C# が正**: 戦闘コアの正は `unity-port/BattleCore/`（2026-09-12）
 - **ダンジョン構造**: 一つのダンジョンを深く潜る。マップはノード式（暫定。後で変更の可能性あり）
 - **設計書駆動**: 数値は `docs/*_document/` の設計書を正とし、実装との差分はどちらかに寄せて解消する。上書きの優先順位は concept-v3 §10
-- **React 19 パターン / CSS スコープ**: Web 版に残るコードは CLAUDE.md の規約に従う
