@@ -24,6 +24,9 @@ public sealed record BenchOptions(int Seed = BenchOptions.DefaultSeed, int Runs 
 
     /// <summary>--first-layer: run <see cref="FirstLayerBench"/> on these options instead; null does not.</summary>
     public LayerOptions? FirstLayer { get; init; }
+
+    /// <summary>--items: run <see cref="ItemBench"/> on these options instead; null does not.</summary>
+    public LayerOptions? Items { get; init; }
 }
 
 /// <summary>One pair of §13 「HP 持ち越しの 2 連戦」 for a deck: won when both battles were, stalled when either hit the turn limit.</summary>

@@ -288,7 +288,8 @@ namespace Exploration.Bridge
             return new BattleHandIn(
                 layer, kind, encounter, cells,
                 state.Hp, state.MaxHp, state.Stamina, state.MaxStamina,
-                disclosure, Mastery.MasteredDeck(_deck), Tools, seed, _limits); // Trial extension: the life's limits
+                disclosure, Mastery.MasteredDeck(_deck), Tools, seed, _limits, // Trial extension: the life's limits
+                BattleItems.Of(state.Loadout));
         }
 
         /// <summary>Starts the battle of the node that waits on one. Null when none waits.</summary>
@@ -413,7 +414,7 @@ namespace Exploration.Bridge
                 _pages += pagesRead.Count;
             }
 
-            Session.ReportBattle(battle.HpAfter, battle.StaminaAfter);
+            Session.ReportBattle(battle.HpAfter, battle.StaminaAfter, battle.Fought.SelectMany(f => BattleItems.SpentIn(f.History)));
             // Trial extension (js: Expedition.js:250): the battle's consumables go into the slots, or wait on a
             // swap the session asks for (encounters_and_rewards_v4.md §4.3, tools_and_consumables_v4.md §3).
             if (Trial) Session.Receive(rest.Consumables);

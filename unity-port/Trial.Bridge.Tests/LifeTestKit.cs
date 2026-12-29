@@ -141,7 +141,7 @@ namespace Trial.Bridge.Tests
                     continue;
                 }
                 if (s.HasPendingStep) { s.Act(ScreenAction.ConfirmStep); continue; }
-                if (s.HasPendingEvent) { Assert.That(s.Act(ScreenAction.AcceptEvent), Is.True); continue; }
+                if (s.HasPendingEvent) { Assert.That(s.Act(ScreenAction.AcceptEvent) || s.Act(ScreenAction.DeclineEvent), Is.True); continue; }
                 if (s.HasPendingFound) { Assert.That(s.Act(ScreenAction.TakeFound, "0") || s.Act(ScreenAction.LeaveFound), Is.True); continue; }
                 if (s.HasPendingSurvey) { Assert.That(s.Act(ScreenAction.ChooseSurvey, s.SurveyChoices[0]), Is.True); continue; }
                 if (opts.Screens)
@@ -184,7 +184,8 @@ namespace Trial.Bridge.Tests
                 // With nothing new next to it, the walk heads back over resolved nodes toward the nearest new one. The
                 // longer maps of #1049 leave pockets a walk that only looks one step ahead would pace in forever.
                 MapNode node = pick(fresh.Count > 0 ? fresh : new List<MapNode> { TowardFresh(st) ?? open[0] }, st);
-                if (node.Kind == NodeKind.Trace) opts.OnTrace?.Invoke(st.Profile.Layer);
+                // The way to the nearest new node can lead back over the trace this life already took.
+                if (node.Kind == NodeKind.Trace && !st.HasResolved(node.Id)) opts.OnTrace?.Invoke(st.Profile.Layer);
                 Assert.That(s.Step(node.Id), Is.True, "step refused");
             }
         }
@@ -242,6 +243,17 @@ namespace Trial.Bridge.Tests
                 Loadout = Loadout.Of(tools, consumables, lifeStart.ToolSlots),
             };
         }
+
+        /// <summary>
+        /// Ten learned and initial attacks that reach far or hit hard, two copies each. With the prototype
+        /// deck the leftmost-card player no longer clears layer 1 (swordsman_cards_v4 v4.20 lowered the attacks), so a
+        /// story that needs a life to come back takes this one.
+        /// </summary>
+        public static List<CardInstance> StrongDeck() => Cards.BuildDeck(new[]
+        {
+            CardCatalog.GaleThrust, CardCatalog.GuardThrust, CardCatalog.CrescentCut, CardCatalog.RisingCut, CardCatalog.BloodGale,
+            CardCatalog.Pierce, CardCatalog.BoarRush, CardCatalog.StoneThrow, CardCatalog.GuardWalk, CardCatalog.MowDown,
+        }, 2);
 
         /// <summary>survivor.test.mjs departure: the prototype deck, nothing carried.</summary>
         public static DepartureChoice Plain(LifeStart lifeStart) => new DepartureChoice

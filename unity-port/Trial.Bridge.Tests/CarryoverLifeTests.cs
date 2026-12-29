@@ -21,7 +21,9 @@ namespace Trial.Bridge.Tests
         {
             LifeStart ls = Inheritance.StartLife(lineage);
             // The way LifeTests' survivor walks (its tools, the last open node) comes back from layer 1.
-            LifeStartData start = Clone(Life.MakeStart(ls, surviveAt.HasValue ? Departure(ls) : Plain(ls)));
+            DepartureChoice choice = surviveAt.HasValue ? Departure(ls) : Plain(ls);
+            if (surviveAt.HasValue) choice.Deck = StrongDeck();
+            LifeStartData start = Clone(Life.MakeStart(ls, choice));
             Expedition raw = Life.LifeSetup(start).Expedition;
             ExplorationState end = Walk(Recorder.RecordExpedition(raw),
                 (open, st) => surviveAt.HasValue ? open[open.Count - 1] : open[0], new WalkOptions { SurviveAt = surviveAt });
@@ -128,8 +130,8 @@ namespace Trial.Bridge.Tests
         [Test]
         public void AfterAReturn_TheNextLifeStartsWithEveryTick_AndNoBonus()
         {
-            // Lineage 4: lineage 3 falls on layer 1 since the starter cards lost their traits (#1038).
-            var first = OneLife(Inheritance.NewLineage(4, carryOver: true), surviveAt: 1);
+            // Lineage 1: the walker falls on layer 1 in most of the others.
+            var first = OneLife(Inheritance.NewLineage(1, carryOver: true), surviveAt: 1);
             Assert.That(first.End.Phase, Is.EqualTo(RunPhase.Survived));
             Lineage l = first.Lineage;
             Assert.That(l.Survivor, Is.Null, "no survivor under the carry-over");

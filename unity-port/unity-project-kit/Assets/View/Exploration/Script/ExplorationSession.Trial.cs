@@ -129,7 +129,8 @@ namespace Exploration
             var item = carried[index];
             if (!Trial) return true;
             if (item.Kind == ReliefKind.Teleport)
-                return MapIsLive && State.Map.Nodes.Any(n => ExplorationReducer.CanTeleport(State, n.Id));
+                return MapIsLive && DoorNode == None && State.Map.Nodes.Any(n => CanLand(n.Id));
+            if (item.Kind == ReliefKind.Battle) return ExplorationReducer.CanUseConsumable(State, index);
             var before = State;
             return ExplorationScreenBuilder.ChangeLines(before, ExplorationReducer.UseConsumable(before, index)).Count > 0;
         }
@@ -143,7 +144,7 @@ namespace Exploration
         public bool Jump(int nodeId, RestChoice choice = RestChoice.Rest)
         {
             if (!IsAiming || !MapIsLive) return false;
-            if (!ExplorationReducer.CanTeleport(State, nodeId)) return false;
+            if (!CanLand(nodeId)) return false;
 
             int slot = AimingSlot;
             if (ExplorationReducer.Teleport(State, slot, nodeId, choice).Phase == RunPhase.Expired)
@@ -191,9 +192,19 @@ namespace Exploration
                 case ScreenAction.DeclineEvent:
                 {
                     if (!HasPendingEvent) return false;
+                    if (action == ScreenAction.AcceptEvent && PendingEvent.Kind == EventKind.Shrine) return false; // it takes an offer or nothing
                     var waiting = PendingEvent;
                     PendingEvent = null;
                     ResolveEvent(waiting.NodeId, waiting.Kind, action == ScreenAction.AcceptEvent);
+                    return true;
+                }
+
+                case ScreenAction.OfferItem:
+                {
+                    if (!HasPendingEvent || !SlotOf(arg, out int offer) || offer < 0 || offer >= State.Loadout.Consumables.Count) return false;
+                    var waiting = PendingEvent;
+                    PendingEvent = null;
+                    ResolveEvent(waiting.NodeId, waiting.Kind, true, offer);
                     return true;
                 }
 
@@ -363,6 +374,7 @@ namespace Exploration
         public EventKind? EventAt(int nodeId)
         {
             var map = State.Map;
+            if (map.IsWild) return _wildEvents.TryGetValue(nodeId, out var drawn) ? drawn : (EventKind?)null;
             if (!ReferenceEquals(_eventMap, map))
             {
                 int layer = State.Profile.Layer;
@@ -431,6 +443,7 @@ namespace Exploration
             AimingSlot = None;
             PendingJumpSlot = None;
             int marks = State.TrainingMarks;
+            Reveal(nodeId); // a jump lands inside: a 休息 found that way is taken as rest
             State = ExplorationReducer.Teleport(State, slot, nodeId, choice);
             if (Trial && State.TrainingMarks > marks) TrainingWaiting = true; // the training card opens
             Arrived(nodeId);
@@ -438,16 +451,19 @@ namespace Exploration
 
         /// <summary>An event happens — the core's effect, a chest's finds through the Keeper, the record.</summary>
         // js: bridge/explorationScript/ExplorationSession.js:602
-        private void ResolveEvent(int nodeId, EventKind kind, bool accept)
+        private void ResolveEvent(int nodeId, EventKind kind, bool accept, int offerSlot = None)
         {
             var before = State;
             int layer = before.Profile.Layer;
-            State = ExplorationReducer.ApplyEvent(before, kind, accept);
+            State = ExplorationReducer.ApplyEvent(before, kind, accept, offerSlot);
             var after = State;
+            if (accept && kind == EventKind.HeavyChest) ShutPath(nodeId, WildBlock.Rocks);
 
             var found = ChestFind.None;
             if (accept && kind == EventKind.HeavyChest && Keeper != null)
                 found = Keeper.TakeChest(layer, nodeId, LayerEvents.ChestContents(layer));
+            if (accept && kind == EventKind.Shrine && Keeper != null)
+                found = Keeper.TakeChest(layer, nodeId, LayerEvents.ShrineGift(before.Loadout.Consumables[offerSlot]));
 
             // The result card's lines, and the shorter record the journal's dungeon page keeps.
             var lines = new List<string>();
@@ -459,12 +475,18 @@ namespace Exploration
             }
             else
             {
+                if (offerSlot != None)
+                {
+                    string gave = ExplorationText.Offered(kind, ExplorationText.ItemName(before.Loadout.Consumables[offerSlot].Id));
+                    lines.Add(gave);
+                    record.Add(gave);
+                }
                 if (after.Hp != before.Hp || kind == EventKind.Spring)
                 {
                     lines.Add(ExplorationText.HpChange(before.Hp, after.Hp));
                     record.Add(ExplorationText.HpChange(before.Hp, after.Hp));
                 }
-                if (kind != EventKind.Spring)
+                if (kind == EventKind.StrangeMeal || (kind == EventKind.HeavyChest && offerSlot == None))
                 {
                     lines.Add(ExplorationText.MaxStaminaChange(before.MaxStamina, after.MaxStamina));
                     record.Add(ExplorationText.MaxStaminaChange(before.MaxStamina, after.MaxStamina));

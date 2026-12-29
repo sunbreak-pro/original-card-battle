@@ -338,6 +338,36 @@ namespace DungeonCore.Tests
         }
 
         [Test]
+        public void AnOfferedConsumable_StandsInForTheCostOfAChestOrAMeal()
+        {
+            var herb = ReliefItem.HealHp("yakuso", 20);
+            var state = Enter(1, Trial(), trial: true, hp: 30, stamina: 10);
+            state = ExplorationReducer.TakeConsumable(state, ReliefItem.Haste("hayagake_no_gan"));
+            state = ExplorationReducer.TakeConsumable(state, herb);
+
+            var chest = ExplorationReducer.ApplyEvent(state, EventKind.HeavyChest, true, 1);
+            Assert.That((chest.MaxStamina, chest.Stamina, chest.Hp), Is.EqualTo((state.MaxStamina, state.Stamina, state.Hp)));
+            Assert.That(chest.Loadout.Consumables.Select(c => c.Id), Is.EqualTo(new[] { "hayagake_no_gan" }));
+
+            var meal = ExplorationReducer.ApplyEvent(state, EventKind.StrangeMeal, true, 0);
+            Assert.That((meal.Hp, meal.TempMaxStaminaMod), Is.EqualTo((state.Hp, state.TempMaxStaminaMod + 1)));
+            Assert.That(meal.Loadout.Consumables.Select(c => c.Id), Is.EqualTo(new[] { "yakuso" }));
+
+            Assert.Throws<ExplorationRuleException>(() => ExplorationReducer.ApplyEvent(state, EventKind.Spring, true, 0));
+        }
+
+        [Test]
+        public void 薬草_GivesBackMoreOnARestNode()
+        {
+            var state = Enter(1, Trial(), trial: true, hp: 10);
+            var herb = ReliefItem.HealHp("yakuso", 20);
+            state = ExplorationReducer.TakeConsumable(state, herb);
+            Assert.That(ExplorationReducer.UseConsumable(state, 0).Hp, Is.EqualTo(20));
+            int rest = state.Map.Nodes.First(n => n.Kind == NodeKind.Rest).Id;
+            Assert.That(ExplorationReducer.UseConsumable(state.With(currentNodeId: rest), 0).Hp, Is.EqualTo(28), "35% of 50, rounded half away from zero");
+        }
+
+        [Test]
         public void 受けない_ChangesNothing_AndAnEndedRunTakesNoEvent()
         {
             var state = Enter(1, Trial(), trial: true);

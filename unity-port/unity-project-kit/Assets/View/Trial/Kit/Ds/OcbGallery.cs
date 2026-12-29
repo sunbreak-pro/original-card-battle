@@ -122,27 +122,27 @@ namespace Trial.Kit
                 case "ishitsubute":
                     terms.Add(new KeyValuePair<string, string>("脆化", "次に受ける攻撃の威力が 1.5 倍"));
                     terms.Add(new KeyValuePair<string, string>("威圧", "次の行動の威力と Guard が −3"));
-                    return new OcbCardDef { Id = "stone_throw", Name = "石礫", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 5, "威力") }, Rows = { "敵に 脆化 2・威圧 2" },
+                    return new OcbCardDef { Id = "stone_throw", Name = "石礫", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 5, "敵に ", " ダメージ") }, Rows = { "敵に 脆化 2・威圧 2" },
                         Condition = "間合いが 2 以上なら、この札のコスト −1", Terms = terms,
                         Detail = "敵に 5 ダメージ、脆化 2 と威圧 2 を付ける。出す前の間合いが 2 以上なら、コストが 1 下がって 1。" }.WithReach(0, 3);
                 case "nobizuki":
                     terms.Add(new KeyValuePair<string, string>("間合い", "自分と相手のあいだの空きマスの数。0 は隣り合っている"));
-                    return new OcbCardDef { Id = "reach_thrust", Name = "伸び突き", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 15, "威力") },
+                    return new OcbCardDef { Id = "wrist_cut", Name = "小手打ち", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 15, "敵に ", " ダメージ") },
                         Condition = "間合いが 2 以上なら、威力 +5", Terms = terms,
                         Detail = "敵に 15 ダメージ。出す前の間合いが 2 以上なら、ダメージが 5 増えて 20。届くのは 1〜2 なので、成り立つのは間合い 2 のとき。" }.WithReach(1, 2);
                 case "kesagiri":
                     terms.Add(new KeyValuePair<string, string>("間合い", "自分と相手のあいだの空きマスの数。0 は隣り合っている"));
-                    return new OcbCardDef { Id = "kesa_cut", Name = "袈裟斬り", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 15, "威力") },
+                    return new OcbCardDef { Id = "kesa_cut", Name = "袈裟斬り", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 15, "敵に ", " ダメージ") },
                         Condition = "間合いが 0 なら、威力 +5", Terms = terms,
                         Detail = "敵に 15 ダメージ。出す前の間合いが 0（隣り合っている）なら、ダメージが 5 増えて 20。" }.WithReach(0, 1);
                 case "kokyu":
-                    return new OcbCardDef { Id = "brace", Name = "呼吸を整える", Attr = "defense", Cost = 2, ReachSelf = true, Values = { new OcbCardValue("shield", 9, "Guard") },
+                    return new OcbCardDef { Id = "brace", Name = "呼吸を整える", Attr = "defense", Cost = 2, ReachSelf = true, Values = { new OcbCardValue("shield", 9, "Guard ", " を得る") },
                         Condition = "出した後のスタミナが 6 以上なら、次のターンの回復 +1", Terms = terms,
                         Detail = "Guard を 9 得る。この札を出したあともスタミナが 6 以上残るなら、次のターン開始のスタミナ回復が 1 増える（3 → 4）。" };
                 case "ushirotobi":
                     terms.Add(new KeyValuePair<string, string>("離れる", "自分が動いて、相手との間合いを広げる"));
                     return new OcbCardDef { Id = "back_leap", Name = "後ろ跳び", Attr = "defense", Cost = 1, ReachSelf = true,
-                        Values = { new OcbCardValue("back", 2, "離れる"), new OcbCardValue("shield", 4, "Guard") },
+                        Values = { new OcbCardValue("back", 2, "", " マス離れる"), new OcbCardValue("shield", 4, "Guard ", " を得る") },
                         Condition = "敵の予兆が攻撃なら、Guard +3", Terms = terms,
                         Detail = "2 マス離れ、Guard 4 を得る。いちばん近い敵の予兆が攻撃なら、Guard がさらに 3 増えて 7。" };
                 // The two samples below follow battle-visual-v1 §9 (v1.19, #906): cards of the v4.11 table, in place of the
@@ -155,7 +155,7 @@ namespace Trial.Kit
                 default:   // kiriage
                     terms.Add(new KeyValuePair<string, string>("詰める", "自分が動いて、相手との間合いを縮める"));
                     return new OcbCardDef { Id = "rising_cut", Name = "斬り上げ", Attr = "attack", Cost = 3,
-                        Values = { new OcbCardValue("sword", 16, "威力"), new OcbCardValue("forward", 1, "詰める") },
+                        Values = { new OcbCardValue("sword", 16, "敵に ", " ダメージ"), new OcbCardValue("forward", 1, "", " マス詰める") },
                         Condition = "このターンに最初に出す札なら、威力 +3", Terms = terms,
                         Detail = "敵に 16 ダメージを与え、そのあと 1 マス詰める。このターン最初に出す札なら、威力 +3 で 19。" }.WithReach(0, 1);
             }
@@ -271,8 +271,7 @@ namespace Trial.Kit
             plain.Condition = "";
             plain.Attr = "skill";
             plain.Values.Clear();
-            plain.Values.Add(new OcbCardValue("draw", 1, "ドロー"));
-            plain.Rows.Add("札を 1 枚引く。");
+            plain.Values.Add(new OcbCardValue("draw", 1, "カードを ", " 枚引く"));
             At(Ocb.Card(pg, plain), x + 1584f, y);
 
             y = 380f;

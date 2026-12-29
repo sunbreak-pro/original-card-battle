@@ -388,7 +388,7 @@ namespace Trial.Bridge.Tests
             if (s.HasPendingStep) { s.Act(ScreenAction.ConfirmStep); return true; }
             if (s.ConfirmingDescend) { s.Act(ScreenAction.ConfirmDescend); return true; }
             // Life.LifeSetup plays the game in trial mode: answer its choices too
-            if (s.HasPendingEvent) { s.Act(ScreenAction.AcceptEvent); return true; }
+            if (s.HasPendingEvent) { if (!s.Act(ScreenAction.AcceptEvent)) s.Act(ScreenAction.DeclineEvent); return true; }
             if (s.HasPendingFound) { if (!s.Act(ScreenAction.TakeFound, "0")) s.Act(ScreenAction.LeaveFound); return true; }
             if (s.HasPendingSurvey) { s.Act(ScreenAction.ChooseSurvey, s.SurveyChoices[0]); return true; }
             if (st.IsOver) return false;
@@ -436,18 +436,23 @@ namespace Trial.Bridge.Tests
             // second enemy reads 2.
             List<DeckRow> deck = PrototypeDeck.Build().Select(c => new DeckRow(c.InstanceId, c.Def.Id)).ToList();
             int traced = 0;
-            for (ulong seed = 1; seed <= 40 && traced < 3; seed++)
+            for (ulong seed = 1; seed <= 120 && traced < 3; seed++)
             {
                 LifeStartData start = StartData(seed, deck);
                 Expedition raw = Life.LifeSetup(Clone(start)).Expedition;
-                MapNode survey = raw.Session.State.Map.Nodes.FirstOrDefault(n => n.Kind == NodeKind.Survey);
-                if (survey == null) continue;
                 RecordedExpedition rec = Recorder.RecordExpedition(raw);
                 rec.Session.Act(ScreenAction.WinBattle);
-                foreach (int id in RouteTo(raw.Session.State.Map, raw.Session.State.CurrentNodeId, survey.Id))
+                // away from the entry until a place turns out to be the survey (the boss is not entered)
+                for (int guard = 0; guard < 12 && !raw.Session.Surveyed; guard++)
                 {
-                    rec.Session.Step(id);
+                    LayerMap map = raw.Session.State.Map;
+                    int next = raw.Session.DoorNode >= 0 ? raw.Session.DoorNode
+                        : map.Successors(raw.Session.State.CurrentNodeId).FirstOrDefault(id => map.Successors(id).Count > 0, -1);
+                    if (next < 0) break; // only the boss or a dead end lies ahead
+                    rec.Session.Step(next);
                     if (raw.Session.HasPendingBattle) rec.Session.Act(ScreenAction.WinBattle);
+                    if (raw.Session.HasPendingEvent) rec.Session.Act(ScreenAction.DeclineEvent);
+                    if (raw.Session.HasPendingFound) rec.Session.Act(ScreenAction.LeaveFound);
                 }
                 if (!raw.Session.Surveyed || raw.Session.State.IsOver) continue;
                 string target = ((JournalIntel)raw.Session.Intel).SurveyedEnemy(1);
@@ -464,11 +469,12 @@ namespace Trial.Bridge.Tests
             }
             Assert.That(traced, Is.GreaterThanOrEqualTo(3), $"traced {traced}");
 
-            // Save and reload after every action of real lives whose deck holds 観察 (the seeds where the screen used to move).
+            // Save and reload after every action of real lives whose deck holds 観察 (the seeds where the screen
+            // used to move, then some whose lives last longer).
             List<DeckRow> rows = deck.Take(deck.Count - 3)
                 .Concat(new[] { new DeckRow("obs-1", "observe"), new DeckRow("obs-2", "observe"), new DeckRow("obs-3", "observe") }).ToList();
             int saves = 0;
-            foreach (ulong seed in new ulong[] { 78, 90, 77, 83, 84, 88, 94 })
+            foreach (ulong seed in new ulong[] { 78, 90, 77, 83, 84, 88, 94, 60, 62, 63, 73, 99, 100, 101, 102, 103, 104 })
             {
                 LifeStartData start = StartData(seed, rows);
                 Expedition raw = Life.LifeSetup(Clone(start)).Expedition;

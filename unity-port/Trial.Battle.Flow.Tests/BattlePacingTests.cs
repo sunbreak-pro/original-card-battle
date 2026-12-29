@@ -1,4 +1,4 @@
-// dotnet-only: the Trial battle's slower stance / guard / move lengths (BattlePacing, 2026-11-02) and the opt-in
+// dotnet-only: the Trial battle's slower stance / guard / move lengths and quicker blows (BattlePacing) and the opt-in
 // EffectSwitches.SetLength they ride on. The catalog itself and switches that never call SetLength stay as they were.
 using Depiction;
 using NUnit.Framework;
@@ -41,17 +41,63 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(slower, Is.InRange(200f, 400f));
         }
 
-        [TestCase(EffectId.AttackLunge)]
         [TestCase(EffectId.GuardGain)]
         [TestCase(EffectId.GuardBlock)]
         [TestCase(EffectId.GuardBreak)]
         [TestCase(EffectId.StanceCue)]
         [TestCase(EffectId.StanceGlow)]
-        public void StanceGuardAndTheStepInAreTwoToFourTenthsSlower(EffectId id)
+        public void StanceAndGuardAreTwoToFourTenthsSlower(EffectId id)
         {
             float slower = BattlePacing.Switches().Ms(id) - EffectSwitches.AllOn().Ms(id);
             Assert.That(slower, Is.InRange(200f, 400f));
         }
+
+        [Test]
+        public void ABlowLandsSoonerThanTheCatalogs_WithTheBladeOnTheLight()
+        {
+            EffectSwitches paced = BattlePacing.Switches(), catalog = EffectSwitches.AllOn();
+            Assert.That(BattlePacing.BladeMeetsMs(paced), Is.EqualTo(paced.Ms(EffectId.AttackLunge) + paced.Ms(EffectId.StrikeShape)));
+            Assert.That(BattlePacing.BladeMeetsMs(paced), Is.InRange(200f, 250f), "short, with the wind-up still to be seen");
+            foreach (EffectId id in new[] { EffectId.EnemyMotion, EffectId.EnemyLunge, EffectId.StrikeShape, EffectId.TargetRecoil, EffectId.HpDrain })
+                Assert.That(paced.Ms(id), Is.LessThan(catalog.Ms(id)), id.ToString());
+        }
+
+        [Test]
+        public void TheFreezeHoldsNoFlow_AndTheRecoilIsOverBeforeTheHpHasDropped()
+        {
+            EffectSwitches paced = BattlePacing.Switches();
+            Assert.That(paced.WaitMs(EffectId.HitStop) + paced.WaitMs(EffectId.HitStopStrong), Is.EqualTo(0f));
+            Assert.That(BattlePacing.FreezeMs(false, paced) + paced.Ms(EffectId.TargetRecoil), Is.LessThan(paced.Ms(EffectId.HpDrain)));
+            Assert.That(BattlePacing.FreezeMs(true, paced), Is.GreaterThan(BattlePacing.FreezeMs(false, paced)));
+            paced.Set(EffectId.HitStop, false);
+            Assert.That(BattlePacing.FreezeMs(false, paced), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void ABlowThroughGuard_TakesTheHpWhileTheShieldBreaks_OnlyInTheTrial()
+        {
+            var ev = new DepictionEvent
+            {
+                Kind = DepictionEventKind.EnemyAction,
+                Cues = new System.Collections.Generic.List<Cue>
+                {
+                    new Cue { Kind = CueKind.GuardBlock, Target = UnitSide.Player, Amount = 3, GuardAfter = 0 },
+                    new Cue { Kind = CueKind.Hit, Target = UnitSide.Player, Amount = 9, HpAfter = 41 },
+                },
+            };
+            EffectSwitches paced = BattlePacing.Switches(), catalog = EffectSwitches.AllOn();
+            float after = paced.WaitMs(EffectId.OmenSpend) + paced.WaitMs(EffectId.EnemyReturn);
+            Assert.That(EffectPlan.BlockingMs(ev, paced), Is.EqualTo(paced.WaitMs(EffectId.HpDrain) + after));
+            Assert.That(EffectPlan.BlockingMs(ev, catalog), Is.EqualTo(catalog.WaitMs(EffectId.GuardBlock) + catalog.WaitMs(EffectId.HpDrain) + after));
+            ev.Cues.RemoveAt(1);
+            Assert.That(EffectPlan.BlockingMs(ev, paced), Is.EqualTo(paced.WaitMs(EffectId.GuardBlock)), "a Guard that takes it all is waited for");
+        }
+
+        private static readonly EffectId[] OwnLengths =
+        {
+            EffectId.FloorMove, EffectId.AttackLunge, EffectId.EnemyMotion, EffectId.EnemyLunge, EffectId.StrikeShape, EffectId.HitStop, EffectId.HitStopStrong,
+            EffectId.TargetRecoil, EffectId.HpDrain, EffectId.GuardGain, EffectId.GuardBlock, EffectId.GuardBreak, EffectId.StanceCue, EffectId.StanceGlow,
+        };
 
         [Test]
         public void EverythingElseKeepsTheCatalog()
@@ -59,8 +105,7 @@ namespace Trial.Battle.Flow.Tests
             var paced = BattlePacing.Switches();
             foreach (EffectSpec spec in EffectCatalog.All)
             {
-                if (spec.Id == EffectId.FloorMove || spec.Id == EffectId.AttackLunge || spec.Id == EffectId.GuardGain || spec.Id == EffectId.GuardBlock
-                    || spec.Id == EffectId.GuardBreak || spec.Id == EffectId.StanceCue || spec.Id == EffectId.StanceGlow) continue;
+                if (System.Array.IndexOf(OwnLengths, spec.Id) >= 0) continue;
                 Assert.That(paced.Ms(spec.Id), Is.EqualTo(spec.Ms), spec.Id.ToString());
                 Assert.That(paced.StaggerMs(spec.Id), Is.EqualTo(spec.StaggerMs), spec.Id.ToString());
             }

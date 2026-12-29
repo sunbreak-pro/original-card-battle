@@ -198,7 +198,7 @@ namespace Trial.Bridge.Tests
                     continue;
                 }
                 if (s.HasPendingStep) { s.Act(ScreenAction.ConfirmStep); continue; }
-                if (s.HasPendingEvent) { s.Act(ScreenAction.AcceptEvent); continue; }
+                if (s.HasPendingEvent) { if (!s.Act(ScreenAction.AcceptEvent) && !s.Act(ScreenAction.OfferItem, "0")) s.Act(ScreenAction.DeclineEvent); continue; }
                 if (s.HasPendingFound) { if (!s.Act(ScreenAction.TakeFound, "0")) s.Act(ScreenAction.LeaveFound); continue; }
                 if (s.HasPendingSurvey) { s.Act(ScreenAction.ChooseSurvey, s.SurveyChoices[0]); continue; }
                 if (s.ConfirmingDescend) { s.Act(ScreenAction.ConfirmDescend); continue; }
@@ -227,10 +227,10 @@ namespace Trial.Bridge.Tests
         [Test]
         public void WholeLivesSettledFightByFight_ChainsIncluded_ReplayFromEverySaveToTheSameFights()
         {
-            // Lives 5, 12 and 27 end in the walker below. Most lives outlast it: once every neighbour is resolved it
+            // Lives 4, 18 and 23 end in the walker below. Most lives outlast it: once every neighbour is resolved it
             // keeps stepping between the same nodes, so a change of the cards or of layer 1's enemies moves this list.
             int chains = 0;
-            foreach (int seed in new[] { 5, 12, 27 })
+            foreach (int seed in new[] { 4, 18, 23 })
             {
                 NewLifeResult life = NewLife(seed);
                 var saves = new List<LifeLog>();

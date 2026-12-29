@@ -225,6 +225,7 @@ namespace Trial.Battle
                 },
                 // §2.2.2: hovering an enemy's omen badge keeps only that enemy's aimed cells lit.
                 OnOmenHover = unit => FieldModule.FocusAim(unit),
+                OnItem = (slot, dir) => { if (PlayerCore != null) PlayerCore.UseItem(slot, dir); },
             }, new HudHeader
             {
                 LayerTitle = ctx.LayerTitle ?? "",

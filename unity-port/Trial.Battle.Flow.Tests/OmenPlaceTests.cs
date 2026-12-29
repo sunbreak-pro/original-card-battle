@@ -44,5 +44,27 @@ namespace Trial.Battle.Flow.Tests
         {
             Assert.That(L.Omen.W, Is.LessThan(Depiction.FloorSpec.CellWidth(8)), "the narrowest line has 8 cells");
         }
+
+        [Test]
+        public void TheDetail_StandsOnTheHerosSide_AndOffTheNumbersUnderTheFeet()
+        {
+            var omen = new StageBox(1300f, 460f, L.Omen.W, L.Omen.H);
+            Assert.That(OmenPlace.DetailLeft(omen) + OmenPlace.DetailW, Is.LessThan(omen.X));
+            Assert.That(OmenPlace.DetailTop(omen, 200f, 560f, 700f, 480f), Is.EqualTo(460f));
+            Assert.That(OmenPlace.DetailTop(omen, 400f, 560f, 700f, 480f) + 400f, Is.LessThan(L.PanelTop));
+            Assert.That(OmenPlace.DetailLeft(new StageBox(300f, 460f, L.Omen.W, L.Omen.H)), Is.GreaterThan(300f + L.Omen.W));
+        }
+
+        [TestCase(80f)]
+        [TestCase(130f)]
+        [TestCase(300f)]
+        public void TheDetail_EndsAboveTheHero_WhenTheEnemyStandsNear(float height)
+        {
+            var omen = new StageBox(1040f, 460f, L.Omen.W, L.Omen.H);
+            Assert.That(OmenPlace.DetailLeft(omen), Is.LessThan(700f), "the panel is over the hero's cell");
+            float top = OmenPlace.DetailTop(omen, height, 560f, 700f, 480f);
+            Assert.That(top + height, Is.LessThan(480f));
+            Assert.That(top, Is.GreaterThanOrEqualTo(OmenPlace.MinTop));
+        }
     }
 }

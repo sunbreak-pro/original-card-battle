@@ -48,7 +48,8 @@ namespace DungeonCore
         /// <summary>灯芯の欠片: 階層間の休憩 heals Amount more points of the maximum (§2).</summary>
         Interlude,
 
-        /// <summary>間合いの履 / 息継ぎの笛 / 竜鱗の欠片 / 竜語の符: acts in battle only; carried for the slot count.</summary>
+        /// <summary>間合いの履 / 息継ぎの笛 / 竜鱗の欠片 / 竜語の符: acts in battle only; carried for the slot count.
+        /// Also the consumables used inside a battle only (竜脂 / 灰玉 / 風切り羽, battle_core_v4.md §9.2).</summary>
         Battle,
     }
 

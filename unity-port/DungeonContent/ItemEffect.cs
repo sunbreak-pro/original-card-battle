@@ -50,6 +50,15 @@ namespace DungeonContent
 
         /// <summary>Holds a boss's own state one stack lower than it would otherwise sit.</summary>
         BluntBossState,
+
+        /// <summary>Used in battle: the next Amount attacks hit harder (強化, battle_core_v4.md §9.2).</summary>
+        Empower,
+
+        /// <summary>Used in battle: 威圧 Amount on every enemy, whatever the gap (§9.2).</summary>
+        DauntAll,
+
+        /// <summary>Used in battle: a move of Amount cells, forward or back (§9.2).</summary>
+        Stride,
     }
 
     /// <summary>Which core reads the effect. The slots are shared, the plumbing is not.</summary>
@@ -64,6 +73,9 @@ namespace DungeonContent
 
     public static class ItemEffects
     {
+        /// <summary>battle_core_v4.md §9.2: the stamina <see cref="ItemEffect.RefillStamina"/> gives inside a battle, where a full refill would be a second turn.</summary>
+        public const int StaminaInBattle = 3;
+
         public static EffectSide Side(this ItemEffect effect) => effect switch
         {
             ItemEffect.EntryDayFree => EffectSide.Exploration,
@@ -79,6 +91,9 @@ namespace DungeonContent
             ItemEffect.OpeningStamina => EffectSide.Battle,
             ItemEffect.OpeningGuard => EffectSide.Battle,
             ItemEffect.BluntBossState => EffectSide.Battle,
+            ItemEffect.Empower => EffectSide.Battle,
+            ItemEffect.DauntAll => EffectSide.Battle,
+            ItemEffect.Stride => EffectSide.Battle,
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, null),
         };
 
@@ -101,7 +116,24 @@ namespace DungeonContent
             ItemEffect.OpeningStamina => $"開始のスタミナ +{amount}",
             ItemEffect.OpeningGuard => $"最初の 1 撃の前に Guard {amount}",
             ItemEffect.BluntBossState => $"ボス専用の状態 −{amount}",
+            ItemEffect.Empower => $"戦闘中、次の攻撃 {amount} 回が 1.5 倍",
+            ItemEffect.DauntAll => $"戦闘中、敵全員に威圧 {amount}",
+            ItemEffect.Stride => $"戦闘中、前か後ろへ {amount} マス動く",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, null),
+        };
+
+        /// <summary>
+        /// What using the consumable inside a battle does (battle_core_v4.md §9.2), for the battle screen's slots; null
+        /// when it acts on the map only.
+        /// </summary>
+        public static string ToBattleLine(this ItemEffect effect, int amount) => effect switch
+        {
+            ItemEffect.HealHp => $"HP が最大の {amount}% 回復",
+            ItemEffect.RefillStamina => $"スタミナ +{StaminaInBattle}",
+            ItemEffect.Empower => $"次の攻撃 {amount} 回の威力が 1.5 倍",
+            ItemEffect.DauntAll => $"敵全員に威圧 {amount}（攻撃の威力 −3）",
+            ItemEffect.Stride => $"前か後ろへ {amount} マス動く",
+            _ => null,
         };
 
         /// <summary>Stable lowercase token, for saves and for the loadout screen's bindings.</summary>
@@ -120,6 +152,9 @@ namespace DungeonContent
             ItemEffect.OpeningStamina => "opening_stamina",
             ItemEffect.OpeningGuard => "opening_guard",
             ItemEffect.BluntBossState => "blunt_boss_state",
+            ItemEffect.Empower => "empower",
+            ItemEffect.DauntAll => "daunt_all",
+            ItemEffect.Stride => "stride",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, null),
         };
     }

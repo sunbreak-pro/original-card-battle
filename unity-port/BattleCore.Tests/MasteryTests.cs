@@ -286,11 +286,11 @@ namespace BattleCore.Tests
         [Test]
         public void Extend_OnACostThreeCard_GivesTheColumnFourValue_AtCostThree()
         {
-            // 横薙ぎ (#5): cost 3, 0〜2 (width 3), 23 = 21 + 素直 2. Column 4 of width 3 is 30, so 32.
+            // 横薙ぎ (#5): cost 3, 0〜2 (width 3), 15 = 13 + 素直 2. Column 4 is +7, so 22.
             var sweep = CardCatalog.SideSweep;
             var extended = Mastery.Master(sweep, 1, Profile(sweep.Id, MasteryKind.Extend));
 
-            // 柄当て (#36): two faces, cost 3, 18 / Guard 10. Column 4 of a two-face card is +6 / +4.
+            // 柄当て (#36): two faces, cost 3, 11 / Guard 10. Column 4 of a two-face card is +5 / +4.
             var guardThrust = CardCatalog.GuardThrust;
             var both = Mastery.Master(guardThrust, 1, Profile(guardThrust.Id, MasteryKind.Extend));
 
@@ -298,17 +298,17 @@ namespace BattleCore.Tests
             {
                 Assert.That(sweep.Cost, Is.EqualTo(3));
                 Assert.That(extended.Column, Is.EqualTo(4));
-                Assert.That(extended.Face.Power, Is.EqualTo(Columns.Value(Columns.SingleAttackPower, 4) + Constants.PlainCardBonus));
-                Assert.That(extended.Face.Power, Is.EqualTo(32));
+                Assert.That(extended.Face.Power, Is.EqualTo(Bands.Single(3, 4) + Constants.PlainCardBonus));
+                Assert.That(extended.Face.Power, Is.EqualTo(22));
                 Assert.That(extended.Cost, Is.EqualTo(3), "伸び keeps the cost");
                 Assert.That(extended.Face.Reach, Is.EqualTo(sweep.Face.Reach));
 
-                Assert.That(both.Face.Power, Is.EqualTo(24));
+                Assert.That(both.Face.Power, Is.EqualTo(16));
                 Assert.That(both.Face.Guard, Is.EqualTo(14));
                 Assert.That(both.Cost, Is.EqualTo(3));
 
                 // Column 4 is the last: a further step adds nothing, and 集中 on it adds nothing either.
-                Assert.That(Mastery.Master(sweep, 2, Profile(sweep.Id, MasteryKind.Extend)).Face.Power, Is.EqualTo(32));
+                Assert.That(Mastery.Master(sweep, 2, Profile(sweep.Id, MasteryKind.Extend)).Face.Power, Is.EqualTo(22));
                 Assert.That(FocusStep.Of(extended.Attributes, extended.Column, extended.Face), Is.EqualTo(FocusStep.None));
             });
         }
@@ -324,10 +324,10 @@ namespace BattleCore.Tests
 
             Assert.Multiple(() =>
             {
-                Assert.That(one.Face.Power, Is.EqualTo(13));
+                Assert.That(one.Face.Power, Is.EqualTo(11));
                 Assert.That(one.Face.StatusList[0].Stacks, Is.EqualTo(2), "出血 climbs the stack scale too");
                 Assert.That(one.Cost, Is.EqualTo(1));
-                Assert.That(three.Face.Power, Is.EqualTo(30));
+                Assert.That(three.Face.Power, Is.EqualTo(24));
                 Assert.That(three.Column, Is.EqualTo(4));
                 Assert.That(three.Cost, Is.EqualTo(1));
             });

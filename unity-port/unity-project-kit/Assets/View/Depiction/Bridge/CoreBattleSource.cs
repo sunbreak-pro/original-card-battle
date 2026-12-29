@@ -65,6 +65,12 @@ namespace Depiction.Bridge
 
         /// <summary>Takes 俊敏's free cell, <paramref name="dir"/> +1 forward or −1 back; the screen event it plays as.</summary>
         DepictionEvent TakeFreeStep(int dir);
+
+        /// <summary>battle_core_v4 §9.2: whether the consumable in this slot can be used now.</summary>
+        bool CanUseItem(int index, int dir = 1);
+
+        /// <summary>Uses the consumable in this slot; the screen event it plays as.</summary>
+        DepictionEvent UseItem(int index, int dir = 1);
     }
 
     public sealed class CoreBattleSource : ITrialSource
@@ -266,20 +272,35 @@ namespace Depiction.Bridge
             StepResult step = TurnLoop.TakeFreeStep(_state, dir);
             _state = step.State;
             _history.AddRange(step.Events);
-            _pending.Enqueue(WriteFreeStep(step.Events));
+            _pending.Enqueue(WriteOwnEvent(FreeStepKind, FreeStepTitle, step.Events));
+            return Next();
+        }
+
+        public bool CanUseItem(int index, int dir = 1) =>
+            WaitingForPlayer && TurnLoop.CanUseItem(_state, index, dir) == ItemRefusal.None;
+
+        /// <summary>Uses the consumable in this slot, <paramref name="dir"/> being the way a move goes. Throws when <see cref="CanUseItem"/> refuses it.</summary>
+        public DepictionEvent UseItem(int index, int dir = 1)
+        {
+            if (!CanUseItem(index, dir)) throw new InvalidOperationException("The item cannot be used right now.");
+            string name = _state.Items[index].Name;
+            StepResult step = TurnLoop.UseItem(_state, index, dir);
+            _state = step.State;
+            _history.AddRange(step.Events);
+            _pending.Enqueue(WriteOwnEvent(DepictionEventKind.ItemUse, name, step.Events));
             return Next();
         }
 
         /// <summary>
-        /// js: CoreBattleSource.js:234 — the free step's core events as one screen event, written by the
+        /// js: CoreBattleSource.js:234 — the core events of a free step (and of an item used) as one screen event, written by the
         /// writer as it writes any move of the player's turn (its Apply per core event, its Close for the
         /// settled frame). The writer's own Write opens a screen event only at a turn start, a card or an
         /// enemy beat, and would drop these.
         /// </summary>
-        private DepictionEvent WriteFreeStep(IReadOnlyList<BattleEvent> events)
+        private DepictionEvent WriteOwnEvent(DepictionEventKind kind, string title, IReadOnlyList<BattleEvent> events)
         {
             _writer.EnsureTracks(_state);
-            DepictionEvent ev = _writer.NewEvent(FreeStepKind, FreeStepTitle);
+            DepictionEvent ev = _writer.NewEvent(kind, title);
             foreach (BattleEvent e in events) _writer.Apply(e, ev);
             _writer.Close(ev, _state);
             return ev;
@@ -355,6 +376,13 @@ namespace Depiction.Bridge
             if (Inspect(cardId, aimed) != PlayVerdict.Accepted) return "";
             PlayPreview preview = TurnLoop.Preview(_state, cardId, aimed);
             if (preview == null) return "";
+            // A card that hits every enemy in reach is previewed on the nearest; the frame of each asks for its own.
+            CardInstance held = Held(cardId);
+            if (target >= 0 && held != null && CardFaceText.AimsAtAll(held.Def))
+            {
+                int raw = TurnLoop.PreviewLanding(_state, cardId, target).Raw;
+                return raw > 0 ? raw.ToString() : "";
+            }
             if (preview.Attacks) return preview.RawPower.ToString();
             return preview.GuardGain > 0 ? preview.GuardGain.ToString() : "";
         }
@@ -404,6 +432,13 @@ namespace Depiction.Bridge
         {
             EnemyFrame enemy = unit >= 0 && unit < Frame.Enemies.Count ? Frame.Enemies[unit] : null;
             return enemy != null && enemy.Gap >= 0 ? CoreText.GapGlyph(enemy.Gap) : Frame.Player.RangeGlyph;
+        }
+
+        private CardInstance Held(string cardId)
+        {
+            foreach (CardInstance card in _state.Hand)
+                if (card.InstanceId == cardId) return card;
+            return null;
         }
 
         /// <summary>The enemy a call is about: <paramref name="target"/>, or <see cref="TargetFor"/>'s when it names none (negative; the JS's `target ?? this.TargetFor(cardId)`).</summary>

@@ -1,8 +1,8 @@
 namespace BattleCore
 {
     /// <summary>
-    /// swordsman_cards_v4.md §3: the learned thirty-two (#41-#79 less the four v4.10 dropped, #824, and the six
-    /// v4.11 dropped, #830, then #84 背水の陣 and #85 覚醒 with their rules, #826), in canon order, grouped by where
+    /// swordsman_cards_v4.md §3: the learned thirty-seven (#41-#79 less the four v4.10 dropped, #824, and the six
+    /// v4.11 dropped, #830, then #84 背水の陣 and #85 覚醒 with their rules, #826, and v4.18's five #86〜#90), in canon order, grouped by where
     /// they are found. None of them is 素直; all but #84 and #85 carry a trait, except #60 and #63, which joined
     /// the starter (§2.1) and carry none since #1038.
     /// </summary>
@@ -13,7 +13,7 @@ namespace BattleCore
         /// <summary>#41. Fatigues on the hit, +5 into a fatigued foe.</summary>
         public static readonly CardDef MiasmaBlade = new CardDef(
             "miasma_blade", "瘴気の刃", BattleAttribute.Attack | BattleAttribute.Skill, 1,
-            new Face(Power: 5, Statuses: new[] { Foe(StatusKind.Fatigue, 2) }),
+            new Face(Power: 3, Statuses: new[] { Foe(StatusKind.Fatigue, 2) }),
             FoeHas(StatusKind.Fatigue, TraitEffect.PowerBonus, 5),
             Description: "疲れた相手を瘴気の刃で削る");
 
@@ -35,10 +35,10 @@ namespace BattleCore
 
         // ---- Boss: 獄竜 ガルド ----
 
-        /// <summary>#44. Reaches 0〜2 (width 3, so 13, not the 15 of 0〜1) with a break; a heavy blow on a chain.</summary>
+        /// <summary>#44. Reaches 0〜2 (width 3, so 8, not the 9 of 0〜1) with a break; a heavy blow on a chain.</summary>
         public static readonly CardDef LineLash = new CardDef(
             "line_lash", "糸打ち", BattleAttribute.Attack, 2,
-            new Face(Power: 13, Break: 2, Reach: new Reach(0, 2)),
+            new Face(Power: 8, Break: 2, Reach: new Reach(0, 2)),
             When(TraitCondition.Chain, TraitEffect.HeavyBlow),
             Description: "糸を鞭のように打ち続けて骨を折る");
 
@@ -63,10 +63,10 @@ namespace BattleCore
             Targets: TargetKind.Self,
             Description: "伸びる根の上に立ち、離れて守る");
 
-        /// <summary>#48. Reaches 0〜3 (width 5, so 8, not the 15 of 0〜1); a heavy blow when desperate (v4.13, #999).</summary>
+        /// <summary>#48. Reaches 0〜3 (width 5, so 4, not the 9 of 0〜1); a heavy blow when desperate (v4.13, #999).</summary>
         public static readonly CardDef ThornShot = new CardDef(
             "thorn_shot", "棘の一射", BattleAttribute.Attack, 2,
-            new Face(Power: 8, Reach: new Reach(0, 3)),
+            new Face(Power: 4, Reach: new Reach(0, 3)),
             When(TraitCondition.Desperate, TraitEffect.HeavyBlow),
             Description: "息が尽きかけても、棘を遠くへ飛ばす");
 
@@ -139,7 +139,7 @@ namespace BattleCore
         /// <summary>#61. Hits, then steps in one; +3 while focused (v4.13, #999).</summary>
         public static readonly CardDef RisingCut = new CardDef(
             "rising_cut", "斬り上げ", BattleAttribute.Attack, 3,
-            new Face(Power: 16, Move: 1),
+            new Face(Power: 10, Move: 1),
             SelfHas(StatusKind.Focus, TraitEffect.PowerBonus, 3),
             Description: "溜めた力で踏み込み、下から斬り上げる");
 
@@ -180,14 +180,14 @@ namespace BattleCore
         /// <summary>#68. Attack only since v4.10 (#824): a 転換 needs a Guard face, so the finisher became a heavy blow.</summary>
         public static readonly CardDef CrescentCut = new CardDef(
             "crescent_cut", "三日月斬り", BattleAttribute.Attack, 2,
-            new Face(Power: 15),
+            new Face(Power: 9),
             When(TraitCondition.Finisher, TraitEffect.HeavyBlow),
             Description: "手を尽くした後、弧を描いて大きく振り抜く");
 
-        /// <summary>#69. Adjacent only (width 1, so 11, not the 10 of 0〜1) with intimidate and fatigue; +3 on a chain.</summary>
+        /// <summary>#69. Adjacent only (two faces, width 1, so 6) with intimidate and fatigue; +3 on a chain.</summary>
         public static readonly CardDef PommelStrike = new CardDef(
             "pommel_strike", "柄頭打ち", BattleAttribute.Attack | BattleAttribute.Skill, 2,
-            new Face(Power: 11, Reach: Reach.Only(0), Statuses: new[] { Foe(StatusKind.Intimidate, 2), Foe(StatusKind.Fatigue, 2) }),
+            new Face(Power: 6, Reach: Reach.Only(0), Statuses: new[] { Foe(StatusKind.Intimidate, 2), Foe(StatusKind.Fatigue, 2) }),
             When(TraitCondition.Chain, TraitEffect.PowerBonus, 3),
             Description: "続けざまに柄頭で顔を打つ");
 
@@ -214,7 +214,7 @@ namespace BattleCore
         /// <summary>#73. The one card reaching 2〜3 (two faces, width 3: 14, not the 16 of 0〜1): hits, then dashes in two; a stamina point from a gap of 3.</summary>
         public static readonly CardDef GaleThrust = new CardDef(
             "gale_thrust", "疾風突き", BattleAttribute.Attack, 3,
-            new Face(Power: 14, Move: 2, Reach: new Reach(2, 3)),
+            new Face(Power: 8, Move: 2, Reach: new Reach(2, 3)),
             AtLeast(3, TraitEffect.StaminaGain, 1),
             Description: "離れた所から突き、風のように詰める");
 
@@ -229,14 +229,14 @@ namespace BattleCore
         /// <summary>#75. Column-1 attack that breaks 2 (#208); a heavy blow once the foe is broken.</summary>
         public static readonly CardDef VitalThrust = new CardDef(
             "vital_thrust", "急所突き", BattleAttribute.Attack, 1,
-            new Face(Power: 7, Break: 2),
+            new Face(Power: 4, Break: 2),
             When(TraitCondition.Broken, TraitEffect.HeavyBlow),
             Description: "崩れた急所を突く");
 
         /// <summary>#76. Attack and Guard; into an attack omen, half the Guard joins the power.</summary>
         public static readonly CardDef EvadeCut = new CardDef(
             "evade_cut", "躱し斬り", BattleAttribute.Attack | BattleAttribute.Guard, 2,
-            new Face(Power: 10, Guard: 6),
+            new Face(Power: 6, Guard: 6),
             OmenIs(OmenKind.Attack, TraitEffect.Convert),
             Description: "躱した分を刃に変える");
 
@@ -245,7 +245,7 @@ namespace BattleCore
         /// <summary>#77. Reaches 0〜2 (two faces, width 3: 8, not the 10 of 0〜1) with bleed 2, one more stack from a gap of 2 or more.</summary>
         public static readonly CardDef BloodDance = new CardDef(
             "blood_dance", "血の舞", BattleAttribute.Attack | BattleAttribute.Skill, 2,
-            new Face(Power: 8, Reach: new Reach(0, 2), Statuses: new[] { Foe(StatusKind.Bleed, 2) }),
+            new Face(Power: 5, Reach: new Reach(0, 2), Statuses: new[] { Foe(StatusKind.Bleed, 2) }),
             AtLeast(2, TraitEffect.Status, grant: Foe(StatusKind.Bleed, 1)),
             Description: "流れた血の分だけ舞う");
 
@@ -266,7 +266,7 @@ namespace BattleCore
         /// </summary>
         public static readonly CardDef ShadowLunge = new CardDef(
             "shadow_lunge", "影踏み", BattleAttribute.Attack, 2,
-            new Face(Power: 10, Move: 1, Reach: new Reach(1, 2)),
+            new Face(Power: 6, Move: 1, Reach: new Reach(1, 2)),
             When(TraitCondition.Moved, TraitEffect.PowerBonus, 5),
             Description: "動いた勢いのまま影を踏んで斬る");
 
@@ -292,5 +292,47 @@ namespace BattleCore
             new Face(Stance: new StanceDef(StanceHook.CardBoost, Guard: 5, Power: 5, Move: 1)),
             Targets: TargetKind.Self,
             Description: "眠っていた力が目を覚ます型");
+
+        // ---- v4.18: cards that hit every enemy in reach, and cards that shove ----
+        // §1.4: a card that hits everyone in reach pays one more step of width in the band table, and its 出血 is one
+        // column lower.
+
+        /// <summary>#86 (探索: 一層). Every enemy at 0〜2 (width 3 + 1, so 5); +3 after a guard this turn.</summary>
+        public static readonly CardDef MowDown = new CardDef(
+            "mow_down", "薙ぎ倒し", BattleAttribute.Attack, 2,
+            new Face(Power: 5, Reach: new Reach(0, 2)),
+            Combo(BattleAttribute.Guard, TraitEffect.PowerBonus, 3),
+            Targets: TargetKind.All,
+            Description: "受けた構えから、並んだ敵をまとめて薙ぐ");
+
+        /// <summary>#87 (探索: 一層). Every enemy at 0〜2 (two faces, width 3 + 1, so 4) with bleed 1; one more stack after an attack.</summary>
+        public static readonly CardDef BloodGale = new CardDef(
+            "blood_gale", "血風", BattleAttribute.Attack | BattleAttribute.Skill, 2,
+            new Face(Power: 4, Reach: new Reach(0, 2), Statuses: new[] { Foe(StatusKind.Bleed, 1) }),
+            Combo(BattleAttribute.Attack, TraitEffect.Status, grant: Foe(StatusKind.Bleed, 1)),
+            Targets: TargetKind.All,
+            Description: "斬った勢いで、届く敵すべてに血を流させる");
+
+        /// <summary>#88 (探索: 一層). Every enemy at 0〜2 (two faces, width 3 + 1, so 7), each shoved one cell, the far one first; +3 Guard after a move.</summary>
+        public static readonly CardDef WashBack = new CardDef(
+            "wash_back", "押し流し", BattleAttribute.Attack, 3,
+            new Face(Power: 7, Push: 1, Reach: new Reach(0, 2)),
+            When(TraitCondition.Moved, TraitEffect.GuardBonus, 3),
+            Targets: TargetKind.All,
+            Description: "大きく振り抜いて、群れごと押し戻す");
+
+        /// <summary>#89 (探索: 一層). Adjacent only (two faces, width 1, so 6) and a shove of two cells; +5 after a move this turn.</summary>
+        public static readonly CardDef ThrustAway = new CardDef(
+            "thrust_away", "突き飛ばし", BattleAttribute.Attack, 2,
+            new Face(Power: 6, Push: 2, Reach: Reach.Only(0)),
+            When(TraitCondition.Moved, TraitEffect.PowerBonus, 5),
+            Description: "踏み込んだ勢いで、相手を今いる場所から突き飛ばす");
+
+        /// <summary>#90 (探索: 二層). The column-1 shove (two faces, width 2, so 3): one cell; a draw when desperate.</summary>
+        public static readonly CardDef KickAway = new CardDef(
+            "kick_away", "蹴り退け", BattleAttribute.Attack, 1,
+            new Face(Power: 3, Push: 1),
+            When(TraitCondition.Desperate, TraitEffect.Draw, 1),
+            Description: "息が切れても、足で相手を押しのける");
     }
 }

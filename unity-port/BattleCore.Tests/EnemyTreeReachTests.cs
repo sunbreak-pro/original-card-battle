@@ -142,12 +142,14 @@ namespace BattleCore.Tests
             foreach (var foe in FoeWords(def))
             for (int gap = 0; gap <= GapMax; gap++)
             foreach (int stamina in StaminasAtAction(def))
+            foreach (var ranBefore in RanBeforeSets(def))
             {
-                string scene = $"switch {active?.Id ?? "base"}, gap {gap}, stamina {stamina}, spent [{string.Join(",", spent)}], foe [{string.Join(",", foe.Kinds)}]";
+                string scene = $"ran before [{string.Join(",", ranBefore)}], switch {active?.Id ?? "base"}, gap {gap}, stamina {stamina}, spent [{string.Join(",", spent)}], foe [{string.Join(",", foe.Kinds)}]";
 
                 // §9 step 12: the omen, decided as DecideNextOmen decides it.
                 var skip = new List<string>(spent);
                 skip.AddRange(EnemyAi.Barred(def, foe, beforeFoeTurn: true, active: active));
+                skip.AddRange(EnemyAi.RanBefore(def, ranBefore, active));
                 var omen = EnemyAi.DecideOmen(def, gap, stamina, skip, active);
                 if (omen.ActionId == EnemyAi.RestActionId) continue;
                 var first = EnemyAi.ActionOf(def, omen.ActionId, active);
@@ -164,6 +166,14 @@ namespace BattleCore.Tests
                 Saw(EnemyAi.ChooseAction(def, gap, stamina - first.Cost, again, active), scene + ", second");
             }
             return chosen;
+        }
+
+        /// <summary>The phase before: nothing barred, or one of the actions that never come twice running.</summary>
+        private static IReadOnlyList<IReadOnlyList<string>> RanBeforeSets(EnemyDef def)
+        {
+            var sets = new List<IReadOnlyList<string>> { Array.Empty<string>() };
+            sets.AddRange(def.Actions.Values.Where(a => a.NotTwiceRunning).Select(a => (IReadOnlyList<string>)new[] { a.Id }));
+            return sets;
         }
 
         /// <summary>

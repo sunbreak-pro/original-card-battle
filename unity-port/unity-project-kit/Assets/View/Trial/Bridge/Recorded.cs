@@ -6,7 +6,7 @@
 //   E  StartEncounter / Return / Abandon / Learn / Train / CloseResult / ShowTaken / CloseTaken / Inherit
 //   S  Step / Jump / UseConsumable / Act / Escape / Toggle / OpenTraining / PutOffTraining
 //   B  StartNext / Finish
-//   C  AdvanceAuto / EndTurn / TryPlay / TakeFreeStep
+//   C  AdvanceAuto / EndTurn / TryPlay / TakeFreeStep / UseItem
 //
 // The session's StartEntryBattle (#1104) goes through unlogged: the press on the entry is the screen's, so a reload waits
 // on it again.
@@ -68,7 +68,7 @@ namespace Trial.Bridge
         {
             "Screen", "CanOpen", "DisclosureOf", "HandIn", "PreviewFor", "Inspect", "RefusalText", "HasPlayableCard",
             "toJSON", "equals", "constructor", "NextLaunch", "TryDescend", "MapOf", "SyncLife", "CanUseSlot", "EventAt", "CanTeleport", "TargetFor",
-            "CanTakeFreeStep", "ShownGapGlyph",
+            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph",
         });
 
         /// <summary>The calls the facades log, as "Tag.Method" (app.md §2.4; rules.md §7.2).</summary>
@@ -77,7 +77,7 @@ namespace Trial.Bridge
             "E.StartEncounter", "E.Return", "E.Abandon", "E.Learn", "E.Train", "E.CloseResult", "E.ShowTaken", "E.CloseTaken", "E.Inherit",
             "S.Step", "S.Jump", "S.UseConsumable", "S.Act", "S.Escape", "S.Toggle", "S.OpenTraining", "S.PutOffTraining",
             "B.StartNext", "B.Finish",
-            "C.AdvanceAuto", "C.EndTurn", "C.TryPlay", "C.TakeFreeStep",
+            "C.AdvanceAuto", "C.EndTurn", "C.TryPlay", "C.TakeFreeStep", "C.UseItem",
         });
 
         /// <summary>
@@ -444,6 +444,15 @@ namespace Trial.Bridge
         public bool NeedsRegion => Raw.NeedsRegion;
 
         public bool Surveyed => Raw.Surveyed;
+        public int DoorNode => Raw.DoorNode;
+        public WoodRecord Wood => Raw.Wood;
+        public IReadOnlyList<PathShut> ShutNow => Raw.ShutNow;
+        public bool IsSeen(int nodeId) => Raw.IsSeen(nodeId);
+        public bool IsKnown(int nodeId) => Raw.IsKnown(nodeId);
+        public bool IsScene(int nodeId) => Raw.IsScene(nodeId);
+        public bool CanLand(int nodeId) => Raw.CanLand(nodeId);
+        public bool IsRemembered(int nodeId) => Raw.IsRemembered(nodeId);
+        public IReadOnlyList<WildStep> Walk => Raw.Walk;
         public int PendingBattleNode => Raw.PendingBattleNode;
         public Encounter PendingEncounter => Raw.PendingEncounter;
         public int PendingStepNode => Raw.PendingStepNode;
@@ -479,6 +488,7 @@ namespace Trial.Bridge
         public bool CanUseSlot(int index) => Raw.CanUseSlot(index);
         public bool CanUseConsumable(int index) => Raw.CanUseConsumable(index);
         public bool HasSurveyed(int layer) => Raw.HasSurveyed(layer);
+        public Encounter EncounterOf(MapNode node) => Raw.EncounterOf(node);
         public ExplorationState TryDescend() => Raw.TryDescend();
         public LayerProfile NextLayer() => Raw.NextLayer();
         public EventKind? EventAt(int nodeId) => Raw.EventAt(nodeId);
@@ -545,8 +555,8 @@ namespace Trial.Bridge
     }
 
     /// <summary>
-    /// A CoreBattleSource, recorded (tag C): the battle scene's source (ITrialSource). AdvanceAuto, EndTurn, TryPlay and
-    /// TakeFreeStep are logged; every other member reads through to <see cref="Raw"/>.
+    /// A CoreBattleSource, recorded (tag C): the battle scene's source (ITrialSource). AdvanceAuto, EndTurn, TryPlay,
+    /// TakeFreeStep and UseItem are logged; every other member reads through to <see cref="Raw"/>.
     /// </summary>
     public sealed class RecordedSource : ITrialSource
     {
@@ -599,6 +609,13 @@ namespace Trial.Bridge
             return r;
         }
 
+        public DepictionEvent UseItem(int index, int dir = 1)
+        {
+            DepictionEvent r = Raw.UseItem(index, dir);
+            _rec.Logged("C", "UseItem", index, dir);
+            return r;
+        }
+
         // ---- reads (not logged) ----
 
         public DepictionFrame Frame => Raw.Frame;
@@ -618,6 +635,7 @@ namespace Trial.Bridge
         public string RefusalText(string cardId, PlayVerdict verdict) => Raw.RefusalText(cardId, verdict);
         public string RefusalText(string cardId, PlayVerdict verdict, int target) => Raw.RefusalText(cardId, verdict, target);
         public bool CanTakeFreeStep(int? dir = null) => Raw.CanTakeFreeStep(dir);
+        public bool CanUseItem(int index, int dir = 1) => Raw.CanUseItem(index, dir);
     }
 
     /// <summary>
@@ -723,6 +741,8 @@ namespace Trial.Bridge
             public int TargetFor(string cardId) => Then(Inner.TargetFor(cardId));
             public bool CanTakeFreeStep(int? dir = null) => Then(Inner.CanTakeFreeStep(dir));
             public DepictionEvent TakeFreeStep(int dir) => Then(Inner.TakeFreeStep(dir));
+            public bool CanUseItem(int index, int dir = 1) => Then(Inner.CanUseItem(index, dir));
+            public DepictionEvent UseItem(int index, int dir = 1) => Then(Inner.UseItem(index, dir));
         }
     }
 }

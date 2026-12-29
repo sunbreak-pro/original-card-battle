@@ -1,7 +1,7 @@
 // dotnet-only: the scene texts of player.js, byte for byte (the expected strings are the JS functions' own output for the
 // same inputs, evaluated with node on scenes/battle/player.js:65-201), the three core numbers BattlePlayer copies pinned to
 // BattleCore's Constants, and the labels a scripted battle (DepictionRunner) puts on its numbers and in the pile list's log:
-// a fired trait's 「+5 間合い」, a multiplier's 「×1.5 強化」, 重撃's 「+6 重撃」, 「Guard −5」 and the HP beside it.
+// a fired effect's 「+5」, a multiplier's 「×1.5 強化」, 「Guard −5」 and the HP beside it.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -38,7 +38,6 @@ namespace Trial.Battle.Flow.Tests
         {
             Assert.That(BattlePlayer.CoreNumbers.FragileMult, Is.EqualTo(Constants.FragileMult));
             Assert.That(BattlePlayer.CoreNumbers.EmpowerMult, Is.EqualTo(Constants.EmpowerMult));
-            Assert.That(BattlePlayer.CoreNumbers.HeavyBlowPower, Is.EqualTo(Constants.HeavyBlowPower));
         }
 
         // ---- scene texts (node on player.js) -----------------------------------------------------------------
@@ -69,7 +68,7 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(BattlePlayer.LogText.EnemyTurn, Is.EqualTo("— 敵の番 —"));
             Assert.That(BattlePlayer.LogText.Mine("突き"), Is.EqualTo("自分: 突き"));
             Assert.That(BattlePlayer.LogText.Foe("錆槍", "払い"), Is.EqualTo("錆槍: 払い"));
-            Assert.That(BattlePlayer.LogText.Trait("間合い +5"), Is.EqualTo("　特性: 間合い +5"));
+            Assert.That(BattlePlayer.LogText.Fired("威力 +5"), Is.EqualTo("　条件の効果: 威力 +5"));
             Assert.That(BattlePlayer.LogText.Status("", "鈍足", 2), Is.EqualTo("　状態: 鈍足 2"));
             Assert.That(BattlePlayer.LogText.Status("灰弩", "強化", 0), Is.EqualTo("　灰弩 状態: 強化 消えた"));
             Assert.That(BattlePlayer.LogText.Stance("岩の構え", 1), Is.EqualTo("　スタンス: 岩の構え"));
@@ -89,7 +88,7 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(BattlePlayer.ResultText.FellAt(new BattleChain(1, 1), 7), Is.EqualTo("第 7 層で倒れた"));
             Assert.That(BattlePlayer.ResultText.HpLeft(0, 50), Is.EqualTo("残 HP 0 / 50"));
             Assert.That(BattlePlayer.ResultText.PlayedHead, Is.EqualTo("出した札"));
-            Assert.That(BattlePlayer.ResultText.Traits(3), Is.EqualTo("特性の発動 3 回"));
+            Assert.That(BattlePlayer.ResultText.Fired(3), Is.EqualTo("条件の効果 3 回"));
             Assert.That(BattlePlayer.ResultText.Turns(5), Is.EqualTo("5 ターン戦った"));
             Assert.That(BattlePlayer.ResultText.ToJournal, Is.EqualTo("手記へ"));
             Assert.That(BattlePlayer.ResultText.Beat("錆槍の竜兵・灰弩"), Is.EqualTo("錆槍の竜兵・灰弩を倒した。"));
@@ -116,22 +115,6 @@ namespace Trial.Battle.Flow.Tests
             });
         }
 
-        [Test]
-        public void TheConditionNames_AreTheJsNames()
-        {
-            string[] words = { "間合い0", "残4", "連動(攻)", "予兆", "相手出血", "自分強化", "初手", "残" };
-            Assert.That(string.Join(",", words.Select(BattlePlayer.ConditionName)), Is.EqualTo("間合い,温存,連動,予兆,出血中,強化中,初手,残"));
-        }
-
-        /// <summary>JS's `.` stops at a line terminator and its `$` is the input's end only (.NET's `$` also matches before a final \n).</summary>
-        [Test]
-        public void TheConditionNames_MatchAsJsRegexesDo_AtLineTerminators()
-        {
-            Assert.That(BattlePlayer.ConditionName("相手出血\n"), Is.EqualTo("相手出血\n"));
-            Assert.That(BattlePlayer.ConditionName("自分強\r化"), Is.EqualTo("自分強\r化"));
-            Assert.That(BattlePlayer.ConditionName("相手出血"), Is.EqualTo("出血中"));
-        }
-
         // ---- a scripted battle's labels and log ------------------------------------------------------------
 
         private static DepictionFrame Frame(int playerHp, int enemyHp)
@@ -154,18 +137,19 @@ namespace Trial.Battle.Flow.Tests
 
         private static Cue Windup() => new Cue { Kind = CueKind.EnemyWindup, Target = UnitSide.Enemy, System = StrikeSystem.Thrust };
 
-        private static Cue Trait(string text) => new Cue { Kind = CueKind.TraitFire, Target = UnitSide.Enemy, Text = text };
+        private static Cue Fired(string text, FiredNumber number, string side) =>
+            new Cue { Kind = CueKind.TraitFire, Target = UnitSide.Enemy, Text = text, Fired = new FiredEffect { Number = number, Side = side } };
 
         [Test]
         public void AScriptedBattle_LabelsItsNumbers_AndLogsItsLines_AsTheJsDoes()
         {
             var script = new DepictionScript { Opening = Frame(50, 40) };
             script.Events.Add(new DepictionEvent { Order = 1, Kind = DepictionEventKind.TurnStart, Title = "", After = Frame(50, 40) });
-            // A fired trait of the enemy's action (間合い0 +5) and the 強化 it spent after its blow (§5.10): 「−12 +5 間合い ×1.5 強化」.
-            script.Events.Add(EnemyAction(2, "突き", Frame(38, 40), Trait("間合い0 +5"), Windup(), Slash(12, 38),
+            // A fired effect of the enemy's action (威力 +5) and the 強化 it spent after its blow (§5.10): 「−12 +5 ×1.5 強化」.
+            script.Events.Add(EnemyAction(2, "突き", Frame(38, 40), Fired("威力 +5", FiredNumber.Hp, "+5"), Windup(), Slash(12, 38),
                 new Cue { Kind = CueKind.StatusChange, Target = UnitSide.Enemy, Text = "強化", Amount = -1, StacksAfter = 0 }));
-            // 重撃 is named, not counted: 「−6 +6 重撃」.
-            script.Events.Add(EnemyAction(3, "重い一撃", Frame(32, 40), Trait("初手 重撃"), Windup(), Slash(6, 32)));
+            // An effect that is part of no number of the event leaves the number alone.
+            script.Events.Add(EnemyAction(3, "重い一撃", Frame(32, 40), Fired("ドロー +1", FiredNumber.None, ""), Windup(), Slash(6, 32)));
             // A blow Guard took part of: 「Guard −5」 and the HP number 24 px beside it, on the figure's back.
             script.Events.Add(EnemyAction(4, "二連", Frame(25, 40), Windup(),
                 new Cue { Kind = CueKind.Slash, Target = UnitSide.Player, Source = UnitSide.Enemy, Amount = 12, HpAfter = Cue.Unchanged, System = StrikeSystem.Slash, Intensity = 2 },
@@ -178,8 +162,8 @@ namespace Trial.Battle.Flow.Tests
 
             var numbers = rig.Field.Floats.Where(f => f.Text.StartsWith(BattlePlayer.Minus, StringComparison.Ordinal)).ToList();
             Assert.That(numbers.Select(f => f.Text), Is.EqualTo(new[] { "−12", "−6", "−7" }));
-            Assert.That(numbers[0].O.Side, Is.EqualTo("+5 間合い ×1.5 強化"));
-            Assert.That(numbers[1].O.Side, Is.EqualTo("+6 重撃"));
+            Assert.That(numbers[0].O.Side, Is.EqualTo("+5 ×1.5 強化"));
+            Assert.That(numbers[1].O.Side, Is.EqualTo(""));
             Assert.That(numbers[2].O.Side, Is.EqualTo(""));
             Assert.That(numbers.All(f => f.Size == BattleLayout.NumberFont(EffectStrength.Uniform)), Is.True);
             // The HP number of the guarded blow stands beside the tag (anchored to its edge, riding its height).
@@ -192,8 +176,8 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(rig.Player.LogLines(), Is.EqualTo(new[]
             {
                 "— ターン 1 —",
-                "敵: 突き", "　特性: 間合い +5", "　自分 HP −12", "　敵 状態: 強化 消えた",
-                "敵: 重い一撃", "　特性: 初手 重撃", "　自分 HP −6",
+                "敵: 突き", "　条件の効果: 威力 +5", "　自分 HP −12", "　敵 状態: 強化 消えた",
+                "敵: 重い一撃", "　条件の効果: ドロー +1", "　自分 HP −6",
                 "敵: 二連", "　自分 Guard −5", "　自分 HP −7",
             }));
             Assert.That(rig.Hud.Log, Is.EqualTo(rig.Player.LogLines()), "the hud's ログ全文 tab shows the same lines");

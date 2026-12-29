@@ -109,6 +109,9 @@ namespace Depiction.Bridge
         public int FirstHitGuard;
         public int BossWordWard;
 
+        /// <summary>battle_core_v4 §9.2: the consumables carried in, one per slot. Null is none.</summary>
+        public IReadOnlyList<BattleItem> Items;
+
         /// <summary>Which battle of a back-to-back encounter this is, for the header (1 of 1 for a lone battle).</summary>
         public int ChainIndex = 1;
         public int ChainTotal = 1;
@@ -150,7 +153,10 @@ namespace Depiction.Bridge
             if (PlayerStartCell < 1) throw new ArgumentOutOfRangeException(nameof(PlayerStartCell), PlayerStartCell, "cell 1 or further right.");
             return new BattleSetup(enemy, BuildDeck(), FieldCells, StartGap, PlayerStartCell, PlayerMaxHp, MaxStamina, more,
                 PlayerStartHp: StartHp, PlayerStartStamina: StartStamina,
-                PlayerStartStaminaBonus: StartStaminaBonus, FirstHitGuard: FirstHitGuard, BossWordWard: BossWordWard);
+                PlayerStartStaminaBonus: StartStaminaBonus, FirstHitGuard: FirstHitGuard, BossWordWard: BossWordWard)
+            {
+                Items = Items ?? Array.Empty<BattleItem>(),
+            };
         }
 
         /// <summary>

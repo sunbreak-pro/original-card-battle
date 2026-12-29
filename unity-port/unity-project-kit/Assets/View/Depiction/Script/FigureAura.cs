@@ -267,8 +267,8 @@ namespace Depiction
                 {
                     Buds = new[]
                     {
-                        new SwayPoint(612f, 697f), new SwayPoint(776f, 739f), new SwayPoint(1134f, 822f), new SwayPoint(1089f, 854f),
-                        new SwayPoint(1202f, 1013f), new SwayPoint(1281f, 1135f), new SwayPoint(1115f, 1153f), new SwayPoint(1393f, 1217f),
+                        new SwayPoint(614f, 698f), new SwayPoint(766f, 737f), new SwayPoint(940f, 774f), new SwayPoint(1098f, 949f), new SwayPoint(1282f, 1142f),
+                        new SwayPoint(508f, 667f), new SwayPoint(466f, 632f), new SwayPoint(528f, 599f), new SwayPoint(505f, 524f), new SwayPoint(743f, 802f),
                     },
                     Count = 64, Left = -63f, Top = 259f, Right = 1625f, Bottom = 1428f, Scale = 2.1645f,
                     Color = new AuraColor(200, 245, 120), Rare = new AuraColor(140, 240, 212), Bud = new AuraColor(176, 230, 128),

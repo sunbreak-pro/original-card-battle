@@ -39,13 +39,13 @@ namespace BattleCore.Tests
         [Test]
         public void Scales_MatchTheCanonTable()
         {
-            // The guard and skill rows are §3.1's. The two attack rows are not (#364, #451): they are
-            // the v4.4 rows that §5 keeps as the base of what 集中 adds, +7 / +8 / +9 and +4 / +6 / +6.
+            // The guard and skill rows are §3.1's. The two attack rows are its width-2 rows too
+            // since cards v4.20, and what 集中 adds (§5) is their difference: +5 / +6 / +7 and +3 / +4 / +5.
             Assert.Multiple(() =>
             {
-                Assert.That(Columns.SingleAttackPower, Is.EqualTo(new[] { 6, 13, 21, 30 }));
+                Assert.That(Columns.SingleAttackPower, Is.EqualTo(new[] { 4, 9, 15, 22 }));
                 Assert.That(Columns.SingleGuard, Is.EqualTo(new[] { 4, 9, 15, 22 }));
-                Assert.That(Columns.DualAttackPower, Is.EqualTo(new[] { 4, 8, 14, 20 }));
+                Assert.That(Columns.DualAttackPower, Is.EqualTo(new[] { 3, 6, 10, 15 }));
                 Assert.That(Columns.DualGuard, Is.EqualTo(new[] { 3, 6, 10, 14 }));
                 Assert.That(Columns.SingleSkillKinds, Is.EqualTo(new[] { 1, 2, 3, 3 }));
             });
@@ -54,9 +54,9 @@ namespace BattleCore.Tests
         [Test]
         public void Value_ReadsColumnsOneBased()
         {
-            // Any scale reads the same way; this one is §5's 集中 base, not §3.1's attack row.
-            Assert.That(Columns.Value(Columns.SingleAttackPower, 1), Is.EqualTo(6));
-            Assert.That(Columns.Value(Columns.SingleAttackPower, 4), Is.EqualTo(30));
+            // Any scale reads the same way.
+            Assert.That(Columns.Value(Columns.SingleAttackPower, 1), Is.EqualTo(4));
+            Assert.That(Columns.Value(Columns.SingleAttackPower, 4), Is.EqualTo(22));
         }
 
         [Test]

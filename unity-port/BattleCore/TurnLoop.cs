@@ -72,7 +72,10 @@ namespace BattleCore
                 Hand: new List<CardInstance>(),
                 DrawPile: Cards.Shuffle(setup.Deck, rng),
                 DiscardPile: new List<CardInstance>(),
-                PlayerTools: setup.Tools);
+                PlayerTools: setup.Tools)
+            {
+                Items = setup.Items,
+            };
 
             var events = new List<BattleEvent>();
             for (int i = 0; i < units.Count; i++)

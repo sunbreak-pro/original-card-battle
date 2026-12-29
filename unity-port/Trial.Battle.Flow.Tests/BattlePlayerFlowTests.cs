@@ -38,6 +38,8 @@ namespace Trial.Battle.Flow.Tests
         internal const int PairCells = 7;
         /// <summary>A seed the greedy player wins the pair on.</summary>
         internal const int PairSeed = 1;
+        /// <summary>HP with which the greedy player sees a won battle through; how often it wins is the simulator's to measure.</summary>
+        internal const int SturdyHp = 200;
         /// <summary>A seed on which both enemies act in one enemy turn (the pause between them shows).</summary>
         internal const int PairPauseSeed = 3;
 
@@ -70,7 +72,7 @@ namespace Trial.Battle.Flow.Tests
         [Test]
         public void TwoEnemies_FightToAWin_WithNoPlanMismatch()
         {
-            CoreBattleSource source = Rig.Launch(Pair[0], PairSeed, PairCells, Pair.Skip(1).ToList());
+            CoreBattleSource source = Rig.Launch(Pair[0], PairSeed, PairCells, Pair.Skip(1).ToList(), playerMaxHp: SturdyHp);
             Rig rig = FightToTheEnd(source);
             Assert.That(rig.Source.Frame.Outcome, Is.EqualTo(BattleOutcome.Won), "the greedy player wins the pair on this seed");
             Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));
@@ -373,6 +375,55 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(rig.Player.FreeStepPending, Is.False, "asked once a turn");
             Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));
             Assert.That(rig.Player.LogLines(), Has.Some.EqualTo("自分: " + CoreBattleSource.FreeStepTitle));
+        }
+
+        // ---- the consumables (battle_core_v4 §9.2) ----------------------------------------------------------
+
+        [Test]
+        public void AnItem_IsUsedBetweenCards_AndPlaysThroughTheSource()
+        {
+            CoreBattleSource source = new BattleLaunch
+            {
+                StartHp = 20,
+                Items = new[]
+                {
+                    new BattleItem("herb", BattleItemKind.Heal, 20) { Name = "薬草" }, new BattleItem("stone", BattleItemKind.None, 0),
+                    new BattleItem("feather", BattleItemKind.Move, 1) { Name = "風切り羽" },
+                },
+            }.CreateSource();
+            var rig = new Rig(source);
+            rig.Start();
+            Assert.That(rig.Input(() => rig.Player.UseItem(0)), Is.False, "not while the turn opens");
+            Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Idle), Is.True);
+            Assert.That(rig.Hud.ItemSlotsNow.Select(s => (s.Id, s.Usable, s.Moves)), Is.EqualTo(new[] { ("herb", true, false), ("stone", false, false), ("feather", true, true) }));
+            Assert.That(rig.Hud.ItemSlotsNow[1].Why, Is.EqualTo(ItemSlots.OnTheMap));
+
+            Assert.That(rig.Input(() => rig.Player.UseItem(1)), Is.False);
+            Assert.That(rig.Audio.Plays.Last().Name, Is.EqualTo("refusal"));
+            Assert.That(rig.Input(() => rig.Player.UseItem(0)), Is.True);
+            Assert.That(rig.Source.Calls.Last(), Is.EqualTo("UseItem:0:1"));
+            Assert.That(rig.Hud.ItemSlotsNow.All(s => !s.Usable) || rig.Player.State != BattlePlayerState.Idle, Is.True);
+            Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Idle), Is.True);
+            Assert.That(rig.Hud.ItemSlotsNow.Select(s => s.Id), Is.EqualTo(new[] { "stone", "feather" }));
+
+            Assert.That(rig.Input(() => rig.Player.UseItem(1, -1)), Is.True, "a second one in the same turn");
+            Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Idle), Is.True);
+            Assert.That(rig.Source.State.Player.Cell, Is.EqualTo(Constants.PlayerStartCell - 1));
+            Assert.That(rig.Player.LogLines(), Has.Some.EqualTo("自分: 薬草").And.Some.EqualTo("自分: 風切り羽"));
+            Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));
+        }
+
+        [Test]
+        public void TheItemRow_StandsOverTheStaminaTag_LeftOfTheFloor()
+        {
+            const int slots = 3;
+            Assert.That(ItemPlace.Y + ItemPlace.Size, Is.LessThanOrEqualTo(L.Stamina.Y - 20f), "the tag's second row of dots grows it 20 px");
+            Assert.That(ItemPlace.Left(slots - 1) + ItemPlace.Size, Is.LessThan(FloorSpec.Left));
+            for (int i = 0; i < slots; i++)
+            {
+                Assert.That(ItemPlace.ArrowLeft(i, -1), Is.GreaterThanOrEqualTo(ItemPlace.X));
+                Assert.That(ItemPlace.ArrowLeft(i, 1) + ItemPlace.ArrowW, Is.LessThan(FloorSpec.Left));
+            }
         }
 
         // ---- the chain's opening (§2.5 / §5.18) -------------------------------------------------------------

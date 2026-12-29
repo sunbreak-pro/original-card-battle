@@ -118,6 +118,14 @@ namespace Trial.Battle.Flow.Tests.Fakes
             Calls.Add("TakeFreeStep:" + dir);
             return Note(_inner.TakeFreeStep(dir), "TakeFreeStep");
         }
+
+        public bool CanUseItem(int index, int dir = 1) => _inner.CanUseItem(index, dir);
+
+        public DepictionEvent UseItem(int index, int dir = 1)
+        {
+            Calls.Add("UseItem:" + index + ":" + dir);
+            return Note(_inner.UseItem(index, dir), "UseItem");
+        }
     }
 
     /// <summary>
@@ -203,12 +211,14 @@ namespace Trial.Battle.Flow.Tests.Fakes
         }
 
         public static CoreBattleSource Launch(string enemyId, int seed, int cells = 6, IReadOnlyList<string> more = null, int? startHp = null,
-            List<CardInstance> deck = null, int chainIndex = 1, int chainTotal = 1, int startGap = BattleLaunch.DefaultStartGap)
+            List<CardInstance> deck = null, int chainIndex = 1, int chainTotal = 1, int startGap = BattleLaunch.DefaultStartGap,
+            int playerMaxHp = Constants.PlayerMaxHp)
         {
             return new BattleLaunch
             {
                 EnemyId = enemyId, Seed = seed, FieldCells = cells, MoreEnemyIds = more != null ? more.ToList() : null, StartHp = startHp,
                 Deck = deck, ChainIndex = chainIndex, ChainTotal = chainTotal, StartGap = startGap,
+                PlayerMaxHp = playerMaxHp,
             }.CreateSource();
         }
 

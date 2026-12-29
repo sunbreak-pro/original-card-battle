@@ -63,7 +63,7 @@ namespace Depiction.Bridge.Tests
         public void AMoveStoppedByBinding_FiresALineNamingIt_OverThePlayer()
         {
             DepictionEvent ev = Written(
-                new CardPlayed(Actor.Player, new CardInstance("step_in_guard-0", CardCatalog.StepInGuard), 0),
+                new CardPlayed(Actor.Player, new CardInstance("step_out_guard-0", CardCatalog.StepOutGuard), 0),
                 new MoveBlocked(Actor.Player, StatusKind.Binding));
 
             Assert.That(ev.Cues.Where(c => c.Kind == CueKind.TraitFire).Select(c => (c.Target, c.Text)),
@@ -109,9 +109,9 @@ namespace Depiction.Bridge.Tests
             BattleState bound = begun.State with
             {
                 Player = begun.State.Player with { Statuses = StatusSet.Of((StatusKind.Binding, 1)) },
-                Hand = begun.State.Hand.Concat(new[] { new CardInstance("step_in_guard-x", CardCatalog.StepInGuard) }).ToList(),
+                Hand = begun.State.Hand.Concat(new[] { new CardInstance("step_out_guard-x", CardCatalog.StepOutGuard) }).ToList(),
             };
-            StepResult step = TurnLoop.PlayCard(bound, "step_in_guard-x", NoShuffle);
+            StepResult step = TurnLoop.PlayCard(bound, "step_out_guard-x", NoShuffle);
             Assume.That(step.Events.OfType<MoveBlocked>().Any(), Is.True);
             DepictionEvent ev = writer.Write(step.Events, step.State).Single(e => e.Kind == DepictionEventKind.PlayCard);
 

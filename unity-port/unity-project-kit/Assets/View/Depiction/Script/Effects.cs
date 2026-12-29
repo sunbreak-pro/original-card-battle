@@ -450,12 +450,24 @@ namespace Depiction
             TurnStartEndToEnd = endToEnd;
             return this;
         }
+
+        /// <summary>
+        /// Opt-in: a blow that breaks through Guard takes the HP while the shield breaks, not after it (§5.6). A caller that
+        /// never sets it plays the shield first.
+        /// </summary>
+        public bool GuardBesideHp { get; private set; }
+
+        public EffectSwitches SetGuardBesideHp(bool beside)
+        {
+            GuardBesideHp = beside;
+            return this;
+        }
     }
 
     /// <summary>One effect an event waits for, with how many items it plays.</summary>
     public sealed class EffectStep
     {
-        public EffectStep(EffectId id, int count, float? leadMs = null, bool joinsLeads = false, bool turnStartRow = false)
+        public EffectStep(EffectId id, int count, float? leadMs = null, bool joinsLeads = false, bool turnStartRow = false, bool guardBesideHp = false)
         {
             if (leadMs < 0f) throw new ArgumentOutOfRangeException(nameof(leadMs));
             // A step that plays on beside the flow cannot also hold the flow until the others have played out.
@@ -465,6 +477,7 @@ namespace Depiction
             LeadMs = leadMs;
             JoinsLeads = joinsLeads;
             TurnStartRow = turnStartRow;
+            GuardBesideHp = guardBesideHp;
         }
 
         public EffectId Id { get; }
@@ -489,6 +502,12 @@ namespace Depiction
         /// <see cref="EffectSwitches.TurnStartEndToEnd"/> can lay end to end again.
         /// </summary>
         public bool TurnStartRow { get; }
+
+        /// <summary>
+        /// §5.6: the lead is the Guard's beat with the HP loss of the same blow right after it. It counts only with
+        /// <see cref="EffectSwitches.GuardBesideHp"/>.
+        /// </summary>
+        public bool GuardBesideHp { get; }
     }
 
     /// <summary>§5.10: which of the four chip beats a StatusChange cue is, read off its change and what is left.</summary>
@@ -622,7 +641,7 @@ namespace Depiction
         {
             if (step == null) throw new ArgumentNullException(nameof(step));
             if (switches == null) throw new ArgumentNullException(nameof(switches));
-            return step.LeadMs.HasValue && !(step.TurnStartRow && switches.TurnStartEndToEnd);
+            return step.LeadMs.HasValue && !(step.TurnStartRow && switches.TurnStartEndToEnd) && (!step.GuardBesideHp || switches.GuardBesideHp);
         }
 
         /// <summary>Whether the flow, after this step's wait, stays until the steps with a lead before it have played out (EffectStep.JoinsLeads).</summary>
@@ -840,8 +859,11 @@ namespace Depiction
                     steps.Add(new EffectStep(EffectId.SideBonusMiss, 1));
                     break;
                 case CueKind.GuardBlock:
-                    steps.Add(new EffectStep(EffectId.GuardBlock, 1));
+                {
+                    bool hpNext = FloatNumberSpec.GuardPairsWithHp(ev.Cues, ev.Cues.IndexOf(cue));
+                    steps.Add(new EffectStep(EffectId.GuardBlock, 1, hpNext ? 0f : (float?)null, guardBesideHp: hpNext));
                     break;
+                }
                 case CueKind.Hit:
                 {
                     // The player's blow Guard took part of: a move right after it starts on the number too.

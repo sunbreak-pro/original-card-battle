@@ -33,6 +33,9 @@ namespace BattleCore
         int FirstHitGuard = 0,
         int BossWordWard = 0)
     {
+        /// <summary>§9.2: the consumables the player may use in this battle, in slot order.</summary>
+        public IReadOnlyList<BattleItem> Items { get; init; } = Array.Empty<BattleItem>();
+
         /// <summary>
         /// §12 連戦 (#191): the HP and the current stamina the player carries in from the battle
         /// before; null is full. HP above max is kept to max and stamina to 0..max. A carried HP of 0

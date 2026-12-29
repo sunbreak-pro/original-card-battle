@@ -31,6 +31,7 @@ namespace Exploration
             EventKind.Spring => "泉",
             EventKind.HeavyChest => "重い宝箱",
             EventKind.StrangeMeal => "特殊な食事",
+            EventKind.Shrine => "古い祠",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -84,6 +85,32 @@ namespace Exploration
         /// <summary>The event card's lead, after the step paid its day.</summary>
         // js: bridge/explorationScript/ExplorationText.js:165
         public static string EventLead(string name) => $"{name}がある。受けるか、受けずに通り過ぎるかを選ぶ。";
+
+        /// <summary>One carried consumable handed over in place of the event's cost (tools_and_consumables_v4.md §3.2).</summary>
+        public static string OfferLabel(EventKind kind, string name) => name + (kind == EventKind.Shrine ? "を供える" : "を差し出す");
+
+        /// <summary>What an offer leaves out, under its button.</summary>
+        public static string OfferNote(EventKind kind) =>
+            kind == EventKind.HeavyChest ? "最大スタミナは減らない" : "HP は減らない";
+
+        public static string Offered(EventKind kind, string name) => name + (kind == EventKind.Shrine ? "を供えた" : "を差し出した");
+
+        public const string ShrineLead = "古い祠がある。消耗品を 1 つ供えるか、何もせずに通り過ぎるかを選ぶ。";
+
+        public const string ShrineCardLine = "戦闘で使える品を供えると、カードを 1 枚選べる";
+
+        public const string ShrinePageLine = "それ以外の品を供えると、希少な頁を 1 枚もらえる";
+
+        public const string ShrineNothing = "供える消耗品を持っていない";
+
+        /// <summary>What a 古い祠 gives for one offer, under its button.</summary>
+        public static string ShrineNote(ChestContents gift) => gift.Cards > 0 ? "カードを 1 枚選べる" : FoundPages(gift.Pages);
+
+        /// <summary>竜脂 beside a path a 倒木 shut.</summary>
+        public const string LogBurns = "倒木が燃えて、道がまた通れる";
+
+        /// <summary>On a 休息 node while a 薬草 is carried.</summary>
+        public static string RestHerbLine(string name, int percent) => $"{name}をここで使うと、HP が最大の {percent}% 戻る";
 
         /// <summary>The result line of a declined event.</summary>
         public const string EventDeclined = "受けずに通り過ぎた";
@@ -153,6 +180,8 @@ namespace Exploration
         // ---- the slots (tools_and_consumables_v4.md §3, encounters_and_rewards_v4.md §4.3)
 
         /// <summary>A slot whose item would change nothing now.</summary>
+        public const string InBattleOnly = "戦闘中に使う品";
+
         public const string NoEffectNow = "いま使っても何も変わらない";
 
         /// <summary>標の石 with nowhere to land.</summary>

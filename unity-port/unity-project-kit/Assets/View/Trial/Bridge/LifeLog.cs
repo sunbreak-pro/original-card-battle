@@ -442,7 +442,7 @@ namespace Trial.Bridge
         /// E StartEncounter / Return / Abandon / Learn / Train; S Step / Jump / UseConsumable / Act (any ScreenAction,
         /// the trial's included, with its argument) / OpenTraining / PutOffTraining / Escape / Toggle; B StartNext /
         /// Finish; C AdvanceAuto / Next (replayed as AdvanceAuto: JS logs Next only while a script event is pending,
-        /// where the two are the same call) / EndTurn / TryPlay (card, zone[, target]) / TakeFreeStep.
+        /// where the two are the same call) / EndTurn / TryPlay (card, zone[, target]) / TakeFreeStep / UseItem (slot, way).
         /// Still to come from the units that add them to the Expedition: E Inherit / CloseResult / ShowTaken /
         /// CloseTaken / Take.
         /// </summary>
@@ -489,6 +489,7 @@ namespace Trial.Bridge
                 return c.Source.TryPlay(a.String(0), a.Enum<DropZone>(1), target, out DepictionEvent _);
             });
             t.Add("C", "TakeFreeStep", (c, a) => c.Source.TakeFreeStep(a.Int(0)));
+            t.Add("C", "UseItem", (c, a) => c.Source.UseItem(a.Int(0), a.Int(1)));
             return t;
         }
     }

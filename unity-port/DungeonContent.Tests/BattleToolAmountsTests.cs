@@ -15,9 +15,12 @@ namespace DungeonContent.Tests
             new[] { a.StartCellsBack, a.StartStaminaBonus, a.FirstHitGuard, a.BossWordWard };
 
         [Test]
-        public void EveryBattleSideEffect_MapsToExactlyOneOfTheFourNumbers_AtItsAmount()
+        public void EveryBattleSideEffectOfATool_MapsToExactlyOneOfTheFourNumbers_AtItsAmount()
         {
-            var battle = AllEffects().Where(e => e.Side() == EffectSide.Battle).ToList();
+            // a consumable's effect acts when it is used, not as the battle starts
+            var used = ItemCatalogue.Consumables.Select(c => c.Effect).ToList();
+            foreach (ItemEffect effect in used) Assert.That(BattleToolAmounts.Of(effect, 3), Is.EqualTo(BattleToolAmounts.None), effect.ToString());
+            var battle = AllEffects().Where(e => e.Side() == EffectSide.Battle && !used.Contains(e)).ToList();
             Assert.That(battle.Count, Is.GreaterThan(0));
             foreach (ItemEffect effect in battle)
             {

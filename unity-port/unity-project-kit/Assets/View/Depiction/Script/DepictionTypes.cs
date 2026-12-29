@@ -117,6 +117,10 @@ namespace Depiction
         /// The screen only prints it; a core battle refuses by reach (<see cref="PlayVerdict.OutOfRange"/>).
         /// </summary>
         public string RequiredRangeGlyph = "";
+        /// <summary>Whom the card is played on, as its face prints it: "敵 1 体", "敵すべて", "自分".</summary>
+        public string TargetWord = "";
+        /// <summary>The card's attribute as a word ("攻撃").</summary>
+        public string KindWord = "";
         /// <summary>
         /// The line the hover panel beside the card prints when the card aims at the opponent and no
         /// standing enemy is inside its reach right now ("相手との間合いが 1〜2 のとき使用可能", #261).
@@ -282,6 +286,10 @@ namespace Depiction
         public CardValueKind Kind;
         public string Number = "";
         public string Word = "";
+        /// <summary>The same value as a row of the card's text, around its number: "敵に " 15 " ダメージ".</summary>
+        public string Before = "", After = "";
+
+        public string Row => Before + Number + After;
     }
 
     /// <summary>A word with a dotted underline and what it means (battle-visual-v1 §7.1 / §7.5).</summary>
@@ -423,6 +431,11 @@ namespace Depiction
         /// </summary>
         public List<OmenStatus> Statuses = new List<OmenStatus>();
 
+        /// <summary>battle-visual-v1 §4.4 (2026-12-29): the head of the panel a hover opens, the action's name; the kind word below 開示度 2.</summary>
+        public string DetailTitle = "";
+        /// <summary>That panel's lines, one for each thing the action does; below 開示度 2 the single <see cref="OmenDisclosure.UnknownLine"/>.</summary>
+        public List<string> DetailLines = new List<string>();
+
         /// <summary>
         /// battle-visual-v1 §4.4 / battle_ui_ux_v2 §7 (#455): how far the journal has read this enemy,
         /// 0〜2. The writer has already blanked what the level does not show (<see cref="OmenDisclosure"/>),
@@ -449,6 +462,8 @@ namespace Depiction
         public string PlanValueText = "";
         /// <summary>§4.4: the plan's statuses as <see cref="Statuses"/> writes them, drawn at 20 px.</summary>
         public List<OmenStatus> PlanStatuses = new List<OmenStatus>();
+        public string PlanDetailTitle = "";
+        public List<string> PlanDetailLines = new List<string>();
         /// <summary>
         /// The cells the plan aims at, as <see cref="SideGlyph"/> writes them. Empty when none. The plan
         /// badge does not draw it (battle-visual-v1 4.4 gives the plan no reach); it stays in the
@@ -772,6 +787,9 @@ namespace Depiction
         /// where the host stood, under its own <see cref="UnitFrame.ArtId"/>. A motion for it hangs here.
         /// </summary>
         Emerge,
+
+        /// <summary>A consumable used in the player's turn (battle_core_v4 §9.2). Like <see cref="FreeStep"/> it lists only its cues' own steps.</summary>
+        ItemUse,
     }
 
     public enum CueKind
@@ -808,6 +826,26 @@ namespace Depiction
         Defeat,
     }
 
+    /// <summary>The number of the same event a fired effect is part of.</summary>
+    public enum FiredNumber
+    {
+        /// <summary>It adds to no number of this event (a draw, a stamina point, the next attack's power).</summary>
+        None,
+        Hp,
+        Guard,
+    }
+
+    /// <summary>
+    /// #1040: a conditional effect that fired, in <see cref="Cue.Text"/>'s words ("威力 +5") and here as what the
+    /// number it adds to carries beside it.
+    /// </summary>
+    public sealed class FiredEffect
+    {
+        public FiredNumber Number;
+        /// <summary>The label beside that number ("+5"). Empty when <see cref="Number"/> is None.</summary>
+        public string Side = "";
+    }
+
     /// <summary>
     /// One beat inside an event. Values are settled results, never inputs to a formula:
     /// the View shows <see cref="Amount"/> and then sets the gauges to the *After values.
@@ -824,10 +862,15 @@ namespace Depiction
         public string Text = "";
         /// <summary>
         /// Slash and Hit only (battle_ui_ux_v2 §5.0 脇ラベル, #455): what rode on the blow, written by the
-        /// script — the trait's add and its condition ("+5 間合い"), then the status that multiplied it
+        /// script — what a conditional effect added ("+5"), then the status that multiplied it
         /// ("×1.5 脆化"). Empty when nothing did. The View prints it beside the number and adds nothing.
         /// </summary>
         public string SideLabel = "";
+        /// <summary>
+        /// TraitFire only (#1040): the conditional effect that fired. Null on the other lines of that kind (a stance
+        /// set, stopped or resumed, a move that was stopped), so the View tells them apart without reading the words.
+        /// </summary>
+        public FiredEffect Fired;
         /// <summary>Strength of the effect, 1..4, decided by whoever writes the script (for now always <see cref="EffectStrength.Uniform"/>, §5.3 / #30).</summary>
         public int Intensity = 1;
         public int HpAfter = Unchanged;

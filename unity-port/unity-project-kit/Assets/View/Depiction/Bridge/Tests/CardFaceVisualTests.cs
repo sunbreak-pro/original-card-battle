@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -38,7 +39,7 @@ namespace Depiction.Bridge.Tests
         /// <summary>The polearm alone at the given gap, past turn 1's start.</summary>
         private static BattleState Polearm(int gap)
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             return TurnLoop.BeginPlayerTurn(state, NoShuffle).State;
         }
@@ -77,7 +78,7 @@ namespace Depiction.Bridge.Tests
             CardFace face = CoreText.Face(card, TurnLoop.Preview(state, card.InstanceId), false);
             face.TraitLit = CardFaceText.Lamps(state, card.InstanceId, out face.LitOn);
 
-            // 血の舞 (0〜2, 間合い 2 以上 → 出血 +1; 伸び突き read 連動(Sk) from v4.13, #999): lit in the hand because the
+            // 血の舞 (0〜2, 間合い 2 以上 → 出血 +1; 伸び突き held this place until v4.19): lit in the hand because the
             // second hound stands at 2.
             Assert.That(face.TraitLit, Is.True);
             Assert.That(face.LitFor(0), Is.False, "framing the hound at 1 puts the lamp out");
@@ -115,7 +116,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void ACardWithNoTrait_IsNeverLit()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(new[] { CardCatalog.SideSweep, CardCatalog.KesaCut }, 3),
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { CardCatalog.SideSweep, CardCatalog.KesaCut }, 3),
                 BattleSetup.SliceFieldCells, StartGap: 0);
             BattleState state = TurnLoop.BeginPlayerTurn(TurnLoop.Start(setup, NoShuffle).State, NoShuffle).State;
 
@@ -178,13 +179,12 @@ namespace Depiction.Bridge.Tests
             Assert.That(named, Is.Empty);
         }
 
-        [TestCase("kesa_cut", "間合いが 0 なら、威力 +5", "間合いが 0 なら、この札の威力 15 → 20")]
-        [TestCase("reach_thrust", "間合いが 2 以上なら、威力 +5", "間合いが 2 以上なら、この札の威力 15 → 20")]
+        [TestCase("kesa_cut", "間合いが 0 なら、威力 +5", "間合いが 0 なら、この札の威力 9 → 14")]
         [TestCase("brace", "出した後のスタミナが 6 以上なら、次のターンの回復 +1", "出した後のスタミナが 6 以上なら、次ターンの回復 3 → 4")]
         [TestCase("keen_eye", "出すとき、敵の予兆が攻撃なら、ドロー +1", "出すとき、敵の予兆が攻撃なら、さらに 1 枚引く")]
         [TestCase("war_cry", "直前に出した札もスキルの札なら、脆化 2 も付ける", "直前に出した札もスキルの札なら、敵に脆化 2 も付ける")]
         [TestCase("back_leap", "敵の予兆が攻撃なら、Guard +3", "敵の予兆が攻撃なら、この札の Guard 4 → 7")]
-        [TestCase("body_check", "間合いが 0 なら、威力 +6。その場合、次のターンの回復が 1 減る", "間合いが 0 なら、威力 5 → 11。ただし次ターンの回復 3 → 2")]
+        [TestCase("body_check", "間合いが 0 なら、威力 +6。その場合、次のターンの回復が 1 減る", "間合いが 0 なら、威力 3 → 9。ただし次ターンの回復 3 → 2")]
         [TestCase("stone_throw", "間合いが 2 以上なら、この札のコスト −1", "間合いが 2 以上なら、この札のコスト 2 → 1")]
         [TestCase("observe", "出した後の手札が 2 枚以下なら、ドロー +1", "出した後の手札が 2 枚以下なら、さらに 1 枚引く")]
         public void TheConditionalEffect_IsOneSentence_AndTheHoverLineGivesTheNumbers(string id, string sentence, string hover)
@@ -196,17 +196,15 @@ namespace Depiction.Bridge.Tests
         }
 
         /// <summary>
-        /// battle-visual-v1 §9's samples were written on the v4.12 traits. swordsman_cards_v4 v4.13 (#999) gave 伸び突き
-        /// 連動(Sk) and 見切りの目 崩し後, so these two samples read on a copy that keeps the trait §9 shows.
+        /// battle-visual-v1 §9's samples were written on the v4.12 traits. swordsman_cards_v4 v4.13 (#999) gave
+        /// 見切りの目 崩し後, so this sample reads on a copy that keeps the trait §9 shows.
         /// </summary>
         private static CardDef AsSection9(CardDef def) => def.Id switch
         {
-            "reach_thrust" => def with { Trait = new Trait(BattleCore.TraitCondition.GapAtLeast, BattleCore.TraitEffect.PowerBonus, 5, Threshold: 2) },
             "keen_eye" => def with { Trait = new Trait(BattleCore.TraitCondition.OmenIs, BattleCore.TraitEffect.Draw, 1, Omen: OmenKind.Attack) },
             _ => def,
         };
 
-        [TestCase("reach_thrust", "このターンに先にスキルの札を出していれば、威力 +5")]
         [TestCase("keen_eye", "出すとき、敵のスタミナが 3 未満なら、ドロー +1")]
         [TestCase("guard_thrust", "このターンに先に防御の札を出していれば、この札の Guard の半分（切り上げ）を威力に足す")]
         [TestCase("rising_cut", "自分に集中が付いていれば、威力 +3")]
@@ -290,7 +288,7 @@ namespace Depiction.Bridge.Tests
         public void TheDiscountedCost_IsMarked()
         {
             BattleState state = Polearm(2);
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(new[] { CardCatalog.ById("stone_throw") }, 6),
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { CardCatalog.ById("stone_throw") }, 6),
                 BattleSetup.SliceFieldCells, StartGap: 2);
             state = TurnLoop.BeginPlayerTurn(TurnLoop.Start(setup, NoShuffle).State, NoShuffle).State;
             CardInstance card = state.Hand.First();
@@ -311,7 +309,7 @@ namespace Depiction.Bridge.Tests
 
             Assert.That(kesa.Name, Is.EqualTo("袈裟斬り"));
             Assert.That(kesa.KindLine, Is.EqualTo("攻撃 ・ 敵 1 体 ・ 間合い 0〜1"));
-            Assert.That(kesa.Body, Does.Contain("間合いが 0 なら、この札の威力 15 → 20"));
+            Assert.That(kesa.Body, Does.Contain("間合いが 0 なら、この札の威力 9 → 14"));
             Assert.That(brace.KindLine, Is.EqualTo("防御 ・ 自分"));
             Assert.That(brace.Body, Does.StartWith("Guard 9 を得る。"));
         }
