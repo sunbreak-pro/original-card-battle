@@ -80,6 +80,12 @@ namespace Exploration
         /// (int)Region.Dragon / Parasite / Ghost as an invariant-culture integer. Appended last so the values before it stay.
         /// </summary>
         ChooseRegion,
+
+        /// <summary>
+        /// The consumable in the slot named by the argument (0〜2) stands in for the cost of a 重い宝箱 or 特殊な食事
+        /// (tools_and_consumables_v4.md §3.2). Appended last so the values before it stay.
+        /// </summary>
+        OfferItem,
     }
 
     /// <summary>Which card sits over the map, if any.</summary>

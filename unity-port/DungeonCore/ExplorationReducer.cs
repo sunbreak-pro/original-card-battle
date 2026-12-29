@@ -28,6 +28,9 @@ namespace DungeonCore
         /// <summary>休息 also lifts max stamina (concept-v3.md §7). Clamped with the other temporaries.</summary>
         public const int RestMaxStaminaBonus = 2;
 
+        /// <summary>薬草 used on a 休息 node gives back this much more of the maximum (tools_and_consumables_v4.md §3.2).</summary>
+        public const int RestHerbPercent = 15;
+
         /// <summary>HP a 休息 gives back at this maximum, before the maximum clamps it. The screen prints this.</summary>
         public static int RestHeal(int maxHp) => Share(maxHp, RestHpPercent);
 
@@ -143,11 +146,18 @@ namespace DungeonCore
             return used.Kind switch
             {
                 ReliefKind.Haste => state.With(loadout: loadout, nextStepFree: true),
-                ReliefKind.HealHp => state.With(loadout: loadout, hp: Math.Min(state.MaxHp, state.Hp + Share(state.MaxHp, used.Amount))),
+                ReliefKind.HealHp => state.With(loadout: loadout, hp: Math.Min(state.MaxHp, state.Hp + Share(state.MaxHp, HealPercent(state, used)))),
                 ReliefKind.MaxStamina => state.With(loadout: loadout, tempMaxStaminaMod: Clamp(state.TempMaxStaminaMod + used.Amount)),
                 ReliefKind.RefillStamina => state.With(loadout: loadout, stamina: state.MaxStamina),
                 _ => state.With(loadout: loadout),
             };
+        }
+
+        /// <summary>The share of the HP maximum a 薬草 gives back where the player stands: more on a 休息 node, taken as rest or as training.</summary>
+        public static int HealPercent(ExplorationState state, ReliefItem item)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            return item.Amount + (state.Map.Node(state.CurrentNodeId).Kind == NodeKind.Rest ? RestHerbPercent : 0);
         }
 
         /// <summary>

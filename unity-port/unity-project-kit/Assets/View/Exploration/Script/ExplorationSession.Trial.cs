@@ -198,6 +198,15 @@ namespace Exploration
                     return true;
                 }
 
+                case ScreenAction.OfferItem:
+                {
+                    if (!HasPendingEvent || !SlotOf(arg, out int offer) || offer < 0 || offer >= State.Loadout.Consumables.Count) return false;
+                    var waiting = PendingEvent;
+                    PendingEvent = null;
+                    ResolveEvent(waiting.NodeId, waiting.Kind, true, offer);
+                    return true;
+                }
+
                 case ScreenAction.TakeFound:
                 {
                     if (!HasPendingFound) return false;
@@ -441,11 +450,11 @@ namespace Exploration
 
         /// <summary>An event happens — the core's effect, a chest's finds through the Keeper, the record.</summary>
         // js: bridge/explorationScript/ExplorationSession.js:602
-        private void ResolveEvent(int nodeId, EventKind kind, bool accept)
+        private void ResolveEvent(int nodeId, EventKind kind, bool accept, int offerSlot = None)
         {
             var before = State;
             int layer = before.Profile.Layer;
-            State = ExplorationReducer.ApplyEvent(before, kind, accept);
+            State = ExplorationReducer.ApplyEvent(before, kind, accept, offerSlot);
             var after = State;
             if (accept && kind == EventKind.HeavyChest) ShutPath(nodeId, WildBlock.Rocks);
 
@@ -463,12 +472,18 @@ namespace Exploration
             }
             else
             {
+                if (offerSlot != None)
+                {
+                    string gave = ExplorationText.Offered(ExplorationText.ItemName(before.Loadout.Consumables[offerSlot].Id));
+                    lines.Add(gave);
+                    record.Add(gave);
+                }
                 if (after.Hp != before.Hp || kind == EventKind.Spring)
                 {
                     lines.Add(ExplorationText.HpChange(before.Hp, after.Hp));
                     record.Add(ExplorationText.HpChange(before.Hp, after.Hp));
                 }
-                if (kind != EventKind.Spring)
+                if (kind != EventKind.Spring && !(kind == EventKind.HeavyChest && offerSlot != None))
                 {
                     lines.Add(ExplorationText.MaxStaminaChange(before.MaxStamina, after.MaxStamina));
                     record.Add(ExplorationText.MaxStaminaChange(before.MaxStamina, after.MaxStamina));

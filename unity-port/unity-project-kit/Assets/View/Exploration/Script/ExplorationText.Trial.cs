@@ -85,6 +85,18 @@ namespace Exploration
         // js: bridge/explorationScript/ExplorationText.js:165
         public static string EventLead(string name) => $"{name}がある。受けるか、受けずに通り過ぎるかを選ぶ。";
 
+        /// <summary>One carried consumable handed over in place of the event's cost (tools_and_consumables_v4.md §3.2).</summary>
+        public static string OfferLabel(string name) => $"{name}を差し出す";
+
+        /// <summary>What an offer leaves out, under its button.</summary>
+        public static string OfferNote(EventKind kind) =>
+            kind == EventKind.HeavyChest ? "最大スタミナは減らない" : "HP は減らない";
+
+        public static string Offered(string name) => $"{name}を差し出した";
+
+        /// <summary>On a 休息 node while a 薬草 is carried.</summary>
+        public static string RestHerbLine(string name, int percent) => $"{name}をここで使うと、HP が最大の {percent}% 戻る";
+
         /// <summary>The result line of a declined event.</summary>
         public const string EventDeclined = "受けずに通り過ぎた";
 

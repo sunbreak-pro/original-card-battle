@@ -327,6 +327,9 @@ namespace Exploration
                               $"スタミナ全回復・最大スタミナ +{ExplorationReducer.RestMaxStaminaBonus}");
                     lines.Add("訓練する: 選んだ 1 枚に習熟の刻み 1");
                     lines.Add("どちらか 1 つだけを選ぶ");
+                    var herb = state.Loadout.Consumables.FirstOrDefault(c => c.Kind == ReliefKind.HealHp);
+                    if (herb != null)
+                        lines.Add(ExplorationText.RestHerbLine(ExplorationText.ItemName(herb.Id), herb.Amount + ExplorationReducer.RestHerbPercent));
                     break;
                 }
 

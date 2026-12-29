@@ -136,11 +136,12 @@ namespace Trial.Explore
         public static readonly IReadOnlyCollection<ScreenAction> TrialActions = Array.AsReadOnly(new[]
         {
             ScreenAction.AcceptEvent, ScreenAction.DeclineEvent, ScreenAction.TakeFound, ScreenAction.LeaveFound, ScreenAction.ChooseSurvey,
+            ScreenAction.OfferItem,
         });
 
         public static bool IsTrialAction(ScreenAction a) =>
             a == ScreenAction.AcceptEvent || a == ScreenAction.DeclineEvent || a == ScreenAction.TakeFound ||
-            a == ScreenAction.LeaveFound || a == ScreenAction.ChooseSurvey;
+            a == ScreenAction.LeaveFound || a == ScreenAction.ChooseSurvey || a == ScreenAction.OfferItem;
 
         /// <summary>The plate kinds (openPlate's `kind`).</summary>
         public const string PlateScreen = "screen", PlateChoice = "choice", PlateResult = "result", PlateTrace = "trace", PlateTrain = "train";

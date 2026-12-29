@@ -66,18 +66,27 @@ namespace DungeonCore
         /// 特殊な食事 受ける: max stamina +1 as a temporary change; HP −10% of the maximum, never below 1
         /// (試作で決めたこと: §5 does not say a meal may kill).
         /// 受けない: nothing.
+        /// <paramref name="offerSlot"/> (0 or more, on an accepted 重い宝箱 or 特殊な食事) hands over the consumable in
+        /// that slot in place of the event's cost (tools_and_consumables_v4.md §3.2).
         /// </summary>
-        public static ExplorationState ApplyEvent(ExplorationState state, EventKind kind, bool accept)
+        public static ExplorationState ApplyEvent(ExplorationState state, EventKind kind, bool accept, int offerSlot = -1)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             if (state.IsOver) throw new ExplorationRuleException("the run is over");
             if (!accept) return state;
+            bool offered = offerSlot >= 0;
+            if (offered)
+            {
+                if (!LayerEvents.HasChoice(kind)) throw new ExplorationRuleException($"{kind} asks for nothing an offer could stand in for");
+                state = state.With(loadout: state.Loadout.Spend(offerSlot, out _));
+            }
             switch (kind)
             {
                 case EventKind.Spring:
                     return state.With(hp: Math.Min(state.MaxHp, state.Hp + SpringHeal(state)));
                 case EventKind.HeavyChest:
                 {
+                    if (offered) return state;
                     int temp = Clamp(state.TempMaxStaminaMod - LayerEvents.ChestStaminaCost);
                     int max = StaminaRules.MaxStamina(temp);
                     return state.With(tempMaxStaminaMod: temp, stamina: Math.Min(state.Stamina, max));
@@ -85,7 +94,7 @@ namespace DungeonCore
                 case EventKind.StrangeMeal:
                 {
                     int temp = Clamp(state.TempMaxStaminaMod + LayerEvents.MealStaminaGain);
-                    int hp = Math.Max(1, state.Hp - MealCost(state));
+                    int hp = offered ? state.Hp : Math.Max(1, state.Hp - MealCost(state));
                     return state.With(tempMaxStaminaMod: temp, hp: Math.Min(state.Hp, hp));
                 }
                 default:

@@ -422,6 +422,7 @@ namespace Exploration
                 // ---- Trial extension (js: ExplorationSession.js:388-426) ----
                 case ScreenAction.AcceptEvent:
                 case ScreenAction.DeclineEvent:
+                case ScreenAction.OfferItem:
                 case ScreenAction.TakeFound:
                 case ScreenAction.LeaveFound:
                 case ScreenAction.ChooseSurvey:

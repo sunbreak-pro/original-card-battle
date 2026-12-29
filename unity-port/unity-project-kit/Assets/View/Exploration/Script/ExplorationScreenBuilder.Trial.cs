@@ -229,12 +229,21 @@ namespace Exploration
                 var lines = new List<string> { ExplorationText.EventLead(name) };
                 lines.AddRange(TrialEventLines(session, node).Where(l => l != ExplorationText.EventChoiceNote));
                 lines.Add(ExplorationText.TempClampNote);
-                return new ScreenCard(CardKind.EventChoice, name, lines,
-                    new[]
+                var choices = new List<CardButton>
                     {
                         new CardButton(ExplorationText.AcceptLabel, ScreenAction.AcceptEvent, null, string.Join("　", ChangeLines(state, accepted))),
                         new CardButton(ExplorationText.DeclineLabel, ScreenAction.DeclineEvent, null, ExplorationText.DeclineNote),
-                    });
+                    };
+                // Two of one kind are one choice: the first slot goes.
+                var carried = state.Loadout.Consumables;
+                for (int i = 0; i < carried.Count; i++)
+                {
+                    if (carried.Take(i).Any(c => c.Id == carried[i].Id)) continue;
+                    var left = ChangeLines(state, ExplorationReducer.ApplyEvent(state, waiting.Kind, true, i));
+                    choices.Add(new CardButton(ExplorationText.OfferLabel(ExplorationText.ItemName(carried[i].Id)), ScreenAction.OfferItem,
+                        i.ToString(CultureInfo.InvariantCulture), string.Join("　", new[] { ExplorationText.OfferNote(waiting.Kind) }.Concat(left))));
+                }
+                return new ScreenCard(CardKind.EventChoice, name, lines, choices);
             }
 
             if (session.HasPendingSurvey)
