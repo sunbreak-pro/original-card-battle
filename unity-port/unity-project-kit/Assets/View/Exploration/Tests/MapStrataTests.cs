@@ -340,7 +340,9 @@ namespace Exploration.Tests
                 foreach (NodePanel n in screen.Nodes)
                 {
                     var all = MapSheet.Obstacles(screen, n.Id, 700f);
-                    CardObstacle own = all.Single(o => o.CentreX == MapLayout.AreaCentreX + MapLayout.OffsetX(n.X) && o.CentreY == MapLayout.AreaCentreY + MapLayout.OffsetY(n.Y));
+                    // a tolerance, not ==: Mono keeps the float sum at a higher precision than the stored value
+                    CardObstacle own = all.Single(o => Math.Abs(o.CentreX - (MapLayout.AreaCentreX + MapLayout.OffsetX(n.X))) < 0.01f
+                        && Math.Abs(o.CentreY - (MapLayout.AreaCentreY + MapLayout.OffsetY(n.Y))) < 0.01f);
                     MapPoint at = MapSheet.CardAt(own.CentreX, own.CentreY, own.W, own.H, MapSheet.CardW, h, all);
                     Assert.That(at.X, Is.InRange(0f, 1920f - MapSheet.CardW));
                     Assert.That(at.Y, Is.GreaterThanOrEqualTo(StrataLayout.StageTop));
