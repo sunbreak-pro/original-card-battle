@@ -338,6 +338,52 @@ def cloud_lightning(img: np.ndarray, spec: dict) -> np.ndarray:
     return 1 - (1 - np.clip(img, 0, 1)) * (1 - np.clip(lit, 0, 1))
 
 
+def strikes(img: np.ndarray, spec: dict) -> np.ndarray:
+    """Bolts that strike down behind the cliffs (float, 0 to 1), and more light in the ones the painting already has.
+
+    `skyline` is the cliffs' upper edge in output pixels: nothing is drawn below it, only the light spills over.
+    """
+    rng = np.random.default_rng(spec.get("seed", 5))
+    core = np.zeros((H, W), np.float32)
+
+    def fall(a: np.ndarray, b: np.ndarray, width: float, light: float, forks: int) -> None:
+        points = [a, b]
+        sway = np.hypot(*(b - a)) * 0.085
+        for _ in range(6):
+            mid = [(p + q) / 2 + rng.normal(0, sway, 2) * (1, 0.45) for p, q in zip(points, points[1:])]
+            points = [p for pair in zip(points, mid) for p in pair] + [points[-1]]
+            sway *= 0.56
+        for i, (p, q) in enumerate(zip(points, points[1:])):
+            left = 1 - i / len(points) if forks == 0 else 1.0
+            cv2.line(core, (int(p[0] * 16), int(p[1] * 16)), (int(q[0] * 16), int(q[1] * 16)), light * (0.35 + 0.65 * left), max(1, round(width * left)), cv2.LINE_AA, 4)
+        for i in range(forks):
+            at = points[int(len(points) * rng.uniform(0.15, 0.85))]
+            side = 1 if i % 2 else -1
+            reach = np.hypot(*(b - a)) * rng.uniform(0.2, 0.42)
+            fall(at, at + np.array([side * reach * rng.uniform(0.5, 0.9), reach * 0.8]), max(1, width * 0.4), light * 0.55, 0)
+
+    for x0, y0, x1, y1, width, light in spec["bolts"]:
+        fall(np.array([x0, y0], float), np.array([x1, y1], float), width, light, spec.get("forks", 6))
+    line = np.array(spec["skyline"], np.float32)
+    edge = np.interp(np.arange(W), line[:, 0], line[:, 1])
+    sky = np.clip((edge[None] - np.arange(H)[:, None]) / 3, 0, 1).astype(np.float32)
+    grey = img.mean(axis=2)
+    fine = np.clip((grey - cv2.GaussianBlur(grey, (0, 0), 9) - 0.05) * 5, 0, 1)
+    for left, top, right, bottom in spec.get("kindle", []):
+        part = np.s_[top:bottom, left:right]
+        core[part] = np.maximum(core[part], fine[part])
+    core = cv2.GaussianBlur(core, (0, 0), 0.7) * sky
+    glow = cv2.GaussianBlur(core, (0, 0), 5) * 1.3 + cv2.GaussianBlur(core, (0, 0), 24) * 2.2 + cv2.GaussianBlur(core, (0, 0), 95) * 3.2
+    # the clouds take the light whole, the cliffs only a little of it
+    glow *= 0.35 + 0.65 * cv2.GaussianBlur(sky, (0, 0), 6)
+    lit = core[..., None] * np.array([1, 0.97, 1], np.float32) + glow[..., None] * np.array([0.62, 0.48, 0.95], np.float32)
+    yy, xx = np.mgrid[:H, :W].astype(np.float32)
+    for x, y, rx, ry, share in spec.get("wet", []):
+        k = np.exp(-(((xx - x) / rx) ** 2 + ((yy - y) / ry) ** 2)) * share * np.clip(grey * 3.2, 0, 1)
+        lit += k[..., None] * np.array([0.72, 0.62, 1], np.float32)
+    return 1 - (1 - np.clip(img, 0, 1)) * (1 - np.clip(lit, 0, 1))
+
+
 def lay_cliff(sky: np.ndarray, source: Path, spec: dict) -> np.ndarray:
     """Set a cliff, painted against plain pale haze, into a night sky (float, 0 to 255)."""
     img = read(source, spec["src"])[:, : spec["right"]]
@@ -492,6 +538,8 @@ def finish(source: Path, spec: dict) -> np.ndarray:
         y = np.arange(H, dtype=np.float32)
         k = (smooth((y - top) / 120) * smooth((bottom - y) / 30) * share)[:, None, None]
         x = x * (1 - k) + rgb(colour) * k
+    if "strikes" in spec:
+        x = strikes(x, spec["strikes"])
     if "arcs" in spec:
         x = cloud_lightning(x, spec["arcs"])
     if "seat" in spec:
