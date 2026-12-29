@@ -447,6 +447,7 @@ namespace Trial.Explore
                 rec.SetPinned(n.Id == Pinned);
                 // trial: while a 標の石 is aimed, the nodes it can land on are marked
                 rec.SetJump(scr.Aiming && scr.MapIsLive && !Busy && HasJump(n));
+                rec.SetBeckon(n.Beckons);
                 rec.Commit();
             }
 
@@ -515,7 +516,8 @@ namespace Trial.Explore
             if (Screen == null || !Screen.MapIsLive || Busy || Plate != null) return;
             NodePanel node = Screen.Node(id);
             if (node == null) return;
-            if (Pinned == id && node.Options.Count > 0)
+            // the entry whose battle waits starts it on the first press, wherever the selection stood (#1104)
+            if (node.Options.Count > 0 && (Pinned == id || node.Options[0].StartsBattle))
             {
                 TakeOption(node, 0);
                 return;
@@ -573,6 +575,11 @@ namespace Trial.Explore
             if (node == null || index < 0 || index >= node.Options.Count) return;
             StepOption opt = node.Options[index];
             if (opt == null) return;
+            if (opt.StartsBattle)
+            {
+                StartEntryBattle();
+                return;
+            }
             ExplorationScreen before = Screen;
             bool jump = opt.Jump; // trial: 標の石's jump (ExplorationSession.Jump)
             if (!(jump ? Session.Jump(node.Id, opt.Choice) : Session.Step(node.Id, opt.Choice))) return;

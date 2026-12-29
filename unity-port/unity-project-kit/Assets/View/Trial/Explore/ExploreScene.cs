@@ -301,6 +301,9 @@ namespace Trial.Explore
                         else Key(node.Options[i].Label, ExploreText.KeyShift, ExploreText.KeyEnter);
                     }
                 }
+                // Enter starts the entry's waiting battle from any node (#1104): name it when the node shown has no way in
+                StepOption entry = live && Screen.AwaitsEntryBattle ? Screen.Node(Screen.CurrentNodeId)?.Options.FirstOrDefault() : null;
+                if (entry != null && (node == null || node.Options.Count == 0)) Key(entry.Label, ExploreText.KeyEnter);
                 if (live && Screen.Aiming) Key(ExploreText.StopAim, "Esc");
                 if (Screen != null && Plate == null && !Busy && Session.State.Phase == RunPhase.Interlude && Screen.Card.Buttons.Count > 0 &&
                     Screen.Card.Buttons[0].Action != ScreenAction.ChooseRegion)
@@ -558,6 +561,12 @@ namespace Trial.Explore
             }
             if (k == "Enter" || k == " ")
             {
+                // the entry's battle starts on Enter wherever the selection stands (#1104)
+                if (Screen.AwaitsEntryBattle)
+                {
+                    StartEntryBattle();
+                    return true;
+                }
                 NodePanel node = Screen.Node(Pinned);
                 if (node != null && node.Options.Count > 0) TakeOption(node, e.ShiftKey && node.Options.Count > 1 ? 1 : 0);
                 return true;

@@ -175,12 +175,13 @@ namespace Exploration
     /// <summary>One way into a node: 「進む」, 「休む」, 「訓練する」 or 「移る」.</summary>
     public sealed class StepOption
     {
-        public StepOption(string label, RestChoice choice, StepForecast forecast, bool jump = false)
+        public StepOption(string label, RestChoice choice, StepForecast forecast, bool jump = false, bool startsBattle = false)
         {
             Label = label;
             Choice = choice;
             Forecast = forecast;
             Jump = jump;
+            StartsBattle = startsBattle;
         }
 
         public string Label { get; }
@@ -195,6 +196,12 @@ namespace Exploration
         /// not a step (tools_and_consumables_v4.md §3).
         /// </summary>
         public bool Jump { get; }
+
+        /// <summary>
+        /// The way in is no step: it starts the trial's entry battle that waited on the press
+        /// (ExplorationSession.StartEntryBattle, #1104).
+        /// </summary>
+        public bool StartsBattle { get; }
 
         /// <summary>Stepping here runs the calendar out, so the button asks first.</summary>
         public bool NeedsConfirm => Forecast != null && Forecast.IsExpiry;
@@ -258,6 +265,12 @@ namespace Exploration
         public IReadOnlyList<WindowFigure> Figures { get => _figures; init => _figures = value ?? new WindowFigure[0]; }
 
         private readonly IReadOnlyList<WindowFigure> _figures = new WindowFigure[0];
+
+        /// <summary>
+        /// The node draws the beckon now: a node the player can walk to, or, while the trial's entry battle waits on the
+        /// press (#1104), the entry alone.
+        /// </summary>
+        public bool Beckons { get; init; }
     }
 
     /// <summary>A link between two nodes. Lit when it leads from where the player stands to somewhere they can go.</summary>
@@ -595,6 +608,12 @@ namespace Exploration
 
         /// <summary>Trial extension: every event of this life so far, oldest first.</summary>
         public IReadOnlyList<EventOutcome> Events { get => _events; init => _events = value ?? new EventOutcome[0]; }
+
+        /// <summary>
+        /// The trial's entry battle waits on a press of the entry (#1104): the map is up and can be read, the entry's
+        /// one way in (StepOption.StartsBattle) and Enter start the battle, and no other node can be walked to yet.
+        /// </summary>
+        public bool AwaitsEntryBattle { get; init; }
 
         /// <summary>
         /// The map takes input only while no card covers it. The carried items, the band and

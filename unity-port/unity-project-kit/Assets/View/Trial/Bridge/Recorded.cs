@@ -8,6 +8,9 @@
 //   B  StartNext / Finish
 //   C  AdvanceAuto / EndTurn / TryPlay / TakeFreeStep
 //
+// The session's StartEntryBattle (#1104) goes through unlogged: the press on the entry is the screen's, so a reload waits
+// on it again.
+//
 // Each runs on the raw object (so the objects' own internal calls are never logged: Return → Session.ReportBattle, the
 // session's Keeper.TakeChest / TakeSurvey, Learn → Take), is logged only once it returns (a call that throws changed
 // nothing and must not replay), and then runs onCall(tag, method) (the app's PersistSoon). Reads go through to the raw
@@ -407,6 +410,14 @@ namespace Trial.Bridge
             return r;
         }
 
+        // ---- not logged (S) ----
+
+        /// <summary>
+        /// ExplorationSession.StartEntryBattle, not logged (#1104): the press on the entry is the screen's only, so a
+        /// reload comes back to the map waiting on it.
+        /// </summary>
+        public bool StartEntryBattle() => Raw.StartEntryBattle();
+
         // ---- reads (not logged) ----
 
         // Every public read of ExplorationSession goes through (the JS Proxy hands every getter of the raw session on;
@@ -439,6 +450,7 @@ namespace Trial.Bridge
         public RestChoice PendingStepChoice => Raw.PendingStepChoice;
         public int InterludeHealed => Raw.InterludeHealed;
         public bool HasPendingBattle => Raw.HasPendingBattle;
+        public bool AwaitsEntryBattle => Raw.AwaitsEntryBattle;
         public bool HasPendingStep => Raw.HasPendingStep;
         public bool HasPendingEvent => Raw.HasPendingEvent;
         public bool HasPendingFound => Raw.HasPendingFound;

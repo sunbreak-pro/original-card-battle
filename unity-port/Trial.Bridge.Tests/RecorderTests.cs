@@ -142,6 +142,9 @@ namespace Trial.Bridge.Tests
                 // #106: the C#'s own ledger; the trial's lineage takes its trace through E.Inherit, so no trial screen makes it.
                 "S.TakeLegacy",
             };
+            // Screen calls the facades hand on without logging: a reload must not bring them back (#1104: the press on the
+            // entry, so a reload waits on it again).
+            var unlogged = new HashSet<string>(StringComparer.Ordinal) { "S.StartEntryBattle" };
             var types = new (string Tag, Type Type)[]
             {
                 ("E", typeof(Expedition)), ("S", typeof(ExplorationSession)), ("B", typeof(EncounterBattle)), ("C", typeof(CoreBattleSource)),
@@ -154,7 +157,7 @@ namespace Trial.Bridge.Tests
                     if (m.IsSpecialName) continue;   // property accessors (getters are never logged)
                     if (m.DeclaringType == typeof(object)) continue;
                     string key = tag + "." + m.Name;
-                    if (Recorder.Logged.Contains(key) || reads.Contains(m.Name) || reads.Contains(key) || internalCalls.Contains(key)) continue;
+                    if (Recorder.Logged.Contains(key) || reads.Contains(m.Name) || reads.Contains(key) || internalCalls.Contains(key) || unlogged.Contains(key)) continue;
                     if (m.Name == "Equals" || m.Name == "GetHashCode" || m.Name == "ToString" || m.Name == "GetType") continue;
                     unaccounted.Add(key);
                 }
