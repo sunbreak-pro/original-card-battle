@@ -14,20 +14,20 @@ namespace Exploration
         /// <summary>The centre of each place, in stage px, by the place's id: scattered, never on lines (2026-12-29 Koudai-san).</summary>
         private static readonly MapPoint[] FirstLayer =
         {
-            new MapPoint(640f, 212f),
-            new MapPoint(398f, 262f), new MapPoint(985f, 205f),
-            new MapPoint(158f, 300f), new MapPoint(528f, 384f), new MapPoint(812f, 330f), new MapPoint(1182f, 272f),
-            new MapPoint(106f, 488f), new MapPoint(330f, 470f), new MapPoint(700f, 548f), new MapPoint(1010f, 424f), new MapPoint(1226f, 512f),
-            new MapPoint(222f, 646f), new MapPoint(540f, 640f), new MapPoint(1082f, 680f), new MapPoint(826f, 690f),
-            new MapPoint(104f, 800f), new MapPoint(382f, 826f), new MapPoint(956f, 846f), new MapPoint(1240f, 790f),
+            new MapPoint(652f, 212f),
+            new MapPoint(366f, 232f), new MapPoint(1000f, 205f),
+            new MapPoint(152f, 322f), new MapPoint(500f, 350f), new MapPoint(826f, 322f), new MapPoint(1212f, 262f),
+            new MapPoint(104f, 482f), new MapPoint(286f, 466f), new MapPoint(676f, 528f), new MapPoint(1072f, 418f), new MapPoint(1238f, 446f),
+            new MapPoint(212f, 640f), new MapPoint(462f, 644f), new MapPoint(1046f, 694f), new MapPoint(866f, 640f),
+            new MapPoint(104f, 800f), new MapPoint(420f, 838f), new MapPoint(908f, 848f), new MapPoint(1236f, 822f),
             new MapPoint(664f, 846f),
         };
 
-        /// <summary>What stands at each place, by the place's id. Two places may share a word (WildText.MarkName), never a picture.</summary>
+        /// <summary>What stands at each place, by the place's id: its word (WildText.MarkName). Its picture goes by the id (MapArt.Mark).</summary>
         private static readonly string[] Marks =
         {
-            "gate", "well", "statue", "stump", "stones", "rock", "tower", "ring", "shrine", "grave", "arms",
-            "cart", "camp", "stump", "statue", "well", "spring", "stones", "spring", "rock", "boss",
+            "gate", "well", "wolf", "stump", "spiral", "rock", "tower", "ring", "shrine", "grave", "arms",
+            "cart", "camp", "log", "owl", "roofed-well", "fountain", "stones", "pond", "cave", "boss",
         };
 
         /// <summary>How far a path bends off the straight line, as a share of its length; neighbours bend opposite ways.</summary>
@@ -176,18 +176,24 @@ namespace Exploration
         {
             "gate" => "入口の門",
             "well" => "古い井戸",
-            "statue" => "石像",
+            "wolf" => "狼の石像",
             "stump" => "茸の生えた切り株",
-            "stones" => "立石",
-            "rock" => "大岩",
+            "spiral" => "渦の彫られた立石",
+            "rock" => "割れた大岩",
             "tower" => "古い塔",
             "ring" => "茸の輪",
-            "shrine" => "小さな祠",
+            "shrine" => "大木の祠",
             "grave" => "墓標",
-            "arms" => "突き立った武具",
+            "arms" => "突き立った剣",
             "cart" => "壊れた荷車",
             "camp" => "誰かの天幕",
-            "spring" => "石組みの水場",
+            "log" => "茸の生えた倒木",
+            "owl" => "梟の石像",
+            "roofed-well" => "屋根つきの井戸",
+            "fountain" => "獣の口の水場",
+            "stones" => "三つの立石",
+            "pond" => "岩に囲まれた池",
+            "cave" => "岩の洞",
             "boss" => "角の門",
             _ => throw new ArgumentOutOfRangeException(nameof(mark), mark, null),
         };
