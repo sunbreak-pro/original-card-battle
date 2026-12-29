@@ -173,6 +173,32 @@ def gleam(x: np.ndarray, share: float, radius: float) -> np.ndarray:
     return 1 - (1 - np.clip(x, 0, 1)) * (1 - np.clip(lit * share, 0, 1))
 
 
+def bare_stone(rock: np.ndarray) -> np.ndarray:
+    """Take painted colour off a rock (0 to 255): violet strokes sink into the stone around them, the rest turns a cool grey."""
+    r = np.clip(rock, 0, 255).astype(np.uint8)
+    lab = cv2.cvtColor(r, cv2.COLOR_RGB2LAB).astype(np.float32)
+    violet = smooth((lab[..., 1] - 132) / 6) * smooth((124 - lab[..., 2]) / 8)
+    # only what stands out in light as well is a stroke; a dim violet is the stone's own shade
+    around = cv2.medianBlur(r, 61)
+    base = cv2.cvtColor(around, cv2.COLOR_RGB2LAB)[..., 0].astype(np.float32)
+    stroke = violet * smooth((lab[..., 0] - base + 2) / 14)
+    stroke = cv2.GaussianBlur(cv2.dilate(stroke, np.ones((5, 5), np.uint8)), (0, 0), 1.5)[..., None]
+    grain = r - cv2.GaussianBlur(r, (0, 0), 6).astype(np.float32)
+    grain = grain.mean(axis=2, keepdims=True) * 0.35
+    out = r * (1 - stroke) + (around + grain) * stroke
+    grey = out @ np.array([0.299, 0.587, 0.114], np.float32)
+    return out * 0.25 + grey[..., None] * np.array([0.96, 0.99, 1.1], np.float32) * 0.75
+
+
+def bare_rocks(img: np.ndarray, outlines: list) -> np.ndarray:
+    """The same for rocks inside a painting, each given by its outline."""
+    k = np.zeros(img.shape[:2], np.uint8)
+    for outline in outlines:
+        cv2.fillPoly(k, [np.array(outline, np.int32)], 255, cv2.LINE_AA)
+    k = cv2.GaussianBlur(k, (0, 0), 2)[..., None].astype(np.float32) / 255
+    return np.clip(img * (1 - k) + bare_stone(img) * k, 0, 255).astype(np.uint8)
+
+
 def recede(img: np.ndarray, spec: dict) -> np.ndarray:
     """Take a near rock out, fill its place with sky from elsewhere in the painting, and set it back small and hazy."""
     outline = np.array(spec["rock"], np.int32)
@@ -222,7 +248,11 @@ def cut_out(img: np.ndarray, box: list) -> tuple[np.ndarray, np.ndarray]:
     solid = np.isin(mask, (cv2.GC_FGD, cv2.GC_PR_FGD)).astype(np.uint8)
     solid = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, np.ones((13, 13), np.uint8))
     count, labels, stats, _ = cv2.connectedComponentsWithStats(solid)
-    solid = np.isin(labels, [i for i in range(1, count) if stats[i, 4] > 60]).astype(np.float32)
+    solid = np.isin(labels, [i for i in range(1, count) if stats[i, 4] > 60]).astype(np.uint8)
+    # a pale stroke inside the rock is rock, not sky showing through
+    outlines, _ = cv2.findContours(solid, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    cv2.drawContours(solid, outlines, -1, 1, cv2.FILLED)
+    solid = solid.astype(np.float32)
     return rock, cv2.GaussianBlur(solid, (0, 0), 1.2)
 
 
@@ -298,7 +328,7 @@ def lay_cliff(sky: np.ndarray, source: Path, spec: dict) -> np.ndarray:
     r = cv2.warpAffine(img, move, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT_101).astype(np.float32)
     k = cv2.GaussianBlur(cv2.warpAffine(mask.astype(np.float32), move, (W, H)), (0, 0), 0.9)
     edge = cv2.GaussianBlur(np.clip(k - np.roll(k, 5, axis=0), 0, 1), (0, 0), 2)[..., None]
-    r = r + edge * np.array([60, 54, 105], np.float32)
+    r = bare_stone(r) + edge * np.array([46, 50, 66], np.float32)
     return sky * (1 - k[..., None]) + r * k[..., None]
 
 
@@ -340,7 +370,8 @@ def floating_seat(x: np.ndarray, source: Path, spec: dict) -> np.ndarray:
     r, m = (cv2.resize(p, size, interpolation=cv2.INTER_CUBIC) for p in (rock, mask))
     r, m = r[:, ::-1].astype(np.float32) / 255, np.clip(m[:, ::-1], 0, 1)
     edge = cv2.GaussianBlur(np.clip(m - np.roll(m, 5, axis=0), 0, 1), (0, 0), 2)[..., None]
-    r = np.clip(r * 1.6 + 0.03, 0, 1) + edge * np.array([0.27, 0.24, 0.47], np.float32)
+    r = bare_stone(r * 255).astype(np.float32) / 255
+    r = np.clip(r * 1.6 + 0.03, 0, 1) + edge * np.array([0.2, 0.22, 0.29], np.float32)
     colour, share = spec["haze"]
     depth = share * (0.5 + 0.5 * np.linspace(0, 1, size[1], dtype=np.float32))[:, None, None]
     r = r * (1 - depth) + rgb(colour) * depth
@@ -356,6 +387,8 @@ def finish(source: Path, spec: dict) -> np.ndarray:
     else:
         img = mend(read(source, spec["src"]), spec.get("mend", []))
         img = shear(img, spec.get("shear", []))
+        if "bare" in spec:
+            img = bare_rocks(img, spec["bare"])
         for rock in spec.get("recede", []):
             img = recede(img, rock)
         if "view" in spec:
