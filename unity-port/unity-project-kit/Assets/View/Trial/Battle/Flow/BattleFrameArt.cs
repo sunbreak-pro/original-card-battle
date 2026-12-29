@@ -34,8 +34,8 @@ namespace Trial.Battle
         /// <summary>The end-turn plate outside its 224 × 72 box.</summary>
         public const float EndTurnOutsetX = 8f, EndTurnOutsetY = 6f;
 
-        /// <summary>An empty stance slot: its plate is there, faint.</summary>
-        public const float EmptySlotAlpha = 0.6f;
+        /// <summary>An empty stance slot: its plate is there, a little faint; any fainter and it is lost on layer 2, the brightest place.</summary>
+        public const float EmptySlotAlpha = 0.85f;
 
         public static bool HasSlot(int layer) => BackdropArt.HasSlot(layer);
 
