@@ -443,10 +443,12 @@ namespace Trial.Explore
             if (Screen.Node(Pinned) == null) Pinned = Screen.CurrentNodeId;
 
             if (layer != LastLayer) Backdrop.Show(place, now);
-            bool mapChanged = !ReferenceEquals(state.Map, MapRef);
+            // a fixed map whose place was revealed is a new map object of the same map: UpdateMap makes that room again
+            bool mapChanged = MapRef == null || (!ReferenceEquals(state.Map, MapRef) &&
+                !(state.Map.IsWild && MapRef.IsWild && state.Map.Layer == MapRef.Layer && state.Map.Seed == MapRef.Seed));
+            MapRef = state.Map;
             if (mapChanged)
             {
-                MapRef = state.Map;
                 BuildMap(Screen, !FirstRender || enter);
                 if (WalkerAnim == null) PlaceWalkerOnCurrent();
             }

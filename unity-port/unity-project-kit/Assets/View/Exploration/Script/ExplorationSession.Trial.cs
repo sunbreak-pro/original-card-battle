@@ -129,7 +129,7 @@ namespace Exploration
             var item = carried[index];
             if (!Trial) return true;
             if (item.Kind == ReliefKind.Teleport)
-                return MapIsLive && State.Map.Nodes.Any(n => ExplorationReducer.CanTeleport(State, n.Id));
+                return MapIsLive && DoorNode == None && State.Map.Nodes.Any(n => ExplorationReducer.CanTeleport(State, n.Id));
             var before = State;
             return ExplorationScreenBuilder.ChangeLines(before, ExplorationReducer.UseConsumable(before, index)).Count > 0;
         }
@@ -363,6 +363,7 @@ namespace Exploration
         public EventKind? EventAt(int nodeId)
         {
             var map = State.Map;
+            if (map.IsWild) return _wildEvents.TryGetValue(nodeId, out var drawn) ? drawn : (EventKind?)null;
             if (!ReferenceEquals(_eventMap, map))
             {
                 int layer = State.Profile.Layer;
@@ -431,6 +432,7 @@ namespace Exploration
             AimingSlot = None;
             PendingJumpSlot = None;
             int marks = State.TrainingMarks;
+            Reveal(nodeId); // a jump lands inside: a 休息 found that way is taken as rest
             State = ExplorationReducer.Teleport(State, slot, nodeId, choice);
             if (Trial && State.TrainingMarks > marks) TrainingWaiting = true; // the training card opens
             Arrived(nodeId);

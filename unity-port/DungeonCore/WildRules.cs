@@ -1,0 +1,190 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace DungeonCore
+{
+    /// <summary>One new place entered on a fixed map, in the order the life walked: what it held and how it went.</summary>
+    public sealed record WildStep(int NodeId, NodeKind Kind, EventKind? Event = null, bool Accepted = false, IReadOnlyList<string>? Enemies = null);
+
+    /// <summary>What the walk so far has done to the wood. The screen says these in words, never as numbers.</summary>
+    public enum WildSign
+    {
+        /// <summary>Two or more fights in a row: fewer fights next, more rests and events.</summary>
+        Calm,
+
+        /// <summary>The last place held no fight: more fights next, and elites.</summary>
+        Stirring,
+
+        /// <summary>A 重い宝箱 was opened: elites come to the sound for the rest of the layer.</summary>
+        ChestHeard,
+
+        /// <summary>A 走竜 is down: the 芽鹿 it hunted come out.</summary>
+        HoundDown,
+
+        /// <summary>A meal was eaten with the 茸の小人: they seldom attack.</summary>
+        MealShared,
+
+        /// <summary>A 泉 was found: 芽鹿 and スライム gather at the water.</summary>
+        WaterNear,
+    }
+
+    /// <summary>
+    /// What a place of a fixed map holds, drawn as the player enters (dungeon_exploration_v4.md §3.4). The weights move with the places entered
+    /// before it and their order; the numbers are a first proposal, not measured in play.
+    /// </summary>
+    public static class WildRules
+    {
+        private const string Dragoon = "polearm_warped", Hound = "shadow_hound", Stag = "sprout_stag",
+            Mushroom = "mushroom_folk", Slime = "forest_slime";
+
+        /// <summary>A run of fights or of quiet places counts up to this many.</summary>
+        private const int RunCap = 3;
+
+        /// <summary>From this row on, a life that has not rested yet finds a rest more easily.</summary>
+        private const int LateRow = 4;
+
+        public const int EnemyBase = 20;
+
+        private static readonly NodeKind[] Kinds = { NodeKind.Battle, NodeKind.Elite, NodeKind.Rest, NodeKind.Survey, NodeKind.Event };
+        private static readonly EventKind[] EventKinds = { EventKind.Spring, EventKind.HeavyChest, EventKind.StrangeMeal };
+
+        /// <summary>How many of the last places in a row held a fight (<paramref name="fights"/>), or held none.</summary>
+        private static int Run(IReadOnlyList<WildStep> path, bool fights)
+        {
+            int n = 0;
+            for (int i = path.Count - 1; i >= 0 && n < RunCap && path[i].Kind.IsCombat() == fights; i--) n++;
+            return n;
+        }
+
+        private static bool Took(IReadOnlyList<WildStep> path, EventKind kind) => path.Any(s => s.Event == kind && s.Accepted);
+
+        private static int Beaten(IReadOnlyList<WildStep> path, string enemy) => path.Count(s => s.Enemies != null && s.Enemies.Contains(enemy));
+
+        /// <summary>The weight of each kind for a place about to be entered. Every weight is 0 or more, and 戦闘 is never 0.</summary>
+        public static IReadOnlyDictionary<NodeKind, int> KindWeights(WildPlace place, IReadOnlyList<WildStep> path)
+        {
+            if (place == null) throw new ArgumentNullException(nameof(place));
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            int battle = 46, elite = 8, rest = 12, survey = 8, happening = 26;
+
+            int fights = Run(path, true), quiet = Run(path, false);
+            if (fights >= 2)
+            {
+                battle -= 14 * (fights - 1);
+                rest += 7 * (fights - 1);
+                happening += 7 * (fights - 1);
+            }
+            battle += 10 * quiet;
+            elite += 3 * quiet;
+            if (Took(path, EventKind.HeavyChest)) elite += 10;
+            if (place.DeadEnd)
+            {
+                elite += 10;
+                happening += 14;
+            }
+
+            int rests = path.Count(s => s.Kind == NodeKind.Rest);
+            if (rests > 0) rest = rest / (rests + 1);
+            else if (place.Row >= LateRow) rest += 20;
+            // the way in is gentle: no elite and no need of a rest yet
+            if (place.Row <= 1) elite = rest = 0;
+            if (path.Any(s => s.Kind == NodeKind.Survey)) survey = 0;
+            return new Dictionary<NodeKind, int>
+            {
+                [NodeKind.Battle] = battle,
+                [NodeKind.Elite] = elite,
+                [NodeKind.Rest] = rest,
+                [NodeKind.Survey] = survey,
+                [NodeKind.Event] = happening,
+            };
+        }
+
+        /// <summary>The weight of each event: the layer's own (LayerEvents), the quarter's lean, and a quarter for one already met.</summary>
+        public static IReadOnlyDictionary<EventKind, int> EventWeights(int layer, WildPlace place, IReadOnlyList<WildStep> path)
+        {
+            if (place == null) throw new ArgumentNullException(nameof(place));
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            var weights = new Dictionary<EventKind, int>();
+            foreach (EventKind kind in EventKinds)
+            {
+                int w = LayerEvents.WeightOf(kind, layer);
+                if ((kind == EventKind.StrangeMeal && place.Quarter == WildQuarter.West) ||
+                    (kind == EventKind.HeavyChest && place.Quarter == WildQuarter.East) ||
+                    (kind == EventKind.Spring && place.Quarter == WildQuarter.South)) w += 30;
+                if (path.Any(s => s.Event == kind)) w /= 4;
+                weights[kind] = w;
+            }
+            return weights;
+        }
+
+        /// <summary>The weight of one enemy among the layer's normal fights.</summary>
+        public static int EnemyWeight(string enemy, WildPlace place, IReadOnlyList<WildStep> path)
+        {
+            if (place == null) throw new ArgumentNullException(nameof(place));
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            int w = EnemyBase;
+            if ((enemy == Mushroom && place.Quarter == WildQuarter.West) ||
+                (enemy == Dragoon && place.Quarter == WildQuarter.East) ||
+                (enemy == Slime && place.Quarter == WildQuarter.South)) w += 15;
+            if (enemy == Stag && Beaten(path, Hound) > 0) w += 15;
+            if ((enemy == Stag || enemy == Slime) && Took(path, EventKind.Spring)) w += 10;
+            if (enemy == Mushroom && Took(path, EventKind.StrangeMeal)) w /= 4;
+            return Math.Max(1, w / (1 + Beaten(path, enemy)));
+        }
+
+        /// <summary>What waits in a place entered now. The boss, the entry and a trace are not drawn.</summary>
+        public static NodeKind DrawKind(WildPlace place, IReadOnlyList<WildStep> path, IRng rng)
+        {
+            var weights = KindWeights(place, path);
+            return Kinds[Draw(Kinds.Select(k => weights[k]).ToList(), rng)];
+        }
+
+        public static EventKind DrawEvent(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng)
+        {
+            var weights = EventWeights(layer, place, path);
+            return EventKinds[Draw(EventKinds.Select(k => weights[k]).ToList(), rng)];
+        }
+
+        /// <summary>A normal fight by <see cref="EnemyWeight"/>; the elite and the boss are the layer's own draw.</summary>
+        public static Encounter? DrawEncounter(NodeKind kind, int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng)
+        {
+            if (kind != NodeKind.Battle) return LayerEncounters.Pick(kind, layer, rng);
+            var pool = LayerEncounters.Of(layer).Normal;
+            return pool[Draw(pool.Select(e => EnemyWeight(e.EnemyIds.First(), place, path)).ToList(), rng)];
+        }
+
+        /// <summary>What the walk so far has changed, the newest cause first where they come from one step.</summary>
+        public static IReadOnlyList<WildSign> Signs(IReadOnlyList<WildStep> path)
+        {
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            var signs = new List<WildSign>();
+            if (Run(path, true) >= 2) signs.Add(WildSign.Calm);
+            if (Run(path, false) >= 1) signs.Add(WildSign.Stirring);
+            if (Took(path, EventKind.HeavyChest)) signs.Add(WildSign.ChestHeard);
+            if (Beaten(path, Hound) > 0) signs.Add(WildSign.HoundDown);
+            if (Took(path, EventKind.StrangeMeal)) signs.Add(WildSign.MealShared);
+            if (Took(path, EventKind.Spring)) signs.Add(WildSign.WaterNear);
+            return signs;
+        }
+
+        /// <summary>
+        /// The seed of a place's draw: the layer's, the place's and how many places came before it, so the same life walking
+        /// the same way finds the same things and another order finds others.
+        /// </summary>
+        public static ulong Seed(ulong layerSeed, int nodeId, int stepsBefore) =>
+            unchecked((layerSeed * SeededRng.Mix1 + (ulong)(nodeId + 1)) * SeededRng.Gamma + (ulong)stepsBefore);
+
+        private static int Draw(IReadOnlyList<int> weights, IRng rng)
+        {
+            if (rng == null) throw new ArgumentNullException(nameof(rng));
+            int roll = rng.NextInt(0, weights.Sum());
+            for (int i = 0; i < weights.Count; i++)
+            {
+                if (roll < weights[i]) return i;
+                roll -= weights[i];
+            }
+            return weights.Count - 1;
+        }
+    }
+}

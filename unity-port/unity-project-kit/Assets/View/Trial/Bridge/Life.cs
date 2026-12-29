@@ -354,6 +354,8 @@ namespace Trial.Bridge
             bool carvingKnown = start.CarvingKnown;
             LayerMap MapFor(LayerProfile profile, ulong seed)
             {
+                if (WildMap.Has(profile.Layer))
+                    return WildMap.Of(profile.Layer, seed, trace: !life.TraceTaken && traceLayers.Contains(profile.Layer));
                 LayerMapSpec spec = profile.MapSpec;
                 if (carvingKnown && spec.Quotas.ContainsKey(NodeKind.Carving)) spec = spec.With(NodeKind.Carving, 0);
                 if (!life.TraceTaken && traceLayers.Contains(profile.Layer)) spec = spec.With(NodeKind.Trace, 1);

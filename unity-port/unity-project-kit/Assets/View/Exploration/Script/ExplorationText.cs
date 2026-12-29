@@ -21,6 +21,7 @@ namespace Exploration
             NodeKind.Event => "事",
             NodeKind.Trace => "痕",
             NodeKind.Carving => "彫",
+            NodeKind.Unknown => "？",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -34,6 +35,7 @@ namespace Exploration
             NodeKind.Event => "イベント",
             NodeKind.Trace => "死亡地点の痕跡",
             NodeKind.Carving => "秘跡の彫り",
+            NodeKind.Unknown => "まだ見ぬ場所",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -92,6 +94,7 @@ namespace Exploration
             NodeKind.Event => "泉・宝箱・食事のどれかに出会う",
             NodeKind.Trace => "前の生の遺産を受け取る",
             NodeKind.Carving => "岩に彫られた、層の名を読む",
+            NodeKind.Unknown => "入るまで、何があるか分からない",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 

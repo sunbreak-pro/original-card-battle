@@ -12,8 +12,8 @@
 // the same declarations at once (the kit's CssStates leaves them to the element).
 //
 // On a map drawn as the rock's cross-section (#1050, MapLook.Strata: layer 1) the edge is a tunnel instead
-// (MakeTunnel): Exploration.Tunnel's curve stroked thick in the rock's colours, driven by the same classes. With the
-// layer's pictures (MapArt) it is a path of ink on the journal's page instead.
+// (MakeTunnel): Exploration.Tunnel's curve stroked thick in the rock's colours, driven by the same classes. On the
+// painted map (MapArt) it is a path over the trees instead, drawn only where the player walked or can go.
 using System;
 using System.Globalization;
 using Exploration;
@@ -61,8 +61,11 @@ namespace Trial.Explore
         /// <summary>The g's class drawn last (null until updateMap drew it).</summary>
         public string Cls;
 
-        private PathLayer _base;
-        private CssStates _states;
+        /// <summary>What lies under a path of the painted map (null elsewhere).</summary>
+        public PathGraphic Under;
+
+        private PathLayer _base, _under;
+        private CssStates _states, _underStates;
         private float[] _inlineDash;
 
         /// <summary>The tunnel this edge is drawn as on a strata map (#1050); null on the plain map.</summary>
@@ -80,8 +83,11 @@ namespace Trial.Explore
         private static string TunnelCss(StrataLayout s, StrataPalette p) =>
             "stroke: " + p.TunnelFar + "; stroke-width: " + Num(s.TunnelWidth) + "; stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
 
-        /// <summary>A path of ink on the journal's page, not walked.</summary>
-        private const string PaperPathCss = MapArt.PathFar + " stroke-linecap: butt; fill: none; transition: stroke 300ms, stroke-width 300ms;";
+        /// <summary>A path of the painted map, not walked and not open.</summary>
+        private const string PaperPathCss = MapArt.PathFar + " stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
+
+        /// <summary>What lies under it: clean paper along a walked path, the dark rims of an open one's dots.</summary>
+        private const string PaperUnderCss = MapArt.PathFarUnder + " stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
 
         /// <summary>A tunnel walked: lit by the place.</summary>
         private static string TunnelWalkedCss(StrataPalette p) => "stroke: " + p.TunnelWalked + ";";
@@ -101,6 +107,15 @@ namespace Trial.Explore
             string d = Curve(t, false);
             string baseCss = onPaper ? PaperPathCss : TunnelCss(s, p);
 
+            if (onPaper)
+            {
+                v.Under = PathGraphic.Make(v.G, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-path-under");
+                v._under = v.Under.Add(LineLayer(d, PaperUnderCss));
+                v._underStates = CssStates.Of(v.Under).Base(PaperUnderCss)
+                    .State("." + ClsWalked, MapArt.PathWalkedUnder)
+                    .State("." + ClsLit, MapArt.PathLitUnder);
+                v._underStates.Apply(instant: true);
+            }
             v.Base = PathGraphic.Make(v.G, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-tunnel");
             v._base = v.Base.Add(LineLayer(d, baseCss));
             v._states = CssStates.Of(v.Base).Base(baseCss)
@@ -150,6 +165,12 @@ namespace Trial.Explore
             _states.SetState("." + ClsWalked, cls == ClsWalked, false);
             _states.SetState("." + ClsLit, cls == ClsLit, false);
             _states.Apply(instant: first);
+            if (_underStates)
+            {
+                _underStates.SetState("." + ClsWalked, cls == ClsWalked, false);
+                _underStates.SetState("." + ClsLit, cls == ClsLit, false);
+                _underStates.Apply(instant: first);
+            }
             ApplyStatic();
         }
 
@@ -201,14 +222,20 @@ namespace Trial.Explore
         /// </summary>
         private void ApplyStatic()
         {
-            CssBlock b = global::Trial.Geometry.Css.Parse(_states.Effective());
-            StrokeStyle st = (_base.StrokeStyle ?? new StrokeStyle(1f)).Clone();
-            float[] dash = _inlineDash ?? b.Svg.DashArray;
+            ApplyStatic(Base, _base, _states, _inlineDash);
+            if (_underStates) ApplyStatic(Under, _under, _underStates, null);
+        }
+
+        private static void ApplyStatic(PathGraphic line, PathLayer layer, CssStates states, float[] inlineDash)
+        {
+            CssBlock b = global::Trial.Geometry.Css.Parse(states.Effective());
+            StrokeStyle st = (layer.StrokeStyle ?? new StrokeStyle(1f)).Clone();
+            float[] dash = inlineDash ?? b.Svg.DashArray;
             st.Dash = dash == null ? null : (float[])dash.Clone();
             if (b.Svg.LineCap.HasValue) st.Cap = b.Svg.LineCap.Value;
-            _base.StrokeStyle = st;
-            _base.Shadow = ShadowOf(b);
-            Base.LayersChanged();
+            layer.StrokeStyle = st;
+            layer.Shadow = ShadowOf(b);
+            line.LayersChanged();
         }
 
         /// <summary>A stroked line drawn as a rule declares it: stroke, stroke-width, caps, joins, dashes, drop-shadow.</summary>
