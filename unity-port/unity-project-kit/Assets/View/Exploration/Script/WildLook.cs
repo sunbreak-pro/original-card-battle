@@ -18,6 +18,7 @@ namespace Exploration
         {
             "gate", "well", "wolf", "stump", "spiral", "rock", "tower", "ring", "shrine", "grave", "arms",
             "cart", "camp", "log", "owl", "roofed-well", "fountain", "stones", "pond", "cave", "boss",
+            "spring", "spring-in-trees", "reeds", "brook", "bent-brook", "mossy-rocks", "ledge", "fallen-log", "glade", "ferns",
         };
 
         /// <summary>How far a path bends off the straight line, as a share of its length; neighbours bend opposite ways.</summary>
@@ -164,6 +165,9 @@ namespace Exploration
         /// <summary>The way toward a place not seen yet.</summary>
         public const string WayNote = "まだ行ったことのない道。着くまで、何があるかは分からない";
 
+        /// <summary>A scene of the wood next to the player, and one farther off. Neither tells that something is hidden in it.</summary>
+        public const string SceneWayNote = "道が続いている。近くまで行ける", SceneFarNote = "森の中に見える景色";
+
         /// <summary>The way into the boss's place, which can be felt from next door.</summary>
         public const string BossWayNote = "すぐ先に、大きな気配がある";
 
@@ -262,6 +266,16 @@ namespace Exploration
             "pond" => "岩に囲まれた池",
             "cave" => "岩の洞",
             "boss" => "角の門",
+            "spring" => "小さな泉",
+            "spring-in-trees" => "木立の泉",
+            "reeds" => "葦の池",
+            "brook" => "小川",
+            "bent-brook" => "曲がった小川",
+            "mossy-rocks" => "苔の岩",
+            "ledge" => "低い崖",
+            "fallen-log" => "倒れた木",
+            "glade" => "草地",
+            "ferns" => "シダの茂み",
             _ => throw new ArgumentOutOfRangeException(nameof(mark), mark, null),
         };
     }

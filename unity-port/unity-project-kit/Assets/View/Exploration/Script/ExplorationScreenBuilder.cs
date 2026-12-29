@@ -129,7 +129,9 @@ namespace Exploration
                 WildWay? way = !seen && standing == NodeStanding.Reachable ? map.Wood.WayTo(state.CurrentNodeId, node.Id) : (WildWay?)null;
                 MapPoint? at = place == null ? (MapPoint?)null : WildLook.PlaceAt(place);
                 MapPoint? spot = way.HasValue ? WildLook.WayAt(map.Wood.Place(state.CurrentNodeId), way.Value) : at;
-                string label = way.HasValue ? WildText.WayName(way.Value) + "へ" : node.Kind == NodeKind.Unknown ? PlaceName(state, node.Id) : ExplorationText.KindLabel(node.Kind);
+                string label = way.HasValue ? WildText.WayName(way.Value) + "へ"
+                    : standing == NodeStanding.Reachable && session.IsScene(node.Id) ? $"{WildText.WayName(map.Wood.WayTo(state.CurrentNodeId, node.Id))}の{PlaceName(state, node.Id)}へ"
+                    : node.Kind == NodeKind.Unknown ? PlaceName(state, node.Id) : ExplorationText.KindLabel(node.Kind);
                 nodes.Add(new NodePanel(node)
                 {
                     X = at.HasValue ? MapLayout.FractionX(at.Value.X) : (node.Column + 0.5f) / rowWidth,
@@ -204,10 +206,18 @@ namespace Exploration
                 {
                     edges.Add(new EdgeLine(node.Id, to, !entryWait && Open(node.Id, to) && Lit(state, nodes, node.Id, to),
                         state.Map.IsWild ? WildLook.Path(state.Map.Wood, node.Id, to) : null,
-                        session.IsSeen(node.Id) && session.IsSeen(to)));
+                        EdgeShown(session, node.Id, to)));
                 }
             }
             return edges;
+        }
+
+        /// <summary>A path is drawn between two known places, and from the one the player stands on to a scene next to it.</summary>
+        private static bool EdgeShown(ExplorationSession session, int from, int to)
+        {
+            int here = session.State.CurrentNodeId;
+            bool Ends(int id) => session.IsKnown(id) || session.IsScene(id) && (from == here || to == here);
+            return Ends(from) && Ends(to);
         }
 
         /// <summary>
@@ -358,7 +368,7 @@ namespace Exploration
                     break;
 
                 case NodeKind.Unknown:
-                    lines.AddRange(WildText.Look(WildPlaceOf(state, node.Id), session.IsSeen(node.Id)));
+                    lines.AddRange(WildText.Look(WildPlaceOf(state, node.Id), session.IsKnown(node.Id)));
                     break;
 
                 case NodeKind.Carving:

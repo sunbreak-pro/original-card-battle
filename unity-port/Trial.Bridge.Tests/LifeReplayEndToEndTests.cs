@@ -350,10 +350,10 @@ namespace Trial.Bridge.Tests
         }
 
         // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive; a change to one of
-        // them can ask for other seeds. With layer 1's wood (#1085), lineage 5 is the short story (about 20 seconds) and
-        // lineage 17 the long one (about 45). Of lineages 1〜24 no other plays the story: life 2 falls or misses the trace, or the heir lives on until the calendar runs out, which this story does not reach.
+        // them can ask for other seeds. With layer 1's wood (#1085), lineages 5, 9 and 24 play it in 10 to 20 seconds
+        // and lineage 6 in minutes. In most others life 2 falls or misses the trace.
         [TestCase(5UL)]
-        [TestCase(17UL)]
+        [TestCase(9UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
             var app = new App(Inheritance.NewLineage(lineageSeed));

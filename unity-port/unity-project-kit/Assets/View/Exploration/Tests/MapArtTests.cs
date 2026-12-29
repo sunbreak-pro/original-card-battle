@@ -25,6 +25,7 @@ namespace Exploration.Tests
             Assert.That(all, Has.Member("ExploreMap/journal-1/way-north"));
             Assert.That(all, Has.Member("ExploreMap/journal-1/block-rocks"));
             Assert.That(all, Has.Member("ExploreMap/journal-1/pale-20"));
+            Assert.That(all, Has.Member("ExploreMap/journal-1/mark-30"));
             foreach (NodeKind kind in Enum.GetValues(typeof(NodeKind)).Cast<NodeKind>().Where(MapArt.HasRoom))
                 for (int v = 0; v < 6; v++)
                     Assert.That(all, Has.Member(art.Room(kind, v)), $"{kind} {v}");

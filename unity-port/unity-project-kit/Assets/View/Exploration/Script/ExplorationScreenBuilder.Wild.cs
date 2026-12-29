@@ -17,6 +17,7 @@ namespace Exploration
             if (node.Id == session.DoorNode) return WildText.DoorNote;
             if (standing != NodeStanding.Far && standing != NodeStanding.Reachable) return null;
             if (!session.IsSeen(node.Id)) return node.Kind == NodeKind.Boss ? WildText.BossWayNote : WildText.WayNote;
+            if (session.IsScene(node.Id)) return standing == NodeStanding.Reachable ? WildText.SceneWayNote : WildText.SceneFarNote;
             return session.IsRemembered(node.Id) ? WildText.RememberedNote(session.State.Map.Record.KindAt(node.Id).Value) : null;
         }
 
@@ -27,7 +28,7 @@ namespace Exploration
         {
             LayerMap map = session.State.Map;
             if (!map.IsWild) return new BlockPanel[0];
-            return map.Record.Shut.Where(s => session.IsSeen(s.Path.From) || session.IsSeen(s.Path.To))
+            return map.Record.Shut.Where(s => session.IsKnown(s.Path.From) || session.IsKnown(s.Path.To))
                 .Select(s => new BlockPanel(s, WildLook.BlockAt(map.Wood, s.Path))).ToList();
         }
 
