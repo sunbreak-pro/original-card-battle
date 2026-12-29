@@ -90,8 +90,6 @@ worktree ごとに設計書のコピーを持つので、main を取り込んで
 | ファイル | 状態 | 代わりに読むもの |
 | --- | --- | --- |
 | `.claude/docs/vision/concept-v2.md` | SUPERSEDED | `concept-v3.md` |
-| `.claude/docs/vision/2026-06-11-gap-analysis.md` | SUPERSEDED | `requirements/tier1-core.md` |
-| `.claude/docs/vision/2026-06-11-realism-concept-kickoff.md` | SUPERSEDED | `concept-v3.md` |
 | `.claude/docs/battle_document/battle_core_v3.md` | SUPERSEDED | `battle_core_v4.md` |
 | `.claude/docs/battle_document/battle_logic.md` | PARTIALLY SUPERSEDED | `battle_core_v4.md` |
 | `.claude/docs/battle_document/battle_ui_ux_v1.md` | 旧版（View v1.1 の実装記録） | `battle_ui_ux_v2.md` |
@@ -106,11 +104,7 @@ worktree ごとに設計書のコピーを持つので、main を取り込んで
 | `.claude/docs/enemy_document/depth3_enemy_database.md` | WEB VERSION RECORD | `enemy_roster_v4.md` |
 | `.claude/docs/enemy_document/depth4_enemy_database.md` | WEB VERSION RECORD | `enemy_roster_v4.md` |
 | `.claude/docs/enemy_document/depth5_boss_database.md` | WEB VERSION RECORD | `enemy_roster_v4.md` |
-| `.claude/docs/danjeon_document/dungeon_exploration_ui_design_v3.0.md` | SUPERSEDED | `dungeon_exploration_v4.md` |
-| `.claude/docs/danjeon_document/return_system_design.md` | SUPERSEDED | `dungeon_exploration_v4.md` |
 | `.claude/docs/journal_document/journal_system_implementation_plan.md` | PARTIALLY SUPERSEDED | `concept-v3.md` §5 |
-| `.claude/docs/Overall_document/DESIGN_CHANGE_PLAN_lives_system.md` | SUPERSEDED | `concept-v3.md` §8 |
-| `.claude/docs/Overall_document/PROJECT_OVERVIEW.md` | スナップショット（2026-06-07） | `game_design_master.md` |
 | `.claude/docs/ap-equipment-system.md` | FROZEN | なし（防御は Guard のみ） |
 | `.claude/docs/item_document/EQUIPMENT_AND_ITEMS_DESIGN.md` | FROZEN | なし |
 | `.claude/docs/util_doument/inventory_design.md` | FROZEN | なし |
@@ -145,6 +139,7 @@ worktree ごとに設計書のコピーを持つので、main を取り込んで
 - **決定は本文へ入れ込む。** 「§N 20XX-XX-XX の決定」を末尾に積むのは記録としてだけです。積んだ時点で §2 の状態の欄に「§N 未反映」と書き、入れ込んだら消します。`battle_core_v4.md` §16〜§18 と `battle_ui_ux_v2.md` §11 で同じ形の食い違いが 2 回起きました
 - **他の文書の節番号と数値を写さない。** 「戦闘の元になる文書は §16〜§18」のような案内は、相手が改訂されると嘘になります。ファイル名までを書き、節は相手の目次に任せます
 - **元になる文書を新しいファイルに替えたら、旧版にバナーを付けて §3 へ行を移す。** バナーの 1 行目に SUPERSEDED / FROZEN / WEB VERSION RECORD のいずれかと、代わりに読むファイルを書きます
+- **旧版は、参照がなくなったら消す。** どの文書・スキル・コードからも指されなくなった旧版は、ファイルと §3 の行を同じコミットで消します。中身は git の履歴から戻せます
 - **新しい設計書は §2 の自分の表に行を足してから PR にする。** `npm run sources -- --check` が、一覧に無い設計書を検出します
 - **版を上げても本書を書かない。** 版の番号と経緯は元になる文書の冒頭の Status と改訂履歴に書きます。状態の欄に経緯を書き足すと、その行が毎回の PR で書き換わり、並行する PR とぶつかります（2026-10-04 の実測で、9/24 以降のコンフリクト 9 件のうち 6 件が本書でした）
 - **表の桁を揃えない。** 1 マスが長くなるたびに全行の空白が変わり、表に触る他の PR がすべてぶつかります。Markdown は prettier の対象から外してあり（`.prettierrc.json` の `requirePragma`）、表の空白は `npm run md:tables` で詰めます。`npm run md:tables -- --check` が残った桁揃えを検出します

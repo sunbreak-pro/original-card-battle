@@ -37,10 +37,6 @@
 
 ## Key Documents
 
-### Project Overview (Snapshot)
-
-- `Overall_document/PROJECT_OVERVIEW.md` - 最上流（構想/差別化/成長設計）+ 現状ステータス + 設計書vs実装の差分・未完了・ドキュメント不整合の横断スナップショット（2026-06-07）
-
 ### Battle System
 
 - `battle_document/battle_core_v4.md` - **数値の元になる文書（2026-09-13 起票、v4.2 は §16〜§18、v4.3 は §21 の間合い N）**: 属性 5 つ × 列 1〜4 の固定コスト（投入量は廃止）、特性（属性コンボ）、状態 10 語 + ボス専用 2（スタック制、プレイヤーは種類 6）、スタンス枠 1、手札 6 枚 / 全捨て、デッキ 20〜40 / 同種 3、横 1 列のマスの間合い N（全ての敵がマスを持つ。v4.3、§7）、連戦モード、試験台の基準 9 項目。カードは `card_document/swordsman_cards_v4.md`、敵は `enemy_document/enemy_roster_v4.md`。実装の計画は `vision/plans/2026-09-20-battle-scene-production.md` です（前の計画は `.claude/archive/2026-09-13-battle-v4-implementation.md`）
