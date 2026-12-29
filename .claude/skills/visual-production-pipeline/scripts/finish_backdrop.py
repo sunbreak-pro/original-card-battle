@@ -24,6 +24,7 @@ Per picture in backdrops.json:
            at: [source y of the ledge, stage y it lands on, scale] }
   arcs     lightning from cloud to cloud: { bolts: [x0, y0, x1, y1, width, light], in stage pixels; forks; seed }
   sun      [x, y, radius, light] in stage pixels: the disc burns, and its glow spreads over the sky and the water below it
+  gleam    [share, radius] violet crystals shine: they brighten by the share and spill soft light that far around them
   warm     share of amber and orange taken out (amber belongs to the player, world-v1 section 3 rule 4)
 """
 import json
@@ -160,6 +161,16 @@ def kindle(x: np.ndarray, spec: list) -> np.ndarray:
     lit = lit + ((near * 0.42 + wide * 0.3) * sky)[..., None] * np.array([0.9, 0.12, 0.12], np.float32)
     lit = lit + (streak * 0.5)[..., None] * np.array([1, 0.24, 0.18], np.float32)
     return 1 - (1 - np.clip(x, 0, 1)) * (1 - np.clip(lit * light, 0, 1))
+
+
+def gleam(x: np.ndarray, share: float, radius: float) -> np.ndarray:
+    """Let the violet crystals of a picture (float, 0 to 1) give off light."""
+    hsv = cv2.cvtColor(np.clip(x, 0, 1).astype(np.float32), cv2.COLOR_RGB2HSV)
+    k = smooth(1 - np.abs(hsv[..., 0] - 265) / 32) * smooth((hsv[..., 1] - 0.16) / 0.2) * smooth((hsv[..., 2] - 0.3) / 0.25)
+    k = cv2.GaussianBlur(cv2.morphologyEx(k, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), (0, 0), 1)
+    spill = cv2.GaussianBlur(k, (0, 0), radius) * 1.6 + cv2.GaussianBlur(k, (0, 0), radius * 3) * 2.4
+    lit = (k * 0.35)[..., None] * np.array([0.9, 0.8, 1], np.float32) + spill[..., None] * np.array([0.52, 0.34, 0.9], np.float32)
+    return 1 - (1 - np.clip(x, 0, 1)) * (1 - np.clip(lit * share, 0, 1))
 
 
 def recede(img: np.ndarray, spec: dict) -> np.ndarray:
@@ -377,6 +388,8 @@ def finish(source: Path, spec: dict) -> np.ndarray:
         x = floating_seat(x, source, spec["seat"])
     if "cap" in spec:
         x = hold_highlights(x, spec["cap"])
+    if "gleam" in spec:
+        x = gleam(x, *spec["gleam"])
     if "sun" in spec:
         x = kindle(x, spec["sun"])
     if "dusk" in spec:
