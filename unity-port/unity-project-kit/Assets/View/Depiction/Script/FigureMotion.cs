@@ -31,6 +31,16 @@ namespace Depiction
 
         public static string Folder(string id) => Root + "/" + Require(id);
 
+        /// <summary>
+        /// The pose whose picture is worn for <paramref name="pose"/> by a figure that has the pictures named (#1069): a pose
+        /// without its own keeps the standing picture.
+        /// </summary>
+        public static FigurePose Worn(FigurePose pose, bool hasAct, bool hasHit, bool hasDown)
+        {
+            bool own = pose == FigurePose.Act ? hasAct : pose == FigurePose.Hit ? hasHit : pose == FigurePose.Down && hasDown;
+            return own ? pose : FigurePose.Idle;
+        }
+
         /// <summary>The file a pose is read from. <see cref="FigurePose.Act"/> is a prefix: the first act_* picture is taken.</summary>
         public static string FileName(string id, FigurePose pose)
         {

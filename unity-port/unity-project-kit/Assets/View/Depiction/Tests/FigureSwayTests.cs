@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+
+namespace Depiction.Tests
+{
+    public class FigureSwayTests
+    {
+        private const int Columns = 32, Rows = 64;
+
+        private static float[] At(string artId, float seconds, float strength = 1f)
+        {
+            var grid = new SwayGrid(FigureSway.Of(artId), Columns, Rows);
+            var moved = new float[2 * grid.PointCount];
+            grid.At(seconds, strength, moved);
+            return moved;
+        }
+
+        // The largest move, in picture px, of the points inside a box over one loop.
+        private static float Reach(string artId, float x0, float y0, float x1, float y1)
+        {
+            SwaySpec spec = FigureSway.Of(artId);
+            float reach = 0f;
+            for (int step = 0; step < 24; step++)
+            {
+                float[] moved = At(artId, FigureSway.LoopSeconds * step / 24f);
+                for (int r = 0, i = 0; r <= Rows; r++)
+                    for (int c = 0; c <= Columns; c++, i++)
+                    {
+                        float x = spec.ArtWidth * c / Columns, y = spec.ArtHeight * r / Rows;
+                        if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+                        float dx = moved[2 * i] * spec.ArtWidth, dy = moved[2 * i + 1] * spec.ArtHeight;
+                        reach = Math.Max(reach, (float)Math.Sqrt(dx * dx + dy * dy));
+                    }
+            }
+            return reach;
+        }
+
+        [Test]
+        public void OnlyAnEnemyWithASpec_Sways()
+        {
+            Assert.That(FigureSway.Of("polearm_warped"), Is.Not.Null);
+            Assert.That(FigureSway.Of("no_such_enemy"), Is.Null);
+            Assert.That(FigureSway.Of(""), Is.Null);
+            Assert.That(FigureSway.Of(null), Is.Null);
+        }
+
+        [Test]
+        public void TheLoop_EndsWhereItBegan()
+        {
+            foreach (string id in FigureSway.All.Keys)
+                Assert.That(At(id, FigureSway.LoopSeconds), Is.EqualTo(At(id, 0f)).Within(1e-5f), id);
+        }
+
+        [Test]
+        public void NoStrength_IsTheStillPicture()
+        {
+            Assert.That(At("polearm_warped", 1.3f, 0f), Is.All.EqualTo(0f));
+        }
+
+        [Test]
+        public void TheSpearAndTheHandOnIt_StandStill()
+        {
+            Assert.That(Reach("polearm_warped", 60f, 200f, 125f, 1500f), Is.LessThan(0.6f));
+        }
+
+        [Test]
+        public void TheFeet_StayOnTheFloorLine()
+        {
+            Assert.That(Reach("polearm_warped", 0f, 1440f, 640f, 1536f), Is.LessThan(0.6f));
+        }
+
+        [Test]
+        public void TheHeadAndTheTail_MoveEnoughToSee()
+        {
+            // the picture stands 226 px tall on the screen, so 7 picture px are about one
+            Assert.That(Reach("polearm_warped", 280f, 440f, 420f, 560f), Is.GreaterThan(7f));
+            Assert.That(Reach("polearm_warped", 560f, 1200f, 640f, 1350f), Is.GreaterThan(14f));
+        }
+
+        [Test]
+        public void NeighbouringPoints_NeverCross()
+        {
+            foreach (KeyValuePair<string, SwaySpec> entry in FigureSway.All)
+                for (int step = 0; step < 24; step++)
+                {
+                    float[] moved = At(entry.Key, FigureSway.LoopSeconds * step / 24f, 1.6f);
+                    for (int r = 0; r <= Rows; r++)
+                        for (int c = 0; c <= Columns; c++)
+                        {
+                            int i = r * (Columns + 1) + c;
+                            if (c < Columns) Assert.That(1f / Columns + moved[2 * (i + 1)] - moved[2 * i], Is.GreaterThan(0f), entry.Key + " across");
+                            if (r < Rows) Assert.That(1f / Rows + moved[2 * (i + Columns + 1) + 1] - moved[2 * i + 1], Is.GreaterThan(0f), entry.Key + " down");
+                        }
+                }
+        }
+
+        [Test]
+        public void AWideBodyWithoutAHeadOrLimbs_SquashesAboutItsFeet()
+        {
+            var slime = new SwaySpec { ArtWidth = 1536f, ArtHeight = 900f, SquashDown = 0.05f, SquashOut = 0.04f };
+            SwayGrid grid = FigureSway.GridOf(slime);
+            Assert.That(grid.Columns, Is.GreaterThan(grid.Rows), "the cells follow the picture's shape");
+            var moved = new float[2 * grid.PointCount];
+            grid.At(FigureSway.LoopSeconds / 8f, 1f, moved);   // the press at its deepest
+            int bottomLeft = grid.Rows * (grid.Columns + 1);
+            Assert.That(moved[0], Is.EqualTo(-0.02f).Within(1e-5f), "the left edge goes out");
+            Assert.That(moved[1], Is.EqualTo(0.05f).Within(1e-5f), "the top comes down");
+            Assert.That(moved[2 * bottomLeft + 1], Is.EqualTo(0f).Within(1e-6f), "the foot line stays");
+        }
+
+        [Test]
+        public void AFloatingBody_RisesWhole()
+        {
+            SwayGrid grid = FigureSway.GridOf(new SwaySpec { ArtWidth = 1000f, ArtHeight = 1000f, Hover = 20f });
+            var moved = new float[2 * grid.PointCount];
+            grid.At(FigureSway.LoopSeconds / 4f, 1f, moved);
+            for (int i = 0; i < grid.PointCount; i++)
+            {
+                Assert.That(moved[2 * i], Is.EqualTo(0f).Within(1e-6f));
+                Assert.That(moved[2 * i + 1], Is.EqualTo(-0.02f).Within(1e-6f));
+            }
+        }
+
+        // The largest change, in picture px, of the distance between two grid points inside a rigid part over one loop.
+        private static float Bend(SwaySpec spec, float strength)
+        {
+            SwayGrid grid = FigureSway.GridOf(spec);
+            var moved = new float[2 * grid.PointCount];
+            float worst = 0f;
+            foreach (SwayRigid part in spec.Rigid)
+            {
+                var inside = new List<int>();
+                for (int i = 0; i < grid.PointCount; i++)
+                {
+                    float x = spec.ArtWidth * (i % (grid.Columns + 1)) / grid.Columns, y = spec.ArtHeight * (i / (grid.Columns + 1)) / grid.Rows;
+                    float still = 0f;
+                    foreach (SwayZone z in spec.Still) still = Math.Max(still, z.Weight(x, y, out _));
+                    if (still <= 0f && part.Zone.Weight(x, y, out _) >= 1f) inside.Add(i);
+                }
+                Assert.That(inside.Count, Is.GreaterThan(8), "the part holds enough points to test");
+                for (int step = 0; step < 24; step++)
+                {
+                    grid.At(FigureSway.LoopSeconds * step / 24f, strength, moved);
+                    foreach (int a in inside)
+                        foreach (int b in inside)
+                        {
+                            float x = spec.ArtWidth * (a % (grid.Columns + 1) - b % (grid.Columns + 1)) / grid.Columns;
+                            float y = spec.ArtHeight * (a / (grid.Columns + 1) - b / (grid.Columns + 1)) / grid.Rows;
+                            float mx = x + (moved[2 * a] - moved[2 * b]) * spec.ArtWidth, my = y + (moved[2 * a + 1] - moved[2 * b + 1]) * spec.ArtHeight;
+                            worst = Math.Max(worst, (float)Math.Abs(Math.Sqrt(mx * mx + my * my) - Math.Sqrt(x * x + y * y)));
+                        }
+                }
+            }
+            return worst;
+        }
+
+        [Test]
+        public void ARigidPart_KeepsItsShape()
+        {
+            Assert.That(FigureSway.Of("polearm_warped").Rigid, Is.Not.Empty, "the head is one");
+            foreach (SwaySpec spec in FigureSway.All.Values)
+                if (spec.Rigid.Length > 0) Assert.That(Bend(spec, 1.6f), Is.LessThan(0.05f));
+        }
+
+        [Test]
+        public void AnOutlinedZone_IsWholeInside_AndFadesOutside()
+        {
+            // an L, so the notch at (80, 20) is outside though the box around it is not
+            SwayZone zone = SwayZone.Inside(10f, new SwayPoint(0f, 0f), new SwayPoint(40f, 0f), new SwayPoint(40f, 60f), new SwayPoint(100f, 60f),
+                new SwayPoint(100f, 100f), new SwayPoint(0f, 100f));
+            Assert.That(zone.Weight(20f, 50f, out _), Is.EqualTo(1f));
+            Assert.That(zone.Weight(80f, 20f, out _), Is.EqualTo(0f));
+            Assert.That(zone.Weight(105f, 80f, out _), Is.EqualTo(0.5f).Within(1e-4f));
+        }
+
+        [Test]
+        public void ARigidPartWithoutTilt_OnlyMoves()
+        {
+            var spec = new SwaySpec
+            {
+                ArtWidth = 1000f, ArtHeight = 1000f,
+                Limbs = new[] { new SwayLimb { Zone = new SwayZone(200f, 300f, new SwayPoint(500f, 900f), new SwayPoint(500f, 300f)), Angle = 0.2f } },
+                Rigid = new[] { new SwayRigid { Zone = SwayZone.Inside(60f, new SwayPoint(400f, 200f), new SwayPoint(600f, 200f), new SwayPoint(600f, 400f), new SwayPoint(400f, 400f)), Joint = new SwayPoint(500f, 420f), Bone = new SwayPoint(500f, 600f), Tilt = 0f } },
+            };
+            SwayGrid grid = FigureSway.GridOf(spec);
+            var moved = new float[2 * grid.PointCount];
+            grid.At(FigureSway.LoopSeconds / 8f, 1f, moved);
+            int a = 16 * (grid.Columns + 1) + 28, b = 24 * (grid.Columns + 1) + 36;
+            Assert.That(Math.Abs(moved[2 * a]), Is.GreaterThan(0.02f));
+            Assert.That(moved[2 * a], Is.EqualTo(moved[2 * b]).Within(1e-6f));
+            Assert.That(moved[2 * a + 1], Is.EqualTo(moved[2 * b + 1]).Within(1e-6f));
+        }
+
+        [Test]
+        public void AClawOnABeatingWing_RidesTheWing_WithoutBending()
+        {
+            var wing = new SwayLimb { Zone = new SwayZone(150f, 260f, new SwayPoint(500f, 700f), new SwayPoint(900f, 300f)), Angle = 0.3f };
+            var claw = new SwayRigid { Zone = new SwayZone(60f, 110f, new SwayPoint(860f, 340f), new SwayPoint(900f, 300f)), Joint = new SwayPoint(850f, 350f), Bone = new SwayPoint(700f, 500f) };
+            var spec = new SwaySpec { ArtWidth = 1100f, ArtHeight = 1000f, Limbs = new[] { wing }, Rigid = new[] { claw } };
+            Assert.That(Bend(spec, 1f), Is.LessThan(0.05f));
+
+            SwayGrid grid = FigureSway.GridOf(spec);
+            var moved = new float[2 * grid.PointCount];
+            grid.At(FigureSway.LoopSeconds / 8f, 1f, moved);
+            int tip = (int)(0.3f * grid.Rows) * (grid.Columns + 1) + (int)(900f / 1100f * grid.Columns);
+            Assert.That(moved[2 * tip + 1] * spec.ArtHeight, Is.GreaterThan(60f), "it still goes up and down with the wing");
+        }
+    }
+}

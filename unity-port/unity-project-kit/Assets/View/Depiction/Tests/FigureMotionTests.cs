@@ -12,6 +12,15 @@ namespace Depiction.Tests
         // ---- the art's paths ----
 
         [Test]
+        public void APoseWithoutItsPicture_KeepsTheStandingOne()
+        {
+            Assert.That(CharacterArt.Worn(FigurePose.Act, true, false, false), Is.EqualTo(FigurePose.Act));
+            Assert.That(CharacterArt.Worn(FigurePose.Hit, true, false, true), Is.EqualTo(FigurePose.Idle));
+            Assert.That(CharacterArt.Worn(FigurePose.Down, false, false, true), Is.EqualTo(FigurePose.Down));
+            Assert.That(CharacterArt.Worn(FigurePose.Idle, true, true, true), Is.EqualTo(FigurePose.Idle));
+        }
+
+        [Test]
         public void TheArt_IsFiledUnderTheEnemysId_AsTheIntakeRulesNameIt()
         {
             Assert.That(CharacterArt.PathOf("polearm_warped", FigurePose.Idle),
