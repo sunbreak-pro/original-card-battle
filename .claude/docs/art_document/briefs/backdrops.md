@@ -95,13 +95,12 @@ Semi-realistic painterly fantasy environment painting, wide panoramic view of an
 - **仕上げで、足の線を地面の途中に置きます**（`ground` は 0.84〜0.95）。足の線より下にも本物の地面を 90 px 残します（`keep`）。前は足の線のすぐ下で無地になり、人物が絵の縁に立って見えました
 - **塗りは、仕上げで少し戻します**（`brush`。筆の幅と混ぜる割合）
 - **2 層の 2 枚と 7 層裏は、絵を変えずに、`ground` と `keep` だけを直しました**
-- **7 層表の 2 枚は、地面だけを別に描き、奥の縁で切り抜いて敷きます**（`floor`）。空の絵を変えずに済みます。通常戦の絵はタイトルの画面も使うので、地面はタイトルにも付きます
+- **7 層表の 2 枚は、水平線まで続く湖です**（2026-12-29 のこうだいさんの一言）。描き直さず、仕上げで空の絵を水面に映して作ります（`lake`）。水平線は y 652 です。映り込みは縦に 1.75 倍縮め（`squash`）、手札に隠れない高さに天の川が映るようにしています。通常戦の絵はタイトルの画面も使うので、タイトルも湖になります
 
 | 絵 | 強さ | 種 | 文 |
 | --- | --- | --- | --- |
 | 1 層 | 0.45 | 2 | Realistic dark fantasy matte painting for a game battle stage, believable natural materials, softly blended visible brush marks, soft dim light, atmospheric depth. An ancient sunken forest inside a collapsed cavern, weathered broken stone arches wrapped in thick roots and moss, a soft shaft of pale daylight falling through mist onto the ground. The ground is bare trodden earth with thin moss and a few small fallen leaves. Deep forest green, grey stone, earth brown. The whole lower third of the picture is a wide, level, open clearing seen from standing height, empty and unobstructed, its ground clearly visible all the way down to the bottom edge. Empty and silent. |
 | 1 層のボス戦 | 0.58 | 2 | Realistic dark fantasy matte painting for a game battle stage, believable natural materials, softly blended visible brush marks, soft dim light, atmospheric depth. The innermost hollow of an ancient sunken forest under a collapsed cavern roof, a colossal old tree at the left with huge shed antlers lying in the moss at its roots, a soft shaft of pale daylight through mist, mossy boulders far at the back. The ground is bare trodden earth with thin moss. Deep forest green, bark brown, grey stone. The whole lower third of the picture is a wide, level, open clearing seen from standing height, empty and unobstructed, its ground clearly visible all the way down to the bottom edge. Empty and silent. |
-| 7 層表の地面 | 0.65 | 2 | 1 層と同じ書き出しと結びに、古い暗い粘板岩の広い床の文を挟んだもの |
 
 ## ボス戦の文
 

@@ -434,6 +434,51 @@ def lay_floor(x: np.ndarray, source: Path, spec: dict) -> np.ndarray:
     return x * (1 - mask[..., None]) + ground * mask[..., None]
 
 
+def flood(x: np.ndarray, spec: dict) -> np.ndarray:
+    """Turn everything below the horizon into still water that mirrors the painting above it (float, 0 to 1).
+
+    The ripples live on a flat plane seen in perspective, so they are fine at the horizon and broad at the feet, and they
+    smear the mirror mostly up and down, as real water does. The mirror weakens toward the viewer into the water's own colour.
+    """
+    horizon = spec["horizon"]
+    rng = np.random.default_rng(spec.get("seed", 4))
+    below = np.arange(H - horizon, dtype=np.float32)[:, None] + 1.5
+    depth = 9000 / below
+    across = (np.arange(W, dtype=np.float32)[None] - W / 2) * depth / 420
+
+    def ripples(size_x: float, size_z: float) -> np.ndarray:
+        """Smooth noise on the water plane, about -1 to 1; it fades where a ripple is finer than a pixel row."""
+        n = 256
+        tile = cv2.GaussianBlur(np.tile(rng.normal(0, 1, (n, n)).astype(np.float32), (3, 3)), (0, 0), 1.6)[n : 2 * n, n : 2 * n]
+        tile /= tile.std() * 2
+        u, v = across / size_x, np.repeat(depth / size_z, W, axis=1)
+        value = cv2.remap(tile, np.mod(u, n).astype(np.float32), np.mod(v, n).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        return value * np.clip(size_z * below**2 / 9000 / 0.6, 0, 1)
+
+    long, short = ripples(9.0, 1.1), ripples(3.0, 0.35)
+    wave = (0.65 * long + 0.35 * short) * spec.get("swell", 1.0)
+    xx = np.repeat(np.arange(W, dtype=np.float32)[None], H - horizon, axis=0)
+    mirror = np.zeros((H - horizon, W, 3), np.float32)
+    shifts = np.linspace(-1, 1, 7, dtype=np.float32)
+    for shift in shifts:
+        rows = horizon - (1 + wave * 0.30 + shift * 0.05) * spec.get("squash", 1.0) * below - 2
+        mirror += cv2.remap(x, xx + wave * 0.05 * below, np.clip(np.abs(rows), 0, horizon - 1), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+    mirror /= len(shifts)
+    colour, near, far = spec["water"]
+    strength = near + (far - near) * np.exp(-below / 90)
+    water = mirror * strength[..., None] + rgb(colour) * (1 - strength[..., None])
+    # each ripple's far slope catches the bright haze over the horizon
+    colour, share = spec["glint"]
+    crest = np.clip(wave - 0.35, 0, 1) * share * np.exp(-below / 170)
+    water = water * (1 - crest[..., None]) + rgb(colour) * crest[..., None]
+    out = x.copy()
+    out[horizon:] = water
+    colour, share = spec["haze"]
+    y = np.arange(H, dtype=np.float32)
+    k = (share * np.where(y < horizon, np.exp((y - horizon) / 26), np.exp((horizon - y) / 15)))[:, None, None]
+    return out * (1 - k) + rgb(colour) * k
+
+
 def finish(source: Path, spec: dict) -> np.ndarray:
     if "sky" in spec:
         x = over_void(source, spec).astype(np.float32) / 255
@@ -478,6 +523,8 @@ def finish(source: Path, spec: dict) -> np.ndarray:
         x = floating_seat(x, source, spec["seat"])
     if "floor" in spec:
         x = lay_floor(x, source, spec["floor"])
+    if "lake" in spec:
+        x = flood(x, spec["lake"])
     if "cap" in spec:
         x = hold_highlights(x, spec["cap"])
     if "gleam" in spec:
