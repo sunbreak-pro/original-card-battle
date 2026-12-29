@@ -40,9 +40,9 @@ namespace Depiction.Bridge.Tests
             cues.Single(c => (c.Kind == CueKind.Hit || c.Kind == CueKind.Slash) && c.HpAfter != Cue.Unchanged);
 
         [Test]
-        public void ATraitsAdd_IsNamedByItsCondition()
+        public void ATraitsAdd_IsTheNumberAlone()
         {
-            Assert.That(Wound(PlayKesaCut(0, StatusSet.Empty)).SideLabel, Is.EqualTo("+5 間合い"));
+            Assert.That(Wound(PlayKesaCut(0, StatusSet.Empty)).SideLabel, Is.EqualTo("+5"));
         }
 
         [Test]
@@ -55,7 +55,7 @@ namespace Depiction.Bridge.Tests
         public void AFragileTarget_PutsTheMultiplierAfterTheTrait()
         {
             var fragile = StatusSet.Of((StatusKind.Fragile, 1));
-            Assert.That(Wound(PlayKesaCut(0, fragile)).SideLabel, Is.EqualTo("+5 間合い ×1.5 脆化"));
+            Assert.That(Wound(PlayKesaCut(0, fragile)).SideLabel, Is.EqualTo("+5 ×1.5 脆化"));
             Assert.That(Wound(PlayKesaCut(1, fragile)).SideLabel, Is.EqualTo("×1.5 脆化"));
         }
 
@@ -131,8 +131,8 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheLabel_LeavesAStanceOfTimesOneOut()
         {
-            Assert.That(CoreText.HitLabel(0, null, null, (1, "背水の陣"), null), Is.EqualTo(""));
-            Assert.That(CoreText.HitLabel(0, null, StatusKind.Empower, null, (2, "背水の陣")), Is.EqualTo("×1.5 強化 ×2 背水の陣"));
+            Assert.That(CoreText.HitLabel(0, null, (1, "背水の陣"), null), Is.EqualTo(""));
+            Assert.That(CoreText.HitLabel(0, StatusKind.Empower, null, (2, "背水の陣")), Is.EqualTo("×1.5 強化 ×2 背水の陣"));
         }
 
         [Test]

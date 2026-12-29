@@ -414,28 +414,19 @@ namespace Depiction.Bridge
         // ---- the words of a trait condition (#575) ---------------------------------------------
 
         /// <summary>
-        /// One condition in each of the forms the screen words it (#575): the clause of the card's sentence and,
-        /// for the signals inside the battle, the short line and the word (CoreText.ConditionWord, HitLabel; #1040
-        /// takes these two off the screen). One row a condition in <see cref="Table"/>, so a condition added to
-        /// BattleCore without a row stops at <see cref="Of"/> instead of leaving one of the forms empty.
+        /// How the screen words one condition (#575): the clause of the card's sentence. One row a condition in
+        /// <see cref="Table"/>, so a condition added to BattleCore without a row stops at <see cref="Of"/> instead of
+        /// leaving a card's sentence without its condition.
         /// </summary>
         public sealed class ConditionWords
         {
-            public ConditionWords(Func<Trait, string> shortForm, Func<Trait, CardDef, string> clause, string term)
+            public ConditionWords(Func<Trait, CardDef, string> clause)
             {
-                Short = shortForm;
                 Clause = clause;
-                Term = term;
             }
-
-            /// <summary>The fired trait's line, with no spaces ("間合い2以上", "残4").</summary>
-            public Func<Trait, string> Short { get; }
 
             /// <summary>swordsman_cards_v4 §1.2: the clause before the comma ("間合いが 2 以上なら").</summary>
             public Func<Trait, CardDef, string> Clause { get; }
-
-            /// <summary>The word a fired condition is signalled with ("間合い", "温存").</summary>
-            public string Term { get; }
 
             /// <summary>The row of <paramref name="condition"/>. A condition BattleCore added without a row stops here.</summary>
             public static ConditionWords Of(BattleCore.TraitCondition condition)
@@ -445,102 +436,69 @@ namespace Depiction.Bridge
                 throw new ArgumentOutOfRangeException(nameof(condition), condition, "No words for the trait condition " + condition);
             }
 
-            /// <summary>The attribute in the short line: the same word as everywhere, in brackets ("(攻撃)").</summary>
-            private static string Bracketed(BattleAttribute attribute) => "(" + AttributeWord(attribute) + ")";
-
             /// <summary>Every condition BattleCore knows, one row each.</summary>
             public static readonly IReadOnlyDictionary<BattleCore.TraitCondition, ConditionWords> Table =
                 new Dictionary<BattleCore.TraitCondition, ConditionWords>
                 {
                     {
                         BattleCore.TraitCondition.GapAtMost, new ConditionWords(
-                            t => t.Threshold == 0 ? "間合い0" : "間合い" + t.Threshold + "以下",
-                            (t, d) => t.Threshold == 0 ? "間合いが 0 なら" : "間合いが " + t.Threshold + " 以下なら",
-                            "間合い")
+                            (t, d) => t.Threshold == 0 ? "間合いが 0 なら" : "間合いが " + t.Threshold + " 以下なら")
                     },
                     {
                         BattleCore.TraitCondition.GapAtLeast, new ConditionWords(
-                            t => "間合い" + t.Threshold + "以上",
-                            (t, d) => "間合いが " + t.Threshold + " 以上なら",
-                            "間合い")
+                            (t, d) => "間合いが " + t.Threshold + " 以上なら")
                     },
                     {
                         BattleCore.TraitCondition.Unguarded, new ConditionWords(
-                            t => "無防備",
-                            (t, d) => "敵の Guard が 0 なら",
-                            "無防備")
+                            (t, d) => "敵の Guard が 0 なら")
                     },
                     {
                         BattleCore.TraitCondition.Reserve, new ConditionWords(
-                            t => "残" + t.Threshold,
-                            (t, d) => "出した後のスタミナが " + t.Threshold + " 以上なら",
-                            "温存")
+                            (t, d) => "出した後のスタミナが " + t.Threshold + " 以上なら")
                     },
                     {
                         BattleCore.TraitCondition.Combo, new ConditionWords(
-                            t => "連動" + Bracketed(t.Attribute),
-                            (t, d) => "このターンに先に" + AttributeWord(t.Attribute) + "の札を出していれば",
-                            "連動")
+                            (t, d) => "このターンに先に" + AttributeWord(t.Attribute) + "の札を出していれば")
                     },
                     {
                         BattleCore.TraitCondition.Moved, new ConditionWords(
-                            t => "移動後",
-                            (t, d) => "このターンに自分が動いた後なら",
-                            "移動後")
+                            (t, d) => "このターンに自分が動いた後なら")
                     },
                     {
                         BattleCore.TraitCondition.OmenIs, new ConditionWords(
-                            t => "予兆" + OmenWord(t.Omen),
-                            (t, d) => "敵の予兆が" + OmenWord(t.Omen) + "なら",
-                            "予兆")
+                            (t, d) => "敵の予兆が" + OmenWord(t.Omen) + "なら")
                     },
                     {
                         BattleCore.TraitCondition.Desperate, new ConditionWords(
-                            t => "死力",
-                            (t, d) => "出す前のスタミナが " + Constants.DesperateThreshold + " 以下なら",
-                            "死力")
+                            (t, d) => "出す前のスタミナが " + Constants.DesperateThreshold + " 以下なら")
                     },
                     {
                         BattleCore.TraitCondition.FirstPlay, new ConditionWords(
-                            t => "初手",
-                            (t, d) => "このターンに最初に出す札なら",
-                            "初手")
+                            (t, d) => "このターンに最初に出す札なら")
                     },
                     {
                         BattleCore.TraitCondition.Finisher, new ConditionWords(
-                            t => "締め",
-                            (t, d) => "このターンに " + Constants.FinisherPlayNumber + " 枚目以降に出すなら",
-                            "締め")
+                            (t, d) => "このターンに " + Constants.FinisherPlayNumber + " 枚目以降に出すなら")
                     },
                     {
                         BattleCore.TraitCondition.Broken, new ConditionWords(
-                            t => "崩し後",
-                            (t, d) => "敵のスタミナが " + Constants.BrokenBelow + " 未満なら",
-                            "崩し後")
+                            (t, d) => "敵のスタミナが " + Constants.BrokenBelow + " 未満なら")
                     },
                     {
                         BattleCore.TraitCondition.Chain, new ConditionWords(
-                            t => "連打",
-                            (t, d) => "直前に出した札も" + AttributeWord(d.Attribute) + "の札なら",
-                            "連打")
+                            (t, d) => "直前に出した札も" + AttributeWord(d.Attribute) + "の札なら")
                     },
                     {
                         BattleCore.TraitCondition.Thin, new ConditionWords(
-                            t => "手薄",
-                            (t, d) => "出した後の手札が " + Constants.ThinHandMax + " 枚以下なら",
-                            "手薄")
+                            (t, d) => "出した後の手札が " + Constants.ThinHandMax + " 枚以下なら")
                     },
                     {
                         BattleCore.TraitCondition.FoeHas, new ConditionWords(
-                            t => "相手" + WatchWord(t),
-                            (t, d) => "敵に" + WatchWord(t) + "が付いていれば",
-                            "敵の状態")
+                            (t, d) => "敵に" + WatchWord(t) + "が付いていれば")
                     },
                     {
                         BattleCore.TraitCondition.SelfHas, new ConditionWords(
-                            t => "自分" + WatchWord(t),
-                            (t, d) => "自分に" + WatchWord(t) + "が付いていれば",
-                            "自分の状態")
+                            (t, d) => "自分に" + WatchWord(t) + "が付いていれば")
                     },
                 };
         }

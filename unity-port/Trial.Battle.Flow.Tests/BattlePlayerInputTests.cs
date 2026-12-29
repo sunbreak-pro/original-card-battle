@@ -457,7 +457,7 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(info.Bars.Select(b => b.Label), Is.EqualTo(new[] { "攻撃", "防御", "スキル", "スタンス" }));
             Assert.That(info.Bars.Select(b => b.Color), Is.EqualTo(new[] { "var(--violet)", "var(--guard)", "var(--amber)", "var(--crimson)" }));
             Assert.That(info.Bars.Sum(b => b.Value), Is.EqualTo(0), "no card was played");
-            Assert.That(info.Stats, Is.EqualTo(new[] { "特性の発動 0 回", rig.Source.Frame.Corner.Turn + " ターン戦った" }));
+            Assert.That(info.Stats, Is.EqualTo(new[] { "条件の効果 0 回", rig.Source.Frame.Corner.Turn + " ターン戦った" }));
             Assert.That(info.Button, Is.EqualTo("手記へ"));
             rig.Run(20_000);
             Assert.That(rig.Finished, Is.EqualTo(0), "a loss waits for 「手記へ」");
