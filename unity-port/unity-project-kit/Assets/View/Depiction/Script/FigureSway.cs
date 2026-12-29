@@ -339,6 +339,61 @@ namespace Depiction
                     },
                 },
             },
+            // 瘴角の芽鹿: three legs stand still, the raised one swings from the knee; the leaves on its back stir out of step.
+            // Values: the enemy's motion.json, with softer edges and a smaller tail, leaf and foreleg, so that no cell folds over
+            ["sprout_stag"] = new SwaySpec
+            {
+                ArtWidth = 719f, ArtHeight = 907f, MaxCells = 80, LoopSeconds = 7.6f,
+                BreathLift = 6f, BreathTop = 360f, Waist = 560f,
+                Chest = new SwayPoint(360f, 360f), ChestReach = 200f, ChestSwell = 0.006f,
+                // the near hind leg: the tail hangs right beside its hock
+                Still = new[] { new SwayZone(18f, 52f, new SwayPoint(572f, 640f), new SwayPoint(585f, 800f), new SwayPoint(570f, 890f)) },
+                Limbs = new[]
+                {
+                    // the neck, slowly and then a little faster over it
+                    new SwayLimb { Zone = FawnNeck(), Angle = 0.05f, Turns = 1, Lag = 0.4f, Whip = 0.5f, Power = 1.2f },
+                    new SwayLimb { Zone = FawnNeck(), Angle = 0.016f, Turns = 3, Lag = 1.2f, Whip = 0.5f, Power = 1.2f },
+                    // the thorn and the leaf round it, the leaf behind, the leaf under it
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(110f, 150f, new SwayPoint(260f, 285f), new SwayPoint(304f, 161f), new SwayPoint(335f, 12f)),
+                        Angle = 0.022f, Lag = 2f, Whip = 0.3f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(44f, 130f, new SwayPoint(372f, 123f), new SwayPoint(465f, 121f), new SwayPoint(558f, 133f)),
+                        Angle = 0.07f, Lag = 2.6f, Whip = 0.8f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(34f, 54f, new SwayPoint(298f, 198f), new SwayPoint(341f, 229f), new SwayPoint(375f, 279f)),
+                        Angle = 0.07f, Lag = 3.4f, Whip = 0.6f,
+                    },
+                    // tail
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(30f, 90f, new SwayPoint(530f, 397f), new SwayPoint(564f, 477f), new SwayPoint(589f, 577f), new SwayPoint(620f, 663f)),
+                        Angle = 0.05f, Whip = 1.6f, Power = 1.4f, HeldByStill = true,
+                    },
+                    // the raised foreleg, from the knee
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(22f, 46f, new SwayPoint(124f, 549f), new SwayPoint(149f, 707f), new SwayPoint(138f, 815f)),
+                        Angle = 0.032f, Turns = 1, Lag = 1.4f, Whip = 0.3f,
+                    },
+                },
+                // the head with its antlers
+                Rigid = new[]
+                {
+                    new SwayRigid
+                    {
+                        Zone = SwayZone.Inside(36f, new SwayPoint(0f, 285f), new SwayPoint(0f, 136f), new SwayPoint(16f, 87f), new SwayPoint(68f, 37f),
+                            new SwayPoint(180f, 6f), new SwayPoint(231f, 6f), new SwayPoint(231f, 87f), new SwayPoint(192f, 124f),
+                            new SwayPoint(183f, 149f), new SwayPoint(130f, 205f), new SwayPoint(87f, 270f)),
+                        Joint = new SwayPoint(99f, 198f), Bone = new SwayPoint(130f, 267f), Tilt = 0.7f,
+                    },
+                },
+            },
             // 蔓冠の大鹿: the head with its antlers moves as one piece, the leaves behind it stream, the legs stand still.
             // Values: the shader of the approved sample (deer.html), whose points lie 60 px in from the picture's edge
             ["vine_crown_stag"] = new SwaySpec
@@ -360,6 +415,9 @@ namespace Depiction
 
         private static SwayZone HoundNeck() => new SwayZone(100f, 170f, new SwayPoint(500f, 290f), new SwayPoint(400f, 290f),
             new SwayPoint(300f, 295f), new SwayPoint(205f, 300f), new SwayPoint(70f, 345f));
+
+        private static SwayZone FawnNeck() => new SwayZone(62f, 122f, new SwayPoint(198f, 347f), new SwayPoint(149f, 285f),
+            new SwayPoint(112f, 223f), new SwayPoint(93f, 186f), new SwayPoint(93f, 99f));
 
         private static SwayRamp StagLeaves() => SwayRamp.Outward(990f, 1165f, 960f, 1160f, 480f);
 
