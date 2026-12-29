@@ -41,6 +41,7 @@ namespace Depiction.Bridge.Tests
             "DepictionFrame.Enemies",
             "StanceRow.Decay", "StanceRow.Effect", // #605: the stance frame's hover panel
             "Cue.SideLabel", // #455: what rode on a blow, beside its floating number
+            "UnitFrame.Broken", // #1081: the 崩し中 mark
         };
 
         // ======================================================================= 1. one enemy, as before

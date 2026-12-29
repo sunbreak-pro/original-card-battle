@@ -408,6 +408,14 @@ namespace Trial.Battle
             });
             var sorted = new List<StatusChip>(list.Count);
             foreach (KeyValuePair<int, StatusChip> kv in order) sorted.Add(kv.Value);
+            // 崩し中 stands first whatever came after it, so it never folds into 「+n」.
+            int broken = sorted.FindIndex(c => c.Label == HudUtil.BrokenLabel);
+            if (broken > 0)
+            {
+                StatusChip mark = sorted[broken];
+                sorted.RemoveAt(broken);
+                sorted.Insert(0, mark);
+            }
             return sorted;
         }
 
@@ -934,6 +942,7 @@ namespace Trial.Battle
                     StatusChip copy = CopyChip(c);
                     if (copy.Kind != ChipKind.Lasting) list.Add(copy);
                 }
+            if (_foe && unit.Broken != null) list.Add(CopyChip(unit.Broken));
             _chips = OrderChips(list);
             RenderChips(false);
         }

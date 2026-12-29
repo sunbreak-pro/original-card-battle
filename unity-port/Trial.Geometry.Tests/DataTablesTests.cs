@@ -10,10 +10,10 @@ namespace Trial.Geometry.Tests
         [Test]
         public void DsIconTableMatchesTheJs()
         {
-            Assert.That(DsIcons.Names.Count, Is.EqualTo(36));
+            Assert.That(DsIcons.Names.Count, Is.EqualTo(37), "the JS's 36 and 崩し中");
             Assert.That(DsIcons.Names[0], Is.EqualTo("sword"));
             Assert.That(DsIcons.Names[35], Is.EqualTo("speed3"));
-            Assert.That(DsIcons.Labels.Count, Is.EqualTo(36));
+            Assert.That(DsIcons.Labels.Count, Is.EqualTo(37));
             Assert.That(DsIcons.Names.All(n => DsIcons.Labels.ContainsKey(n)), Is.True);
             Assert.That(DsIcons.Labels["plus"], Is.EqualTo("「+n」"));
             Assert.That(DsIcons.Labels["speed2"], Is.EqualTo("速さ ×1.25"));
@@ -173,8 +173,10 @@ namespace Trial.Geometry.Tests
         [Test]
         public void EveryShippedStringIsByteIdenticalToTheJs()
         {
-            Assert.That(Sha(Table(DsIcons.Names, DsIcons.Paths)), Is.EqualTo(JsIcons), "ICONS");
-            Assert.That(Sha(Table(DsIcons.Names, DsIcons.Labels)), Is.EqualTo(JsLabels), "ICON_LABELS");
+            // 崩し中 (#1081) is Unity's own icon; the rest are the JS's.
+            string[] js = DsIcons.Names.Where(n => n != "broken").ToArray();
+            Assert.That(Sha(Table(js, DsIcons.Paths)), Is.EqualTo(JsIcons), "ICONS");
+            Assert.That(Sha(Table(js, DsIcons.Labels)), Is.EqualTo(JsLabels), "ICON_LABELS");
             Assert.That(Sha(Table(ExploreIcons.Names, ExploreIcons.Paths)), Is.EqualTo(JsExplore), "EXPLORE_ICONS");
             string figs = string.Join("\n", DsFigures.Figures.Select(f =>
                 string.Join("\t", f.Name, N(f.W), N(f.H), N(f.Body), N(f.Cx), f.Side) + "\n" + string.Join("\n", f.Paths)));

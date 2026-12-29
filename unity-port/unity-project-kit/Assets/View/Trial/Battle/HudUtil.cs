@@ -170,6 +170,9 @@ namespace Trial.Battle
             [PileKind.Exile] = "exile",
         };
 
+        /// <summary>The word UnitFrame.Broken carries (StatusChipText.BrokenLabel).</summary>
+        public const string BrokenLabel = "崩し中";
+
         private static Dictionary<string, HudStatusIcon> _statusIds;
 
         // js: scenes/battle/hud/util.js:91
@@ -189,6 +192,8 @@ namespace Trial.Battle
                     // Object.keys order and Map.set: a later row of the same name wins, as in the JS.
                     _statusIds[s.Name] = new HudStatusIcon(id, s.Self);
                 }
+                // Not a status of the DS's table: the mark of UnitFrame.Broken.
+                _statusIds[BrokenLabel] = new HudStatusIcon("broken", false);
             }
             return label != null && _statusIds.TryGetValue(label, out HudStatusIcon hit) ? hit : (HudStatusIcon?)null;
         }
