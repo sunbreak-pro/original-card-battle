@@ -1,8 +1,8 @@
 // One unit's numbers under its feet (battle-visual-v1 §4.5, §7.3, #1081), with no panel under them: the HP row (number,
-// bar with the grey band that follows it down and the wick stripes of a held card's HP loss), the Guard row (shield and
-// number while there is Guard; an enemy's stamina dot, number and 構えの盾 on the right) and the statuses, each an
-// icon alone (its name, count and effect are in the 説明パネル a hover opens and a right click pins), which wrap and fold into
-// "+n". While there is Guard the whole bar is the Guard's colour.
+// bar with the grey band that follows it down and the wick stripes of a held card's HP loss) and the statuses, each an
+// icon alone (its name, count and effect are in the 説明パネル a hover opens and a right click pins), which fold into
+// "+n". While there is Guard the whole bar is the Guard's colour and its shield and number stand on it. An enemy's stamina
+// is not drawn (2026-12-29); what it means for the player is the 崩し中 icon.
 // It shows the values it is handed; the bar's width is the only thing derived here (a drawing scale, not a rule). In
 // layer.panels.
 //
@@ -42,12 +42,7 @@ namespace Trial.Battle
     {
         // ---- StatusBarView's own numbers (the prefab's, laid out again at run time) ----------------------------------------
 
-        // js: scenes/battle/hud/status.js:23
-        private const int PlayerChipsMax = 6;
-        // js: scenes/battle/hud/status.js:24
-        private const int EnemyChipsMax = 4;
-        private const float NumberPx = 28f, StaminaPx = 24f, NumberEdge = 2.5f;
-        private const float GuardShield = 28f, ReserveShield = 22f, StaminaDot = 14f;
+        private const float NumberEdge = 2.5f;
         /// <summary>The chips' 説明パネル: 340 wide, its bottom 38 px over the chip's bottom, 16 px inside the screen.</summary>
         // js: scenes/battle/hud/status.js:33
         private const float TipWidth = 340f;
@@ -80,9 +75,7 @@ namespace Trial.Battle
         /// <summary>The bar while the unit has Guard (#1080).</summary>
         private const string GuardFillCss = "background: var(--guard);";
         private const string DownFillCss = "background: var(--steel);";
-        private const string GuardCss = "position: absolute; display: flex; align-items: center; gap: 6px;";
-        private const string FoeStCss = "position: absolute; display: flex; align-items: center; gap: 5px;";
-        private const string DotCss = "display: block; flex: none; border-radius: 50%; background: var(--ink-muted); box-shadow: 0 0 0 2px var(--ground);";
+        private const string GuardCss = "position: absolute; display: flex; align-items: center; gap: 3px;";
         /// <summary>hud.css:44 .ocbg-battle-chips</summary>
         private const string ChipsCss = "position: absolute; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px;";
         /// <summary>A status with an icon stands as the icon alone, in a box for the pointer.</summary>
@@ -91,19 +84,6 @@ namespace Trial.Battle
         private const string ChipCss = "background: var(--panel-solid); pointer-events: auto; box-sizing: border-box; color: var(--ink); transform-origin: 50% 50%;";
         /// <summary>hud.css:46 .ocbg-battle-chip .ocb-mono</summary>
         private const string ChipMonoCss = "font-variant-numeric: tabular-nums;";
-        /// <summary>hud.css:49 .ocbg-battle-tip (added by the hud's tip)</summary>
-        private const string TipCss = "position: absolute; pointer-events: none; box-sizing: border-box;";
-        /// <summary>hud.css:50 .ocbg-battle-chiptip .ocb-tip-head</summary>
-        private const string ChipTipHeadCss = "color: var(--ink);";
-        /// <summary>hud.css:51 .ocbg-battle-chiptip .ocb-tip-head small</summary>
-        private const string ChipTipSmallCss = "color: var(--ink); font-weight: 400;";
-        /// <summary>hud.css:52 .ocbg-battle-chiptip p</summary>
-        private const string ChipTipPCss = "color: var(--ink);";
-        /// <summary>hud.css:53 .ocbg-battle-chiptip p + p</summary>
-        private const string ChipTipPPlusPCss = "margin-top: 4px;";
-        /// <summary>hud.css:54 .ocbg-battle-chiptip p span</summary>
-        private const string ChipTipPSpanCss = "color: var(--ink); font-weight: 700; margin-right: 10px;";
-
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         /// <summary>One chip's view: { el, chip, rest } (status.js:233), with its node, box and :hover.</summary>
@@ -141,11 +121,9 @@ namespace Trial.Battle
         private int _loss;
         private int _guard = -1;
         private int _stamina;
-        private bool _showStamina;
         /// <summary>The shield is breaking: it stands until the crack ends though the Guard is 0.</summary>
         private bool _cracking;
         private int _crackToken;
-        private bool? _reserve;
         private bool _down;
         private List<StatusChip> _chips = new List<StatusChip>();
         private string _chipKey = "";
@@ -173,9 +151,6 @@ namespace Trial.Battle
         private readonly PathGraphic _guardIcon;
         private readonly TextMeshProUGUI _guardNum;
         private readonly RectTransform _guardBadge;
-        private readonly TextMeshProUGUI _stNum;
-        private readonly RectTransform _reserveBox;
-        private readonly RectTransform _stGroup;
         private readonly RectTransform _chipsEl;
         private OcbElement _swatchEl;
         // The bar's box and its rounded clip (overflow: hidden).
@@ -203,7 +178,7 @@ namespace Trial.Battle
             // js: scenes/battle/hud/status.js:84
             _el = Ocb.El(env.Layer.Panels, "ocbg-battle-stat" + (_foe ? " is-foe" : " is-self"), StatCss);
             _elNode = UiNode.Of(_el);
-            _hpNum = Label.Make(_el, "", Ocb.EdgedNumber(NumberPx, NumberEdge, DsTokens.Ink), 0f, 0f, 0f, NumberPx, "ocbg-battle-stat-hp");
+            _hpNum = Label.Make(_el, "", Ocb.EdgedNumber(StatusRows.NumberPx, NumberEdge, DsTokens.Ink), 0f, 0f, 0f, StatusRows.NumberPx, "ocbg-battle-stat-hp");
             UiNode.Of(_hpNum.rectTransform);
             _bar = Ocb.El(_el, "ocbg-battle-bar", BarCss + BarEdge + ";");
             _barInner = Ui.Div(_bar, "padding-box");
@@ -219,28 +194,17 @@ namespace Trial.Battle
             _wickEl.gameObject.SetActive(false); // .ocbg-battle-bar-wick { display: none }
             // js: scenes/battle/hud/status.js:95 The Guard badge: the shield with its number beside it, one part that pops and shakes.
             _guardBadge = Ocb.El(_el, "ocbg-battle-guard", GuardCss);
-            _guardIcon = Ocb.EdgedIcon(_guardBadge, "shield", GuardShield, DsTokens.Guard, NumberEdge);
-            _guardNum = Ocb.Text(_guardBadge, "", Ocb.EdgedNumber(NumberPx, NumberEdge, DsTokens.Guard), "ocbg-battle-guard-num");
+            _guardIcon = Ocb.EdgedIcon(_guardBadge, "shield", StatusRows.GuardIcon, DsTokens.Guard, NumberEdge);
+            _guardNum = Ocb.Text(_guardBadge, "", Ocb.EdgedNumber(StatusRows.GuardNumber, NumberEdge, DsTokens.Ink), "ocbg-battle-guard-num");
             UiNode.Of(_guardNum.rectTransform);
-            // js: scenes/battle/hud/status.js:99 An enemy's stamina dot, number and 構えの盾, right-aligned on the Guard row.
-            _stGroup = Ocb.El(_el, "ocbg-battle-foe-st", FoeStCss);
-            Ocb.NoShrink(Ocb.El(_stGroup, "ocbg-battle-dot", DotCss + "width: " + Ocb.Num(StaminaDot) + "px; height: " + Ocb.Num(StaminaDot) + "px;"));
-            _stNum = Ocb.Text(_stGroup, "", Ocb.EdgedNumber(StaminaPx, NumberEdge, DsTokens.Ink).WithAlign(TextAlign.Right), "ocbg-battle-foe-st-num");
-            UiNode.Of(_stNum.rectTransform); // transform-origin: 50% 50% (the UiNode default)
-            _reserveBox = Ocb.El(_stGroup, "ocbg-battle-foe-st-shield", "width: " + Ocb.Num(ReserveShield) + "px; height: " + Ocb.Num(ReserveShield) + "px;");
-            Ocb.Fixed(_reserveBox);
             // js: scenes/battle/hud/status.js:108
             _chipsEl = Ocb.El(_el, "ocbg-battle-chips", ChipsCss);
-
-            UiNode.Of(_stGroup).Visible = false; // stGroup.style.display = 'none'
 
             // js: scenes/battle/hud/status.js:570
             SetWidth(_foe ? SPL.EnemyWidth : SPL.PlayerWidth);
             PlaceAt(0f);
             SetGuardNow(0);
-            SetReserve(false);
             RenderChips(true);
-            LayoutStGroup();
         }
 
         /// <summary>createStatusPanel(env, side, deps): the panel in layer.panels, at its default width, placed at 0, Guard 0, no chips.</summary>
@@ -296,12 +260,13 @@ namespace Trial.Battle
         {
             const float mid = StatusRows.RowH / 2f, barTop = mid - StatusRows.BarH / 2f;
             bool swatch = _swatch != null;
-            UiNode.Of(_hpNum.rectTransform).Place(StatusRows.NumberLeft(swatch), mid - NumberPx / 2f, StatusRows.NumberW(_hpMax), NumberPx);
+            UiNode.Of(_hpNum.rectTransform).Place(StatusRows.NumberLeft(swatch), mid - StatusRows.NumberPx / 2f, StatusRows.NumberW(_hpMax), StatusRows.NumberPx);
             float barLeft = StatusRows.BarLeft(swatch, _hpMax), barW = StatusRows.BarW(_width, swatch, _hpMax);
             UiNode.Of(_bar).Place(barLeft, barTop, barW, StatusRows.BarH);
             SizeBarInside(barW);
             DrawBar();
             DrawWick();
+            LayoutGuard();
         }
 
         /// <summary>The bar's inside and the rounded clip its parts share (overflow: hidden).</summary>
@@ -370,7 +335,6 @@ namespace Trial.Battle
             _elNode.W = width;
             LayoutHpRow();
             RenderChips(true);
-            LayoutStGroup();
         }
 
         // ---- chips (§4.5 / §7.3) ---------------------------------------------------------------------------------------
@@ -490,8 +454,8 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// StatusBarView.RenderChips: the player shows six and an enemy four; the rest gather in one "+n" chip whose panel lists
-        /// them. The row wraps 5 px apart and the panel grows down to hold its rows.
+        /// StatusBarView.RenderChips: the first few (StatusRows); the rest gather in one "+n" chip whose panel lists
+        /// them. The row wraps 5 px apart where a line leaves an enemy too little width.
         /// </summary>
         // js: scenes/battle/hud/status.js:245
         private void RenderChips(bool force)
@@ -505,7 +469,7 @@ namespace Trial.Battle
             }
             sb.Append('@').Append(Ocb.Num(_width));
             string key = sb.ToString();
-            int most = _foe ? EnemyChipsMax : PlayerChipsMax;
+            int most = _foe ? StatusRows.EnemyChips : StatusRows.PlayerChips;
             bool gather = _chips.Count > most;
             int shown = gather ? most - 1 : _chips.Count;
             if (!force && key == _chipKey)
@@ -563,7 +527,7 @@ namespace Trial.Battle
                 if (!n || !view.El) return;
                 UiNode nn = UiNode.Of(n);
                 float chipLeft = _left + view.Node.X;
-                float chipBottom = L.PanelTop + StatusRows.ChipTop(GuardRow) + view.Node.Y + StatusRows.ChipH;
+                float chipBottom = L.PanelTop + StatusRows.ChipTop + view.Node.Y + StatusRows.ChipH;
                 nn.Place(HudUtil.Clamp(chipLeft, TipEdge, L.W - TipEdge - TipWidth), chipBottom - TipAbove - nn.H);
             };
             if (pin) _tip.Pin(node, place, view);
@@ -580,19 +544,8 @@ namespace Trial.Battle
         {
             StatusChip c = view.Chip;
             bool rest = view.Rest != null;
-            // node.style.width = TIP_WIDTH + 'px' (inline, after the classes)
-            string tipCss = Ocb.TipCss + TipCss + "width: " + Ocb.Num(TipWidth) + "px;";
-            RectTransform node = Ocb.El(_env.Layer.Over, "ocb-tip ocbg-battle-chiptip", tipCss);
-            UiNode nn = UiNode.Of(node);
-            BoxGraphic box = node.GetComponent<BoxGraphic>();
-            BoxStyle bs = box ? box.Style : Ocb.BoxOf(tipCss);
-            Insets bw = bs.BorderWidths, pad = bs.Padding;
-            float innerW = nn.W - bw.Horizontal - pad.Horizontal;
-            float x = bw.Left + pad.Left, y = bw.Top + pad.Top;
-
-            // js: scenes/battle/hud/status.js:288 the head
-            string headCss = Ocb.TipHeadCss + ChipTipHeadCss;
-            RectTransform head = Ocb.El(node, "ocb-tip-head", headCss);
+            var tip = new HudDetailTip(_env.Layer.Over, TipWidth, "ocbg-battle-chiptip");
+            RectTransform head = tip.Head;
             HudStatusIcon? known = !rest ? HudUtil.StatusIconOf(c.Label) : (HudStatusIcon?)null;
             if (known.HasValue)
             {
@@ -600,60 +553,30 @@ namespace Trial.Battle
             }
             else if (c.Kind == ChipKind.Lasting) Ocb.Icon(head, "infinity", 20f, DsTokens.HpText);
             string title = rest ? c.Label : (string.IsNullOrEmpty(c.Title) ? ChipText(c) : c.Title);
-            Ocb.Text(head, title ?? "", Ocb.TextOf(Ocb.TipCss + headCss), "span");
-            if (!rest && !string.IsNullOrEmpty(c.Group))
-            {
-                TextMeshProUGUI small = Ocb.Text(head, c.Group, Ocb.TextOf(Ocb.TipCss + headCss + Ocb.TipHeadSmallCss + ChipTipSmallCss), "small");
-                Ocb.AutoMarginLeft(small);
-            }
-            Ocb.Flow(head, headCss, null, innerW);
-            UiNode headNode = UiNode.Of(head);
-            headNode.Place(x, y);
-            y += headNode.H + (Ocb.Px(Ocb.Rule(Ocb.TipHeadCss).Layout.MarginBottom) ?? 6f);
-
-            // js: scenes/battle/hud/status.js:294 the body
-            TextStyle ps = Ocb.TextOf(Ocb.TipCss + Ocb.TipPCss + ChipTipPCss);
-            ps.RichText = true;
-            float spanGap = Ocb.Px(Ocb.Rule(Ocb.TipPSpanCss + ChipTipPSpanCss).Layout.MarginRight) ?? 10f;
-            // p span { font-weight: 700 }: the head word in the body face's bold
-            string bold = "<font=\"" + TrialFonts.Tag(Family.Body, 700) + "\">";
+            tip.Title(title);
+            if (!rest) tip.Aside(c.Group);
             var rows = new List<string>();
             if (rest)
             {
-                foreach (StatusChip o in view.Rest) rows.Add(Esc(ChipText(o) + RestJoin + (o.Effect ?? "")));
+                foreach (StatusChip o in view.Rest) rows.Add(HudDetailTip.Esc(ChipText(o) + RestJoin + (o.Effect ?? "")));
             }
             else if (!string.IsNullOrEmpty(c.Effect) || !string.IsNullOrEmpty(c.Decay))
             {
-                rows.Add(bold + Esc(EffectHead) + "</font><space=" + Ocb.Num(spanGap) + ">" + Esc(c.Effect ?? ""));
-                rows.Add(bold + Esc(DecayHead) + "</font><space=" + Ocb.Num(spanGap) + ">" + Esc(c.Decay ?? ""));
+                rows.Add(HudDetailTip.Row(EffectHead, c.Effect));
+                rows.Add(HudDetailTip.Row(DecayHead, c.Decay));
             }
-            float pGap = Ocb.Px(Ocb.Rule(ChipTipPPlusPCss).Layout.MarginTop) ?? 4f;
-            for (int i = 0; i < rows.Count; i++)
-            {
-                if (i > 0) y += pGap; // p + p { margin-top: 4px }
-                float h = Ocb.TextHeight(rows[i], ps, innerW);
-                Label.Make(node, rows[i], ps, x, y, innerW, h, "p");
-                y += h;
-            }
-            nn.H = y + pad.Bottom + bw.Bottom;
-            return node;
+            return tip.Finish(rows);
         }
 
-        /// <summary>Text made safe for TMP rich text (a literal '&lt;' cannot open a tag).</summary>
-        private static string Esc(string text) => string.IsNullOrEmpty(text) ? "" : text.Replace("<", "<noparse><</noparse>");
-
-        // ---- the Guard row --------------------------------------------------------------------------------------------
+        // ---- the Guard, on the bar --------------------------------------------------------------------------------------------
 
         /// <summary>The Guard badge shows: there is Guard, or it is breaking.</summary>
         private bool GuardShown => _guard > 0 || _cracking;
 
-        private bool GuardRow => GuardShown || _showStamina;
-
-        /// <summary>The height and the chips' place, which follow whether the Guard row is there.</summary>
         private void LayoutRows()
         {
             _elNode.H = Height;
-            UiNode.Of(_chipsEl).Place(0f, StatusRows.ChipTop(GuardRow));
+            UiNode.Of(_chipsEl).Place(0f, StatusRows.ChipTop);
         }
 
         // js: scenes/battle/hud/status.js:313
@@ -662,32 +585,21 @@ namespace Trial.Battle
             Label.SetText(_guardNum, guard.ToString(Inv));
             _guard = guard;
             StyleFill();
-            LayoutGuardRow();
+            LayoutGuard();
         }
 
         /// <summary>The bar's colour: a fallen unit's grey, the Guard's while it has any, else the HP's.</summary>
         private void StyleFill() => Ocb.Restyle(_fillEl, BarPartCss + (_down ? DownFillCss : _guard > 0 ? GuardFillCss : BarFillCss));
 
         // js: scenes/battle/hud/status.js:128
-        private void LayoutGuardRow()
+        private void LayoutGuard()
         {
             Remeasure(_guardNum);
             Ocb.Flow(_guardBadge, GuardCss, null, null, StatusRows.RowH);
             UiNode badge = UiNode.Of(_guardBadge);
             badge.Visible = GuardShown;
-            badge.Place(0f, StatusRows.GuardTop);
-            badge.SetOrigin(GuardShield / 2f / Math.Max(1f, badge.W), 0.5f);
-            LayoutRows();
-        }
-
-        /// <summary>The enemy's stamina group (dot, number, 構えの盾) at the Guard row's right end.</summary>
-        // js: scenes/battle/hud/status.js:131
-        private void LayoutStGroup()
-        {
-            Remeasure(_stNum);
-            Ocb.Flow(_stGroup, FoeStCss, null, null, StatusRows.RowH);
-            UiNode g = UiNode.Of(_stGroup);
-            g.Place(_width - StatusRows.EndGap - g.W, StatusRows.GuardTop);
+            badge.Place(StatusRows.BarLeft(_swatch != null, _hpMax) + StatusRows.GuardInset, 0f);
+            badge.SetOrigin(StatusRows.GuardIcon / 2f / Math.Max(1f, badge.W), 0.5f);
         }
 
         /// <summary>A label measured again from its text before a flex layout (the solver fixed its last box).</summary>
@@ -696,16 +608,6 @@ namespace Trial.Battle
             LabelState st = Label.StateOf(t);
             st.AutoW = true;
             st.AutoH = true;
-        }
-
-        // js: scenes/battle/hud/status.js:324
-        private void SetReserve(bool likely)
-        {
-            if (_reserve == likely) return;
-            _reserve = likely;
-            Ui.Clear(_reserveBox);
-            // §4.5 構えの盾: an unbroken line when 構え is expected, dashed when not.
-            Ocb.EdgedIcon(_reserveBox, "shield", ReserveShield, DsTokens.Guard, 2f, solid: false, dashed: !likely);
         }
 
         // ---- HP -------------------------------------------------------------------------------------------------------
@@ -787,7 +689,7 @@ namespace Trial.Battle
 
         /// <summary>height: StatusRows.Height of the rows it has now.</summary>
         // js: scenes/battle/hud/status.js:354
-        public float Height => StatusRows.Height(GuardRow, _rows);
+        public float Height => StatusRows.Height(_rows);
 
         /// <summary>stamina: the stamina it shows.</summary>
         // js: scenes/battle/hud/status.js:355
@@ -918,7 +820,7 @@ namespace Trial.Battle
             });
         }
 
-        /// <summary>bind(unit) = StatusBarView.Bind: HP and its most, Guard, the stamina group, the chips (no stances).</summary>
+        /// <summary>bind(unit) = StatusBarView.Bind: HP and its most, Guard, the stamina, the chips (no stances).</summary>
         // js: scenes/battle/hud/status.js:443
         public void Bind(UnitFrame unit)
         {
@@ -930,10 +832,7 @@ namespace Trial.Battle
                 LayoutHpRow();
             }
             SetHp(unit.Hp);
-            _showStamina = unit.ShowStamina && _foe;
-            UiNode.Of(_stGroup).Visible = _showStamina;
             SetGuardNow(unit.Guard);
-            SetReserve(unit.ReserveLikely);
             if (unit.ShowStamina) SetStamina(unit.Stamina, unit.StaminaMax);
             // battle-visual-v1 §4.6 (v1.5, #505): a stance is not a chip here — its frame in the stance list alone carries "×n"
             // and 永続, so stances never push 出血 or 鈍足 into "+n".
@@ -965,13 +864,13 @@ namespace Trial.Battle
             return HudUtil.Pop(Clock, UiNode.Of(_guardBadge), ms);
         }
 
-        /// <summary>StatusBarView.CrackGuard: the shield flashes white and shakes as it breaks, then leaves the row.</summary>
+        /// <summary>StatusBarView.CrackGuard: the shield flashes white and shakes as it breaks, then leaves the bar.</summary>
         // js: scenes/battle/hud/status.js:467
         public Promise CrackGuard(float ms)
         {
             int mine = ++_crackToken;
             _cracking = true;
-            LayoutGuardRow();
+            LayoutGuard();
             UiNode icon = UiNode.Of(_guardIcon);
             Clock.Run(ms, Ease.Out, t =>
             {
@@ -982,7 +881,7 @@ namespace Trial.Battle
             {
                 if (_crackToken != mine || !_el) return;
                 _cracking = false;
-                LayoutGuardRow();
+                LayoutGuard();
             });
         }
 
@@ -1133,13 +1032,11 @@ namespace Trial.Battle
             });
         }
 
-        /// <summary>StatusBarView.SetStamina (the player's is handed on to the stamina tag: StaminaShown).</summary>
+        /// <summary>StatusBarView.SetStamina (the player's is handed on to the stamina tag: StaminaShown; an enemy's is only kept).</summary>
         // js: scenes/battle/hud/status.js:541
         public void SetStamina(int stamina, int max)
         {
             _stamina = stamina;
-            Label.SetText(_stNum, stamina.ToString(Inv));
-            LayoutStGroup();
             _deps.OnStamina?.Invoke(stamina, max);
         }
 
@@ -1158,8 +1055,7 @@ namespace Trial.Battle
             {
                 await Clock.Wait(perPipMs);
                 SetStamina(next, max);
-                if (_deps.OnPip != null) _deps.OnPip(next - 1, perPipMs);
-                else if (_foe) HudUtil.Pop(Clock, UiNode.Of(_stNum.rectTransform), perPipMs).Forget();
+                _deps.OnPip?.Invoke(next - 1, perPipMs);
             }
         }
 
@@ -1167,8 +1063,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud/status.js:559
         public Promise PopPips(float ms)
         {
-            if (_deps.OnStaminaPop != null) return _deps.OnStaminaPop(ms);
-            return HudUtil.Pop(Clock, UiNode.Of(_stNum.rectTransform), ms);
+            return _deps.OnStaminaPop != null ? _deps.OnStaminaPop(ms) : Promise.Resolved();
         }
 
         /// <summary>destroy(): hover-out and removal.</summary>
