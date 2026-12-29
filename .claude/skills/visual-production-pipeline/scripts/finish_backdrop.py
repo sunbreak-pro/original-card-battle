@@ -406,34 +406,6 @@ def floating_seat(x: np.ndarray, source: Path, spec: dict) -> np.ndarray:
     return x
 
 
-def lay_floor(x: np.ndarray, source: Path, spec: dict) -> np.ndarray:
-    """Lay a level ground, cut from another painting along its far edge, under the figures (float, 0 to 1).
-
-    `edge` is the far edge in source pixels, `at` the output rows where that edge and the painting's bottom land.
-    The far side sinks into the scene's haze, and below `calm` the ground fades to plain colour for the panels and the hand.
-    """
-    img = mend(read(source, spec["src"]), spec.get("mend", [])).astype(np.float32) / 255
-    if spec.get("flip"):
-        img = img[:, ::-1].copy()
-    points = np.array(spec["edge"], np.float32)
-    far, near = spec["at"]
-    top = points[:, 1].min()
-    step = (img.shape[0] - 1 - top) / (near - far)
-    xx, yy = np.meshgrid(np.arange(W, dtype=np.float32) * (img.shape[1] - 1) / (W - 1), top + (np.arange(H, dtype=np.float32) - far) * step)
-    ground = cv2.remap(img, xx, yy, cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
-    line = np.interp(xx[0], points[:, 0], points[:, 1])
-    below = (yy - line[None]) / step
-    mask = np.clip((below - 1) / 2.5, 0, 1)
-    colour, share = spec["haze"]
-    k = (share * np.clip(1 - below / 70, 0, 1) ** 1.6)[..., None]
-    ground = ground * spec.get("light", 1.0) * (1 - k) + rgb(colour) * k
-    calm = spec.get("calm", FEET + 80)
-    plain = np.median(ground[FEET : calm].reshape(-1, 3), axis=0)
-    k = smooth((np.arange(H, dtype=np.float32) - calm) / 80)[:, None, None]
-    ground = ground * (1 - k) + plain * k
-    return x * (1 - mask[..., None]) + ground * mask[..., None]
-
-
 def flood(x: np.ndarray, spec: dict) -> np.ndarray:
     """Turn everything below the horizon into still water that mirrors the painting above it (float, 0 to 1).
 
@@ -472,9 +444,12 @@ def flood(x: np.ndarray, spec: dict) -> np.ndarray:
     crest = np.clip(wave - 0.35, 0, 1) * share * np.exp(-below / 170)
     water = water * (1 - crest[..., None]) + rgb(colour) * crest[..., None]
     out = x.copy()
-    out[horizon:] = water
-    colour, share = spec["haze"]
     y = np.arange(H, dtype=np.float32)
+    # a painting that already has water keeps it down to `join`; the computed water carries it on under the feet
+    start, full = spec.get("join", [horizon - 1, horizon])
+    k = smooth((y[horizon:] - start) / (full - start))[:, None, None]
+    out[horizon:] = out[horizon:] * (1 - k) + water * k
+    colour, share = spec["haze"]
     k = (share * np.where(y < horizon, np.exp((y - horizon) / 26), np.exp((horizon - y) / 15)))[:, None, None]
     return out * (1 - k) + rgb(colour) * k
 
@@ -521,8 +496,6 @@ def finish(source: Path, spec: dict) -> np.ndarray:
         x = cloud_lightning(x, spec["arcs"])
     if "seat" in spec:
         x = floating_seat(x, source, spec["seat"])
-    if "floor" in spec:
-        x = lay_floor(x, source, spec["floor"])
     if "lake" in spec:
         x = flood(x, spec["lake"])
     if "cap" in spec:

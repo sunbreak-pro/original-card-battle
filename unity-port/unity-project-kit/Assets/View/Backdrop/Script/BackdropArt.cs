@@ -78,16 +78,16 @@ namespace Backdrop
             new EarthStop(0f, 0.12f), new EarthStop(0.16f, 0.40f), new EarthStop(0.42f, 0.78f), new EarthStop(1f, 0.92f),
         };
 
-        // Layer 7 has no ground: its art is an open sky with floating rock, which has to show under the feet too.
-        private const int VoidLayer = 7;
-        private static readonly EarthStop[] VoidEarth =
+        // The figures of layers 5 and 7 stand in a lake that mirrors the sky, so the water has to show under the feet too.
+        private static readonly int[] LakeLayers = { 5, 7 };
+        private static readonly EarthStop[] LakeEarth =
         {
             new EarthStop(0f, 0f), new EarthStop(0.30f, 0.18f), new EarthStop(0.52f, 0.60f), new EarthStop(1f, 0.92f),
         };
 
         /// <summary>How dark the battle's earth is from the horizon down, top → bottom.</summary>
         public static System.Collections.Generic.IReadOnlyList<EarthStop> Earth(int layer, bool hasArt) =>
-            !hasArt ? PlainEarth : layer == VoidLayer ? VoidEarth : ArtEarth;
+            !hasArt ? PlainEarth : System.Array.IndexOf(LakeLayers, layer) >= 0 ? LakeEarth : ArtEarth;
 
         /// <summary>
         /// The crop that fills a <paramref name="boxW"/> × <paramref name="boxH"/> box with an

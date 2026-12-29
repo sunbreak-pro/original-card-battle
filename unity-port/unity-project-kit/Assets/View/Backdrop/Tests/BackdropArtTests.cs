@@ -61,10 +61,10 @@ namespace Backdrop.Tests
         }
 
         [Test]
-        public void OverLayer7sArt_TheSkyUnderTheFeet_StaysInSight()
+        public void OverALakesArt_TheWaterUnderTheFeet_StaysInSight([Values(5, 7)] int layer)
         {
-            Assert.That(BackdropArt.Earth(7, true)[1].Alpha, Is.LessThan(0.3f));
-            Assert.That(BackdropArt.Earth(7, false), Is.EqualTo(BackdropArt.Earth(1, false)), "only while the layer has art");
+            Assert.That(BackdropArt.Earth(layer, true)[1].Alpha, Is.LessThan(0.3f));
+            Assert.That(BackdropArt.Earth(layer, false), Is.EqualTo(BackdropArt.Earth(1, false)), "only while the layer has art");
         }
 
         [Test]
