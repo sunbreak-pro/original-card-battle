@@ -51,6 +51,9 @@ export function buildSyncPlan({ repoRoot, projectPath, noPolyfill = false, withP
       .filter((f) => withParity || basename(f) !== "ParityTests.cs")
       .filter((f) => !(noPolyfill && basename(f) === "IsExternalInit.cs"))
       .map((src) => [src, `${projectPath}/Assets/Tests/${basename(src)}`]),
+    // One test fixture is shared with the core's tests, as BattleCore.Tests.csproj links it. It is internal, and the
+    // two Unity assemblies cannot see each other, so each gets its own copy.
+    [`${kit}/Assets/View/Depiction/Bridge/Tests/RulePolearm.cs`, `${projectPath}/Assets/Tests/RulePolearm.cs`],
     [`${kit}/Assets/Tests/BattleCore.Tests.asmdef`, `${projectPath}/Assets/Tests/BattleCore.Tests.asmdef`],
     [`${kit}/Assets/Core/csc.rsp`, `${projectPath}/Assets/Tests/csc.rsp`],
     ...(withParity
