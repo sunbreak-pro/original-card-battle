@@ -109,7 +109,7 @@ namespace Trial.Explore
             const float w = MapSheet.CardW, pad = MapSheet.CardPad;
             const float cw = w - 2f * pad;
             bool buttons = !hovering && (node.Options.Count > 1 || (node.Options.Count == 1 && (node.Options[0].StartsBattle || node.Options[0].NeedsConfirm)));
-            RoomCard = Ui.Div(MapLayer, "ocbg-explore-room-card", 0f, 0f, w, 0f);
+            RoomCard = Ui.Div(Root, "ocbg-explore-room-card", 0f, 0f, w, 0f);
             float y = pad;
             y += CardText(node.KindLabel, SheetNameCss, pad, y, cw);
             y += CardText(node.Note, CardNoteCss, pad, y, cw);
@@ -132,18 +132,18 @@ namespace Trial.Explore
                 foreach (string warning in opt.Forecast.Warnings) y += CardText("！ " + warning, CardLineCss, pad, y, cw);
             }
             Vector2 p = NodePos(node);
-            FinishCard(y + pad, p.x, p.y, StrataSize.Width(node.Kind), buttons);
+            FinishCard(y + pad, p.x, p.y, StrataSize.Width(node.Kind), StrataSize.Height(node.Kind), node.Id, buttons);
         }
 
         /// <summary>The card of a layer of the depth column: its name and what is known of it, or that nobody reached it.</summary>
         private void DrawLayerCard(DepthCell cell)
         {
             const float w = MapSheet.CardW, pad = MapSheet.CardPad;
-            RoomCard = Ui.Div(MapLayer, "ocbg-explore-layer-card", 0f, 0f, w, 0f);
+            RoomCard = Ui.Div(Root, "ocbg-explore-layer-card", 0f, 0f, w, 0f);
             float y = pad;
             if (cell.Title.Length > 0) y += CardText(cell.Title, SheetNameCss + " white-space: normal;", pad, y, w - 2f * pad);
             foreach (string line in cell.Lines) y += CardText(line, CardLineCss, pad, y, w - 2f * pad);
-            FinishCard(y + pad, StrataLayout.DepthX + StrataLayout.DepthW / 2f, StrataLayout.DepthMiddle(Screen.Depths, cell.Layer), StrataLayout.DepthW, false);
+            FinishCard(y + pad, StrataLayout.DepthX + StrataLayout.DepthW / 2f, StrataLayout.DepthMiddle(Screen.Depths, cell.Layer), StrataLayout.DepthW, StrataLayout.DepthCellH, -1, false);
         }
 
         /// <summary>One text of the card, wrapped; returns the height it takes.</summary>
@@ -158,18 +158,20 @@ namespace Trial.Explore
         }
 
         /// <summary>
-        /// The card's box under its content, and its place beside the room. A card without buttons lets the pointer
-        /// through, so it never takes the hover from the rooms it lies over.
+        /// The card's box under its content, and its place: near the room and off the rooms the player can go to next. That
+        /// place can lie over the sheet, so the card is drawn above it and above the carried items. A card without buttons
+        /// lets the pointer through, so it never takes the hover from the rooms it lies over.
         /// </summary>
-        private void FinishCard(float h, float x, float y, float boxW, bool buttons)
+        private void FinishCard(float h, float x, float y, float boxW, float boxH, int own, bool buttons)
         {
             BoxGraphic box = BoxGraphic.Make(RoomCard, CardCss, 0f, 0f, MapSheet.CardW, h, "box");
             box.transform.SetAsFirstSibling();
             box.raycastTarget = buttons;
-            MapPoint at = MapSheet.CardAt(x, y, boxW, MapSheet.CardW, h);
+            UiNode panel = UiNode.Of(Detail);
+            MapPoint at = MapSheet.CardAt(x, y, boxW, boxH, MapSheet.CardW, h, MapSheet.Obstacles(Screen, own, panel.Y + panel.H));
             Ui.Place(RoomCard, at.X, at.Y, MapSheet.CardW, h);
             UiNode node = UiNode.Of(RoomCard);
-            node.Z = WalkerZ + 1;
+            node.Z = ExploreStyle.ZCarried;
             node.PointerEvents = buttons ? PointerEvents.Auto : PointerEvents.None;
         }
     }
