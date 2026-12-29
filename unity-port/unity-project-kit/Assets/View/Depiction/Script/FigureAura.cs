@@ -22,7 +22,7 @@ namespace Depiction
     {
         public readonly float X, Y, W, H, Turn, Alpha;
         public readonly AuraColor Color;
-        /// <summary>The shape: 0 .. FigureAura.Wisps − 1 a torn wisp, FigureAura.Light a point of light.</summary>
+        /// <summary>The shape: 0 .. FigureAura.Wisps − 1 a torn wisp, FigureAura.Light a point of light, FigureAura.Glow a round fade.</summary>
         public readonly int Shape;
 
         public AuraDot(float x, float y, float w, float h, float turn, float alpha, AuraColor color, int shape)
@@ -38,7 +38,7 @@ namespace Depiction
         }
     }
 
-    /// <summary>Wisps that leave one place, grow, and thin out.</summary>
+    /// <summary>Wisps, or points of light, that leave one place, grow, and thin out.</summary>
     public sealed class AuraHaze
     {
         public SwayPoint At;
@@ -50,13 +50,33 @@ namespace Depiction
         /// <summary>How far a wisp goes in its life, fast at first; Rise bends the way late (up is negative), Sway sideways.</summary>
         public SwayPoint Drift;
         public float Rise, Sway;
-        /// <summary>How far apart the wisps come out, across.</summary>
-        public float Spread;
+        /// <summary>How far apart the wisps come out, across and down.</summary>
+        public float Spread, Tall;
+        /// <summary>Drawn behind the body.</summary>
+        public bool Behind;
+        /// <summary>Points of light that twinkle, not wisps. Their size is the halo's, as wide as the sample's.</summary>
+        public bool Lit;
         public float SizeFrom, SizeTo;
         /// <summary>The height of a wisp as a share of its width. A flat one does not turn.</summary>
         public float Flat = 1f;
         public float Alpha;
         public AuraColor[] Colors;
+    }
+
+    /// <summary>A round fade that stays in one place: a light inside the body, or the shadow under a body that floats.</summary>
+    public sealed class AuraGlow
+    {
+        public SwayPoint At;
+        /// <summary>At moves with the painted body; a shadow does not.</summary>
+        public bool Rides = true;
+        public bool Behind;
+        public float Radius;
+        /// <summary>The height of the fade as a share of its width.</summary>
+        public float Flat = 1f;
+        /// <summary>At its brightest, and the share of that it loses at its darkest, Turns times a loop.</summary>
+        public float Alpha, Depth;
+        public int Turns = 1;
+        public AuraColor Color;
     }
 
     /// <summary>Points of light that come out of the buds and rise, and others that wander over Field; the buds glow in turn.</summary>
@@ -74,19 +94,23 @@ namespace Depiction
     public sealed class AuraSpec
     {
         public AuraHaze[] Haze = Array.Empty<AuraHaze>();
+        public AuraGlow[] Glows = Array.Empty<AuraGlow>();
         public AuraLights Lights;
     }
 
     public static class FigureAura
     {
-        /// <summary>The number of wisp shapes, and the shape number of a point of light after them.</summary>
-        public const int Wisps = 4, Light = 4;
+        /// <summary>The number of wisp shapes, the shape numbers of a point of light and a round fade after them, and how many there are.</summary>
+        public const int Wisps = 4, Light = 4, Glow = 5, Shapes = 6;
 
         /// <summary>A light's picture is this many times as wide as its bright core's radius.</summary>
         public const float LightSpan = 16f;
 
         private static readonly AuraColor[] Miasma = { new AuraColor(120, 72, 176), new AuraColor(64, 40, 104), new AuraColor(158, 116, 210) };
         private static readonly AuraColor[] Mist = { new AuraColor(158, 194, 173) };
+
+        private static readonly AuraColor[] Fireflies = { new AuraColor(196, 236, 120), new AuraColor(170, 222, 140) };
+        private static readonly AuraColor Shade = new AuraColor(8, 9, 12);
 
         private static readonly Dictionary<string, AuraSpec> ByArtId = new Dictionary<string, AuraSpec>(StringComparer.Ordinal)
         {
@@ -121,6 +145,53 @@ namespace Depiction
                     {
                         At = new SwayPoint(183f, 81f), Count = 6, Turns = 3, Drift = new SwayPoint(26f, -40f), Rise = -14f, Sway = 10f, Spread = 60f,
                         SizeFrom = 12f, SizeTo = 40f, Alpha = 0.5f, Colors = Miasma,
+                    },
+                },
+            },
+            // 落ち角の芽: the shadow under its spread roots, the light in the bud, what spills from its mouth, the miasma behind its roots
+            ["sprout_stag_bud"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(320f, 772f), Rides = false, Behind = true, Radius = 330f, Flat = 0.15f, Alpha = 0.6f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(320f, 760f), Rides = false, Behind = true, Radius = 170f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(318f, 140f), Radius = 120f, Alpha = 0.34f, Depth = 0.7f, Turns = 2, Color = new AuraColor(150, 205, 84) },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(318f, 60f), Lit = true, Count = 10, Drift = new SwayPoint(-20f, -110f), Rise = -40f, Sway = 30f, Spread = 90f, Tall = 60f,
+                        SizeFrom = 34f, SizeTo = 46f, Alpha = 0.95f, Colors = new[] { new AuraColor(190, 232, 120) },
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(320f, 770f), Rides = false, Behind = true, Count = 10, Drift = new SwayPoint(0f, -40f), Rise = -20f, Sway = 30f, Spread = 420f,
+                        SizeFrom = 60f, SizeTo = 150f, Alpha = 0.2f, Colors = Miasma,
+                    },
+                },
+            },
+            // 散り葉の芽: it floats, so it has a shadow on the ground; the light deep in the whirl, and the stag's fireflies round it
+            ["vine_crown_stag_sprout"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(356f, 910f), Rides = false, Behind = true, Radius = 300f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(356f, 910f), Rides = false, Behind = true, Radius = 150f, Flat = 0.15f, Alpha = 0.35f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(354f, 372f), Radius = 230f, Alpha = 0.52f, Depth = 0.55f, Turns = 2, Color = new AuraColor(172, 222, 100) },
+                    new AuraGlow { At = new SwayPoint(354f, 372f), Radius = 70f, Alpha = 0.55f, Depth = 0.5f, Turns = 2, Color = new AuraColor(226, 246, 170) },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(356f, 400f), Lit = true, Count = 34, Drift = new SwayPoint(0f, -90f), Rise = -50f, Sway = 40f, Spread = 900f, Tall = 640f,
+                        SizeFrom = 30f, SizeTo = 44f, Alpha = 0.95f, Colors = Fireflies,
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(354f, 372f), Lit = true, Count = 12, Turns = 2, Drift = new SwayPoint(-70f, -60f), Rise = -90f, Sway = 50f, Spread = 120f, Tall = 120f,
+                        SizeFrom = 22f, SizeTo = 32f, Alpha = 0.95f, Colors = Fireflies,
                     },
                 },
             },
@@ -161,15 +232,22 @@ namespace Depiction
             !string.IsNullOrEmpty(artId) && ByArtId.TryGetValue(artId, out AuraSpec spec) ? spec : null;
 
         /// <summary>
-        /// The dots of a moment, `turn` 0..1 through the loop. `moved` says where a painted point lies now. `behind` takes the
-        /// lights that fly behind the body, `front` everything else; both are cleared first.
+        /// The dots of a moment, `turn` 0..1 through the loop. `moved` says where a painted point lies now. `behind` takes what
+        /// lies or flies behind the body, `front` everything else; both are cleared first.
         /// </summary>
         public static void Fill(AuraSpec spec, float turn, Func<SwayPoint, SwayPoint> moved, List<AuraDot> behind, List<AuraDot> front)
         {
             behind.Clear();
             front.Clear();
-            foreach (AuraHaze haze in spec.Haze) Drift(haze, turn, haze.Rides ? moved(haze.At) : haze.At, front);
+            foreach (AuraGlow glow in spec.Glows) Shine(glow, turn, glow.Rides ? moved(glow.At) : glow.At, glow.Behind ? behind : front);
+            foreach (AuraHaze haze in spec.Haze) Drift(haze, turn, haze.Rides ? moved(haze.At) : haze.At, haze.Behind ? behind : front);
             if (spec.Lights != null) Fly(spec.Lights, turn, moved, behind, front);
+        }
+
+        private static void Shine(AuraGlow z, float turn, SwayPoint at, List<AuraDot> into)
+        {
+            double dim = z.Depth * (0.5 - 0.5 * Math.Sin(2.0 * Math.PI * z.Turns * turn));
+            into.Add(new AuraDot(at.X, at.Y, 2f * z.Radius, 2f * z.Radius * z.Flat, 0f, (float)(z.Alpha * (1.0 - dim)), z.Color, Glow));
         }
 
         private static void Drift(AuraHaze z, float turn, SwayPoint at, List<AuraDot> into)
@@ -179,8 +257,15 @@ namespace Depiction
                 double u = (turn * z.Turns + (double)i / z.Count) % 1.0, gone = u * (2.0 - u);
                 double alpha = Math.Min(1.0, u * 5.0) * Math.Pow(1.0 - u, 1.3) * z.Alpha * (0.7 + 0.3 * Pick(i + 9));
                 double x = at.X + z.Drift.X * gone + z.Sway * Math.Sin(u * 6.0 + Pick(i) * 2.0 * Math.PI) * u + z.Spread * (Pick(i + 3) - 0.5);
-                double y = at.Y + z.Drift.Y * gone + z.Rise * u * u;
+                double y = at.Y + z.Drift.Y * gone + z.Rise * u * u + z.Tall * (Pick(i + 13) - 0.5);
                 double size = (z.SizeFrom + (z.SizeTo - z.SizeFrom) * gone) * (0.8 + 0.4 * Pick(i + 5));
+                if (z.Lit)
+                {
+                    // The sample's point has its core in the inner eighth of its picture, Light's in a sixteenth.
+                    alpha *= 0.75 + 0.25 * Math.Sin(u * 18.0 + i * 2.0);
+                    into.Add(new AuraDot((float)x, (float)y, (float)(2.0 * size), (float)(2.0 * size), 0f, (float)alpha, z.Colors[i % z.Colors.Length], Light));
+                    continue;
+                }
                 double spin = z.Flat < 1f ? 0.0 : (Pick(i + 7) - 0.5) * 2.0 + u * 1.4 * (i % 2 == 1 ? 1 : -1);
                 into.Add(new AuraDot((float)x, (float)y, (float)size, (float)(size * z.Flat), (float)spin, (float)alpha, z.Colors[i % z.Colors.Length], i % Wisps));
             }
@@ -227,7 +312,7 @@ namespace Depiction
 
         /// <summary>
         /// How dense shape `shape` is at (u, v), each −1..1 from its middle: a wisp is soft noise in a round fade, a light a small
-        /// core in a faint halo. The View paints its texture from this.
+        /// core in a faint halo, a glow one even fade. The View paints its texture from this.
         /// </summary>
         public static float Density(int shape, float u, float v)
         {
@@ -238,6 +323,7 @@ namespace Depiction
                 double l = 1.0 - FigureSway.Smooth(0.1f, 1f, (float)r) + Math.Exp(-r * r / 3.2) * 0.40 + Math.Exp(-r * r / 16.0) * 0.17;
                 return (float)Math.Min(1.0, l * (1.0 - FigureSway.Smooth(5f, 8f, (float)r)));
             }
+            if (shape == Glow) return d >= 1.0 ? 0f : (float)(d < 0.4 ? 1.0 - 1.45 * d : 0.42 * (1.0 - d) / 0.6);
             double i = (u + 1.0) * 48.0, j = (v + 1.0) * 48.0;
             double noise = Noise(i / 22.0 + 3.0, j / 30.0, shape) * 0.7 + Noise(i / 11.0, j / 17.0 + 7.0, shape) * 0.3;
             return (1f - FigureSway.Smooth(0.15f, 1f, (float)d)) * FigureSway.Smooth(0.3f, 0.72f, (float)noise);

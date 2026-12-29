@@ -394,6 +394,59 @@ namespace Depiction
                     },
                 },
             },
+            // 落ち角の芽: the stem leans about its roots, which stand still, and the two outer petals open and close.
+            // Values: the enemy's motion.json
+            ["sprout_stag_bud"] = new SwaySpec
+            {
+                ArtWidth = 640f, ArtHeight = 834f, MaxCells = 80, LoopSeconds = 7f,
+                BreathLift = 4f, BreathTop = 260f, Waist = 640f,
+                Limbs = new[]
+                {
+                    // the stem, slowly and then a little faster over it
+                    new SwayLimb { Zone = BudStem(), Angle = 0.055f, Turns = 1, Lag = 0.3f, Whip = 0.6f, Power = 1.4f },
+                    new SwayLimb { Zone = BudStem(), Angle = 0.016f, Turns = 3, Lag = 1.4f, Whip = 0.8f, Power = 1.4f },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(24f, 52f, new SwayPoint(236f, 190f), new SwayPoint(226f, 120f), new SwayPoint(170f, 70f)),
+                        Angle = 0.085f, Lag = 1.2f, Whip = 0.6f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(24f, 52f, new SwayPoint(400f, 190f), new SwayPoint(416f, 130f), new SwayPoint(482f, 108f)),
+                        Angle = -0.085f, Lag = 1.2f, Whip = 0.6f,
+                    },
+                },
+            },
+            // 散り葉の芽: the whole whirl floats up and down and leans; its leaf tips stir one after another, and the roots hang.
+            // Values: the enemy's motion.json
+            ["vine_crown_stag_sprout"] = new SwaySpec
+            {
+                ArtWidth = 714f, ArtHeight = 790f, MaxCells = 80, LoopSeconds = 8f,
+                Hover = 13f,
+                Limbs = new[]
+                {
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(420f, 900f, new SwayPoint(340f, 760f), new SwayPoint(345f, 640f), new SwayPoint(352f, 370f), new SwayPoint(352f, 0f)),
+                        Angle = 0.035f, Turns = 1, Lag = 1.1f, Whip = 0.5f,
+                    },
+                    LeafTip(0, new SwayPoint(160f, 450f), new SwayPoint(225f, 608f)),
+                    LeafTip(1, new SwayPoint(150f, 230f), new SwayPoint(60f, 455f)),
+                    LeafTip(2, new SwayPoint(180f, 130f), new SwayPoint(55f, 240f)),
+                    LeafTip(3, new SwayPoint(300f, 80f), new SwayPoint(170f, 70f)),
+                    LeafTip(4, new SwayPoint(430f, 90f), new SwayPoint(333f, 8f)),
+                    LeafTip(5, new SwayPoint(590f, 180f), new SwayPoint(523f, 28f)),
+                    LeafTip(6, new SwayPoint(640f, 290f), new SwayPoint(665f, 160f)),
+                    LeafTip(7, new SwayPoint(640f, 420f), new SwayPoint(707f, 262f)),
+                    LeafTip(8, new SwayPoint(560f, 520f), new SwayPoint(665f, 472f)),
+                    LeafTip(9, new SwayPoint(250f, 500f), new SwayPoint(315f, 590f)),
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(44f, 110f, new SwayPoint(346f, 655f), new SwayPoint(342f, 720f), new SwayPoint(340f, 788f)),
+                        Angle = 0.12f, Lag = 0.8f, Whip = 1.2f, Power = 1.2f,
+                    },
+                },
+            },
             // 蔓冠の大鹿: the head with its antlers moves as one piece, the leaves behind it stream, the legs stand still.
             // Values: the shader of the approved sample (deer.html), whose points lie 60 px in from the picture's edge
             ["vine_crown_stag"] = new SwaySpec
@@ -418,6 +471,20 @@ namespace Depiction
 
         private static SwayZone FawnNeck() => new SwayZone(62f, 122f, new SwayPoint(198f, 347f), new SwayPoint(149f, 285f),
             new SwayPoint(112f, 223f), new SwayPoint(93f, 186f), new SwayPoint(93f, 99f));
+
+        private static SwayZone BudStem() => new SwayZone(230f, 360f, new SwayPoint(325f, 690f), new SwayPoint(322f, 460f),
+            new SwayPoint(320f, 250f), new SwayPoint(320f, 20f));
+
+        // Ten tips round the whirl, each a tenth of a swing after the one before it. A long leaf swings by a smaller angle than
+        // the motion.json's 0.1, so that no tip goes further than 14 px and no cell beside it folds over.
+        private static SwayLimb LeafTip(int nth, SwayPoint root, SwayPoint tip)
+        {
+            double length = Math.Sqrt((tip.X - root.X) * (tip.X - root.X) + (tip.Y - root.Y) * (tip.Y - root.Y));
+            return new SwayLimb
+            {
+                Zone = new SwayZone(26f, 70f, root, tip), Angle = (float)Math.Min(0.1, 14.0 / length), Lag = nth * (float)(Math.PI / 5.0), Whip = 0.6f, Power = 1.2f,
+            };
+        }
 
         private static SwayRamp StagLeaves() => SwayRamp.Outward(990f, 1165f, 960f, 1160f, 480f);
 

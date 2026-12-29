@@ -66,6 +66,10 @@ namespace Trial.Battle
             ["sprout_stag"] = new ArtMarks(8f, 900f, 360f, 719f, 907f),
             // The middle of its four hooves
             ["vine_crown_stag"] = new ArtMarks(121f, 1515f, 745f, 1656f, 1656f),
+            // Its near roots spread toward the viewer, under the feet line
+            ["sprout_stag_bud"] = new ArtMarks(3f, 770f, 320f, 640f, 834f),
+            // It floats: the feet line lies under the picture
+            ["vine_crown_stag_sprout"] = new ArtMarks(3f, 897f, 357f, 714f, 790f),
             ["swordsman"] = new ArtMarks(418f, 1434f, 524f, 1152f, 1536f),
         };
 
@@ -87,6 +91,14 @@ namespace Trial.Battle
             ["vine_crown_stag"] = new ArtBody
             {
                 Width = 720f, Left = 151f, Right = 1584f, Omen = new StagePoint(870f, 590f), Chest = new StagePoint(480f, 780f), Head = new StagePoint(300f, 440f),
+            },
+            ["sprout_stag_bud"] = new ArtBody
+            {
+                Width = 420f, Left = 13f, Right = 587f, Omen = new StagePoint(320f, 3f), Chest = new StagePoint(320f, 330f), Head = new StagePoint(318f, 140f),
+            },
+            ["vine_crown_stag_sprout"] = new ArtBody
+            {
+                Width = 500f, Left = 48f, Right = 711f, Omen = new StagePoint(357f, 3f), Chest = new StagePoint(354f, 372f), Head = new StagePoint(354f, 250f),
             },
         };
 

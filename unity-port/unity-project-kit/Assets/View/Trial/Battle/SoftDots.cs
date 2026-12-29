@@ -1,4 +1,4 @@
-// Soft dots over a laid picture (#772): torn wisps of haze and points of light, each a quad with its own colour, size and turn.
+// Soft dots over a laid picture (#772): torn wisps of haze, points of light and round glows, each a quad with its own colour, size and turn.
 // The shapes are painted once into one small texture from Depiction.FigureAura.Density, so there is no picture to import.
 using System;
 using System.Collections.Generic;
@@ -14,7 +14,7 @@ namespace Trial.Battle
     [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class SoftDots : MaskableGraphic
     {
-        private const int Cell = 96, Shapes = FigureAura.Wisps + 1;
+        private const int Cell = 96, Shapes = FigureAura.Shapes;
 
         private static Texture2D _shapes;
 
