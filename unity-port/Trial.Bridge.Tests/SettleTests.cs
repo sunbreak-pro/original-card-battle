@@ -215,7 +215,8 @@ namespace Trial.Bridge.Tests
                 }
                 List<MapNode> open = st.Map.Nodes.Where(n => ExplorationReducer.CanStep(st, n.Id)).ToList();
                 List<MapNode> fresh = open.Where(n => !st.HasResolved(n.Id)).ToList();
-                List<MapNode> pick = fresh.Count > 0 ? fresh : open;
+                // nothing new next to it: back over resolved nodes toward the nearest new one, or it paces between two nodes
+                List<MapNode> pick = fresh.Count > 0 ? fresh : new List<MapNode> { TowardFresh(st) ?? open[0] };
                 MapNode node = pick.FirstOrDefault(n => n.Kind == NodeKind.Elite || n.Kind == NodeKind.Boss) ?? pick[0];
                 Assert.That(s.Step(node.Id), Is.True, "step refused");
             }

@@ -131,7 +131,7 @@ namespace DungeonCore.Tests
             // encounters_and_rewards_v4.md §2.1. "," = fought back to back, "+" = on the field together.
             var expected = new[]
             {
-                ("polearm_warped | shadow_hound | sprout_stag | mushroom_folk | forest_slime", "polearm_warped,shadow_hound", "vine_crown_stag"),
+                ("polearm_warped | shadow_hound | sprout_stag | mushroom_folk | forest_slime", "polearm_warped,forest_slime", "vine_crown_stag"),
                 ("polearm_warped | shadow_hound | rusted_revenant | crossbow_hunter", ThePair, "rusted_revenant"),
                 ("rusted_revenant | crossbow_hunter | polearm_crystal", ThePair, "miasma_priest"),
                 (

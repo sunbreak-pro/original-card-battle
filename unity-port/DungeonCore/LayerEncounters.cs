@@ -200,7 +200,7 @@ namespace DungeonCore
             // §17's, which wins over §9's boss column until the three domains are made.
             new LayerEncounterTable(1,
                 Singles(PolearmWarped, ShadowHound, SproutStag, MushroomFolk, ForestSlime),
-                new[] { Chain(standIn: true, PolearmWarped, ShadowHound) },
+                new[] { Chain(standIn: true, PolearmWarped, ForestSlime) },
                 new[] { Single(VineCrownStag, standIn: false) }),
 
             // Layer 2. The pair fills the elite slot: 141 HP over two cells, needing 7 cells — the

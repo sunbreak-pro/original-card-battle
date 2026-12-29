@@ -53,6 +53,7 @@ unity-port/
 │   └── Fixtures/
 │       └── parity-fixture.json TS 実装を FixedRng(0) 相当で走らせた正解データ
 ├── BattleCore.Sim/ ・ BattleCore.Sim.Tests/   §13 の基準 19 項目を貪欲な打ち手で測る試験台（コンソール。BattleCore を読むだけ。#53）
+├── LayerRun.Sim/   最初の束で一層を通して歩き、勝率を測る道具（コンソール。本物の地図・休息・消耗品・報酬の札を含む。`dotnet run --project LayerRun.Sim -- --runs 1000`）
 ├── Depiction.Script/ ・ Depiction.Script.Tests/   戦闘描写の台本の型（kit の `Assets/View/Depiction/Script/` と `Tests/` を `dotnet test` で回すための器）
 ├── Depiction.Bridge/ ・ Depiction.Bridge.Tests/   コアのイベント列 → 台本の変換器（kit の `Assets/View/Depiction/Bridge/` を回す器）
 ├── DungeonCore/                探索コア（netstandard2.1 / C# 9・engine-free・BattleCore を参照しない）

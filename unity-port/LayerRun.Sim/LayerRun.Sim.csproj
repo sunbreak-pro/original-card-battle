@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The first layer walked whole: BattleCore.Sim's player inside a real Expedition, with the map, the rests, the
+         consumables and the cards learned on the way. BattleCore.Sim itself only sees BattleCore. -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>LayerRun.Sim</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BattleCore.Sim\BattleCore.Sim.csproj" />
+    <ProjectReference Include="..\Exploration.Bridge\Exploration.Bridge.csproj" />
+  </ItemGroup>
+
+</Project>
