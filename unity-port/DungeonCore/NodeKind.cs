@@ -39,6 +39,9 @@ namespace DungeonCore
         /// Picking it up has no combat effect (world-v1 §5.2) — it only reveals the layer's name.
         /// </summary>
         Carving,
+
+        /// <summary>A place of a fixed map (WildMap) nobody has entered yet: what it holds is drawn as the player enters.</summary>
+        Unknown,
     }
 
     public static class NodeKindTokens
@@ -54,6 +57,7 @@ namespace DungeonCore
             NodeKind.Event => "event",
             NodeKind.Trace => "trace",
             NodeKind.Carving => "carving",
+            NodeKind.Unknown => "unknown",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 

@@ -225,6 +225,9 @@ namespace Exploration
 
         public static readonly StrataLayout Full = new StrataLayout(FullChamberH);
 
+        /// <summary>The places of a fixed map (WildLook).</summary>
+        public static readonly StrataLayout Wild = new StrataLayout(WildLook.RoomH) { WalkerUp = WildLook.WalkerUp };
+
         private StrataLayout(float chamberH)
         {
             Scale = chamberH / FullChamberH;
@@ -232,6 +235,7 @@ namespace Exploration
             ChamberW = Even(Math.Min(FullChamberW, chamberH * WideRatio));
             BossH = Even(FullBossH * Scale);
             BossW = Even(Math.Min(FullBossW, BossH * WideBossRatio));
+            WalkerUp = ChamberH / 2f + BaseWalkerLift * Scale;
         }
 
         /// <summary>The sizes for a map of <paramref name="rowCount"/> rows.</summary>
@@ -271,7 +275,7 @@ namespace Exploration
         public float WalkerIcon => BaseWalkerIcon * Scale;
 
         /// <summary>The walker stands on the chamber's top, this far above the chamber's centre (on the boss, a little inside its top).</summary>
-        public float WalkerUp => ChamberH / 2f + BaseWalkerLift * Scale;
+        public float WalkerUp { get; private set; }
 
         /// <summary>How far the walker's disc rises above the centre of the chamber it stands in.</summary>
         public float WalkerDiscTop => WalkerUp + WalkerBox / 2f - WalkerDiscInset;

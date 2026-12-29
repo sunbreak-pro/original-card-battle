@@ -268,8 +268,9 @@ namespace Exploration
     /// <summary>A link between two nodes. Lit when it leads from where the player stands to somewhere they can go.</summary>
     public sealed class EdgeLine
     {
-        public EdgeLine(int from, int to, bool lit)
+        public EdgeLine(int from, int to, bool lit, Tunnel path = null)
         {
+            Path = path;
             From = from;
             To = to;
             Lit = lit;
@@ -278,6 +279,9 @@ namespace Exploration
         public int From { get; }
         public int To { get; }
         public bool Lit { get; }
+
+        /// <summary>The painted path of a fixed map (WildLook), or null: the view draws its own line between the nodes.</summary>
+        public Tunnel Path { get; }
     }
 
     /// <summary>One consumable slot. A panel, not a card, for the same reason as NodePanel (#598).</summary>
@@ -544,6 +548,12 @@ namespace Exploration
 
         /// <summary>What the sheet on a strata map's right says of each kind of room (#1085); empty on a plain map.</summary>
         public IReadOnlyList<KindRow> Kinds { get => _kinds; init => _kinds = value ?? new KindRow[0]; }
+
+        /// <summary>「この先の様子」 of a fixed map (WildText); null on a generated one, whose panel lists the kinds.</summary>
+        public IReadOnlyList<SignRow> Signs { get; init; }
+
+        /// <summary>「ここまでの道」 of a fixed map, the oldest place first; null on a generated one.</summary>
+        public IReadOnlyList<WalkRow> Walk { get; init; }
 
         /// <summary>The pictures of a strata map, or null for a layer drawn without them.</summary>
         public MapArt Art { get; init; }

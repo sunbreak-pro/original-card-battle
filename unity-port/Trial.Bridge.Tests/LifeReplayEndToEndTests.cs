@@ -349,16 +349,13 @@ namespace Trial.Bridge.Tests
             return got;
         }
 
-        // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive. With the
-        // 7〜9-row maps (#1049), the starter cards' traits off (#1038), the card table of swordsman_cards_v4 v4.11 / v4.13
-        // (#898), the exploration's max stamina up to 20 (#901), layer 1's five normals and 蔓冠の大鹿, and the cards its
-        // chests and piles teach (#86〜#90 among them): lineage 25 is the shorter story, its heir falls on layer 3 (1084
-        // saved points). Lineage 39 is the long one: its heir ends alive on layer 7 (1927 saved points; descents, the
-        // region's choice, events, found consumables, consumables on the way and a 標の石 jump). Of lineages 1〜40, 3, 4, 10
-        // and 17 play the story too. In the rest, life 2 falls or misses the trace, or the heir lives on until the calendar
-        // runs out, which this story does not reach.
-        [TestCase(25UL)]
-        [TestCase(39UL)]
+        // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive; a change to one of
+        // them can ask for other seeds. With layer 1's fixed map (#1085) and the cards #86〜#90, lineage 4 is the short story
+        // (731 saved points; its heir falls on layer 1) and lineage 22 the long one (2355; its heir falls on layer 7). Of
+        // lineages 1〜40, 5, 13, 23, 24 and 25 play the story too. In the rest, life 2 falls or misses the trace, or the heir
+        // lives on until the calendar runs out, which this story does not reach.
+        [TestCase(4UL)]
+        [TestCase(22UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
             var app = new App(Inheritance.NewLineage(lineageSeed));
