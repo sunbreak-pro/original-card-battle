@@ -22,6 +22,8 @@ namespace Depiction
             ["vine_crown_stag"] = 644f,
             // To the staff's tip; the cap's top is at 232. Its near roots reach 16 px under the feet line.
             ["mushroom_folk"] = 244f,
+            // To the crown's highest tip; the near edge of its skirt lies 18 px under the feet line.
+            ["forest_slime"] = 223f,
             // To the feet line, not the lowest painted point: the bud's near roots reach 20 px under it, the whirl floats 44 px over it.
             ["sprout_stag_bud"] = 242f,
             ["vine_crown_stag_sprout"] = 367f,

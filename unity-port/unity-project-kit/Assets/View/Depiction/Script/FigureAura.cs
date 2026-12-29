@@ -220,6 +220,32 @@ namespace Depiction
                     },
                 },
             },
+            // 森のスライム: the three lit seeds in its body, the mist round its skirt, small lights that leave its crown
+            ["forest_slime"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(441f, 806f), Rides = false, Behind = true, Radius = 470f, Flat = 0.15f, Alpha = 0.62f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(451f, 801f), Rides = false, Behind = true, Radius = 300f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(344f, 526f), Radius = 78f, Alpha = 0.3f, Depth = 0.65f, Turns = 2, Color = new AuraColor(110, 220, 130) },
+                    new AuraGlow { At = new SwayPoint(538f, 471f), Radius = 78f, Alpha = 0.3f, Depth = 0.65f, Turns = 2, Color = new AuraColor(110, 220, 130) },
+                    new AuraGlow { At = new SwayPoint(476f, 618f), Radius = 86f, Alpha = 0.3f, Depth = 0.65f, Turns = 2, Color = new AuraColor(110, 220, 130) },
+                    new AuraGlow { At = new SwayPoint(451f, 531f), Radius = 230f, Alpha = 0.16f, Depth = 0.5f, Turns = 1, Color = new AuraColor(70, 170, 120) },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(441f, 826f), Rides = false, Behind = true, Count = 12, Drift = new SwayPoint(-60f, -20f), Rise = -20f, Sway = 40f, Spread = 860f,
+                        SizeFrom = 70f, SizeTo = 170f, Alpha = 0.34f, Colors = new[] { new AuraColor(58, 92, 92), new AuraColor(44, 66, 78) },
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(461f, 336f), Lit = true, Count = 9, Drift = new SwayPoint(0f, -130f), Rise = -70f, Sway = 28f, Spread = 440f, Tall = 200f,
+                        SizeFrom = 22f, SizeTo = 30f, Alpha = 0.75f, Colors = new[] { new AuraColor(120, 220, 150) },
+                    },
+                },
+            },
             // 蔓冠の大鹿: mist off the antlers and low over the hooves, lit buds, fireflies (「多め」, no butterflies: Koudai-san, 2026-12-29).
             // The sample drew the mist in a shader; these wisps stand in for it.
             ["vine_crown_stag"] = new AuraSpec

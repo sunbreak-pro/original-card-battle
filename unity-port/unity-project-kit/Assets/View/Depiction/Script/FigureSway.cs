@@ -211,6 +211,8 @@ namespace Depiction
         /// <summary>The breath: what stands above BreathTop rises by BreathLift px, fading to nothing at Waist.</summary>
         public float BreathLift, BreathTop, Waist;
         public int BreathTurns = 2;
+        /// <summary>What rises with the breath also widens by this share of its distance from x BreathMiddle; a soft body that stretches up narrows (negative).</summary>
+        public float BreathOut, BreathMiddle;
 
         /// <summary>The chest widens by ChestSwell of its distance from Chest.X, over ChestReach px up and down.</summary>
         public SwayPoint Chest;
@@ -482,6 +484,39 @@ namespace Depiction
                     },
                 },
             },
+            // 森のスライム: the body stretches and narrows, and leans about its skirt, which lies still with the moss on it; the seven
+            // tips of its crown lick out of step. Values: the enemy's motion.json, with a smaller swing for each tip,
+            // so that no cell between two tips folds over
+            ["forest_slime"] = new SwaySpec
+            {
+                ArtWidth = 882f, ArtHeight = 850f, MaxCells = 80, LoopSeconds = 8.4f,
+                BreathLift = 11f, BreathTop = 381f, Waist = 706f, BreathOut = -0.028f, BreathMiddle = 454f,
+                Still = new[] { new SwayZone(50f, 160f, new SwayPoint(0f, 790f), new SwayPoint(882f, 790f)) },
+                Limbs = new[]
+                {
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(320f, 560f, new SwayPoint(441f, 736f), new SwayPoint(441f, 556f), new SwayPoint(451f, 356f), new SwayPoint(488f, 8f)),
+                        Angle = 0.05f, Turns = 1, Lag = 0.3f, Whip = 0.9f, Power = 1.6f, HeldByStill = true,
+                    },
+                    // the crown as a whole, then its tips
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(230f, 420f, new SwayPoint(454f, 406f), new SwayPoint(471f, 216f), new SwayPoint(488f, 8f)),
+                        Angle = 0.045f, Lag = 1.2f, Whip = 1f, Power = 1.5f,
+                    },
+                    // the middle
+                    CrownTip(26f, 84f, 0.075f, 2, 0.2f, new SwayPoint(501f, 191f), new SwayPoint(471f, 66f), new SwayPoint(488f, 8f)),
+                    // left, from the middle out
+                    CrownTip(14f, 56f, 0.05f, 3, 1.0f, new SwayPoint(386f, 236f), new SwayPoint(378f, 191f), new SwayPoint(411f, 136f)),
+                    CrownTip(16f, 62f, 0.085f, 2, 2.5f, new SwayPoint(311f, 321f), new SwayPoint(288f, 251f), new SwayPoint(331f, 174f)),
+                    CrownTip(14f, 56f, 0.09f, 2, 3.9f, new SwayPoint(241f, 396f), new SwayPoint(216f, 351f), new SwayPoint(248f, 301f)),
+                    // right, from the middle out
+                    CrownTip(18f, 66f, 0.085f, 2, 1.7f, new SwayPoint(556f, 256f), new SwayPoint(596f, 166f), new SwayPoint(568f, 98f)),
+                    CrownTip(14f, 56f, 0.09f, 3, 3.1f, new SwayPoint(626f, 316f), new SwayPoint(656f, 256f), new SwayPoint(641f, 211f)),
+                    CrownTip(14f, 56f, 0.09f, 2, 4.6f, new SwayPoint(686f, 406f), new SwayPoint(706f, 351f), new SwayPoint(688f, 298f)),
+                },
+            },
             // 蔓冠の大鹿: the head with its antlers moves as one piece, the leaves behind it stream, the legs stand still.
             // Values: the shader of the approved sample (deer.html), whose points lie 60 px in from the picture's edge
             ["vine_crown_stag"] = new SwaySpec
@@ -512,6 +547,9 @@ namespace Depiction
 
         private static SwayZone FolkBody() => new SwayZone(170f, 330f, new SwayPoint(472f, 760f), new SwayPoint(455f, 600f),
             new SwayPoint(480f, 400f), new SwayPoint(470f, 40f));
+
+        private static SwayLimb CrownTip(float inner, float outer, float angle, int turns, float lag, params SwayPoint[] line) =>
+            new SwayLimb { Zone = new SwayZone(inner, outer, line), Angle = angle, Turns = turns, Lag = lag, Whip = 1.1f, Power = 1.3f };
 
         // Ten tips round the whirl, each a tenth of a swing after the one before it. A long leaf swings by a smaller angle than
         // the motion.json's 0.1, so that no tip goes further than 14 px and no cell beside it folds over.
@@ -680,6 +718,8 @@ namespace Depiction
                 float w = wave.Ramp.Weight(x, y) * free;
                 Add(spec, point, wave.Dx * w, wave.Dy * w, wave.Turns, wave.Lag + wave.LagX * x + wave.LagY * y);
             }
+
+            Add(spec, point, spec.BreathOut * (x - spec.BreathMiddle) * rises * free, 0f, spec.BreathTurns, 0f);
 
             float up = (y - spec.Chest.Y) / spec.ChestReach;
             float chest = (float)Math.Exp(-up * up) * (1f - limbs);
