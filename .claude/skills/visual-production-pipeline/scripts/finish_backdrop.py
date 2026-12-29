@@ -142,6 +142,25 @@ def mend(img: np.ndarray, boxes: list) -> np.ndarray:
     return cv2.inpaint(img, mask, 5, cv2.INPAINT_TELEA)
 
 
+def bring(img: np.ndarray, source: Path, spec: dict, view: list) -> np.ndarray:
+    """Set pieces cut from another painting of the same size at the same place (`cuts`: outlines in source pixels)."""
+    other = read(source, spec["src"]).astype(np.float32)
+    mask = np.zeros(other.shape[:2], np.uint8)
+    for cut in spec["cuts"]:
+        cv2.fillPoly(mask, [np.array(cut, np.int32)], 255, cv2.LINE_AA)
+    shown = np.s_[:, view[0] : view[1]]
+    other, k = other[shown], cv2.GaussianBlur(mask, (0, 0), 1.6)[shown][..., None].astype(np.float32) / 255
+    return np.clip(img * (1 - k) + other * k, 0, 255).astype(np.uint8)
+
+
+def deepen_violet(img: np.ndarray, gain: float) -> np.ndarray:
+    """Give the violet crystals their colour back after the brushwork; every other hue stays."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV).astype(np.float32)
+    near = np.clip(1 - np.abs(hsv[..., 0] - 132) / 18, 0, 1) * np.clip(hsv[..., 1] / 40, 0, 1)
+    hsv[..., 1] = np.clip(hsv[..., 1] * (1 + (gain - 1) * near), 0, 255)
+    return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB)
+
+
 def shear(img: np.ndarray, boxes: list) -> np.ndarray:
     """Take thin dark spikes off a skyline: whatever a wide brush cannot reach inside each box is painted over with sky."""
     out = img
@@ -518,6 +537,11 @@ def finish(source: Path, spec: dict) -> np.ndarray:
             img = soften(img, spec["soften"])
         if "brush" in spec:
             img = brush(img, *spec["brush"])
+        if "violet" in spec:
+            img = deepen_violet(img, spec["violet"])
+        if "bring" in spec:
+            # after the brushwork, so that a fine pattern such as scales survives
+            img = bring(img, source, spec["bring"], spec.get("view", [0, img.shape[1]]))
         x = fit(calm_specks(img), spec["ground"], spec.get("top", HEADER), spec.get("keep", 14)).astype(np.float32) / 255
     x = cool_amber(x, spec.get("warm", 0.7)) ** spec.get("lift", 1.0)
     colour, share = spec["tint"]
