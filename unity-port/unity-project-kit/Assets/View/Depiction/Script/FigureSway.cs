@@ -353,7 +353,7 @@ namespace Depiction
                     // the neck, slowly and then a little faster over it
                     new SwayLimb { Zone = FawnNeck(), Angle = 0.05f, Turns = 1, Lag = 0.4f, Whip = 0.5f, Power = 1.2f },
                     new SwayLimb { Zone = FawnNeck(), Angle = 0.016f, Turns = 3, Lag = 1.2f, Whip = 0.5f, Power = 1.2f },
-                    // the thorn and the leaf round it, the leaf behind, the leaf under it
+                    // the stem on its back with the upright leaf, the leaf behind, the leaf under it
                     new SwayLimb
                     {
                         Zone = new SwayZone(110f, 150f, new SwayPoint(260f, 285f), new SwayPoint(304f, 161f), new SwayPoint(335f, 12f)),

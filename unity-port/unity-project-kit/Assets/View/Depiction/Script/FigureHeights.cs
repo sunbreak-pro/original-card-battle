@@ -22,8 +22,8 @@ namespace Depiction
             ["vine_crown_stag"] = 644f,
             // To the staff's tip; the cap's top is at 232. Its near roots reach 16 px under the feet line.
             ["mushroom_folk"] = 244f,
-            // To the feet line, not the lowest painted point: the bud's near roots reach 16 px under it, the whirl floats 44 px over it.
-            ["sprout_stag_bud"] = 192f,
+            // To the feet line, not the lowest painted point: the bud's near roots reach 20 px under it, the whirl floats 44 px over it.
+            ["sprout_stag_bud"] = 242f,
             ["vine_crown_stag_sprout"] = 367f,
             // Head to soles, without the upright sword: beside the 320 px polearm_warped, whose spear reaches over its head.
             ["swordsman"] = 272f,

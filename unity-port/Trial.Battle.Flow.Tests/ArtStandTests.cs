@@ -91,7 +91,7 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(ArtStand.ScaleOf("shadow_hound", Depiction.FigureHeights.Of("shadow_hound")), Is.EqualTo(0.375f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("sprout_stag", Depiction.FigureHeights.Of("sprout_stag")), Is.EqualTo(0.305f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("mushroom_folk", Depiction.FigureHeights.Of("mushroom_folk")), Is.EqualTo(0.293f).Within(0.001f));
-            Assert.That(ArtStand.ScaleOf("sprout_stag_bud", Depiction.FigureHeights.Of("sprout_stag_bud")), Is.EqualTo(0.25f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("sprout_stag_bud", Depiction.FigureHeights.Of("sprout_stag_bud")), Is.EqualTo(0.315f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("vine_crown_stag_sprout", Depiction.FigureHeights.Of("vine_crown_stag_sprout")), Is.EqualTo(0.41f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("no_such_enemy", 226f), Is.EqualTo(0f));
             Assert.That(ArtStand.BodyOf(null), Is.Null);
