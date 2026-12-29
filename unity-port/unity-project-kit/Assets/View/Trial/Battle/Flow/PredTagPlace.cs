@@ -15,6 +15,9 @@ namespace Trial.Battle
         /// <summary>The highest middle over the player, who has no omen: under the 80 px header.</summary>
         public const float PlayerMinY = 80f + Gap + L.PredTagH / 2f;
 
+        /// <summary>The tag's middle with no card over it: on its frame's top edge, but a tall enemy's edge is up in the header.</summary>
+        public static float Home(float frameTop) => Math.Max(PlayerMinY, frameTop);
+
         /// <summary>A card drawn onto an enemy keeps its top at or under this, so the tag always has room over it.</summary>
         public const float CardMinTop = EnemyMinY + L.PredTagH / 2f + Gap;
 

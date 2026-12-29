@@ -312,7 +312,7 @@ namespace Trial.Battle
 
         /// <summary>The tag's middle y on frame `fr` (box = its box now): the frame's top edge, or over the held card (the badge rises for it).</summary>
         // js: scenes/battle/hand-marks.js:168
-        private static float TagY(Frame fr, HookBox box) => box.Y - fr.Rise;
+        private static float TagY(Frame fr, HookBox box) => PredTagPlace.Home(box.Y) - fr.Rise;
 
         /// <summary>Each tag eases to where it clears the held card (`card`, null for none), as fast as the omen badge lifts.</summary>
         private void StepRise(float dt, StageBox? card)
@@ -322,7 +322,7 @@ namespace Trial.Battle
             {
                 HookBox? box = fr.Tag != null ? BoxOf(fr.Side, fr.Unit) : null;
                 if (box == null) continue;
-                float to = PredTagPlace.Rise(box.Value.Y, box.Value.Cx, fr.Tag.Root.rect.width, card,
+                float to = PredTagPlace.Rise(PredTagPlace.Home(box.Value.Y), box.Value.Cx, fr.Tag.Root.rect.width, card,
                     fr.Side == UnitSide.Enemy ? PredTagPlace.EnemyMinY : PredTagPlace.PlayerMinY);
                 fr.Rise = Math.Abs(to - fr.Rise) < 0.25f ? to : fr.Rise + (to - fr.Rise) * share;
             }

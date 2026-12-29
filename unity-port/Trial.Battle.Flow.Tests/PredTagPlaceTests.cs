@@ -33,11 +33,20 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(mid + Half, Is.LessThanOrEqualTo(top - PredTagPlace.Gap));
         }
 
+        [Test]
+        public void ATallEnemysTag_StaysUnderTheHeader_AndOverTheHighestOmen()
+        {
+            float home = PredTagPlace.Home(60f);
+            Assert.That(home - Half, Is.GreaterThan(80f));
+            Assert.That(home + Half, Is.LessThan(OmenPlace.MinTop));
+            Assert.That(PredTagPlace.Home(408f), Is.EqualTo(408f));
+        }
+
         // the stag: the tag on its antlers, the omen beside its head
         [Test]
         public void AnOmenTheTagDoesNotPushUp_KeepsTheCardUnderIt()
         {
-            const float tagY = 84f;
+            float tagY = PredTagPlace.Home(84f);
             var omen = new StageBox(X - 60f, OmenPlace.MinTop + 90f, 120f, 82f);
             Assert.That(PredTagPlace.CardTop(tagY, omen, X, CardW / 2f), Is.EqualTo(omen.Y + omen.H + PredTagPlace.Gap));
             Assert.That(PredTagPlace.CardTop(tagY, omen, X + 400f, CardW / 2f), Is.EqualTo(PredTagPlace.CardMinTop), "the card is beside it");
