@@ -55,7 +55,9 @@ namespace Exploration
                 Look = look,
                 Strata = strata ? StrataLayout.ForRows(state.Map.RowCount) : null,
                 Palette = strata ? StrataPalette.For(state.Profile.BackdropLayer) : null,
-                Depths = Depths(state.Profile.Layer),
+                Kinds = strata ? KindRow.For(nodes) : null,
+                Art = strata ? MapArt.ForLayer(state.Profile.BackdropLayer) : null,
+                Depths = Depths(session),
                 Calendar = new CalendarBar(state.DaysLeft, nextDays, state.Calendar.IsFrozen),
                 Hp = state.Hp,
                 MaxHp = state.MaxHp,
@@ -128,7 +130,6 @@ namespace Exploration
                     Note = note,
                     Title = $"{ExplorationText.Glyph(node.Kind)}　{ExplorationText.KindLabel(node.Kind)}",
                     Detail = Detail(note, lines, options),
-                    Figures = Figures(session, node, standing),
                     // While the entry waits (#1104) only the entry beckons, so the press has one place to go.
                     Beckons = entryWait ? entry : standing == NodeStanding.Reachable,
                 });
@@ -137,31 +138,38 @@ namespace Exploration
         }
 
         /// <summary>
-        /// Who stands in the window of a combat node (#1050): the journal's names split into enemies (fights joined by
-        /// 「 → 」, the enemies of one fight by 「 + 」), each 「？」 unknown. A far node and a node nothing is known of show
-        /// one unknown figure; the other kinds show none.
+        /// The depth column (#1050, #1085): the seven layers top down, the one the player is on marked. A layer neither
+        /// this life nor one before it reached says only that. A layer reached says its name; the one the player is on
+        /// also its region, its days and its rooms, as the journal's page does.
         /// </summary>
-        private static IReadOnlyList<WindowFigure> Figures(ExplorationSession session, MapNode node, NodeStanding standing)
+        private static IReadOnlyList<DepthCell> Depths(ExplorationSession session)
         {
-            if (!node.Kind.IsCombat()) return new WindowFigure[0];
-            if (standing == NodeStanding.Far) return new[] { WindowFigure.Unknown };
-            var intel = session.Intel.ForNode(node, session.State.Profile.Layer, session.Surveyed);
-            if (intel == null || intel.EnemyName.Length == 0) return new[] { WindowFigure.Unknown };
-            return intel.EnemyName.Split(new[] { " → ", " + " }, System.StringSplitOptions.None)
-                .Select(name => name.Trim() == ExplorationText.UnknownEnemy ? WindowFigure.Unknown : WindowFigure.Known)
-                .ToArray();
-        }
-
-        /// <summary>The depth column (#1050): the seven layers top down, the one the player is on marked, the king room named.</summary>
-        private static IReadOnlyList<DepthCell> Depths(int layer)
-        {
+            LayerProfile here = session.State.Profile;
+            LayerMap map = session.State.Map;
+            int deepest = System.Math.Max(here.Layer, session.DeepestBefore);
             var cells = new List<DepthCell>();
             for (int at = 1; at <= Lair.LayerCount; at++)
             {
-                DepthMark mark = at < layer ? DepthMark.Passed : at == layer ? DepthMark.Current : DepthMark.Below;
-                bool king = at == Lair.KingLayer;
-                string note = mark == DepthMark.Current ? ExplorationText.DepthHere : king ? ExplorationText.KingRoom : "";
-                cells.Add(new DepthCell(at, mark, note, king));
+                DepthMark mark = at < here.Layer ? DepthMark.Passed : at == here.Layer ? DepthMark.Current : DepthMark.Below;
+                bool reached = at <= deepest;
+                string title = "";
+                var lines = new List<string>();
+                if (!reached) lines.Add(ExplorationText.LayerNotReached);
+                else if (mark == DepthMark.Current)
+                {
+                    title = CalendarText.LayerTitle(here, session.CarvingTaken);
+                    lines.Add($"領域: {(here.Region == Region.Common ? Region.Common.Label() : CalendarText.RegionName(here.Region))}");
+                    lines.Add($"日数: 寄り道なしで抜けると {map.ShortestPathCost} 日");
+                    lines.Add($"部屋: {map.NodeCount}");
+                }
+                else if (at < Lair.FirstRegionLayer) title = CalendarText.LayerTitle(Lair.Of(at), session.CarvingTaken);
+                else if (mark == DepthMark.Passed) title = CalendarText.LayerTitle(Lair.Of(at, here.Region), session.CarvingTaken);
+                else
+                {
+                    title = $"第 {at} 層";
+                    lines.Add(ExplorationText.RegionLayerLine);
+                }
+                cells.Add(new DepthCell(at, mark, reached, mark == DepthMark.Current ? ExplorationText.DepthHere : "", reached && at == Lair.KingLayer, title, lines));
             }
             return cells;
         }

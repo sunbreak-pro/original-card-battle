@@ -259,14 +259,6 @@ namespace Exploration
         public IReadOnlyList<string> Detail { get; init; }
 
         /// <summary>
-        /// Who stands in the detail panel's window on a map drawn as chambers (#1050): one entry per enemy of a combat
-        /// node, known when the journal names it, unknown (「？」) otherwise. Empty for the other kinds.
-        /// </summary>
-        public IReadOnlyList<WindowFigure> Figures { get => _figures; init => _figures = value ?? new WindowFigure[0]; }
-
-        private readonly IReadOnlyList<WindowFigure> _figures = new WindowFigure[0];
-
-        /// <summary>
         /// The node draws the beckon now: a node the player can walk to, or, while the trial's entry battle waits on the
         /// press (#1104), the entry alone.
         /// </summary>
@@ -487,6 +479,7 @@ namespace Exploration
         private readonly IReadOnlyList<EventOutcome> _events = new EventOutcome[0];
         private readonly MapLayout _layout = MapLayout.Full;
         private readonly IReadOnlyList<DepthCell> _depths = new DepthCell[0];
+        private readonly IReadOnlyList<KindRow> _kinds = new KindRow[0];
 
         /// <summary>「第 2 層　■■の秘跡」, 「第 3 層　大黒蛇の住処（竜の領域）」 or 「竜の領域 第 4 層」 (§6.2).</summary>
         public string LayerTitle { get; init; }
@@ -548,6 +541,12 @@ namespace Exploration
 
         /// <summary>The depth column on the map's left (Strata): one cell per layer, top down.</summary>
         public IReadOnlyList<DepthCell> Depths { get => _depths; init => _depths = value ?? new DepthCell[0]; }
+
+        /// <summary>What the sheet on a strata map's right says of each kind of room (#1085); empty on a plain map.</summary>
+        public IReadOnlyList<KindRow> Kinds { get => _kinds; init => _kinds = value ?? new KindRow[0]; }
+
+        /// <summary>The pictures of a strata map, or null for a layer drawn without them.</summary>
+        public MapArt Art { get; init; }
 
         /// <summary>The calendar drawn as one bar (Strata).</summary>
         public CalendarBar Calendar { get; init; }
