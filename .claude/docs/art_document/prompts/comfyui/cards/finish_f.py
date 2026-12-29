@@ -1,7 +1,7 @@
 """Last touches on the painted layouts: light, embers and debris that the paint pass can not keep. usage: finish_f.py CAND_DIR"""
 import sys,os,math,random
 import numpy as np
-from PIL import Image,ImageDraw,ImageFilter,ImageChops
+from PIL import Image,ImageDraw,ImageFilter,ImageChops,ImageOps
 P=sys.argv[1]; W,H=960,588
 def cand(n): return Image.open(os.path.join(P,n+'.jpg')).convert('RGB')
 def poly(pts,blur):
@@ -41,3 +41,17 @@ for _ in range(17):   # broken stone, lit from the hand's side
     a=math.radians(rnd.uniform(-34,40)); q=rnd.uniform(150,520); x,y=345+math.cos(a)*q,272+math.sin(a)*q; z=rnd.uniform(3,11); v=[(x+math.cos(b)*z*rnd.uniform(.6,1.1),y+math.sin(b)*z*rnd.uniform(.6,1.1)) for b in (0,1.1,2.3,3.5,4.9)]
     L=1-q/900; d.polygon([(p*k,r*k) for p,r in v],fill=(26,34,38,255)); d.polygon([(p*k,r*k) for p,r in (v[2],v[3],(x+z*.15,y))],fill=(int(50*L),int(170*L),int(180*L),255))
 l=l.resize((W,H),Image.LANCZOS); im.paste(l,(0,0),l); save(im,'thrust_away_h_fin')
+
+# 横薙ぎ: the game's forest slime cut level by the green light, standing in the grass of the earlier picture
+g=cand('side_sweep_d17_2'); g=g.resize((W,H),Image.LANCZOS); cut=277
+s=Image.open('/mnt/project-files/enemies/forest_slime/chr_forest_slime_idle_stand.png').convert('RGBA'); s=s.resize((500,482),Image.LANCZOS); ox,oy=230,20
+a=np.asarray(s).astype(float); yy=np.arange(482)[:,None]+oy; lit=np.exp(-np.abs(yy-cut)/46.)[...,None]
+a[...,:3]=(a[...,:3]/255)**1.35*255*(.85+.6*lit)+np.array([40,235,90])*lit*.5; s=Image.fromarray(np.clip(a,0,255).astype('uint8'))
+c=cut-oy; low=s.crop((0,c+7,500,482)); top=ImageOps.expand(s.crop((0,0,500,c-5)),4).resize((1524,(c+3)*3),Image.BICUBIC).rotate(-5,expand=True,resample=Image.BICUBIC); top=top.resize((top.width//3,top.height//3),Image.LANCZOS)
+im=g.copy(); im=Image.composite(Image.new('RGB',(W,H),(20,34,24)),im,poly([(400,180),(600,180),(640,440),(380,440)],24))
+im.paste(low,(ox,cut+7),low); im.paste(top,(ox+34,cut-top.height+4),top)
+front=np.asarray(g).astype(float).max(2); mask=Image.fromarray(np.clip((62-front)*9,0,255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.2))
+mask=ImageChops.multiply(mask,poly([(-40,395),(300,440),(660,440),(1000,395),(1000,640),(-40,640)],22)); im=Image.composite(g,im,mask)
+yy,xx=np.mgrid[0:H,0:W]; sl=(xx-W/2)*-.012; d=np.abs(yy-cut-sl); t=np.clip(1.15-np.abs(xx-500)/620.,.25,1); b=(np.exp(-(d/(2.6+5*t))**2)*1.0)[...,None]*np.array([.86,1,.88])+(np.exp(-d/26.)*.5*t)[...,None]*np.array([.16,1,.36])
+im=Image.fromarray(((1-(1-np.asarray(im)/255.)*(1-np.clip(b,0,1)))*255).astype('uint8'))
+im=embers(im,560,cut,(130,255,160),34,-28,12,60,380,5); im=embers(im,430,cut,(130,255,160),14,168,205,90,330,6); save(im,'side_sweep_h_fin')
