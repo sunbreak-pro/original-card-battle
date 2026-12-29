@@ -1954,7 +1954,7 @@ namespace Trial.Battle
                     }
                     // §5.5 順 3 「相手が白く光る」 (review 19): every hit flashes white.
                     Effect(EffectId.HitFlash, () => _field.Flash(T, FxRole.White, Ms(EffectId.HitFlash), tu)).Forget();
-                    Effect(EffectId.TargetRecoil, () => _field.Recoil(T, strong, Ms(EffectId.TargetRecoil), tu)).Forget();
+                    Reel(T, strong, tu);
                     if (strong) Effect(EffectId.ScreenShake, () => _field.ShakeArena(Ms(EffectId.ScreenShake))).Forget();
                     await DrainHp(T, cue.HpAfter, tu);
                     // The player's blow Guard took part of, with a move right after it (#499): as in Attack.
@@ -2118,6 +2118,7 @@ namespace Trial.Battle
             if (!byPlayer) SfxBudget(HitSound(cue.System), true);
             await HoldBeat(EffectId.StrikeShape, () => _field.Strike(T, new StrikeOpts { ByPlayer = byPlayer, System = cue.System, Intensity = cue.Intensity, Ms = Ms(EffectId.StrikeShape), Unit = tu, Source = su }), null);
             EffectId stop = strong ? EffectId.HitStopStrong : EffectId.HitStop;
+            _field.Freeze(source, BattlePacing.FreezeMs(strong, _switches), su);
             await HoldBeat(stop, () => _clock.Wait(Ms(stop)), null);
             if (strong) Effect(EffectId.ScreenShake, () => _field.ShakeArena(Ms(EffectId.ScreenShake))).Forget();
 
@@ -2128,14 +2129,13 @@ namespace Trial.Battle
                 return;
             }
             if (byPlayer) SfxBudget(HitSound(cue.System), true);
-            _field.Burst(chest, FxRole.Omen, 200 + 60 * cue.Intensity);
             // §5.0 (review 19): the HP the blow took, with a fired effect's side label 「+5」.
             string shown = Minus + Str(HpLostOf(_hud.Status(T, tu), cue));
             FloatOpts o = Copy(under);
             o.Side = TakeSide("hp", cue);
             FloatEffect(EffectId.DamageNumber, numberAt, shown, FxRole.Ink, BattleLayout.NumberFont(cue.Intensity), o);
             Effect(EffectId.HitFlash, () => _field.Flash(T, FxRole.White, Ms(EffectId.HitFlash), tu)).Forget();
-            Effect(EffectId.TargetRecoil, () => _field.Recoil(T, strong, Ms(EffectId.TargetRecoil), tu)).Forget();
+            Reel(T, strong, tu);
             await DrainHp(T, cue.HpAfter, tu);
             // §5.4 順 2 / §5.5 順 8 (#499): a move right after the blow carries the player on from the lunge.
             if (byPlayer && !EffectPlan.MoveFollows(ev, cue))
@@ -2143,6 +2143,18 @@ namespace Trial.Battle
                 await HoldBeat(EffectId.AttackReturn, () => _field.ReturnHome(source, Ms(EffectId.AttackReturn)), () => _field.SnapHome(source));
             }
             else if (byPlayer) _field.SetPose(source, FigurePose.Idle);
+        }
+
+        /// <summary>
+        /// The struck body gives way once the blow's freeze is over. Departs from the JS, whose body moved with the flash
+        /// (BattlePacing.HitFreezeMs).
+        /// </summary>
+        private void Reel(UnitSide side, bool strong, int unit)
+        {
+            _clock.Wait(BattlePacing.FreezeMs(strong, _switches)).Then(() =>
+            {
+                if (_alive) Effect(EffectId.TargetRecoil, () => _field.Recoil(side, strong, Ms(EffectId.TargetRecoil), unit)).Forget();
+            }).Forget();
         }
 
         /// <summary>The bar drops (blocking), then the grey band follows it down beside the flow.</summary>

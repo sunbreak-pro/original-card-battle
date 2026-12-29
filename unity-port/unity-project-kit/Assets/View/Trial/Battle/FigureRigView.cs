@@ -28,6 +28,7 @@ namespace Trial.Battle
 
         private float _breath, _strodeFrom, _carried;
         private bool _walked;
+        private float _frozen;
 
         private FigureRigView(FigureRig rig, Part[] parts, RigTrailView trail)
         {
@@ -82,15 +83,24 @@ namespace Trial.Battle
                 _strodeFrom = footX;
                 _carried = 0f;
                 _walked = false;
+                _frozen = 0f;
             }
-            else if (pose == FigurePose.Hit) _rig.Hit();
+            else if (pose == FigurePose.Hit)
+            {
+                _frozen = 0f;
+                _rig.Hit();
+            }
             else if (pose == FigurePose.Idle) _rig.SendHome();
         }
+
+        /// <summary>The whole figure stands still for the next `ms` of the battle's time, the light behind the blade with it.</summary>
+        public void Freeze(float ms) => _frozen = Math.Max(0f, ms);
 
         /// <summary>He goes down on a knee over `ms`; false with reduced motion, which keeps the figure still.</summary>
         public bool Down(float ms)
         {
             if (CssTime.ReducedMotion) return false;
+            _frozen = 0f;
             _rig.Down(ms / 1000f);
             return true;
         }
@@ -110,6 +120,9 @@ namespace Trial.Battle
                 return;
             }
             if (!(scale > 0f)) return;
+            float still = Math.Min(_frozen, dtSceneMs);
+            _frozen -= still;
+            dtSceneMs -= still;
             _breath += Math.Min(dtRealMs, 100f) / 1000f;
             _walked |= walking;
             _carried = _walked ? Math.Max(0f, _carried - LetGo * dtSceneMs) : footX - _strodeFrom;
