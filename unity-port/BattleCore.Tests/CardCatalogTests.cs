@@ -54,12 +54,12 @@ namespace BattleCore.Tests
         // ---- The catalog ----
 
         [Test]
-        public void TheCatalog_HoldsSixtyFourKinds_WithUniqueIds()
+        public void TheCatalog_HoldsSixtyNineKinds_WithUniqueIds()
         {
             Assert.Multiple(() =>
             {
-                Assert.That(CardCatalog.All.Count, Is.EqualTo(Constants.OwnedKindsMax), "the canon's 64 with #84 / #85 (#826)");
-                Assert.That(CardCatalog.All.Select(c => c.Id).Distinct().Count(), Is.EqualTo(64));
+                Assert.That(CardCatalog.All.Count, Is.EqualTo(Constants.OwnedKindsMax), "the canon's 69 (v4.18)");
+                Assert.That(CardCatalog.All.Select(c => c.Id).Distinct().Count(), Is.EqualTo(69));
                 Assert.That(CardCatalog.Initial.Count, Is.EqualTo(CardCatalog.InitialCount));
                 Assert.That(CardCatalog.All.All(c => c != null), Is.True, "a field read before it was set");
                 foreach (var card in CardCatalog.All) Assert.That(CardCatalog.ById(card.Id), Is.SameAs(card), card.Id);
@@ -67,7 +67,7 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void TheCanonOrder_StartsWithKesaCut_AndEndsWithAwakening()
+        public void TheCanonOrder_StartsWithKesaCut_AndEndsWithKickAway()
         {
             int initial = CardCatalog.InitialCount;
             Assert.Multiple(() =>
@@ -76,14 +76,15 @@ namespace BattleCore.Tests
                 Assert.That(CardCatalog.All[0].Id, Is.EqualTo("kesa_cut"), "#2: v4.10 dropped #1 突き");
                 Assert.That(CardCatalog.All[initial - 1].Id, Is.EqualTo("twist_away"), "#40, the last of the initial thirty-two");
                 Assert.That(CardCatalog.All[initial].Id, Is.EqualTo("miasma_blade"), "#41, the first learned card");
-                Assert.That(CardCatalog.All[CardCatalog.All.Count - 3].Id, Is.EqualTo("shadow_lunge"), "#79: v4.10 dropped #80 背水の陣");
-                Assert.That(CardCatalog.All[CardCatalog.All.Count - 2].Id, Is.EqualTo("backwater"), "#84, after the dragon king's #81〜#83");
-                Assert.That(CardCatalog.All[CardCatalog.All.Count - 1].Id, Is.EqualTo("awakening"), "#85");
+                Assert.That(CardCatalog.All[CardCatalog.All.Count - 8].Id, Is.EqualTo("shadow_lunge"), "#79: v4.10 dropped #80 背水の陣");
+                Assert.That(CardCatalog.All[CardCatalog.All.Count - 7].Id, Is.EqualTo("backwater"), "#84, after the dragon king's #81〜#83");
+                Assert.That(CardCatalog.All[CardCatalog.All.Count - 6].Id, Is.EqualTo("awakening"), "#85");
+                Assert.That(CardCatalog.All[CardCatalog.All.Count - 1].Id, Is.EqualTo("kick_away"), "#90 (v4.18)");
                 Assert.That(CardCatalog.ByNumber(84), Is.SameAs(CardCatalog.Backwater));
                 Assert.That(CardCatalog.ByNumber(85), Is.SameAs(CardCatalog.Awakening));
                 Assert.That(CardCatalog.ByNumber(76), Is.SameAs(CardCatalog.EvadeCut));
                 Assert.That(CardCatalog.ByNumber(81), Is.Null, "the dragon king's three are not in the core");
-                Assert.That(CardCatalog.ByNumber(86), Is.Null);
+                Assert.That(CardCatalog.ByNumber(91), Is.Null);
             });
         }
 
@@ -194,13 +195,13 @@ namespace BattleCore.Tests
         /// "M" is the movement effect in v4.4: it is no attribute, so it is read off the face, not off the declared
         /// flags. The stance cards are stance only since #257, so none of the four stance-and-something patterns is left.
         /// </summary>
-        [TestCase("A", 12)]
+        [TestCase("A", 13)]
         [TestCase("G", 5)]
         [TestCase("St", 13)]
         [TestCase("Sk", 5)]
         [TestCase("M", 6)]
-        [TestCase("A+M", 5)]
-        [TestCase("A+Sk", 6)]
+        [TestCase("A+M", 8)]
+        [TestCase("A+Sk", 7)]
         [TestCase("A+G", 2)]
         [TestCase("A+St", 0)]
         [TestCase("G+M", 4)]
@@ -229,22 +230,22 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void TheCosts_AreNineteenTwentySixEighteenOne_AndOnlyAwakeningStartsInColumnFour()
+        public void TheCosts_AreTwentyTwentyNineNineteenOne_AndOnlyAwakeningStartsInColumnFour()
         {
-            // §4.4 (v4.11): cost 1 / 2 / 3 / 4 = 19 / 26 / 18 / 1. #85 覚醒 is the one card that starts in
+            // §4.4 (v4.18): cost 1 / 2 / 3 / 4 = 20 / 29 / 19 / 1. #85 覚醒 is the one card that starts in
             // column 4 (#826); for every other card column 4 is where 集中 and 習熟 lead (K8).
             Assert.Multiple(() =>
             {
-                Assert.That(CardCatalog.All.Count(c => c.Cost == 1), Is.EqualTo(19));
-                Assert.That(CardCatalog.All.Count(c => c.Cost == 2), Is.EqualTo(26));
-                Assert.That(CardCatalog.All.Count(c => c.Cost == 3), Is.EqualTo(18));
+                Assert.That(CardCatalog.All.Count(c => c.Cost == 1), Is.EqualTo(20));
+                Assert.That(CardCatalog.All.Count(c => c.Cost == 2), Is.EqualTo(29));
+                Assert.That(CardCatalog.All.Count(c => c.Cost == 3), Is.EqualTo(19));
                 Assert.That(CardCatalog.All.Count(c => c.Cost == 4), Is.EqualTo(1));
                 Assert.That(CardCatalog.All.Where(c => c.Column == 4).Select(c => c.Id), Is.EqualTo(new[] { "awakening" }));
             });
         }
 
         /// <summary>§4.1 (v4.11): the cost × attribute table (the 計 of 初期 / 習得 / 計); スタンス holds #84 at cost 3 and #85 at 4.</summary>
-        [TestCase(BattleAttribute.Attack, 7, 13, 5, 0)]
+        [TestCase(BattleAttribute.Attack, 8, 16, 6, 0)]
         [TestCase(BattleAttribute.Guard, 6, 5, 6, 0)]
         [TestCase(BattleAttribute.Skill, 3, 2, 4, 0)]
         [TestCase(BattleAttribute.Stance, 3, 6, 3, 1)]
@@ -319,14 +320,14 @@ namespace BattleCore.Tests
         public void TheAttackPowers_AddUpToTheCanonTotal()
         {
             // §4.5: 「攻撃の値の合計は、…v4.10 で 312、v4.11 で 269、v4.13 で 267 になりました（初期 150、習得 117）」,
-            // over the 25 attack cards' faces. v4.11 dropped four attack cards (43) and v4.13 took #79's +2.
+            // over the attack cards' faces. v4.11 dropped four attack cards (43), v4.13 took #79's +2, v4.18 added five (44).
             var attacks = CardCatalog.All.Where(c => c.Attribute == BattleAttribute.Attack).ToList();
             Assert.Multiple(() =>
             {
-                Assert.That(attacks.Count, Is.EqualTo(25));
-                Assert.That(attacks.Sum(c => c.Face.Power), Is.EqualTo(267));
+                Assert.That(attacks.Count, Is.EqualTo(30));
+                Assert.That(attacks.Sum(c => c.Face.Power), Is.EqualTo(311));
                 Assert.That(CardCatalog.Initial.Where(c => c.Attribute == BattleAttribute.Attack).Sum(c => c.Face.Power), Is.EqualTo(150));
-                Assert.That(CardCatalog.All.Skip(CardCatalog.InitialCount).Where(c => c.Attribute == BattleAttribute.Attack).Sum(c => c.Face.Power), Is.EqualTo(117));
+                Assert.That(CardCatalog.All.Skip(CardCatalog.InitialCount).Where(c => c.Attribute == BattleAttribute.Attack).Sum(c => c.Face.Power), Is.EqualTo(161));
             });
         }
 
@@ -341,7 +342,8 @@ namespace BattleCore.Tests
             foreach (var card in CardCatalog.All.Where(c => c.Attribute == BattleAttribute.Attack))
             {
                 bool single = card.Attributes == BattleAttribute.Attack && !AttributeRule.HasMovement(card.Face);
-                int width = Bands.Width(card.Face.ReachOrDefault);
+                // v4.18: a card that hits every enemy in reach pays one more step of width.
+                int width = Bands.Width(card.Face.ReachOrDefault) + (card.Targets == TargetKind.All ? 1 : 0);
                 int band = single ? Bands.Single(width, card.Column) : Bands.Dual(width, card.Column);
                 bool plain = card.Trait == null && !StarterTraitsTakenOff.Contains(card.Id);
                 int extra = plain ? 2 : 0;
@@ -354,11 +356,11 @@ namespace BattleCore.Tests
         [Test]
         public void TheTraits_MatchTheCanonTally()
         {
-            // §4.2 / §4.4 (v4.11): 57 cards carry a trait; the five plain ones (素直) and the stances #84 /
-            // #85 none, and no card has a second since #80 背水の陣 left. Less the starter's nine (§2.1): 48 and 16.
+            // §4.2 / §4.4 (v4.18): 62 cards carry a trait; the five plain ones (素直) and the stances #84 /
+            // #85 none, and no card has a second since #80 背水の陣 left. Less the starter's nine (§2.1): 53 and 16.
             Assert.Multiple(() =>
             {
-                Assert.That(CardCatalog.All.Count(c => c.Trait != null), Is.EqualTo(57 - StarterTraitsTakenOff.Length));
+                Assert.That(CardCatalog.All.Count(c => c.Trait != null), Is.EqualTo(62 - StarterTraitsTakenOff.Length));
                 Assert.That(CardCatalog.All.Count(c => c.Trait == null), Is.EqualTo(7 + StarterTraitsTakenOff.Length));
                 Assert.That(StarterTraitsTakenOff.Where(id => CardCatalog.ById(id).Trait != null), Is.Empty);
                 Assert.That(CardCatalog.All.Count(c => c.ExtraTrait != null), Is.EqualTo(0));
@@ -370,13 +372,13 @@ namespace BattleCore.Tests
         /// <summary>
         /// §4.2 (v4.13): the condition tally, less the starter's nine (§2.1, #1038): 連動 7 → 6 (跳び退り), 移動後 2 → 1
         /// (水の構え), 温存 2 → 1 (呼吸を整える), 初手 2 → 1 (足運び), 手薄 2 → 1 (観察), 相手の状態 9 → 8 (小手打ち),
-        /// 自分の状態 7 → 6 (鉄壁の構え). 間合い is <see cref="TheGapConditions_AreTen"/>.
+        /// 自分の状態 7 → 6 (鉄壁の構え). v4.18 added 連動 2, 移動後 2 and 死力 1. 間合い is <see cref="TheGapConditions_AreTen"/>.
         /// </summary>
-        [TestCase(TraitCondition.Combo, 6)]
-        [TestCase(TraitCondition.Moved, 1)]
+        [TestCase(TraitCondition.Combo, 8)]
+        [TestCase(TraitCondition.Moved, 3)]
         [TestCase(TraitCondition.OmenIs, 4)]
         [TestCase(TraitCondition.Reserve, 1)]
-        [TestCase(TraitCondition.Desperate, 2)]
+        [TestCase(TraitCondition.Desperate, 3)]
         [TestCase(TraitCondition.FirstPlay, 1)]
         [TestCase(TraitCondition.Finisher, 3)]
         [TestCase(TraitCondition.Broken, 3)]
@@ -406,13 +408,14 @@ namespace BattleCore.Tests
         /// (相手の状態(鈍足): ドロー +1) and 大狼の構え (自分の状態(強化): 追撃) to v4.4 (#257); v4.10
         /// turned #68's 転換 into 重撃, and v4.13 #36's 威力 +3 into 転換 and #64's Guard +3 into 追撃. Less the starter's
         /// nine (§2.1, #1038): スタミナ 8 → 5 (小手打ち・足運び・跳び退り), 威力 8 → 7 (袈裟斬り), Guard 11 → 10 (鉄壁の構え),
-        /// ドロー 7 → 5 (観察・駆け込み), コスト 3 → 2 (水の構え), 次ターン回復 2 → 1 (呼吸を整える).
+        /// ドロー 7 → 5 (観察・駆け込み), コスト 3 → 2 (水の構え), 次ターン回復 2 → 1 (呼吸を整える). v4.18 added
+        /// 威力 2, Guard 1, ドロー 1 and 状態 1.
         /// </summary>
         [TestCase(TraitEffect.StaminaGain, 5)]
-        [TestCase(TraitEffect.PowerBonus, 7)]
-        [TestCase(TraitEffect.GuardBonus, 10)]
-        [TestCase(TraitEffect.Draw, 5)]
-        [TestCase(TraitEffect.Status, 4)]
+        [TestCase(TraitEffect.PowerBonus, 9)]
+        [TestCase(TraitEffect.GuardBonus, 11)]
+        [TestCase(TraitEffect.Draw, 6)]
+        [TestCase(TraitEffect.Status, 5)]
         [TestCase(TraitEffect.CostDown, 2)]
         [TestCase(TraitEffect.NextTurnRecovery, 1)]
         [TestCase(TraitEffect.HeavyBlow, 7)]
@@ -464,6 +467,7 @@ namespace BattleCore.Tests
                 Assert.That(pairs.Where(p => p.Value.Count == 2).Select(p => p.Key), Is.EquivalentTo(new[]
                 {
                     "Broken() : HeavyBlow", "OmenIs(Attack) : GuardBonus", "Finisher() : StaminaGain", "SelfHas(Empower) : FollowUp",
+                    "Moved() : PowerBonus", // #79 / #89 (v4.18)
                 }));
                 Assert.That(pairs["Combo(Attack) : StaminaGain"], Is.EqualTo(new[] { "twist_away" }));
                 Assert.That(pairs["FirstPlay() : Draw"], Is.EqualTo(new[] { "focus" }));
@@ -510,26 +514,26 @@ namespace BattleCore.Tests
         [Test]
         public void TheReaches_MatchTheCanonTable()
         {
-            // §4.5 (v4.11): 0 → 3, 0〜1 → 14, 1〜2 → 2, 0〜2 → 6, 2〜3 → 1, 1〜3 → 1, 0〜3 → 3, and 34 aim
-            // at nobody (#84 / #85 came with #826). The N they reach add up to 70 (26 / 26 /
-            // 13 / 5 at N 0 / 1 / 2 / 3).
+            // §4.5 (v4.18): 0 → 4, 0〜1 → 15, 1〜2 → 2, 0〜2 → 9, 2〜3 → 1, 1〜3 → 1, 0〜3 → 3, and 34 aim
+            // at nobody (#84 / #85 came with #826). The N they reach add up to 82 (31 / 30 /
+            // 16 / 5 at N 0 / 1 / 2 / 3).
             var directed = CardCatalog.All.Where(c => EnemyAi.IsOpponentDirected(c.Attributes, c.Face, c.Targets)).ToList();
             int Count(int min, int max) => directed.Count(c => c.Face.ReachOrDefault.Equals(new Reach(min, max)));
             int At(int gap) => directed.Count(c => c.Face.ReachOrDefault.Contains(gap));
             Assert.Multiple(() =>
             {
-                Assert.That(directed, Has.Count.EqualTo(30));
+                Assert.That(directed, Has.Count.EqualTo(35));
                 Assert.That(CardCatalog.All.Count(c => c.Targets == TargetKind.Self), Is.EqualTo(34));
-                Assert.That(Count(0, 0), Is.EqualTo(3));
-                Assert.That(Count(0, 1), Is.EqualTo(14));
+                Assert.That(Count(0, 0), Is.EqualTo(4));
+                Assert.That(Count(0, 1), Is.EqualTo(15));
                 Assert.That(Count(1, 2), Is.EqualTo(2));
-                Assert.That(Count(0, 2), Is.EqualTo(6));
+                Assert.That(Count(0, 2), Is.EqualTo(9));
                 Assert.That(Count(2, 3), Is.EqualTo(1));
                 Assert.That(Count(1, 3), Is.EqualTo(1));
                 Assert.That(Count(0, 3), Is.EqualTo(3));
-                Assert.That(At(0), Is.EqualTo(26));
-                Assert.That(At(1), Is.EqualTo(26));
-                Assert.That(At(2), Is.EqualTo(13));
+                Assert.That(At(0), Is.EqualTo(31));
+                Assert.That(At(1), Is.EqualTo(30));
+                Assert.That(At(2), Is.EqualTo(16));
                 Assert.That(At(3), Is.EqualTo(5), "§4.5: five reach gap 3");
                 Assert.That(directed.Where(c => c.Face.ReachOrDefault.Contains(3)).Select(c => c.Id),
                     Is.EquivalentTo(new[] { "throw_blade", "boar_rush", "stone_throw", "thorn_shot", "gale_thrust" }));
@@ -566,8 +570,9 @@ namespace BattleCore.Tests
                         Assert.That(grant.Stacks, Is.InRange(1, 4), card.Id);
                     }
                 }
-                // §1.1 / §4.4 (v4.10): the one card that moves the opponent (押す 1 / 引く 0).
-                Assert.That(CardCatalog.All.Where(c => c.Face.Push != 0).Select(c => c.Id), Is.EquivalentTo(new[] { "shield_push" }));
+                // §1.1 / §4.4 (v4.18): the four cards that move the opponent (押す 4 / 引く 0).
+                Assert.That(CardCatalog.All.Where(c => c.Face.Push != 0).Select(c => c.Id), Is.EquivalentTo(new[] { "shield_push", "wash_back", "thrust_away", "kick_away" }));
+                Assert.That(CardCatalog.All.Where(c => c.Targets == TargetKind.All).Select(c => c.Id), Is.EqualTo(new[] { "mow_down", "blood_gale", "wash_back" }));
             });
         }
 

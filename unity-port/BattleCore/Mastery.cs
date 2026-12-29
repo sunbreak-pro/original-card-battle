@@ -142,7 +142,7 @@ namespace BattleCore
             ResourcePath(CardCatalog.IronWall, "鉄城の構え", "金城の構え", "不落の構え"),
             Lighten(CardCatalog.TwistAway, "速翻し", "翻しの舞", "翻天"),
 
-            // §3: the fifteen learned cards that rename.
+            // §3: the twenty learned cards that rename.
             CountPath(CardCatalog.ShieldPush, "盾突き", "盾崩し", "城盾"),
             Extend(CardCatalog.LeapBack, "鋭い跳び退り", "翻り退り", "風退り"),
             Lighten(CardCatalog.RisingCut, "昇り斬り", "逆巻き斬り", "天昇"),
@@ -161,6 +161,11 @@ namespace BattleCore
             ReadingPath(CardCatalog.AnchorStance, "重錨の構え", "大錨の構え", "不動錨の構え"),
             Extend(CardCatalog.VitalThrust, "急所穿ち", "一点穿ち", "必中突き"),
             Extend(CardCatalog.EvadeCut, "躱し返し", "紙一重斬り", "残影斬り"),
+            Extend(CardCatalog.MowDown, "大薙ぎ倒し", "総崩し", "根こそぎ"),
+            Extend(CardCatalog.BloodGale, "深血風", "血嵐", "紅嵐"),
+            Lighten(CardCatalog.WashBack, "速い押し流し", "引き潮", "大波"),
+            Extend(CardCatalog.ThrustAway, "突き放し", "跳ね飛ばし", "吹き飛ばし"),
+            Extend(CardCatalog.KickAway, "強蹴り", "蹴り抜き", "蹴り砕き"),
         };
 
         public static MasteryProfile? Find(string cardId) => Find(All, cardId);
