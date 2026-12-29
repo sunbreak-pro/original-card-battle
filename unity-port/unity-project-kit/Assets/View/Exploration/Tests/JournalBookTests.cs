@@ -105,13 +105,13 @@ namespace Exploration.Tests
         [Test]
         public void ThePageOfTermsHasTermsAboveStatusesAndHidesNothing()
         {
-            // battle-visual-v1.md §7.5 has 16 terms and §7.3 ten statuses; every row reads from the first life.
+            // battle-visual-v1.md §7.5 has 6 terms and §7.3 ten statuses; every row reads from the first life.
             var page = JournalTerms.Page();
 
             Assert.That(page.Title, Is.EqualTo("用語と状態"));
             Assert.That(page.Rows.First().Label, Is.EqualTo(JournalTerms.TermsHeading));
             Assert.That(page.Rows.Select(r => r.Label).ToList().IndexOf(JournalTerms.StatusesHeading), Is.EqualTo(1 + 6));
-            Assert.That(page.Rows.Count, Is.EqualTo(2 + 16 + 10));
+            Assert.That(page.Rows.Count, Is.EqualTo(2 + 6 + 10));
             Assert.That(page.Rows.Select(page.TextOf), Does.Not.Contain(JournalRow.Hidden));
             Assert.That(page.Rows.All(r => r.NeedsDisclosure == 0), Is.True);
             Assert.That(page.DisclosureLabel, Is.Empty);
