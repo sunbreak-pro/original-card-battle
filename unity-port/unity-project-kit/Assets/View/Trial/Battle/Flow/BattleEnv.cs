@@ -521,6 +521,9 @@ namespace Trial.Battle
 
         // ---- hand (hand.js:1223) ----
 
+        /// <summary>How far enemy `unit`'s prediction tag stands over its frame's top edge now, clear of the held card (PredTagPlace). Unity only.</summary>
+        public Func<int, float> TagRise { get; set; }
+
         /// <summary>geom.handCard(cardId): the centre of that card now (in the fan or leaving it), or null.</summary>
         // js: scenes/battle/hand.js:1223
         public Func<string, StagePoint?> HandCard { get; set; }

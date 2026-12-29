@@ -839,9 +839,13 @@ namespace Trial.Battle
                 float left = home + edgeFree + v.BadgeOff.Value;
                 // DS tag.lift (review 19): an omen over a frame showing the held card's prediction tag (on the frame's top edge) rises
                 // just clear of the tag, eased over OMEN_LIFT_MS, so the card's number and the enemy's never touch.
-                float need = v.Tagged ? v.Omen.LiftOver(r.Top, r.OmenTop) : 0f;
+                // Unity addition (#1039): the tag's own rise off a held card is eased already, so an omen over the tag takes it whole;
+                // one that stands under the raised tag (beside a large enemy's head) stays where it is.
+                float tagRise = v.Tagged && _env.Geom.TagRise != null ? _env.Geom.TagRise(v.Unit) : 0f;
+                float full = v.Tagged ? v.Omen.LiftOver(r.Top - tagRise, r.OmenTop) : 0f;
+                float need = Math.Min(full, v.Tagged ? v.Omen.LiftOver(r.Top, r.OmenTop) : 0f);
                 v.Lift = snap || Math.Abs(need - v.Lift) < 0.25f ? need : v.Lift + (need - v.Lift) * liftShare;
-                v.Omen.Place(left, v.Omen.TopOver(r.OmenTop, v.Lift));
+                v.Omen.Place(left, v.Omen.TopOver(r.OmenTop, v.Lift + (full - need)));
                 v.Omen.SetTail(r.OmenX - left);
                 // Review 17 (two enemies passing: the walking one's badge rode over its neighbour's): a walking
                 // enemy's badge goes behind the others until it arrives, as its figure does (battle_ui_ux_v2 §5.7).

@@ -334,6 +334,7 @@ namespace Trial.Battle
             // scene's pointer pump calls OnPointerDown … OnBlur in the browser's order.
             _offFrame = env.Clock.OnFrame(OnFrame);
             env.Geom.HandCard = HandCardAt;
+            env.Geom.TagRise = _marks.TagRise;
         }
 
         /// <summary>
@@ -853,6 +854,16 @@ namespace Trial.Battle
             c.Pose.X = r.HasValue ? Lerp(fx, r.Value.X + r.Value.Width / 2f, pull) : fx;
             c.Pose.Y = r.HasValue ? Lerp(fy, r.Value.Y + r.Value.Height / 2f, pull) : fy;
             c.Pose.S = Lerp(1f, OverEnemyScale, snap);
+            // Unity addition (#1039): never so high that the prediction tag has no room over the card.
+            c.Pose.Y += Math.Max(0f, PredTagPlace.CardMinTop + H2 * c.Pose.S - c.Pose.Y) * snap;
+        }
+
+        /// <summary>The held card's box as it stands, or null.</summary>
+        private StageBox? HeldBox()
+        {
+            if (_held == null) return null;
+            Pose p = _held.Card.Pose;
+            return new StageBox(p.X - W2 * p.S, p.Y - H2 * p.S, 2f * W2 * p.S, 2f * H2 * p.S);
         }
 
         /// <summary>The hold's decorations go; the card stays where it was let go, for the player to fly or send home.</summary>
@@ -1350,7 +1361,7 @@ namespace Trial.Battle
                 if (_sel == sel) SetHot(sel, sel.Tabbed || at.Zone != DropZone.None, sel.Card.Face);
             }
             Render();
-            _marks.Update();
+            _marks.Update(dt, HeldBox());
             UpdatePanels();
             // The guide steps aside while a hovered card's panels or the detail stand in its band (review fix: it showed
             // through them in torn pieces), and while a card is selected (review 16: the selected card stands at the hover
