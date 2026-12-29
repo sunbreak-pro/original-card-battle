@@ -50,19 +50,19 @@ done
 
 進行役（pdca-harness）に任せる Issue には `pdca:auto` を付けます。付けるのは chat-main だけで、担当の作業場所のチャットは付けません。付いた Issue は、`issue-workflow` が実装に回しません。
 
-付けてよい Issue は、コードだけで完結し、完了条件を `dotnet build` `dotnet test` `npm run lint` `npm run build` `npm run test:run` で確かめられるものです。次の Issue には付けません。
+付けてよい Issue は、コードだけで完結し、完了条件を `dotnet build` `dotnet test` `npm run issues:test` で確かめられるものです。次の Issue には付けません。
 
 - 本文が `.claude/` のパスを挙げるもの（設計書を直す Issue を含む）。進行役は `.claude/` に書けず、機械の足切りで外れます。本文に `.claude/` のパスを書くと拾われないので、付けたい Issue では、参照先を設計書の名前だけにするか、Scope に書きません。
 - `area:art` `area:world` `type:human` `status:frozen` が付いたもの、題が判断を求めるもの、子 Issue を持つ親。
 - 判断（数値・規則・画面の流れ）を Issue が決めていないもの。進行役は仮定を置かず、`state:needs-human` にします。
 
-Unity Editor での確認が要る完了条件があっても、付けてかまいません。その条件は PR の本文の「人が確かめること」に回り、こうだいさんが確かめます。`unity:check` と `parity:check` は、進行役が動かせません。
+Unity Editor での確認が要る完了条件があっても、付けてかまいません。その条件は PR の本文の「人が確かめること」に回り、こうだいさんが確かめます。`unity:check` は、進行役が動かせません。
 
 試運転が済むまでは、付ける Issue を少なくします。いまの試運転は #457「[戦闘] 試験台 BattleCore.Sim で層ごとの難しさ（M1・M2・M3）を測れるようにする」です。#99「[探索] 探索と戦闘を繋ぐ（BattleInit へ渡す、結果を持ち帰る）」は、試運転に問題がなければ足します。2 件とも、2026-11-15 の時点で close 済みです。広げるときは、PR の質と merge の手間を見てから決めます（merge 待ちの上限は 3 件です）。
 
 ### 起票しない範囲
 
-`.claude/CLAUDE.md` で凍結した範囲は Issue にしません。アーマー（AP / 装備耐久 / 修理）、装備・Gold・ソウル経済、ショップ / 鍛冶屋 / サンクチュアリが当たります。防御は Guard だけです。TS 側の `src/ui/battle-lab/core/` も凍結していて、戦闘コアの正は `unity-port/BattleCore/` です。
+`.claude/CLAUDE.md` で凍結した範囲は Issue にしません。アーマー（AP / 装備耐久 / 修理）、装備・Gold・ソウル経済、ショップ / 鍛冶屋 / サンクチュアリが当たります。防御は Guard だけです。戦闘コアの正は `unity-port/BattleCore/` です。
 
 ### なぜ git で追跡しないか
 
