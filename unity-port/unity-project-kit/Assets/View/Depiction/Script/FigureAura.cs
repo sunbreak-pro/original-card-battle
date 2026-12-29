@@ -120,8 +120,8 @@ namespace Depiction
                     },
                     new AuraHaze
                     {
-                        At = new SwayPoint(850f, 1500f), Rides = false, Count = 14, Turns = 1, Drift = new SwayPoint(-160f, 0f), Sway = 30f, Spread = 1300f,
-                        SizeFrom = 520f, SizeTo = 760f, Flat = 0.2f, Alpha = 0.42f, Colors = Mist,
+                        At = new SwayPoint(1000f, 1470f), Rides = false, Count = 18, Turns = 1, Drift = new SwayPoint(-160f, 0f), Rise = -30f, Sway = 30f, Spread = 1300f,
+                        SizeFrom = 560f, SizeTo = 800f, Flat = 0.34f, Alpha = 0.2f, Colors = Mist,
                     },
                 },
                 Lights = new AuraLights
