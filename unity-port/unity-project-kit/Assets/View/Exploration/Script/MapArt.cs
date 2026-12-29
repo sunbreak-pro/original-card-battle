@@ -74,7 +74,7 @@ namespace Exploration
             [NodeKind.Boss] = 1,
             [NodeKind.Rest] = 2,
             [NodeKind.Survey] = 1,
-            [NodeKind.Event] = 3,
+            [NodeKind.Event] = 2,
             [NodeKind.Trace] = 1,
             [NodeKind.Carving] = 1,
         };
