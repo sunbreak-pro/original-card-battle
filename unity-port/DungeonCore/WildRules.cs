@@ -75,7 +75,7 @@ namespace DungeonCore
         {
             if (place == null) throw new ArgumentNullException(nameof(place));
             if (path == null) throw new ArgumentNullException(nameof(path));
-            int battle = 46, elite = 8, rest = 12, survey = 8, happening = 26;
+            int battle = 46, elite = 8, rest = 12, survey = 8, happening = 14;
 
             int fights = Run(path, true), quiet = Run(path, false);
             if (fights >= 2)
@@ -150,6 +150,17 @@ namespace DungeonCore
             return Kinds[Draw(Kinds.Select(k => weights[k]).ToList(), rng)];
         }
 
+        /// <summary>
+        /// The event waiting in a scene nobody has entered in this wood, or null where the place is drawn. A scene keeps it
+        /// for one visit: a spring that healed on every walk would leave a safer wood behind it, as a rest would.
+        /// </summary>
+        public static EventKind? HiddenEvent(WildPlace place, WoodRecord record)
+        {
+            if (place == null) throw new ArgumentNullException(nameof(place));
+            if (record == null) throw new ArgumentNullException(nameof(record));
+            return record.KindAt(place.Id) == null ? place.Scene : null;
+        }
+
         public static EventKind DrawEvent(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng)
         {
             var weights = EventWeights(layer, place, path);
@@ -178,6 +189,17 @@ namespace DungeonCore
             var here = free.Where(p => p.From == at || p.To == at).ToList();
             var pool = here.Count > 0 ? here : free.Where(p => entered.Contains(p.From) || entered.Contains(p.To)).ToList();
             return pool.Count == 0 ? null : pool[rng.NextInt(0, pool.Count)];
+        }
+
+        /// <summary>竜脂, the battle consumable that burns a fallen tree away on the map (tools_and_consumables_v4.md §3.2).</summary>
+        private const string DragonFat = "ryushi";
+
+        /// <summary>The path a consumable would open where the player stands: one a 倒木 shut, for 竜脂. Null when there is none.</summary>
+        public static WildPath? LogToBurn(LayerMap map, int at, ReliefItem item)
+        {
+            if (map == null) throw new ArgumentNullException(nameof(map));
+            if (item.Id != DragonFat || map.Record == null) return null;
+            return map.Record.Shut.FirstOrDefault(s => s.Block == WildBlock.Log && (s.Path.From == at || s.Path.To == at))?.Path;
         }
 
         private static bool Reaches(LayerMap map, int from, IEnumerable<int> targets)

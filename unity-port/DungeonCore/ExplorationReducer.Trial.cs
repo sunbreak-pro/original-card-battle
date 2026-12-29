@@ -66,8 +66,8 @@ namespace DungeonCore
         /// 特殊な食事 受ける: max stamina +1 as a temporary change; HP −10% of the maximum, never below 1
         /// (試作で決めたこと: §5 does not say a meal may kill).
         /// 受けない: nothing.
-        /// <paramref name="offerSlot"/> (0 or more, on an accepted 重い宝箱 or 特殊な食事) hands over the consumable in
-        /// that slot in place of the event's cost (tools_and_consumables_v4.md §3.2).
+        /// <paramref name="offerSlot"/> (0 or more, on an accepted event with a choice) hands over the consumable in
+        /// that slot in place of the event's cost; a 古い祠 always asks for one (tools_and_consumables_v4.md §3.2).
         /// </summary>
         public static ExplorationState ApplyEvent(ExplorationState state, EventKind kind, bool accept, int offerSlot = -1)
         {
@@ -75,6 +75,7 @@ namespace DungeonCore
             if (state.IsOver) throw new ExplorationRuleException("the run is over");
             if (!accept) return state;
             bool offered = offerSlot >= 0;
+            if (kind == EventKind.Shrine && !offered) throw new ExplorationRuleException("a shrine takes an offer or nothing");
             if (offered)
             {
                 if (!LayerEvents.HasChoice(kind)) throw new ExplorationRuleException($"{kind} asks for nothing an offer could stand in for");
@@ -97,6 +98,8 @@ namespace DungeonCore
                     int hp = offered ? state.Hp : Math.Max(1, state.Hp - MealCost(state));
                     return state.With(tempMaxStaminaMod: temp, hp: Math.Min(state.Hp, hp));
                 }
+                case EventKind.Shrine:
+                    return state;
                 default:
                     throw new ArgumentException($"no such event {kind}", nameof(kind));
             }

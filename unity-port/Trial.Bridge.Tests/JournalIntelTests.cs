@@ -388,7 +388,7 @@ namespace Trial.Bridge.Tests
             if (s.HasPendingStep) { s.Act(ScreenAction.ConfirmStep); return true; }
             if (s.ConfirmingDescend) { s.Act(ScreenAction.ConfirmDescend); return true; }
             // Life.LifeSetup plays the game in trial mode: answer its choices too
-            if (s.HasPendingEvent) { s.Act(ScreenAction.AcceptEvent); return true; }
+            if (s.HasPendingEvent) { if (!s.Act(ScreenAction.AcceptEvent)) s.Act(ScreenAction.DeclineEvent); return true; }
             if (s.HasPendingFound) { if (!s.Act(ScreenAction.TakeFound, "0")) s.Act(ScreenAction.LeaveFound); return true; }
             if (s.HasPendingSurvey) { s.Act(ScreenAction.ChooseSurvey, s.SurveyChoices[0]); return true; }
             if (st.IsOver) return false;

@@ -25,7 +25,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void LivesDie_LaterLivesFindTheTraces_TakeThem_AndEveryLifeReplaysExactly()
         {
-            Lineage lineage = Inheritance.NewLineage(8);
+            Lineage lineage = Inheritance.NewLineage(5);
             int taken = 0;
             for (int g = 1; g <= 12 && taken < 2; g++)
             {

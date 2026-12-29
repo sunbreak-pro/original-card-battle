@@ -198,7 +198,7 @@ namespace Trial.Bridge.Tests
                     continue;
                 }
                 if (s.HasPendingStep) { s.Act(ScreenAction.ConfirmStep); continue; }
-                if (s.HasPendingEvent) { s.Act(ScreenAction.AcceptEvent); continue; }
+                if (s.HasPendingEvent) { if (!s.Act(ScreenAction.AcceptEvent) && !s.Act(ScreenAction.OfferItem, "0")) s.Act(ScreenAction.DeclineEvent); continue; }
                 if (s.HasPendingFound) { if (!s.Act(ScreenAction.TakeFound, "0")) s.Act(ScreenAction.LeaveFound); continue; }
                 if (s.HasPendingSurvey) { s.Act(ScreenAction.ChooseSurvey, s.SurveyChoices[0]); continue; }
                 if (s.ConfirmingDescend) { s.Act(ScreenAction.ConfirmDescend); continue; }

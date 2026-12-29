@@ -23,11 +23,17 @@ namespace Exploration
         /// <summary>The paths that fell shut on this walk, newest last.</summary>
         public IReadOnlyList<PathShut> ShutNow => _shutNow.ToList();
 
+        /// <summary>Whether the map shows a place: one that is known, or a scene of the wood. Every place of a generated map is shown.</summary>
+        public bool IsSeen(int nodeId) => IsKnown(nodeId) || IsScene(nodeId);
+
+        /// <summary>A scene nobody has entered: the map shows it, and not that a place is there until the player stands next to it.</summary>
+        public bool IsScene(int nodeId) => !IsKnown(nodeId) && State.Map.Wood.Place(nodeId).Scene != null;
+
         /// <summary>
-        /// Whether the map shows a place: one entered on this walk or an earlier one, the entry, or the trace, whose place
-        /// the life before gave away. Every place of a generated map is shown.
+        /// Whether it is known that a place is there: one entered on this walk or an earlier one, the entry, or the trace,
+        /// whose place the life before gave away.
         /// </summary>
-        public bool IsSeen(int nodeId)
+        public bool IsKnown(int nodeId)
         {
             LayerMap map = State.Map;
             if (!map.IsWild) return true;
@@ -45,7 +51,7 @@ namespace Exploration
         public bool CanLand(int nodeId)
         {
             if (!ExplorationReducer.CanTeleport(State, nodeId)) return false;
-            if (IsSeen(nodeId)) return true;
+            if (IsKnown(nodeId)) return true;
             WildPlace here = State.Map.Wood.Place(State.CurrentNodeId), there = State.Map.Wood.Place(nodeId);
             return System.Math.Abs(here.CellX - there.CellX) + System.Math.Abs(here.CellY - there.CellY) <= StoneReach;
         }
@@ -105,7 +111,15 @@ namespace Exploration
             State = State.With(map: State.Map.Shut(new WildShut(path, block)));
             Wood = State.Map.Record;
             int from = _walk.Contains(path.From) ? path.From : path.To;
-            _shutNow.Add(new PathShut(State.Map.Wood.WayTo(from, from == path.From ? path.To : path.From), from == State.CurrentNodeId, block));
+            _shutNow.Add(new PathShut(State.Map.Wood.WayTo(from, from == path.From ? path.To : path.From), from == State.CurrentNodeId, block, path));
+        }
+
+        /// <summary>After a consumable: a path it opened is no longer shut, on the record and among this walk's.</summary>
+        private void KeepOpened()
+        {
+            if (!State.Map.IsWild) return;
+            Wood = State.Map.Record;
+            _shutNow.RemoveAll(s => !Wood.IsShut(s.Path));
         }
 
         /// <summary>Keeps the path that falls shut from following the draw of what the place held.</summary>
@@ -120,8 +134,9 @@ namespace Exploration
             WildPlace place = State.Map.Wood.Place(nodeId);
             IReadOnlyList<WildStep> walk = Walk;
             IRng rng = WildRng(nodeId);
-            NodeKind kind = WildRules.DrawKind(place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest));
-            if (kind == NodeKind.Event) _wildEvents[nodeId] = WildRules.DrawEvent(State.Profile.Layer, place, walk, rng);
+            EventKind? hidden = WildRules.HiddenEvent(place, State.Map.Record);
+            NodeKind kind = hidden != null ? NodeKind.Event : WildRules.DrawKind(place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest));
+            if (kind == NodeKind.Event) _wildEvents[nodeId] = hidden ?? WildRules.DrawEvent(State.Profile.Layer, place, walk, rng);
             else if (kind.IsCombat()) _met[nodeId] = WildRules.DrawEncounter(kind, State.Profile.Layer, place, walk, rng);
             State = State.With(map: State.Map.Reveal(nodeId, kind));
             Remember(nodeId);
@@ -139,5 +154,5 @@ namespace Exploration
     }
 
     /// <summary>A path that fell shut on this walk: the way it led, whether it left the place the player stood on, and what lies on it.</summary>
-    public sealed record PathShut(WildWay Way, bool FromHere, WildBlock Block);
+    public sealed record PathShut(WildWay Way, bool FromHere, WildBlock Block, WildPath Path);
 }

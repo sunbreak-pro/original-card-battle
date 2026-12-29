@@ -304,6 +304,7 @@ namespace Exploration
             }
 
             State = ExplorationReducer.UseConsumable(State, index);
+            KeepOpened();
             return true;
         }
 

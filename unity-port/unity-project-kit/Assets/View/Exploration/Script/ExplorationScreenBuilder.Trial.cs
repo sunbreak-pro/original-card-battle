@@ -55,6 +55,7 @@ namespace Exploration
             if (after.MaxStamina != before.MaxStamina) lines.Add(ExplorationText.MaxStaminaChange(before.MaxStamina, after.MaxStamina));
             if (after.Stamina != before.Stamina) lines.Add(ExplorationText.StaminaChange(before.Stamina, after.Stamina));
             if (after.Hp != before.Hp) lines.Add(ExplorationText.HpChange(before.Hp, after.Hp));
+            if (after.Map.Record?.Shut.Count < before.Map.Record?.Shut.Count) lines.Add(ExplorationText.LogBurns);
             return lines;
         }
 
@@ -83,6 +84,11 @@ namespace Exploration
                     break;
                 case EventKind.StrangeMeal:
                     lines.Add(ExplorationText.MealLine(LayerEvents.MealStaminaGain, ExplorationReducer.MealCost(state), LayerEvents.MealHpPercent));
+                    break;
+                case EventKind.Shrine:
+                    lines.Add(ExplorationText.ShrineCardLine);
+                    lines.Add(ExplorationText.ShrinePageLine);
+                    if (done == null && state.Loadout.Consumables.Count == 0) lines.Add(ExplorationText.ShrineNothing);
                     break;
             }
             if (done != null) lines.Add(ExplorationText.EventDone(done.Accepted, done.Summary));
@@ -150,7 +156,7 @@ namespace Exploration
                 {
                     if (!canUse && session.CanUseConsumables) reason = ExplorationText.NoJumpNow;
                 }
-                else if (item.Kind == ReliefKind.Battle)
+                else if (item.Kind == ReliefKind.Battle && !ExplorationReducer.CanUseConsumable(state, i))
                 {
                     reason = ExplorationText.InBattleOnly;
                 }
@@ -224,25 +230,30 @@ namespace Exploration
             {
                 var waiting = session.PendingEvent;
                 string name = ExplorationText.EventName(waiting.Kind);
-                var accepted = ExplorationReducer.ApplyEvent(state, waiting.Kind, true);
+                bool shrine = waiting.Kind == EventKind.Shrine;
                 var node = state.Map.Node(waiting.NodeId);
-                var lines = new List<string> { ExplorationText.EventLead(name) };
+                var lines = new List<string> { shrine ? ExplorationText.ShrineLead : ExplorationText.EventLead(name) };
                 lines.AddRange(TrialEventLines(session, node).Where(l => l != ExplorationText.EventChoiceNote));
-                lines.Add(ExplorationText.TempClampNote);
-                var choices = new List<CardButton>
-                    {
-                        new CardButton(ExplorationText.AcceptLabel, ScreenAction.AcceptEvent, null, string.Join("　", ChangeLines(state, accepted))),
-                        new CardButton(ExplorationText.DeclineLabel, ScreenAction.DeclineEvent, null, ExplorationText.DeclineNote),
-                    };
+                if (!shrine) lines.Add(ExplorationText.TempClampNote);
+                var decline = new CardButton(ExplorationText.DeclineLabel, ScreenAction.DeclineEvent, null, ExplorationText.DeclineNote);
+                var choices = new List<CardButton>();
+                if (!shrine)
+                {
+                    choices.Add(new CardButton(ExplorationText.AcceptLabel, ScreenAction.AcceptEvent, null,
+                        string.Join("　", ChangeLines(state, ExplorationReducer.ApplyEvent(state, waiting.Kind, true)))));
+                    choices.Add(decline);
+                }
                 // Two of one kind are one choice: the first slot goes.
                 var carried = state.Loadout.Consumables;
                 for (int i = 0; i < carried.Count; i++)
                 {
                     if (carried.Take(i).Any(c => c.Id == carried[i].Id)) continue;
                     var left = ChangeLines(state, ExplorationReducer.ApplyEvent(state, waiting.Kind, true, i));
-                    choices.Add(new CardButton(ExplorationText.OfferLabel(ExplorationText.ItemName(carried[i].Id)), ScreenAction.OfferItem,
-                        i.ToString(CultureInfo.InvariantCulture), string.Join("　", new[] { ExplorationText.OfferNote(waiting.Kind) }.Concat(left))));
+                    string gain = shrine ? ExplorationText.ShrineNote(LayerEvents.ShrineGift(carried[i])) : ExplorationText.OfferNote(waiting.Kind);
+                    choices.Add(new CardButton(ExplorationText.OfferLabel(waiting.Kind, ExplorationText.ItemName(carried[i].Id)), ScreenAction.OfferItem,
+                        i.ToString(CultureInfo.InvariantCulture), string.Join("　", new[] { gain }.Concat(left))));
                 }
+                if (shrine) choices.Add(decline);
                 return new ScreenCard(CardKind.EventChoice, name, lines, choices);
             }
 

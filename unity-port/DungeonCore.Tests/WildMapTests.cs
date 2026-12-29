@@ -33,7 +33,8 @@ public class WildMapTests
         {
             Assert.That(wood.Places.Select(p => p.Id), Is.EqualTo(Enumerable.Range(0, Wood.PlaceCount)));
             Assert.That(wood.Places.Select(p => (p.CellX, p.CellY)), Is.Unique);
-            Assert.That(wood.Places.Select(p => p.Mark), Is.EquivalentTo(Enumerable.Range(0, Wood.PlaceCount)));
+            Assert.That(wood.Places.Select(p => p.Mark), Is.Unique);
+            Assert.That(wood.Places.Select(p => p.Mark), Has.All.InRange(0, Wood.MarkCount - 1));
             Assert.That(wood.Places.Where(p => p.Row == Wood.BossRow).Select(p => (p.Id, p.Mark)), Is.EqualTo(new[] { (Wood.PlaceCount - 1, Wood.BossMark) }));
             Assert.That(wood.Paths.Where(p => p.From == 0).Select(p => wood.WayTo(0, p.To)), Is.EquivalentTo(System.Enum.GetValues<WildWay>()));
             foreach (WildPath p in wood.Paths) Assert.That(wood.Place(p.To).Row, Is.EqualTo(wood.Place(p.From).Row + 1));
@@ -42,6 +43,50 @@ public class WildMapTests
             Assert.That(wood.Places.Count(p => p.DeadEnd), Is.InRange(2, 5));
             Assert.That(wood.Place(wood.TracePlace).DeadEnd, Is.True);
         }
+    }
+
+    [Test]
+    public void ScenesStandApart_OneNextToTheEntry_AndHideTheirOwnEventOnce()
+    {
+        var met = new HashSet<EventKind>();
+        foreach (Wood wood in Woods())
+        {
+            var scenes = wood.Places.Where(p => p.Scene != null).ToList();
+            Assert.That(scenes.Count, Is.InRange(5, 9), $"seed {wood.Seed}");
+            Assert.That(scenes.Count(p => p.Row == 1), Is.EqualTo(1));
+            Assert.That(scenes.Count(p => p.Scene == EventKind.Shrine), Is.EqualTo(1), $"seed {wood.Seed}");
+            Assert.That(scenes.Select(p => p.Id), Has.None.EqualTo(0).And.None.EqualTo(Wood.PlaceCount - 1).And.None.EqualTo(wood.TracePlace));
+            Assert.That(wood.Paths.Any(p => wood.Place(p.From).Scene != null && wood.Place(p.To).Scene != null), Is.False);
+            var fresh = new WoodRecord(wood.Seed);
+            foreach (WildPlace p in scenes)
+            {
+                met.Add(p.Scene!.Value);
+                Assert.That(WildRules.HiddenEvent(p, fresh), Is.EqualTo(p.Scene));
+                Assert.That(WildRules.HiddenEvent(p, fresh.With(new WildSeen(p.Id, NodeKind.Event))), Is.Null);
+            }
+        }
+        Assert.That(met, Is.EquivalentTo(new[] { EventKind.Spring, EventKind.HeavyChest, EventKind.StrangeMeal, EventKind.Shrine }));
+    }
+
+    [Test]
+    public void DragonFat_BurnsAFallenTreeBesideThePlayer_AndNoRocks()
+    {
+        var fat = new ReliefItem("ryushi", ReliefKind.Battle, 2);
+        LayerMap map = WildMap.Of(1, 7);
+        WildPath path = map.Wood!.Paths.First(p => p.From == map.EntryId);
+        ExplorationState On(WildBlock block)
+        {
+            var state = ExplorationReducer.Enter(Lair.Of(1), map.Shut(new WildShut(path, block)), new RunLoadout(), 50, 50, 10, CalendarState.Fresh);
+            return ExplorationReducer.TakeConsumable(state, fat);
+        }
+
+        ExplorationState log = On(WildBlock.Log), rocks = On(WildBlock.Rocks);
+        Assert.That(ExplorationReducer.CanUseConsumable(rocks, 0), Is.False);
+        Assert.That(ExplorationReducer.CanUseConsumable(log, 0), Is.True);
+        ExplorationState open = ExplorationReducer.UseConsumable(log, 0);
+        Assert.That(open.Map.Record!.Shut, Is.Empty);
+        Assert.That(open.Map.Neighbours(map.EntryId), Has.Member(path.To));
+        Assert.That(open.Loadout.Consumables, Is.Empty);
     }
 
     [Test]

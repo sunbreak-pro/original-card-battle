@@ -35,7 +35,19 @@ namespace DungeonCore
     /// (2026-12-29 Koudai-san). <paramref name="Row"/> is how many days from the entry it is, and a
     /// <paramref name="DeadEnd"/> has one path. <paramref name="Mark"/> is the landmark that stands on it.
     /// </summary>
-    public sealed record WildPlace(int Id, int Row, WildQuarter Quarter, bool DeadEnd, int CellX, int CellY, float OffX, float OffY, int Mark);
+    public sealed record WildPlace(int Id, int Row, WildQuarter Quarter, bool DeadEnd, int CellX, int CellY, float OffX, float OffY, int Mark)
+    {
+        /// <summary>
+        /// The event hidden in a scene of the wood (a spring, a rock …), or null on a landmark. A scene is painted on the
+        /// map from the first day, with nothing to tell that a place is there (2026-12-29 Koudai-san).
+        /// </summary>
+        public EventKind? Scene =>
+            Mark < Wood.PlaceCount ? null
+            : Mark < Wood.PlaceCount + Wood.WaterScenes ? EventKind.Spring
+            : Mark < Wood.PlaceCount + Wood.WaterScenes + Wood.StoneScenes ? EventKind.HeavyChest
+            : Mark < Wood.ShrineMark ? EventKind.StrangeMeal
+            : EventKind.Shrine;
+    }
 
     /// <summary>A path between two places, from the one nearer the entry.</summary>
     public sealed record WildPath(int From, int To);
@@ -51,6 +63,15 @@ namespace DungeonCore
 
         /// <summary>The landmarks that keep their part: the gate of the entry and the boss's.</summary>
         public const int EntryMark = 0, BossMark = 20;
+
+        /// <summary>The scenes' marks follow the landmarks': water, then rocks and logs, then grass and ferns, then the shrine.</summary>
+        public const int WaterScenes = 5, StoneScenes = 3, GrassScenes = 2, ShrineMark = PlaceCount + WaterScenes + StoneScenes + GrassScenes, MarkCount = ShrineMark + 1;
+
+        /// <summary>A wood holds up to this many scenes of each event, so its water never makes it a safe one.</summary>
+        private const int WaterPerWood = 3, StonesPerWood = 3, GrassPerWood = 2;
+
+        /// <summary>Every wood has room for at least this many scenes.</summary>
+        private const int SureScenes = 5;
 
         private const int EntryX = 3, EntryY = 2;
 
@@ -161,12 +182,7 @@ namespace DungeonCore
             var ends = order.Where(c => Degree(c) == 1 && rows[c] < BossRow).ToList();
             if (ends.Count(c => rows[c] >= 2) < MinDeadEnds || ends.Count > MaxDeadEnds) return null;
 
-            var marks = Enumerable.Range(1, PlaceCount - 2).ToList();
-            for (int i = marks.Count - 1; i > 0; i--)
-            {
-                int j = rng.NextInt(0, i + 1);
-                (marks[i], marks[j]) = (marks[j], marks[i]);
-            }
+            List<int> marks = Shuffled(Enumerable.Range(1, PlaceCount - 2), rng);
             float Off() => rng.NextInt(-100, 101) / 100f;
             var places = new List<WildPlace>();
             for (int id = 0; id < order.Count; id++)
@@ -179,7 +195,46 @@ namespace DungeonCore
             for (int a = 0; a < order.Count; a++)
                 for (int b = a + 1; b < order.Count; b++)
                     if (links.Contains((order[a], order[b]))) paths.Add(new WildPath(a, b));
-            return new Wood(seed, places, paths, order.IndexOf(ends.Last()));
+            int trace = order.IndexOf(ends.Last());
+            SetScenes(places, paths, trace, rng);
+            return new Wood(seed, places, paths, trace);
+        }
+
+        /// <summary>
+        /// Puts the scenes on places no path joins to each other, so a walk meets other things between two of them. One
+        /// stands next to the entry: the first choice of a way has something to walk to.
+        /// </summary>
+        private static void SetScenes(List<WildPlace> places, List<WildPath> paths, int trace, IRng rng)
+        {
+            var scenes = Shuffled(
+                Shuffled(Enumerable.Range(PlaceCount, WaterScenes), rng).Take(WaterPerWood)
+                    .Concat(Shuffled(Enumerable.Range(PlaceCount + WaterScenes, StoneScenes), rng).Take(StonesPerWood))
+                    .Concat(Shuffled(Enumerable.Range(PlaceCount + WaterScenes + StoneScenes, GrassScenes), rng).Take(GrassPerWood)), rng);
+            // among the first, so every wood has its shrine: the later scenes may find no place left
+            scenes.Insert(rng.NextInt(0, SureScenes), ShrineMark);
+            List<int> free = Shuffled(Enumerable.Range(1, PlaceCount - 2).Where(id => id != trace), rng);
+            int first = free.First(id => places[id].Row == 1);
+            free.RemoveAll(id => places[id].Row == 1);
+            free.Insert(0, first);
+            var taken = new HashSet<int>();
+            foreach (int id in free)
+            {
+                if (taken.Count == scenes.Count) return;
+                if (paths.Any(p => p.From == id && taken.Contains(p.To) || p.To == id && taken.Contains(p.From))) continue;
+                places[id] = places[id] with { Mark = scenes[taken.Count] };
+                taken.Add(id);
+            }
+        }
+
+        private static List<int> Shuffled(IEnumerable<int> of, IRng rng)
+        {
+            List<int> list = of.ToList();
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = rng.NextInt(0, i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
+            return list;
         }
 
         private static WildQuarter QuarterOf(int x, int y) =>
@@ -199,7 +254,7 @@ namespace DungeonCore
         Log,
     }
 
-    /// <summary>A path nobody can walk while the wood stands, and what shut it.</summary>
+    /// <summary>A path nobody can walk while the wood stands, and what shut it. A <see cref="WildBlock.Log"/> can be burnt away (WildRules.LogToBurn).</summary>
     public sealed record WildShut(WildPath Path, WildBlock Block);
 
     /// <summary>
@@ -225,6 +280,8 @@ namespace DungeonCore
         public bool IsShut(WildPath path) => Shut.Any(s => s.Path == path);
 
         public NodeKind? KindAt(int nodeId) => Seen.FirstOrDefault(s => s.NodeId == nodeId)?.Kind;
+
+        public WoodRecord Without(WildPath path) => new WoodRecord(Seed, Seen, Shut.Where(s => s.Path != path));
 
         public WoodRecord With(WildSeen seen) => new WoodRecord(Seed, Seen.Append(seen), Shut);
 
