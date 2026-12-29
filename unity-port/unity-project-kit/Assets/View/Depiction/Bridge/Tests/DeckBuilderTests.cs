@@ -142,18 +142,18 @@ namespace Depiction.Bridge.Tests
 
         // ---- filters and pages ----
 
-        [TestCase(BattleAttribute.None, 0, 64)]
-        [TestCase(BattleAttribute.Attack, 0, 25)]
+        [TestCase(BattleAttribute.None, 0, 69)]
+        [TestCase(BattleAttribute.Attack, 0, 30)]
         [TestCase(BattleAttribute.Guard, 0, 17)]
         [TestCase(BattleAttribute.Skill, 0, 9)]
         [TestCase(BattleAttribute.Stance, 0, 13)]
-        [TestCase(BattleAttribute.None, 1, 19)]
-        [TestCase(BattleAttribute.None, 2, 26)]
-        [TestCase(BattleAttribute.None, 3, 18)]
+        [TestCase(BattleAttribute.None, 1, 20)]
+        [TestCase(BattleAttribute.None, 2, 29)]
+        [TestCase(BattleAttribute.None, 3, 19)]
         public void AFilter_KeepsTheCardsCountedAsTheAttribute_AndTheCost(BattleAttribute attribute, int cost, int kept)
         {
-            // swordsman_cards_v4 v4.11 §4.1 / §4.4, folded by battle_core_v4 §2.1: 攻撃 25 / 防御 17 / スキル 9 /
-            // スタンス 13, costs 19 / 26 / 18 (and #85 覚醒 at 4).
+            // swordsman_cards_v4 v4.18 §4.1 / §4.4, folded by battle_core_v4 §2.1: 攻撃 30 / 防御 17 / スキル 9 /
+            // スタンス 13, costs 20 / 29 / 19 (and #85 覚醒 at 4).
             var filter = new DeckFilter { Attribute = attribute, Cost = cost };
             List<CardDef> cards = new DeckBuilder().Filter(filter);
             Assert.That(cards, Has.Count.EqualTo(kept));
@@ -172,7 +172,7 @@ namespace Depiction.Bridge.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(first.Count, Is.EqualTo(4));
-                Assert.That(first.Text, Is.EqualTo("1 / 4 ページ（64 種）"));
+                Assert.That(first.Text, Is.EqualTo("1 / 4 ページ（69 種）"));
                 Assert.That(last.Index, Is.EqualTo(3));
                 Assert.That(before.Index, Is.EqualTo(0));
                 Assert.That(all, Is.EqualTo(CardCatalog.All));
@@ -356,7 +356,7 @@ namespace Depiction.Bridge.Tests
         {
             Assert.Multiple(() =>
             {
-                Assert.That(DeckBuilder.Title, Is.EqualTo("デッキを組む（64 種から 20〜40 枚、1 種 3 枚まで）"));
+                Assert.That(DeckBuilder.Title, Is.EqualTo("デッキを組む（69 種から 20〜40 枚、1 種 3 枚まで）"));
                 Assert.That(DeckBuilder.AttributeOptions.Select(o => o.Key), Is.EqualTo(new[] { "全て", "攻撃", "防御", "スキル", "スタンス" }), "#575: battle-visual-v1 decision 15");
                 Assert.That(DeckBuilder.AttributeOptions.First().Value, Is.EqualTo(BattleAttribute.None));
                 // #823: COST_MAX is 4, so the filter offers コスト 4 as well.

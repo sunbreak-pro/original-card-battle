@@ -517,6 +517,28 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(rig.Player.RestingUnit, Is.EqualTo(-1), "the turn's end gives the N back to the nearest enemy");
         }
 
+        [Test]
+        public void ACardThatHitsEveryEnemy_LightsItsReach_AndTagsEachEnemyWithItsOwnLoss()
+        {
+            var kinds = new[] { CardCatalog.MowDown, CardCatalog.BloodGale, CardCatalog.WashBack, CardCatalog.KesaCut,
+                CardCatalog.ShieldPush, CardCatalog.Brace, CardCatalog.Feint };
+            var rig = new Rig(Rig.Launch(Enemies.PolearmWarped.Id, 1, 7, new[] { Enemies.PolearmWarped.Id }, deck: Cards.BuildDeck(kinds, 3).ToList(), startGap: 0));
+            rig.Start();
+            Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Idle), Is.True);
+            CardFace sweep = rig.Source.Frame.Hand.First(f => f.Aim == CardAim.Self && f.Affects == UnitSide.Enemy);
+
+            rig.Input(() => rig.Player.HandCallbacks.OnHover(sweep));
+            Assert.That((rig.Field.LineOn, rig.Field.ReachOn), Is.EqualTo((true, true)), "it lights the cells it reaches, as an enemy-aimed card does");
+            for (int unit = 0; unit < 2; unit++)
+            {
+                Assert.That(sweep.HpLossFor(unit), Is.GreaterThan(0));
+                Assert.That(rig.Player.HandCallbacks.Preview(sweep.Id, unit), Is.EqualTo(sweep.HpLossFor(unit).ToString()), "enemy " + unit);
+            }
+
+            rig.Input(() => rig.Player.HandCallbacks.OnRelease(sweep.Id, DropZone.AboveThrowLine, -1));
+            Assert.That(rig.Player.AcceptedPlays, Is.EqualTo(1));
+        }
+
         // ---- speed, halt ----------------------------------------------------------------------------------
 
         [Test]

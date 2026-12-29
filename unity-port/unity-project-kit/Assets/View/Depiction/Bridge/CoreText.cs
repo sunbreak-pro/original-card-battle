@@ -90,6 +90,7 @@ namespace Depiction.Bridge
             CardDef def = card.Def;
             CardKind kind = KindOf(def.Attribute);
             bool single = def.Targets == TargetKind.One;
+            bool all = CardFaceText.AimsAtAll(def);
             var face = new CardFace
             {
                 Id = card.InstanceId,
@@ -99,8 +100,8 @@ namespace Depiction.Bridge
                 Cost = preview != null ? preview.Cost : def.Cost,
                 Kind = kind,
                 Aim = single ? CardAim.Single : CardAim.Self,
-                Affects = single ? (UnitSide?)null : UnitSide.Player,
-                TypeLabel = KindWord(kind) + (single ? "・敵単体" : "・自分"),
+                Affects = single ? (UnitSide?)null : all ? UnitSide.Enemy : UnitSide.Player,
+                TypeLabel = KindWord(kind) + (single ? "・敵単体" : all ? "・敵全体" : "・自分"),
                 Description = Describe(def.Face, def.Attributes),
                 ValueText = ValueOf(def.Face, def.Attributes),
                 TraitLit = def.Trait != null && preview != null && preview.TraitHolds,
