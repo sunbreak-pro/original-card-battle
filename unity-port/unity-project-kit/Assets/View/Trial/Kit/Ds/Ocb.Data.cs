@@ -110,13 +110,12 @@ namespace Trial.Kit
 
         // js: vendor/ds/bundle.js:304
         /// <summary>
-        /// OMEN_KIND: an omen's kind (or icon key) → icon and colour. Unity draws the omen without a panel (battle-visual-v1
-        /// §4.4): the attack's shape is crimson where the DS has phosphor, and the rest a step brighter than steel, so both read on
-        /// every layer's backdrop.
+        /// OMEN_KIND: an omen's kind (or icon key) → icon and colour. 休み is a step brighter than the DS's steel, so it reads on every
+        /// layer's backdrop with no panel under it (battle-visual-v1 §4.4).
         /// </summary>
         public static readonly IReadOnlyDictionary<string, OcbOmenKind> OmenKind = new Dictionary<string, OcbOmenKind>(StringComparer.Ordinal)
         {
-            ["攻撃"] = new OcbOmenKind("sword", "var(--crimson)"),
+            ["攻撃"] = new OcbOmenKind("sword", "var(--phosphor)"),
             ["防御"] = new OcbOmenKind("shield", "var(--guard)"),
             ["移動"] = new OcbOmenKind("back", "var(--ink)"),
             ["構え"] = new OcbOmenKind("flag", "var(--ink)"),

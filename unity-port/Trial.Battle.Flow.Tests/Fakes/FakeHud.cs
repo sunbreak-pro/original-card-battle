@@ -87,7 +87,6 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public int Flares;
         public int FadeOuts;
         public int Promotes;
-        public readonly List<string> TraitWords = new List<string>();
 
         public void Bind(OmenFrame o) { if (o != null) Bound = o; }
         public void SetSwatchShown(bool on, bool aimed, int stripe = 0) { }
@@ -119,12 +118,6 @@ namespace Trial.Battle.Flow.Tests.Fakes
         }
 
         public Promise Reveal(float ms) => _env.Clock.Wait(ms);
-
-        public Promise TraitWord(string word, float ms)
-        {
-            TraitWords.Add(word);
-            return _env.Clock.Wait(ms);
-        }
 
         public void SetActing(bool on) => Acting = on;
 

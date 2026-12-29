@@ -1,4 +1,4 @@
-// The enemy's omen as it stands on the picture (battle-visual-v1 §4.4, #1081): a solid icon and a white number, each with a
+// The enemy's omen as it stands on the picture (battle-visual-v1 §4.4, #1081): a line icon and a number in its colour, each with a
 // dark edge of its own, and no panel. The DS's plate (vendor/ds/bundle.js:300-338) had one, and with it a kind word, a hit mark
 // and a corner swatch; what each of those said is now in the shape, the grey struck look and the strip under it. The edged
 // pieces are the number panels' too (§4.5).
@@ -19,7 +19,7 @@ namespace Trial.Kit
         public List<string> StatusIcons = new List<string>();
         /// <summary>Statuses with no icon (a boss's own), by name.</summary>
         public List<string> StatusWords = new List<string>();
-        /// <summary>It will not reach: grey, unfilled and struck through.</summary>
+        /// <summary>It will not reach: grey and struck through.</summary>
         public bool Miss;
         /// <summary>A white and phosphor light round it: the enemy is acting on it.</summary>
         public bool Lit;
@@ -28,7 +28,7 @@ namespace Trial.Kit
     public static partial class Ocb
     {
         /// <summary>The coming action: icon, number, status icons, the gap between them.</summary>
-        public const float OmenIconPx = 60f, OmenValuePx = 52f, OmenStatusPx = 32f, OmenGapPx = 6f;
+        public const float OmenIconPx = 52f, OmenValuePx = 44f, OmenStatusPx = 32f, OmenGapPx = 6f;
 
         /// <summary>The strip under an omen: the way its enemy's stripes run on the floor.</summary>
         public const float OmenStripW = 72f, OmenStripH = 12f;
@@ -37,10 +37,8 @@ namespace Trial.Kit
         private static readonly Rgba MissInk = Rgba.Bytes(152, 160, 178), MissLine = Rgba.Bytes(201, 206, 219);
         private static readonly Rgba EdgeShade = Rgba.Black.WithAlpha(0.45f);
 
-        /// <summary>The sword as a blade with a body: the DS's is an outline whose blade is too thin to fill.</summary>
-        private const string SolidSword = "M21 3l-1.4 4.6-9.6 9.6-3.2-3.2 9.6-9.6zM4.4 12.8l6.8 6.8M7.8 16.2L3.8 20.2";
-        private const float SolidStroke = 2.6f;
-        private static readonly HashSet<string> Solid = new HashSet<string> { "sword", "shield", "bleed", "star", "flag" };
+        private const float SolidStroke = 2.6f, LineStroke = 2.4f;
+        private static readonly HashSet<string> Solid = new HashSet<string> { "shield", "bleed" };
 
         /// <summary>
         /// An icon that reads with no panel under it: its path `edge` px wider in the ground colour below it. `solid` fills the
@@ -49,14 +47,15 @@ namespace Trial.Kit
         public static PathGraphic EdgedIcon(RectTransform parent, string name, float size, Rgba color, float edge, bool solid = true, bool dashed = false, bool lit = false)
         {
             bool fill = solid && Solid.Contains(name ?? "");
-            string d = fill && name == "sword" ? SolidSword : DsIcons.Get(name).D;
+            string d = DsIcons.Get(name).D;
             PathGraphic g = PathGraphic.Make(parent, 0f, 0f, size, size, "icon " + name);
             g.ViewBox = IconDef.Box24;
-            float under = SolidStroke + 2f * edge * 24f / size;
+            float stroke = fill ? SolidStroke : LineStroke;
+            float under = stroke + 2f * edge * 24f / size;
             if (lit) g.Add(new PathLayer(d).WithStroke(DsTokens.Phosphor, under, Cap.Round, Join.Round).WithShadow(0f, 0f, 10f, DsTokens.Phosphor));
             g.Add(new PathLayer(d).WithStroke(DsTokens.Ground, under, Cap.Round, Join.Round).WithShadow(0f, 3f, 4f, EdgeShade));
             if (fill) g.AddFill(d, color);
-            g.AddStroke(d, color, SolidStroke, Cap.Round, Join.Round, dashed ? new[] { IconDef.DashOn, IconDef.DashOff + 1f } : null);
+            g.AddStroke(d, color, stroke, Cap.Round, Join.Round, dashed ? new[] { IconDef.DashOn, IconDef.DashOff + 1f } : null);
             NoShrink(g);
             return g;
         }
@@ -74,14 +73,14 @@ namespace Trial.Kit
         /// <summary>The omen's row at (0, 0) of parent, as wide as what it holds and as tall as its icon.</summary>
         public static OcbElement Omen(RectTransform parent, OcbOmenData d)
         {
-            const float edge = 4f, statusEdge = 2.5f;
+            const float edge = 3f, statusEdge = 2.5f;
             string css = OmenRowCss + "gap: " + Num(OmenGapPx) + "px;";
             OcbElement row = Make<OcbElement>(parent, "ocb-omen", css);
-            if (!string.IsNullOrEmpty(d.Icon)) EdgedIcon(row.Root, d.Icon, OmenIconPx, d.Miss ? MissInk : d.Color, edge, !d.Miss, lit: d.Lit);
-            foreach (string s in d.StatusIcons) EdgedIcon(row.Root, s, OmenStatusPx, d.Miss ? MissInk : DsTokens.Ink, statusEdge, !d.Miss);
+            if (!string.IsNullOrEmpty(d.Icon)) EdgedIcon(row.Root, d.Icon, OmenIconPx, d.Miss ? MissInk : d.Color, edge, solid: false, lit: d.Lit);
+            foreach (string s in d.StatusIcons) EdgedIcon(row.Root, s, OmenStatusPx, d.Miss ? MissInk : DsTokens.Ink, statusEdge, solid: false);
             foreach (string w in d.StatusWords) Text(row.Root, w, EdgedWord(22f, d.Miss ? MissInk : DsTokens.Ink), "word");
             TMPro.TextMeshProUGUI b = null;
-            if (!string.IsNullOrEmpty(d.Value)) b = Text(row.Root, d.Value, EdgedNumber(OmenValuePx, edge, d.Miss ? MissInk : DsTokens.Ink), "b");
+            if (!string.IsNullOrEmpty(d.Value)) b = Text(row.Root, d.Value, EdgedNumber(OmenValuePx, edge, d.Miss ? MissInk : d.Color), "b");
             Flow(row.Root, css, null, null, OmenIconPx);
             // Made after the row is laid out: the glow is the number's sibling and would take a place in it.
             if (b != null && d.Lit) TextGlow.For(b, new[] { new TextShadow(0f, 0f, 18f, DsTokens.Phosphor) });

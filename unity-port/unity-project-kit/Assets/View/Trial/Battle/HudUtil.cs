@@ -127,8 +127,7 @@ namespace Trial.Battle
 
         // js: scenes/battle/hud/util.js:50
         /// <summary>
-        /// OMEN_ICON: the omen kind's icon and the colour of its shape (battle-visual-v1 §4.4). The number beside it is white in
-        /// every kind. None draws no icon (no row).
+        /// OMEN_ICON: the omen kind's icon, and the colour of it and of the number beside it (battle-visual-v1 §4.4). None draws no icon (no row).
         /// </summary>
         public static readonly IReadOnlyDictionary<OmenIcon, OcbOmenKind> OmenIconLook = new Dictionary<OmenIcon, OcbOmenKind>
         {

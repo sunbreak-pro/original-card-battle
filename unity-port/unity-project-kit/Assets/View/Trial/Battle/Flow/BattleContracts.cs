@@ -1030,10 +1030,6 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:278
         Promise Reveal(float ms);
 
-        /// <summary>traitWord(word, ms) (§5.9 順 12): the enemy's fired trait's condition word swells in over the omen during ms, holds 900, fades 200; '' resolves at once.</summary>
-        // js: scenes/battle/hud/omen.js:289
-        Promise TraitWord(string word, float ms);
-
         /// <summary>setActing(on) (§4.4 敵の番): larger, over a violet light, while the enemy acts on this omen.</summary>
         // js: scenes/battle/hud/omen.js:302
         void SetActing(bool on);

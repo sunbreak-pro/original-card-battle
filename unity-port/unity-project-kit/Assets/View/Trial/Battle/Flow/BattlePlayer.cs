@@ -1784,18 +1784,10 @@ namespace Trial.Battle
                     TraitInfo trait = TraitOf(ev, cue);
                     if (trait != null)
                     {
-                        // §5.9 順 1 / 順 12 (review 19): the player's card trait left with the card (hand.Release); an enemy's
-                        // swells its condition word at the right end of its badge. The number it adds to carries the label.
+                        // §5.9 順 1: the player's card trait left with the card (hand.Release). An enemy's is not named over
+                        // its omen (#1081); the number it adds to carries the label.
                         _pendingSide = new PendingSide { Text = trait.Side, Kind = trait.Kind, Side = T, Unit = tu };
-                        await HoldBeat(EffectId.TraitFire, () =>
-                        {
-                            if (T == UnitSide.Enemy && trait.Condition.Length > 0)
-                            {
-                                IOmenBadge b = _hud.OmenOf(foe);
-                                Safe(() => b.TraitWord(trait.Condition, L.TraitWordMs)).Forget();
-                            }
-                            return _clock.Wait(Ms(EffectId.TraitFire));
-                        }, null);
+                        await HoldBeat(EffectId.TraitFire, () => _clock.Wait(Ms(EffectId.TraitFire)), null);
                         break;
                     }
                     await HoldBeat(EffectId.TraitFire, () => FireTrait(T, labelAt, cue.Text, tu, rise), null);

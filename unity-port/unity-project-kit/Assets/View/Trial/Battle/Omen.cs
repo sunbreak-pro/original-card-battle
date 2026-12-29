@@ -1,10 +1,11 @@
-// One enemy's omen (battle-visual-v1 §4.4, #1081), in layer.panels: a solid icon and a white number over
+// One enemy's omen (battle-visual-v1 §4.4, #1081), in layer.panels: a line icon and a number in its colour over
 // the enemy's own head, with no panel under them. It began as a port of scenes/battle/hud/omen.js (OmenBadgeView): the
 // contract, the beats and their times are still that file's, the look is Unity's own. What the 200×98 plate said in words
 // and marks is now said this way:
 //   the kind word        the icon alone
 //   the hit mark         an attack that will not reach is grey and struck through; one that will has no mark
 //   the corner swatch    with several enemies, a strip under the omen, striped as this enemy's cells on the floor
+//   a fired trait's word not said
 //   the acting edge      the omen grows, over a violet light
 //   「予定」, 「予定変更」  not said: an elite's second action is not drawn until its first is done, then as the omen itself
 //   the ▼                every omen stands over its own head; the ▼ comes only when a drawer has pushed it off
@@ -39,17 +40,9 @@ namespace Trial.Battle
         private const float DropPx = 24f;
         /// <summary>An elite's second action fades in this long once its first is done.</summary>
         private const float SecondInMs = 150f;
-        /// <summary>§5.9 順 12: an enemy's fired trait's word stands this long after swelling in, then fades over the next (scene choice).</summary>
-        // js: scenes/battle/hud/omen.js:30
-        private const float TraitWordHoldMs = 900f;
-        // js: scenes/battle/hud/omen.js:31
-        private const float TraitWordFadeMs = 200f;
-        private const float TraitWordPx = 22f;
-        private const float TraitWordGap = 4f;
 
         private const int WrapZ = 2;
         private const int WrapBehindZ = 1;
-        private const int WrapTraitZ = 4;
 
         // ---- state (omen.js:54) ----------------------------------------------------------------------------------------
 
@@ -60,8 +53,6 @@ namespace Trial.Battle
         private RectTransform _badge;
         private UiNode _badgeNode;
         private PathGraphic _tail;
-        /// <summary>The trait words standing over the omen now.</summary>
-        private readonly List<RectTransform> _traitTags = new List<RectTransform>();
 
         private OmenFrame _frame;
         private bool _shown;
@@ -87,7 +78,6 @@ namespace Trial.Battle
         private bool _display = true;
         /// <summary>wrap.style.visibility = 'hidden' (drawAlpha: nothing of the omen shows).</summary>
         private bool _hidden;
-        private bool _traitClass;
 
         // js: scenes/battle/hud/omen.js:44
         private HudOmenBadge(BattleViewEnv env)
@@ -155,11 +145,11 @@ namespace Trial.Battle
             if (_wrap.gameObject.activeSelf != on) _wrap.gameObject.SetActive(on);
         }
 
-        /// <summary>The wrap's z-index: 2; .is-behind 1; .is-trait 4 (the later rule of the same weight wins).</summary>
+        /// <summary>The wrap's z-index: 2; .is-behind 1.</summary>
         private void ApplyZ()
         {
             if (!_wrapNode) return;
-            _wrapNode.Z = _traitClass ? WrapTraitZ : _behind ? WrapBehindZ : WrapZ;
+            _wrapNode.Z = _behind ? WrapBehindZ : WrapZ;
         }
 
         /// <summary>badge.innerHTML = '': every child goes but the tail.</summary>
@@ -473,52 +463,6 @@ namespace Trial.Battle
                 if (_wrapNode) _wrapNode.PropScale = 1f;
                 if (_badgeNode) _badgeNode.Filter = ColorFilter.None;
             });
-        }
-
-        /// <summary>
-        /// battle_ui_ux_v2 §5.9 順 12 (review 19; Unity floats the line over the enemy's head): the enemy's action fires a trait —
-        /// its condition word swells in over the omen during `ms` (out), stands while the action plays and fades.
-        /// </summary>
-        // js: scenes/battle/hud/omen.js:289
-        public Promise TraitWord(string word, float ms)
-        {
-            if (string.IsNullOrEmpty(word)) return Promise.Resolved();
-            if (_env == null || !_wrap) return Promise.Resolved();
-            RectTransform tag = Ocb.Text(_wrap, word, Ocb.EdgedWord(TraitWordPx, DsTokens.Ink), "ocbg-battle-omen-trait").rectTransform;
-            UiNode tn = UiNode.Of(tag);
-            tn.PointerEvents = PointerEvents.None;
-            tn.Place((BadgeW - tn.W) / 2f, -tn.H - TraitWordGap);
-            _traitTags.Add(tag);
-            _traitClass = true; // wrap.classList.add('is-trait')
-            ApplyZ();
-            BattleClock clock = _env.Clock;
-            Promise grow = ms > 0f
-                ? clock.Run(ms, Ease.Out, t =>
-                {
-                    if (!tag) return;
-                    tn.PropScale = Fixed(0.6f + 0.4f * t, 3);
-                    tn.Opacity = Fixed(t, 3);
-                })
-                : Promise.Resolved();
-            return grow.Then(() => clock.Wait(TraitWordHoldMs))
-                .Then(() => clock.Run(TraitWordFadeMs, Ease.In, t => { if (tag) tn.Opacity = Fixed(1f - t, 3); }))
-                .Then(() =>
-                {
-                    _traitTags.Remove(tag);
-                    if (tag) Ui.Remove(tag);
-                    if (!HasTraitTag())
-                    {
-                        _traitClass = false; // wrap.classList.remove('is-trait')
-                        ApplyZ();
-                    }
-                });
-        }
-
-        /// <summary>A trait word still stands over the omen.</summary>
-        private bool HasTraitTag()
-        {
-            _traitTags.RemoveAll(t => !t || t.parent != _wrap);
-            return _traitTags.Count > 0;
         }
 
         /// <summary>§4.4 敵の番: larger, over a violet light, while the enemy acts on this omen.</summary>

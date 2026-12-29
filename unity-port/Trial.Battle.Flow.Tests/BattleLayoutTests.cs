@@ -21,7 +21,7 @@ namespace Trial.Battle.Flow.Tests
             ("OMEN.w", 200), ("OMEN.h", 98), ("OMEN.overHead", 14),
             ("RECEIVER.w", 340), ("RECEIVER.h", 340),
             ("MARK_PAD.x", 46), ("MARK_PAD.top", 22), ("MARK_PAD.bottom", 12), ("MARK_PAD.hook", 26), ("MARK_PAD.width", 3),
-            ("TAG_LIFT", 80), ("TAG_LIFT_GAP", 4), ("PRED_TAG_H", 60), ("STANCE_FLY_MS", 300), ("TRAIT_WORD_MS", 150),
+            ("TAG_LIFT", 80), ("TAG_LIFT_GAP", 4), ("PRED_TAG_H", 60), ("STANCE_FLY_MS", 300), 
             ("THROW.y", 790), ("THROW.x0", 400), ("THROW.x1", 1520), ("THROW.belowAlpha", 0.6),
             ("STAMINA.x", 32), ("STAMINA.y", 846), ("STAMINA.w", 236), ("STAMINA.h", 84),
             ("END_TURN.x", 1672), ("END_TURN.y", 976), ("END_TURN.w", 224), ("END_TURN.h", 72),
@@ -83,7 +83,7 @@ namespace Trial.Battle.Flow.Tests
             { "STANCE_FLY_MS", BattlePacing.StanceFlyMs },
             // 2026-12-29 (#89): the field stands 180 px lower, and the throw line and the guide move out of the panels' way.
             // 2026-12-29 (#1081): the omen is an icon and a number with no plate.
-            { "OMEN.w", 160 }, { "OMEN.h", 60 },
+            { "OMEN.w", 140 }, { "OMEN.h", 52 },
             { "HORIZON_Y", 736 }, { "FEET_Y", 750 }, { "THROW.y", 893 }, { "GUIDE.y", 96 },
         };
 
