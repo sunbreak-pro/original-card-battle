@@ -88,7 +88,7 @@ namespace Journal
         public static string PageId(string enemyId) => "enemy-" + enemyId;
 
         /// <summary>
-        /// The sixteen the roster gives a 手記 to and the game can meet, by rank: the normal eight (§2), the
+        /// The eighteen the roster gives a 手記 to and the game can meet, by rank: the normal ten (§2), the
         /// three elites (§3), layer 1's boss (§17.1), the three bosses (§4〜§6) and 竜王 (§12). A parasite has
         /// no page of its own: its host's page says what comes out. The eight of §8 have no
         /// id yet and no 手記.
@@ -143,6 +143,18 @@ namespace Journal
                 "角突き。毎ターン来る",
                 "駆け足で 1 マス寄ってくる",
                 "角突きは隣に届かない。予兆を見て隣へ入れば空振りになる。倒すと、角の芽が抜け出して隣へ跳ねてくるので、届く札とスタミナを残しておく。隣でターンを始めると、根に絡まれて回復が 1 減る"),
+            new EnemyJournalEntry(
+                "mushroom_folk", "茸の小人", "2〜3",
+                "後ろへ跳ねて離れる。逃げない番は杖で軽く叩く",
+                "胞子の煙で疲れさせ、胞子玉を投げてくる",
+                "胞子玉。4 マス先まで届く。続けては投げず、間に 1 マス寄ってくる",
+                "隣へ入れば胞子玉も煙も届かない。離れていると投げられ続けるので、前へ出る札で詰める。後ろへ 2 マス逃げるので、右端へ押し込めば逃げられなくなる。押す / 引くが効く"),
+            new EnemyJournalEntry(
+                "forest_slime", "森のスライム", "0",
+                "のしかかりが重い。続けては来ない",
+                "体を伸ばして打ってくる",
+                "傷をふさいでから、1 マスずつ這い寄ってくる",
+                "のしかかりは隣にしか届かない。予兆を見て 1 マス下がれば空振りになる。長く離れると傷がふさがるので、1〜2 に留まって届く札で削る。押す / 引くが効く"),
             new EnemyJournalEntry(
                 "armored_warden", "鉄壁の門竜", "0",
                 "打ち下ろしで崩し、盾打ちで鈍足。隣にいると崩しが 1 増える",

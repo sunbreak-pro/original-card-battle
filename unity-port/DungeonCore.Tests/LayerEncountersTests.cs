@@ -15,6 +15,8 @@ namespace DungeonCore.Tests
             ["twin_blade_warped"] = (4, 7),
             ["polearm_crystal"] = (3, 4),
             ["sprout_stag"] = (1, 3),
+            ["mushroom_folk"] = (1, 1),
+            ["forest_slime"] = (1, 1),
             ["armored_warden"] = (4, 5),
             ["pack_alpha"] = (5, 7),
             ["polearm_unyielding"] = (5, 6),
@@ -35,6 +37,8 @@ namespace DungeonCore.Tests
             ["twin_blade_warped"] = 1,
             ["polearm_crystal"] = 1,
             ["sprout_stag"] = 1,
+            ["mushroom_folk"] = 1,
+            ["forest_slime"] = 1,
             ["armored_warden"] = 2,
             ["pack_alpha"] = 1,
             ["polearm_unyielding"] = 1,
@@ -50,7 +54,7 @@ namespace DungeonCore.Tests
         // enemy_roster_v4.md §9, one row per layer, one array per column.
         private static readonly string[][] SectionNineNormal =
         {
-            new[] { "polearm_warped", "shadow_hound", "sprout_stag" },
+            new[] { "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime" },
             new[] { "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter" },
             new[] { "rusted_revenant", "crossbow_hunter", "polearm_crystal" },
             new[] { "rusted_revenant", "mist_archer", "twin_blade_warped", "polearm_crystal" },
@@ -127,7 +131,7 @@ namespace DungeonCore.Tests
             // encounters_and_rewards_v4.md §2.1. "," = fought back to back, "+" = on the field together.
             var expected = new[]
             {
-                ("polearm_warped | shadow_hound | sprout_stag", "polearm_warped,shadow_hound", "vine_crown_stag"),
+                ("polearm_warped | shadow_hound | sprout_stag | mushroom_folk | forest_slime", "polearm_warped,shadow_hound", "vine_crown_stag"),
                 ("polearm_warped | shadow_hound | rusted_revenant | crossbow_hunter", ThePair, "rusted_revenant"),
                 ("rusted_revenant | crossbow_hunter | polearm_crystal", ThePair, "miasma_priest"),
                 (

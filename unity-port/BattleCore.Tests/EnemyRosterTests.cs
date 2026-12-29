@@ -7,7 +7,7 @@ using BattleCore;
 namespace BattleCore.Tests
 {
     /// <summary>
-    /// The fifteen enemies of enemy_roster_v4.md the game fights (#189, #51): the roster's numbers and tree
+    /// The seventeen enemies of enemy_roster_v4.md the game fights (#189, #51): the roster's numbers and tree
     /// shapes, the second action of elites and bosses (§1.3), the stance used once a battle (§1.2),
     /// the two-blow face (§2.6), and every one of them fought to the end. The bosses' own words and
     /// switches are BossStatusTests and BossSwitchTests.
@@ -31,14 +31,14 @@ namespace BattleCore.Tests
         // ---- The roster ----
 
         [Test]
-        public void TheRoster_HoldsFifteenEnemies_InRosterOrder()
+        public void TheRoster_HoldsSeventeenEnemies_InRosterOrder()
         {
-            // roster §1.8: eight normal (§2.1〜§2.8), three elite (§3.1〜§3.3), layer 1's boss (§17.1), three bosses (§4〜§6).
+            // roster §1.8: ten normal (§2.1〜§2.10), three elite (§3.1〜§3.3), layer 1's boss (§17.1), three bosses (§4〜§6).
             Assert.Multiple(() =>
             {
                 Assert.That(Enemies.All.Select(e => e.Id), Is.EqualTo(new[]
                 {
-                    "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter", "mist_archer", "twin_blade_warped", "polearm_crystal", "sprout_stag",
+                    "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter", "mist_archer", "twin_blade_warped", "polearm_crystal", "sprout_stag", "mushroom_folk", "forest_slime",
                     "armored_warden", "pack_alpha", "polearm_unyielding",
                     "vine_crown_stag", "miasma_priest", "abyss_angler", "distortion_root",
                 }));
@@ -51,7 +51,7 @@ namespace BattleCore.Tests
             });
         }
 
-        [TestCase(EnemyRank.Normal, 8, 60, 100, 10, 2, 1)]
+        [TestCase(EnemyRank.Normal, 10, 60, 100, 10, 2, 1)]
         [TestCase(EnemyRank.Elite, 3, 110, 120, 12, 3, 2)]
         [TestCase(EnemyRank.Boss, 3, 140, 200, 14, 3, 2)]
         public void EachRank_KeepsToTheRosterScale(EnemyRank rank, int count, int hpMin, int hpMax, int stamina, int recovery, int actions)
@@ -401,6 +401,8 @@ namespace BattleCore.Tests
             ["twin_blade_warped"] = "twin_slash:A:攻 step_slash:A:攻 retreat_cut:A:攻 cross_guard:G:移",
             ["polearm_crystal"] = "great_thrust:A:攻 crystal_rush:A:攻 recoil_thrust:A:攻 short_jab:A:攻 haft_guard:G:防",
             ["sprout_stag"] = "horn_thrust:A:攻 antler_toss:A:攻 stamp:A:攻 trot:G:移 lower_head:G:防",
+            ["mushroom_folk"] = "spore_ball:A:攻 spore_smoke:Sk:技 staff_tap:A:攻 hop_away:G:移 toddle:G:移 cap_down:G:防",
+            ["forest_slime"] = "body_press:A:攻 stretch_lash:A:攻 close_wound:Sk:技 ooze:G:移 harden:G:防",
             ["armored_warden"] = "iron_wall:St:構 helm_splitter:A:攻 push_shield:A:攻 shield_bash:A:攻 advance_guard:G:移 brace:G:防",
             ["pack_alpha"] = "hunt_stance:St:構 rend:A:攻 pounce:A:攻 herd:Sk:技 howl:Sk:技 crouch:G:防",
             ["polearm_unyielding"] = "set_spear:St:構 long_thrust:A:攻 haft_shove:Sk:技 hook_in:Sk:技 plate_guard:G:防 clank_on:G:移",
@@ -534,6 +536,8 @@ namespace BattleCore.Tests
             ["twin_blade_warped"] = "twin_slash retreat_cut | step_slash retreat_cut | cross_guard",
             ["polearm_crystal"] = "recoil_thrust short_jab haft_guard | great_thrust short_jab haft_guard | crystal_rush haft_guard",
             ["sprout_stag"] = "antler_toss stamp | horn_thrust lower_head | trot lower_head",
+            ["mushroom_folk"] = "hop_away staff_tap | spore_smoke spore_ball cap_down | spore_ball toddle",
+            ["forest_slime"] = "body_press stretch_lash harden | stretch_lash harden | close_wound ooze",
             ["armored_warden"] = "helm_splitter shield_bash brace | push_shield advance_guard brace | iron_wall advance_guard brace",
             ["pack_alpha"] = "rend herd crouch | pounce crouch howl | hunt_stance pounce howl",
             ["polearm_unyielding"] = "haft_shove plate_guard | long_thrust plate_guard | set_spear hook_in clank_on",
@@ -566,6 +570,8 @@ namespace BattleCore.Tests
             ["twin_blade_warped"] = "twin_slash:— step_slash:— retreat_cut:— cross_guard:Reserve/Status/0@4{Parry,1,self}",
             ["polearm_crystal"] = "great_thrust:— crystal_rush:GapAtLeast/PowerBonus/3@3 recoil_thrust:Unguarded/PowerBonus/3 short_jab:— haft_guard:—",
             ["sprout_stag"] = "horn_thrust:— antler_toss:— stamp:— trot:— lower_head:—",
+            ["mushroom_folk"] = "spore_ball:— spore_smoke:— staff_tap:— hop_away:— toddle:— cap_down:—",
+            ["forest_slime"] = "body_press:— stretch_lash:— close_wound:— ooze:— harden:—",
             ["armored_warden"] = "iron_wall:— helm_splitter:GapAtMost/BreakBonus/1 push_shield:— shield_bash:Combo/PowerBonus/3[Attack] advance_guard:— brace:—",
             ["pack_alpha"] = "hunt_stance:— rend:— pounce:GapAtLeast/PowerBonus/5@2 herd:— howl:— crouch:Reserve/GuardBonus/3@5",
             ["polearm_unyielding"] = "set_spear:— long_thrust:Combo/PowerBonus/3[Skill] haft_shove:— hook_in:— plate_guard:Reserve/GuardBonus/3@5 clank_on:—",

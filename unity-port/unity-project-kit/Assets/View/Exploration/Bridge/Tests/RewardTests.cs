@@ -191,6 +191,29 @@ namespace Exploration.Bridge.Tests
         }
 
         [Test]
+        public void Layer1sChest_TeachesSixCardsTheFirstBundleLacks_AndNoFightDealsTheFiveOfItsOwn()
+        {
+            string[] own =
+            {
+                CardCatalog.ByNumber(10)!.Id, CardCatalog.ByNumber(19)!.Id, CardCatalog.ByNumber(30)!.Id,
+                CardCatalog.ByNumber(31)!.Id, CardCatalog.ByNumber(37)!.Id,
+            };
+            var starter = new HashSet<string>(Expedition.InitialKinds);
+            var chest = new HashSet<string>();
+            var fight = new HashSet<string>();
+            for (ulong seed = 1; seed <= 200; seed++)
+            {
+                IReadOnlyList<string> dealt = CardPile.DealChest(1, starter, new DungeonCore.SeededRng(seed));
+                Assert.That(dealt.Distinct().Count(), Is.EqualTo(CardPile.Choices));
+                chest.UnionWith(dealt);
+                fight.UnionWith(CardPile.Deal(1, starter, new DungeonCore.SeededRng(seed)));
+            }
+            Assert.That(chest, Is.EquivalentTo(own.Append(CardCatalog.ShieldPush.Id)));
+            Assert.That(fight, Is.EquivalentTo(new[] { CardCatalog.ShieldPush.Id }));
+            Assert.That(Enumerable.Range(1, 7).SelectMany(CardPile.Of).Intersect(own), Is.Empty);
+        }
+
+        [Test]
         public void ASpentPile_TurnsTheCardIntoAConsumable()
         {
             var owned = new HashSet<string>(Enumerable.Range(1, 2).SelectMany(CardPile.Of));

@@ -296,9 +296,9 @@ namespace Trial.Bridge.Tests
             string path = ParityPath();
             Assert.That(path, Is.Not.Null, "EnemyPages.parity.txt is beside the tests");
             string J(object v) => InheritanceCore.Json.Stringify(v);
-            // The browser trial never got layer 1's two hosts, so there is no JS page to compare theirs with
+            // The browser trial never got layer 1's two hosts, 茸の小人 or 森のスライム, so there is no JS page to compare theirs with
             // (J2 reads them against the roster).
-            var ids = EnemyPages.Ids.Where(id => Enemies.ById(id).Parasite == null).ToList();
+            var ids = EnemyPages.Ids.Where(id => Enemies.ById(id).Parasite == null && id != "mushroom_folk" && id != "forest_slime").ToList();
             var lines = new List<string> { "ids|" + J(ids.Cast<object>().ToList()) };
             foreach (string id in ids)
             {

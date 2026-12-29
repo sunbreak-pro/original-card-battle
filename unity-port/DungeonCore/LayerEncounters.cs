@@ -155,6 +155,8 @@ namespace DungeonCore
         private const string TwinBladeWarped = "twin_blade_warped";   // 燐刃の竜兵, layers 4〜7
         private const string PolearmCrystal = "polearm_crystal";      // 晶槍の竜兵, layers 3〜4
         private const string SproutStag = "sprout_stag";              // 瘴角の芽鹿, layer 1 (§9 puts it on 2 as well)
+        private const string MushroomFolk = "mushroom_folk";          // 茸の小人, layer 1
+        private const string ForestSlime = "forest_slime";            // 森のスライム, layer 1
 
         // roster §3: elites.
         private const string ArmoredWarden = "armored_warden";        // 鉄壁の門竜, layers 4〜5
@@ -197,7 +199,7 @@ namespace DungeonCore
             // Layer 1. §9 has no elite here: the elite is two of the normals back to back. The boss is
             // §17's, which wins over §9's boss column until the three domains are made.
             new LayerEncounterTable(1,
-                Singles(PolearmWarped, ShadowHound, SproutStag),
+                Singles(PolearmWarped, ShadowHound, SproutStag, MushroomFolk, ForestSlime),
                 new[] { Chain(standIn: true, PolearmWarped, ShadowHound) },
                 new[] { Single(VineCrownStag, standIn: false) }),
 

@@ -61,7 +61,7 @@ namespace BattleCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(Enemies.LineageBosses.Select(e => e.Id), Is.EqualTo(new[] { "rotted_world_tree", "wraith_king", "unreturned_hero" }));
-                Assert.That(Enemies.All.Count, Is.EqualTo(15), "the game's own list");
+                Assert.That(Enemies.All.Count, Is.EqualTo(17), "the game's own list");
                 Assert.That(Enemies.All.Intersect(Enemies.LineageBosses), Is.Empty);
                 foreach (var each in Enemies.LineageBosses) Assert.That(Enemies.ById(each.Id), Is.SameAs(each));
 
@@ -83,7 +83,7 @@ namespace BattleCore.Tests
                 Assert.That(Enemies.DistortionRoot.RootCrawlGap, Is.Null, "and its roots do not crawl (handed to main)");
                 Assert.That(Enemies.All.Where(e => e.Lineage != EnemyLineage.Dragon).Select(e => (e.Id, e.Lineage)), Is.EqualTo(new[]
                 {
-                    ("sprout_stag", EnemyLineage.Parasite), ("vine_crown_stag", EnemyLineage.Parasite), ("distortion_root", EnemyLineage.Parasite),
+                    ("sprout_stag", EnemyLineage.Parasite), ("mushroom_folk", EnemyLineage.Parasite), ("forest_slime", EnemyLineage.Parasite), ("vine_crown_stag", EnemyLineage.Parasite), ("distortion_root", EnemyLineage.Parasite),
                 }));
             });
         }
