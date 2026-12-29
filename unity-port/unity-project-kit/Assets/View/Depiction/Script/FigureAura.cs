@@ -107,6 +107,23 @@ namespace Depiction
                     },
                 },
             },
+            // 瘴角の芽鹿: the miasma that rises from its antlers' lit tip, and what stays between the branches
+            ["sprout_stag"] = new AuraSpec
+            {
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(220f, 22f), Count = 12, Turns = 2, Drift = new SwayPoint(70f, -120f), Rise = -40f, Sway = 22f,
+                        SizeFrom = 16f, SizeTo = 90f, Alpha = 0.5f, Colors = Miasma,
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(183f, 81f), Count = 6, Turns = 3, Drift = new SwayPoint(26f, -40f), Rise = -14f, Sway = 10f, Spread = 60f,
+                        SizeFrom = 12f, SizeTo = 40f, Alpha = 0.5f, Colors = Miasma,
+                    },
+                },
+            },
             // 蔓冠の大鹿: mist off the antlers and low over the hooves, lit buds, fireflies (「多め」, no butterflies: Koudai-san, 2026-12-29).
             // The sample drew the mist in a shader; these wisps stand in for it.
             ["vine_crown_stag"] = new AuraSpec

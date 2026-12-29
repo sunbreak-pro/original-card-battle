@@ -79,6 +79,7 @@ namespace Depiction.Tests
         }
 
         [TestCase("shadow_hound", 0f, 590f, 1110f, 630f)]
+        [TestCase("sprout_stag", 0f, 855f, 719f, 907f)]
         [TestCase("vine_crown_stag", 300f, 1320f, 1160f, 1656f)]
         public void ABeastsFeet_StayOnTheFloorLine(string id, float x0, float y0, float x1, float y1)
         {

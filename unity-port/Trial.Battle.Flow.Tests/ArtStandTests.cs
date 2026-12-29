@@ -66,6 +66,7 @@ namespace Trial.Battle.Flow.Tests
 
         // Each beast's face, and the omen's box over it (with the strip), in screen px round the feet at (0, 0), y up.
         [TestCase("shadow_hound", 50f, 170f, 400f, 385f)]
+        [TestCase("sprout_stag", 0f, 8f, 231f, 285f)]
         [TestCase("vine_crown_stag", 150f, 120f, 690f, 545f)]
         [TestCase("polearm_warped", 200f, 433f, 405f, 620f)]
         public void AnOmen_StandsClearOfTheFaceAndTheHorns(string id, float left, float top, float right, float bottom)
@@ -85,6 +86,7 @@ namespace Trial.Battle.Flow.Tests
             // 1920 x 1080 sample: 0.462 screen px per picture px for the stag, 0.375 for the hound
             Assert.That(ArtStand.ScaleOf("vine_crown_stag", Depiction.FigureHeights.Of("vine_crown_stag")), Is.EqualTo(0.462f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("shadow_hound", Depiction.FigureHeights.Of("shadow_hound")), Is.EqualTo(0.375f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("sprout_stag", Depiction.FigureHeights.Of("sprout_stag")), Is.EqualTo(0.305f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("no_such_enemy", 226f), Is.EqualTo(0f));
             Assert.That(ArtStand.BodyOf(null), Is.Null);
         }

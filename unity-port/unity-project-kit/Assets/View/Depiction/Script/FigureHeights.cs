@@ -18,6 +18,7 @@ namespace Depiction
             // (the spear's tip, the fin, the antlers) to the soles.
             ["polearm_warped"] = 320f,
             ["shadow_hound"] = 229f,
+            ["sprout_stag"] = 272f,
             ["vine_crown_stag"] = 644f,
             // Head to soles, without the upright sword: beside the 320 px polearm_warped, whose spear reaches over its head.
             ["swordsman"] = 272f,

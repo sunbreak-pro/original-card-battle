@@ -63,6 +63,7 @@ namespace Trial.Battle
             // Under its shoulders, not its middle: the neck and the head are half its length, and at gap 0 the head would
             // cover the player.
             ["shadow_hound"] = new ArtMarks(20f, 630f, 520f, 1308f, 630f),
+            ["sprout_stag"] = new ArtMarks(8f, 900f, 360f, 719f, 907f),
             // The middle of its four hooves
             ["vine_crown_stag"] = new ArtMarks(121f, 1515f, 745f, 1656f, 1656f),
             ["swordsman"] = new ArtMarks(418f, 1434f, 524f, 1152f, 1536f),
@@ -75,6 +76,11 @@ namespace Trial.Battle
             ["shadow_hound"] = new ArtBody
             {
                 Width = 540f, Left = 58f, Right = 1308f, Omen = new StagePoint(600f, 20f), Chest = new StagePoint(470f, 290f), Head = new StagePoint(140f, 320f),
+            },
+            // Over the leaves on its back, right of the miasma that rises from the antlers
+            ["sprout_stag"] = new ArtBody
+            {
+                Width = 540f, Left = 4f, Right = 635f, Omen = new StagePoint(430f, 8f), Chest = new StagePoint(220f, 420f), Head = new StagePoint(50f, 200f),
             },
             // The antlers end under the omens' highest place, so the omen stands over the back, behind them. Left of the face
             // it would lie on the player once the two stand close.
