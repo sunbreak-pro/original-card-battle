@@ -260,8 +260,13 @@ namespace Depiction.Bridge.Tests
             }));
         }
 
+        private static readonly string[] TraitTerms =
+        {
+            "間合い", "無防備", "温存", "連動", "移動後", "予兆", "死力", "初手", "締め", "崩し後", "連打", "手薄", "重撃", "転換", "追撃", "特性",
+        };
+
         [Test]
-        public void EveryCard_HasTextForEveryFace_AndATraitLine()
+        public void EveryCard_HasTextForEveryFace_AndWordsForItsFiredEffect()
         {
             foreach (CardDef def in CardCatalog.All)
             {
@@ -270,9 +275,12 @@ namespace Depiction.Bridge.Tests
                 if (def.Face.Stance != null) Assert.That(text, Does.Contain("構え: "), def.Id);
                 foreach (Trait trait in def.AllTraits)
                 {
-                    string line = CoreText.TraitLine(trait);
-                    Assert.That(line, Is.Not.Empty, def.Id);
-                    Assert.That(line.Split(' ').Length, Is.LessThanOrEqualTo(2), def.Id + ": 「条件 効果」");
+                    FiredEffect fired = CoreText.FiredEffectOf(trait);
+                    string line = CoreText.FiredText(trait) + " / " + fired.Side;
+                    Assert.That(CoreText.FiredText(trait), Is.Not.Empty, def.Id);
+                    Assert.That(fired.Side.Length > 0, Is.EqualTo(fired.Number != FiredNumber.None), def.Id + ": " + line);
+                    // #1040: neither the names of the conditions nor those of the effects are said in a battle.
+                    foreach (string term in TraitTerms) Assert.That(line, Does.Not.Contain(term), def.Id);
                 }
             }
         }

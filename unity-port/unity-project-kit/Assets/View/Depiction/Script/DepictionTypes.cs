@@ -808,6 +808,26 @@ namespace Depiction
         Defeat,
     }
 
+    /// <summary>The number of the same event a fired effect is part of.</summary>
+    public enum FiredNumber
+    {
+        /// <summary>It adds to no number of this event (a draw, a stamina point, the next attack's power).</summary>
+        None,
+        Hp,
+        Guard,
+    }
+
+    /// <summary>
+    /// #1040: a conditional effect that fired, in <see cref="Cue.Text"/>'s words ("威力 +5") and here as what the
+    /// number it adds to carries beside it.
+    /// </summary>
+    public sealed class FiredEffect
+    {
+        public FiredNumber Number;
+        /// <summary>The label beside that number ("+5"). Empty when <see cref="Number"/> is None.</summary>
+        public string Side = "";
+    }
+
     /// <summary>
     /// One beat inside an event. Values are settled results, never inputs to a formula:
     /// the View shows <see cref="Amount"/> and then sets the gauges to the *After values.
@@ -824,10 +844,15 @@ namespace Depiction
         public string Text = "";
         /// <summary>
         /// Slash and Hit only (battle_ui_ux_v2 §5.0 脇ラベル, #455): what rode on the blow, written by the
-        /// script — the trait's add and its condition ("+5 間合い"), then the status that multiplied it
+        /// script — what a conditional effect added ("+5"), then the status that multiplied it
         /// ("×1.5 脆化"). Empty when nothing did. The View prints it beside the number and adds nothing.
         /// </summary>
         public string SideLabel = "";
+        /// <summary>
+        /// TraitFire only (#1040): the conditional effect that fired. Null on the other lines of that kind (a stance
+        /// set, stopped or resumed, a move that was stopped), so the View tells them apart without reading the words.
+        /// </summary>
+        public FiredEffect Fired;
         /// <summary>Strength of the effect, 1..4, decided by whoever writes the script (for now always <see cref="EffectStrength.Uniform"/>, §5.3 / #30).</summary>
         public int Intensity = 1;
         public int HpAfter = Unchanged;

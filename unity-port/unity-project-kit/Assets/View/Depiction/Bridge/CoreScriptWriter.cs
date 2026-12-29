@@ -62,7 +62,6 @@ namespace Depiction.Bridge
         private bool _traitLit;
         /// <summary>The power the trait of the card or action in play added to each blow, and that trait (#455); 0 and null when none did.</summary>
         private int _traitPower;
-        private Trait _traitOfPower;
 
         /// <summary>The core event read just before the one being read is a trait's judgement (#588).</summary>
         private bool _afterTraits;

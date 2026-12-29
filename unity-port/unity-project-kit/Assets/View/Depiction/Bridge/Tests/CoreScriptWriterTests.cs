@@ -184,7 +184,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(stamina.StaminaAfter, Is.EqualTo(8));
             Assert.That(stamina.StaminaMax, Is.EqualTo(10));
 
-            Assert.That(ev.Cues[1].Text, Is.EqualTo("間合い0 +5"));
+            Assert.That(ev.Cues[1].Text, Is.EqualTo("威力 +5"));
 
             Cue slash = ev.Cues[2];
             Assert.That(slash.Source, Is.EqualTo(UnitSide.Player), "the attacker is always named (#29)");

@@ -29,18 +29,14 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
-        public void EveryTraitCondition_HasItsForms_AndNoneIsEmpty()
+        public void EveryTraitCondition_HasItsClause()
         {
             foreach (BattleCore.TraitCondition condition in Enum.GetValues(typeof(BattleCore.TraitCondition)))
             {
                 CardFaceText.ConditionWords words = CardFaceText.ConditionWords.Of(condition);
                 var (trait, card) = SampleOf(condition);
                 string at = condition + " on " + card.Id;
-                Assert.That(words.Short(trait), Is.Not.Empty, at + ": the short form (the fired trait's line)");
                 Assert.That(words.Clause(trait, card), Is.Not.Empty, at + ": the clause");
-                Assert.That(words.Term, Is.Not.Empty, at + ": the word it is known by");
-                // The short form and the switches that used to word it now read the same row.
-                Assert.That(CoreText.ConditionWord(trait), Is.EqualTo(words.Short(trait)), at);
                 Assert.That(CardFaceText.ConditionClause(trait, card), Does.EndWith(words.Clause(trait, card)), at);
             }
             Assert.That(CardFaceText.ConditionWords.Table.Count, Is.EqualTo(Enum.GetValues(typeof(BattleCore.TraitCondition)).Length),
@@ -48,13 +44,10 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
-        public void TheFormsKeepTheirWords()
+        public void TheClausesKeepTheirWords()
         {
-            // The table moved the words, it did not change them (the short line's attribute aside, below).
-            Trait unguarded = new Trait(BattleCore.TraitCondition.Unguarded, TraitEffect.PowerBonus, 3);
-            Assert.That(CoreText.ConditionWord(unguarded), Is.EqualTo("無防備"));
+            // The table moved the words, it did not change them.
             Trait reserve = new Trait(BattleCore.TraitCondition.Reserve, TraitEffect.NextTurnRecovery, 1, Threshold: 3);
-            Assert.That(CoreText.ConditionWord(reserve), Is.EqualTo("残3"));
             Assert.That(CardFaceText.ConditionClause(reserve, CardCatalog.Brace), Is.EqualTo("出した後のスタミナが 3 以上なら"));
             Trait adjacent = new Trait(BattleCore.TraitCondition.GapAtMost, TraitEffect.PowerBonus, 5, Threshold: 0);
             Assert.That(CardFaceText.ConditionClause(adjacent, CardCatalog.KesaCut), Is.EqualTo("間合いが 0 なら"));
@@ -63,14 +56,12 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheAttributeWords_AreTheCardsFour_Everywhere()
         {
-            // battle-visual-v1 decision 15: 攻撃・防御・スキル・スタンス, in the short line too.
+            // battle-visual-v1 decision 15: 攻撃・防御・スキル・スタンス.
             var four = new[] { BattleAttribute.Attack, BattleAttribute.Guard, BattleAttribute.Skill, BattleAttribute.Stance };
             Assert.That(four.Select(CardFaceText.AttributeWord), Is.EqualTo(new[] { "攻撃", "防御", "スキル", "スタンス" }));
             Assert.That(four.Select(DeckBuilder.AttributeWords), Is.EqualTo(four.Select(CardFaceText.AttributeWord)));
             Assert.That(new[] { CardKind.Attack, CardKind.Guard, CardKind.Skill, CardKind.Stance }.Select(CoreText.KindWord),
                 Is.EqualTo(four.Select(CardFaceText.AttributeWord)));
-            Trait combo = new Trait(BattleCore.TraitCondition.Combo, TraitEffect.StaminaGain, 1, Attribute: BattleAttribute.Skill);
-            Assert.That(CoreText.ConditionWord(combo), Is.EqualTo("連動(スキル)"));
             Assert.That(() => CoreText.KindWord(CardKind.Move), Throws.InstanceOf<ArgumentOutOfRangeException>(),
                 "no core card counts as ムーブ (decision 15)");
         }
