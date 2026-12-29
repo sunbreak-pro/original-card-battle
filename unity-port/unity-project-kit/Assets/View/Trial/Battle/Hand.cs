@@ -854,8 +854,18 @@ namespace Trial.Battle
             c.Pose.X = r.HasValue ? Lerp(fx, r.Value.X + r.Value.Width / 2f, pull) : fx;
             c.Pose.Y = r.HasValue ? Lerp(fy, r.Value.Y + r.Value.Height / 2f, pull) : fy;
             c.Pose.S = Lerp(1f, OverEnemyScale, snap);
-            // Unity addition (#1039): never so high that the prediction tag has no room over the card.
-            c.Pose.Y += Math.Max(0f, PredTagPlace.CardMinTop + H2 * c.Pose.S - c.Pose.Y) * snap;
+            // Unity addition (#1039): never so high that the prediction tag has no room over the card, nor across an
+            // omen that stays where it is.
+            if (snap > 0f) c.Pose.Y += Math.Max(0f, CardTopOver(held.Unit, c.Pose) + H2 * c.Pose.S - c.Pose.Y) * snap;
+        }
+
+        private float CardTopOver(int unit, Pose at)
+        {
+            BattleGeom geom = _env.Geom;
+            HookBox? frame = _marks.BoxOf(UnitSide.Enemy, unit);
+            bool omen = geom.OmenBox != null && (geom.OmenShown == null || geom.OmenShown(unit));
+            if (frame == null || !omen) return PredTagPlace.CardMinTop;
+            return PredTagPlace.CardTop(frame.Value.Y, geom.OmenBox(unit), at.X, W2 * at.S);
         }
 
         /// <summary>The held card's box as it stands, or null.</summary>

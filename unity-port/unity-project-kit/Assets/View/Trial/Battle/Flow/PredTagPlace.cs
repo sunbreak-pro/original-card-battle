@@ -19,6 +19,23 @@ namespace Trial.Battle
         public const float CardMinTop = EnemyMinY + L.PredTagH / 2f + Gap;
 
         /// <summary>
+        /// The top a card drawn onto an enemy keeps at or under. An omen the tag does not push up (beside a tall enemy's head,
+        /// under the tag on its frame's top edge at `tagY`) would be behind the card, so a card across it stands under it: the
+        /// whole way from OmenEase px of overlap, so that sliding past the omen does not jump the card.
+        /// </summary>
+        public static float CardTop(float tagY, StageBox? omen, float cardX, float cardHalfW)
+        {
+            if (!omen.HasValue) return CardMinTop;
+            StageBox o = omen.Value;
+            if (o.Y < tagY + L.PredTagH / 2f) return CardMinTop;
+            float across = Math.Min(cardX + cardHalfW, o.X + o.W) - Math.Max(cardX - cardHalfW, o.X);
+            float share = Math.Max(0f, Math.Min(1f, across / OmenEase));
+            return CardMinTop + Math.Max(0f, o.Y + o.H + Gap - CardMinTop) * share;
+        }
+
+        private const float OmenEase = 40f;
+
+        /// <summary>
         /// How far the tag rises off its frame's top edge (`home`, its middle there) to stand clear over `card`. 0 where they do
         /// not meet; never past `minY`.
         /// </summary>

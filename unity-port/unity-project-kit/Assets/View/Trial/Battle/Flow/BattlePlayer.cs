@@ -868,6 +868,10 @@ namespace Trial.Battle
 
         /// <summary>The floor line a float's path stays over (FLOAT_OVER_FEET).</summary>
         private const float FloatFloor = L.FeetY - FloatOverFeet; // js: scenes/battle/player.js:432
+        // The player's own floats: the start this far under the chest, the end's middle this far under the head point, so that
+        // half a tag (about 29 px) stays off the face.
+        private const float OwnFloatDrop = 32f;
+        private const float OwnFloatUnderHead = 36f;
 
         /// <summary>UNDER_BADGES merged into `o`: { avoid: badgeBoxes, avoidGap: FLOAT_UNDER_BADGE, lowest: floatFloor }.</summary>
         // js: scenes/battle/player.js:433
@@ -1701,8 +1705,15 @@ namespace Trial.Battle
             StagePoint head = fig.Head;
             // §5.0 / the DS Notices (review 19): every floating number and word starts on the chest and rises to the head in 600 ms.
             var numberAt = new StagePoint(chest.X, chest.Y);
-            StagePoint labelAt = numberAt;
             float rise = Math.Max(0f, chest.Y - head.Y);
+            // Unity addition: the player's portrait has a face where the JS's silhouette has none, so what rises over them starts
+            // lower and stops under the chin.
+            if (T == UnitSide.Player)
+            {
+                numberAt = new StagePoint(chest.X, chest.Y + OwnFloatDrop);
+                rise = Math.Max(0f, numberAt.Y - (head.Y + OwnFloatUnderHead));
+            }
+            StagePoint labelAt = numberAt;
             // Review fix (§5.7 順 6): a number or a label rides with the figure it is about.
             FloatOpts under = UnderBadges(new FloatOpts { Track = TrackOf(T, tu), Rise = rise });
             // §5.7 順 7 (review 19): a wall's blow — the edge it hit lights, the figure takes 打's ripple, the number says 壁.
