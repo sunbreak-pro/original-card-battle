@@ -142,18 +142,18 @@ namespace Depiction.Bridge.Tests
 
         // ---- filters and pages ----
 
-        [TestCase(BattleAttribute.None, 0, 69)]
-        [TestCase(BattleAttribute.Attack, 0, 30)]
-        [TestCase(BattleAttribute.Guard, 0, 17)]
+        [TestCase(BattleAttribute.None, 0, 67)]
+        [TestCase(BattleAttribute.Attack, 0, 29)]
+        [TestCase(BattleAttribute.Guard, 0, 16)]
         [TestCase(BattleAttribute.Skill, 0, 9)]
         [TestCase(BattleAttribute.Stance, 0, 13)]
         [TestCase(BattleAttribute.None, 1, 20)]
-        [TestCase(BattleAttribute.None, 2, 29)]
-        [TestCase(BattleAttribute.None, 3, 19)]
+        [TestCase(BattleAttribute.None, 2, 28)]
+        [TestCase(BattleAttribute.None, 3, 18)]
         public void AFilter_KeepsTheCardsCountedAsTheAttribute_AndTheCost(BattleAttribute attribute, int cost, int kept)
         {
-            // swordsman_cards_v4 v4.18 §4.1 / §4.4, folded by battle_core_v4 §2.1: 攻撃 30 / 防御 17 / スキル 9 /
-            // スタンス 13, costs 20 / 29 / 19 (and #85 覚醒 at 4).
+            // swordsman_cards_v4 v4.19 §4.1 / §4.4, folded by battle_core_v4 §2.1: 攻撃 29 / 防御 16 / スキル 9 /
+            // スタンス 13, costs 20 / 28 / 18 (and #85 覚醒 at 4).
             var filter = new DeckFilter { Attribute = attribute, Cost = cost };
             List<CardDef> cards = new DeckBuilder().Filter(filter);
             Assert.That(cards, Has.Count.EqualTo(kept));
@@ -172,7 +172,7 @@ namespace Depiction.Bridge.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(first.Count, Is.EqualTo(4));
-                Assert.That(first.Text, Is.EqualTo("1 / 4 ページ（69 種）"));
+                Assert.That(first.Text, Is.EqualTo("1 / 4 ページ（67 種）"));
                 Assert.That(last.Index, Is.EqualTo(3));
                 Assert.That(before.Index, Is.EqualTo(0));
                 Assert.That(all, Is.EqualTo(CardCatalog.All));
@@ -323,7 +323,7 @@ namespace Depiction.Bridge.Tests
         [TestCase("side_sweep:9")]
         // Forty-two cards, like AStringPastFortyCards_GivesAnEmptyDeck: the first fourteen kinds, three each.
         [TestCase("kesa_cut:3,overhead:3,wrist_cut:3,side_sweep:3,flat_strike:3,pierce:3,"
-            + "throw_blade:3,reach_thrust:3,brace:3,iron_block:3,low_guard:3,riposte_guard:3,water_stance:3,first_aid:3")]
+            + "throw_blade:3,focus:3,brace:3,iron_block:3,low_guard:3,riposte_guard:3,water_stance:3,first_aid:3")]
         public void ASavedDeckPastTheRules_IsSaidWithoutNamingTheRule(string saved)
         {
             // Every entry reads, but Add refuses a card on the way. The line names no rule, so it stays
@@ -356,7 +356,7 @@ namespace Depiction.Bridge.Tests
         {
             Assert.Multiple(() =>
             {
-                Assert.That(DeckBuilder.Title, Is.EqualTo("デッキを組む（69 種から 20〜40 枚、1 種 3 枚まで）"));
+                Assert.That(DeckBuilder.Title, Is.EqualTo("デッキを組む（67 種から 20〜40 枚、1 種 3 枚まで）"));
                 Assert.That(DeckBuilder.AttributeOptions.Select(o => o.Key), Is.EqualTo(new[] { "全て", "攻撃", "防御", "スキル", "スタンス" }), "#575: battle-visual-v1 decision 15");
                 Assert.That(DeckBuilder.AttributeOptions.First().Value, Is.EqualTo(BattleAttribute.None));
                 // #823: COST_MAX is 4, so the filter offers コスト 4 as well.

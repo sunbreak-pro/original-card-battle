@@ -371,7 +371,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheExpiredEndCard_OffersTheButtonThatEndsTheLife_AndTheLifeEndStartsANewLineageOnTheFirstDay()
         {
-            LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(13));
+            LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(14));
             Expedition raw = Life.LifeSetup(Life.MakeStart(ls, Plain(ls)), new CalendarState(3)).Expedition;
             ExplorationState end = Walk(Recorder.RecordExpedition(raw), (open, st) => open[0]);
             Assert.That(end.Phase, Is.EqualTo(RunPhase.Expired), "three days run out on layer one");

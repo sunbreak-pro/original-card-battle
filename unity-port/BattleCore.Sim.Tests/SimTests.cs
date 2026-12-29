@@ -205,10 +205,10 @@ public class DeckTests
         var check = Cards.Validate(built);
         if (deck.Id == "plain")
         {
-            // swordsman_cards_v4 §5-5 measures the plain cards × 3; since v4.11 (#830) the five plain kinds make 15,
+            // swordsman_cards_v4 §5-5 measures the plain cards × 3; since v4.19 the four plain kinds make 12,
             // under §8's floor of 20: the one rule this reference row breaks, and the report marks it invalid (#825).
-            Assert.That(built, Has.Count.EqualTo(15));
-            Assert.That(check.Errors, Is.EqualTo(new[] { $"Deck has 15 cards; the minimum is {Constants.DeckMin}." }));
+            Assert.That(built, Has.Count.EqualTo(12));
+            Assert.That(check.Errors, Is.EqualTo(new[] { $"Deck has 12 cards; the minimum is {Constants.DeckMin}." }));
         }
         else
         {
@@ -258,16 +258,16 @@ public class DeckTests
     }
 
     [Test]
-    public void TheInitialKinds_AreThirtyTwoOnceEach_NineOfThemMoving()
+    public void TheInitialKinds_AreThirtyOnceEach_EightOfThemMoving()
     {
         var deck = Decks.InitialForty();
         var built = deck.Build();
         Assert.That(Decks.InitialFortyIds, Is.Unique);
         Assert.That(Decks.InitialFortyIds, Is.EqualTo(CardCatalog.Initial.Select(c => c.Id)));
-        Assert.That(built, Has.Count.EqualTo(32));
+        Assert.That(built, Has.Count.EqualTo(30));
         Assert.That(deck.Rows.Select(r => r.Copies), Is.All.EqualTo(1));
-        // swordsman_cards_v4 §4.4 (v4.11): 移動の効果を持つカードは「初期は 9」 (#29 踏み込み斬り left in v4.10).
-        Assert.That(built.Count(c => AttributeRule.HasMovement(c.Def.Face)), Is.EqualTo(9));
+        // swordsman_cards_v4 §4.4 (v4.19): 移動の効果を持つカードは「初期は 8」.
+        Assert.That(built.Count(c => AttributeRule.HasMovement(c.Def.Face)), Is.EqualTo(8));
     }
 
     [Test]
