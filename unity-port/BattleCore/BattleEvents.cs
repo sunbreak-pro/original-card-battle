@@ -306,6 +306,9 @@ namespace BattleCore
     /// </summary>
     public sealed record RootCrawled(Actor Actor, int Lost) : BattleEvent(Actor);
 
+    /// <summary>§9.2: the player used the consumable in slot Index. What it did follows as its own events.</summary>
+    public sealed record ItemUsed(Actor Actor, BattleItem Item, int Index) : BattleEvent(Actor);
+
     /// <summary>One move of the loop: the state it left and what happened on the way there.</summary>
     public sealed record StepResult(BattleState State, IReadOnlyList<BattleEvent> Events);
 }

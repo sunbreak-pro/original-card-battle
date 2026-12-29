@@ -59,7 +59,8 @@ public static class Runner
             PlayerStartStamina: startStamina);
 
     /// <summary>One battle to its end (or the turn limit). Returns the record and the final state.</summary>
-    public static (BattleRecord Record, BattleState Final) Fight(SimDeck deck, BattleSetup setup, GreedyPlayer player, int seed, Action<string>? trace = null)
+    public static (BattleRecord Record, BattleState Final) Fight(SimDeck deck, BattleSetup setup, GreedyPlayer player, int seed, Action<string>? trace = null,
+        Func<BattleState, (int Index, int Direction)?>? wantsItem = null)
     {
         var rng = new SeededRng(seed);
         var state = TurnLoop.Start(setup, rng).State;
@@ -104,6 +105,13 @@ public static class Runner
             int played = 0;
             while (state.Result == GameResult.Ongoing)
             {
+                if (state.Items.Count > 0 && wantsItem?.Invoke(state) is { } item)
+                {
+                    var use = TurnLoop.UseItem(state, item.Index, item.Direction);
+                    Read(use.Events);
+                    state = use.State;
+                    if (state.Result != GameResult.Ongoing) break;
+                }
                 var choice = player.Choose(state, played);
                 if (choice == null) break;
                 var refusal = TurnLoop.CanPlay(state, choice.InstanceId, choice.Target);

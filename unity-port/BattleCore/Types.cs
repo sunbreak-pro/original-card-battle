@@ -1012,6 +1012,12 @@ namespace BattleCore
         /// <summary>§9.1 (#452): what the player's departure tools still hold for this battle; <see cref="CarriedTools.None"/> without them.</summary>
         public CarriedTools Tools => PlayerTools ?? CarriedTools.None;
 
+        /// <summary>§9.2: the consumables still in the slots, in slot order. Empty when the battle was handed none.</summary>
+        public IReadOnlyList<BattleItem> Items { get; init; } = Array.Empty<BattleItem>();
+
+        /// <summary>§9.2: the turn the last item was used on (0 before the first): one a turn.</summary>
+        public int ItemUsedTurn { get; init; }
+
         /// <summary>§4 (#188): the stance cards played this battle, one instance each. Those instances never go back into the deck; a copy still in the deck is another instance.</summary>
         public IReadOnlyList<CardInstance> Exiled => ExilePile ?? Array.Empty<CardInstance>();
 
