@@ -39,25 +39,25 @@ namespace BattleCore.Tests
         [Test]
         public void TheBoundary_IsTheGapTraitOfTheAction()
         {
-            var sweep = Enemies.PolearmWarped.Actions["sweep"];
+            var sweep = RulePolearm.Def.Actions["sweep"];
             Assert.That(EnemyAi.BoundaryOf(sweep), Is.EqualTo(new GapBoundary(AtLeast: true, 2)), "払い斬り: 間合い 2 以上");
             Assert.That(EnemyAi.BoundaryOf(Enemies.ArmoredWarden.Actions["helm_splitter"]),
                 Is.EqualTo(new GapBoundary(AtLeast: false, 0)), "打ち下ろし: 間合い 0 以下");
-            Assert.That(EnemyAi.BoundaryOf(Enemies.PolearmWarped.Actions["shove"]), Is.Null, "無防備 reads no gap");
-            Assert.That(EnemyAi.BoundaryOf(Enemies.PolearmWarped.Actions["reach_thrust"]), Is.Null, "no trait");
+            Assert.That(EnemyAi.BoundaryOf(RulePolearm.Def.Actions["shove"]), Is.Null, "無防備 reads no gap");
+            Assert.That(EnemyAi.BoundaryOf(RulePolearm.Def.Actions["reach_thrust"]), Is.Null, "no trait");
         }
 
         [Test]
         public void ThePolearmsSweep_ThickensOnlyTheAimedCellAtGapTwo()
         {
             // Gap 2: the enemy on cell 5. 払い斬り reaches 1〜2 (cells 2 and 3); 間合い 2 以上 is cell 2.
-            BattleState state = Opened(Enemies.PolearmWarped, 2);
+            BattleState state = Opened(RulePolearm.Def, 2);
             Assert.That(state.Enemies[0].Omen!.ActionId, Is.EqualTo("sweep"));
             Assert.That(EnemyAi.TargetCells(state.Enemies[0].Omen!.Label, state.Enemy), Is.EqualTo(new[] { 2, 3 }));
             Assert.That(TurnLoop.OmenBoundaryCells(state, 0), Is.EqualTo(new[] { 2 }));
 
             // Gap 1: the enemy on cell 4, aimed cells 1 and 2, gap 2 is cell 1.
-            BattleState close = Opened(Enemies.PolearmWarped, 1);
+            BattleState close = Opened(RulePolearm.Def, 1);
             Assert.That(close.Enemies[0].Omen!.ActionId, Is.EqualTo("sweep"));
             Assert.That(TurnLoop.OmenBoundaryCells(close, 0), Is.EqualTo(new[] { 1 }));
         }
@@ -65,7 +65,7 @@ namespace BattleCore.Tests
         [Test]
         public void TheBoundaryCells_FollowTheEnemyCell()
         {
-            var sweep = Enemies.PolearmWarped.Actions["sweep"];
+            var sweep = RulePolearm.Def.Actions["sweep"];
             var body = Fixtures.Combatant(cell: 6);
             // From cell 6: gap 1 is cell 4, gap 2 is cell 3.
             Assert.That(EnemyAi.BoundaryCells(sweep, body), Is.EqualTo(new[] { 3 }));
@@ -86,7 +86,7 @@ namespace BattleCore.Tests
         public void AnOmenWithoutABoundary_ThickensNothing()
         {
             // Gap 0: 柄尻の押し込み reads 無防備, not a gap.
-            BattleState state = Opened(Enemies.PolearmWarped, 0);
+            BattleState state = Opened(RulePolearm.Def, 0);
             Assert.That(state.Enemies[0].Omen!.ActionId, Is.EqualTo("shove"));
             Assert.That(TurnLoop.OmenBoundaryCells(state, 0), Is.Empty);
             // A rest aims at nothing.
@@ -100,7 +100,7 @@ namespace BattleCore.Tests
         public void ThePolearmsStep_TakesItOneCellIn()
         {
             // Gap 3: the enemy on cell 6 shows 踏み込み (前へ 1).
-            BattleState state = Opened(Enemies.PolearmWarped, 3);
+            BattleState state = Opened(RulePolearm.Def, 3);
             Assert.That(state.Enemies[0].Omen!.ActionId, Is.EqualTo("step_forward"));
             Assert.That(TurnLoop.OmenMoveCell(state, 0), Is.EqualTo(5));
         }
@@ -121,12 +121,12 @@ namespace BattleCore.Tests
         [Test]
         public void AMoveThatGoesNowhere_HasNoCell()
         {
-            BattleState state = Opened(Enemies.PolearmWarped, 3);
+            BattleState state = Opened(RulePolearm.Def, 3);
             // 鈍足 takes the one cell off.
             BattleState slowed = state.WithEnemy(state.Enemy with { Statuses = StatusSet.Of((StatusKind.Slow, 2)) });
             Assert.That(TurnLoop.OmenMoveCell(slowed, 0), Is.EqualTo(-1));
             // An action that does not move the enemy.
-            Assert.That(TurnLoop.OmenMoveCell(Opened(Enemies.PolearmWarped, 2), 0), Is.EqualTo(-1), "払い斬り");
+            Assert.That(TurnLoop.OmenMoveCell(Opened(RulePolearm.Def, 2), 0), Is.EqualTo(-1), "払い斬り");
         }
 
         // ---- §4.7 次のターンに回復する分 -------------------------------------------------------------------

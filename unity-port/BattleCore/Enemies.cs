@@ -65,34 +65,38 @@ namespace BattleCore
         // ---- §2 normal ----
 
         /// <summary>
-        /// roster §2.1: 錆槍の竜兵. HP 60 / max stamina 10 / recovery 2 / size 1 / favours gap 1〜2:
-        /// the sweep punishes 1〜2, the shove throws a close player two cells back, the step closes
-        /// from 3+. No statuses.
+        /// roster §2.1: 錆槍の竜兵. HP 66 / max stamina 10 / recovery 2 / size 1 / favours gap 1〜2:
+        /// the sweep punishes 1〜3, the shove throws a close player one cell back into the sweep, the lunge comes in
+        /// from up to 4, so one step back is not enough to be missed. No statuses.
         /// </summary>
         public static readonly EnemyDef PolearmWarped = Build(
             PolearmWarpedId, "錆槍の竜兵", EnemyRank.Normal,
-            maxHp: 60, maxStamina: 10, recovery: 2, size: 1,
+            maxHp: 66, maxStamina: 10, recovery: 2, size: 1,
             branchAtGapZero: new[] { "shove", "guard_up", "reach_thrust" },
             branchAtGapOneToTwo: new[] { "sweep", "reach_thrust", "guard_up" },
-            branchAtGapThreePlus: new[] { "step_forward", "guard_up" },
+            branchAtGapThreePlus: new[] { "lunge_thrust", "step_forward", "guard_up" },
             actions: new[]
             {
                 new EnemyActionDef(
                     "sweep", "払い斬り", BattleAttribute.Attack, 2,
-                    new Face(Power: 9, Reach: new Reach(1, 2)),
-                    AtLeast(2, TraitEffect.PowerBonus, 3),
-                    Description: "間合い 1〜2 に届く。間合い 2 以上: 威力 +3"),
+                    new Face(Power: 13, Reach: new Reach(1, 3)),
+                    Description: "間合い 1〜3 に届く"),
 
                 new EnemyActionDef(
                     "shove", "柄尻の押し込み", BattleAttribute.Attack, 2,
-                    new Face(Power: 6, Push: 2, Reach: Reach.Only(0)),
+                    new Face(Power: 8, Push: 1),
                     When(TraitCondition.Unguarded, TraitEffect.PowerBonus, 3),
-                    Description: "間合い 0 に届く。相手を 2 マス押す。無防備: 相手の Guard が 0 なら威力 +3"),
+                    Description: "間合い 0〜1 に届く。相手を 1 マス押す。無防備: 相手の Guard が 0 なら威力 +3"),
 
                 new EnemyActionDef(
                     "reach_thrust", "穂先の突き", BattleAttribute.Attack, 1,
-                    new Face(Power: 5, Reach: new Reach(0, 2)),
+                    new Face(Power: 6, Reach: new Reach(0, 2)),
                     Description: "間合い 0〜2 に届く"),
+
+                new EnemyActionDef(
+                    "lunge_thrust", "踏み込み突き", BattleAttribute.Attack, 2,
+                    new Face(Power: 9, Move: 1, Reach: new Reach(2, 4)),
+                    Description: "間合い 2〜4 に届く。当ててから前へ 1"),
 
                 new EnemyActionDef(
                     "guard_up", "柄で受ける", BattleAttribute.Guard, 1,
@@ -107,24 +111,24 @@ namespace BattleCore
                     Description: "前へ 1 動き、Guard 2 を得る"),
             });
 
-        /// <summary>roster §2.2: 瘴牙の走竜. HP 80, favours gap 0: bites for bleed, leaps in from 1〜2, dashes from 3+.</summary>
+        /// <summary>roster §2.2: 瘴牙の走竜. HP 66, favours gap 0: bites for bleed, leaps in from
+        /// 1〜3 and holds 俊敏 after it, so it follows a player who only steps one cell off (roster §2.2), dashes from 4+.</summary>
         public static readonly EnemyDef ShadowHound = Build(
             "shadow_hound", "瘴牙の走竜", EnemyRank.Normal,
-            maxHp: 80, maxStamina: 10, recovery: 2, size: 1,
+            maxHp: 66, maxStamina: 10, recovery: 2, size: 1,
             branchAtGapZero: new[] { "bite", "crouch" },
             branchAtGapOneToTwo: new[] { "lunge_in", "crouch" },
-            branchAtGapThreePlus: new[] { "dash", "crouch" },
+            branchAtGapThreePlus: new[] { "lunge_in", "dash", "crouch" },
             actions: new[]
             {
                 new EnemyActionDef(
                     "bite", "噛みつき", BattleAttribute.Attack, 2,
-                    new Face(Power: 9, Reach: Reach.Only(0), Statuses: new[] { Foe(StatusKind.Bleed, 2) }),
-                    Description: "間合い 0 に届く。出血を 2 付与する"),
+                    new Face(Power: 8, Statuses: new[] { Foe(StatusKind.Bleed, 1) }),
+                    Description: "間合い 0〜1 に届く。出血を 1 付与する"),
                 new EnemyActionDef(
                     "lunge_in", "跳びかかり", BattleAttribute.Attack, 2,
-                    new Face(Power: 6, Move: 2, Reach: new Reach(1, 2)),
-                    AtLeast(2, TraitEffect.PowerBonus, 3),
-                    Description: "間合い 1〜2 に届く。当ててから前へ 2。間合い 2 以上: 威力 +3"),
+                    new Face(Power: 7, Move: 2, Reach: new Reach(1, 3), Statuses: new[] { Self(StatusKind.Swift, 1) }),
+                    Description: "間合い 1〜3 に届く。当ててから前へ 2、自分に俊敏を 1 付与する"),
                 new EnemyActionDef(
                     "dash", "駆け寄る", BattleAttribute.None, 1,
                     new Face(Move: 2),
@@ -321,8 +325,8 @@ namespace BattleCore
                     Description: "間合い 0 に届く"),
                 new EnemyActionDef(
                     "leaping_prick", "跳ね刺し", BattleAttribute.Attack, 2,
-                    new Face(Power: 5, Move: 2, Reach: new Reach(1, 2)),
-                    Description: "間合い 1〜2 に届く。当ててから前へ 2"),
+                    new Face(Power: 5, Move: 2, Reach: new Reach(1, 3)),
+                    Description: "間合い 1〜3 に届く。当ててから前へ 2"),
                 new EnemyActionDef(
                     "hop", "跳ね寄る", BattleAttribute.None, 1,
                     new Face(Move: 2),
@@ -337,30 +341,34 @@ namespace BattleCore
 
         /// <summary>
         /// roster §2.8: 瘴角の芽鹿. HP 54 and a parasite of 16, favours gap 1〜2: the first enemy whose fall
-        /// is not the end. It thrusts at 1〜2, tosses a player beside it one cell back into the thrust, and
-        /// trots in from 3+.
+        /// is not the end. It thrusts at 1〜3, tosses a player at 0〜1 one cell back into the thrust, and
+        /// charges in from up to 4.
         /// </summary>
         public static readonly EnemyDef SproutStag = Build(
             "sprout_stag", "瘴角の芽鹿", EnemyRank.Normal,
             maxHp: 54, maxStamina: 10, recovery: 2, size: 1,
             branchAtGapZero: new[] { "antler_toss", "stamp" },
             branchAtGapOneToTwo: new[] { "horn_thrust", "lower_head" },
-            branchAtGapThreePlus: new[] { "trot", "lower_head" },
+            branchAtGapThreePlus: new[] { "charge_in", "trot", "lower_head" },
             lineage: EnemyLineage.Parasite, parasite: SproutStagBud, rootCrawlGap: 0,
             actions: new[]
             {
                 new EnemyActionDef(
                     "horn_thrust", "角突き", BattleAttribute.Attack, 2,
-                    new Face(Power: 9, Reach: new Reach(1, 2)),
-                    Description: "間合い 1〜2 に届く"),
+                    new Face(Power: 9, Reach: new Reach(1, 3)),
+                    Description: "間合い 1〜3 に届く"),
                 new EnemyActionDef(
                     "antler_toss", "かち上げ", BattleAttribute.Attack, 2,
-                    new Face(Power: 6, Push: 1, Reach: Reach.Only(0)),
-                    Description: "間合い 0 に届く。相手を 1 マス押す"),
+                    new Face(Power: 6, Push: 1),
+                    Description: "間合い 0〜1 に届く。相手を 1 マス押す"),
                 new EnemyActionDef(
                     "stamp", "前脚で踏む", BattleAttribute.Attack, 1,
                     new Face(Power: 5, Reach: Reach.Only(0)),
                     Description: "間合い 0 に届く"),
+                new EnemyActionDef(
+                    "charge_in", "突っ込む", BattleAttribute.Attack, 2,
+                    new Face(Power: 8, Move: 2, Reach: new Reach(2, 4)),
+                    Description: "間合い 2〜4 に届く。当ててから前へ 2"),
                 new EnemyActionDef(
                     "trot", "駆け足", BattleAttribute.Guard, 1,
                     new Face(Move: 1, Guard: 2),
@@ -375,8 +383,8 @@ namespace BattleCore
 
         /// <summary>
         /// roster §2.9: 茸の小人. HP 60, favours gap 2〜3: it throws spores from afar every other phase, toddles in
-        /// between throws so that a player who keeps away is not left alone (roster §10-19), and hops back from a player
-        /// beside it, where it only taps. A 寄生 with no host's body: no second life and no 根の這い.
+        /// between throws so that a player who keeps away is not left alone (roster §10-19), and scatters spores at a player
+        /// beside it as it hops back. A 寄生 with no host's body: no second life and no 根の這い.
         /// </summary>
         public static readonly EnemyDef MushroomFolk = Build(
             "mushroom_folk", "茸の小人", EnemyRank.Normal,
@@ -389,23 +397,22 @@ namespace BattleCore
             {
                 new EnemyActionDef(
                     "spore_ball", "胞子玉", BattleAttribute.Attack, 2,
-                    new Face(Power: 9, Reach: new Reach(1, 4)),
+                    new Face(Power: 11, Reach: new Reach(1, 4)),
                     Description: "間合い 1〜4 に届く。2 フェーズ続けては使わない",
                     NotTwiceRunning: true),
                 new EnemyActionDef(
                     "spore_smoke", "胞子の煙", BattleAttribute.Skill, 1,
-                    new Face(Reach: new Reach(1, 2), Statuses: new[] { Foe(StatusKind.Fatigue, 2) }),
-                    Description: "間合い 1〜2 に届く。疲労を 2 付与する。疲労が残っているあいだは使わない",
+                    new Face(Reach: new Reach(0, 3), Statuses: new[] { Foe(StatusKind.Fatigue, 2) }),
+                    Description: "間合い 0〜3 に届く。疲労を 2 付与する。疲労が残っているあいだは使わない",
                     NotWhileFoeHas: StatusKind.Fatigue),
                 new EnemyActionDef(
                     "staff_tap", "杖で叩く", BattleAttribute.Attack, 1,
-                    new Face(Power: 5),
+                    new Face(Power: 7),
                     Description: "間合い 0〜1 に届く"),
                 new EnemyActionDef(
-                    "hop_away", "跳ねて逃げる", BattleAttribute.Guard, 2,
-                    new Face(Move: -2, Guard: 4),
-                    Targets: TargetKind.Self,
-                    Description: "後ろへ 2、Guard 4。2 フェーズ続けては使わない",
+                    "hop_away", "胞子をまいて跳ねる", BattleAttribute.Attack, 2,
+                    new Face(Power: 8, Move: -2),
+                    Description: "間合い 0〜1 に届く。当ててから後ろへ 2。2 フェーズ続けては使わない",
                     NotTwiceRunning: true),
                 new EnemyActionDef(
                     "toddle", "よちよち寄る", BattleAttribute.Guard, 1,
@@ -420,32 +427,37 @@ namespace BattleCore
             });
 
         /// <summary>
-        /// roster §2.10: 森のスライム. HP 78, favours gap 0: slow and heavy. Left alone at 3+ it closes its
-        /// wounds before it creeps in. A 寄生 with no host's body, as 茸の小人.
+        /// roster §2.10: 森のスライム. HP 70, favours gap 0: slow and heavy. A player at 2〜4 is reeled in, and in
+        /// between it creeps in closing its wounds. A 寄生 with no host's body, as 茸の小人.
         /// </summary>
         public static readonly EnemyDef ForestSlime = Build(
             "forest_slime", "森のスライム", EnemyRank.Normal,
-            maxHp: 78, maxStamina: 10, recovery: 2, size: 1,
+            maxHp: 70, maxStamina: 10, recovery: 2, size: 1,
             branchAtGapZero: new[] { "body_press", "stretch_lash", "harden" },
             branchAtGapOneToTwo: new[] { "stretch_lash", "harden" },
-            branchAtGapThreePlus: new[] { "close_wound", "ooze" },
+            branchAtGapThreePlus: new[] { "reel_in", "close_wound", "ooze" },
             lineage: EnemyLineage.Parasite,
             actions: new[]
             {
                 new EnemyActionDef(
                     "body_press", "のしかかり", BattleAttribute.Attack, 3,
-                    new Face(Power: 13, Reach: Reach.Only(0)),
-                    Description: "間合い 0 に届く。2 フェーズ続けては使わない",
+                    new Face(Power: 13),
+                    Description: "間合い 0〜1 に届く。2 フェーズ続けては使わない",
                     NotTwiceRunning: true),
                 new EnemyActionDef(
                     "stretch_lash", "体を伸ばす", BattleAttribute.Attack, 2,
-                    new Face(Power: 7, Reach: new Reach(0, 2)),
-                    Description: "間合い 0〜2 に届く"),
+                    new Face(Power: 7, Reach: new Reach(0, 3)),
+                    Description: "間合い 0〜3 に届く"),
+                new EnemyActionDef(
+                    "reel_in", "からめて引く", BattleAttribute.Attack, 2,
+                    new Face(Power: 7, Push: -2, Reach: new Reach(2, 4)),
+                    Description: "間合い 2〜4 に届く。相手を 2 マス引く。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
                 new EnemyActionDef(
                     "close_wound", "傷をふさぐ", BattleAttribute.Skill, 2,
-                    new Face(Statuses: new[] { Self(StatusKind.Regen, 2) }),
+                    new Face(Move: 1, Statuses: new[] { Self(StatusKind.Regen, 1) }),
                     Targets: TargetKind.Self,
-                    Description: "自分に再生を 2 付与する。再生が残っているあいだは使わない",
+                    Description: "前へ 1。自分に再生を 1 付与する。再生が残っているあいだは使わない",
                     NotWhileSelfHas: StatusKind.Regen),
                 new EnemyActionDef(
                     "ooze", "這い寄る", BattleAttribute.Guard, 1,
@@ -926,12 +938,12 @@ namespace BattleCore
             {
                 new EnemyActionDef(
                     "leaf_wrap", "葉で巻く", BattleAttribute.Attack, 2,
-                    new Face(Power: 5, Reach: Reach.Only(0), Statuses: new[] { Foe(StatusKind.Bleed, 1) }),
-                    Description: "間合い 0 に届く。出血を 1 付与する"),
+                    new Face(Power: 5, Statuses: new[] { Foe(StatusKind.Bleed, 1) }),
+                    Description: "間合い 0〜1 に届く。出血を 1 付与する"),
                 new EnemyActionDef(
                     "leaf_rush", "葉の群れ", BattleAttribute.Attack, 2,
-                    new Face(Power: 5, Move: 2, Reach: new Reach(1, 2)),
-                    Description: "間合い 1〜2 に届く。当ててから前へ 2"),
+                    new Face(Power: 5, Move: 2, Reach: new Reach(1, 3)),
+                    Description: "間合い 1〜3 に届く。当ててから前へ 2"),
                 new EnemyActionDef(
                     "seed_shot", "種を飛ばす", BattleAttribute.Attack, 1,
                     new Face(Power: 4, Reach: new Reach(1, 4)),
@@ -965,20 +977,25 @@ namespace BattleCore
             {
                 new EnemyActionDef(
                     "crown_sweep", "大角の薙ぎ", BattleAttribute.Attack, 3,
-                    new Face(Power: 13),
-                    Description: "間合い 0〜1 に届く。2 フェーズ続けては使わない",
+                    new Face(Power: 13, Reach: new Reach(0, 2)),
+                    Description: "間合い 0〜2 に届く。2 フェーズ続けては使わない",
                     NotTwiceRunning: true),
                 new EnemyActionDef(
                     "antler_thrust", "枝角の突き", BattleAttribute.Attack, 2,
-                    new Face(Power: 8, Reach: new Reach(1, 2)),
-                    Description: "間合い 1〜2 に届く"),
+                    new Face(Power: 8, Reach: new Reach(1, 3)),
+                    Description: "間合い 1〜3 に届く"),
                 new EnemyActionDef(
                     "hoof", "蹄で押し返す", BattleAttribute.Attack, 2,
                     new Face(Power: 5, Push: 2, Reach: Reach.Only(0)),
                     Description: "間合い 0 に届く。相手を 2 マス押す"),
                 new EnemyActionDef(
+                    "crown_charge", "角の突進", BattleAttribute.Attack, 3,
+                    new Face(Power: 12, Move: 2, Reach: new Reach(2, 4)),
+                    Description: "間合い 2〜4 に届く。当ててから前へ 2。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
                     "seed_light", "光の種", BattleAttribute.Attack, 1,
-                    new Face(Power: 4, Reach: new Reach(2, 5)),
+                    new Face(Power: 6, Reach: new Reach(2, 5)),
                     Description: "間合い 2〜5 に届く"),
                 new EnemyActionDef(
                     "stride", "歩み寄る", BattleAttribute.Guard, 1,
@@ -1004,7 +1021,7 @@ namespace BattleCore
         private static Tree StagBase => new Tree(
             new[] { "crown_sweep", "mist_guard" },
             new[] { "antler_thrust", "mist_guard" },
-            new[] { "stride", "seed_light", "mist_guard" });
+            new[] { "crown_charge", "seed_light", "stride", "mist_guard" });
 
         // ---- §13〜§15 the parasite and ghost lineages' bosses (#962, proposed in roster v5.0) ----
         //

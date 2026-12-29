@@ -170,8 +170,8 @@ namespace Exploration.Bridge.Tests
             WalkTo(full, n => n.Kind == NodeKind.Boss);
             Win(full);
             Assert.That(full.PendingResult.PileSpent, Is.False);
-            // Layer 1's pile (#58 / #60 since v4.11, #898) less #60 跳び退り, a starter card since #1038.
-            Assert.That(full.Offer.Count, Is.EqualTo(1));
+            // Layer 1's pile (#58 / #60 / #86〜#89) less #60 跳び退り, a starter card since #1038.
+            Assert.That(full.Offer.Count, Is.EqualTo(3));
         }
 
         [Test]
@@ -184,7 +184,7 @@ namespace Exploration.Bridge.Tests
             WalkTo(ex, n => n.Kind == NodeKind.Boss);
             Win(ex);
             Assert.That(ex.DeckMax, Is.EqualTo(20));
-            Assert.That(ex.OfferFits, Is.EqualTo(new[] { false }), "layer 1's pile (#58 / #60) less #60 跳び退り, a starter card since #1038");
+            Assert.That(ex.OfferFits, Is.EqualTo(new[] { false, false, false }), "layer 1's pile (#58 / #60 / #86〜#89) less #60 跳び退り, a starter card since #1038");
             Assert.That(ex.Learn(ex.Offer[0]), Is.True);
             Assert.That(ex.Deck.Count, Is.EqualTo(20));
 
@@ -540,9 +540,9 @@ namespace Exploration.Bridge.Tests
             Assert.That(ex.FoundPages, Is.EqualTo(ex.Pages), "a chest's page is found, not inherited");
             EventOutcome last = s.Events[s.Events.Count - 1];
             Assert.That(last.Consumables, Is.Empty);
-            // Layer 2's pile is #61 / #63 since v4.11 dropped #62 (#898), #63 a starter card, so the deal fills from layer 1's chest cards.
-            Assert.That(last.Cards[0], Is.EqualTo(CardCatalog.RisingCut.Id));
-            Assert.That(last.Cards.Skip(1).All(CardPile.OfChest(1).Contains), Is.True);
+            // Layer 2's pile is #61 / #63 / #90, #63 a starter card, so the deal fills from layer 1's chest cards.
+            Assert.That(last.Cards.Take(2), Is.EquivalentTo(new[] { CardCatalog.RisingCut.Id, CardCatalog.KickAway.Id }));
+            Assert.That(last.Cards.Skip(2).All(CardPile.OfChest(1).Contains), Is.True);
             Assert.That(last.Record[0], Does.Match("^最大スタミナ \\d+ → \\d+$"));
             Assert.That(last.Record.Skip(1), Is.EqualTo(new[] { "カード 1 枚", "希少な頁 1 枚" }));
         }

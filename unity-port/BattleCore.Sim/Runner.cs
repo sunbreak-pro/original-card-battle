@@ -105,13 +105,13 @@ public static class Runner
             int played = 0;
             while (state.Result == GameResult.Ongoing)
             {
-                if (state.Items.Count > 0 && wantsItem?.Invoke(state) is { } item)
+                while (state.Items.Count > 0 && wantsItem?.Invoke(state) is { } item)
                 {
                     var use = TurnLoop.UseItem(state, item.Index, item.Direction);
                     Read(use.Events);
                     state = use.State;
-                    if (state.Result != GameResult.Ongoing) break;
                 }
+                if (state.Result != GameResult.Ongoing) break;
                 var choice = player.Choose(state, played);
                 if (choice == null) break;
                 var refusal = TurnLoop.CanPlay(state, choice.InstanceId, choice.Target);

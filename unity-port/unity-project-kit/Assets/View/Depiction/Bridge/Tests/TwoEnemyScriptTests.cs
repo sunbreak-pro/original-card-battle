@@ -6,6 +6,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -22,7 +23,7 @@ namespace Depiction.Bridge.Tests
         /// <summary>roster §9's pair on an 8-cell line: 錆槍の竜兵 in front, 灰弩の竜兵 behind.</summary>
         private static (BattleState State, CoreScriptWriter Writer, DepictionFrame Opening) RustAndAsh()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 2), 8,
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 2), 8,
                 MoreEnemies: new[] { Enemies.CrossbowHunter });
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             var writer = new CoreScriptWriter(setup.Enemy);
@@ -54,7 +55,7 @@ namespace Depiction.Bridge.Tests
                 Assert.That(rust.AimCells, Is.SameAs(frame.Floor.AimCells));
 
                 // The figures: whose art each wears and where each stands.
-                Assert.That(rust.Unit.ArtId, Is.EqualTo(Enemies.PolearmWarped.Id));
+                Assert.That(rust.Unit.ArtId, Is.EqualTo(RulePolearm.Def.Id));
                 Assert.That(ash.Unit.ArtId, Is.EqualTo(Enemies.CrossbowHunter.Id));
                 Assert.That(ash.Cell, Is.EqualTo(second.Body.Cell));
                 Assert.That(ash.Size, Is.EqualTo(second.Body.Size));
@@ -162,7 +163,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void OneEnemy_TheFloorsStripes_ReadAsTheFloorFrameDoes_TurnAfterTurn()
         {
-            BattleState state = TurnLoop.Start(new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 2), 8), NoShuffle).State;
+            BattleState state = TurnLoop.Start(new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 2), 8), NoShuffle).State;
             var writer = new CoreScriptWriter(state.EnemyDef);
             var frames = new List<DepictionFrame> { writer.Opening(state) };
             for (int turn = 0; turn < 6 && state.Result == GameResult.Ongoing; turn++)
@@ -200,7 +201,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void OneEnemyReadToZero_TheFloorShowsNoCell_TurnAfterTurn()
         {
-            BattleState state = TurnLoop.Start(new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 2), 8), NoShuffle).State;
+            BattleState state = TurnLoop.Start(new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 2), 8), NoShuffle).State;
             var writer = new CoreScriptWriter(state.EnemyDef) { Disclosure = OmenDisclosure.Unread };
             var frames = new List<DepictionFrame> { writer.Opening(state) };
             for (int turn = 0; turn < 6 && state.Result == GameResult.Ongoing; turn++)
@@ -281,7 +282,7 @@ namespace Depiction.Bridge.Tests
             int lastFalls = 0;
             for (int seed = 1; seed <= 60; seed++)
             {
-                CoreBattleSource source = Pair(seed);
+                CoreBattleSource source = Pair(seed, playerMaxHp: 200); // enough HP to fell both on some seed
                 foreach (DepictionEvent ev in FightOut(source))
                 {
                     if (ev.Kind != DepictionEventKind.Defeat) continue;
@@ -406,16 +407,17 @@ namespace Depiction.Bridge.Tests
             Assert.Fail("no hand had a card playable on an enemy other than the one it would go to unnamed");
         }
 
-        private static CoreBattleSource Pair(int seed, int startGap = BattleLaunch.DefaultStartGap)
+        private static CoreBattleSource Pair(int seed, int startGap = BattleLaunch.DefaultStartGap, int playerMaxHp = Constants.PlayerMaxHp)
         {
             return new BattleLaunch
             {
-                EnemyId = Enemies.PolearmWarped.Id,
+                EnemyId = RulePolearm.Def.Id,
                 MoreEnemyIds = new List<string> { Enemies.CrossbowHunter.Id },
                 FieldCells = 8,
                 StartGap = startGap,
                 Seed = seed,
                 AutoPlay = true,
+                PlayerMaxHp = playerMaxHp,
             }.CreateSource();
         }
 

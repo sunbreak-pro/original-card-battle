@@ -82,7 +82,7 @@ namespace Depiction.Bridge.Tests
             int won = 0;
             for (int seed = 1; seed <= 6; seed++)
             {
-                var source = new CoreBattleSource(new BattleSetup(host, PrototypeDeck.Build(), 8), seed, suggestCards: true);
+                var source = new CoreBattleSource(new BattleSetup(host, PrototypeDeck.Build(), 8, PlayerMaxHp: 150), seed, suggestCards: true);
                 var kinds = new List<DepictionEventKind>();
                 int guard = 0;
                 while (!source.Finished && guard++ < 1000)

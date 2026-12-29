@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace BattleCore
 {
-    // battle_core_v4 §9.2: consumables in battle. One a turn, between cards, at no stamina. An item is not a
+    // battle_core_v4 §9.2: consumables in battle. Any number a turn, between cards, at no stamina. An item is not a
     // card: it counts for no trait, no mastery and no limit on cards played.
     public static partial class TurnLoop
     {
@@ -15,9 +15,9 @@ namespace BattleCore
             if (state.Result != GameResult.Ongoing) return ItemRefusal.BattleOver;
             if (state.Phase != BattlePhase.PlayerAction) return ItemRefusal.NotPlayerTurn;
             if (index < 0 || index >= state.Items.Count) return ItemRefusal.NoSuchItem;
-            if (state.ItemUsedTurn == state.Turn) return ItemRefusal.UsedThisTurn;
 
             var item = state.Items[index];
+            if (item.Kind == BattleItemKind.None) return ItemRefusal.NotInBattle;
             var player = state.Player;
             bool acts = item.Kind switch
             {
@@ -39,7 +39,7 @@ namespace BattleCore
 
             var item = state.Items[index];
             var events = new List<BattleEvent>();
-            state = state with { Items = state.Items.Where((_, i) => i != index).ToList(), ItemUsedTurn = state.Turn };
+            state = state with { Items = state.Items.Where((_, i) => i != index).ToList() };
             events.Add(new ItemUsed(Actor.Player, item, index));
 
             switch (item.Kind)

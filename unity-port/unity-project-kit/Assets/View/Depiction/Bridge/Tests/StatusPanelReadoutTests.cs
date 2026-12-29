@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -15,7 +16,7 @@ namespace Depiction.Bridge.Tests
 
         private static readonly CardDef[] Hand =
         {
-            CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ReachThrust, CardCatalog.BackLeap,
+            CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ShadowLunge, CardCatalog.BackLeap,
         };
 
         private static BattleState Started(EnemyDef enemy)
@@ -34,8 +35,8 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheEnemysStamina_IsShownOnItsPanel()
         {
-            BattleState start = Started(Enemies.PolearmWarped);
-            DepictionFrame frame = new CoreScriptWriter(Enemies.PolearmWarped).Opening(start);
+            BattleState start = Started(RulePolearm.Def);
+            DepictionFrame frame = new CoreScriptWriter(RulePolearm.Def).Opening(start);
             Assert.That(frame.Enemy.ShowStamina, Is.True);
             Assert.That(frame.Enemy.Stamina, Is.EqualTo(start.Enemy.Stamina));
             Assert.That(frame.Enemy.StaminaMax, Is.EqualTo(10));
@@ -47,7 +48,7 @@ namespace Depiction.Bridge.Tests
         [TestCase(0, false)]
         public void TheReserveShield_IsSolidFromThreeStaminaOn(int stamina, bool solid)
         {
-            DepictionFrame frame = OpeningWith(Enemies.PolearmWarped, stamina);
+            DepictionFrame frame = OpeningWith(RulePolearm.Def, stamina);
             Assert.That(frame.Enemy.Stamina, Is.EqualTo(stamina));
             Assert.That(frame.Enemy.ReserveLikely, Is.EqualTo(solid));
             Assert.That(Constants.ReserveThreshold, Is.EqualTo(3), "the threshold §4.5 and battle_ui_ux_v2 §1.1 B5 name");
@@ -59,7 +60,7 @@ namespace Depiction.Bridge.Tests
         [TestCase(0, true)]
         public void TheBrokenMark_StandsBelowThreeStamina(int stamina, bool broken)
         {
-            DepictionFrame frame = OpeningWith(Enemies.PolearmWarped, stamina);
+            DepictionFrame frame = OpeningWith(RulePolearm.Def, stamina);
             Assert.That(frame.Enemy.Broken != null, Is.EqualTo(broken));
             Assert.That(frame.Enemy.Statuses.Select(c => c.Label), Has.No.Member(StatusChipText.BrokenLabel), "it is not a status of the core's");
             Assert.That(frame.Player.Broken, Is.Null, "only an enemy has the mark");
@@ -69,15 +70,15 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void ThePlayersPanel_HasNoReserveShield()
         {
-            DepictionFrame frame = OpeningWith(Enemies.PolearmWarped, 10);
+            DepictionFrame frame = OpeningWith(RulePolearm.Def, 10);
             Assert.That(frame.Player.ReserveLikely, Is.False, "the player's 構え is the hint by the end-turn plate (§4.9)");
         }
 
         [Test]
         public void AfterTheEnemysPhase_ThePanelShowsWhatItHoldsAndTheShieldFollows()
         {
-            BattleState start = Started(Enemies.PolearmWarped);
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            BattleState start = Started(RulePolearm.Def);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(start);
             StepResult begin = TurnLoop.BeginPlayerTurn(start, NoShuffle);
             writer.Write(begin.Events, begin.State);
@@ -93,7 +94,7 @@ namespace Depiction.Bridge.Tests
         public void AnElitesPanel_IsMarkedElite_AndANormalOnesIsNot()
         {
             Assert.That(OpeningWith(Enemies.PackAlpha, 12).Enemy.Elite, Is.True);
-            Assert.That(OpeningWith(Enemies.PolearmWarped, 10).Enemy.Elite, Is.False);
+            Assert.That(OpeningWith(RulePolearm.Def, 10).Enemy.Elite, Is.False);
             Assert.That(OpeningWith(Enemies.MiasmaPriest, 14).Enemy.Elite, Is.False, "§4.5 names the elite's frame only");
         }
     }

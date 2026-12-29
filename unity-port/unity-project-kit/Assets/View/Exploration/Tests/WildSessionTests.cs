@@ -1,0 +1,327 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DungeonCore;
+using NUnit.Framework;
+
+namespace Exploration.Tests
+{
+    [TestFixture]
+    public class WildSessionTests
+    {
+        private static ExplorationSession Enter(ulong seed, bool trial = true)
+        {
+            var session = new ExplorationSession(new RunStart
+            {
+                Seed = seed,
+                Trial = trial,
+                MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed),
+            });
+            session.StartEntryBattle();
+            Clear(session);
+            return session;
+        }
+
+        /// <summary>Wins and answers whatever waits, so the map is live again.</summary>
+        private static void Clear(ExplorationSession s)
+        {
+            for (int i = 0; i < 20 && !s.MapIsLive && !s.State.IsOver; i++)
+            {
+                if (s.HasPendingBattle) s.Act(ScreenAction.WinBattle);
+                else if (s.HasPendingEvent) s.Act(ScreenAction.AcceptEvent);
+                else if (s.HasPendingFound) s.Act(ScreenAction.LeaveFound);
+                else if (s.HasPendingSurvey) s.Act(ScreenAction.ChooseSurvey, s.SurveyChoices[0]);
+                else if (s.TrainingWaiting) s.PutOffTraining();
+                else return;
+            }
+        }
+
+        /// <summary>A neighbour not entered yet and not the boss, or the way back when there is none.</summary>
+        private static int Onward(ExplorationSession s)
+        {
+            LayerMap map = s.State.Map;
+            IReadOnlyList<int> next = map.Neighbours(s.State.CurrentNodeId);
+            foreach (int id in next)
+                if (!s.State.HasResolved(id) && map.Node(id).Kind != NodeKind.Boss) return id;
+            return next[0];
+        }
+
+        private static ExplorationSession Again(ulong seed, WoodRecord record)
+        {
+            var s = new ExplorationSession(new RunStart
+            {
+                Seed = seed, Trial = true,
+                MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed, record) : MapGenerator.Generate(profile.MapSpec, layerSeed),
+            });
+            s.StartEntryBattle();
+            Clear(s);
+            return s;
+        }
+
+        private static IEnumerable<ExplorationSession> Walked(int seeds)
+        {
+            for (ulong seed = 1; seed <= (ulong)seeds; seed++)
+            {
+                ExplorationSession s = Enter(seed);
+                for (int n = 0; n < 5; n++)
+                {
+                    int id = Onward(s);
+                    Assert.That(s.Step(id), Is.True, $"seed {seed} place {id}");
+                    if (s.DoorNode == id) Assert.That(s.Step(id), Is.True);
+                    Clear(s);
+                    yield return s;
+                }
+            }
+        }
+
+        [Test]
+        public void AStepShowsWhatThePlaceHolds_AndNothingElse()
+        {
+            foreach (ExplorationSession s in Walked(20))
+            {
+                int known = s.State.Map.Nodes.Count(n => n.Kind != NodeKind.Unknown);
+                Assert.That(known, Is.EqualTo(s.Walk.Count + 1), "the places walked and the boss");
+                Assert.That(s.Walk.Select(w => w.Kind), Has.None.EqualTo(NodeKind.Unknown));
+            }
+        }
+
+        [Test]
+        public void TheSameWalkFindsTheSameThings()
+        {
+            var first = Walked(8).Select(s => string.Join(",", s.State.Map.Nodes.Select(n => n.Kind))).ToList();
+            Assert.That(Walked(8).Select(s => string.Join(",", s.State.Map.Nodes.Select(n => n.Kind))), Is.EqualTo(first));
+        }
+
+        [Test]
+        public void AFoundRestWaitsAtItsDoorForTheChoice()
+        {
+            for (ulong seed = 1; seed <= 300; seed++)
+            {
+                ExplorationSession s = Enter(seed);
+                for (int n = 0; n < 5; n++)
+                {
+                    int id = Onward(s);
+                    int days = s.State.DaysLeft, at = s.State.CurrentNodeId;
+                    s.Step(id);
+                    if (s.DoorNode != id) { Clear(s); continue; }
+                    Assert.That(s.State.DaysLeft, Is.EqualTo(days), "no day passes at the door");
+                    Assert.That(s.State.CurrentNodeId, Is.EqualTo(at));
+                    ExplorationScreen screen = s.Screen();
+                    Assert.That(screen.Nodes.Where(n => n.Options.Count > 0).Select(n => n.Id), Is.EqualTo(new[] { id }));
+                    Assert.That(screen.Node(id).Options.Count, Is.EqualTo(2));
+                    Assert.That(screen.Edges.Count(e => e.Lit), Is.EqualTo(1));
+                    foreach (int other in s.State.Map.Nodes.Select(n => n.Id).Where(n => n != id)) Assert.That(s.Step(other), Is.False);
+                    Assert.That(s.Step(id, RestChoice.Train), Is.True);
+                    Assert.That(s.State.CurrentNodeId, Is.EqualTo(id));
+                    Assert.That(s.DoorNode, Is.EqualTo(-1));
+                    return;
+                }
+            }
+            Assert.Fail("no rest was found");
+        }
+
+        [Test]
+        public void TheFightMetIsTheFightThePreviewNames()
+        {
+            foreach (ExplorationSession s in Walked(20))
+                foreach (WildStep step in s.Walk.Where(w => w.Kind.IsCombat()))
+                    Assert.That(s.EncounterOf(s.State.Map.Node(step.NodeId)).EnemyIds, Is.EqualTo(step.Enemies));
+        }
+
+        [Test]
+        public void TheFirstWalkSeesTheGateAndFourWays()
+        {
+            for (ulong seed = 1; seed <= 40; seed++)
+            {
+                ExplorationScreen screen = Enter(seed).Screen();
+                Assert.That(screen.Nodes.Where(n => n.Seen).Select(n => n.Id), Is.EqualTo(new[] { 0 }));
+                NodePanel[] ways = screen.Nodes.Where(n => n.Way.HasValue).ToArray();
+                Assert.That(ways.Select(n => n.Way.Value), Is.EquivalentTo(Enum.GetValues(typeof(WildWay))));
+                Assert.That(ways.All(n => n.Beckons && n.Options.Count > 0), Is.True);
+                Assert.That(ways.Select(n => n.KindLabel), Is.EquivalentTo(new[] { "北へ", "東へ", "南へ", "西へ" }));
+                Assert.That(screen.Edges.Any(e => e.Shown), Is.False);
+                Assert.That(screen.Blocks, Is.Empty);
+                Assert.That(screen.ShowsDepths, Is.False);
+                Assert.That(screen.Art, Is.Not.Null);
+            }
+        }
+
+        [Test]
+        public void APlaceComesOnTheMapWhenItIsEntered()
+        {
+            foreach (ExplorationSession s in Walked(20))
+            {
+                ExplorationScreen screen = s.Screen();
+                Assert.That(screen.Nodes.Where(n => n.Seen).Select(n => n.Id), Is.EquivalentTo(s.Walk.Select(w => w.NodeId)));
+                Assert.That(screen.Nodes.Where(n => n.Seen).Any(n => n.Way.HasValue || n.Remembered), Is.False);
+                NodePanel here = screen.Node(s.State.CurrentNodeId);
+                foreach (NodePanel n in screen.Nodes.Where(n => n.Way.HasValue))
+                {
+                    float dx = n.SpotX - here.X, dy = n.SpotY - here.Y;
+                    Assert.That(n.Way.Value, Is.EqualTo(Math.Abs(dx) > Math.Abs(dy) * 0.5f ? dx > 0 ? WildWay.East : WildWay.West : dy > 0 ? WildWay.North : WildWay.South));
+                }
+                foreach (EdgeLine e in screen.Edges) Assert.That(e.Shown, Is.EqualTo(screen.Node(e.From).Seen && screen.Node(e.To).Seen));
+            }
+        }
+
+        [Test]
+        public void NothingOnTheMapLiesOverAnotherOrLeavesThePaper()
+        {
+            for (ulong seed = 0; seed < 300; seed++)
+            {
+                Wood wood = Wood.Grow(seed);
+                var at = wood.Places.Select(WildLook.PlaceAt).ToList();
+                for (int a = 0; a < at.Count; a++)
+                {
+                    float half = WildLook.Target(NodeKind.Boss) / 2f;
+                    Assert.That(at[a].X, Is.InRange(half, StrataLayout.DetailLeft - WildLook.Target(NodeKind.Unknown) / 2f + 16f));
+                    Assert.That(at[a].Y, Is.InRange(StrataLayout.StageTop + WildLook.WalkerUp + 20f, StrataLayout.StageBottom - half));
+                    for (int b = a + 1; b < at.Count; b++)
+                        Assert.That(Math.Max(Math.Abs(at[a].X - at[b].X), Math.Abs(at[a].Y - at[b].Y)), Is.GreaterThan((WildLook.Target(NodeKind.Boss) + WildLook.Target(NodeKind.Unknown)) / 2f), $"seed {seed}: {a} and {b}");
+                    Assert.That(() => WildText.MarkName(WildLook.MarkOf(wood.Places[a])), Throws.Nothing);
+                }
+            }
+        }
+
+        [Test]
+        public void AnUnknownPlaceSaysNoKindAndNoNumberOfItsChances()
+        {
+            ExplorationScreen screen = Enter(3).Screen();
+            foreach (NodePanel next in screen.Nodes.Where(n => n.Way.HasValue))
+            {
+                Assert.That(next.Kind, Is.EqualTo(NodeKind.Unknown));
+                Assert.That(next.Lines.Count, Is.EqualTo(1), "a path that ends there is not told");
+                Assert.That(next.Note, Is.EqualTo(WildText.WayNote));
+            }
+            Assert.That(screen.Signs[0].Text, Does.StartWith("大きな気配が、入口の門から見て"));
+            foreach (SignRow row in screen.Signs) Assert.That((row.Text + row.Cause).Any(char.IsDigit), Is.False);
+        }
+
+        [TestCase(0, 3, "西")]
+        [TestCase(6, 1, "東")]
+        [TestCase(5, 0, "北東")]
+        [TestCase(3, 4, "南")]
+        [TestCase(1, 4, "南西")]
+        public void TheSignNamesTheWayOfTheBoss(int x, int y, string way)
+        {
+            Wood wood = Enumerable.Range(0, 5000).Select(i => Wood.Grow((ulong)i)).First(w => w.Places[Wood.PlaceCount - 1].CellX == x && w.Places[Wood.PlaceCount - 1].CellY == y);
+            Assert.That(WildText.BossSign(wood).Text, Does.Contain("見て" + way + "のほう"));
+        }
+
+        [Test]
+        public void AHeavyChestAndAFallenEliteShutAPath_AndTheMapSaysSo()
+        {
+            var blocks = new HashSet<WildBlock>();
+            foreach (ExplorationSession s in Walked(60))
+            {
+                int causes = s.Walk.Count(w => w.Kind == NodeKind.Elite || (w.Event == EventKind.HeavyChest && w.Accepted));
+                Assert.That(s.ShutNow.Count, Is.LessThanOrEqualTo(causes));
+                Assert.That(s.State.Map.Record.Shut.Count, Is.EqualTo(s.ShutNow.Count));
+                if (s.ShutNow.Count == 0) continue;
+                ExplorationScreen screen = s.Screen();
+                Assert.That(screen.Signs[0].Text, Does.Contain("ふさがれた"));
+                Assert.That(screen.Blocks.Count, Is.EqualTo(s.ShutNow.Count));
+                foreach (BlockPanel b in screen.Blocks)
+                {
+                    blocks.Add(b.Shut.Block);
+                    Assert.That(screen.Edges.Any(e => e.From == b.Shut.Path.From && e.To == b.Shut.Path.To), Is.False);
+                }
+            }
+            Assert.That(blocks, Is.EquivalentTo(Enum.GetValues(typeof(WildBlock))));
+        }
+
+        [Test]
+        public void TheWalkSaysWhoWon()
+        {
+            var said = new List<string>();
+            for (ulong seed = 1; seed <= 40; seed++)
+            {
+                ExplorationSession s = Enter(seed);
+                Assert.That(s.Screen().Walk[0].Text, Does.EndWith("を倒した"));
+                s.Step(Onward(s));
+                if (!s.HasPendingBattle) continue;
+                Assert.That(s.Screen().Walk.Last().Text, Does.EndWith("が待っている"));
+                s.Act(ScreenAction.FallInBattle);
+                IReadOnlyList<WalkRow> walk = s.Screen().Walk;
+                Assert.That(walk.Last().Text, Does.EndWith("に倒された"));
+                Assert.That(walk[0].Text, Does.EndWith("を倒した"));
+                said.Add(walk.Last().Text);
+            }
+            Assert.That(said, Is.Not.Empty);
+        }
+
+        [TestCase(604f)]
+        [TestCase(460f)]
+        [TestCase(380f)]
+        public void ThePanelKeepsItsLinesInside(float panelH)
+        {
+            for (int signs = 1; signs <= 5; signs++)
+                for (int walk = 1; walk <= 21; walk++)
+                {
+                    (int s, int w) = WildSheet.Fit(panelH, signs, walk);
+                    Assert.That(w, Is.GreaterThanOrEqualTo(1));
+                    Assert.That(s, Is.GreaterThanOrEqualTo(1));
+                    float used = 2f * MapSheet.Pad + 2f * (MapSheet.HeadingLine + MapSheet.HeadingGap) + 2f * WildSheet.RuleGap + s * WildSheet.SignH + w * WildSheet.WalkRowH;
+                    Assert.That(used, Is.LessThanOrEqualTo(panelH));
+                }
+        }
+
+        [Test]
+        public void AnAimedStoneShowsThePlacesNearby_AndHidesThemAgainWhenPutAway()
+        {
+            var s = new ExplorationSession(new RunStart
+            {
+                Seed = 6, Trial = true, Loadout = new RunLoadout(consumables: new[] { TrialItems.Consumable("shirube_no_ishi") }),
+                MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed),
+            });
+            s.StartEntryBattle();
+            Clear(s);
+            Assert.That(s.UseConsumable(0), Is.True);
+            NodePanel[] near = s.Screen().Nodes.Where(n => n.Options.Any(o => o.Jump)).ToArray();
+            Assert.That(near.Length, Is.GreaterThan(4));
+            Assert.That(near.All(n => n.Seen && n.Way == null && n.Kind == NodeKind.Unknown), Is.True);
+            foreach (NodePanel n in near)
+            {
+                WildPlace p = s.State.Map.Wood.Place(n.Id), here = s.State.Map.Wood.Place(0);
+                Assert.That(Math.Abs(p.CellX - here.CellX) + Math.Abs(p.CellY - here.CellY), Is.LessThanOrEqualTo(2));
+            }
+            Assert.That(s.Escape(), Is.True);
+            Assert.That(s.Screen().Nodes.Count(n => n.Seen), Is.EqualTo(1));
+            Assert.That(s.UseConsumable(0), Is.True);
+            Assert.That(s.Jump(near[near.Length - 1].Id), Is.True);
+            Assert.That(s.IsSeen(near[near.Length - 1].Id), Is.True);
+        }
+
+        [Test]
+        public void ALifeThatCameBackWalksTheSameWoodWithWhatItWrote()
+        {
+            foreach (ExplorationSession s in Walked(20).Where((_, i) => i % 5 == 4))
+            {
+                WoodRecord record = s.Wood;
+                Assert.That(record.Seen.Select(w => (w.NodeId, w.Kind)), Is.EquivalentTo(s.Walk.Select(w => (w.NodeId, w.Kind))));
+                ExplorationSession next = Again(900, record);
+                ExplorationScreen screen = next.Screen();
+                Assert.That(next.State.Map.Wood.Places, Is.EqualTo(s.State.Map.Wood.Places));
+                Assert.That(next.State.Map.Record.Shut, Is.EqualTo(record.Shut));
+                Assert.That(next.ShutNow, Is.Empty);
+                foreach (WildSeen seen in record.Seen.Where(w => w.NodeId != 0))
+                {
+                    NodePanel panel = screen.Node(seen.NodeId);
+                    Assert.That(panel.Seen && panel.Remembered, Is.True);
+                    Assert.That(panel.Kind, Is.EqualTo(seen.Kind == NodeKind.Rest ? NodeKind.Rest : NodeKind.Unknown));
+                    Assert.That(panel.Note, Is.EqualTo(WildText.RememberedNote(seen.Kind)));
+                }
+            }
+        }
+
+        [Test]
+        public void AKnownRestIsChosenBeforeTheStep()
+        {
+            ExplorationSession s = Again(4, new WoodRecord(4, new[] { new WildSeen(1, NodeKind.Rest) }));
+            Assert.That(s.Screen().Node(1).Options.Count, Is.EqualTo(2));
+            Assert.That(s.Step(1), Is.True);
+            Assert.That(s.State.CurrentNodeId, Is.EqualTo(1));
+            Assert.That(s.DoorNode, Is.EqualTo(-1));
+        }
+    }
+}

@@ -115,7 +115,7 @@ namespace Exploration.Bridge.Tests
                 Assert.That(fromReal.CardChoices.Count, Is.EqualTo(CardPile.Choices));
                 Assert.That(CardPile.Of(4), Does.Contain(fromReal.CardChoices[2]));
                 Assert.That(fromReal.Consumables.Count, Is.EqualTo(1));
-                Assert.That(fromStandIn.CardChoices, Is.EquivalentTo(CardPile.Of(1)));
+                Assert.That(fromStandIn.CardChoices, Is.SubsetOf(CardPile.Of(1)).And.Count.EqualTo(CardPile.Choices));
                 Assert.That(fromStandIn.Consumables.Count, Is.EqualTo(1));
                 Assert.That(fromStandIn.Pages, Is.EqualTo(0), "layer 1's elite drops no page");
             });
@@ -129,7 +129,7 @@ namespace Exploration.Bridge.Tests
             BattleReward real = Roll(NodeKind.Boss, 3, Single("miasma_priest", standIn: false), new DungeonCore.SeededRng(1UL));
             BattleReward eliteStandIn = Roll(NodeKind.Boss, 4, Single("armored_warden", standIn: true), new DungeonCore.SeededRng(1UL));
             // 蔓冠の大鹿 has no cards of its own yet, so it pays the row its stand-in did.
-            Assert.That(Roll(NodeKind.Boss, 1, Single("vine_crown_stag", standIn: false), new Fixed(0.0)).CardChoices, Is.EquivalentTo(CardPile.Of(1)));
+            Assert.That(Roll(NodeKind.Boss, 1, Single("vine_crown_stag", standIn: false), new Fixed(0.0)).CardChoices, Is.SubsetOf(CardPile.Of(1)).And.Count.EqualTo(CardPile.Choices));
             BattleReward normalStandIn = Roll(NodeKind.Boss, 1, Single("shadow_hound", standIn: true), new Fixed(0.0));
             Assert.Multiple(() =>
             {
@@ -141,7 +141,7 @@ namespace Exploration.Bridge.Tests
                 Assert.That(eliteStandIn.Consumables.Count, Is.EqualTo(1));
                 Assert.That(eliteStandIn.Pages, Is.EqualTo(1));
 
-                Assert.That(normalStandIn.CardChoices, Is.EquivalentTo(CardPile.Of(1)));
+                Assert.That(normalStandIn.CardChoices, Is.SubsetOf(CardPile.Of(1)).And.Count.EqualTo(CardPile.Choices));
                 Assert.That(normalStandIn.Consumables.Count, Is.EqualTo(1));
                 Assert.That(normalStandIn.Pages, Is.EqualTo(1), "a 50% page that the roll 0 lands");
             });
@@ -154,22 +154,23 @@ namespace Exploration.Bridge.Tests
         {
             Assert.Multiple(() =>
             {
-                Assert.That(CardPile.Of(1), Is.EqualTo(new[] { CardCatalog.ShieldPush.Id, CardCatalog.LeapBack.Id }), "#58 / #60");
+                Assert.That(CardPile.Of(1), Is.EqualTo(new[] { CardCatalog.ShieldPush.Id, CardCatalog.LeapBack.Id, CardCatalog.MowDown.Id, CardCatalog.BloodGale.Id, CardCatalog.WashBack.Id, CardCatalog.ThrustAway.Id }), "#58 / #60 / #86〜#89");
                 Assert.That(CardPile.Of(7).Last(), Is.EqualTo(CardCatalog.ShadowLunge.Id), "#79");
-                Assert.That(Enumerable.Range(1, 7).SelectMany(CardPile.Of).Count(), Is.EqualTo(18), "#58〜#79 less #59 / #62 / #65 / #70");
+                Assert.That(Enumerable.Range(1, 7).SelectMany(CardPile.Of).Count(), Is.EqualTo(23), "#58〜#79 less #59 / #62 / #65 / #70, and #86〜#90");
             });
         }
 
         // swordsman_cards_v4.md §3 (v4.11, #830): 探索の発見 — layers 1〜5 took three cards each in number order
         // and layer 6 four; v4.10 dropped #65 (layer 3) and #80 (layer 7), v4.11 #59 (layer 1), #62 (layer 2) and #70
-        // (layer 5), and #84 背水の陣 joins layer 7 with #826. Written out by card, so a layer's pile that moves in BattleRewards fails here.
+        // (layer 5), and #84 背水の陣 joins layer 7 with #826.
+        // v4.18 added #86〜#90, and v4.19 put all but #90 (layer 2) in layer 1. Written out by card, so a layer's pile that moves in BattleRewards fails here.
         [Test]
         public void ThePile_HoldsTheCardsOfEveryLayer()
         {
             Assert.Multiple(() =>
             {
-                Assert.That(CardPile.Of(1), Is.EqualTo(new[] { CardCatalog.ShieldPush.Id, CardCatalog.LeapBack.Id }), "layer 1: #58 / #60");
-                Assert.That(CardPile.Of(2), Is.EqualTo(new[] { CardCatalog.RisingCut.Id, CardCatalog.DashIn.Id }), "layer 2: #61 / #63");
+                Assert.That(CardPile.Of(1), Is.EqualTo(new[] { CardCatalog.ShieldPush.Id, CardCatalog.LeapBack.Id, CardCatalog.MowDown.Id, CardCatalog.BloodGale.Id, CardCatalog.WashBack.Id, CardCatalog.ThrustAway.Id }), "layer 1: #58 / #60 / #86〜#89");
+                Assert.That(CardPile.Of(2), Is.EqualTo(new[] { CardCatalog.RisingCut.Id, CardCatalog.DashIn.Id, CardCatalog.KickAway.Id }), "layer 2: #61 / #63 / #90");
                 Assert.That(CardPile.Of(3), Is.EqualTo(new[] { CardCatalog.GuardWalk.Id, CardCatalog.CalmGuard.Id }), "layer 3: #64 / #66");
                 Assert.That(CardPile.Of(4), Is.EqualTo(new[] { CardCatalog.Deflect.Id, CardCatalog.CrescentCut.Id, CardCatalog.PommelStrike.Id }), "layer 4: #67〜#69");
                 Assert.That(CardPile.Of(5), Is.EqualTo(new[] { CardCatalog.KeenEye.Id, CardCatalog.Resolve.Id }), "layer 5: #71 / #72");
@@ -181,22 +182,22 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void ThePile_DealsTheLayersOwnCardsFirst_ThenTheShallowerLayers()
         {
-            // Layer 3 holds two cards since v4.10 dropped #65 (#824).
-            var owned = new HashSet<string>(CardPile.Of(3).Take(1));
-            IReadOnlyList<string> dealt = CardPile.Deal(3, owned, new DungeonCore.SeededRng(9UL));
+            // Layer 4 holds three cards; all but the last are owned.
+            var owned = new HashSet<string>(CardPile.Of(4).Take(2));
+            IReadOnlyList<string> dealt = CardPile.Deal(4, owned, new DungeonCore.SeededRng(9UL));
             Assert.That(dealt.Count, Is.EqualTo(CardPile.Choices));
-            Assert.That(dealt[0], Is.EqualTo(CardPile.Of(3)[1]), "the one card layer 3 has left");
-            Assert.That(dealt.Skip(1).All(CardPile.Of(2).Contains), Is.True, "layer 2 fills the rest");
+            Assert.That(dealt[0], Is.EqualTo(CardPile.Of(4)[2]), "the one card layer 4 has left");
+            Assert.That(dealt.Skip(1).All(CardPile.Of(3).Contains), Is.True, "layer 3 fills the rest");
             Assert.That(dealt.Distinct().Count(), Is.EqualTo(dealt.Count));
         }
 
         [Test]
-        public void Layer1sChest_TeachesSixCardsTheFirstBundleLacks_AndNoFightDealsTheFiveOfItsOwn()
+        public void Layer1sChest_TeachesEightCardsTheFirstBundleLacks_AndNoFightDealsTheThreeOfItsOwn()
         {
             string[] own =
             {
-                CardCatalog.ByNumber(10)!.Id, CardCatalog.ByNumber(19)!.Id, CardCatalog.ByNumber(30)!.Id,
-                CardCatalog.ByNumber(31)!.Id, CardCatalog.ByNumber(37)!.Id,
+                CardCatalog.ByNumber(19)!.Id, CardCatalog.ByNumber(30)!.Id,
+                CardCatalog.ByNumber(31)!.Id,
             };
             var starter = new HashSet<string>(Expedition.InitialKinds);
             var chest = new HashSet<string>();
@@ -208,8 +209,9 @@ namespace Exploration.Bridge.Tests
                 chest.UnionWith(dealt);
                 fight.UnionWith(CardPile.Deal(1, starter, new DungeonCore.SeededRng(seed)));
             }
-            Assert.That(chest, Is.EquivalentTo(own.Append(CardCatalog.ShieldPush.Id)));
-            Assert.That(fight, Is.EquivalentTo(new[] { CardCatalog.ShieldPush.Id }));
+            string[] pile = { CardCatalog.ShieldPush.Id, CardCatalog.MowDown.Id, CardCatalog.BloodGale.Id, CardCatalog.WashBack.Id, CardCatalog.ThrustAway.Id };
+            Assert.That(chest, Is.EquivalentTo(own.Concat(pile)));
+            Assert.That(fight, Is.EquivalentTo(pile));
             Assert.That(Enumerable.Range(1, 7).SelectMany(CardPile.Of).Intersect(own), Is.Empty);
         }
 

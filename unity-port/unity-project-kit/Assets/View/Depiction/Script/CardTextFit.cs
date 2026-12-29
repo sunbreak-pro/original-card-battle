@@ -75,13 +75,16 @@ namespace Depiction
         }
 
         /// <summary>
-        /// The rows over the conditional effect: <see cref="DescriptionRows"/>, but for a card whose columns say it all the
-        /// Description only repeats them, so the room goes to the conditional effect.
+        /// The rows over the conditional effect: one for each value ("敵に 15 ダメージ"), then <see cref="CardFace.TextLines"/>.
+        /// A face without values prints its <see cref="DescriptionRows"/>.
         /// </summary>
         public static List<string> FaceRows(CardFace face)
         {
-            bool repeats = face.Values.Count > 0 && face.TextLines.Count == 0 && !string.IsNullOrEmpty(face.ConditionText);
-            return repeats ? new List<string>() : DescriptionRows(face);
+            if (face.Values.Count == 0) return DescriptionRows(face);
+            var rows = new List<string>();
+            foreach (CardValue value in face.Values) rows.Add(value.Row);
+            rows.AddRange(face.TextLines);
+            return rows;
         }
 
         /// <summary>

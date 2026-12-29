@@ -166,7 +166,13 @@ namespace Trial.Battle.Flow.Tests.Fakes
             return Wait(ms);
         }
 
-        public Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1) => Wait(ms);
+        public readonly List<(string What, UnitSide Side, float At)> Blows = new List<(string, UnitSide, float)>();
+        public void Freeze(UnitSide side, float ms, int unit = -1) => Blows.Add(("freeze", side, _env.Clock.Now));
+        public Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1)
+        {
+            Blows.Add(("recoil", side, _env.Clock.Now));
+            return Wait(ms);
+        }
         public Promise Flash(UnitSide side, FxRole role, float ms, int unit = -1) => Wait(ms);
         public Promise Heave(UnitSide side, float ms, int unit = -1) => Wait(ms);
 
@@ -242,7 +248,11 @@ namespace Trial.Battle.Flow.Tests.Fakes
             return Wait(600);
         }
 
-        public Promise ShieldBlock(UnitSide side, string amountText, float ms, int unit = -1, bool broken = false) => Wait(ms);
+        public Promise ShieldBlock(UnitSide side, string amountText, float ms, int unit = -1, bool broken = false)
+        {
+            Blows.Add((broken ? "break" : "block", side, _env.Clock.Now));
+            return Wait(ms);
+        }
         public StagePoint ShieldAt(UnitSide side, int unit = -1) => FigureOf(side, unit).Chest;
         public Promise Ghost(StagePoint from, StagePoint to, GhostOpts o)
         {

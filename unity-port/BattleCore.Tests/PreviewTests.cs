@@ -270,7 +270,7 @@ namespace BattleCore.Tests
         public void AShoveOmen_CountsItsTraitAndTheWall()
         {
             // 柄尻の押し込み at gap 0: 6 + 3 (無防備), then the push finds one of its two cells → 3 of wall.
-            var s = Opened(Enemies.PolearmWarped, 0);
+            var s = Opened(RulePolearm.Def, 0);
             s = s with { Player = s.Player with { Stamina = 0 } };
             Assert.That(s.Omen!.ActionId, Is.EqualTo("shove"));
 
@@ -286,7 +286,7 @@ namespace BattleCore.Tests
         {
             // §9 step 7: with 3 or more stamina left, 構え puts Guard 3 on the player before the enemy
             // acts, so 無防備 no longer holds: the shove is 6, 3 of it absorbed, then 3 of wall.
-            var s = Opened(Enemies.PolearmWarped, 0);
+            var s = Opened(RulePolearm.Def, 0);
             Assert.That(s.Player.Stamina, Is.GreaterThanOrEqualTo(Constants.ReserveThreshold));
             Assert.That(s.Player.Guard, Is.EqualTo(0));
 

@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace BattleCore.Tests
 {
-    /// <summary>battle_core_v4 §9.2: consumables in battle, one a turn, between cards, at no stamina.</summary>
+    /// <summary>battle_core_v4 §9.2: consumables in battle, any number a turn, between cards, at no stamina.</summary>
     public class ItemTests
     {
         private static readonly IRng NoShuffle = new FixedRng(0.9999999);
@@ -56,14 +56,10 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void OneATurn_AndTheNextTurnOpensAgain()
+        public void AnyNumberATurn_ButOnlyInThePlayersTurn()
         {
             var s = TurnLoop.UseItem(Opened(Herb, Oil), 0).State;
-            Assert.That(TurnLoop.CanUseItem(s, 0), Is.EqualTo(ItemRefusal.UsedThisTurn));
-            Assert.Throws<InvalidOperationException>(() => TurnLoop.UseItem(s, 0));
-            s = TurnLoop.EndTurn(s, NoShuffle).State;
-            Assert.That(TurnLoop.CanUseItem(s, 0), Is.EqualTo(ItemRefusal.NotPlayerTurn));
-            s = TurnLoop.BeginPlayerTurn(s, NoShuffle).State;
+            Assert.That(TurnLoop.CanUseItem(TurnLoop.EndTurn(s, NoShuffle).State, 0), Is.EqualTo(ItemRefusal.NotPlayerTurn));
             Assert.That(TurnLoop.UseItem(s, 0).State.Player.Statuses.Stacks(StatusKind.Empower), Is.EqualTo(2));
         }
 
@@ -98,6 +94,14 @@ namespace BattleCore.Tests
             var edge = s with { Player = s.Player with { Cell = 1 } };
             Assert.That(TurnLoop.CanUseItem(edge, 0, -1), Is.EqualTo(ItemRefusal.NoEffect));
             Assert.That(TurnLoop.CanUseItem(edge, 0, 1), Is.EqualTo(ItemRefusal.None));
+        }
+
+        [Test]
+        public void AMapOnlyItem_FillsItsSlot_AndIsRefused()
+        {
+            var s = Opened(new BattleItem("stone", BattleItemKind.None, 0));
+            Assert.That(TurnLoop.CanUseItem(s, 0), Is.EqualTo(ItemRefusal.NotInBattle));
+            Assert.Throws<InvalidOperationException>(() => TurnLoop.UseItem(s, 0));
         }
 
         [Test]

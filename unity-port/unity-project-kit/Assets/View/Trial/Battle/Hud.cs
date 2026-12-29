@@ -269,6 +269,10 @@ namespace Trial.Battle
         private readonly List<float> _tLefts = new List<float>();
         /// <summary>hoverUnit: the enemy whose badge the pointer is over (−1 = JS null).</summary>
         private int _hoverUnit = -1;
+        private EnemyView _hoverOmen;
+        /// <summary>The frame the omen's 説明パネル was written from; null while it is away.</summary>
+        private OmenFrame _omenTipOf;
+        private readonly object _omenTipOwner = new object();
 
         // js: scenes/battle/hud.js:105
         private Hud(BattleViewEnv env, HudOpts opts, HudHeader header)
@@ -342,6 +346,7 @@ namespace Trial.Battle
             {
                 _dtReal = real > 0f ? real : 16f;
                 SyncJournalButton();
+                SyncOmenTip();
             });
 
             // ---- the end of the battle: the field settles under the result card (review fix) ----
@@ -1255,13 +1260,16 @@ namespace Trial.Battle
             if (!_env.ContextPinned && _tip.Pinned) _tip.Unpin();
         }
 
-        /// <summary>Hovering an omen badge keeps only that enemy's aimed cells (battle_ui_ux_v2 §2.2.2): opts.OnOmenHover(unit / −1).</summary>
+        /// <summary>
+        /// The omen under the pointer opens its 説明パネル (<see cref="SyncOmenTip"/>), and with several enemies keeps only that
+        /// enemy's aimed cells (battle_ui_ux_v2 §2.2.2): opts.OnOmenHover(unit / −1).
+        /// </summary>
         // js: scenes/battle/hud.js:440
         public void OnPointerMove(BattlePointer p)
         {
-            int found = -1;
+            EnemyView over = null;
             // e.target && env.root.contains(e.target): the pointer is over the scene, not an app overlay.
-            if (p != null && _multi && !p.Outside)
+            if (p != null && !p.Outside)
             {
                 float x = p.X, y = p.Y;
                 foreach (EnemyView v in _order)
@@ -1270,14 +1278,46 @@ namespace Trial.Battle
                     StageBox b = v.Omen.Box();
                     if (x >= b.X && x <= b.X + b.W && y >= b.Y && y <= b.Y + b.H)
                     {
-                        found = v.Unit;
+                        over = v;
                         break;
                     }
                 }
             }
+            _hoverOmen = over;
+            SyncOmenTip();
+            int found = _multi && over != null ? over.Unit : -1;
             if (found == _hoverUnit) return;
             _hoverUnit = found;
             _opts.OnOmenHover?.Invoke(found);
+        }
+
+        /// <summary>
+        /// The hovered omen's 説明パネル, held to what the omen shows now: a new frame writes it again, an omen gone, a held card or
+        /// a pinned detail takes it away.
+        /// </summary>
+        private void SyncOmenTip()
+        {
+            OmenFrame o = _hoverOmen != null && _hoverOmen.Shown && !_env.Grabbing && !_tip.Pinned ? _hoverOmen.Omen.Showing : null;
+            if (o != null && (o.DetailLines == null || o.DetailLines.Count == 0)) o = null;
+            if (ReferenceEquals(o, _omenTipOf)) return;
+            _omenTipOf = o;
+            _tip.Hide(_omenTipOwner);
+            if (o == null) return;
+            var tip = new HudDetailTip(_env.Layer.Over, OmenPlace.DetailW, "ocbg-battle-omentip");
+            tip.Title(o.DetailTitle);
+            if (o.DetailTitle != o.KindLabel) tip.Aside(o.KindLabel);
+            var rows = new List<string>();
+            foreach (string line in o.DetailLines) rows.Add(HudDetailTip.Esc(line));
+            StageBox at = _hoverOmen.Omen.Box();
+            FigureGeom hero = _env.Geom.Figure?.Invoke(UnitSide.Player, -1);
+            _tip.Show(tip.Finish(rows), n =>
+            {
+                UiNode node = UiNode.Of(n);
+                float top = hero != null
+                    ? OmenPlace.DetailTop(at, node.H, hero.ArtX0, hero.ArtX1, hero.Top)
+                    : OmenPlace.DetailTop(at, node.H, 0f, 0f, 0f);
+                node.Place(OmenPlace.DetailLeft(at), top);
+            }, _omenTipOwner);
         }
 
         // js: scenes/battle/hud.js:649

@@ -440,10 +440,10 @@ namespace Trial.Bridge.Tests
 
         // test/app/settle.test.mjs walkSettled with today's actions: a whole life walked the way the app does it (every
         // fight finished at its decision, the explore calls on the session), replayed from its log to the same state.
-        // Lives 1, 2, 3 and 8 fall in their first fight, so there is no whole life to replay in them.
-        [TestCase(4UL)]
+        // About two lives in three fall in their first fight, so there is no whole life to replay in them; these three do not.
         [TestCase(5UL)]
-        [TestCase(6UL)]
+        [TestCase(11UL)]
+        [TestCase(19UL)]
         public void AWholeLife_ReplaysFromItsLog_ToTheSameState(ulong seed)
         {
             var ex = new Expedition(new RunStart { Seed = seed });

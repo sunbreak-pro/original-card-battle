@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -27,9 +28,9 @@ namespace Depiction.Bridge.Tests
 
         private static (CoreScriptWriter Writer, BattleState State) Begun()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Deck(), BattleSetup.SliceFieldCells, StartGap: 2);
+            var setup = new BattleSetup(RulePolearm.Def, Deck(), BattleSetup.SliceFieldCells, StartGap: 2);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(state);
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
             writer.Write(begin.Events, begin.State);
@@ -48,8 +49,8 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheListsAreShown_AndEmptyBeforeAnyStance()
         {
-            BattleState start = TurnLoop.Start(new BattleSetup(Enemies.PolearmWarped, Deck(), BattleSetup.SliceFieldCells, StartGap: 2), NoShuffle).State;
-            DepictionFrame opening = new CoreScriptWriter(Enemies.PolearmWarped).Opening(start);
+            BattleState start = TurnLoop.Start(new BattleSetup(RulePolearm.Def, Deck(), BattleSetup.SliceFieldCells, StartGap: 2), NoShuffle).State;
+            DepictionFrame opening = new CoreScriptWriter(RulePolearm.Def).Opening(start);
             Assert.That(opening.StanceListsShown, Is.True);
             Assert.That(opening.Player.Stances, Is.Empty, "§4.6 空きの枠");
             Assert.That(opening.Enemy.Stances, Is.Empty);

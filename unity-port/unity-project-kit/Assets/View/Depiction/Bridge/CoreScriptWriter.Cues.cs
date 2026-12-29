@@ -14,8 +14,7 @@ namespace Depiction.Bridge
             if (trait.Outcome.Triggered)
             {
                 _traitPower = trait.Outcome.PowerBonus;
-                _traitOfPower = trait.Trait;
-                ev.Cues.Add(new Cue { Kind = CueKind.TraitFire, Target = side, Text = CoreText.TraitLine(trait.Trait), Unit = trait.Unit });
+                ev.Cues.Add(new Cue { Kind = CueKind.TraitFire, Target = side, Text = CoreText.FiredText(trait.Trait), Fired = CoreText.FiredEffectOf(trait.Trait), Unit = trait.Unit });
                 return;
             }
 
@@ -56,7 +55,7 @@ namespace Depiction.Bridge
                 ev.PreviewText = _playedPower.ToString();
             }
 
-            string sideLabel = CoreText.HitLabel(_traitPower, _traitOfPower, damage.Multiplier,
+            string sideLabel = CoreText.HitLabel(_traitPower, damage.Multiplier,
                 StanceTimesOf(damage.PowerStance, damage.Actor, damage.Unit),
                 StanceTimesOf(damage.TakenStance, damage.Target, damage.Unit));
             bool splits = damage.Absorbed > 0 || damage.Actor == Actor.Enemy;

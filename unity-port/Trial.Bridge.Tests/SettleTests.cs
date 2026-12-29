@@ -227,10 +227,10 @@ namespace Trial.Bridge.Tests
         [Test]
         public void WholeLivesSettledFightByFight_ChainsIncluded_ReplayFromEverySaveToTheSameFights()
         {
-            // Lives 5, 12 and 27 end in the walker below. Most lives outlast it: once every neighbour is resolved it
+            // Lives 4, 18 and 23 end in the walker below. Most lives outlast it: once every neighbour is resolved it
             // keeps stepping between the same nodes, so a change of the cards or of layer 1's enemies moves this list.
             int chains = 0;
-            foreach (int seed in new[] { 5, 12, 27 })
+            foreach (int seed in new[] { 4, 18, 23 })
             {
                 NewLifeResult life = NewLife(seed);
                 var saves = new List<LifeLog>();

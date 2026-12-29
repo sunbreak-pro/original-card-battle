@@ -9,7 +9,7 @@ public enum ItemPlace
     /// <summary>Between fights only, as the exploration allows before battle_core_v4 §9.2.</summary>
     Map,
 
-    /// <summary>In battle too, <see cref="TurnLoop.UseItem"/>'s one a turn.</summary>
+    /// <summary>In battle too, <see cref="TurnLoop.UseItem"/>, any number a turn.</summary>
     Battle,
 }
 

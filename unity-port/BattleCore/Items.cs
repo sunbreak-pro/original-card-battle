@@ -5,6 +5,9 @@ namespace BattleCore
     /// <summary>What a consumable does inside a battle (battle_core_v4 §9.2). Names and art live in DungeonContent.</summary>
     public enum BattleItemKind
     {
+        /// <summary>Acts on the map only (濃い干し肉, 早駆けの丸薬, 標の石).</summary>
+        None,
+
         /// <summary>HP back by Amount percent of the maximum (薬草).</summary>
         Heal,
 
@@ -27,7 +30,7 @@ namespace BattleCore
         public BattleItem(string id, BattleItemKind kind, int amount)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("an item needs an id", nameof(id));
-            if (amount < 1) throw new ArgumentOutOfRangeException(nameof(amount), amount, "an item does at least 1");
+            if (amount < 1 && kind != BattleItemKind.None) throw new ArgumentOutOfRangeException(nameof(amount), amount, "an item does at least 1");
             Id = id;
             Kind = kind;
             Amount = amount;
@@ -48,8 +51,8 @@ namespace BattleCore
         NotPlayerTurn,
         NoSuchItem,
 
-        /// <summary>§9.2: one item a turn, and this turn's is spent.</summary>
-        UsedThisTurn,
+        /// <summary>The item acts on the map only; it fills its slot and is shown, nothing more.</summary>
+        NotInBattle,
 
         /// <summary>It would change nothing (full HP, full stamina, a cell that cannot be left), so it is kept.</summary>
         NoEffect,

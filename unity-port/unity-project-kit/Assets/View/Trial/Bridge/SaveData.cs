@@ -16,6 +16,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using DungeonCore;
 using InheritanceCore;
 
 namespace Trial.Bridge
@@ -259,6 +260,9 @@ namespace Trial.Bridge
         public List<int> TraceLayers { get; set; } = new List<int>();
         public bool CarvingKnown { get; set; }
 
+        /// <summary>The wood the life before came back from, or null: the life enters a new one. Written only when there is one, so an older start reads and writes as before.</summary>
+        public WoodRecord Wood { get; set; }
+
         /// <summary>The journal the heir carries (Inheritance.heirJournal's object, as JSON: { Disclosure, Pages, Memo, Scribbles }).</summary>
         public object Journal { get; set; }
 
@@ -309,6 +313,7 @@ namespace Trial.Bridge
                     rows.Add(new JsonObject { ["cardId"] = m.CardId, ["ticks"] = m.Ticks, ["rank"] = m.Rank });
                 o["mastery"] = rows;
             }
+            if (Wood != null) o["wood"] = PlayerKnowledge.WoodToJson(Wood);
             if (Owned != null) o["owned"] = new List<object>(Owned);
             return o;
         }
@@ -343,6 +348,7 @@ namespace Trial.Bridge
                 }
             }
             s.CarvingKnown = JsonNumber.Truthy(o["carvingKnown"]);
+            s.Wood = PlayerKnowledge.WoodFromJson(o["wood"]);
             s.Journal = o["journal"];
             s.Choice = ChoiceData.FromJson(o["choice"]);
             object mastery = o["mastery"];
