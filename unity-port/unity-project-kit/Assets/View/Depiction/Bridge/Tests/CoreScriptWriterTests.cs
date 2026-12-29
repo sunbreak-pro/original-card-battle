@@ -122,7 +122,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(kesa.Aim, Is.EqualTo(CardAim.Single));
             Assert.That(kesa.TypeLabel, Is.EqualTo("攻撃・敵単体"));
             Assert.That(kesa.ValueText, Is.EqualTo("15"));
-            Assert.That(kesa.TraitText, Is.EqualTo("間合い0 +5"));
+            Assert.That(kesa.ConditionText, Is.EqualTo("間合いが 0 なら、威力 +5"));
             Assert.That(kesa.TraitLit, Is.True, "the player stands adjacent");
             Assert.That(kesa.RequiredRangeGlyph, Is.EqualTo("0〜1"), "the reach, as printed (§2.4)");
 
@@ -130,13 +130,13 @@ namespace Depiction.Bridge.Tests
             Assert.That(brace.Aim, Is.EqualTo(CardAim.Self));
             Assert.That(brace.Affects, Is.EqualTo(UnitSide.Player));
             Assert.That(brace.TypeLabel, Is.EqualTo("防御・自分"));
-            Assert.That(brace.TraitText, Is.EqualTo("残6 回復+1"));
+            Assert.That(brace.ConditionText, Is.EqualTo("出した後のスタミナが 6 以上なら、次のターンの回復 +1"));
             Assert.That(brace.TraitLit, Is.True, "10 − 2 = 8 left");
             Assert.That(brace.RequiredRangeGlyph, Is.EqualTo(""), "a self card reads no reach");
 
             CardFace bodyCheck = frame.Hand.First(c => c.Name == "体当たり");
             Assert.That(bodyCheck.Description, Is.EqualTo("敵に 5 ダメージ。鈍足を 2 付与する。"), "§5: 「<語> を n 付与する」");
-            Assert.That(bodyCheck.TraitText, Is.EqualTo("間合い0 重撃"));
+            Assert.That(bodyCheck.ConditionText, Is.EqualTo("間合いが 0 なら、威力 +6。その場合、次のターンの回復が 1 減る"));
             Assert.That(bodyCheck.RequiredRangeGlyph, Is.EqualTo("0〜1"), "#179: v4.3 reaches 0〜1");
 
             CardFace feint = frame.Hand.First(c => c.Name == "牽制");

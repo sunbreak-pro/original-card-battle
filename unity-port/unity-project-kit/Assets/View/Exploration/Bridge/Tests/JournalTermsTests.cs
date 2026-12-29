@@ -18,12 +18,6 @@ namespace Exploration.Bridge.Tests
     public class JournalTermsTests
     {
         /// <summary>
-        /// The battle glossary's words the journal does not hold: battle-visual-v1 §7.5 has no row for
-        /// them yet. When #459 decides whether they join the journal, change this list.
-        /// </summary>
-        private static readonly string[] BattleOnlyTerms = { "死力", "締め", "崩し後" };
-
-        /// <summary>
         /// 出血's 効き方 reads "相手のターン開始に" in the journal (§7.3) and "ターン開始に" in the battle.
         /// Which one stands is for design and battle to decide; until then the words are left out of
         /// the comparison on both sides.
@@ -56,11 +50,11 @@ namespace Exploration.Bridge.Tests
         }
 
         [Test]
-        public void TheBattleGlossary_HoldsOnlyTheThreeBattleOnlyTermsBeyondTheJournal()
+        public void TheBattleGlossary_HoldsNoTermTheJournalLacks()
         {
             var journal = new HashSet<string>(JournalTerms.Terms.Select(row => row.Label));
             var battleOnly = CardFaceText.Glossary.Keys.Where(word => !journal.Contains(word)).ToList();
-            Assert.That(battleOnly, Is.EquivalentTo(BattleOnlyTerms));
+            Assert.That(battleOnly, Is.Empty);
         }
 
         // ---- statuses ----
@@ -108,7 +102,7 @@ namespace Exploration.Bridge.Tests
             // The tests above would pass on empty lists; this keeps them from passing for that reason.
             Assert.Multiple(() =>
             {
-                Assert.That(JournalTerms.Terms.Count, Is.EqualTo(16), "battle-visual-v1 §7.5");
+                Assert.That(JournalTerms.Terms.Count, Is.EqualTo(6), "battle-visual-v1 §7.5");
                 Assert.That(JournalTerms.Statuses.Count, Is.EqualTo(10), "battle-visual-v1 §7.3, the bosses' words left out");
             });
         }

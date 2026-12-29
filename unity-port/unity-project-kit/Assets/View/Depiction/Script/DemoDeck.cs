@@ -28,7 +28,7 @@ namespace Depiction
         public string TypeLabel = "";
         public string Description = "";
         public string ValueText = "";
-        public string TraitText = "";
+        public string ConditionText = "";
         public TraitCondition Trait = TraitCondition.None;
         /// <summary>The reach printed on the card ("近", as the slice was recorded); empty when it reads none.</summary>
         public string RequiredRangeGlyph = "";
@@ -51,7 +51,7 @@ namespace Depiction
             {
                 DefId = Kesagiri, Name = "袈裟斬り", Cost = 1, Kind = CardKind.Attack, Aim = CardAim.Single,
                 TypeLabel = "攻撃・敵単体", Description = "敵に 6 ダメージ。ターン最初なら +3。",
-                ValueText = "6", TraitText = "初手 +3", Trait = TraitCondition.FirstCardOfTurn,
+                ValueText = "6", ConditionText = "このターンに最初に出す札なら、威力 +3", Trait = TraitCondition.FirstCardOfTurn,
                 RequiredRangeGlyph = NearGlyph,
             },
             new DemoCard
@@ -65,7 +65,7 @@ namespace Depiction
                 DefId = Ushirotobi, Name = "後ろ跳び", Cost = 1, Kind = CardKind.Move, Aim = CardAim.Self,
                 Affects = UnitSide.Player,
                 TypeLabel = "ムーブ・自分", Description = "遠間へ下がる。Guard 4 を得る。予兆が攻撃なら +3。",
-                ValueText = "4", TraitText = "予兆 +3", Trait = TraitCondition.AgainstAttackOmen,
+                ValueText = "4", ConditionText = "敵の予兆が攻撃なら、+3", Trait = TraitCondition.AgainstAttackOmen,
                 RequiredRangeGlyph = NearGlyph,
             },
             new DemoCard
@@ -107,7 +107,7 @@ namespace Depiction
                 TypeLabel = def.TypeLabel,
                 Description = def.Description,
                 ValueText = def.ValueText,
-                TraitText = def.TraitText,
+                ConditionText = def.ConditionText,
                 TraitLit = traitLit && def.Trait != TraitCondition.None,
                 RequiredRangeGlyph = def.RequiredRangeGlyph,
             };

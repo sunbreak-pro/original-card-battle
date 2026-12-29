@@ -4,7 +4,7 @@
 // the battle screen, 302 / 306 for the deck's cards).
 //
 // Put it on an empty GameObject in a scene and press Play. Keys: 1–5 or PgUp / PgDn change the page; on the battle
-// page B shows the banner, R the refusal line; L / U toggle the first card's lamp and dark sheet; P replays the stamina pips' ocb-pip-lit; E opens / closes the end paper.
+// page B shows the banner, R the refusal line; L / U toggle the first card's light and dark sheet; P replays the stamina pips' ocb-pip-lit; E opens / closes the end paper.
 // The sample cards are the DS prototype's SCRIPT cards (bundle.js:966-1040), the texts its own.
 using System;
 using System.Collections.Generic;
@@ -84,7 +84,7 @@ namespace Trial.Kit
                 case "PageUp": ShowPage((_page + PageCount - 1) % PageCount); return true;
                 case "b": case "B": if (_banner != null) _banner.Node.Visible = !_banner.Node.Visible; return true;
                 case "r": case "R": if (_refusal != null) _refusal.Node.Visible = !_refusal.Node.Visible; return true;
-                case "l": case "L": if (_firstCard != null) _firstCard.SetLamp(!_firstCard.Lit); return true;
+                case "l": case "L": if (_firstCard != null) _firstCard.Lit = !_firstCard.Lit; return true;
                 case "u": case "U": if (_firstCard != null) _firstCard.Unpayable = !_firstCard.Unpayable; return true;
                 case "p": case "P": if (_stamina != null) _stamina.Update(_staminaData); return true;
                 case "e": case "E": if (_end != null) _end.Node.Visible = !_end.Node.Visible; return true;
@@ -97,7 +97,7 @@ namespace Trial.Kit
             _page = i;
             for (int k = 0; k < _pages.Count; k++) _pages[k].gameObject.SetActive(k == i);
             Label.SetText(_title, "OcbGallery " + (i + 1) + "/" + PageCount + " — " + PageNames[i]
-                + "   (1–5 / PgUp PgDn: page · B banner · R refusal · L lamp · U unpayable · O omen active · P pips · E end paper)");
+                + "   (1–5 / PgUp PgDn: page · B banner · R refusal · L lit · U unpayable · O omen active · P pips · E end paper)");
         }
 
         // ---- helpers ------------------------------------------------------------------------------------------
@@ -122,44 +122,42 @@ namespace Trial.Kit
                 case "ishitsubute":
                     terms.Add(new KeyValuePair<string, string>("脆化", "次に受ける攻撃の威力が 1.5 倍"));
                     terms.Add(new KeyValuePair<string, string>("威圧", "次の行動の威力と Guard が −3"));
-                    return new OcbCardDef { Name = "石礫", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 5, "威力") }, Desc = "敵に 脆化 2・威圧 2",
-                        Trait = new OcbCardTrait("間合い 2 以上", "→ コスト −1"), Terms = terms,
+                    return new OcbCardDef { Id = "stone_throw", Name = "石礫", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 5, "威力") }, Rows = { "敵に 脆化 2・威圧 2" },
+                        Condition = "間合いが 2 以上なら、この札のコスト −1", Terms = terms,
                         Detail = "敵に 5 ダメージ、脆化 2 と威圧 2 を付ける。出す前の間合いが 2 以上なら、コストが 1 下がって 1。" }.WithReach(0, 3);
                 case "nobizuki":
                     terms.Add(new KeyValuePair<string, string>("間合い", "自分と相手のあいだの空きマスの数。0 は隣り合っている"));
-                    return new OcbCardDef { Name = "伸び突き", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 15, "威力") }, Desc = "",
-                        Trait = new OcbCardTrait("間合い 2 以上", "→ 威力 +5"), Terms = terms,
+                    return new OcbCardDef { Id = "reach_thrust", Name = "伸び突き", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 15, "威力") },
+                        Condition = "間合いが 2 以上なら、威力 +5", Terms = terms,
                         Detail = "敵に 15 ダメージ。出す前の間合いが 2 以上なら、ダメージが 5 増えて 20。届くのは 1〜2 なので、成り立つのは間合い 2 のとき。" }.WithReach(1, 2);
                 case "kesagiri":
                     terms.Add(new KeyValuePair<string, string>("間合い", "自分と相手のあいだの空きマスの数。0 は隣り合っている"));
-                    return new OcbCardDef { Name = "袈裟斬り", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 15, "威力") }, Desc = "",
-                        Trait = new OcbCardTrait("間合い 0", "→ 威力 +5"), Terms = terms,
+                    return new OcbCardDef { Id = "kesa_cut", Name = "袈裟斬り", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 15, "威力") },
+                        Condition = "間合いが 0 なら、威力 +5", Terms = terms,
                         Detail = "敵に 15 ダメージ。出す前の間合いが 0（隣り合っている）なら、ダメージが 5 増えて 20。" }.WithReach(0, 1);
                 case "kokyu":
-                    terms.Add(new KeyValuePair<string, string>("温存", "この札を出したあとも、スタミナが n 以上残る"));
-                    return new OcbCardDef { Name = "呼吸を整える", Attr = "defense", Cost = 2, ReachSelf = true, Values = { new OcbCardValue("shield", 9, "Guard") }, Desc = "",
-                        Trait = new OcbCardTrait("温存 残り 6 以上", "→ 次ターン回復+1"), Terms = terms,
-                        Detail = "Guard を 9 得る。温存：この札を出したあともスタミナが 6 以上残るなら、次のターン開始のスタミナ回復が 1 増える（3 → 4）。" };
+                    return new OcbCardDef { Id = "brace", Name = "呼吸を整える", Attr = "defense", Cost = 2, ReachSelf = true, Values = { new OcbCardValue("shield", 9, "Guard") },
+                        Condition = "出した後のスタミナが 6 以上なら、次のターンの回復 +1", Terms = terms,
+                        Detail = "Guard を 9 得る。この札を出したあともスタミナが 6 以上残るなら、次のターン開始のスタミナ回復が 1 増える（3 → 4）。" };
                 case "ushirotobi":
                     terms.Add(new KeyValuePair<string, string>("離れる", "自分が動いて、相手との間合いを広げる"));
-                    return new OcbCardDef { Name = "後ろ跳び", Attr = "defense", Cost = 1, ReachSelf = true,
-                        Values = { new OcbCardValue("back", 2, "離れる"), new OcbCardValue("shield", 4, "Guard") }, Desc = "",
-                        Trait = new OcbCardTrait("予兆が攻撃", "→ Guard +3"), Terms = terms,
+                    return new OcbCardDef { Id = "back_leap", Name = "後ろ跳び", Attr = "defense", Cost = 1, ReachSelf = true,
+                        Values = { new OcbCardValue("back", 2, "離れる"), new OcbCardValue("shield", 4, "Guard") },
+                        Condition = "敵の予兆が攻撃なら、Guard +3", Terms = terms,
                         Detail = "2 マス離れ、Guard 4 を得る。いちばん近い敵の予兆が攻撃なら、Guard がさらに 3 増えて 7。" };
                 // The two samples below follow battle-visual-v1 §9 (v1.19, #906): cards of the v4.11 table, in place of the
                 // stance and the attack the table dropped.
                 case "mikirinome":
                     terms.Add(new KeyValuePair<string, string>("永続", "消えずに残る。重ねると重ねた数のぶん効く"));
-                    return new OcbCardDef { Name = "見切りの目", Attr = "stance", Cost = 2, ReachSelf = true, Lines = { "攻撃の予兆に Guard +3" },
-                        Trait = new OcbCardTrait("置く時 予兆が攻撃", "→ ドロー +1（1 回）"), Terms = terms,
+                    return new OcbCardDef { Id = "keen_eye", Name = "見切りの目", Attr = "stance", Cost = 2, ReachSelf = true, Lasting = true, Rows = { "攻撃の予兆に Guard +3" },
+                        Condition = "出すとき、敵の予兆が攻撃なら、ドロー +1", Terms = terms,
                         Detail = "スタンス。置いている間、敵の予兆が攻撃のターンの開始に Guard を 3 得る。置くときにいちばん近い敵の予兆が攻撃なら、その場でカードを 1 枚引く（1 回だけ）。" };
                 default:   // kiriage
-                    terms.Add(new KeyValuePair<string, string>("初手", "このターン最初に出す札"));
                     terms.Add(new KeyValuePair<string, string>("詰める", "自分が動いて、相手との間合いを縮める"));
-                    return new OcbCardDef { Name = "斬り上げ", Attr = "attack", Cost = 3,
-                        Values = { new OcbCardValue("sword", 16, "威力"), new OcbCardValue("forward", 1, "詰める") }, Desc = "",
-                        Trait = new OcbCardTrait("初手 なら", "→ 威力 +3"), Terms = terms,
-                        Detail = "敵に 16 ダメージを与え、そのあと 1 マス詰める。初手：このターン最初に出す札なら、威力 +3 で 19。" }.WithReach(0, 1);
+                    return new OcbCardDef { Id = "rising_cut", Name = "斬り上げ", Attr = "attack", Cost = 3,
+                        Values = { new OcbCardValue("sword", 16, "威力"), new OcbCardValue("forward", 1, "詰める") },
+                        Condition = "このターンに最初に出す札なら、威力 +3", Terms = terms,
+                        Detail = "敵に 16 ダメージを与え、そのあと 1 マス詰める。このターン最初に出す札なら、威力 +3 で 19。" }.WithReach(0, 1);
             }
         }
 
@@ -234,7 +232,7 @@ namespace Trial.Kit
             {
                 float k = i - (n - 1) * 0.5f;
                 bool hov = i == hover;
-                OcbCard c = Ocb.Card(fan, Sample(hand[i]), new OcbCardState { Lamp = hov });
+                OcbCard c = Ocb.Card(fan, Sample(hand[i]), new OcbCardState { Lit = hov });
                 c.Node.SetOrigin(108f / 216f, 1f);   // transform-origin: 108px 304px
                 c.Place(DsLayout.Hand.Cx + k * sp - 108f, hov ? 760f : 896f + k * k * 3.2f);
                 if (!hov) c.Node.SetStyleTransform(rot: k * 2.5f);
@@ -261,8 +259,8 @@ namespace Trial.Kit
         private void BuildCards(RectTransform pg)
         {
             float x = 36f, y = 40f;
-            Note(pg, "Card(def, st): lit (L toggles), cost down ▼, self reach, unpayable (U toggles), stance rows, two values, plain trait", x, y - 24f, 1400f);
-            _firstCard = At(Ocb.Card(pg, Sample("nobizuki"), new OcbCardState { Lamp = true }), x, y);
+            Note(pg, "Card(def, st): lit (L toggles), cost down ▼, self reach, unpayable (U toggles), stance rows, two values, no condition", x, y - 24f, 1400f);
+            _firstCard = At(Ocb.Card(pg, Sample("nobizuki"), new OcbCardState { Lit = true }), x, y);
             At(Ocb.Card(pg, Sample("ishitsubute"), new OcbCardState { Cost = 1 }), x + 264f, y);
             At(Ocb.Card(pg, Sample("kokyu")), x + 528f, y);
             At(Ocb.Card(pg, Sample("ushirotobi"), new OcbCardState { Unpayable = true }), x + 792f, y);
@@ -270,11 +268,11 @@ namespace Trial.Kit
             At(Ocb.Card(pg, Sample("kiriage")), x + 1320f, y);
             OcbCardDef plain = Sample("kesagiri");
             plain.Name = "素振り";
-            plain.Trait = null;
+            plain.Condition = "";
             plain.Attr = "skill";
             plain.Values.Clear();
             plain.Values.Add(new OcbCardValue("draw", 1, "ドロー"));
-            plain.Desc = "札を 1 枚引く。";
+            plain.Rows.Add("札を 1 枚引く。");
             At(Ocb.Card(pg, plain), x + 1584f, y);
 
             y = 380f;
@@ -295,7 +293,7 @@ namespace Trial.Kit
             }
             for (int i = 0; i < ids.Length; i++)
             {
-                OcbCard c = Ocb.Card(pg, Sample(ids[i]), new OcbCardState { Lamp = i == 0 });
+                OcbCard c = Ocb.Card(pg, Sample(ids[i]), new OcbCardState { Lit = i == 0 });
                 c.Node.SetOrigin(0f, 0f);
                 c.Node.SetStyleTransform(sx: 0.5f, sy: 0.5f);
                 c.Place(x + 720f + i * 124f, y);
@@ -310,8 +308,8 @@ namespace Trial.Kit
 
         private void BuildLongText(RectTransform pg)
         {
-            Label.Make(pg, "長い説明文の収め方（未決 5）", Ocb.TextOf("font:700 34px/44px var(--font-display)"), 48f, 28f, 1200f, 44f, "title");
-            Label.Make(pg, "枠は 188×66 px（スタンスは 88）、本文は 16 px。行頭の句読点は禁則で避けます。文字の大きさの下限は 12 px。",
+            Label.Make(pg, "長い説明文の収め方", Ocb.TextOf("font:700 34px/44px var(--font-display)"), 48f, 28f, 1200f, 44f, "title");
+            Label.Make(pg, "本文は 16 px。入りきらないときは 14 px まで縮めます。行頭の句読点は禁則で避けます。",
                 Ocb.TextOf("font:400 18px/28px var(--font-body);color:var(--ink-muted)"), 48f, 76f, 1600f, 28f, "sub");
             var lt = new Dictionary<int, string>
             {
@@ -319,24 +317,15 @@ namespace Trial.Kit
                 [30] = "間合い 2 以上で出すと、敵の脆化を 1 つ延ばしてから 1 マス押し返す。",
                 [40] = "このターンにスタンスを置いていれば、敵の威圧と脆化を 1 つずつ延ばし、自分は 1 マス詰める。",
             };
-            string[] modes = { "unity", "a", "b", "c" };
-            string[] heads = { "今の Unity", "A 縮めるだけ", "B 縮めてから折り返す", "C 文を 2 段に分ける" };
             int[] lens = { 20, 30, 40 };
-            for (int col = 0; col < modes.Length; col++)
+            for (int i = 0; i < lens.Length; i++)
             {
-                float x = 300f + col * 400f;
-                Label.Make(pg, heads[col], Ocb.TextOf("font:700 22px/28px var(--font-display);white-space:nowrap"), x, 128f, null, null, "head");
-                for (int row = 0; row < lens.Length; row++)
-                {
-                    RectTransform holder = Ui.Div(pg, "holder", x, 170f + row * 296f, 216f, 304f);
-                    UiNode hn = UiNode.Of(holder);
-                    hn.SetOrigin(0f, 0f);
-                    hn.SetStyleTransform(sx: 0.88f, sy: 0.88f);
-                    Ocb.Card(holder, Sample("nobizuki"), new OcbCardState { Desc = lt[lens[row]], Fit = modes[col] });
-                }
+                float x = 60f + i * 280f;
+                Label.Make(pg, "全角 " + lens[i] + " 字", Ocb.TextOf("font:700 24px/1 var(--font-mono);white-space:nowrap"), x, 128f, null, null, "len");
+                OcbCardDef def = Sample("nobizuki");
+                def.Rows.Add(lt[lens[i]]);
+                At(Ocb.Card(pg, def), x, 170f);
             }
-            for (int row = 0; row < lens.Length; row++)
-                Label.Make(pg, "全角 " + lens[row] + " 字", Ocb.TextOf("font:700 24px/1 var(--font-mono);white-space:nowrap"), 60f, 290f + row * 296f, null, null, "len");
         }
 
         // ---- page 4: pieces ---------------------------------------------------------------------------------------
@@ -408,7 +397,7 @@ namespace Trial.Kit
             Note(pg, "HoverLine (lit / plain / long), ReachPanel, RefusalLine", x + 640f, y - 22f, 700f);
             At(Ocb.HoverLine(pg, "間合い 2 以上なら、この札の威力 15 → 20", true), x + 640f, y);
             At(Ocb.HoverLine(pg, "いちばん近い敵の予兆が攻撃なら、この札の Guard 4 → 7", false), x + 640f, y + 70f);
-            At(Ocb.HoverLine(pg, "出した後スタミナが 6 以上残れば、次ターンの回復 3 → 4。温存の条件は、この札を出したあとに数えます。", false), x + 640f, y + 140f);
+            At(Ocb.HoverLine(pg, "出した後スタミナが 6 以上残れば、次ターンの回復 3 → 4。スタミナは、この札を出したあとに数えます。", false), x + 640f, y + 140f);
             At(Ocb.ReachPanel(pg, "相手との間合いが 0〜1 のとき使用可能"), x + 1080f, y);
             At(Ocb.RefusalLine(pg, "スタミナが足りない（あと 1）"), x + 1080f, y + 92f);
 

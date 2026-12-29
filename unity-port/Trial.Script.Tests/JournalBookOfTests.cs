@@ -106,7 +106,7 @@ namespace Trial.Script.Tests
                 new[]
                 {
                     ("enemy-none", JournalTab.Enemy, "敵の頁", 0, 1), ("dungeon-1", JournalTab.Dungeon, layer1, 2, 4),
-                    ("memo", JournalTab.Memo, "メモ", 2, 1), ("terms", JournalTab.Terms, "用語と状態", 2, 29),
+                    ("memo", JournalTab.Memo, "メモ", 2, 1), ("terms", JournalTab.Terms, "用語と状態", 2, 19),
                 },
                 new[]
                 {
@@ -121,7 +121,7 @@ namespace Trial.Script.Tests
                 new[]
                 {
                     ("enemy-shadow_hound", JournalTab.Enemy, "瘴牙の走竜", 2, 8), ("dungeon-1", JournalTab.Dungeon, layer1, 2, 4),
-                    ("memo", JournalTab.Memo, "メモ", 2, 1), ("terms", JournalTab.Terms, "用語と状態", 2, 29),
+                    ("memo", JournalTab.Memo, "メモ", 2, 1), ("terms", JournalTab.Terms, "用語と状態", 2, 19),
                 },
                 new[]
                 {
@@ -139,7 +139,7 @@ namespace Trial.Script.Tests
                 {
                     ("enemy-polearm_warped", JournalTab.Enemy, "錆槍の竜兵", 1, 8), ("enemy-crossbow_hunter", JournalTab.Enemy, "灰弩の竜兵", 2, 8),
                     ("dungeon-1", JournalTab.Dungeon, layer1, 2, 4), ("memo", JournalTab.Memo, "メモ", 2, 1),
-                    ("terms", JournalTab.Terms, "用語と状態", 2, 29),
+                    ("terms", JournalTab.Terms, "用語と状態", 2, 19),
                 },
                 new[]
                 {
@@ -153,7 +153,7 @@ namespace Trial.Script.Tests
                 new[]
                 {
                     ("enemy-crossbow_hunter", JournalTab.Enemy, "灰弩の竜兵", 2, 8), ("dungeon-1", JournalTab.Dungeon, layer1, 2, 4),
-                    ("memo", JournalTab.Memo, "メモ", 2, 1), ("terms", JournalTab.Terms, "用語と状態", 2, 29),
+                    ("memo", JournalTab.Memo, "メモ", 2, 1), ("terms", JournalTab.Terms, "用語と状態", 2, 19),
                 },
                 new[]
                 {
@@ -163,7 +163,7 @@ namespace Trial.Script.Tests
 
             // nothing handed in: the terms page alone
             AssertBook(JournalBookOf.BookOf(new JournalCtx()), JournalContext.Exploration,
-                new[] { ("terms", JournalTab.Terms, "用語と状態", 2, 29) },
+                new[] { ("terms", JournalTab.Terms, "用語と状態", 2, 19) },
                 new[]
                 {
                     ("敵", false, false, (string)null, false), ("ダンジョン", false, false, null, false),

@@ -1,4 +1,4 @@
-// How a card's name and trait line fit their boxes (#210). Pure arithmetic over a measure the View
+// How a card's name and its text fit their boxes (#210). Pure arithmetic over a measure the View
 // hands in (Unity's Text.preferredWidth / preferredHeight with the prefab's font), so the EditMode
 // tests can hold the choice with a stand-in measure. The boxes and the largest size are the prefab's.
 // The description rows fit the same way, wrapping only once shrinking alone runs out (#567).
@@ -28,9 +28,6 @@ namespace Depiction
 
     public static class CardTextFit
     {
-        /// <summary>CoreText.TraitLines joins two traits with this; one trait has one space, between its condition and its effect.</summary>
-        public const string TraitJoin = " ／ ";
-
         /// <summary>
         /// The name on one line, at the largest size from <paramref name="maxSize"/> down to
         /// <paramref name="minSize"/> that stays inside the box. A name that wraps lands on the type line.
@@ -38,30 +35,6 @@ namespace Depiction
         public static TextFit Name(string name, int maxSize, int minSize, float width, float height, TextMeasure measure)
         {
             return Largest(name, maxSize, minSize, width, height, measure);
-        }
-
-        /// <summary>
-        /// The trait line on one line, or on two when two lines print larger: two traits one per line
-        /// (背水の陣), one trait broken between its condition and its effect. A tie keeps one line.
-        /// </summary>
-        public static TextFit Trait(string trait, int maxSize, int minSize, float width, float height, TextMeasure measure)
-        {
-            TextFit one = Largest(trait, maxSize, minSize, width, height, measure);
-            string broken = TwoLines(trait);
-            if (broken == null || (one.Fits && one.Size >= maxSize)) return one;
-            TextFit two = Largest(broken, maxSize, minSize, width, height, measure);
-            bool twoIsBetter = two.Fits != one.Fits ? two.Fits : two.Size > one.Size;
-            return twoIsBetter ? two : one;
-        }
-
-        /// <summary>The trait line broken in two, or null when it has nowhere to break.</summary>
-        public static string TwoLines(string trait)
-        {
-            if (string.IsNullOrEmpty(trait)) return null;
-            int join = trait.IndexOf(TraitJoin, StringComparison.Ordinal);
-            if (join >= 0) return trait.Substring(0, join) + "\n" + trait.Substring(join + TraitJoin.Length);
-            int space = trait.IndexOf(' ');
-            return space >= 0 ? trait.Substring(0, space) + "\n" + trait.Substring(space + 1) : null;
         }
 
         // ---- the description (#567) ---------------------------------------------------------------
@@ -99,6 +72,31 @@ namespace Depiction
                 if (sentence.Trim().Length > 0) rows.Add(sentence);
             }
             return rows;
+        }
+
+        /// <summary>
+        /// The rows over the conditional effect: <see cref="DescriptionRows"/>, but for a card whose columns say it all the
+        /// Description only repeats them, so the room goes to the conditional effect.
+        /// </summary>
+        public static List<string> FaceRows(CardFace face)
+        {
+            bool repeats = face.Values.Count > 0 && face.TextLines.Count == 0 && !string.IsNullOrEmpty(face.ConditionText);
+            return repeats ? new List<string>() : DescriptionRows(face);
+        }
+
+        /// <summary>
+        /// The description rows and, under them, the sentence of the conditional effect (#1039), in one box at one size.
+        /// <paramref name="conditionLine"/> is the line of the fit the sentence starts on, so the View can light it (past
+        /// the last line when the card has none).
+        /// </summary>
+        public static TextFit Face(CardFace face, int maxSize, int minSize, float width, float height, TextMeasure measure, out int conditionLine)
+        {
+            List<string> rows = FaceRows(face);
+            var all = new List<string>(rows);
+            if (!string.IsNullOrEmpty(face.ConditionText)) all.Add(face.ConditionText);
+            TextFit fit = Description(all, maxSize, minSize, width, height, measure);
+            conditionLine = Wrap(rows, fit.Size, width, measure).Count;
+            return fit;
         }
 
         /// <summary>

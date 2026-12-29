@@ -25,14 +25,13 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
-        public void EveryTraitCondition_HasItsWords_OnTheFaceTheHoverAndTheLamp()
+        public void EveryTraitCondition_HasItsWords_OnTheFaceAndTheHover()
         {
             foreach (BattleCore.TraitCondition condition in Enum.GetValues(typeof(BattleCore.TraitCondition)))
             {
                 Trait trait = Full(condition, TraitEffect.PowerBonus);
                 foreach (CardDef def in Cards())
                 {
-                    Assert.That(CardFaceText.Condition(trait, def), Is.Not.Empty, condition + " / Condition / " + def.Name);
                     Assert.That(CardFaceText.ConditionClause(trait, def), Is.Not.Empty, condition + " / ConditionClause / " + def.Name);
                 }
                 Assert.That(CoreText.ConditionWord(trait), Is.Not.Empty, condition + " / ConditionWord");
@@ -40,15 +39,15 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
-        public void EveryTraitEffect_HasItsWords_OnTheFaceTheHoverAndTheLamp()
+        public void EveryTraitEffect_HasItsWords_OnTheFaceAndTheHover()
         {
             // TraitEffect.Status without a Grant is empty on purpose; Full always gives it one.
             foreach (TraitEffect effect in Enum.GetValues(typeof(TraitEffect)))
             {
                 Trait trait = Full(BattleCore.TraitCondition.GapAtMost, effect);
+                Assert.That(CardFaceText.Effect(trait), Is.Not.Empty, effect + " / Effect");
                 foreach (CardDef def in Cards())
                 {
-                    Assert.That(CardFaceText.Effect(trait, def), Is.Not.Empty, effect + " / Effect / " + def.Name);
                     Assert.That(CardFaceText.EffectClause(trait, def), Is.Not.Empty, effect + " / EffectClause / " + def.Name);
                 }
                 Assert.That(CoreText.EffectWord(trait), Is.Not.Empty, effect + " / EffectWord");
@@ -97,10 +96,9 @@ namespace Depiction.Bridge.Tests
             Trait effect = Full(BattleCore.TraitCondition.GapAtMost, (TraitEffect)999);
             Assert.Multiple(() =>
             {
-                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => CardFaceText.Condition(condition, def)).Message, Does.Contain("999"));
-                Assert.Throws<ArgumentOutOfRangeException>(() => CardFaceText.ConditionClause(condition, def));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => CardFaceText.ConditionClause(condition, def)).Message, Does.Contain("999"));
                 Assert.Throws<ArgumentOutOfRangeException>(() => CoreText.ConditionWord(condition));
-                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => CardFaceText.Effect(effect, def)).Message, Does.Contain("999"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => CardFaceText.Effect(effect)).Message, Does.Contain("999"));
                 Assert.Throws<ArgumentOutOfRangeException>(() => CardFaceText.EffectClause(effect, def));
                 Assert.Throws<ArgumentOutOfRangeException>(() => CoreText.EffectWord(effect));
                 Assert.Throws<ArgumentOutOfRangeException>(() => CoreText.StanceText(new StanceDef((StanceHook)999)));
