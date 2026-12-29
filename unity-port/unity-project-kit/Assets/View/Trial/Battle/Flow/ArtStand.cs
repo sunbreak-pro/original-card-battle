@@ -66,6 +66,7 @@ namespace Trial.Battle
             ["sprout_stag"] = new ArtMarks(8f, 900f, 360f, 719f, 907f),
             // The middle of its four hooves
             ["vine_crown_stag"] = new ArtMarks(121f, 1515f, 745f, 1656f, 1656f),
+            ["mushroom_folk"] = new ArtMarks(3f, 835f, 465f, 930f, 890f),
             // Its near roots spread toward the viewer, under the feet line
             ["sprout_stag_bud"] = new ArtMarks(3f, 770f, 320f, 640f, 834f),
             // It floats: the feet line lies under the picture
@@ -91,6 +92,11 @@ namespace Trial.Battle
             ["vine_crown_stag"] = new ArtBody
             {
                 Width = 720f, Left = 151f, Right = 1584f, Omen = new StagePoint(870f, 590f), Chest = new StagePoint(480f, 780f), Head = new StagePoint(300f, 440f),
+            },
+            // Over the cap, not the staff beside it
+            ["mushroom_folk"] = new ArtBody
+            {
+                Width = 480f, Left = 3f, Right = 767f, Omen = new StagePoint(475f, 45f), Chest = new StagePoint(470f, 480f), Head = new StagePoint(395f, 312f),
             },
             ["sprout_stag_bud"] = new ArtBody
             {
