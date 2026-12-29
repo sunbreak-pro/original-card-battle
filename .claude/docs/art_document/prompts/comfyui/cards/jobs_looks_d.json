@@ -1,0 +1,40 @@
+{
+ "width": 1280,
+ "height": 784,
+ "seeds": [
+  1,
+  2
+ ],
+ "jobs": [
+  {
+   "id": "kesa_cut_d",
+   "name": "袈裟斬り d",
+   "text": "Dark semi-realistic anime concept painting, thick impasto brushwork and rich painted texture, figures sunk almost entirely in black shadow, one single coloured light source carving hard glowing edges on metal, cloth and skin, heavy contrast, smoky deep background fading to black, cinematic film still, restrained and elegant. Low tilted camera, side view: a lean adult swordsman with sharp narrow eyes, windswept ash-brown hair, a long torn slate-blue cloak and dark leather armour, tall adult proportions has just finished a downward cut, crouched deep at the lower left with both hands on the hilt and the steel blade low near the ground pointing left; behind the swordsman a gigantic thin crescent of amber light, the trail of the cut, hangs in the black air and sweeps from the upper right corner down to the blade tip; the cloak whips upward, the face stays in shadow. Accent colour: amber. Wide landscape picture. Strong diagonal composition, bold readable silhouette that still reads at thumbnail size, large areas of deep shadow, one single accent colour."
+  },
+  {
+   "id": "observe_d",
+   "name": "観察 d",
+   "text": "Dark semi-realistic anime concept painting, thick impasto brushwork and rich painted texture, figures sunk almost entirely in black shadow, one single coloured light source carving hard glowing edges on metal, cloth and skin, heavy contrast, smoky deep background fading to black, cinematic film still, restrained and elegant. Extreme close-up filling the whole picture: the upper half of a hooded swordsman's face in near-total darkness, only one narrow cold ice-blue eye catches the light, a thin line of light runs down the nose and along strands of windswept hair, the other eye lost in black. Accent colour: ice blue. Wide landscape picture. Strong diagonal composition, bold readable silhouette that still reads at thumbnail size, large areas of deep shadow, one single accent colour."
+  },
+  {
+   "id": "iron_block_d",
+   "name": "鉄の受け d",
+   "text": "Dark semi-realistic anime concept painting, thick impasto brushwork and rich painted texture, figures sunk almost entirely in black shadow, one single coloured light source carving hard glowing edges on metal, cloth and skin, heavy contrast, smoky deep background fading to black, cinematic film still, restrained and elegant. Extreme low camera: a swordsman in a torn cloak kneels small at the lower right with one massive iron gauntlet raised above the head like a shield, open palm; an enormous black clawed monster hand fills the whole upper left and presses down on the gauntlet; a white-hot burst of orange sparks between claw and iron is the only light. Accent colour: spark orange. Wide landscape picture. Strong diagonal composition, bold readable silhouette that still reads at thumbnail size, large areas of deep shadow, one single accent colour."
+  },
+  {
+   "id": "boar_rush_d",
+   "name": "猪突猛進 d",
+   "text": "Dark semi-realistic anime concept painting, thick impasto brushwork and rich painted texture, figures sunk almost entirely in black shadow, one single coloured light source carving hard glowing edges on metal, cloth and skin, heavy contrast, smoky deep background fading to black, cinematic film still, restrained and elegant. Head-on view: a swordsman in a torn cloak sprints low straight at the viewer out of a wall of crimson smoke, shoulder first, sword dragged behind throwing a line of sparks along the ground, face in shadow with two sharp glints for eyes; above and behind, the smoke forms one single colossal boar head with burning eyes and two long tusks framing the runner. Accent colour: crimson. Wide landscape picture. Strong diagonal composition, bold readable silhouette that still reads at thumbnail size, large areas of deep shadow, one single accent colour."
+  },
+  {
+   "id": "shield_push_d",
+   "name": "盾押し d",
+   "text": "Dark semi-realistic anime concept painting, thick impasto brushwork and rich painted texture, figures sunk almost entirely in black shadow, one single coloured light source carving hard glowing edges on metal, cloth and skin, heavy contrast, smoky deep background fading to black, cinematic film still, restrained and elegant. Extreme foreshortened view: a battered round wooden shield with a dented iron boss bursts out of black smoke toward the viewer at a steep angle, filling most of the picture and cropped by the right edge, splinters and dust thrown forward, hard warm copper light raking across the wood grain and iron rim, the bearer only a dark shape behind it. Accent colour: copper. Wide landscape picture. Strong diagonal composition, bold readable silhouette that still reads at thumbnail size, large areas of deep shadow, one single accent colour."
+  },
+  {
+   "id": "water_stance_d",
+   "name": "水の構え d",
+   "text": "Dark semi-realistic anime concept painting, thick impasto brushwork and rich painted texture, figures sunk almost entirely in black shadow, one single coloured light source carving hard glowing edges on metal, cloth and skin, heavy contrast, smoky deep background fading to black, cinematic film still, restrained and elegant. Seen from high above at a steep tilt: a black still lake at night, one tiny cloaked swordsman stands on the water holding the blade level, and a single perfect ring of glowing teal ripples spreads out from the blade across the darkness; thin mist, vast empty black space. Accent colour: teal. Wide landscape picture. Strong diagonal composition, bold readable silhouette that still reads at thumbnail size, large areas of deep shadow, one single accent colour."
+  }
+ ]
+}
