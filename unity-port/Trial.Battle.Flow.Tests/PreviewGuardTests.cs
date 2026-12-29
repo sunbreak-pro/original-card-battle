@@ -36,7 +36,7 @@ namespace Trial.Battle.Flow.Tests
         {
             // 棘の一射 into an attack omen: 8 + 重撃 6 = 14 against Guard 6 — 8 gets through, the printed 8 too.
             var split = new GuardSplit { Raw = "14", Guard = 6 };
-            Assert.That(BattlePlayer.DetailText.Predicted("8", split, "8", NoMods, lit: true), Is.EqualTo("8（威力 14 − Guard 6・表の値 8・特性）"));
+            Assert.That(BattlePlayer.DetailText.Predicted("8", split, "8", NoMods, lit: true), Is.EqualTo("8（威力 14 − Guard 6・表の値 8・条件）"));
         }
 
         [Test]
@@ -50,7 +50,7 @@ namespace Trial.Battle.Flow.Tests
         public void WithoutAGuard_TheRowIsAsBefore()
         {
             Assert.That(BattlePlayer.DetailText.Predicted("8", null, "8", NoMods, lit: false), Is.EqualTo("8"));
-            Assert.That(BattlePlayer.DetailText.Predicted("14", null, "8", new[] { "強化 ×1.5" }, lit: true), Is.EqualTo("14（表の値 8・強化 ×1.5・特性）"));
+            Assert.That(BattlePlayer.DetailText.Predicted("14", null, "8", new[] { "強化 ×1.5" }, lit: true), Is.EqualTo("14（表の値 8・強化 ×1.5・条件）"));
             Assert.That(BattlePlayer.DetailText.Predicted("9", null, null, NoMods, lit: false), Is.EqualTo("9"), "a card with no value");
             Assert.That(BattlePlayer.DetailText.Predicted("", new GuardSplit { Raw = "8", Guard = 6 }, "8", NoMods, lit: false), Is.Empty, "no prediction, no row");
         }

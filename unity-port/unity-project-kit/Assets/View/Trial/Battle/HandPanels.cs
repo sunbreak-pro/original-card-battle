@@ -60,8 +60,6 @@ namespace Trial.Battle
 
         private const float DetailGap = 4f; // js: scenes/battle/hand-panels.js:22
         private const float DetailMinTop = 84f; // js: scenes/battle/hand-panels.js:23
-        /// <summary>§7.1.</summary>
-        private const float TermW = 340f; // js: scenes/battle/hand-panels.js:24
         /// <summary>ClampX: inside the screen with 16 px to spare.</summary>
         private const float Edge = 16f; // js: scenes/battle/hand-panels.js:25
 
@@ -101,9 +99,6 @@ namespace Trial.Battle
         /// <summary>hand.css:36 <c>.ocbg-battle-reachpanel</c></summary>
         private const string ReachPanelCss = "position: absolute; left: 0; top: 0; pointer-events: none;";
 
-        /// <summary>hand.css:37 <c>.ocbg-battle-termtip</c></summary>
-        private const string TermTipCss = "position: absolute; left: 0; top: 0; pointer-events: none;";
-
         /// <summary>hand.css:49 <c>.ocbg-battle-guide</c> (handGuide: centre x 960, L.Guide.Y, body 22 px in ink, no panel)</summary>
         private const string GuideCss = "position: absolute; left: 0; width: 1920px; display: flex; align-items: center; justify-content: center; font: 400 22px/28px var(--font-body); color: var(--ink); text-shadow: 0 1px 3px var(--ground), 0 0 8px var(--ground); white-space: nowrap; pointer-events: none;";
 
@@ -118,7 +113,6 @@ namespace Trial.Battle
             public RectTransform El;
             public string Text;
             public bool Lit;
-            public bool Plain;
             public float Height;
         }
 
@@ -135,14 +129,6 @@ namespace Trial.Battle
             public RectTransform El;
             public string Id;
             public float H;
-        }
-
-        /// <summary>term: { el, mark, height }.</summary>
-        private sealed class TermPart
-        {
-            public RectTransform El;
-            public TermMark Mark;
-            public float Height;
         }
 
         private readonly BattleViewEnv _env;
@@ -164,11 +150,10 @@ namespace Trial.Battle
         private float _refusalW;
         private Action _refusalOnEnd;
 
-        // hover line / reach hint / detail / term (CardPanels)
+        // hover line / reach hint / detail (CardPanels)
         private HoverPart _hover;
         private ReachPart _reach;
         private DetailPart _detail;
-        private TermPart _term;
 
         private HandPanels(BattleViewEnv env)
         {
@@ -385,7 +370,6 @@ namespace Trial.Battle
         {
             if (_hover != null) { Ui.Remove(_hover.El); _hover = null; }
             if (_reach != null) { Ui.Remove(_reach.El); _reach = null; }
-            HideTerm();
         }
 
         // ---- guide ----
@@ -514,14 +498,14 @@ namespace Trial.Battle
             bool reachRight = box.X + box.W + ReachBox.Gap + ReachBox.W <= ReachBox.RightLimit;
             if (!string.IsNullOrEmpty(face.HoverLine))
             {
-                if (_hover == null || _hover.Text != face.HoverLine || _hover.Lit != lit || _hover.Plain != face.Plain)
+                if (_hover == null || _hover.Text != face.HoverLine || _hover.Lit != lit)
                 {
                     if (_hover != null) Ui.Remove(_hover.El);
                     // #828: the attribute words print as their icons, so the line is wrapped as it prints
                     AttrIconText split = AttrIconText.Of(face.HoverLine);
-                    RectTransform el = BuildHoverLine(Layer(BattleLayer.Over), HandCard.WrapLine(split.Display, HoverTextW, 18f), split.Attrs, lit, face.Plain);
+                    RectTransform el = BuildHoverLine(Layer(BattleLayer.Over), HandCard.WrapLine(split.Display, HoverTextW, 18f), split.Attrs, lit);
                     float h = UiNode.Of(el).H;
-                    _hover = new HoverPart { El = el, Text = face.HoverLine, Lit = lit, Plain = face.Plain, Height = h > 0f ? h : 48f };
+                    _hover = new HoverPart { El = el, Text = face.HoverLine, Lit = lit, Height = h > 0f ? h : 48f };
                 }
                 // Departs from the JS: with the floor lowered (battle-visual-v1 §4.0) a line right over the card would hide the cells
                 // it lights up, so it stops above their row.
@@ -561,12 +545,11 @@ namespace Trial.Battle
         /// <summary>
         /// OCB.HoverLine(text, lit) + .ocbg-battle-hoverline: .ocb-hoverline 420 wide, at least 48 tall (padding 10 14, flex
         /// centred, gap 10, panel-solid, 1px steel, radius 6, 400 18/26 body): the lamp (10 steel; lit: 16 wick with its glow)
-        /// and the span, whose text keeps wrapLine's breaks (white-space: pre-line, hand.css:35). The lamp-like dot is off on a
-        /// plain card (CardPanels: _hoverDot.enabled = !face.Plain). The two flex items shrink as Chrome shrinks them when the
+        /// and the span, whose text keeps wrapLine's breaks (white-space: pre-line, hand.css:35). The two flex items shrink as Chrome shrinks them when the
         /// text's widest line is wider than the row (Ocb.HoverLine's rule).
         /// </summary>
         // js: scenes/battle/hand-panels.js:288 (vendor/ds/bundle.js:528)
-        private static RectTransform BuildHoverLine(RectTransform parent, string text, IReadOnlyList<string> attrs, bool lit, bool plain)
+        private static RectTransform BuildHoverLine(RectTransform parent, string text, IReadOnlyList<string> attrs, bool lit)
         {
             string css = Ocb.HoverLineCss + HoverLineCss;
             RectTransform el = Ocb.El(parent, "ocb-hoverline ocbg-battle-hoverline", css);
@@ -597,7 +580,6 @@ namespace Trial.Battle
             ln.Place(bw.Left + pad.Left, cy + (ch - ln.H) * 0.5f, lampW, ln.H);
             TextMeshProUGUI span = Label.Make(el, text, ts, bw.Left + pad.Left + lampW + gap, cy + (ch - th) * 0.5f, tw + 0.01f, th, "span");
             Ocb.PrintAttrIcons(span, text, attrs);
-            if (plain) ln.Visible = false; // dot.style.visibility = 'hidden'
             return el;
         }
 
@@ -643,66 +625,6 @@ namespace Trial.Battle
             return el;
         }
 
-        // ---- term (§7.1) ----
-
-        /// <summary>showTerm(word, mark) = ShowTerm: the meaning above the underlined word (`word`: its stage box); null hides it.</summary>
-        // js: scenes/battle/hand-panels.js:318
-        public void ShowTerm(StageBox? word, TermMark mark)
-        {
-            if (word == null || mark == null) { HideTerm(); return; }
-            if (_term == null || !ReferenceEquals(_term.Mark, mark))
-            {
-                HideTerm();
-                RectTransform el = BuildTermTip(Layer(BattleLayer.Over), mark);
-                float h = UiNode.Of(el).H;
-                _term = new TermPart { El = el, Mark = mark, Height = h > 0f ? h : 60f };
-            }
-            StageBox w = word.Value;
-            if (_term.El)
-                UiNode.Of(_term.El).Place(Fixed1(ClampX(w.X + w.W / 2f, TermW) - TermW / 2f), Fixed1(w.Y - HoverGap - _term.Height));
-        }
-
-        /// <summary>
-        /// .ocb-tip.ocbg-battle-termtip: 340 wide (padding 10 12 12, panel-solid, 1px steel, radius 6, shadow-tip): the head
-        /// (700 18/24, margin-bottom 6) = mark.Word, the p (400 16/22) = mark.Meaning, both wrapping in the tip's width.
-        /// </summary>
-        // js: scenes/battle/hand-panels.js:322
-        private static RectTransform BuildTermTip(RectTransform parent, TermMark mark)
-        {
-            string css = Ocb.TipCss + TermTipCss;
-            RectTransform el = Ocb.El(parent, "ocb-tip ocbg-battle-termtip", css);
-            UiNode node = UiNode.Of(el);
-            BoxStyle bs = Ocb.BoxOf(css);
-            Insets bw = bs.BorderWidths, pad = bs.Padding;
-            float cw = Math.Max(0f, node.W - bw.Horizontal - pad.Horizontal);
-            float x0 = bw.Left + pad.Left, y = bw.Top + pad.Top;
-            // .ocb-tip-head: a flex row holding the word (a flex item: its max-content width, shrunk to the row, wrapping)
-            string headCss = css + Ocb.TipHeadCss;
-            TextStyle hs = Ocb.TextOf(headCss);
-            string word = mark.Word ?? "";
-            float hw = Math.Min(Ocb.TextWidth(word, hs), cw);
-            float hh = Ocb.TextHeight(word, hs, hw + 0.01f);
-            RectTransform head = Ocb.El(el, "ocb-tip-head");
-            UiNode.Of(head).Place(x0, y, cw, hh);
-            Label.Make(head, word, hs, 0f, 0f, hw + 0.01f, hh, "text");
-            y += hh + (Ocb.Px(Ocb.Rule(Ocb.TipHeadCss).Layout.MarginBottom) ?? 6f);
-            // p: the meaning
-            TextStyle ps = Ocb.TextOf(css + Ocb.PCss + Ocb.TipPCss);
-            string meaning = mark.Meaning ?? "";
-            float ph = Ocb.TextHeight(meaning, ps, cw);
-            Label.Make(el, meaning, ps, x0, y, cw, ph, "p");
-            y += ph + pad.Bottom + bw.Bottom;
-            node.H = y;
-            return el;
-        }
-
-        /// <summary>hideTerm().</summary>
-        // js: scenes/battle/hand-panels.js:331
-        public void HideTerm()
-        {
-            if (_term != null) { Ui.Remove(_term.El); _term = null; }
-        }
-
         // ---- detail (§7.4) ----
 
         /// <summary>detailShown.</summary>
@@ -737,7 +659,6 @@ namespace Trial.Battle
             _detail = new DetailPart { El = el, Id = face.Id ?? "", H = Math.Max(DetailBox.H, h > 0f ? h : DetailBox.H) };
             // The detail stands where the hover line was.
             if (_hover != null) { Ui.Remove(_hover.El); _hover = null; }
-            HideTerm();
             PlaceDetail(box);
         }
 

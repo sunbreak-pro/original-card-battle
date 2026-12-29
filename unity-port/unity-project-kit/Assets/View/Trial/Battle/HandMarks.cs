@@ -1,6 +1,6 @@
 // The hold decorations of the battle's hand (TargetMarkView, ThrowLineView, the prediction tag; docs/BATTLE_SCENE.md
 // §6a): the target hooks around each framed figure (layer fx) with their light, the prediction tag on each reached
-// frame's top edge (layer float, with 重撃's recovery-cut mark), and the throw line (layer marks). Port of
+// frame's top edge (layer float, with the recovery-cut mark), and the throw line (layer marks). Port of
 // scenes/battle/hand-marks.js.
 //
 // The hold decorations of the hand module: ports of TargetMarkView.cs (the four corner hooks around the figure a held
@@ -24,7 +24,6 @@
 // (SetTarget) is lit; the other reached frames keep their amber hooks.
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using Depiction;
 using Trial.Geometry;
 using Trial.Kit;
@@ -77,10 +76,6 @@ namespace Trial.Battle
         private const float FrameApart = 12f;
         // js: scenes/battle/hand-marks.js:34
         private const float OutMin = 2f;
-
-        /// <summary>HEAVY_WORD — CoreText.EffectWord of TraitEffect.HeavyBlow, as the lamp line prints it.</summary>
-        // js: scenes/battle/hand-marks.js:36
-        private static readonly Regex HeavyWord = new Regex(@"(^|[\s／→])重撃(\s|$)", RegexOptions.CultureInvariant);
 
         /// <summary>HOOK / HOOK_W: hooks 26 long, 3 thick (steel 2).</summary>
         // js: scenes/battle/hand-marks.js:37
@@ -238,9 +233,9 @@ namespace Trial.Battle
             // hand.css: .ocbg-battle-pred { pointer-events: none; z-index: 1; }
             fr.Tag.Node.PointerEvents = PointerEvents.None;
             fr.Tag.Node.Z = 1;
-            // battle_ui_ux_v2 §3.1 / §3.6 (c) (review 21): a 重撃 card whose lamp is lit on this enemy carries, beside the value
+            // battle_ui_ux_v2 §3.1 / §3.6 (c) (review 21): a card that cuts the next recovery and whose condition holds on this enemy carries, beside the value
             // (which holds the +6), 「次の回復 −1」 as its mark — one next-recovery pip, struck through. No words (§3.2).
-            if (HeavyLitOn(face, fr.Unit))
+            if (CutsRecoveryOn(face, fr.Unit))
             {
                 RecoveryCutMark(fr.Tag.Root);
                 Ocb.Flow(fr.Tag.Root, Ocb.PredCss);
@@ -248,11 +243,11 @@ namespace Trial.Battle
             if (fr.Side == UnitSide.Enemy && fr.Tag.Box) fr.Tag.Box.SetBorderColor(EnemyMark);
         }
 
-        /// <summary>The face's trait is 重撃 (CoreText.TraitLine's effect word on the lamp line) and its lamp is lit on enemy `unit`.</summary>
+        /// <summary>The card's conditional effect cuts the next recovery and holds on enemy `unit`.</summary>
         // js: scenes/battle/hand-marks.js:120
-        private static bool HeavyLitOn(CardFace face, int unit)
+        private static bool CutsRecoveryOn(CardFace face, int unit)
         {
-            if (face == null || face.Plain || !HeavyWord.IsMatch((face.TraitText ?? "") + " " + (face.TraitBottom ?? ""))) return false;
+            if (face == null || !face.CutsRecovery) return false;
             if (face.Aim == CardAim.Single) return face.LitFor(unit >= 0 ? unit : face.TargetUnit >= 0 ? face.TargetUnit : 0);
             return face.TraitLit;
         }

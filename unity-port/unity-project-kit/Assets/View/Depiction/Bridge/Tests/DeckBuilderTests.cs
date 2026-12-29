@@ -183,17 +183,16 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheCardText_IsTheBridgesWords()
         {
-            // #1038 took the traits off the starter cards; the trait's line is read on a copy that keeps the one the table lists.
+            // #1038 took the traits off the starter cards; its line is read on a copy that keeps the one the table lists.
             List<string> lines = DeckBuilder.DetailOf(CardCatalog.KesaCut with { Trait = CardCatalog.StarterTableTraits["kesa_cut"] });
             Assert.Multiple(() =>
             {
                 Assert.That(DeckBuilder.LineOf(CardCatalog.BoarRush), Is.EqualTo("猪突猛進　コスト 3　攻撃"));
                 Assert.That(lines, Is.EqualTo(new[]
                 {
-                    "袈裟斬り", "コスト 2　攻撃　届く間合い 0〜1", "敵に 15 ダメージ。", "特性: 間合い0 +5", "「肩口から斬り下ろす」",
+                    "袈裟斬り", "コスト 2　攻撃　届く間合い 0〜1", "敵に 15 ダメージ。", "間合いが 0 なら、威力 +5。", "「肩口から斬り下ろす」",
                 }));
-                Assert.That(DeckBuilder.DetailOf(CardCatalog.SideSweep)[3], Is.EqualTo("特性: なし（素直な札）"));
-                Assert.That(DeckBuilder.DetailOf(CardCatalog.KesaCut)[3], Is.EqualTo("特性: なし"), "a starter card, not a 素直 one");
+                Assert.That(DeckBuilder.DetailOf(CardCatalog.KesaCut).Count, Is.EqualTo(4), "no line for a conditional effect the card lacks");
                 Assert.That(DeckBuilder.DetailOf(CardCatalog.Brace)[1], Is.EqualTo("コスト 2　防御　自分向き"));
                 Assert.That(CardCatalog.All.All(c => DeckBuilder.DetailOf(c).All(l => l.Length > 0)), Is.True);
             });

@@ -53,15 +53,6 @@ namespace Trial.Kit
         /// <summary>bundle.css:19 <c>.ocb-root .ocb-card.is-stance</c></summary>
         public const string CardStanceCss = "--attr: var(--crimson); --attr-ink: var(--hp-text);";
 
-        /// <summary>bundle.css:20 <c>.ocb-root .ocb-card-clip</c></summary>
-        public const string CardClipCss = "position: absolute; inset: 0; border-radius: var(--radius-panel); overflow: hidden; pointer-events: none;";
-
-        /// <summary>bundle.css:21 <c>.ocb-root .ocb-card-clip::before</c></summary>
-        public const string CardClipBeforeCss = "content: \"\"; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--attr);";
-
-        /// <summary>bundle.css:22 <c>.ocb-root .ocb-card-clip::after</c></summary>
-        public const string CardClipAfterCss = "content: \"\"; position: absolute; left: 0; top: 0; right: 0; height: 5px; background: var(--attr);";
-
         /// <summary>bundle.css:23 <c>.ocb-root .ocb-card-edge</c></summary>
         public const string CardEdgeCss = "position: absolute; inset: 0; border: var(--stroke-frame) solid var(--attr); border-radius: var(--radius-panel); pointer-events: none;";
 
@@ -106,36 +97,6 @@ namespace Trial.Kit
 
         /// <summary>bundle.css:37 <c>.ocb-root .ocb-desc</c></summary>
         public const string DescCss = "position: absolute; left: 16px; top: 156px; width: 188px; height: 66px; font: 400 16px/22px var(--font-body); color: var(--ink); line-break: strict; word-break: normal; overflow-wrap: anywhere;";
-
-        /// <summary>bundle.css:38 <c>.ocb-root .ocb-card.is-stance .ocb-desc</c></summary>
-        public const string StanceDescCss = "top: 94px; height: 88px;";
-
-        /// <summary>bundle.css:39 <c>.ocb-root .ocb-desc .ocb-inf</c></summary>
-        public const string DescInfCss = "display: flex; gap: 6px; align-items: center; height: 22px; white-space: nowrap;";
-
-        /// <summary>bundle.css:40 <c>.ocb-root .ocb-desc.fit-unity</c></summary>
-        public const string DescFitUnityCss = "white-space: nowrap; overflow: visible;";
-
-        /// <summary>bundle.css:41 <c>.ocb-root .ocb-desc.fit-clip</c></summary>
-        public const string DescFitClipCss = "overflow: hidden;";
-
-        /// <summary>bundle.css:42 <c>.ocb-root .ocb-desc .ocb-more</c></summary>
-        public const string DescMoreCss = "color: var(--ink-muted);";
-
-        /// <summary>bundle.css:43 <c>.ocb-root .ocb-trait</c></summary>
-        public const string TraitCss = "position: absolute; left: 12px; right: 7px; bottom: 7px; height: 62px; background: rgba(0,0,0,.34); border: 1px solid var(--rule); border-radius: var(--radius-tag); display: flex; align-items: center; padding: 0 4px 0 0;";
-
-        /// <summary>bundle.css:44 <c>.ocb-root .ocb-trait.is-plain</c></summary>
-        public const string TraitPlainCss = "border-style: dashed; border-color: var(--steel); color: var(--ink-muted); padding-left: 12px;";
-
-        /// <summary>bundle.css:45 <c>.ocb-root .ocb-trait .ocb-lamp-slot</c></summary>
-        public const string TraitLampSlotCss = "width: 26px; display: flex; justify-content: center; flex: none;";
-
-        /// <summary>bundle.css:46 <c>.ocb-root .ocb-trait p</c></summary>
-        public const string TraitPCss = "font: 400 16px/22px var(--font-body); white-space: nowrap;";
-
-        /// <summary>bundle.css:47 <c>.ocb-root .ocb-trait p + p</c></summary>
-        public const string TraitPPCss = "font-weight: 700;";
 
         /// <summary>bundle.css:48 <c>.ocb-root .ocb-lamp</c></summary>
         public const string LampCss = "width: 10px; height: 10px; border-radius: 50%; background: var(--steel);";

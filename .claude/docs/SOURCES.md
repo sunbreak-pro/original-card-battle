@@ -73,6 +73,7 @@ worktree ごとに設計書のコピーを持つので、main を取り込んで
 | 絵柄の規約（原本の大きさ・指示文・仕上げ） | `.claude/docs/art_document/style-guide.md` | design | DRAFT | — |
 | 素材の取り込み規約（置き場・命名・Unity の設定） | `.claude/docs/art_document/asset-intake.md` | design | DRAFT | battle |
 | 手元の PC で絵を作るコマンドとワークフローの使い方（ComfyUI） | `.claude/docs/art_document/prompts/comfyui/README.md` | design | DRAFT | — |
+| 札ごとの絵の違いの表（まず 17 種） | `.claude/docs/art_document/prompts/comfyui/cards/table.md` | design | DRAFT | cards |
 | アートの道具と前提 | `.claude/skills/visual-production-pipeline/references/tools-and-prerequisites.md` | design | 現行 | — |
 
 見た目の値（色・部品・配置）は `battle-visual-v1.md` が持ち、`battle_ui_ux_v2.md` はそこを指します。

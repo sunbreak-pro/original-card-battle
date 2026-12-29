@@ -358,7 +358,7 @@ namespace Trial.Bridge
         /// <summary>The reach tag of a card that reads no reach (the full card's 「自分」).</summary>
         public const string SelfReach = "自分";
 
-        // The face's first printed row: its TextLines, else its Description's first sentence (MetaCardFace.DescriptionRows).
+        // The face's first printed row: its TextLines, else its Description's first sentence (CardTextFit.DescriptionRows).
         private static string FirstRow(CardFace face)
         {
             if (face.TextLines != null)

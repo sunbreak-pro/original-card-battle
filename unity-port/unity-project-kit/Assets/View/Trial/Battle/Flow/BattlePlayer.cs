@@ -306,7 +306,7 @@ namespace Trial.Battle
         {
             /// <summary>
             /// The 「予測値」 row: the tag's number, then what makes it — the power before the enemy's Guard and the Guard when one
-            /// takes part of a blow (Unity, #820), and the printed value with the marks and the trait when the power differs from
+            /// takes part of a blow (Unity, #820), and the printed value with the marks and the fired condition when the power differs from
             /// it. `printed` null is a card with no value; `mods` are the marks' words (「強化 ×1.5」). Empty with no prediction.
             /// </summary>
             public static string Predicted(string preview, GuardSplit split, string printed, IReadOnlyList<string> mods, bool lit)
@@ -321,7 +321,7 @@ namespace Trial.Battle
                 {
                     var basis = new List<string> { "表の値 " + printed };
                     if (mods != null) basis.AddRange(mods);
-                    if (lit) basis.Add("特性");
+                    if (lit) basis.Add("条件");
                     parts.Add(string.Join("・", basis));
                 }
                 return parts.Count == 0 ? preview : preview + "（" + string.Join("・", parts) + "）";
