@@ -37,11 +37,17 @@ namespace Exploration
         /// <c>profile.Map(seed)</c> — the lineage's trace node and the known carving. Null is exactly the C#.
         /// </summary>
         public Func<LayerProfile, ulong, LayerMap> MapFor { get; set; }
+
+        /// <summary>The deepest layer an earlier life stood on (0: none): the depth column names the layers down to it (#1085).</summary>
+        public int DeepestBefore { get; set; }
     }
 
     public sealed partial class ExplorationSession
     {
         private static readonly string[] NoIds = new string[0];
+
+        /// <summary>RunStart.DeepestBefore.</summary>
+        internal int DeepestBefore => _start.DeepestBefore;
 
         private IReadOnlyList<int> _foundFrom = new int[0];
         private LayerMap _eventMap;

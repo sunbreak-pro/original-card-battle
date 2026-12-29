@@ -68,8 +68,32 @@ namespace Exploration
 
         public const string DepthHere = "今いる";
 
-        /// <summary>Layer 7, as the hall names it.</summary>
-        public const string KingRoom = "王の間";
+        /// <summary>A layer no life has reached: its number in the depth column, and the one line its card says.</summary>
+        public const string UnknownLayer = "？";
+
+        public const string LayerNotReached = "まだ到達していない";
+
+        /// <summary>A layer of the regions an earlier life reached: which place it is depends on the region taken.</summary>
+        public const string RegionLayerLine = "選んだ領域で、行き先が変わる";
+
+        /// <summary>The sheet on the map's right (#1085): its heading and its foot.</summary>
+        public const string KindSheetHeading = "この層の部屋";
+
+        public const string KindSheetFoot = "琥珀の枠の部屋へ進めます";
+
+        /// <summary>What waits in a kind of room, in one line of the sheet.</summary>
+        public static string KindNote(NodeKind kind) => kind switch
+        {
+            NodeKind.Battle => "敵と戦う",
+            NodeKind.Elite => "手ごわい敵と戦う。避けて通れる",
+            NodeKind.Boss => "層の主と戦う。倒すと先へ進める",
+            NodeKind.Rest => "体を休めるか、カードを鍛える",
+            NodeKind.Survey => "この層の敵 1 種を、手記に詳しく書く",
+            NodeKind.Event => "泉・宝箱・食事のどれかに出会う",
+            NodeKind.Trace => "前の生の遺産を受け取る",
+            NodeKind.Carving => "岩に彫られた、層の名を読む",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+        };
 
         /// <summary>Over the calendar's bar while it runs (#1050).</summary>
         public const string CalendarHeading = "崩壊まで";

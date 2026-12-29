@@ -19,7 +19,8 @@
 //
 // A layer whose ExplorationScreen.Look is Strata (layer 1, #1050) draws its nodes as chambers and its edges as tunnels
 // (StrataLayout's sizes, StrataPalette's colours), walks the walker through the tunnels, and shows the depth column on
-// the map's left. Every other layer draws as above.
+// the map's left. With the layer's pictures (MapPictures) the painted rock lies over the backdrop under it all, and the
+// chambers and tunnels show their pictures. Every other layer draws as above.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -134,6 +135,12 @@ namespace Trial.Explore
 
         private StrataPalette StrataColours;
 
+        /// <summary>The map's pictures, or null when it is drawn in the layer's colours.</summary>
+        private MapPictures Pictures;
+
+        /// <summary>The painted rock over the stage (empty without pictures).</summary>
+        private RectTransform GroundLayer;
+
         /// <summary>The walker's and the selection frame's sizes for the map on screen.</summary>
         private MarkSize Marks = MarkSize.Of(MapLayout.Full);
 
@@ -186,6 +193,9 @@ namespace Trial.Explore
         /// </summary>
         private void BuildMapLayer()
         {
+            GroundLayer = Ui.Div(MapLayer, "ocbg-explore-ground", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
+            UiNode.Of(GroundLayer).PointerEvents = PointerEvents.None;
+
             // the lamp's pool of light on the ground where the player stands (world-v1 §3 rule 4: amber is where the player is)
             BoxGraphic pool = BoxGraphic.Make(MapLayer, PoolCss, 0f, 0f, PoolW, PoolH, "ocbg-explore-pool");
             Pool = pool.rectTransform;
@@ -343,6 +353,10 @@ namespace Trial.Explore
             Ui.Clear(EdgesLayer);
             NodeEls.Clear();
             EdgeEls.Clear();
+            Pictures = strata ? MapPictures.Of(scr) : null;
+            Ui.Clear(GroundLayer);
+            if (Pictures != null)
+                MapPicture.Lay(GroundLayer, Pictures.Ground, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ground");
             Trail = null; // went with the edges (textContent = '')
             TrailLine = null;
             TrailStates = null;
@@ -362,7 +376,7 @@ namespace Trial.Explore
                     NodePanel up = na.Row <= nb.Row ? na : nb, down = ReferenceEquals(up, na) ? nb : na;
                     Vector2 pu = NodePos(up), pd = NodePos(down);
                     Tunnel t = StrataSize.TunnelBetween(new MapPoint(pu.x, pu.y), up.Kind, new MapPoint(pd.x, pd.y), down.Kind);
-                    rec = ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours);
+                    rec = ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours, Pictures?.Passage);
                 }
                 else
                 {
@@ -403,7 +417,7 @@ namespace Trial.Explore
             {
                 Vector2 p = NodePos(n);
                 ExploreNodeView rec = strata
-                    ? ExploreNodeView.MakeChamber(NodesLayer, n, StrataSize, StrataColours, p.x, p.y)
+                    ? ExploreNodeView.MakeChamber(NodesLayer, n, StrataSize, StrataColours, p.x, p.y, Pictures?.Room(n))
                     : ExploreNodeView.Make(NodesLayer, n, MapSize, p.x - MapSize.Node / 2f, p.y - MapSize.Node / 2f);
                 int id = n.Id;
                 rec.Hit.Enter += _ => OnHover(id, true);
@@ -472,7 +486,7 @@ namespace Trial.Explore
                 float sw = SelWOf(pn), sh = SelHOf(pn);
                 if (sw != SelDrawnW || sh != SelDrawnH) RedrawSelFrame(sw, sh);
                 // the frame sits SelAbove (18 px in the JS) over the node's top: it frames the node and its label (a
-                // chamber's label stands beside it, outside the frame)
+                // chamber has none)
                 float tx = p.x - sw / 2f, ty = p.y - HalfHOf(pn) - Marks.SelAbove;
                 SelStates.SetState(".is-on", true, false);
                 // selFrame.style.transform = translate(…): the inline transform (transition: transform 160ms decel)
@@ -517,7 +531,10 @@ namespace Trial.Explore
             NodePanel node = Screen.Node(id);
             if (node == null) return;
             // the entry whose battle waits starts it on the first press, wherever the selection stood (#1104)
-            if (node.Options.Count > 0 && (Pinned == id || node.Options[0].StartsBattle))
+            // a strata map has no panel with buttons (#1085): one press goes where there is one way in, and a room with two
+            // (rest or train) opens its card, whose buttons choose
+            bool goes = ShownLook == MapLook.Strata ? node.Options.Count == 1 : Pinned == id;
+            if (node.Options.Count > 0 && (goes || node.Options[0].StartsBattle))
             {
                 TakeOption(node, 0);
                 return;
@@ -870,6 +887,7 @@ namespace Trial.Explore
             if (!DepthLayer) return;
             bool on = ShownLook == MapLook.Strata && scr.Depths.Count > 0;
             string key = on ? scr.Layer.ToString(CultureInfo.InvariantCulture) : "-";
+            if (key != DepthKey) DepthHovered = 0;
             if (key == DepthKey) return;
             DepthKey = key;
             Ui.Clear(DepthLayer);
@@ -893,6 +911,11 @@ namespace Trial.Explore
                 string css = DepthCellCss + (cell.King ? DepthKingCss : current ? DepthCurrentCss : cell.Mark == DepthMark.Passed ? DepthPassedCss : DepthBelowCss);
                 if (current && cell.King) css += " " + DepthCurrentCss; // amber wins on the layer the player is on
                 BoxGraphic box = BoxGraphic.Make(DepthLayer, css, 0f, y, StrataLayout.DepthW, h, "ocbg-explore-depth-cell");
+                UiNode.Of(box).PointerEvents = PointerEvents.Auto;
+                ClickArea over = ClickArea.On(box);
+                int layer = cell.Layer;
+                over.Enter += _ => OnDepthHover(layer, true);
+                over.Exit += _ => OnDepthHover(layer, false);
                 float x = pad;
                 if (current && StrataColours != null)
                 {

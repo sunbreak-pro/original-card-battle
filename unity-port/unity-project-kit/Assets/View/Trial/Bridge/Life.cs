@@ -341,10 +341,11 @@ namespace Trial.Bridge
         /// taken its trace (so a trace taken on layer 2 keeps the trace node off layers 3〜7 of the same life, R-09).
         /// The life walks on <paramref name="calendar"/>, the lineage's collapse calendar (null: a fresh one). The
         /// lineage's calendar only moves when a life ends (CloseLife), so a replay of the same life reads the same one.
+        /// <paramref name="deepestBefore"/> is the deepest layer the lives before stood on (the map's depth column).
         /// Throws <see cref="SaveFormatException"/> (or the cores' own exceptions) on a start that does not build.
         /// </summary>
         // js: app/life.js:178
-        public static LifeSetupResult LifeSetup(LifeStartData start, CalendarState calendar = null)
+        public static LifeSetupResult LifeSetup(LifeStartData start, CalendarState calendar = null, int deepestBefore = 0)
         {
             if (start == null) throw new ArgumentNullException(nameof(start));
             ChoiceData c = start.Choice ?? throw new SaveFormatException("bad save: the start has no choice");
@@ -364,6 +365,7 @@ namespace Trial.Bridge
                 Loadout = LoadoutFromData(c.Loadout),
                 MapFor = MapFor,
                 Calendar = calendar ?? CalendarState.Fresh,
+                DeepestBefore = deepestBefore,
             };
             // The journal the heir set out with (INHERITANCE.md R-13: a survivor's whole journal): its 開示度 go to the
             // Expedition's journal, its rare pages to the Expedition's page count (ExpeditionOptions.StartPages).
@@ -406,7 +408,8 @@ namespace Trial.Bridge
             if (start == null) throw new ArgumentNullException(nameof(start));
             log = log ?? new LifeLog();
             CalendarState calendar = lineage?.Calendar;
-            LifeSetupResult setup = LifeSetup(start, calendar);
+            int deepest = lineage == null ? 0 : DepartGate.RecordOf(lineage).Deepest ?? 0;
+            LifeSetupResult setup = LifeSetup(start, calendar, deepest);
             ReplayResult res;
             try
             {
@@ -417,7 +420,7 @@ namespace Trial.Bridge
                 LifeLog trimmed = LifeLog.TrimUnfinished(log);
                 if (trimmed.Count == log.Count) throw;
                 Save.Warn?.Invoke("the fight in progress did not replay; it starts over", e);
-                setup = LifeSetup(start, calendar);
+                setup = LifeSetup(start, calendar, deepest);
                 res = Recorder.ReplayLife(setup.Expedition, trimmed, table);
             }
             RecordedExpedition rec = Recorder.RecordExpedition(setup.Expedition, res.Kept, onCall);
