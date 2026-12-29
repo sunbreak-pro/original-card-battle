@@ -88,7 +88,7 @@ namespace Trial.Battle.Flow.Tests
         [Test]
         public void L_HoldsNothingTheJsDoesNot()
         {
-            var expected = new HashSet<string>(JsL.Select(e => FieldOf(e.Js).DeclaringType.Name + "." + FieldOf(e.Js).Name)) { "L.NumberSize", "L.FieldDrop", "L.FloorTop", "L.FloorH", "L.PanelTop" };
+            var expected = new HashSet<string>(JsL.Select(e => FieldOf(e.Js).DeclaringType.Name + "." + FieldOf(e.Js).Name)) { "L.NumberSize", "L.FieldDrop", "L.FloorTop", "L.FloorH", "L.PanelTop", "L.LiftClear", "L.LiftSlideMax" };
             var actual = new HashSet<string>();
             foreach (Type t in new[] { typeof(L) }.Concat(typeof(L).GetNestedTypes(BindingFlags.Public)))
                 foreach (FieldInfo f in t.GetFields(BindingFlags.Public | BindingFlags.Static))
@@ -186,6 +186,18 @@ namespace Trial.Battle.Flow.Tests
         public void EnemyNameOf_IsEmpty_ForNoIdOrAnUnknownOne(string id)
         {
             Assert.That(BattleLayout.EnemyNameOf(id), Is.EqualTo(""));
+        }
+
+        [Test]
+        public void ALiftedCard_SlidesOffAPanelItWouldHalfHide_ButNoFurtherThanItMay()
+        {
+            var foe = new PanelBox(1409f, L.PanelTop, 202f, 76f, 0f);
+            Assert.That(L.LiftSlide(1330f, 216f, new[] { foe }), Is.EqualTo(1409f - L.LiftClear - 1438f).Within(1e-3f));
+            Assert.That(L.LiftSlide(900f, 216f, new[] { foe }), Is.EqualTo(0f), "clear of it already");
+            Assert.That(L.LiftSlide(1500f, 216f, new[] { foe }), Is.EqualTo(0f), "too far to slide: it stays over its place");
+            var other = new PanelBox(1000f, L.PanelTop, 200f, 76f, 0f);
+            Assert.That(L.LiftSlide(1330f, 216f, new[] { foe, other }), Is.EqualTo(0f), "not from one panel onto another");
+            Assert.That(L.LiftSlide(1330f, 216f, null), Is.EqualTo(0f));
         }
     }
 }

@@ -890,9 +890,10 @@ namespace Trial.Battle
             BattleFrame.Fit(_plate, _elNode.W, _elNode.H);
         }
 
+        /// <summary>On an iron plate the edge shows only for an elite and the focus: the plate's groove alone is too thin to tell them.</summary>
         private void RestyleEdge()
         {
-            Ocb.Restyle(_edge, EdgeCss + (_elite ? EdgeEliteCss : "") + (_focus ? EdgeFocusCss : "") + (_plate ? BattleFrame.NoEdgeCss : ""));
+            Ocb.Restyle(_edge, EdgeCss + (_elite ? EdgeEliteCss : "") + (_focus ? EdgeFocusCss : "") + (_plate && !_elite && !_focus ? BattleFrame.NoEdgeCss : ""));
             if (_plate) _plate.Art = _env.Frame.PlateArt(BattleFrameArt.PanelPlate(_foe, _elite, _focus, _down));
         }
 

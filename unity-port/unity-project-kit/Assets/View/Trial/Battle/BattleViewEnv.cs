@@ -97,7 +97,7 @@ namespace Trial.Battle
         {
             Stage = stage;
             Layer = new BattleViewLayers();
-            Frame = BattleFrame.Load(backdrop);
+            Frame = BattleFrame.Load(BackdropNo);
         }
 
         /// <summary>env.root: the scene root (.ocbg-battle), 1920×1080 at (0, 0) of the host.</summary>

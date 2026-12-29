@@ -10,6 +10,7 @@
 // The widths of the texts are the screen's to measure; every x derived from them is computed here.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using Depiction;
 
@@ -131,6 +132,9 @@ namespace Trial.Bridge
         /// <summary>The band stands this much higher there: its texts end over the iron rail (y 59).</summary>
         public const float FrameLift = 6f;
 
+        /// <summary>The buttons' row ends this much further in there: the lintel's corner fitting (x 1847 on, y 47 on) would run under the last label.</summary>
+        public const float FrameButtonsInset = 56f;
+
         // ---- the rule after the place ---------------------------------------------------------------------------
 
         public const float DividerW = 1f, DividerH = 40f;
@@ -242,7 +246,7 @@ namespace Trial.Bridge
         /// the speed: it parts the battle's own switch from the buttons every screen shares, so without the owned cards
         /// (the battle, #1074) it stands between the speed and the journal.
         /// </summary>
-        public static HeaderButtonRow ButtonRow(float speedW, float ownedCardsW, float journalW, float settingsW)
+        public static HeaderButtonRow ButtonRow(float speedW, float ownedCardsW, float journalW, float settingsW, float inset = 0f)
         {
             var kinds = new List<HeaderButtonKind>();
             var widths = new List<float>();
@@ -261,7 +265,7 @@ namespace Trial.Bridge
                 kinds.Add(kind);
                 widths.Add(w);
             }
-            float[] xs = DepartTable.RowTo(StageW - PadX, ButtonGap, widths.ToArray());
+            float[] xs = DepartTable.RowTo(StageW - PadX - inset, ButtonGap, widths.ToArray());
             var row = new HeaderButtonRow { Left = xs[0] };
             int at = 0;
             foreach (HeaderButtonKind kind in kinds)
@@ -459,8 +463,9 @@ namespace Trial.Bridge
         public static class Css
         {
             public const string Band = "background: var(--panel); border-bottom: 1px solid var(--rule); box-shadow: 0 6px 18px rgba(16,20,29,.6);";
-            /// <summary>On the battle's painted lintel (battle-visual-v1 §4.13) the band is only a shade under its texts: open in the middle, where the picture shows, and ending on the iron rail (y 60).</summary>
-            public const string BandOnFrame = "background: linear-gradient(90deg, rgba(11,13,20,.66) 0%, rgba(11,13,20,.66) 40%, rgba(11,13,20,0) 62%, rgba(11,13,20,0) 76%, rgba(11,13,20,.6) 88%) 0 0 / 100% 66px no-repeat;";
+            /// <summary>On the battle's painted lintel (battle-visual-v1 §4.13) the band is only a shade under its texts: open in the middle, where the picture shows. Six thin shades of growing height (together .66 and .61), so its foot fades out over the iron rail (y 58–73) instead of cutting the fittings in two.</summary>
+            public static readonly string BandOnFrame = "background: " + string.Join(", ", new[] { 64, 67, 70, 73, 76, 79 }.Select(h =>
+                "linear-gradient(90deg, rgba(11,13,20,.165) 0%, rgba(11,13,20,.165) 40%, rgba(11,13,20,0) 60%, rgba(11,13,20,0) 72%, rgba(11,13,20,.145) 83%) 0 0 / 100% " + h + "px no-repeat")) + ";";
             public const string ButtonOnFrame = "background: transparent; border: 1px solid transparent; border-radius: var(--radius-panel);";
             public const string ButtonOnFrameHover = "background: rgba(232,168,76,.16);";
             public const string PlaceName = "font: 700 28px/36px var(--font-display); letter-spacing: .04em; white-space: nowrap;";

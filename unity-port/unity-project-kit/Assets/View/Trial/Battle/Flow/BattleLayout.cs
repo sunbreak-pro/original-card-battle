@@ -34,6 +34,36 @@ namespace Trial.Battle
         /// <summary>The number panels' top: 14 px under the floor's 20 px cells. JS 614, under 40 px cells.</summary>
         public const float PanelTop = FloorTop + 20f + 14f;
 
+        /// <summary>A lifted card keeps this far from a number panel's side, and slides no further than this for it.</summary>
+        public const float LiftClear = 16f, LiftSlideMax = 56f;
+
+        /// <summary>
+        /// Unity addition: how far a lifted card (centre x, width) slides sideways off the number panels, which stand at its
+        /// height here. A card that would have to slide further than LiftSlideMax, or onto another panel, stays where it is.
+        /// </summary>
+        public static float LiftSlide(float x, float w, IReadOnlyList<PanelBox> panels)
+        {
+            if (panels == null) return 0f;
+            float best = 0f;
+            bool hit = false;
+            foreach (PanelBox p in panels)
+            {
+                if (!Over(x, w, p)) continue;
+                hit = true;
+                foreach (float slide in new[] { p.X - LiftClear - (x + w / 2f), p.X + p.W + LiftClear - (x - w / 2f) })
+                {
+                    if (Math.Abs(slide) > LiftSlideMax || (best != 0f && Math.Abs(slide) >= Math.Abs(best))) continue;
+                    bool clear = true;
+                    foreach (PanelBox q in panels) clear &= !Over(x + slide, w, q);
+                    if (clear) best = slide;
+                }
+            }
+            return hit ? best : 0f;
+        }
+
+        private static bool Over(float x, float w, PanelBox p) =>
+            x - w / 2f < p.X + p.W + LiftClear - 0.01f && x + w / 2f > p.X - LiftClear + 0.01f;
+
         /// <summary>HORIZON_Y — layout.md: the horizon; below it the ground is dark (floor, hand and numbers stay on dark ground).</summary>
         public const float HorizonY = 556f + FieldDrop; // js: scenes/battle/layout.js:15
         /// <summary>FEET_Y — the floor's top + FeetBelowTop 10 (FloorView.FeetOf).</summary>

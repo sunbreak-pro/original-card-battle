@@ -38,7 +38,7 @@ namespace Trial.Battle
             public const float H = 76f;
             public const float Gap = 12f;
             public const float RightLimit = 1620f;
-            /// <summary>Unity: under the number panels (three rows of them), which stand lower than in the JS: beside a lifted end card the board would hide the enemy's HP.</summary>
+            /// <summary>Unity: under the number panels (three rows of them), which stand lower than in the JS. The board drops here only where it would lie on one.</summary>
             public const float Top = L.PanelTop + 120f;
         }
 
@@ -544,7 +544,12 @@ namespace Trial.Battle
                     _reach = new ReachPart { El = BuildReachPanel(Layer(BattleLayer.Over), parts), Text = face.ReachHint };
                 }
                 if (_reach.El)
-                    UiNode.Of(_reach.El).Place(Fixed1(reachRight ? box.X + box.W + ReachBox.Gap : box.X - ReachBox.Gap - ReachBox.W), Fixed1(Math.Max(box.Y, ReachBox.Top)));
+                {
+                    float left = reachRight ? box.X + box.W + ReachBox.Gap : box.X - ReachBox.Gap - ReachBox.W;
+                    bool onPanel = StatusPanels().Any(p => left < p.X + p.W + PanelGap && left + ReachBox.W > p.X - PanelGap
+                        && box.Y < p.Y + p.H + PanelGap && box.Y + ReachBox.H > p.Y - PanelGap);
+                    UiNode.Of(_reach.El).Place(Fixed1(left), Fixed1(onPanel ? Math.Max(box.Y, ReachBox.Top) : box.Y));
+                }
             }
             else if (_reach != null)
             {

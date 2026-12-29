@@ -389,12 +389,23 @@ namespace Trial.Battle
             return new Place3(p.X, p.Y, -p.Degrees);
         }
 
-        /// <summary>HoverPlace: upright, raised until its top is at y 760.</summary>
+        /// <summary>The number panels as they stood at the frame's start.</summary>
+        private readonly List<PanelBox> _panelBoxes = new List<PanelBox>();
+
+        private void RefreshPanelBoxes()
+        {
+            _panelBoxes.Clear();
+            IReadOnlyList<StatusPanelBox> boxes = _env.Geom.StatusBoxes?.Invoke();
+            if (boxes == null) return;
+            foreach (StatusPanelBox b in boxes) _panelBoxes.Add(b.Box);
+        }
+
+        /// <summary>HoverPlace: upright, raised until its top is at y 760, and slid off a number panel it would half hide (Unity, L.LiftSlide).</summary>
         // js: scenes/battle/hand.js:120
-        private static Place3 HoverPlace(int i, int n)
+        private Place3 HoverPlace(int i, int n)
         {
             FanPlace p = HandSpec.Hover(n, i, SpacingOf(n));
-            return new Place3(p.X, p.Y, 0f);
+            return new Place3(p.X + L.LiftSlide(p.X, HandSpec.CardWidth, _panelBoxes), p.Y, 0f);
         }
 
         // ---- cards --------------------------------------------------------------------------------------
@@ -503,7 +514,7 @@ namespace Trial.Battle
 
         /// <summary>Where a card in the fan stands now: its rest, eased toward its hover place by the hover weight (smoothstep, Unity).</summary>
         // js: scenes/battle/hand.js:200
-        private static void FanPose(CardItem c, int i, int n)
+        private void FanPose(CardItem c, int i, int n)
         {
             Place3 r = Rest(i, n);
             Place3 hv = HoverPlace(i, n);
@@ -1342,6 +1353,7 @@ namespace Trial.Battle
             if (_destroyed) return;
             // While an overlay holds the scene clock still (the journal), the hover runs on real time (§2.4).
             float dt = _env.Clock.Paused ? dtReal : dtScene;
+            RefreshPanelBoxes();
             if (CanHover()) SetHovered(CardUnder(_ptr));
             else if (_down == null) SetHovered(null);
             // EffectId.CardHover: the weight moves linearly over the effect's length (smoothstep on the place).

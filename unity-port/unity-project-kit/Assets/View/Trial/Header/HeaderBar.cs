@@ -305,7 +305,8 @@ namespace Trial.Header
             // the buttons' row first: the left side checks itself against its left edge
             Button speed = _buttons[HeaderButtonKind.Speed];
             HeaderButtonRow row = HeaderBand.ButtonRow(StandingWidth(HeaderButtonKind.Speed), StandingWidth(HeaderButtonKind.OwnedCards),
-                StandingWidth(HeaderButtonKind.Journal), StandingWidth(HeaderButtonKind.Settings));
+                StandingWidth(HeaderButtonKind.Journal), StandingWidth(HeaderButtonKind.Settings),
+                _onFrame ? HeaderBand.FrameButtonsInset : 0f);
 
             // the calendar: steel and its note while it stands still; none at all when the screen hands none. A long note
             // that would run under the buttons gives way to the short one; c.Calendar keeps the long one, so the band

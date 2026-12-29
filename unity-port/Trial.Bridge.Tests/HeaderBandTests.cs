@@ -165,6 +165,13 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
+        public void OnTheLintel_TheButtonsStandClearOfItsCornerFitting()
+        {
+            HeaderButtonRow row = HeaderBand.ButtonRow(SpeedW, 0f, JournalW, SettingsW, HeaderBand.FrameButtonsInset);
+            Assert.That(row.Box(HeaderButtonKind.Settings).Right, Is.EqualTo(1840f));
+        }
+
+        [Test]
         public void ALongNote_FitsOnlyWithTheClearanceBeforeTheButtons()
         {
             Assert.That(HeaderBand.ButtonsClearance, Is.EqualTo(28f), "the band's own gap between groups");
