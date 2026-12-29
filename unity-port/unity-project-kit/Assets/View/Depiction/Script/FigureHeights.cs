@@ -14,6 +14,11 @@ namespace Depiction
     {
         private static readonly Dictionary<string, float> ByArtId = new Dictionary<string, float>(StringComparer.Ordinal)
         {
+            // Layer 1's enemies: the sizes of the samples Koudai-san was shown (2026-12-29), from the highest painted point
+            // (the spear's tip, the fin, the antlers) to the soles.
+            ["polearm_warped"] = 320f,
+            ["shadow_hound"] = 229f,
+            ["vine_crown_stag"] = 644f,
             // Head to soles, without the upright sword: beside the 320 px polearm_warped, whose spear reaches over its head.
             ["swordsman"] = 272f,
         };

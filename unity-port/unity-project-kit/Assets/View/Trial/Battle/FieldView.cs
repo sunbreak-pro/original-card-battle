@@ -185,6 +185,10 @@ namespace Trial.Battle
             public FigurePose Worn;
             /// <summary>The standing picture's sway (null for a silhouette, a pose's own picture, or an id without values).</summary>
             public FigureIdle Idle;
+            /// <summary>The haze and the lights round the standing picture (FigureAura); shown and gone with Idle.</summary>
+            public FigureAuraView Aura;
+            /// <summary>The art's reach left and right of the feet: the silhouette's box, or the picture's painted part (ArtBody).</summary>
+            public float ArtLeft, ArtRight;
             /// <summary>Where the sway stands, kept over a pose's picture so the breath goes on from there.</summary>
             public float IdleSeconds = -1f;
             /// <summary>The art id whose picture was looked up for the figure (FieldArt.PictureIdOf).</summary>
@@ -429,6 +433,8 @@ namespace Trial.Battle
             f.Width = def.Body * k;
             f.SvgW = def.W * k;
             f.Cx = def.Cx * k;
+            f.ArtLeft = f.Cx;
+            f.ArtRight = f.SvgW - f.Cx;
             float svgW = R1(f.SvgW);
             float cx = R1(f.Cx);
             float ox = svgW > 0f ? cx / svgW : 0f;
@@ -448,6 +454,7 @@ namespace Trial.Battle
             f.Picture = null;
             f.FlashFill = null;
             f.Idle = null;
+            DropAura(f);
             DressPicture(f);
             if (!f.Picture)
             {
@@ -502,10 +509,18 @@ namespace Trial.Battle
             // The sway moves the shape out of the picture's rect, so the fill reaches past it on every side.
             float m = r.H * FlashFillMargin;
             f.FlashFill = BoxGraphic.Make(cut.rectTransform, "background: #ffffff", -m, -m, r.W + 2f * m, r.H + 2f * m, "ocbg-battle-flash-fill");
+            ArtBody body = ArtStand.BodyOf(f.ArtId);
+            if (body != null)
+            {
+                if (body.Width > 0f) f.Width = body.Width * ArtStand.ScaleOf(f.ArtId, f.Height);
+                f.ArtLeft = -ArtStand.FromFeet(f.ArtId, f.Height, new StagePoint(body.Left, 0f)).X;
+                f.ArtRight = ArtStand.FromFeet(f.ArtId, f.Height, new StagePoint(body.Right, 0f)).X;
+            }
             if (f.Worn != FigurePose.Idle) return;
             // Enemies of one kind do not breathe in step.
             if (f.IdleSeconds < 0f) f.IdleSeconds = Math.Max(0, f.Unit) * FigureSway.UnitOffsetSeconds;
             f.Idle = FigureIdle.Of(f.ArtId, f.Picture, cut, f.IdleSeconds);
+            f.Aura = FigureAuraView.Of(f.ArtId, f.Body, f.Art, r, f.Idle);
         }
 
         /// <summary>Changes a painted figure's picture when its pose asks for another one (#1069).</summary>
@@ -517,8 +532,15 @@ namespace Trial.Battle
             f.Picture = null;
             f.FlashFill = null;
             f.Idle = null;
+            DropAura(f);
             DressPicture(f);
             TintFlash(f);
+        }
+
+        private static void DropAura(Fig f)
+        {
+            f.Aura?.Remove();
+            f.Aura = null;
         }
 
         /// <summary>Moves the standing pictures' sway on. A figure that falls or is gone holds still.</summary>
@@ -529,6 +551,7 @@ namespace Trial.Battle
                 if (f.Idle == null || f.Down || f.Falling) continue;
                 f.Idle.Step(dtReal, f.FlashA > 0f);
                 f.IdleSeconds = f.Idle.Seconds;
+                f.Aura?.Step();
             }
         }
 
@@ -693,8 +716,8 @@ namespace Trial.Battle
             foreach (Fig f in AllFigures())
             {
                 if (f.Down) continue;
-                float left = f.HomeX - f.Cx;
-                float right = left + f.SvgW;
+                float left = f.HomeX - f.ArtLeft;
+                float right = f.HomeX + f.ArtRight;
                 want = Math.Max(want, dir > 0 ? lo - left : right - hi);
                 room = Math.Min(room, dir > 0 ? L.W - ScreenKeep - right : left - ScreenKeep);
             }
@@ -841,10 +864,21 @@ namespace Trial.Battle
         private StagePoint Point(Fig f, float frac) => new StagePoint(f.X + _shiftX, L.FeetY + f.Y - f.Height * frac);
 
         // js: scenes/battle/field.js:454
-        private StagePoint ChestOf(Fig f) => Point(f, L.Chest);
+        private StagePoint ChestOf(Fig f) => BodyPoint(f, BodyOf(f)?.Chest, L.Chest);
 
         // js: scenes/battle/field.js:455
-        private StagePoint HeadOf(Fig f) => Point(f, L.Head);
+        private StagePoint HeadOf(Fig f) => BodyPoint(f, BodyOf(f)?.Head, L.Head);
+
+        /// <summary>The measured body of the picture the figure wears; null for a silhouette or a picture without one.</summary>
+        private static ArtBody BodyOf(Fig f) => f.Picture ? ArtStand.BodyOf(f.ArtId) : null;
+
+        /// <summary>A point named in the figure's picture, or `frac` of its height straight over the feet when it names none.</summary>
+        private StagePoint BodyPoint(Fig f, StagePoint? painted, float frac)
+        {
+            if (painted == null) return Point(f, frac);
+            StagePoint d = ArtStand.FromFeet(f.ArtId, f.Height, painted.Value);
+            return new StagePoint(f.X + _shiftX + d.X, L.FeetY + f.Y - d.Y);
+        }
 
         // js: scenes/battle/field.js:456
         private StagePoint FeetOf(Fig f) => new StagePoint(f.X + _shiftX, L.FeetY + f.Y);
@@ -980,9 +1014,10 @@ namespace Trial.Battle
             {
                 Fig f = FoeFig(e.Unit);
                 f.Size = e.Size;
-                // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on L.FeetY.
+                // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on L.FeetY. The height is the
+                // picture's, so the silhouette that stands in for a missing one keeps the height its cells give.
                 Dress(f, FieldArt.SilhouetteOf(UnitSide.Enemy, e.U.ArtId, e.Size), FieldArt.PictureIdOf(UnitSide.Enemy, e.U.ArtId),
-                    FigureFrame.HeightOf(e.U.ArtId, e.Size), "");
+                    FigureArtShelf.IdleOf(e.U.ArtId) ? FigureFrame.HeightOf(e.U.ArtId, e.Size) : FigureFrame.HeightFor(e.Size), "");
                 // Unity: the JS has no parasites (battle_core_v4 §7.5). One comes up on its own cell, not where its host lay.
                 bool rises = f.Down && !e.U.Down;
                 SetDown(UnitSide.Enemy, e.U.Down, e.Unit);
@@ -1732,10 +1767,11 @@ namespace Trial.Battle
                     Top = L.FeetY + f.Y - f.Height,
                     // The art's own box across (the silhouette's svg, wider than the body for a tail or a spear; review 21: the
                     // stance lists keep clear of it).
-                    ArtX0 = f.X + _shiftX - f.Cx,
-                    ArtX1 = f.X + _shiftX - f.Cx + f.SvgW,
-                    Chest = Point(f, L.Chest),
-                    Head = Point(f, L.Head),
+                    ArtX0 = f.X + _shiftX - f.ArtLeft,
+                    ArtX1 = f.X + _shiftX + f.ArtRight,
+                    Chest = ChestOf(f),
+                    Head = HeadOf(f),
+                    Omen = BodyOf(f)?.Omen is StagePoint over ? ArtStand.FromFeet(f.ArtId, f.Height, over) : (StagePoint?)null,
                     Unit = f.Unit,
                     Down = f.Down,
                     // It is walking on the floor (MoveOnFloor): what follows it rides with X, not HomeX (already the new cell).

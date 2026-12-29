@@ -132,6 +132,8 @@ namespace Trial.Battle
         /// <summary>The omen's top for a head at `headTop`, raised by `lift` (OmenPlace).</summary>
         public float TopOver(float headTop, float lift) => OmenPlace.Top(headTop, Strip, lift);
 
+        public float LiftOver(float figureTop, float headTop) => OmenPlace.Lift(figureTop, headTop, Strip);
+
         private void PlaceTail()
         {
             if (_tail && _tailAt.HasValue) UiNode.Of(_tail.rectTransform).Place(Fixed(_tailAt.Value - TailW / 2f, 1), BadgeH + (Strip ? OmenPlace.StripRise : 0f) + 3f, TailW, TailH);

@@ -1392,7 +1392,7 @@ namespace Trial.Battle
                 int u = k;
                 FigureGeom g = Figure(UnitSide.Enemy, u);
                 if (g != null)
-                    units.Add(new FollowUnit { Unit = u, X = FollowX(g), Top = L.FeetY - g.Height, Size = Math.Max(1, uf.Size > 0 ? uf.Size : 1), Down = uf.Unit.Down || g.Down, Walking = g.Walking });
+                    units.Add(new FollowUnit { Unit = u, X = FollowX(g), Top = L.FeetY - g.Height, OmenX = FollowX(g) + (g.Omen?.X ?? 0f), OmenTop = L.FeetY - (g.Omen?.Y ?? g.Height), Size = Math.Max(1, uf.Size > 0 ? uf.Size : 1), Down = uf.Unit.Down || g.Down, Walking = g.Walking });
             }
             _hud.Follow(new FollowArgs
             {

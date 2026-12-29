@@ -1,0 +1,241 @@
+// The haze and the lights round a painted figure (#772): what drifts from its mouth or its antlers, the glow of its buds,
+// the fireflies about it. Pure C#: the View asks for the soft dots of a moment and draws them over the picture.
+//
+// Points and sizes are in px of the standing picture, as FigureSway's are, and one loop is the figure's sway loop, in which
+// every dot makes whole turns, so nothing jumps where the loop closes. The dots are worked out, not random: `Pick` gives the
+// same fraction for the same number.
+//
+// Values: the approved samples' motion.json and drawing code (shadow_hound/sample.html put(), oojika/deer.html points()).
+using System;
+using System.Collections.Generic;
+
+namespace Depiction
+{
+    public readonly struct AuraColor
+    {
+        public readonly byte R, G, B;
+        public AuraColor(byte r, byte g, byte b) { R = r; G = g; B = b; }
+    }
+
+    /// <summary>One soft dot: its middle and size in picture px, its turn in radians.</summary>
+    public readonly struct AuraDot
+    {
+        public readonly float X, Y, W, H, Turn, Alpha;
+        public readonly AuraColor Color;
+        /// <summary>The shape: 0 .. FigureAura.Wisps − 1 a torn wisp, FigureAura.Light a point of light.</summary>
+        public readonly int Shape;
+
+        public AuraDot(float x, float y, float w, float h, float turn, float alpha, AuraColor color, int shape)
+        {
+            X = x;
+            Y = y;
+            W = w;
+            H = h;
+            Turn = turn;
+            Alpha = alpha;
+            Color = color;
+            Shape = shape;
+        }
+    }
+
+    /// <summary>Wisps that leave one place, grow, and thin out.</summary>
+    public sealed class AuraHaze
+    {
+        public SwayPoint At;
+        /// <summary>At moves with the painted body (a mouth); else it stays on the ground.</summary>
+        public bool Rides = true;
+        public int Count;
+        /// <summary>How often one wisp comes out in a loop.</summary>
+        public int Turns = 1;
+        /// <summary>How far a wisp goes in its life, fast at first; Rise bends the way late (up is negative), Sway sideways.</summary>
+        public SwayPoint Drift;
+        public float Rise, Sway;
+        /// <summary>How far apart the wisps come out, across.</summary>
+        public float Spread;
+        public float SizeFrom, SizeTo;
+        /// <summary>The height of a wisp as a share of its width. A flat one does not turn.</summary>
+        public float Flat = 1f;
+        public float Alpha;
+        public AuraColor[] Colors;
+    }
+
+    /// <summary>Points of light that come out of the buds and rise, and others that wander over Field; the buds glow in turn.</summary>
+    public sealed class AuraLights
+    {
+        public SwayPoint[] Buds;
+        public int Count;
+        /// <summary>Where the wandering ones fly: left, top, right, bottom.</summary>
+        public float Left, Top, Right, Bottom;
+        /// <summary>Picture px per px of the 1920 × 1080 sample the flights were written on.</summary>
+        public float Scale;
+        public AuraColor Color, Rare, Bud;
+    }
+
+    public sealed class AuraSpec
+    {
+        public AuraHaze[] Haze = Array.Empty<AuraHaze>();
+        public AuraLights Lights;
+    }
+
+    public static class FigureAura
+    {
+        /// <summary>The number of wisp shapes, and the shape number of a point of light after them.</summary>
+        public const int Wisps = 4, Light = 4;
+
+        /// <summary>A light's picture is this many times as wide as its bright core's radius.</summary>
+        public const float LightSpan = 16f;
+
+        private static readonly AuraColor[] Miasma = { new AuraColor(120, 72, 176), new AuraColor(64, 40, 104), new AuraColor(158, 116, 210) };
+        private static readonly AuraColor[] Mist = { new AuraColor(158, 194, 173) };
+
+        private static readonly Dictionary<string, AuraSpec> ByArtId = new Dictionary<string, AuraSpec>(StringComparer.Ordinal)
+        {
+            // 瘴牙の走竜: the miasma that hangs from its jaws, and what stays between the teeth
+            ["shadow_hound"] = new AuraSpec
+            {
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(84f, 372f), Count = 16, Turns = 2, Drift = new SwayPoint(-105f, 120f), Rise = -60f, Sway = 26f,
+                        SizeFrom = 30f, SizeTo = 150f, Alpha = 0.62f, Colors = Miasma,
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(104f, 366f), Count = 6, Turns = 4, Drift = new SwayPoint(-24f, 26f), Rise = -10f, Sway = 8f, Spread = 50f,
+                        SizeFrom = 18f, SizeTo = 46f, Alpha = 0.6f, Colors = Miasma,
+                    },
+                },
+            },
+            // 蔓冠の大鹿: mist off the antlers and low over the hooves, lit buds, fireflies (「多め」, no butterflies: Koudai-san, 2026-12-29).
+            // The sample drew the mist in a shader; these wisps stand in for it.
+            ["vine_crown_stag"] = new AuraSpec
+            {
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(540f, 370f), Count = 10, Turns = 2, Drift = new SwayPoint(70f, 330f), Sway = 24f, Spread = 150f,
+                        SizeFrom = 80f, SizeTo = 220f, Alpha = 0.3f, Colors = Mist,
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(1000f, 1470f), Rides = false, Count = 18, Turns = 1, Drift = new SwayPoint(-160f, 0f), Rise = -30f, Sway = 30f, Spread = 1300f,
+                        SizeFrom = 560f, SizeTo = 800f, Flat = 0.34f, Alpha = 0.2f, Colors = Mist,
+                    },
+                },
+                Lights = new AuraLights
+                {
+                    Buds = new[]
+                    {
+                        new SwayPoint(612f, 697f), new SwayPoint(776f, 739f), new SwayPoint(1134f, 822f), new SwayPoint(1089f, 854f),
+                        new SwayPoint(1202f, 1013f), new SwayPoint(1281f, 1135f), new SwayPoint(1115f, 1153f), new SwayPoint(1393f, 1217f),
+                    },
+                    Count = 64, Left = -63f, Top = 259f, Right = 1625f, Bottom = 1428f, Scale = 2.1645f,
+                    Color = new AuraColor(200, 245, 120), Rare = new AuraColor(140, 240, 212), Bud = new AuraColor(176, 230, 128),
+                },
+            },
+        };
+
+        /// <summary>Every art id with haze or lights, and its values.</summary>
+        public static IReadOnlyDictionary<string, AuraSpec> All => ByArtId;
+
+        public static AuraSpec Of(string artId) =>
+            !string.IsNullOrEmpty(artId) && ByArtId.TryGetValue(artId, out AuraSpec spec) ? spec : null;
+
+        /// <summary>
+        /// The dots of a moment, `turn` 0..1 through the loop. `moved` says where a painted point lies now. `behind` takes the
+        /// lights that fly behind the body, `front` everything else; both are cleared first.
+        /// </summary>
+        public static void Fill(AuraSpec spec, float turn, Func<SwayPoint, SwayPoint> moved, List<AuraDot> behind, List<AuraDot> front)
+        {
+            behind.Clear();
+            front.Clear();
+            foreach (AuraHaze haze in spec.Haze) Drift(haze, turn, haze.Rides ? moved(haze.At) : haze.At, front);
+            if (spec.Lights != null) Fly(spec.Lights, turn, moved, behind, front);
+        }
+
+        private static void Drift(AuraHaze z, float turn, SwayPoint at, List<AuraDot> into)
+        {
+            for (int i = 0; i < z.Count; i++)
+            {
+                double u = (turn * z.Turns + (double)i / z.Count) % 1.0, gone = u * (2.0 - u);
+                double alpha = Math.Min(1.0, u * 5.0) * Math.Pow(1.0 - u, 1.3) * z.Alpha * (0.7 + 0.3 * Pick(i + 9));
+                double x = at.X + z.Drift.X * gone + z.Sway * Math.Sin(u * 6.0 + Pick(i) * 2.0 * Math.PI) * u + z.Spread * (Pick(i + 3) - 0.5);
+                double y = at.Y + z.Drift.Y * gone + z.Rise * u * u;
+                double size = (z.SizeFrom + (z.SizeTo - z.SizeFrom) * gone) * (0.8 + 0.4 * Pick(i + 5));
+                double spin = z.Flat < 1f ? 0.0 : (Pick(i + 7) - 0.5) * 2.0 + u * 1.4 * (i % 2 == 1 ? 1 : -1);
+                into.Add(new AuraDot((float)x, (float)y, (float)size, (float)(size * z.Flat), (float)spin, (float)alpha, z.Colors[i % z.Colors.Length], i % Wisps));
+            }
+        }
+
+        private static void Fly(AuraLights z, float turn, Func<SwayPoint, SwayPoint> moved, List<AuraDot> behind, List<AuraDot> front)
+        {
+            double w = 2.0 * Math.PI * turn, k = z.Scale, whole = 2.0 * Math.PI;
+            foreach (SwayPoint bud in z.Buds)
+            {
+                SwayPoint p = moved(bud);
+                float size = (float)(56.0 * k);
+                front.Add(new AuraDot(p.X, p.Y, size, size, 0f, (float)(0.6 + 0.4 * Math.Sin(3.0 * w + bud.X * 0.013 + bud.Y * 0.009)), z.Bud, Light));
+            }
+            for (int i = 0; i < z.Count; i++)
+            {
+                double R(int j) => Pick(i * 7 + j);
+                double u = (turn * (1 + i % 2) + R(0)) % 1.0, x, y, a = 1.0;
+                if (i % 3 != 0)
+                {
+                    SwayPoint b = z.Buds[(int)(R(1) * z.Buds.Length)];
+                    x = b.X + k * ((R(5) - 0.5) * 150.0 + (30.0 + 60.0 * R(2)) * Math.Sin(w * (1 + i % 2) + R(3) * whole) + 70.0 * u * (R(4) - 0.4));
+                    y = b.Y + k * (40.0 + (R(6) - 0.5) * 120.0 - (150.0 + 200.0 * R(6)) * u);
+                    a = Math.Min(1.0, u * 6.0) * Math.Min(1.0, (1.0 - u) * 4.0);
+                }
+                else
+                {
+                    x = z.Left + (z.Right - z.Left) * R(2) + k * (38.0 * Math.Sin(w * 2.0 + R(3) * whole) + 22.0 * Math.Sin(w * 3.0 + R(5) * whole));
+                    y = z.Top + (z.Bottom - z.Top) * R(4) + k * (30.0 * Math.Sin(w + R(5) * whole) + 16.0 * Math.Sin(w * 3.0 + R(6) * whole));
+                }
+                a *= 0.28 + 0.72 * Math.Pow(0.5 + 0.5 * Math.Sin(w * (3 + i % 3) + R(4) * whole), 1.4);
+                bool far = i % 4 == 1;
+                float size = (float)((2.1 + 2.2 * R(3) * R(3) + (far ? -0.4 : 0.0)) * LightSpan * k);
+                (far ? behind : front).Add(new AuraDot((float)x, (float)y, size, size, 0f, (float)a, i % 5 == 0 ? z.Rare : z.Color, Light));
+            }
+        }
+
+        /// <summary>A fraction 0..1 that is the same for the same n.</summary>
+        private static double Pick(int n)
+        {
+            double x = Math.Sin(n * 127.1 + 3.7) * 43758.5453;
+            return x - Math.Floor(x);
+        }
+
+        /// <summary>
+        /// How dense shape `shape` is at (u, v), each −1..1 from its middle: a wisp is soft noise in a round fade, a light a small
+        /// core in a faint halo. The View paints its texture from this.
+        /// </summary>
+        public static float Density(int shape, float u, float v)
+        {
+            double d = Math.Sqrt(u * u + v * v);
+            if (shape == Light)
+            {
+                double r = d * LightSpan / 2.0;
+                double l = 1.0 - FigureSway.Smooth(0.1f, 1f, (float)r) + Math.Exp(-r * r / 3.2) * 0.40 + Math.Exp(-r * r / 16.0) * 0.17;
+                return (float)Math.Min(1.0, l * (1.0 - FigureSway.Smooth(5f, 8f, (float)r)));
+            }
+            double i = (u + 1.0) * 48.0, j = (v + 1.0) * 48.0;
+            double noise = Noise(i / 22.0 + 3.0, j / 30.0, shape) * 0.7 + Noise(i / 11.0, j / 17.0 + 7.0, shape) * 0.3;
+            return (1f - FigureSway.Smooth(0.15f, 1f, (float)d)) * FigureSway.Smooth(0.3f, 0.72f, (float)noise);
+        }
+
+        private static double Noise(double u, double v, int k)
+        {
+            double i = Math.Floor(u), j = Math.Floor(v), e = u - i, f = v - j;
+            double a = e * e * (3.0 - 2.0 * e), b = f * f * (3.0 - 2.0 * f);
+            double At(double p, double q)
+            {
+                double x = Math.Sin(p * 127.1 + q * 311.7 + k * 74.7) * 43758.5453;
+                return x - Math.Floor(x);
+            }
+            return (At(i, j) * (1.0 - a) + At(i + 1, j) * a) * (1.0 - b) + (At(i, j + 1) * (1.0 - a) + At(i + 1, j + 1) * a) * b;
+        }
+    }
+}

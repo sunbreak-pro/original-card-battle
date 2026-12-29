@@ -1,6 +1,6 @@
 // Where a standing picture is laid over a figure (#772).
 //
-// The pictures are not cut alike: the enemies' are painted down to their bottom edge, but the swordsman's has 418 px over
+// The pictures are not cut alike: most enemies' are painted down to their bottom edge, but the swordsman's has 418 px over
 // the head, where his upright sword stands, and about 100 px under the soles. Scaling a whole picture to the figure's height would leave the
 // swordsman a third smaller and floating, so each picture names its own head top, sole row and body centre, and the
 // soles are put on the figure's feet line (Koudai-san, 2026-11-25: the margins are absorbed by the soles, not cropped
@@ -37,14 +37,66 @@ namespace Trial.Battle
         }
     }
 
+    /// <summary>
+    /// Where the body lies in a picture whose shape is not a standing human's (a beast's face is off to one side, its back is the
+    /// highest thing over its feet). Points and widths in the px of the picture its ArtMarks were measured on. A point left out
+    /// is read as on a standing human: L.Chest and L.Head of the height over the feet, the omen over the head's middle.
+    /// </summary>
+    public sealed class ArtBody
+    {
+        /// <summary>The part that takes up room on the floor (0 = the silhouette's).</summary>
+        public float Width;
+        /// <summary>The painted part's edges, tail and leaves included.</summary>
+        public float Left, Right;
+        /// <summary>The point the omen's foot stands over: the horns' top, or a free place beside the head.</summary>
+        public StagePoint? Omen;
+        public StagePoint? Chest, Head;
+    }
+
     public static class ArtStand
     {
         // Measured on the pictures in Assets/Art/Characters/<id>/chr_<id>_idle_stand.png. Kept with the measured size
         // so a picture imported smaller (a lower max size) still stands on its soles.
         private static readonly Dictionary<string, ArtMarks> Marks = new Dictionary<string, ArtMarks>(StringComparer.Ordinal)
         {
+            ["polearm_warped"] = new ArtMarks(202f, 1534f, 320f, 640f, 1536f),
+            // Under its shoulders, not its middle: the neck and the head are half its length, and at gap 0 the head would
+            // cover the player.
+            ["shadow_hound"] = new ArtMarks(20f, 630f, 520f, 1308f, 630f),
+            // The middle of its four hooves
+            ["vine_crown_stag"] = new ArtMarks(121f, 1515f, 745f, 1656f, 1656f),
             ["swordsman"] = new ArtMarks(418f, 1434f, 524f, 1152f, 1536f),
         };
+
+        private static readonly Dictionary<string, ArtBody> Bodies = new Dictionary<string, ArtBody>(StringComparer.Ordinal)
+        {
+            // The spear reaches 55 screen px over the horns: the omen stands over the horns, a little right, clear of the spear.
+            ["polearm_warped"] = new ArtBody { Left = 19f, Right = 637f, Omen = new StagePoint(390f, 433f), Head = new StagePoint(300f, 520f) },
+            ["shadow_hound"] = new ArtBody
+            {
+                Width = 540f, Left = 58f, Right = 1308f, Omen = new StagePoint(600f, 20f), Chest = new StagePoint(470f, 290f), Head = new StagePoint(140f, 320f),
+            },
+            // The antlers end under the omens' highest place, so the omen stands over the back, behind them. Left of the face
+            // it would lie on the player once the two stand close.
+            ["vine_crown_stag"] = new ArtBody
+            {
+                Width = 720f, Left = 151f, Right = 1584f, Omen = new StagePoint(870f, 590f), Chest = new StagePoint(480f, 780f), Head = new StagePoint(300f, 440f),
+            },
+        };
+
+        /// <summary>What is known of the body in `id`'s picture, or null: then it is a standing human's.</summary>
+        public static ArtBody BodyOf(string id) => id != null && Bodies.TryGetValue(id, out ArtBody body) ? body : null;
+
+        /// <summary>Screen px per px of the measured picture for a figure `height` px tall; 0 without marks.</summary>
+        public static float ScaleOf(string id, float height) =>
+            id != null && Marks.TryGetValue(id, out ArtMarks m) && m.Sole > m.Top ? height / (m.Sole - m.Top) : 0f;
+
+        /// <summary>A point of the measured picture as seen from the feet of a figure `height` px tall: px right of them, px above them.</summary>
+        public static StagePoint FromFeet(string id, float height, StagePoint at)
+        {
+            float k = ScaleOf(id, height);
+            return k > 0f ? new StagePoint((at.X - Marks[id].CenterX) * k, (Marks[id].Sole - at.Y) * k) : new StagePoint(0f, 0f);
+        }
 
         /// <summary>The marks of `id`'s picture at `pictureW` × `pictureH` px; a picture without marks spans its whole height.</summary>
         public static ArtMarks MarksOf(string id, float pictureW, float pictureH)

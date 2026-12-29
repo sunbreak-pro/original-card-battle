@@ -134,6 +134,7 @@ namespace Trial.Battle
             public EnemyView V;
             public float X;
             public float Top;
+            public float OmenX, OmenTop;
             public float W;
             public bool Down;
             public bool Walking;
@@ -640,6 +641,8 @@ namespace Trial.Battle
                 {
                     row.X = fig.X;
                     row.Top = fig.Top;
+                    row.OmenX = fig.OmenX;
+                    row.OmenTop = fig.OmenTop;
                     row.W = StatusPanelLayout.EnemyPanelWidth(cells, Math.Max(1, fig.Size));
                     row.Walking = fig.Walking;
                 }
@@ -648,6 +651,8 @@ namespace Trial.Battle
                     int size = isPrimary ? Math.Max(1, o.EnemySize) : Math.Max(1, v.Share != null ? v.Share.Size : 0);
                     row.X = isPrimary || cells <= 0 || v.Share == null ? o.EnemyX : FloorSpec.FeetX(cells, v.Share.Cell, size);
                     row.Top = isPrimary ? o.EnemyTop : L.FeetY - FigureFrame.HeightOf(v.Frame != null ? v.Frame.ArtId : null, size);
+                    row.OmenX = row.X;
+                    row.OmenTop = row.Top;
                     row.W = StatusPanelLayout.EnemyPanelWidth(cells, size);
                     row.Walking = false;
                 }
@@ -797,7 +802,7 @@ namespace Trial.Battle
                 panel.PlaceAt(left);
             }
 
-            // Each omen's middle on its enemy's home x, 24 px inside the edges, its foot 14 px over that enemy's own head
+            // Each omen's middle on its enemy's home x (on ArtBody.Omen for a beast), 24 px inside the edges, its foot 14 px over that enemy's own head
             // (OmenPlace). Several keep apart (scene addition, §5.8): each slides at most BADGE_SLIDE_MAX off its head, eased over
             // BADGE_SLIDE_MS; one that slid far gets its ▼.
             List<FollowRow> badgeRows = rows.Count > 1 ? standing : rows;
@@ -805,14 +810,14 @@ namespace Trial.Battle
             if (badgeRows.Count > 1)
             {
                 items.Clear();
-                foreach (FollowRow r in badgeRows) items.Add(new RowItem { X = r.X, W = HudOmenBadge.BadgeW });
+                foreach (FollowRow r in badgeRows) items.Add(new RowItem { X = r.OmenX, W = HudOmenBadge.BadgeW });
                 SpreadRow(items, badgeLo, badgeHi, spread);
             }
             else
             {
                 spread.Clear();
                 foreach (FollowRow r in badgeRows)
-                    spread.Add(HudUtil.Clamp(r.X - HudOmenBadge.BadgeW / 2f, badgeLo, badgeHi - HudOmenBadge.BadgeW));
+                    spread.Add(HudUtil.Clamp(r.OmenX - HudOmenBadge.BadgeW / 2f, badgeLo, badgeHi - HudOmenBadge.BadgeW));
             }
             float slideShare = (float)(1.0 - Math.Exp(-3.0 * speed * _dtReal / BadgeSlideMs));
             // Review 19: with a drawer open the row has less room (the trio beside the journal); its badges may slide twice as far
@@ -822,7 +827,7 @@ namespace Trial.Battle
             for (int i = 0; i < badgeRows.Count; i++)
             {
                 FollowRow r = badgeRows[i];
-                float home = r.X - HudOmenBadge.BadgeW / 2f;
+                float home = r.OmenX - HudOmenBadge.BadgeW / 2f;
                 // KeepX's own shift at the screen's (or an open drawer's) edge, and the row's slide apart (at most 75 px) from there.
                 float edgeFree = HudUtil.Clamp(home, badgeLo, badgeHi - HudOmenBadge.BadgeW) - home;
                 float baseLeft = home + edgeFree;
@@ -834,11 +839,10 @@ namespace Trial.Battle
                 float left = home + edgeFree + v.BadgeOff.Value;
                 // DS tag.lift (review 19): an omen over a frame showing the held card's prediction tag (on the frame's top edge) rises
                 // just clear of the tag, eased over OMEN_LIFT_MS, so the card's number and the enemy's never touch.
-                float tagTop = r.Top - L.MarkPad.Top - L.PredTagH / 2f;
-                float need = v.Tagged ? HudUtil.Clamp(r.Top - L.Omen.OverHead - (tagTop - L.TagLiftGap), 0f, L.TagLift) : 0f;
+                float need = v.Tagged ? v.Omen.LiftOver(r.Top, r.OmenTop) : 0f;
                 v.Lift = snap || Math.Abs(need - v.Lift) < 0.25f ? need : v.Lift + (need - v.Lift) * liftShare;
-                v.Omen.Place(left, v.Omen.TopOver(r.Top, v.Lift));
-                v.Omen.SetTail(r.X - left);
+                v.Omen.Place(left, v.Omen.TopOver(r.OmenTop, v.Lift));
+                v.Omen.SetTail(r.OmenX - left);
                 // Review 17 (two enemies passing: the walking one's badge rode over its neighbour's): a walking
                 // enemy's badge goes behind the others until it arrives, as its figure does (battle_ui_ux_v2 §5.7).
                 v.Omen.SetBehind(r.Walking && badgeRows.Count > 1);
