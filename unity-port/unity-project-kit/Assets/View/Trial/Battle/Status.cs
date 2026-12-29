@@ -291,7 +291,7 @@ namespace Trial.Battle
             _elNode = UiNode.Of(_el);
             // js: scenes/battle/hud/status.js:85
             _edge = Ocb.El(_el, "ocbg-battle-stat-edge", EdgeCss);
-            _plate = env.Frame?.Plate(_edge, 0f, 0f, FramePlate.Steel);
+            _plate = env.Frame?.Plate(_el, 0f, 0f, FramePlate.Steel);
             RestyleEdge();
             // js: scenes/battle/hud/status.js:86 OCB.icon('heart', HEART, tok('crimson')), .ocbg-battle-stat-heart (position: absolute)
             _heart = Ocb.Icon(_el, "heart", Heart, DsTokens.Crimson);

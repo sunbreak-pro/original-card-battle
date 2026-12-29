@@ -172,6 +172,20 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
+        public void TheShadeOnTheLintel_IsRowsThatTouch_AndNeverOverlap()
+        {
+            List<BackgroundLayer> rows = Css.Backgrounds(HeaderBand.Css.BandOnFrame.Substring("background: ".Length).TrimEnd(';'), out _);
+            Assert.That(rows.Count, Is.EqualTo(6));
+            float y = 0f;
+            foreach (BackgroundLayer row in rows)
+            {
+                Assert.That(row.PosY.Px, Is.EqualTo(y));
+                y += row.SizeH.Px;
+            }
+            Assert.That(y, Is.LessThanOrEqualTo(HeaderBand.Band.H));
+        }
+
+        [Test]
         public void ALongNote_FitsOnlyWithTheClearanceBeforeTheButtons()
         {
             Assert.That(HeaderBand.ButtonsClearance, Is.EqualTo(28f), "the band's own gap between groups");

@@ -463,9 +463,13 @@ namespace Trial.Bridge
         public static class Css
         {
             public const string Band = "background: var(--panel); border-bottom: 1px solid var(--rule); box-shadow: 0 6px 18px rgba(16,20,29,.6);";
-            /// <summary>On the battle's painted lintel (battle-visual-v1 §4.13) the band is only a shade under its texts: open in the middle, where the picture shows. Six thin shades of growing height (together .66 and .61), so its foot fades out over the iron rail (y 58–73) instead of cutting the fittings in two.</summary>
-            public static readonly string BandOnFrame = "background: " + string.Join(", ", new[] { 64, 67, 70, 73, 76, 79 }.Select(h =>
-                "linear-gradient(90deg, rgba(11,13,20,.165) 0%, rgba(11,13,20,.165) 40%, rgba(11,13,20,0) 60%, rgba(11,13,20,0) 72%, rgba(11,13,20,.145) 83%) 0 0 / 100% " + h + "px no-repeat")) + ";";
+            /// <summary>On the battle's painted lintel (battle-visual-v1 §4.13) the band is only a shade under its texts: open in the middle, where the picture shows. Its foot fades out over the iron rail (y 58–73) in rows of 3 px, side by side: shades laid over one another add up their rounding into stripes.</summary>
+            public static readonly string BandOnFrame = "background: " + string.Join(", ",
+                new (int Y, int H, float Of)[] { (0, 64, 1f), (64, 3, .83f), (67, 3, .67f), (70, 3, .5f), (73, 3, .33f), (76, 3, .17f) }.Select(r =>
+                    "linear-gradient(90deg, " + Shade(.66f * r.Of) + " 0%, " + Shade(.66f * r.Of) + " 40%, " + Shade(0f) + " 60%, " + Shade(0f) + " 72%, " + Shade(.6f * r.Of) + " 83%) 0 " + r.Y + "px / 100% " + r.H + "px no-repeat")) + ";";
+
+            private static string Shade(float alpha) => "rgba(11,13,20," + alpha.ToString("0.###", CultureInfo.InvariantCulture) + ")";
+
             public const string ButtonOnFrame = "background: transparent; border: 1px solid transparent; border-radius: var(--radius-panel);";
             public const string ButtonOnFrameHover = "background: rgba(232,168,76,.16);";
             public const string PlaceName = "font: 700 28px/36px var(--font-display); letter-spacing: .04em; white-space: nowrap;";
