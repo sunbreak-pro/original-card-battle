@@ -522,7 +522,10 @@ namespace Trial.Battle
                     float h = UiNode.Of(el).H;
                     _hover = new HoverPart { El = el, Text = face.HoverLine, Lit = lit, Plain = face.Plain, Height = h > 0f ? h : 48f };
                 }
-                var at = ClearOfPanels(ClampX(box.X + box.W / 2f, HoverW) - HoverW / 2f, box.Y - HoverGap - _hover.Height, _hover.Height, box);
+                // Departs from the JS: with the floor lowered (battle-visual-v1 §4.0) a line right over the card would hide the cells
+                // it lights up, so it stops above their row.
+                float bottom = Math.Min(box.Y - HoverGap, L.FloorTop - DetailGap);
+                var at = ClearOfPanels(ClampX(box.X + box.W / 2f, HoverW) - HoverW / 2f, bottom - _hover.Height, _hover.Height, box);
                 if (_hover.El) UiNode.Of(_hover.El).Place(Fixed1(at.Left), Fixed1(at.Top));
             }
             else if (_hover != null)
