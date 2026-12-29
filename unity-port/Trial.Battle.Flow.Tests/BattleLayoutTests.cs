@@ -81,8 +81,8 @@ namespace Trial.Battle.Flow.Tests
         {
             // 2026-11-02: a stance card flies slower.
             { "STANCE_FLY_MS", BattlePacing.StanceFlyMs },
-            // 2026-12-28 (#89): the field stands 150 px lower, and the throw line and the guide move out of the panels' way.
-            { "HORIZON_Y", 706 }, { "FEET_Y", 720 }, { "THROW.y", 888 }, { "GUIDE.y", 96 },
+            // 2026-12-29 (#89): the field stands 180 px lower, and the throw line and the guide move out of the panels' way.
+            { "HORIZON_Y", 736 }, { "FEET_Y", 750 }, { "THROW.y", 893 }, { "GUIDE.y", 96 },
         };
 
         [Test]

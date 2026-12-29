@@ -25,12 +25,12 @@ namespace Trial.Battle
         /// Unity addition (2026-12-28 Koudai-san, #89): the horizon, the floor, the figures, the panels under them and the stance
         /// lists stand this far lower than the JS puts them, so more of the painted place shows between the header and the figures.
         /// </summary>
-        public const float FieldDrop = 150f;
+        public const float FieldDrop = 180f;
         /// <summary>The floor tiles' top (floor.js TOP 560).</summary>
         public const float FloorTop = 560f + FieldDrop;
 
-        /// <summary>The number panels' top (StatusPanelLayout.Top 614).</summary>
-        public const float PanelTop = 614f + FieldDrop;
+        /// <summary>The number panels' top: 14 px under the floor's 20 px cells. JS 614, under 40 px cells.</summary>
+        public const float PanelTop = FloorTop + 20f + 14f;
 
         /// <summary>HORIZON_Y — layout.md: the horizon; below it the ground is dark (floor, hand and numbers stay on dark ground).</summary>
         public const float HorizonY = 556f + FieldDrop; // js: scenes/battle/layout.js:15
@@ -84,7 +84,7 @@ namespace Trial.Battle
         /// <summary>THROW — ThrowLineView / battle-visual §5.3: the amber dashed line, only while a self card is held. JS 790: between the lowered panels and the hand here.</summary>
         public static class Throw // js: scenes/battle/layout.js:43
         {
-            public const float Y = 888f;
+            public const float Y = 893f;
             public const float X0 = 400f;
             public const float X1 = 1520f;
             public const float BelowAlpha = 0.6f;
