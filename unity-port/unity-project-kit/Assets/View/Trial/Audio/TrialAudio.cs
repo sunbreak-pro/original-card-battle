@@ -87,7 +87,7 @@ namespace Trial.Audio
         private int turn, dsTurn, stepTurn, errors;
         private double? dsLastHover, freezeAt, dspBase;
 
-        private readonly GameObject root;
+        private readonly GameObject root, masterHost;
         private readonly SfxPlayer player;
         private readonly AmbienceHost ambience;
         private readonly SfxClipCache cache;
@@ -133,13 +133,23 @@ namespace Trial.Audio
             player = SfxPlayer.Create(root, (float)state.Effects);
             player.Frame += Pump;
             player.Destroyed += OnHostDestroyed;
-            ambience = AmbienceHost.Create(root, state.Ambience, 1);
+            ambience = AmbienceHost.Create(ChildHost("Ambience"), state.Ambience, 1);
             lastEngine = ambience.Engine;
-            bus = MasterBus.Attach(root);
+            masterHost = ChildHost("Master");
+            bus = MasterBus.Attach(masterHost);
             bus.Prime(state.Master, state.Muted);
             int sr = AudioSettings.outputSampleRate;
             cache = new SfxClipCache(sr > 0 ? sr : PresetRenderer.DefaultSampleRate, state.Reverb);
             Current = this;
+        }
+
+        // Unity gives OnAudioFilterRead to one AudioSource or AudioListener of a GameObject and warns when there are more, so
+        // the two components that filter sit apart from the player's pool.
+        private GameObject ChildHost(string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(root.transform, false);
+            return go;
         }
 
         // ---- the pieces ---------------------------------------------------------------------------------------------
@@ -241,7 +251,7 @@ namespace Trial.Audio
             if (!bus)
             {
                 // the listener it sat on went away with its scene
-                bus = MasterBus.Attach(root);
+                bus = MasterBus.Attach(masterHost);
                 bus.Prime(state.Master, state.Muted);
             }
         }
@@ -536,7 +546,7 @@ namespace Trial.Audio
             cache.Dispose();
             if (!objectsGone)
             {
-                if (bus && bus.gameObject != root) DestroyObject(bus);
+                if (bus && bus.gameObject != masterHost) DestroyObject(bus);
                 if (root) DestroyObject(root);
             }
             else if (bus && Application.isPlaying)
