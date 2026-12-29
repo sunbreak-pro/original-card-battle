@@ -12,7 +12,7 @@ namespace Depiction.Bridge.Tests
 
         private static readonly CardDef[] FiveCards =
         {
-            CardCatalog.KesaCut, CardCatalog.ReachThrust, CardCatalog.GuardThrust, CardCatalog.Brace, CardCatalog.Feint,
+            CardCatalog.KesaCut, CardCatalog.ShadowLunge, CardCatalog.GuardThrust, CardCatalog.Brace, CardCatalog.Feint,
         };
 
         /// <summary>The first frame of turn 1 against the polearm at the given gap, the deck dealt in order.</summary>
@@ -56,7 +56,7 @@ namespace Depiction.Bridge.Tests
         public void ACardOutOfReach_SaysTheGapItNeeds()
         {
             DepictionFrame adjacent = FirstHand(0);
-            Assert.That(adjacent.Hand.First(c => c.Name == "伸び突き").ReachHint,
+            Assert.That(adjacent.Hand.First(c => c.Name == "影踏み").ReachHint,
                 Is.EqualTo("相手との間合いが 1〜2 のとき使用可能"), "1〜2 cannot reach a gap of 0");
 
             DepictionFrame far = FirstHand(3);
@@ -91,9 +91,9 @@ namespace Depiction.Bridge.Tests
         {
             BattleState close = TwoHounds(0);
             Assert.That(new[] { close.GapTo(0), close.GapTo(1) }, Is.EqualTo(new[] { 0, 1 }));
-            CardInstance thrust = close.Hand.First(c => c.Def == CardCatalog.ReachThrust);
+            CardInstance thrust = close.Hand.First(c => c.Def == CardCatalog.ShadowLunge);
             Assert.That(TurnLoop.Preview(close, thrust.InstanceId)!.InReach, Is.False, "the first enemy alone is out of 1〜2");
-            Assert.That(FaceOf(close, CardCatalog.ReachThrust).ReachHint, Is.EqualTo(""), "the second one stands at 1");
+            Assert.That(FaceOf(close, CardCatalog.ShadowLunge).ReachHint, Is.EqualTo(""), "the second one stands at 1");
 
             BattleState far = TwoHounds(3);
             Assert.That(new[] { far.GapTo(0), far.GapTo(1) }, Is.EqualTo(new[] { 3, 4 }));

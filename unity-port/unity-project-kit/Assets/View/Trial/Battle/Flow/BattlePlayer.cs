@@ -1688,9 +1688,15 @@ namespace Trial.Battle
                     break;
 
                 case CueKind.StaminaChange:
-                    if (cue.Amount > 0)
+                    if (T == UnitSide.Enemy)
                     {
-                        if (T == UnitSide.Player) for (int k = 0; k < cue.Amount; k++) Sfx("pip", k * Ms(EffectId.StaminaRecover));
+                        // An enemy's stamina is not drawn (battle-visual-v1 §4.5): its beat would hold the flow for nothing.
+                        if (cue.Amount > 0) TakePlanned(EffectId.StaminaRecover, cue.Amount);
+                        S.SetStamina(cue.StaminaAfter, cue.StaminaMax);
+                    }
+                    else if (cue.Amount > 0)
+                    {
+                        for (int k = 0; k < cue.Amount; k++) Sfx("pip", k * Ms(EffectId.StaminaRecover));
                         await HoldBeat(EffectId.StaminaRecover,
                             () => S.LightPips(cue.StaminaAfter, cue.StaminaMax, Ms(EffectId.StaminaRecover)),
                             () => S.SetStamina(cue.StaminaAfter, cue.StaminaMax), cue.Amount);

@@ -29,6 +29,9 @@ namespace Trial.Bridge
             ["snap_guard"] = new[] { CardCatalog.IronBlock.Id, CardCatalog.LowGuard.Id, CardCatalog.Bulwark.Id }, // #59 咄嗟の受け
             ["leg_sweep"] = new[] { CardCatalog.BodyCheck.Id },                                              // #62 足払い
             ["mist_step"] = new[] { CardCatalog.WaterStance.Id, CardCatalog.PurgeFlash.Id, CardCatalog.RootStride.Id }, // #70 霞み足
+            // v4.19: the two こうだいさん took out on 2026-12-29.
+            ["reach_thrust"] = new[] { CardCatalog.KesaCut.Id, CardCatalog.ThrowBlade.Id },                  // #10 伸び突き
+            ["step_in_guard"] = new[] { CardCatalog.SlideStep.Id, CardCatalog.DashIn.Id },                   // #37 足捌き・前
         };
 
         /// <summary>The dropped ids, each with the kept cards it is read as (the first is its successor).</summary>

@@ -77,7 +77,7 @@ namespace Depiction.Bridge.Tests
             CardFace face = CoreText.Face(card, TurnLoop.Preview(state, card.InstanceId), false);
             face.TraitLit = CardFaceText.Lamps(state, card.InstanceId, out face.LitOn);
 
-            // 血の舞 (0〜2, 間合い 2 以上 → 出血 +1; 伸び突き read 連動(Sk) from v4.13, #999): lit in the hand because the
+            // 血の舞 (0〜2, 間合い 2 以上 → 出血 +1; 伸び突き held this place until v4.19): lit in the hand because the
             // second hound stands at 2.
             Assert.That(face.TraitLit, Is.True);
             Assert.That(face.LitFor(0), Is.False, "framing the hound at 1 puts the lamp out");
@@ -179,7 +179,6 @@ namespace Depiction.Bridge.Tests
         }
 
         [TestCase("kesa_cut", "間合いが 0 なら、威力 +5", "間合いが 0 なら、この札の威力 15 → 20")]
-        [TestCase("reach_thrust", "間合いが 2 以上なら、威力 +5", "間合いが 2 以上なら、この札の威力 15 → 20")]
         [TestCase("brace", "出した後のスタミナが 6 以上なら、次のターンの回復 +1", "出した後のスタミナが 6 以上なら、次ターンの回復 3 → 4")]
         [TestCase("keen_eye", "出すとき、敵の予兆が攻撃なら、ドロー +1", "出すとき、敵の予兆が攻撃なら、さらに 1 枚引く")]
         [TestCase("war_cry", "直前に出した札もスキルの札なら、脆化 2 も付ける", "直前に出した札もスキルの札なら、敵に脆化 2 も付ける")]
@@ -196,17 +195,15 @@ namespace Depiction.Bridge.Tests
         }
 
         /// <summary>
-        /// battle-visual-v1 §9's samples were written on the v4.12 traits. swordsman_cards_v4 v4.13 (#999) gave 伸び突き
-        /// 連動(Sk) and 見切りの目 崩し後, so these two samples read on a copy that keeps the trait §9 shows.
+        /// battle-visual-v1 §9's samples were written on the v4.12 traits. swordsman_cards_v4 v4.13 (#999) gave
+        /// 見切りの目 崩し後, so this sample reads on a copy that keeps the trait §9 shows.
         /// </summary>
         private static CardDef AsSection9(CardDef def) => def.Id switch
         {
-            "reach_thrust" => def with { Trait = new Trait(BattleCore.TraitCondition.GapAtLeast, BattleCore.TraitEffect.PowerBonus, 5, Threshold: 2) },
             "keen_eye" => def with { Trait = new Trait(BattleCore.TraitCondition.OmenIs, BattleCore.TraitEffect.Draw, 1, Omen: OmenKind.Attack) },
             _ => def,
         };
 
-        [TestCase("reach_thrust", "このターンに先にスキルの札を出していれば、威力 +5")]
         [TestCase("keen_eye", "出すとき、敵のスタミナが 3 未満なら、ドロー +1")]
         [TestCase("guard_thrust", "このターンに先に防御の札を出していれば、この札の Guard の半分（切り上げ）を威力に足す")]
         [TestCase("rising_cut", "自分に集中が付いていれば、威力 +3")]

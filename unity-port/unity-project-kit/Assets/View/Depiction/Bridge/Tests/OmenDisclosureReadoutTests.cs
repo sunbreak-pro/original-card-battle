@@ -157,5 +157,20 @@ namespace Depiction.Bridge.Tests
             Assert.That(full.Frame.Omen.Disclosure, Is.EqualTo(2));
             Assert.That(read.Frame.Omen.Disclosure, Is.EqualTo(1));
         }
+
+        [Test]
+        public void TheHover_SaysWhatTheActionDoes_OnlyToAReaderOfTheEnemy()
+        {
+            OmenFrame read = TurnStartOmen(2), partly = TurnStartOmen(1);
+            Assert.Multiple(() =>
+            {
+                Assert.That(read.DetailTitle, Is.EqualTo("strike"));
+                Assert.That(read.DetailLines[0], Does.Contain("威力 4"));
+                Assert.That(read.PlanDetailTitle, Is.EqualTo("shell"));
+                Assert.That(partly.DetailTitle, Is.EqualTo(partly.KindLabel));
+                Assert.That(partly.DetailLines, Is.EqualTo(new[] { OmenDisclosure.UnknownLine }));
+                Assert.That(partly.PlanDetailLines, Is.EqualTo(new[] { OmenDisclosure.UnknownLine }));
+            });
+        }
     }
 }

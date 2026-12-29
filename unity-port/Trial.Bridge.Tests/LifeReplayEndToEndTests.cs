@@ -350,12 +350,10 @@ namespace Trial.Bridge.Tests
         }
 
         // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive; a change to one of
-        // them can ask for other seeds. With layer 1's fixed map (#1085) and the cards #86〜#90, lineage 4 is the short story
-        // (731 saved points; its heir falls on layer 1) and lineage 22 the long one (2355; its heir falls on layer 7). Of
-        // lineages 1〜40, 5, 13, 23, 24 and 25 play the story too. In the rest, life 2 falls or misses the trace, or the heir
-        // lives on until the calendar runs out, which this story does not reach.
-        [TestCase(4UL)]
-        [TestCase(22UL)]
+        // them can ask for other seeds. With layer 1's fixed map (#1085) and the cards of swordsman_cards_v4 v4.19, lineage 2
+        // plays the story (1033 saved points; its heir falls on layer 2), and it is the only one of lineages 1〜32 that does. In
+        // the rest, life 2 falls or misses the trace.
+        [TestCase(2UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
             var app = new App(Inheritance.NewLineage(lineageSeed));

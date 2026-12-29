@@ -14,7 +14,7 @@ namespace Depiction.Bridge.Tests
 
         private static readonly CardDef[] Kinds =
         {
-            CardCatalog.PurgeFlash, CardCatalog.Brace, CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.ReachThrust,
+            CardCatalog.PurgeFlash, CardCatalog.Brace, CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.ShadowLunge,
         };
 
         /// <summary>20 cards, dealt in this order (NoShuffle): the first hand holds 遠間の構え and 呼吸を整える (a card on oneself, so the gap does not matter).</summary>
