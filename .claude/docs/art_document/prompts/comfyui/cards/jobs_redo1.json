@@ -1,0 +1,35 @@
+{
+ "width": 1280,
+ "height": 784,
+ "seeds": [
+  11,
+  12
+ ],
+ "jobs": [
+  {
+   "id": "wrist_cut",
+   "name": "小手打ち",
+   "text": "Dark fantasy oil painting for a trading card illustration, thick visible opaque brush strokes, no outlines, forms built from clear planes of light, middle tone and shadow, muted dark surroundings, one strong focal point that still reads when the picture is shrunk to a thumbnail. Extreme close-up, wide landscape picture: an empty scaly green dragon-man hand with all five clawed fingers spread wide open in pain, a sharp white crescent of impact light across its wrist; below the open palm a plain wooden spear with a rust-red iron tip tumbles down through the air, not touching the hand. Rust flakes scatter. Dark brown background. No sword. The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
+  },
+  {
+   "id": "kesa_cut",
+   "name": "袈裟斬り",
+   "text": "Dark fantasy oil painting for a trading card illustration, thick visible opaque brush strokes, no outlines, forms built from clear planes of light, middle tone and shadow, muted dark surroundings, one strong focal point that still reads when the picture is shrunk to a thumbnail. Abstract wide landscape picture: black darkness split open by one single broad brush stroke of molten amber-gold light, perfectly diagonal from the upper right corner to the lower left corner, thick in the middle and tapering to sharp points at both ends, ragged edges, a few embers drifting off it. Only darkness and this one stroke of light. No weapon, no blade, no flame, no person, no object. The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
+  },
+  {
+   "id": "observe",
+   "name": "観察",
+   "text": "Dark fantasy oil painting for a trading card illustration, thick visible opaque brush strokes, no outlines, forms built from clear planes of light, middle tone and shadow, muted dark surroundings, one strong focal point that still reads when the picture is shrunk to a thumbnail. Extreme macro of one calm wide-open human eye filling the whole wide landscape picture, eyelashes and brow cropped by the edges; the clear blue-grey iris is huge, and in the round black pupil a tiny pale horned silhouette holding a spear is reflected. Cold blue-grey light, soft dark edges, still and quiet. No weapon in the foreground. The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
+  },
+  {
+   "id": "iron_block",
+   "name": "鉄の受け",
+   "text": "Dark fantasy oil painting for a trading card illustration, thick visible opaque brush strokes, no outlines, forms built from clear planes of light, middle tone and shadow, muted dark surroundings, one strong focal point that still reads when the picture is shrunk to a thumbnail. Close-up, wide landscape picture: one human forearm in a heavy riveted iron gauntlet raised across the picture from the lower left as a guard, and three huge black curved monster claws coming down from the upper right, scraping to a stop on the iron plate; a fierce burst of bright orange sparks exactly where they meet. Dark charcoal background, strong contrast. No sword. The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
+  },
+  {
+   "id": "leap_back",
+   "name": "跳び退り",
+   "text": "Dark fantasy oil painting for a trading card illustration, thick visible opaque brush strokes, no outlines, forms built from clear planes of light, middle tone and shadow, muted dark surroundings, one strong focal point that still reads when the picture is shrunk to a thumbnail. Wide panoramic landscape picture filled edge to edge with a dusty golden brown plain, side view: on the right a lean young traveller-swordsman with messy brown hair, a ragged slate-blue shawl and long torn cloak, dark leather boots and a straight steel longsword is caught in mid-air leaping backwards to the right, knees drawn up, cloak streaming to the left, feet high above the ground; on the left three long parallel grooves are torn through the bare earth where the person stood, with a burst of ochre-yellow dust rising from them. The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
+  }
+ ]
+}
