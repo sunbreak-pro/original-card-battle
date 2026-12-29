@@ -122,11 +122,20 @@ namespace Trial.Meta
         /// The small card's words inside its frame (Trial.Bridge.DepartTable's boxes, from the cell's top left): the cost
         /// circle, the attribute's icon and the reach tag on the top row, the name, then the first value's number and word
         /// (or, without a value, the card's first row of text). Only the number takes a role colour (30 px); every text
-        /// under 24 px keeps the body colour (battle-visual-v1 §2.3).
+        /// under 24 px keeps the body colour (battle-visual-v1 §2.3). A card with a picture of its own (CardArt) has it behind
+        /// the top row and the name.
         /// </summary>
-        public static void SmallFace(RectTransform parent, SmallCard card)
+        public static void SmallFace(RectTransform parent, SmallCard card, string cardId)
         {
             if (card == null) throw new ArgumentNullException(nameof(card));
+            Sprite art = ArtImage.Load(CardArt.PathOf(cardId));
+            if (art)
+            {
+                TableBox at = DepartTable.CardPicture;
+                ArtPlate.Make(parent, art, at.X, at.Y, at.W, at.H, name: "art");
+                GradientGraphic shade = GradientGraphic.Css(parent, DepartTable.Css.CardPictureShade, at.X, at.Y, at.W, at.H + 1f);
+                shade.raycastTarget = false;
+            }
             TableBox top = DepartTable.CardTop;
 
             // the cost circle

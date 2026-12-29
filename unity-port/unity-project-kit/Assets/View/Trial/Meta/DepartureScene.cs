@@ -580,7 +580,7 @@ namespace Trial.Meta
             if (!owned) cell.Face.Toggle("is-unowned", true, apply: false);
             cell.Face.Done();
             cell.Face.Node.Place(0f, 0f, box.W, box.H);
-            MetaCardFace.SmallFace(cell.Face.Root, small);
+            MetaCardFace.SmallFace(cell.Face.Root, small, def.Id);
             cell.Face.OnClick = () => Choose(def);
             cell.Face.Area.Up += e => { if (e != null && e.button == PointerEventData.InputButton.Right) Choose(def); };   // oncontextmenu
             cell.Face.Area.HoverChanged += on => HoverCard(def, on);
