@@ -23,6 +23,7 @@ Per picture in backdrops.json:
   cliff    layer 7's hidden place: ground that runs in from the left edge: { src, right: where it ends in the source;
            at: [source y of the ledge, stage y it lands on, scale] }
   arcs     lightning from cloud to cloud: { bolts: [x0, y0, x1, y1, width, light], in stage pixels; forks; seed }
+  sun      [x, y, radius, light] in stage pixels: the disc burns, and its glow spreads over the sky and the water below it
   warm     share of amber and orange taken out (amber belongs to the player, world-v1 section 3 rule 4)
 """
 import json
@@ -141,6 +142,24 @@ def dye(x: np.ndarray, stops: list, share: float) -> np.ndarray:
     toned = np.dstack([np.interp(light, at, ramp[:, i]) for i in range(3)]).astype(np.float32)
     strokes = (x - light[..., None]) * (toned @ np.array([0.299, 0.587, 0.114], np.float32) / np.maximum(light, 0.05))[..., None]
     return np.clip(toned + strokes * (1 - share), 0, 1)
+
+
+def kindle(x: np.ndarray, spec: list) -> np.ndarray:
+    """Make a painted sun shine (float, 0 to 1): a hot disc, two rings of glow, and a broken streak on the water under it."""
+    cx, cy, radius, light = spec
+    yy, xx = np.mgrid[:H, :W].astype(np.float32)
+    away = np.hypot(xx - cx, yy - cy) / radius
+    grey = x @ np.array([0.299, 0.587, 0.114], np.float32)
+    # what stands in front of the disc is darker than it, and stays dark
+    disc = smooth((1.04 - away) / 0.1) * smooth((x[..., 0] - 0.22) / 0.2)
+    near, wide = np.exp(-((away / 2.0) ** 2)), np.exp(-away / 3.6)
+    sky = smooth((cy + radius * 1.1 - yy) / (radius * 0.6)) * 0.7 + 0.3
+    streak = np.exp(-(((xx - cx) / (radius * (0.8 + 0.004 * np.maximum(yy - cy, 0)))) ** 2))
+    streak *= smooth((yy - cy - radius) / 40) * smooth((FEET + 10 - yy) / 160) * smooth((grey - 0.1) / 0.16)
+    lit = (disc * 0.62)[..., None] * np.array([1, 0.36, 0.24], np.float32)
+    lit = lit + ((near * 0.42 + wide * 0.3) * sky)[..., None] * np.array([0.9, 0.12, 0.12], np.float32)
+    lit = lit + (streak * 0.5)[..., None] * np.array([1, 0.24, 0.18], np.float32)
+    return 1 - (1 - np.clip(x, 0, 1)) * (1 - np.clip(lit * light, 0, 1))
 
 
 def recede(img: np.ndarray, spec: dict) -> np.ndarray:
@@ -358,6 +377,8 @@ def finish(source: Path, spec: dict) -> np.ndarray:
         x = floating_seat(x, source, spec["seat"])
     if "cap" in spec:
         x = hold_highlights(x, spec["cap"])
+    if "sun" in spec:
+        x = kindle(x, spec["sun"])
     if "dusk" in spec:
         x = x * (1 - spec["dusk"] * smooth((np.arange(H, dtype=np.float32) - 600) / 260))[:, None, None]
     return (np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)
