@@ -82,6 +82,12 @@ def hold_highlights(x: np.ndarray, cap: float) -> np.ndarray:
     return x * (bent / light)
 
 
+def soften(img: np.ndarray, share: float) -> np.ndarray:
+    """Take the photograph's finest grain down, so a realistic scene and the painted figures sit in one picture."""
+    broad = cv2.bilateralFilter(cv2.bilateralFilter(img, 9, 34, 5), 9, 34, 5).astype(np.float32)
+    return (img * (1 - share) + broad * share).astype(np.uint8)
+
+
 def fit(img: np.ndarray, ground: float, top: int = HEADER) -> np.ndarray:
     """Show the painting from its top edge down to the ground between the header band and the feet line.
 
@@ -395,6 +401,8 @@ def finish(source: Path, spec: dict) -> np.ndarray:
             img = img[:, spec["view"][0] : spec["view"][1]]
         if spec.get("flip"):
             img = img[:, ::-1].copy()
+        if "soften" in spec:
+            img = soften(img, spec["soften"])
         x = fit(calm_specks(img), spec["ground"], spec.get("top", HEADER)).astype(np.float32) / 255
     x = cool_amber(x, spec.get("warm", 0.7)) ** spec.get("lift", 1.0)
     colour, share = spec["tint"]
