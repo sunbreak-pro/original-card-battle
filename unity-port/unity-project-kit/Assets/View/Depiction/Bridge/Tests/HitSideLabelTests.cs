@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -23,9 +24,9 @@ namespace Depiction.Bridge.Tests
         /// <summary>Plays 袈裟斬り (+5 at 間合い 0) at <paramref name="gap"/> against an enemy holding <paramref name="enemyStatuses"/>.</summary>
         private static List<Cue> PlayKesaCut(int gap, StatusSet enemyStatuses, StatusSet playerStatuses = null)
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(state);
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
             BattleState ready = begin.State.WithEnemy(begin.State.Enemy with { Statuses = enemyStatuses });
@@ -76,9 +77,9 @@ namespace Depiction.Bridge.Tests
         private static List<Cue> PlayTenUnderBackwater(StatusSet enemyStatuses)
         {
             var hand = new[] { CardCatalog.Backwater, Ten, CardCatalog.Feint, CardCatalog.Brace, CardCatalog.BackLeap };
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(hand, 1), BattleSetup.SliceFieldCells, StartGap: 1);
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(hand, 1), BattleSetup.SliceFieldCells, StartGap: 1);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(state);
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
             BattleState ready = begin.State.WithEnemy(begin.State.Enemy with { Statuses = enemyStatuses });
@@ -109,12 +110,12 @@ namespace Depiction.Bridge.Tests
         public void ABlowTakenUnderBackwater_SaysTimesTwo()
         {
             // 穂先の突き (5, reaches 0〜2) into a player holding 背水の陣: 5 × 2 = 10.
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: 1);
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: 1);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(state);
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
-            EnemyActionDef thrust = Enemies.PolearmWarped.Actions["reach_thrust"];
+            EnemyActionDef thrust = RulePolearm.Def.Actions["reach_thrust"];
             BattleState ready = begin.State.WithOmen(0, EnemyAi.OmenOf(thrust));
             ready = ready with { Player = ready.Player.WithStance(CardCatalog.Backwater.Face.Stance, CardCatalog.Backwater.Id) };
             writer.Write(begin.Events, ready);

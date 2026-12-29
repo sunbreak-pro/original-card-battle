@@ -190,7 +190,7 @@ namespace Depiction.Bridge.Tests
                 Assert.That(DeckBuilder.LineOf(CardCatalog.BoarRush), Is.EqualTo("猪突猛進　コスト 3　攻撃"));
                 Assert.That(lines, Is.EqualTo(new[]
                 {
-                    "袈裟斬り", "コスト 2　攻撃　届く間合い 0〜1", "敵に 15 ダメージ。", "間合いが 0 なら、威力 +5。", "「肩口から斬り下ろす」",
+                    "袈裟斬り", "コスト 2　攻撃　届く間合い 0〜1", "敵に 9 ダメージ。", "間合いが 0 なら、威力 +5。", "「肩口から斬り下ろす」",
                 }));
                 Assert.That(DeckBuilder.DetailOf(CardCatalog.KesaCut).Count, Is.EqualTo(4), "no line for a conditional effect the card lacks");
                 Assert.That(DeckBuilder.DetailOf(CardCatalog.Brace)[1], Is.EqualTo("コスト 2　防御　自分向き"));

@@ -172,12 +172,12 @@ namespace BattleCore.Tests
         [Test]
         public void TheV410Changes_AreInTheCatalog()
         {
-            // swordsman_cards_v4 v4.10 (#824): #68 traded its Guard face and 転換 for 15 and 締め: 重撃,
+            // swordsman_cards_v4 v4.10 (#824): #68 traded its Guard face and 転換 for the lone band and 締め: 重撃,
             // and six cards were renamed.
             Assert.Multiple(() =>
             {
                 Assert.That(CardCatalog.CrescentCut.Attributes, Is.EqualTo(BattleAttribute.Attack), "#68: attack only");
-                Assert.That(CardCatalog.CrescentCut.Face.Power, Is.EqualTo(15), "#68: column 2 at 0〜1, a lone face");
+                Assert.That(CardCatalog.CrescentCut.Face.Power, Is.EqualTo(9), "#68: column 2 at 0〜1, a lone face");
                 Assert.That(CardCatalog.CrescentCut.Face.Guard, Is.EqualTo(0));
                 Assert.That(CardCatalog.CrescentCut.Trait!.Condition, Is.EqualTo(TraitCondition.Finisher));
                 Assert.That(CardCatalog.CrescentCut.Trait!.Effect, Is.EqualTo(TraitEffect.HeavyBlow));
@@ -275,12 +275,12 @@ namespace BattleCore.Tests
             // swordsman_cards_v4 v4.5 (#352): a handful of the changes, read straight off the tables.
             Assert.Multiple(() =>
             {
-                Assert.That(CardCatalog.KesaCut.Face.Power, Is.EqualTo(15), "#2: column 2 at 0〜1");
-                Assert.That(CardCatalog.BoarRush.Face.Power, Is.EqualTo(11), "#31: two faces at 1〜3");
+                Assert.That(CardCatalog.KesaCut.Face.Power, Is.EqualTo(9), "#2: column 2 at 0〜1");
+                Assert.That(CardCatalog.BoarRush.Face.Power, Is.EqualTo(7), "#31: two faces at 1〜3");
                 Assert.That(CardCatalog.BoarRush.Face.ReachOrDefault, Is.EqualTo(new Reach(1, 3)));
-                Assert.That(CardCatalog.ThrowBlade.Face.Power, Is.EqualTo(8), "#9: column 2 at 0〜3");
+                Assert.That(CardCatalog.ThrowBlade.Face.Power, Is.EqualTo(4), "#9: column 2 at 0〜3");
                 Assert.That(CardCatalog.ThrowBlade.Face.ReachOrDefault, Is.EqualTo(new Reach(0, 3)));
-                Assert.That(CardCatalog.GaleThrust.Face.Power, Is.EqualTo(14), "#73: two faces at 2〜3");
+                Assert.That(CardCatalog.GaleThrust.Face.Power, Is.EqualTo(8), "#73: two faces at 2〜3");
 
                 Assert.That(CardCatalog.Observe.Attribute, Is.EqualTo(BattleAttribute.Guard), "#22 is 防御 now");
                 Assert.That(CardCatalog.Observe.Face.Guard, Is.EqualTo(3));
@@ -299,15 +299,15 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void TheV46SideSweep_ReachesTwo_AtTwentyThree()
+        public void TheV420SideSweep_ReachesTwo_AtFifteen()
         {
-            // swordsman_cards_v4 v4.6 (#401, followed by #402): #5 横薙ぎ widened from 0〜1 to 0〜2 and
-            // dropped from 26 to 23 (column 3 at width 3 is 21, plus 素直 +2), so the stacked desk blow
-            // (23 + 9 + 5) × 1.5 rounds to 56, under §13 基準 15's 57. Nothing else on the card moved.
+            // swordsman_cards_v4 v4.6 (#401, followed by #402) widened #5 横薙ぎ from 0〜1 to 0〜2, and
+            // v4.20 took it to 15 (column 3 at width 3 is 13, plus 素直 +2): the stacked desk blow
+            // (15 + 7 + 5) × 1.5 rounds to 41, under §13 基準 15's 57.
             var card = CardCatalog.SideSweep;
             Assert.Multiple(() =>
             {
-                Assert.That(card.Face.Power, Is.EqualTo(23), "#5: 21 at 0〜2 plus 素直 +2");
+                Assert.That(card.Face.Power, Is.EqualTo(15), "#5: 13 at 0〜2 plus 素直 +2");
                 Assert.That(card.Face.ReachOrDefault, Is.EqualTo(new Reach(0, 2)));
                 Assert.That(card.Cost, Is.EqualTo(3));
                 Assert.That(card.Attributes, Is.EqualTo(BattleAttribute.Attack), "a lone attack face");
@@ -320,14 +320,14 @@ namespace BattleCore.Tests
         public void TheAttackPowers_AddUpToTheCanonTotal()
         {
             // §4.5: 「攻撃の値の合計は、…v4.10 で 312、v4.11 で 269、v4.13 で 267 になりました（初期 150、習得 117）」,
-            // over the attack cards' faces. v4.11 dropped four attack cards (43), v4.13 took #79's +2, v4.18 added five (44), v4.19 dropped #10 (15).
+            // over the attack cards' faces. v4.11 dropped four attack cards (43), v4.13 took #79's +2, v4.18 added five (44), v4.19 dropped #10 (15), v4.20 took every attack card down.
             var attacks = CardCatalog.All.Where(c => c.Attribute == BattleAttribute.Attack).ToList();
             Assert.Multiple(() =>
             {
                 Assert.That(attacks.Count, Is.EqualTo(29));
-                Assert.That(attacks.Sum(c => c.Face.Power), Is.EqualTo(296));
-                Assert.That(CardCatalog.Initial.Where(c => c.Attribute == BattleAttribute.Attack).Sum(c => c.Face.Power), Is.EqualTo(135));
-                Assert.That(CardCatalog.All.Skip(CardCatalog.InitialCount).Where(c => c.Attribute == BattleAttribute.Attack).Sum(c => c.Face.Power), Is.EqualTo(161));
+                Assert.That(attacks.Sum(c => c.Face.Power), Is.EqualTo(175));
+                Assert.That(CardCatalog.Initial.Where(c => c.Attribute == BattleAttribute.Attack).Sum(c => c.Face.Power), Is.EqualTo(81));
+                Assert.That(CardCatalog.All.Skip(CardCatalog.InitialCount).Where(c => c.Attribute == BattleAttribute.Attack).Sum(c => c.Face.Power), Is.EqualTo(94));
             });
         }
 
@@ -767,20 +767,20 @@ namespace BattleCore.Tests
         // Rows are widths 1 to 5, entries columns 1 to 4.
         private static readonly int[][] SingleRows =
         {
-            new[] { 8, 17, 27, 36 },
-            new[] { 7, 15, 24, 33 },
-            new[] { 6, 13, 21, 30 },
-            new[] { 5, 10, 17, 26 },
-            new[] { 4, 8, 13, 22 },
+            new[] { 5, 10, 17, 24 },
+            new[] { 4, 9, 15, 22 },
+            new[] { 3, 8, 13, 20 },
+            new[] { 2, 5, 9, 16 },
+            new[] { 1, 4, 7, 14 },
         };
 
         private static readonly int[][] DualRows =
         {
-            new[] { 5, 11, 18, 24 },
-            new[] { 5, 10, 16, 22 },
-            new[] { 4, 8, 14, 20 },
-            new[] { 3, 7, 11, 17 },
-            new[] { 2, 5, 8, 14 },
+            new[] { 3, 6, 11, 16 },
+            new[] { 3, 6, 10, 15 },
+            new[] { 2, 5, 8, 13 },
+            new[] { 2, 4, 7, 12 },
+            new[] { 1, 3, 5, 10 },
         };
 
         /// <summary>A lone attack face (単独の攻撃面).</summary>

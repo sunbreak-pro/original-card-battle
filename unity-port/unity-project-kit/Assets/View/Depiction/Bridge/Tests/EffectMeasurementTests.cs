@@ -19,6 +19,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -119,7 +120,7 @@ namespace Depiction.Bridge.Tests
                 deck.AddRange(Cards.BuildDeck(new[] { CardCatalog.Brace }, 1).Select(c => new CardInstance("filler-0", c.Def)));
                 for (int i = 1; i < 4; i++) deck.Add(new CardInstance("filler-" + i, CardCatalog.Brace));
 
-                var setup = new BattleSetup(Enemies.PolearmWarped, deck, BattleSetup.SliceFieldCells, StartGap: gap);
+                var setup = new BattleSetup(RulePolearm.Def, deck, BattleSetup.SliceFieldCells, StartGap: gap);
                 BattleState state = TurnLoop.Start(setup, new FixedRng(0.9999999)).State;
                 state = TurnLoop.BeginPlayerTurn(state, new FixedRng(0.9999999)).State;
                 state = state.WithEnemy(state.Enemy with { Guard = enemyGuard });
@@ -130,11 +131,14 @@ namespace Depiction.Bridge.Tests
                 StepResult play = TurnLoop.PlayCard(state, def.Id + "-0", new FixedRng(0.9999999));
                 found.Add((def.Id + " at gap " + gap + " into Guard " + enemyGuard, writer.Write(play.Events, play.State).Single()));
             }
+            // The rule tests' polearm shoves two cells, which no first-layer enemy does.
+            foreach (EnemyDef enemy in new[] { Enemies.PolearmWarped, RulePolearm.Def })
             foreach (int gap in new[] { 0, 1, 2, 3 })
             foreach (int playerGuard in new[] { 0, 2, 40 })
             foreach (int enemyStamina in new[] { 10, 1 })
             {
-                var setup = new BattleSetup(Enemies.PolearmWarped, PrototypeDeck.Build(), BattleSetup.SliceFieldCells, StartGap: gap);
+                var setup = new BattleSetup(enemy, PrototypeDeck.Build(), BattleSetup.SliceFieldCells, StartGap: gap,
+                    PlayerStartCell: gap == 0 ? 3 : 2); // room behind the player for a push of two
                 BattleState state = TurnLoop.Start(setup, new FixedRng(0.9999999)).State;
                 state = state.WithEnemy(state.Enemy with { Stamina = enemyStamina, NextTurnRecoveryBonus = enemyStamina == 1 ? -2 : 0 });
                 state = state.WithOmen(0, EnemyAi.DecideOmen(setup.Enemy, gap, enemyStamina));

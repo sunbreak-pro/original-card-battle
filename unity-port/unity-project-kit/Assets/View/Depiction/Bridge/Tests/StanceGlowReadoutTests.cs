@@ -6,6 +6,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -26,7 +27,7 @@ namespace Depiction.Bridge.Tests
             new CardInstance("brace-1", CardCatalog.Brace),
         };
 
-        private static BattleSetup Setup() => new BattleSetup(Enemies.PolearmWarped, Deck(), BattleSetup.SliceFieldCells, StartGap: 2);
+        private static BattleSetup Setup() => new BattleSetup(RulePolearm.Def, Deck(), BattleSetup.SliceFieldCells, StartGap: 2);
 
         /// <summary>The light as the screen keeps it: each landing frame moves it as StanceGlow.Change says.</summary>
         private sealed class Light
@@ -45,7 +46,7 @@ namespace Depiction.Bridge.Tests
         public void TheBodyLight_IsOnFromTheFirstStanceToTheEndOfTheTurn_AndOffBefore()
         {
             BattleState state = TurnLoop.Start(Setup(), NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             var player = new Light();
             var enemy = new Light();
 
@@ -91,7 +92,7 @@ namespace Depiction.Bridge.Tests
             // snaps each light to the opening frame (DepictionPlayer.SnapStanceGlows, StanceGlow.IsOn) before
             // the frame lands, so it is off at once. §5.18 順 3's fade on the carry-over panel is the run
             // screen's, not built yet.
-            DepictionFrame next = new CoreScriptWriter(Enemies.PolearmWarped).Opening(TurnLoop.Start(Setup(), NoShuffle).State);
+            DepictionFrame next = new CoreScriptWriter(RulePolearm.Def).Opening(TurnLoop.Start(Setup(), NoShuffle).State);
             Assert.That(StanceGlow.IsOn(next.Player), Is.False, "a new battle snaps the light off");
             Assert.That(StanceGlow.IsOn(next.Enemy), Is.False);
         }
@@ -100,7 +101,7 @@ namespace Depiction.Bridge.Tests
         public void TheReserveAtTurnEnd_GlowsThePipsBeforeTheShield_AndTheTurnEndFitsTwoSeconds()
         {
             BattleState state = TurnLoop.Start(Setup(), NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(state);
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
             writer.Write(begin.Events, begin.State);

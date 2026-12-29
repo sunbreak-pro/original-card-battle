@@ -369,7 +369,7 @@ namespace Trial.Battle.Flow.Tests
 
         private static Rig ToResult()
         {
-            var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed), GreedyAuto.Make());
+            var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed, playerMaxHp: BattlePlayerFlowTests.SturdyHp), GreedyAuto.Make());
             rig.Start();
             Assert.That(rig.RunUntil(() => rig.Hud.ResultUpAt >= 0), Is.True, "the result card rose");
             Assert.That(rig.Hud.ResultOutcome, Is.EqualTo(BattleOutcome.Won));

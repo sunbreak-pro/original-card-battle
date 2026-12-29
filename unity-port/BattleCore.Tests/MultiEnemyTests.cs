@@ -152,11 +152,11 @@ namespace BattleCore.Tests
             var after = TurnLoop.PlayCard(s, InHand(s, "wash_back"), NoRng).State;
 
             Assert.That(Enumerable.Range(0, 3).Select(after.GapTo), Is.EqualTo(new[] { 1, 2, 3 }), "nobody blocks the one in front");
-            Assert.That(after.Enemies.Select(u => u.Body.Hp), Is.EqualTo(new[] { 49, 49, 49 }), "11 each, and no wall");
+            Assert.That(after.Enemies.Select(u => u.Body.Hp), Is.EqualTo(new[] { 53, 53, 53 }), "7 each, and no wall");
         }
 
-        [TestCase("thrust_away", 2, 11)]
-        [TestCase("kick_away", 1, 5)]
+        [TestCase("thrust_away", 2, 6)]
+        [TestCase("kick_away", 1, 3)]
         public void ThePushingCards_OpenTheGap(string id, int cells, int power)
         {
             var s = Battle(8, 0, new[] { E("a") }, CardCatalog.All.Single(d => d.Id == id));

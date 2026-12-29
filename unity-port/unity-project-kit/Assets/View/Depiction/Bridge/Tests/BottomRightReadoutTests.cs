@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -27,9 +28,9 @@ namespace Depiction.Bridge.Tests
 
         private static (CoreScriptWriter Writer, BattleState State, DepictionFrame Frame) Begun()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Deck(), BattleSetup.SliceFieldCells, StartGap: 2);
+            var setup = new BattleSetup(RulePolearm.Def, Deck(), BattleSetup.SliceFieldCells, StartGap: 2);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(state);
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
             return (writer, begin.State, writer.Write(begin.Events, begin.State).Last().After);
@@ -118,9 +119,9 @@ namespace Depiction.Bridge.Tests
                 new CardInstance("feint-0", CardCatalog.Feint),
                 new CardInstance("kesa-1", CardCatalog.KesaCut),
             };
-            var setup = new BattleSetup(Enemies.PolearmWarped, deck, BattleSetup.SliceFieldCells, StartGap: 2);
+            var setup = new BattleSetup(RulePolearm.Def, deck, BattleSetup.SliceFieldCells, StartGap: 2);
             BattleState start = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             writer.Opening(start);
             StepResult begin = TurnLoop.BeginPlayerTurn(start, NoShuffle);
             DepictionFrame opened = writer.Write(begin.Events, begin.State).Last().After;

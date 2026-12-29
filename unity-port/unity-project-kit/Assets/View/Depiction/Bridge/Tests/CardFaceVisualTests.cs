@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -38,7 +39,7 @@ namespace Depiction.Bridge.Tests
         /// <summary>The polearm alone at the given gap, past turn 1's start.</summary>
         private static BattleState Polearm(int gap)
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             return TurnLoop.BeginPlayerTurn(state, NoShuffle).State;
         }
@@ -115,7 +116,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void ACardWithNoTrait_IsNeverLit()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(new[] { CardCatalog.SideSweep, CardCatalog.KesaCut }, 3),
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { CardCatalog.SideSweep, CardCatalog.KesaCut }, 3),
                 BattleSetup.SliceFieldCells, StartGap: 0);
             BattleState state = TurnLoop.BeginPlayerTurn(TurnLoop.Start(setup, NoShuffle).State, NoShuffle).State;
 
@@ -178,12 +179,12 @@ namespace Depiction.Bridge.Tests
             Assert.That(named, Is.Empty);
         }
 
-        [TestCase("kesa_cut", "間合いが 0 なら、威力 +5", "間合いが 0 なら、この札の威力 15 → 20")]
+        [TestCase("kesa_cut", "間合いが 0 なら、威力 +5", "間合いが 0 なら、この札の威力 9 → 14")]
         [TestCase("brace", "出した後のスタミナが 6 以上なら、次のターンの回復 +1", "出した後のスタミナが 6 以上なら、次ターンの回復 3 → 4")]
         [TestCase("keen_eye", "出すとき、敵の予兆が攻撃なら、ドロー +1", "出すとき、敵の予兆が攻撃なら、さらに 1 枚引く")]
         [TestCase("war_cry", "直前に出した札もスキルの札なら、脆化 2 も付ける", "直前に出した札もスキルの札なら、敵に脆化 2 も付ける")]
         [TestCase("back_leap", "敵の予兆が攻撃なら、Guard +3", "敵の予兆が攻撃なら、この札の Guard 4 → 7")]
-        [TestCase("body_check", "間合いが 0 なら、威力 +6。その場合、次のターンの回復が 1 減る", "間合いが 0 なら、威力 5 → 11。ただし次ターンの回復 3 → 2")]
+        [TestCase("body_check", "間合いが 0 なら、威力 +6。その場合、次のターンの回復が 1 減る", "間合いが 0 なら、威力 3 → 9。ただし次ターンの回復 3 → 2")]
         [TestCase("stone_throw", "間合いが 2 以上なら、この札のコスト −1", "間合いが 2 以上なら、この札のコスト 2 → 1")]
         [TestCase("observe", "出した後の手札が 2 枚以下なら、ドロー +1", "出した後の手札が 2 枚以下なら、さらに 1 枚引く")]
         public void TheConditionalEffect_IsOneSentence_AndTheHoverLineGivesTheNumbers(string id, string sentence, string hover)
@@ -287,7 +288,7 @@ namespace Depiction.Bridge.Tests
         public void TheDiscountedCost_IsMarked()
         {
             BattleState state = Polearm(2);
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(new[] { CardCatalog.ById("stone_throw") }, 6),
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { CardCatalog.ById("stone_throw") }, 6),
                 BattleSetup.SliceFieldCells, StartGap: 2);
             state = TurnLoop.BeginPlayerTurn(TurnLoop.Start(setup, NoShuffle).State, NoShuffle).State;
             CardInstance card = state.Hand.First();
@@ -308,7 +309,7 @@ namespace Depiction.Bridge.Tests
 
             Assert.That(kesa.Name, Is.EqualTo("袈裟斬り"));
             Assert.That(kesa.KindLine, Is.EqualTo("攻撃 ・ 敵 1 体 ・ 間合い 0〜1"));
-            Assert.That(kesa.Body, Does.Contain("間合いが 0 なら、この札の威力 15 → 20"));
+            Assert.That(kesa.Body, Does.Contain("間合いが 0 なら、この札の威力 9 → 14"));
             Assert.That(brace.KindLine, Is.EqualTo("防御 ・ 自分"));
             Assert.That(brace.Body, Does.StartWith("Guard 9 を得る。"));
         }

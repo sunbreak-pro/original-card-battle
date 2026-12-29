@@ -23,6 +23,7 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -133,6 +134,9 @@ namespace Depiction.Bridge.Tests
             }
         }
 
+        /// <summary>HP with which the unattended starter deck sometimes beats the pair: the run has to see both of them fall.</summary>
+        private const int SturdyHp = 120;
+
         // js: test/depiction/MultiEnemy.test.mjs:106
         [Test]
         public void TheRosterPair_SeedsOneToForty_PlaysToTheEndUnattended_FrameFollowsTheCore()
@@ -143,7 +147,7 @@ namespace Depiction.Bridge.Tests
             int hitBack = 0;
             for (int seed = 1; seed <= 40; seed++)
             {
-                CoreBattleSource source = Launch(Pair, seed, PairCells);
+                CoreBattleSource source = Launch(Pair, seed, PairCells, SturdyHp);
                 Fight ctx = FightToTheEnd(source, "pair|" + seed);
                 if (source.State.Result == GameResult.Won) won++;
                 else lost++;
@@ -556,7 +560,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void ATwoEnemyFight_IsWritten_WhereTheOneEnemyWriterThrew()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, PrototypeDeck.Build(), 8, MoreEnemies: new[] { Enemies.ById("crossbow_hunter") });
+            var setup = new BattleSetup(RulePolearm.Def, PrototypeDeck.Build(), 8, MoreEnemies: new[] { Enemies.ById("crossbow_hunter") });
             var source = new CoreBattleSource(setup, 1);
             for (int i = 0; i < 20 && !source.Finished; i++)
             {
@@ -703,11 +707,11 @@ namespace Depiction.Bridge.Tests
 
         // ======================================================================= the driver and its checks
 
-        private static CoreBattleSource Launch(IReadOnlyList<string> ids, int seed, int cells)
+        private static CoreBattleSource Launch(IReadOnlyList<string> ids, int seed, int cells, int playerMaxHp = Constants.PlayerMaxHp)
         {
             return new BattleLaunch
             {
-                EnemyId = ids[0], MoreEnemyIds = ids.Skip(1).ToList(), Seed = seed, FieldCells = cells, AutoPlay = true,
+                EnemyId = ids[0], MoreEnemyIds = ids.Skip(1).ToList(), Seed = seed, FieldCells = cells, AutoPlay = true, PlayerMaxHp = playerMaxHp,
             }.CreateSource();
         }
 

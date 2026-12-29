@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -31,7 +32,7 @@ namespace Depiction.Bridge.Tests
         // js: FreeStep.test.mjs:34
         private static CoreBattleSource Source(IReadOnlyList<EnemyDef> more = null, int cells = 7, int seed = 7)
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, DeckWithQuicken(), cells, MoreEnemies: more);
+            var setup = new BattleSetup(RulePolearm.Def, DeckWithQuicken(), cells, MoreEnemies: more);
             return new CoreBattleSource(setup, seed);
         }
 

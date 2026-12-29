@@ -203,12 +203,14 @@ namespace Trial.Battle.Flow.Tests.Fakes
         }
 
         public static CoreBattleSource Launch(string enemyId, int seed, int cells = 6, IReadOnlyList<string> more = null, int? startHp = null,
-            List<CardInstance> deck = null, int chainIndex = 1, int chainTotal = 1, int startGap = BattleLaunch.DefaultStartGap)
+            List<CardInstance> deck = null, int chainIndex = 1, int chainTotal = 1, int startGap = BattleLaunch.DefaultStartGap,
+            int playerMaxHp = Constants.PlayerMaxHp)
         {
             return new BattleLaunch
             {
                 EnemyId = enemyId, Seed = seed, FieldCells = cells, MoreEnemyIds = more != null ? more.ToList() : null, StartHp = startHp,
                 Deck = deck, ChainIndex = chainIndex, ChainTotal = chainTotal, StartGap = startGap,
+                PlayerMaxHp = playerMaxHp,
             }.CreateSource();
         }
 

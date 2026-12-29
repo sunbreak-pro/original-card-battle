@@ -358,8 +358,8 @@ namespace Trial.Bridge.Tests
         // 15 and 31 play the story too. In the rest, life 2 falls or misses the trace, or the heir lives on until the
         // calendar runs out, which this story does not reach. In 39 the unattended hand and an enemy that keeps its
         // distance only guard in turn, and that fight never ends.
-        [TestCase(10UL)]
-        [TestCase(17UL)]
+        [TestCase(63UL)] // the leftmost-card player of life 2 seldom comes back from layer 1
+        [TestCase(76UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
             var app = new App(Inheritance.NewLineage(lineageSeed));

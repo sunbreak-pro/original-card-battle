@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -89,7 +90,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(adjacent.Frame.Player.RangeGlyph, Is.EqualTo("0"));
             Assert.That(adjacent.State.Omen.ActionId, Is.EqualTo("shove"));
             Assert.That(apart.Frame.Player.RangeGlyph, Is.EqualTo("3"));
-            Assert.That(apart.State.Omen.ActionId, Is.EqualTo("step_forward"));
+            Assert.That(apart.State.Omen.ActionId, Is.EqualTo("lunge_thrust"));
             Assert.Throws<ArgumentOutOfRangeException>(() => new BattleLaunch { StartGap = -1 }.CreateSource());
         }
 
@@ -160,17 +161,17 @@ namespace Depiction.Bridge.Tests
             }));
             Assert.That(played.Select(e => e.Order), Is.EqualTo(Enumerable.Range(1, played.Count)));
 
-            // The end point, turn 1: the player stands behind Guard 17 + 構え 3, the
-            // polearm stepped in to gap 2, and its next omen is the sweep (攻撃・1〜2).
+            // The end point, turn 1: the player stands behind Guard 17 + 構え 3 less the 9 of
+            // 踏み込み突き, which brought the polearm in to gap 2, and its next omen is the sweep (攻撃・1〜3).
             DepictionFrame last = played.Last().After;
             Assert.That(last.Corner.Turn, Is.EqualTo(1));
             Assert.That(last.Player.RangeGlyph, Is.EqualTo("2"));
             Assert.That(last.Omen.Visible, Is.True);
             Assert.That(last.Omen.KindLabel, Is.EqualTo("攻撃"));
-            Assert.That(last.Omen.SideGlyph, Is.EqualTo("1〜2"));
+            Assert.That(last.Omen.SideGlyph, Is.EqualTo("1〜3"));
             Assert.That(last.Player.Hp, Is.EqualTo(50));
-            Assert.That(last.Player.Guard, Is.EqualTo(20));
-            Assert.That(last.Enemy.Hp, Is.EqualTo(60));
+            Assert.That(last.Player.Guard, Is.EqualTo(11));
+            Assert.That(last.Enemy.Hp, Is.EqualTo(66));
             Assert.That(last.Enemy.Statuses, Is.Empty);
             Assert.That(source.GuideText, Is.EqualTo(""));
             Assert.That(() => source.AdvanceAuto(), Throws.InvalidOperationException);

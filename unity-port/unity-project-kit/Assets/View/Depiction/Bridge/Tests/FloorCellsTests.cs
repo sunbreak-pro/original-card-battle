@@ -4,6 +4,7 @@
 // same file.
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -20,7 +21,7 @@ namespace Depiction.Bridge.Tests
         /// <summary>The polearm on the slice's line at the given gap, the writer past the opening.</summary>
         private static (BattleState State, CoreScriptWriter Writer) Begin(int gap)
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             var writer = new CoreScriptWriter(setup.Enemy);
             writer.Opening(state);
@@ -189,7 +190,7 @@ namespace Depiction.Bridge.Tests
             // battle_ui_ux_v2 §5.7 順 1 (#586): the walk takes 160 ms a cell, so each move's cue carries
             // the cells the core moved, in the order the core moved them.
             CardDef def = CardCatalog.All.Single(c => c.Id == cardId);
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(new[] { def, CardCatalog.Brace }, 3),
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { def, CardCatalog.Brace }, 3),
                 BattleSetup.SliceFieldCells, StartGap: gap);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             var writer = new CoreScriptWriter(setup.Enemy);
