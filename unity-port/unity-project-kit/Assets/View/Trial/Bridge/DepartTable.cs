@@ -125,7 +125,7 @@ namespace Trial.Bridge
         // The small card inside its cell (stage px from the cell's top left; the left border is the attribute's 6 px).
         public const float CardPadTop = 10f, CardPadRight = 10f, CardPadBottom = 10f, CardPadLeft = 12f;
         public const float CardBorderLeft = 6f, CardBorder = 1f, CardBorderIn = 2f;
-        public const float CostSize = 34f, AttrIconSize = 24f;
+        public const float CostSize = 34f, AttrIconSize = 30f;
 
         /// <summary>
         /// The card's own picture behind the top row and the name (#1039), inside the frame a card in the deck wears, at the

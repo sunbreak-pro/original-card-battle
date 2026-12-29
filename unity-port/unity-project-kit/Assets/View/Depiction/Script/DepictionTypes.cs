@@ -117,6 +117,10 @@ namespace Depiction
         /// The screen only prints it; a core battle refuses by reach (<see cref="PlayVerdict.OutOfRange"/>).
         /// </summary>
         public string RequiredRangeGlyph = "";
+        /// <summary>Whom the card is played on, as its face prints it: "敵 1 体", "敵すべて", "自分".</summary>
+        public string TargetWord = "";
+        /// <summary>The card's attribute as a word ("攻撃").</summary>
+        public string KindWord = "";
         /// <summary>
         /// The line the hover panel beside the card prints when the card aims at the opponent and no
         /// standing enemy is inside its reach right now ("相手との間合いが 1〜2 のとき使用可能", #261).
@@ -282,6 +286,10 @@ namespace Depiction
         public CardValueKind Kind;
         public string Number = "";
         public string Word = "";
+        /// <summary>The same value as a row of the card's text, around its number: "敵に " 15 " ダメージ".</summary>
+        public string Before = "", After = "";
+
+        public string Row => Before + Number + After;
     }
 
     /// <summary>A word with a dotted underline and what it means (battle-visual-v1 §7.1 / §7.5).</summary>
