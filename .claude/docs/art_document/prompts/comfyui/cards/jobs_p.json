@@ -1,0 +1,79 @@
+{
+ "brace": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick opaque impasto brushwork, soft lost edges between broad painted planes of light and shadow, muted colours, deep shadow at the edges, one single coloured light. a hooded sword traveller; a deep dull ash grey wool hood is pulled up and the inside of the hood is an empty solid black void; ragged dull ash grey mantle and long torn dull ash grey cloak with one round golden button, dark navy tunic, brown leather belts, black leather sleeves with brown elbow guards, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at the hip, stands facing us in front of a huge pale full moon, both hands resting on the golden pommel of the planted longsword, torn cloak spread wide; cold silver moonlight."
+ },
+ "iron_block": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick opaque impasto brushwork, soft lost edges between broad painted planes of light and shadow, muted colours, deep shadow at the edges, one single coloured light. Close side view: a black dragon hound with blue black scales and swept back horns bites into the middle of a raised steel plated forearm, the clenched steel fist stands above its snout; at the right, seen from the side and facing left, the large dull ash grey wool hood of the traveller, the inside of the hood is an empty solid black void; orange glow between the teeth and the steel."
+ },
+ "observe": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick opaque impasto brushwork, soft lost edges between broad painted planes of light and shadow, muted colours, deep shadow at the edges, one single coloured light. Seen over the shoulder of a hooded traveller whose dark grey wool hood fills the right side from behind, plain folded cloth; in the pale blue mist ahead stands a small slender black fawn with a white bone mask, thin white antlers and green leaves on its back."
+ },
+ "water_stance": {
+  "strengths": [
+   0.28,
+   0.38
+  ],
+  "prompt": "Dark fantasy oil painting, thick opaque impasto brushwork, soft lost edges between broad painted planes of light and shadow, muted colours, deep shadow at the edges, one single coloured light. A small hooded traveller in a dull ash grey cloak with an amber lantern stands upright on a still black lake at night, glowing turquoise rings of water spread around the feet and mirror below, dark pine shore far behind."
+ },
+ "dash_in": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick opaque impasto brushwork, soft lost edges between broad painted planes of light and shadow, muted colours, deep shadow at the edges, one single coloured light. Side view: a hooded sword traveller; a deep dull ash grey wool hood is pulled up and the inside of the hood is an empty solid black void; ragged dull ash grey mantle and long torn dull ash grey cloak with one round golden button, dark navy tunic, brown leather belts, black leather sleeves with brown elbow guards, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at the hip, dashes to the right, body leaning far forward, longsword held low ahead, torn cloak streaming behind; streaks of electric blue light trail to the left."
+ },
+ "feint": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick opaque impasto brushwork, soft lost edges between broad painted planes of light and shadow, muted colours, deep shadow at the edges, one single coloured light. Side view: a hooded sword traveller; a deep dull ash grey wool hood is pulled up and the inside of the hood is an empty solid black void; ragged dull ash grey mantle and long torn dull ash grey cloak with one round golden button, dark navy tunic, brown leather belts, black leather sleeves with brown elbow guards, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at the hip, lunges to the right and thrusts one straight steel longsword forward at full reach; behind at the left two translucent violet afterimages of the same hooded traveller, one with the sword raised overhead; violet light."
+ },
+ "boar_rush": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick opaque impasto brushwork, soft lost edges between broad painted planes of light and shadow, muted colours, deep shadow at the edges, one single coloured light. Side view: a hooded sword traveller; a deep dull ash grey wool hood is pulled up and the inside of the hood is an empty solid black void; ragged dull ash grey mantle and long torn dull ash grey cloak with one round golden button, dark navy tunic, brown leather belts, black leather sleeves with brown elbow guards, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at the hip, charges to the right with body leaning forward and one straight steel longsword levelled ahead; right behind a colossal crimson boar spirit with ivory tusks and a burning red eye charges in the same direction, its body dissolving into red smoke."
+ },
+ "leap_back": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick opaque impasto brushwork, soft lost edges between broad painted planes of light and shadow, muted colours, deep shadow at the edges, one single coloured light. Side view: a hooded sword traveller; a deep dull ash grey wool hood is pulled up and the inside of the hood is an empty solid black void; ragged dull ash grey mantle and long torn dull ash grey cloak with one round golden button, dark navy tunic, brown leather belts, black leather sleeves with brown elbow guards, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at the hip, is high in the air leaping back to the upper left with one straight longsword held low in front; at the lower right a giant black stag with a white bone mask, curved antlers and green leaves on its back slams its lowered head onto the ground, which bursts in golden dust and fire light."
+ },
+ "shield_push": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick opaque impasto brushwork, soft lost edges between broad painted planes of light and shadow, muted colours, deep shadow at the edges, one single coloured light. a hooded sword traveller; a deep dull ash grey wool hood is pulled up and the inside of the hood is an empty solid black void; ragged dull ash grey mantle and long torn dull ash grey cloak with one round golden button, dark navy tunic, brown leather belts, black leather sleeves with brown elbow guards, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at the hip, in the lower left, rams a round wooden shield with an iron rim to the right; the blow bursts in copper light and a tall mushroom creature with a huge violet cap, one small glowing pale green eye and root legs is thrown over backwards at the right."
+ },
+ "thrust_away": {
+  "strengths": [
+   0.38,
+   0.5
+  ],
+  "prompt": "Dark fantasy oil painting, thick opaque impasto brushwork, soft lost edges between broad painted planes of light and shadow, muted colours, deep shadow at the edges, one single coloured light. a hooded sword traveller; a deep dull ash grey wool hood is pulled up and the inside of the hood is an empty solid black void; ragged dull ash grey mantle and long torn dull ash grey cloak with one round golden button, dark navy tunic, brown leather belts, black leather sleeves with brown elbow guards, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at the hip, in the lower left, strikes forward to the right with an open palm; a cyan shock wave bursts from the palm and a dragon headed lizard soldier in worn leather and steel plates is hurled through the air to the upper right, arms and legs trailing."
+ },
+ "mow_down": {
+  "strengths": [
+   0.28,
+   0.38
+  ],
+  "prompt": "Dark fantasy oil painting, thick opaque impasto brushwork, soft lost edges between broad painted planes of light and shadow, muted colours, deep shadow at the edges, one single coloured light. a hooded sword traveller; a deep dull ash grey wool hood is pulled up and the inside of the hood is an empty solid black void; ragged dull ash grey mantle and long torn dull ash grey cloak with one round golden button, dark navy tunic, brown leather belts, black leather sleeves with brown elbow guards, dark brown trousers, brown knee guards, dark boots, a black iron lantern with an amber flame at the hip, in a wide stance with a longsword in the middle of a wide glowing pale gold ring of light; three dark beasts are thrown outward: a mushroom creature with a staff at the left, a flame shaped green slime at the upper right, a spined black hound at the lower right."
+ }
+}
