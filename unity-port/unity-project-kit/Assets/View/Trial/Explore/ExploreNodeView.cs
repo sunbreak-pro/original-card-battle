@@ -273,7 +273,7 @@ namespace Trial.Explore
             _edge = null;
             bool amber = Standing == NodeStanding.Current || Standing == NodeStanding.Reachable;
             if (!_picture || !(amber || Jump)) return;
-            float border = Jump ? 2f : _palette.Chamber(Standing, Kind).BorderWidth;
+            float border = Jump ? 2f : _palette.Chamber(Standing.Value, Kind).BorderWidth;
             const float o = MapArt.EdgeWidth;
             BoxGraphic ring = BoxGraphic.Make(Lift, RoomEdgeCss(border), -o, -o, _w + 2f * o, _h + 2f * o, "ocbg-explore-room-edge");
             ring.raycastTarget = false;
