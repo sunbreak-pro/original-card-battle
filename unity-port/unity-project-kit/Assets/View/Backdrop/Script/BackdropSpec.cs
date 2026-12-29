@@ -10,6 +10,8 @@
 // layer 1, and layers 5 and 6 sit a little below layer 3, keeping their hues. Each layer also stands a far view drawn in code
 // (Scenery, BackdropScenery) where the painted art for the layer will go, between the sky and the haze, so the haze
 // and the specks stay when the art lands.
+// 2026-12-29 (こうだいさん, #89): miasma leaks into layer 4, so its haze and specks are violet and its painted art is
+// purple and black. The code-drawn sky and crystals, seen only without the art, keep the pale values.
 namespace Backdrop
 {
     /// <summary>A colour in sRGB, 0〜1 per channel, with its alpha. The mockups blend in sRGB, so this does too.</summary>
@@ -178,8 +180,6 @@ namespace Backdrop
         private static readonly Rgba Cream = Rgba.Hex("#fbf8e2");    // the pale yellow of layer 2's sand and stone
         private static readonly Rgba Phosphor = Rgba.Hex("#b9a3ff"); // 燐光 (world-v1 §6)
         private static readonly Rgba Violet = Rgba.Hex("#8b6fd0");   // 菫 (world-v1 §6)
-        private static readonly Rgba Aqua = Rgba.Hex("#bff3ff");     // the prism tint of layer 4's crystals
-        private static readonly Rgba Lilac = Rgba.Hex("#d6c0ff");    // the other prism tint of layer 4, bleeding into the ground by its great crystals
         private static readonly Rgba Ultramarine = Rgba.Hex("#3a3ccc"); // the far light down the canyon of layer 6
         private static readonly Rgba Starlight = Rgba.Hex("#eef0ff"); // the cold white of layer 7's stars
 
@@ -345,18 +345,18 @@ namespace Backdrop
                 },
                 Hazes = new[]
                 {
-                    new Haze { Shape = HazeShape.TopGlow, Color = White.WithAlpha(0.6f), Size = 0.45f },
-                    new Haze { Shape = HazeShape.Shafts, Color = White.WithAlpha(0.3f), X = 0.5f, Size = 0.04f, Count = 5, Angle = -14f, Flicker = new Flicker(5000, 0.25f) },
-                    new Haze { Shape = HazeShape.Shafts, Color = White.WithAlpha(0.25f), X = 0.5f, Size = 0.035f, Count = 4, Angle = 15f, Flicker = new Flicker(6400, 0.3f) },
-                    new Haze { Shape = HazeShape.Radial, Color = Aqua.WithAlpha(0.3f), X = 0.12f, Y = 0.35f, Size = 0.5f, Flicker = new Flicker(5600, 0.3f) },
-                    new Haze { Shape = HazeShape.Radial, Color = Lilac.WithAlpha(0.3f), X = 0.93f, Y = 0.46f, Size = 0.58f, Flicker = new Flicker(7200, 0.3f) },
-                    new Haze { Shape = HazeShape.Radial, Color = Rgba.Hex("#b9a0ff", 0.26f), X = 0.05f, Y = 0.56f, Size = 0.38f, Flicker = new Flicker(6600, 0.3f) },
+                    new Haze { Shape = HazeShape.TopGlow, Color = Rgba.Hex("#5b4092", 0.45f), Size = 0.45f },
+                    new Haze { Shape = HazeShape.Shafts, Color = Rgba.Hex("#9a7ae0", 0.18f), X = 0.5f, Size = 0.04f, Count = 5, Angle = -14f, Flicker = new Flicker(5000, 0.25f) },
+                    new Haze { Shape = HazeShape.Shafts, Color = Rgba.Hex("#9a7ae0", 0.14f), X = 0.5f, Size = 0.035f, Count = 4, Angle = 15f, Flicker = new Flicker(6400, 0.3f) },
+                    new Haze { Shape = HazeShape.Radial, Color = Rgba.Hex("#7a5cc8", 0.26f), X = 0.12f, Y = 0.35f, Size = 0.5f, Flicker = new Flicker(5600, 0.3f) },
+                    new Haze { Shape = HazeShape.Radial, Color = Rgba.Hex("#8a64d8", 0.28f), X = 0.93f, Y = 0.46f, Size = 0.58f, Flicker = new Flicker(7200, 0.3f) },
+                    new Haze { Shape = HazeShape.Radial, Color = Rgba.Hex("#6a4fc0", 0.26f), X = 0.05f, Y = 0.56f, Size = 0.38f, Flicker = new Flicker(6600, 0.3f) },
                 },
-                Motes = new Motes { Count = 26, Color = White.WithAlpha(0.7f), SizePx = 3f, SpeedX = 0f, SpeedY = 3f, Twinkle = 0.95f },
+                Motes = new Motes { Count = 26, Color = Rgba.Hex("#d6c4ff", 0.6f), SizePx = 3f, SpeedX = 0f, SpeedY = 3f, Twinkle = 0.95f },
                 MoreMotes = new[]
                 {
-                    new Motes { Count = 14, Color = Rgba.Hex("#c8fbff", 0.7f), SizePx = 2.5f, SpeedX = 2f, SpeedY = -2f, Twinkle = 0.9f, Seed = 4 },
-                    new Motes { Count = 12, Color = Rgba.Hex("#e6d6ff", 0.7f), SizePx = 2.5f, SpeedX = -2f, SpeedY = 2f, Twinkle = 0.9f, Seed = 9 },
+                    new Motes { Count = 14, Color = Rgba.Hex("#a884ff", 0.6f), SizePx = 2.5f, SpeedX = 2f, SpeedY = -2f, Twinkle = 0.9f, Seed = 4 },
+                    new Motes { Count = 12, Color = Rgba.Hex("#c09cff", 0.6f), SizePx = 2.5f, SpeedX = -2f, SpeedY = 2f, Twinkle = 0.9f, Seed = 9 },
                 },
                 Scenery = new[]
                 {

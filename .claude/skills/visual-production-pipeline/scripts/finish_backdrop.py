@@ -13,6 +13,14 @@ Per picture in backdrops.json:
   cap      brightest the picture may get (0 to 1); layer 7's exploration veil is thin, so its labels need a dark picture
   dusk     share of light taken out of the ground towards the bottom, where layer 7's own glow is laid over it
   stars    layer 7's boss fight: { dust, small, large: how many; band: light of the milky band } laid over the sky
+  far      [hex, share, top, bottom] in stage pixels: haze across the whole width that pushes what stands on the horizon back
+  shear    boxes (source pixels) where thin dark spikes standing up from a skyline are painted over
+  recede   a rock too close to the viewer, set farther off: { rock: its outline in source pixels; hole: the box it leaves;
+           sky: where the sky that fills the hole is taken from (left, top); to: [centre x, centre y, scale, haze, turn] }
+  seat     a floating rock a boss sits on, over the finished scene: { src, box: its place in that painting; at: [left, right,
+           top], in stage pixels; haze: [hex, share] }
+  cliff    layer 7's hidden place: ground that runs in from the left edge: { src, right: where it ends in the source;
+           at: [source y of the ledge, stage y it lands on, scale] }
   arcs     lightning from cloud to cloud: { bolts: [x0, y0, x1, y1, width, light], in stage pixels; forks; seed }
   warm     share of amber and orange taken out (amber belongs to the player, world-v1 section 3 rule 4)
 """
@@ -106,6 +114,52 @@ def mend(img: np.ndarray, boxes: list) -> np.ndarray:
     return cv2.inpaint(img, mask, 5, cv2.INPAINT_TELEA)
 
 
+def shear(img: np.ndarray, boxes: list) -> np.ndarray:
+    """Take thin dark spikes off a skyline: whatever a wide brush cannot reach inside each box is painted over with sky."""
+    out = img
+    for left, top, right, bottom in boxes:
+        part = out[top:bottom, left:right]
+        light = cv2.GaussianBlur(cv2.cvtColor(part, cv2.COLOR_RGB2LAB)[..., 0], (0, 0), 1)
+        sky = cv2.GaussianBlur(cv2.morphologyEx(light, cv2.MORPH_CLOSE, np.ones((61, 61), np.uint8)), (0, 0), 12)
+        dark = (sky.astype(np.int16) - light > 7).astype(np.uint8)
+        body = cv2.morphologyEx(dark, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+        body = cv2.morphologyEx(body, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (45, 45)))
+        body = np.maximum.accumulate(body, axis=0)
+        thin = cv2.dilate(dark & (1 - body), np.ones((7, 7), np.uint8)) & (1 - body)
+        out = out.copy()
+        out[top:bottom, left:right] = cv2.inpaint(part, thin, 7, cv2.INPAINT_TELEA)
+    return out
+
+
+def recede(img: np.ndarray, spec: dict) -> np.ndarray:
+    """Take a near rock out, fill its place with sky from elsewhere in the painting, and set it back small and hazy."""
+    outline = np.array(spec["rock"], np.int32)
+    solid = np.zeros(img.shape[:2], np.uint8)
+    cv2.fillPoly(solid, [outline], 255, cv2.LINE_AA)
+    near = img.copy()
+    left, top, right, bottom = spec["hole"]
+    sx, sy = spec["sky"]
+    # the hole touches the painting's top edge, so both are mirrored there to give the clone a border on every side
+    pad = 60
+    tall = cv2.copyMakeBorder(img, pad, 0, 0, 0, cv2.BORDER_REFLECT_101)
+    patch = tall[sy : sy + bottom - top + pad, sx : sx + right - left]
+    tall[: pad] = cv2.blur(tall[: pad], (31, 31))
+    mask = np.full(patch.shape[:2], 255, np.uint8)
+    mask[:3], mask[-3:], mask[:, :3], mask[:, -3:] = 0, 0, 0, 0
+    centre = (left + patch.shape[1] // 2, top + patch.shape[0] // 2)
+    out = cv2.seamlessClone(patch, tall, mask, centre, cv2.NORMAL_CLONE)[pad:]
+    cx, cy, scale, haze, turn = spec["to"]
+    mid = outline.mean(axis=0)
+    move = cv2.getRotationMatrix2D((float(mid[0]), float(mid[1])), turn, scale)
+    move[:, 2] += np.array([cx, cy]) - mid
+    size = (img.shape[1], img.shape[0])
+    far = cv2.warpAffine(near, move, size, flags=cv2.INTER_AREA).astype(np.float32)
+    k = cv2.GaussianBlur(cv2.warpAffine(solid, move, size, flags=cv2.INTER_AREA), (0, 0), 0.8)[..., None] / 255
+    air = cv2.GaussianBlur(out, (0, 0), 40).astype(np.float32)
+    far = far * (1 - haze) + air * haze
+    return np.clip(out * (1 - k) + far * k, 0, 255).astype(np.uint8)
+
+
 def read(source: Path, name: str) -> np.ndarray:
     return cv2.cvtColor(cv2.imread(str(source / name)), cv2.COLOR_BGR2RGB)
 
@@ -187,6 +241,25 @@ def cloud_lightning(img: np.ndarray, spec: dict) -> np.ndarray:
     return 1 - (1 - np.clip(img, 0, 1)) * (1 - np.clip(lit, 0, 1))
 
 
+def lay_cliff(sky: np.ndarray, source: Path, spec: dict) -> np.ndarray:
+    """Set a cliff, painted against plain pale haze, into a night sky (float, 0 to 255)."""
+    img = read(source, spec["src"])[:, : spec["right"]]
+    light = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_RGB2LAB)[..., 0], (0, 0), 1.5)
+    solid = cv2.morphologyEx((light < 108).astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    outlines, _ = cv2.findContours(solid, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    mask = np.zeros_like(solid)
+    cv2.drawContours(mask, [max(outlines, key=cv2.contourArea)], -1, 1, cv2.FILLED)
+    # the light cracks open to the side are rock too, and a thin rim of haze is not
+    mask = cv2.erode(cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8)), np.ones((3, 3), np.uint8))
+    line, land, scale = spec["at"]
+    move = np.array([[scale, 0, 0], [0, scale, land - line * scale]], np.float32)
+    r = cv2.warpAffine(img, move, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT_101).astype(np.float32)
+    k = cv2.GaussianBlur(cv2.warpAffine(mask.astype(np.float32), move, (W, H)), (0, 0), 0.9)
+    edge = cv2.GaussianBlur(np.clip(k - np.roll(k, 5, axis=0), 0, 1), (0, 0), 2)[..., None]
+    r = r + edge * np.array([60, 54, 105], np.float32)
+    return sky * (1 - k[..., None]) + r * k[..., None]
+
+
 def over_void(source: Path, spec: dict) -> np.ndarray:
     """A sky without a ground, and floating rocks whose tops meet the feet line."""
     left, top, right, bottom = spec["sky"]
@@ -194,6 +267,10 @@ def over_void(source: Path, spec: dict) -> np.ndarray:
     out = out.astype(np.float32)
     if "stars" in spec:
         out = sow_stars(out, spec["stars"])
+    if "cliff" in spec:
+        out = lay_cliff(out, source, spec["cliff"])
+    if "rock" not in spec:
+        return np.clip(out, 0, 255).astype(np.uint8)
     rock, mask = cut_out(read(source, spec["rock"]), spec["rockBox"])
     for x0, x1, flip in spec["rocks"]:
         scale = (x1 - x0) / rock.shape[1]
@@ -213,11 +290,32 @@ def over_void(source: Path, spec: dict) -> np.ndarray:
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
+def floating_seat(x: np.ndarray, source: Path, spec: dict) -> np.ndarray:
+    """Hang a rock cut from another painting in the scene (float, 0 to 1), with the scene's haze gathering on its underside."""
+    rock, mask = cut_out(read(source, spec["src"]), spec["box"])
+    left, right, top = spec["at"]
+    size = (right - left, round(rock.shape[0] * (right - left) / rock.shape[1]))
+    r, m = (cv2.resize(p, size, interpolation=cv2.INTER_CUBIC) for p in (rock, mask))
+    r, m = r[:, ::-1].astype(np.float32) / 255, np.clip(m[:, ::-1], 0, 1)
+    edge = cv2.GaussianBlur(np.clip(m - np.roll(m, 5, axis=0), 0, 1), (0, 0), 2)[..., None]
+    r = np.clip(r * 1.6 + 0.03, 0, 1) + edge * np.array([0.27, 0.24, 0.47], np.float32)
+    colour, share = spec["haze"]
+    depth = share * (0.5 + 0.5 * np.linspace(0, 1, size[1], dtype=np.float32))[:, None, None]
+    r = r * (1 - depth) + rgb(colour) * depth
+    rows, cols = min(size[1], H - top), min(size[0], W - left)
+    part, k = x[top : top + rows, left : left + cols], m[:rows, :cols, None]
+    part[:] = part * (1 - k) + r[:rows, :cols] * k
+    return x
+
+
 def finish(source: Path, spec: dict) -> np.ndarray:
-    if "rock" in spec:
+    if "sky" in spec:
         x = over_void(source, spec).astype(np.float32) / 255
     else:
         img = mend(read(source, spec["src"]), spec.get("mend", []))
+        img = shear(img, spec.get("shear", []))
+        for rock in spec.get("recede", []):
+            img = recede(img, rock)
         if "view" in spec:
             img = img[:, spec["view"][0] : spec["view"][1]]
         if spec.get("flip"):
@@ -235,8 +333,15 @@ def finish(source: Path, spec: dict) -> np.ndarray:
     noise = cv2.resize(np.random.default_rng(3).random((9, 24), np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
     k = (k * (0.75 + 0.5 * noise))[..., None]
     x = x * (1 - k) + rgb(colour) * k
+    if "far" in spec:
+        colour, share, top, bottom = spec["far"]
+        y = np.arange(H, dtype=np.float32)
+        k = (smooth((y - top) / 120) * smooth((bottom - y) / 30) * share)[:, None, None]
+        x = x * (1 - k) + rgb(colour) * k
     if "arcs" in spec:
         x = cloud_lightning(x, spec["arcs"])
+    if "seat" in spec:
+        x = floating_seat(x, source, spec["seat"])
     if "cap" in spec:
         x = hold_highlights(x, spec["cap"])
     if "dusk" in spec:
