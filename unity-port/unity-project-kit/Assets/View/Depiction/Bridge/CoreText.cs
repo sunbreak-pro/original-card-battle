@@ -93,6 +93,7 @@ namespace Depiction.Bridge
             var face = new CardFace
             {
                 Id = card.InstanceId,
+                ArtId = def.Id,
                 Name = def.Name,
                 // The cost a コスト −1 trait leaves right now is the core's (TurnLoop.Preview).
                 Cost = preview != null ? preview.Cost : def.Cost,
