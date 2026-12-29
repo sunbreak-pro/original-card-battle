@@ -38,7 +38,7 @@ namespace Trial.Battle.Tests
             Assert.That(BattleFrameArt.AltarRight.X, Is.EqualTo(BattleFrameArt.AltarLeft.X + BattleFrameArt.AltarLeft.W));
             Assert.That(BattleFrameArt.AltarRight.X + BattleFrameArt.AltarRight.W, Is.EqualTo(L.W));
             Assert.That(BattleFrameArt.AltarLeft.Y + BattleFrameArt.AltarLeft.H, Is.EqualTo(L.H));
-            Assert.That(BattleFrameArt.LintelRight.X, Is.LessThan(BattleFrameArt.LintelLeft.X + BattleFrameArt.LintelLeft.W));
+            Assert.That(BattleFrameArt.LintelRight.X, Is.EqualTo(BattleFrameArt.LintelLeft.X + BattleFrameArt.LintelLeft.W));
             Assert.That(BattleFrameArt.LintelRight.X + BattleFrameArt.LintelRight.W, Is.EqualTo(L.W));
         }
 

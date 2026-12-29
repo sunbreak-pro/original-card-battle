@@ -22,8 +22,8 @@ namespace Trial.Battle
         /// <summary>The altar's halves, 960 × 360: the screen's bottom corners, the hand's space open between them.</summary>
         public static readonly StageBox AltarLeft = new StageBox(0f, 720f, 960f, 360f), AltarRight = new StageBox(960f, 720f, 960f, 360f);
 
-        /// <summary>The lintel's halves over the header (the right one mirrored); they overlap by 2 px so no seam shows.</summary>
-        public static readonly StageBox LintelLeft = new StageBox(0f, -10f, 961f, 200f), LintelRight = new StageBox(959f, -10f, 961f, 200f);
+        /// <summary>The lintel's halves over the header (the right one mirrored). They share the edge at x 960: over one another their soft shadows would draw a dark line there.</summary>
+        public static readonly StageBox LintelLeft = new StageBox(0f, -10f, 960f, 200f), LintelRight = new StageBox(960f, -10f, 960f, 200f);
 
         /// <summary>A plate reaches this far outside its part's box; its corner in px, and as a fraction of the picture.</summary>
         public const float PlateOutset = 6f, PlateCorner = 22f, PlateSlice = 88f / 384f;
