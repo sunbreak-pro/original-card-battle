@@ -1,4 +1,4 @@
-// The enemy's omen as it stands on the picture (battle-visual-v1 §4.4, #1081): a line icon and a number in its colour, each with a
+// The enemy's omen as it stands on the picture (battle-visual-v1 §4.4, #1081): a painted icon and a number in its kind's colour, each with a
 // dark edge of its own, and no panel. The DS's plate (vendor/ds/bundle.js:300-338) had one, and with it a kind word, a hit mark
 // and a corner swatch; what each of those said is now in the shape, the grey struck look and the strip under it. The edged
 // pieces are the number panels' too (§4.5).
@@ -28,7 +28,7 @@ namespace Trial.Kit
     public static partial class Ocb
     {
         /// <summary>The coming action: icon, number, status icons, the gap between them.</summary>
-        public const float OmenIconPx = 52f, OmenValuePx = 44f, OmenStatusPx = 32f, OmenGapPx = 6f;
+        public const float OmenIconPx = 52f, OmenValuePx = 44f, OmenStatusPx = 40f, OmenGapPx = 6f;
 
         /// <summary>The strip under an omen: the way its enemy's stripes run on the floor.</summary>
         public const float OmenStripW = 72f, OmenStripH = 12f;
@@ -39,6 +39,22 @@ namespace Trial.Kit
 
         private const float SolidStroke = 2.6f, LineStroke = 2.4f;
         private static readonly HashSet<string> Solid = new HashSet<string> { "shield", "bleed" };
+
+        /// <summary>
+        /// The painted icon (BattleIcons) in a box of `size`, its edge standing out of the box, or null when there is no picture:
+        /// the caller then draws the line icon.
+        /// </summary>
+        public static RectTransform GameIcon(RectTransform parent, string icon, float size, bool miss = false)
+        {
+            string id = BattleIcons.IdOf(icon);
+            Sprite art = id == null ? null : ArtImage.Load(BattleIcons.PathOf(id, miss));
+            if (!art) return null;
+            RectTransform box = Ui.Div(parent, "icon " + icon, 0f, 0f, size, size);
+            Fixed(box);
+            float side = size * BattleIcons.Box, over = (side - size) * 0.5f;
+            ArtPlate.Make(box, art, -over, -over, side, side, mirror: BattleIcons.Mirrored(icon), name: "art");
+            return box;
+        }
 
         /// <summary>
         /// An icon that reads with no panel under it: its path `edge` px wider in the ground colour below it. `solid` fills the
@@ -76,8 +92,8 @@ namespace Trial.Kit
             const float edge = 3f, statusEdge = 2.5f;
             string css = OmenRowCss + "gap: " + Num(OmenGapPx) + "px;";
             OcbElement row = Make<OcbElement>(parent, "ocb-omen", css);
-            if (!string.IsNullOrEmpty(d.Icon)) EdgedIcon(row.Root, d.Icon, OmenIconPx, d.Miss ? MissInk : d.Color, edge, solid: false, lit: d.Lit);
-            foreach (string s in d.StatusIcons) EdgedIcon(row.Root, s, OmenStatusPx, d.Miss ? MissInk : DsTokens.Ink, statusEdge, solid: false);
+            if (!string.IsNullOrEmpty(d.Icon)) OmenIconOf(row.Root, d.Icon, OmenIconPx, d.Miss ? MissInk : d.Color, edge, d);
+            foreach (string s in d.StatusIcons) OmenIconOf(row.Root, s, OmenStatusPx, d.Miss ? MissInk : DsTokens.Ink, statusEdge, d);
             foreach (string w in d.StatusWords) Text(row.Root, w, EdgedWord(22f, d.Miss ? MissInk : DsTokens.Ink), "word");
             TMPro.TextMeshProUGUI b = null;
             if (!string.IsNullOrEmpty(d.Value)) b = Text(row.Root, d.Value, EdgedNumber(OmenValuePx, edge, d.Miss ? MissInk : d.Color), "b");
@@ -86,6 +102,11 @@ namespace Trial.Kit
             if (b != null && d.Lit) TextGlow.For(b, new[] { new TextShadow(0f, 0f, 18f, DsTokens.Phosphor) });
             if (d.Miss) StrikeThrough(row);
             return row;
+        }
+
+        private static void OmenIconOf(RectTransform row, string icon, float size, Rgba ink, float edge, OcbOmenData d)
+        {
+            if (!GameIcon(row, icon, size, d.Miss)) EdgedIcon(row, icon, size, ink, edge, solid: false, lit: d.Lit && icon == d.Icon);
         }
 
         private static void StrikeThrough(OcbElement row)

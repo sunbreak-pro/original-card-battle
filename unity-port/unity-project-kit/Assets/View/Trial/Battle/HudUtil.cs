@@ -178,8 +178,8 @@ namespace Trial.Battle
         // js: scenes/battle/hud/util.js:91
         /// <summary>
         /// statusIconOf(OCB, label): a status word's 付録 A icon id, looked up by its name in the design system's STATUS table
-        /// ("出血" → bleed). Presentation only: the word itself is the script's. Null for a word the table does not draw (a
-        /// boss's own statuses, a stance).
+        /// ("出血" → bleed), or a boss's word by its picture (BattleIcons). Presentation only: the word itself is the script's. Null for a
+        /// word with neither (a stance).
         /// </summary>
         public static HudStatusIcon? StatusIconOf(string label)
         {
@@ -195,7 +195,10 @@ namespace Trial.Battle
                 // Not a status of the DS's table: the mark of UnitFrame.Broken.
                 _statusIds[BrokenLabel] = new HudStatusIcon("broken", false);
             }
-            return label != null && _statusIds.TryGetValue(label, out HudStatusIcon hit) ? hit : (HudStatusIcon?)null;
+            if (label != null && _statusIds.TryGetValue(label, out HudStatusIcon hit)) return hit;
+            // A boss's word has a picture and no line icon to fall back on.
+            string boss = BattleIcons.BossWordId(label);
+            return boss != null && ArtImage.Load(BattleIcons.PathOf(boss)) ? new HudStatusIcon(boss, false) : (HudStatusIcon?)null;
         }
 
         // ---- the one tooltip ----------------------------------------------------------------------------

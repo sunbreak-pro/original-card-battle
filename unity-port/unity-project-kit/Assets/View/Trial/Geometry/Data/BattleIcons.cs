@@ -1,0 +1,68 @@
+// The battle's painted icons (battle-visual-v1 §4.4 / §4.5, #1081): the omens' and the statuses', in colour with their own dark
+// edge, so they are neither tinted nor edged by the code. Pure C#: which picture stands for which icon or word. The kit loads
+// them (Ocb.GameIcon) and draws the line icon where a picture is missing.
+using System;
+using System.Collections.Generic;
+
+namespace Trial.Geometry
+{
+    public static class BattleIcons
+    {
+        /// <summary>The folder under Resources.</summary>
+        public const string Prefix = "BattleIcon/";
+
+        /// <summary>A picture's side over its shape's: the shape is drawn on 64 of the picture's 76 units, the rest is room for the edge.</summary>
+        public const float Box = 76f / 64f;
+
+        // DS icon → picture. Both arrows are the one pair of boots, stepping left as drawn.
+        private static readonly Dictionary<string, string> ByIcon = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "sword", "attack" }, { "shield", "guard" }, { "star", "skill" }, { "flag", "stance" }, { "rest", "rest" },
+            { "seal", "inflict" }, { "back", "move" }, { "forward", "move" },
+        };
+
+        /// <summary>The statuses the DS table has under the same id, and 崩し中.</summary>
+        private static readonly string[] Shared =
+        {
+            "bleed", "brittle", "slow", "intimidate", "fatigue", "empower", "focus", "insight", "agile", "regen", "broken",
+        };
+
+        // The bosses' words, which the DS has no icon for.
+        private static readonly Dictionary<string, string> ByBossWord = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "瘴気纏い", "miasma-cloak" }, { "呪縛", "binding" }, { "鉤爪", "hook" }, { "深み", "depths" }, { "根張り", "rooting" },
+            { "枯らし", "withering" }, { "芽吹き", "sprouting" }, { "爛れ", "festering" }, { "惑い", "bewildered" }, { "凍て", "frost" },
+            { "影縫い", "shadowstitch" },
+        };
+
+        /// <summary>Every picture's id, once each; its grey twin is <see cref="PathOf"/> with miss.</summary>
+        public static readonly IReadOnlyList<string> Ids = AllIds();
+
+        /// <summary>The picture for a DS icon name or a picture's own id, or null when there is none.</summary>
+        public static string IdOf(string icon)
+        {
+            if (string.IsNullOrEmpty(icon)) return null;
+            if (ByIcon.TryGetValue(icon, out string id)) return id;
+            foreach (string known in Ids) if (known == icon) return known;
+            return null;
+        }
+
+        /// <summary>The boots face left as drawn; a step to the right turns them.</summary>
+        public static bool Mirrored(string icon) => icon == "forward";
+
+        /// <summary>The picture of a boss's status word, or null.</summary>
+        public static string BossWordId(string word) => word != null && ByBossWord.TryGetValue(word, out string id) ? id : null;
+
+        /// <summary>Under Resources, no extension. The grey twin is for an omen that will not reach: a tint cannot take a picture's colour away.</summary>
+        public static string PathOf(string id, bool miss = false) => Prefix + id + (miss ? "-grey" : "");
+
+        private static List<string> AllIds()
+        {
+            var ids = new List<string>();
+            foreach (string id in ByIcon.Values) if (!ids.Contains(id)) ids.Add(id);
+            ids.AddRange(Shared);
+            ids.AddRange(ByBossWord.Values);
+            return ids;
+        }
+    }
+}

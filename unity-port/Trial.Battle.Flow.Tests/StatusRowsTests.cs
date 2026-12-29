@@ -23,10 +23,10 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
-        public void TheBar_EndsAtTheRowsRightEdge([Values] bool swatch, [Values(48, 180)] int hpMax)
+        public void TheBar_EndsShortOfTheRowsRightEdge([Values] bool swatch, [Values(48, 180)] int hpMax)
         {
             float w = StatusPanelLayout.EnemyWidth;
-            Assert.That(StatusRows.BarLeft(swatch, hpMax) + StatusRows.BarW(w, swatch, hpMax), Is.EqualTo(w));
+            Assert.That(StatusRows.BarLeft(swatch, hpMax) + StatusRows.BarW(w, swatch, hpMax), Is.EqualTo(w - StatusRows.EndGap));
         }
 
         [Test]

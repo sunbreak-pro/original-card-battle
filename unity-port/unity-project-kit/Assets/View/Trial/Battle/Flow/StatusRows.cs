@@ -15,6 +15,9 @@ namespace Trial.Battle
         /// <summary>The HP row, left to right: the swatch (several enemies), the number, the bar.</summary>
         public const float Swatch = 16f, PartGap = 7f, BarH = 16f;
 
+        /// <summary>The rows stop this short of the range's right edge: with no panel round them, a neighbour's number 8 px on reads as this bar's own.</summary>
+        public const float EndGap = 16f;
+
         public const float GuardTop = RowH + RowGap;
 
         public static float ChipTop(bool guardRow) => guardRow ? GuardTop + RowH + RowGap : GuardTop;
@@ -29,6 +32,6 @@ namespace Trial.Battle
 
         public static float BarLeft(bool swatch, int hpMax) => NumberLeft(swatch) + NumberW(hpMax) + PartGap;
 
-        public static float BarW(float width, bool swatch, int hpMax) => Math.Max(8f, width - BarLeft(swatch, hpMax));
+        public static float BarW(float width, bool swatch, int hpMax) => Math.Max(8f, width - EndGap - BarLeft(swatch, hpMax));
     }
 }

@@ -48,7 +48,6 @@ namespace Trial.Battle
         private const int EnemyChipsMax = 4;
         private const float NumberPx = 28f, StaminaPx = 24f, NumberEdge = 2.5f;
         private const float GuardShield = 28f, ReserveShield = 22f, StaminaDot = 14f;
-        private const float StaminaNumberWidth = 30f;
         /// <summary>The chips' 説明パネル: 340 wide, its bottom 38 px over the chip's bottom, 16 px inside the screen.</summary>
         // js: scenes/battle/hud/status.js:33
         private const float TipWidth = 340f;
@@ -87,7 +86,7 @@ namespace Trial.Battle
         /// <summary>hud.css:44 .ocbg-battle-chips</summary>
         private const string ChipsCss = "position: absolute; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px;";
         /// <summary>A status with an icon stands as the icon alone, in a box for the pointer.</summary>
-        private const float StatusIconPx = 26f;
+        private const float StatusIconPx = 26f, StatusArtPx = 28f;
         /// <summary>hud.css:45 .ocbg-battle-chip (a status with no icon, "+n"), on the opaque ground its panel used to give it</summary>
         private const string ChipCss = "background: var(--panel-solid); pointer-events: auto; box-sizing: border-box; color: var(--ink); transform-origin: 50% 50%;";
         /// <summary>hud.css:46 .ocbg-battle-chip .ocb-mono</summary>
@@ -233,7 +232,6 @@ namespace Trial.Battle
             // js: scenes/battle/hud/status.js:108
             _chipsEl = Ocb.El(_el, "ocbg-battle-chips", ChipsCss);
 
-            FlexBox.Attrs(_stNum.rectTransform).MinMain = StaminaNumberWidth; // stNum.style.minWidth
             UiNode.Of(_stGroup).Visible = false; // stGroup.style.display = 'none'
 
             // js: scenes/battle/hud/status.js:570
@@ -433,8 +431,10 @@ namespace Trial.Battle
             {
                 RectTransform box = Ui.Div(_chipsEl, "ocbg-battle-statusicon", 0f, 0f, StatusRows.ChipH, StatusRows.ChipH);
                 Ocb.Fixed(box);
-                const float inset = (StatusRows.ChipH - StatusIconPx) / 2f;
-                Ui.Place(Ocb.EdgedIcon(box, known.Value.Id, StatusIconPx, DsTokens.Ink, NumberEdge).rectTransform, inset, inset);
+                RectTransform art = Ocb.GameIcon(box, known.Value.Id, StatusArtPx);
+                const float inset = (StatusRows.ChipH - StatusIconPx) / 2f, artInset = (StatusRows.ChipH - StatusArtPx) / 2f;
+                if (art) Ui.Place(art, artInset, artInset);
+                else Ui.Place(Ocb.EdgedIcon(box, known.Value.Id, StatusIconPx, DsTokens.Ink, NumberEdge).rectTransform, inset, inset);
                 var icon = new ChipView { El = box, Node = UiNode.Of(box), Chip = c };
                 TakePointer(icon);
                 return icon;
@@ -594,7 +594,10 @@ namespace Trial.Battle
             string headCss = Ocb.TipHeadCss + ChipTipHeadCss;
             RectTransform head = Ocb.El(node, "ocb-tip-head", headCss);
             HudStatusIcon? known = !rest ? HudUtil.StatusIconOf(c.Label) : (HudStatusIcon?)null;
-            if (known.HasValue) Ocb.Icon(head, known.Value.Id, 20f, DsTokens.Ink);
+            if (known.HasValue)
+            {
+                if (!Ocb.GameIcon(head, known.Value.Id, 24f)) Ocb.Icon(head, known.Value.Id, 20f, DsTokens.Ink);
+            }
             else if (c.Kind == ChipKind.Lasting) Ocb.Icon(head, "infinity", 20f, DsTokens.HpText);
             string title = rest ? c.Label : (string.IsNullOrEmpty(c.Title) ? ChipText(c) : c.Title);
             Ocb.Text(head, title ?? "", Ocb.TextOf(Ocb.TipCss + headCss), "span");
@@ -684,7 +687,7 @@ namespace Trial.Battle
             Remeasure(_stNum);
             Ocb.Flow(_stGroup, FoeStCss, null, null, StatusRows.RowH);
             UiNode g = UiNode.Of(_stGroup);
-            g.Place(_width - g.W, StatusRows.GuardTop);
+            g.Place(_width - StatusRows.EndGap - g.W, StatusRows.GuardTop);
         }
 
         /// <summary>A label measured again from its text before a flex layout (the solver fixed its last box).</summary>

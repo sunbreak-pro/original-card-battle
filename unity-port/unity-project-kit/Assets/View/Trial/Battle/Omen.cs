@@ -1,4 +1,4 @@
-// One enemy's omen (battle-visual-v1 §4.4, #1081), in layer.panels: a line icon and a number in its colour over
+// One enemy's omen (battle-visual-v1 §4.4, #1081), in layer.panels: a painted icon and a number in its kind's colour over
 // the enemy's own head, with no panel under them. It began as a port of scenes/battle/hud/omen.js (OmenBadgeView): the
 // contract, the beats and their times are still that file's, the look is Unity's own. What the 200×98 plate said in words
 // and marks is now said this way:
@@ -162,7 +162,7 @@ namespace Trial.Battle
             }
         }
 
-        /// <summary>OmenBadgeView.StatusRow: at most two statuses, by icon, or by name where the design system has none.</summary>
+        /// <summary>OmenBadgeView.StatusRow: at most two statuses, by icon, or by name where there is none.</summary>
         // js: scenes/battle/hud/omen.js:34
         private static void AddStatuses(OcbOmenData d, IReadOnlyList<OmenStatus> statuses)
         {
@@ -172,6 +172,7 @@ namespace Trial.Battle
                 OmenStatus s = statuses[i];
                 if (s == null) continue;
                 if (s.Glyph != StatusGlyph.None && HudUtil.GlyphIcon.TryGetValue(s.Glyph, out string icon)) d.StatusIcons.Add(icon);
+                else if (HudUtil.StatusIconOf(s.Label) is HudStatusIcon known) d.StatusIcons.Add(known.Id);
                 else if (!string.IsNullOrEmpty(s.Label)) d.StatusWords.Add(s.Label);
             }
         }
