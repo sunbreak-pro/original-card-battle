@@ -53,11 +53,10 @@ namespace Depiction.Bridge.Tests
             }
         }
 
-        // #1039: the text box of the battle's card (Trial.Geometry's CardArt): 188 px wide, from under the values to the
-        // card's foot, or from under the name for a card without values. The scene stops shrinking at 14 px.
+        // #1039: the text box of the battle's card (Trial.Geometry's CardArt): 188 px wide, from under the reach's row to
+        // the card's foot. The scene stops shrinking at 14 px.
         private const int FaceMinSize = 14;
-        private const float FaceTextHeight = 108f;
-        private const float FaceTallTextHeight = 160f;
+        private const float FaceTextHeight = 135f;
 
         [Test]
         public void EveryFacesText_FitsUnderThePicture_WithItsConditionalEffect()
@@ -68,10 +67,11 @@ namespace Depiction.Bridge.Tests
             foreach (CardDef def in all)
             {
                 CardFace face = CoreText.FaceOf(def);
-                float height = face.Values.Count > 0 ? FaceTextHeight : FaceTallTextHeight;
-                TextFit fit = CardTextFit.Face(face, TextSize, FaceMinSize, TextWidth, height, DescriptionStandIn, out int conditionLine);
+                TextFit fit = CardTextFit.Face(face, TextSize, FaceMinSize, TextWidth, FaceTextHeight, DescriptionStandIn, out int conditionLine);
                 string[] lines = fit.Text.Length == 0 ? new string[0] : fit.Text.Split('\n');
                 if (!fit.Fits) misfits.Add(def.Id + " " + def.Name + " 「" + string.Join(" / ", lines) + "」");
+                // the View prints line i of the fit as value i, so a value's row must keep to one line
+                if (!lines.Take(face.Values.Count).SequenceEqual(face.Values.Select(v => v.Row))) misfits.Add(def.Id + " wraps a value: 「" + string.Join(" / ", lines) + "」");
                 string condition = string.Join("", lines.Skip(conditionLine));
                 if (condition.Replace(" ", "") != face.ConditionText.Replace(" ", "")) misfits.Add(def.Id + " lights 「" + condition + "」");
             }

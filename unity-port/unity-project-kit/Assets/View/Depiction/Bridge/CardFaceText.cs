@@ -31,6 +31,8 @@ namespace Depiction.Bridge
             face.Lasting = def.Face.Stance != null && def.Attribute.HasFlag(BattleAttribute.Stance);
             face.TextLines = face.Lasting ? LastingLines(def.Face) : TextLines(def.Face, def.Attributes, AimsAtAll(def));
             face.ConditionText = ConditionText(def);
+            face.TargetWord = TargetWord(def);
+            face.KindWord = AttributeWord(def.Attribute);
             face.CutsRecovery = CutsRecovery(def);
             face.HoverLine = HoverLine(def);
             face.Detail = Detail(def);
@@ -53,23 +55,26 @@ namespace Depiction.Bridge
         {
             var values = new List<CardValue>();
             if (face.Stance != null && attributes.HasFlag(BattleAttribute.Stance)) return values;
-            if (attributes.HasFlag(BattleAttribute.Attack)) values.Add(Value(CardValueKind.Power, CoreText.FacePower(face).ToString(), "威力"));
-            if (face.Move > 0) values.Add(Value(CardValueKind.Close, face.Move.ToString(), "詰める"));
-            else if (face.Move < 0) values.Add(Value(CardValueKind.Back, (-face.Move).ToString(), "離れる"));
-            if (face.Push > 0) values.Add(Value(CardValueKind.Push, face.Push.ToString(), "押す"));
-            else if (face.Push < 0) values.Add(Value(CardValueKind.Pull, (-face.Push).ToString(), "引く"));
-            if (face.Guard > 0) values.Add(Value(CardValueKind.Guard, face.Guard.ToString(), "Guard"));
-            if (face.Heal > 0) values.Add(Value(CardValueKind.Heal, "+" + face.Heal, "回復"));
-            if (face.Draw > 0) values.Add(Value(CardValueKind.Draw, face.Draw.ToString(), "ドロー"));
+            if (attributes.HasFlag(BattleAttribute.Attack)) values.Add(Value(CardValueKind.Power, CoreText.FacePower(face).ToString(), "威力", "敵に ", " ダメージ"));
+            if (face.Move > 0) values.Add(Value(CardValueKind.Close, face.Move.ToString(), "詰める", "", " マス詰める"));
+            else if (face.Move < 0) values.Add(Value(CardValueKind.Back, (-face.Move).ToString(), "離れる", "", " マス離れる"));
+            if (face.Push > 0) values.Add(Value(CardValueKind.Push, face.Push.ToString(), "押す", "敵を ", " マス押す"));
+            else if (face.Push < 0) values.Add(Value(CardValueKind.Pull, (-face.Push).ToString(), "引く", "敵を ", " マス引く"));
+            if (face.Guard > 0) values.Add(Value(CardValueKind.Guard, face.Guard.ToString(), "Guard", "Guard ", " を得る"));
+            if (face.Heal > 0) values.Add(Value(CardValueKind.Heal, "+" + face.Heal, "回復", "HP ", " 回復"));
+            if (face.Draw > 0) values.Add(Value(CardValueKind.Draw, face.Draw.ToString(), "ドロー", "カードを ", " 枚引く"));
             return values;
         }
 
-        private static CardValue Value(CardValueKind kind, string number, string word)
+        private static CardValue Value(CardValueKind kind, string number, string word, string before, string after)
         {
-            return new CardValue { Kind = kind, Number = number, Word = word };
+            return new CardValue { Kind = kind, Number = number, Word = word, Before = before, After = after };
         }
 
         private const string AllFoes = "届く敵すべて";
+
+        /// <summary>§6.1: whom the card is played on, short enough to stand beside its reach.</summary>
+        public static string TargetWord(CardDef def) => !Directed(def) ? "自分" : AimsAtAll(def) ? "敵すべて" : "敵 1 体";
 
         /// <summary>The card lands on every enemy in reach (§7.4 all) and is released above the throw line.</summary>
         public static bool AimsAtAll(CardDef def) => def.Targets == TargetKind.All && Directed(def);
