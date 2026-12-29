@@ -1,8 +1,8 @@
 // Where a standing picture is laid over a figure (#772).
 //
-// The pictures are not cut alike: the enemies' are painted down to their bottom edge, but the swordsman's has 180 px of
-// air over the head and about 100 px under the soles. Scaling a whole picture to the figure's height would leave the
-// swordsman a fifth smaller and floating, so each picture names its own head top, sole row and body centre, and the
+// The pictures are not cut alike: the enemies' are painted down to their bottom edge, but the swordsman's has 418 px over
+// the head, where his upright sword stands, and about 100 px under the soles. Scaling a whole picture to the figure's height would leave the
+// swordsman a third smaller and floating, so each picture names its own head top, sole row and body centre, and the
 // soles are put on the figure's feet line (Koudai-san, 2026-11-25: the margins are absorbed by the soles, not cropped
 // from the picture). A picture without marks is read as head at its top, soles at its bottom, body in its middle.
 using System;
@@ -43,7 +43,7 @@ namespace Trial.Battle
         // so a picture imported smaller (a lower max size) still stands on its soles.
         private static readonly Dictionary<string, ArtMarks> Marks = new Dictionary<string, ArtMarks>(StringComparer.Ordinal)
         {
-            ["swordsman"] = new ArtMarks(180f, 1434f, 274f, 640f, 1536f),
+            ["swordsman"] = new ArtMarks(418f, 1434f, 524f, 1152f, 1536f),
         };
 
         /// <summary>The marks of `id`'s picture at `pictureW` × `pictureH` px; a picture without marks spans its whole height.</summary>
