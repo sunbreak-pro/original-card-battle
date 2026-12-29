@@ -14,7 +14,7 @@
 //
 // Departs from the JS (2026-12-28 Koudai-san): the plain cells stand faint (LineRest) and come up to full only while a card
 // is hovered, selected or held (ShowLine). The cells an omen aims at or moves to keep their full tile, so the red stripes
-// keep the contrast battle-visual-v1 §2.3 measures on it.
+// keep the contrast battle-visual-v1 §2.3 measures on it. The tiles are 20 px tall (L.FloorH), not the JS's 40 (2026-12-29).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -251,7 +251,7 @@ namespace Trial.Battle
             float w = n > 0 ? FloorSpec.TileWidth(n) : 0f;
             for (int c = 1; c <= n; c++)
             {
-                OcbFloorTile el = Ocb.FloorTile(_root, w);
+                OcbFloorTile el = Ocb.FloorTile(_root, w, L.FloorH);
                 el.Root.name = "ocb-tile ocbg-battle-tile";
                 el.Node.Place(FloorSpec.TileLeft(n, c), Top);
                 if (_tileFill != null && el.Box) el.Box.BackgroundColor = CssColor.Parse(_tileFill);
@@ -660,7 +660,7 @@ namespace Trial.Battle
             if (_cells == 0 || !_root || _clock == null) return Promise.Resolved();
             float x = dir < 0 ? FloorSpec.Left : FloorSpec.Right;
             BoxGraphic el = BoxGraphic.Make(_root, WallEdgeCss, Round1(x - WallEdgeW / 2f), Top - WallEdgeUp, WallEdgeW,
-                WallEdgeUp + FloorSpec.Height, "ocbg-battle-wall-edge");
+                WallEdgeUp + L.FloorH, "ocbg-battle-wall-edge");
             return _clock.Run(Math.Max(1f, ms), Ease.Out, t => { if (el) el.Opacity = Round3(1f - 0.3f * t); })
                 .Then(() => _clock.Run(WallEdgeFade, Ease.In, t => { if (el) el.Opacity = Round3(0.7f * (1f - t)); }))
                 .Then(() => { if (el) Ui.Remove(el); });
@@ -675,7 +675,7 @@ namespace Trial.Battle
         public StageBox? CellBox(int cell)
         {
             if (_cells <= 0 || cell < 1 || cell > _cells) return null;
-            return new StageBox(FloorSpec.TileLeft(_cells, cell), Top, FloorSpec.TileWidth(_cells), FloorSpec.Height);
+            return new StageBox(FloorSpec.TileLeft(_cells, cell), Top, FloorSpec.TileWidth(_cells), L.FloorH);
         }
 
         /// <summary>destroy(): root.remove().</summary>

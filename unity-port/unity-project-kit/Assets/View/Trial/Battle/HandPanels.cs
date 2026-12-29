@@ -48,13 +48,12 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// Review 17 (§3.13): where the detail may stand over the field — the floor's row (FloorView: its tiles
-        /// 40 tall) stays clear by DetailGap, as do the omen badges; its top no higher than under the corner buttons (y 20–76).
+        /// battle_ui_ux_v2 §3.13: where the detail may stand over the field — the floor's row stays clear by DetailGap, as do the omen badges; its top no higher than under the corner buttons (y 20–76).
         /// </summary>
         private static class DetailFloor // js: scenes/battle/hand-panels.js:21
         {
             public const float Top = L.FloorTop;
-            public const float H = 40f;
+            public const float H = L.FloorH;
         }
 
         private const float DetailGap = 4f; // js: scenes/battle/hand-panels.js:22

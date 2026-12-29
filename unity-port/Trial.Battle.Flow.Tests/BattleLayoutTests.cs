@@ -88,7 +88,7 @@ namespace Trial.Battle.Flow.Tests
         [Test]
         public void L_HoldsNothingTheJsDoesNot()
         {
-            var expected = new HashSet<string>(JsL.Select(e => FieldOf(e.Js).DeclaringType.Name + "." + FieldOf(e.Js).Name)) { "L.NumberSize", "L.FieldDrop", "L.FloorTop", "L.PanelTop" };
+            var expected = new HashSet<string>(JsL.Select(e => FieldOf(e.Js).DeclaringType.Name + "." + FieldOf(e.Js).Name)) { "L.NumberSize", "L.FieldDrop", "L.FloorTop", "L.FloorH", "L.PanelTop" };
             var actual = new HashSet<string>();
             foreach (Type t in new[] { typeof(L) }.Concat(typeof(L).GetNestedTypes(BindingFlags.Public)))
                 foreach (FieldInfo f in t.GetFields(BindingFlags.Public | BindingFlags.Static))

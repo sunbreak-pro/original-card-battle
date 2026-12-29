@@ -28,6 +28,8 @@ namespace Trial.Battle
         public const float FieldDrop = 150f;
         /// <summary>The floor tiles' top (floor.js TOP 560).</summary>
         public const float FloorTop = 560f + FieldDrop;
+        /// <summary>The tiles' height: half the JS's 40 (FloorSpec.Height), battle-visual-v1 §4.2 (2026-12-29 Koudai-san).</summary>
+        public const float FloorH = 20f;
 
         /// <summary>The number panels' top (StatusPanelLayout.Top 614).</summary>
         public const float PanelTop = 614f + FieldDrop;

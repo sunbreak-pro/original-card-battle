@@ -39,7 +39,7 @@ namespace Trial.Battle
     // js: scenes/battle/field/freestep.js:71
     public sealed class FieldFreeStep
     {
-        /// <summary>TOP: FloorView: the floor's top (its tiles are 40 tall).</summary>
+        /// <summary>TOP: FloorView: the floor's top.</summary>
         // js: scenes/battle/field/freestep.js:22
         private const float Top = L.FloorTop;
         /// <summary>MARK_H / ARROW_W / STAY_W: the marks: 40 tall; an arrow 64 wide, 留まる 64.</summary>
@@ -47,9 +47,12 @@ namespace Trial.Battle
         private const float MarkH = 40f;
         private const float ArrowW = 64f;
         private const float StayW = 64f;
-        /// <summary>STAY_H / STAY_UNDER_FEET / FEET_Y: 留まる: 28 tall, from 2 px under the feet to the tile's bottom.</summary>
+        /// <summary>
+        /// STAY_H / STAY_UNDER_FEET / FEET_Y: 留まる, from 2 px under the feet. 20 tall and its icon 18, not the JS's 28 and 24:
+        /// under the lower tiles (L.FloorH) a 28 px mark would reach into the number panels.
+        /// </summary>
         // js: scenes/battle/field/freestep.js:28
-        private const float StayH = 28f;
+        private const float StayH = 20f;
         private const float StayUnderFeet = 2f;
         private const float FeetY = L.FeetY;
         /// <summary>OVER_FLOOR: the arrows stand this far over the floor.</summary>
@@ -58,7 +61,7 @@ namespace Trial.Battle
         /// <summary>ICON / STAY_ICON: the icons' sizes.</summary>
         // js: scenes/battle/field/freestep.js:32
         private const float IconPx = 30f;
-        private const float StayIconPx = 24f;
+        private const float StayIconPx = 18f;
         /// <summary>TIP_GAP: the word's tip: 8 px over the mark.</summary>
         // js: scenes/battle/field/freestep.js:35
         private const float TipGap = 8f;
