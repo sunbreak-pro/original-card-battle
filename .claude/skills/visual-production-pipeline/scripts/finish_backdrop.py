@@ -4,12 +4,16 @@ Usage: python finish_backdrop.py <source dir> <backdrops.json> <out dir> [name .
 
 Per picture in backdrops.json:
   src      file in <source dir>          flip     mirror it, so the open light falls behind the enemies (right)
+  view     [left, right] in source pixels: a narrower part of the painting, which brings the scene closer
   ground   y, as a share of the painting, where standing things meet the ground; it lands on the feet line
+  top      the y the painting's top edge has to reach (80, under the header band; 0 for layer 7, which the title shows whole)
   lift     brightness exponent (< 1 is lighter)
   tint     [hex, share] laid over everything, to keep the layer's colour
   mist     [hex, share, centre x, half width] in stage pixels: calm mist behind the figures
   cap      brightest the picture may get (0 to 1); layer 7's exploration veil is thin, so its labels need a dark picture
   dusk     share of light taken out of the ground towards the bottom, where layer 7's own glow is laid over it
+  stars    layer 7's boss fight: { dust, small, large: how many; band: light of the milky band } laid over the sky
+  arcs     lightning from cloud to cloud: { bolts: [x0, y0, x1, y1, width, light], in stage pixels; forks; seed }
   warm     share of amber and orange taken out (amber belongs to the player, world-v1 section 3 rule 4)
 """
 import json
@@ -67,7 +71,7 @@ def hold_highlights(x: np.ndarray, cap: float) -> np.ndarray:
     return x * (bent / light)
 
 
-def fit(img: np.ndarray, ground: float) -> np.ndarray:
+def fit(img: np.ndarray, ground: float, top: int = HEADER) -> np.ndarray:
     """Show the painting from its top edge down to the ground between the header band and the feet line.
 
     A tall view is pressed a little so its top is not lost under the header. The ground is drawn out below the feet line
@@ -75,7 +79,7 @@ def fit(img: np.ndarray, ground: float) -> np.ndarray:
     """
     img = cv2.resize(img, (W, round(img.shape[0] * W / img.shape[1])), interpolation=cv2.INTER_AREA)
     line = img.shape[0] * ground
-    step = min(max((line - 8) / (FEET - HEADER), 1.0), 1 / SQUEEZE)
+    step = min(max((line - 8) / (FEET - top), 1.0), 1 / SQUEEZE)
     y = np.arange(H, dtype=np.float32)
     t = np.clip((y - FEET) / (H - 1 - FEET), 0, 1)
     have = img.shape[0] - 1 - line
@@ -102,12 +106,123 @@ def mend(img: np.ndarray, boxes: list) -> np.ndarray:
     return cv2.inpaint(img, mask, 5, cv2.INPAINT_TELEA)
 
 
+def read(source: Path, name: str) -> np.ndarray:
+    return cv2.cvtColor(cv2.imread(str(source / name)), cv2.COLOR_BGR2RGB)
+
+
+def cut_out(img: np.ndarray, box: list) -> tuple[np.ndarray, np.ndarray]:
+    """Lift a dark rock off the lighter haze behind it: its pixels and a soft mask."""
+    left, top, right, bottom = box
+    rock = img[top:bottom, left:right]
+    light, _, blue = cv2.split(cv2.cvtColor(rock, cv2.COLOR_RGB2LAB))
+    light = cv2.GaussianBlur(light, (0, 0), 2)
+    mask = np.full(light.shape, cv2.GC_PR_BGD, np.uint8)
+    mask[light < 46] = cv2.GC_PR_FGD
+    mask[light < 28] = cv2.GC_FGD
+    mask[:6] = mask[-4:] = cv2.GC_BGD
+    mask[:, :6] = mask[:, -6:] = cv2.GC_BGD
+    mask[(light > 75) & (blue < 118)] = cv2.GC_BGD
+    cv2.grabCut(rock[..., ::-1].copy(), mask, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK)
+    solid = np.isin(mask, (cv2.GC_FGD, cv2.GC_PR_FGD)).astype(np.uint8)
+    solid = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, np.ones((13, 13), np.uint8))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(solid)
+    solid = np.isin(labels, [i for i in range(1, count) if stats[i, 4] > 60]).astype(np.float32)
+    return rock, cv2.GaussianBlur(solid, (0, 0), 1.2)
+
+
+def sow_stars(sky: np.ndarray, spec: dict) -> np.ndarray:
+    """More starlight over a night sky (float, 0 to 255): dust along a slanted band, small stars, a few large ones with a glow."""
+    rng = np.random.default_rng(spec.get("seed", 7))
+    light = np.zeros((H, W, 3), np.float32)
+    hues = np.array([[255, 255, 255], [214, 204, 255], [178, 210, 255], [168, 232, 226], [244, 200, 226]], np.float32)
+    # the band runs from the lower left to the upper right, behind where the boss flies
+    along, across = rng.random(spec["dust"]), rng.normal(0, 110, spec["dust"])
+    xs = np.concatenate([along * W, rng.random(spec["small"]) * W]).astype(int)
+    ys = np.concatenate([780 - along * 640 + across, rng.random(spec["small"]) * H]).astype(int)
+    seen = (ys >= 0) & (ys < H)
+    glint = np.concatenate([rng.random(spec["dust"]) ** 3 * 0.55 + 0.08, rng.random(spec["small"]) ** 3 * 0.9 + 0.15])
+    colour = hues[rng.integers(0, len(hues), xs.size)]
+    np.add.at(light, (ys[seen], xs[seen]), (colour * glint[:, None])[seen])
+    light = light + cv2.GaussianBlur(light, (0, 0), 1.1) * 3
+    halo = np.zeros_like(light)
+    for x, y, r, c in zip(rng.random(spec["large"]) * W, rng.random(spec["large"]) * 640 + 90, rng.uniform(1.8, 3.6, spec["large"]), hues[rng.integers(0, len(hues), spec["large"])]):
+        cv2.circle(light, (int(x), int(y)), round(r), c.tolist(), -1, cv2.LINE_AA)
+        cv2.circle(halo, (int(x), int(y)), round(r * 2.4), (c * 0.9).tolist(), -1, cv2.LINE_AA)
+    light = cv2.GaussianBlur(light, (0, 0), 0.7) + cv2.GaussianBlur(halo, (0, 0), 5) + cv2.GaussianBlur(halo, (0, 0), 22) * 1.6
+    # the band itself: broad uneven light under the dust
+    yy, xx = np.mgrid[:H, :W].astype(np.float32)
+    off = (yy - (780 - xx / W * 640)) / 190
+    cloud = sum(cv2.resize(rng.random((r, r * 2), np.float32), (W, H), interpolation=cv2.INTER_CUBIC) * a for r, a in ((9, 0.4), (24, 0.3), (60, 0.2), (150, 0.1)))
+    band = (np.exp(-off * off) * smooth((cloud - 0.25) * 1.7) * spec["band"])[..., None]
+    lit = sky + band * np.array([150, 130, 230], np.float32)
+    return lit + light * (1 - np.clip(lit, 0, 255) / 255)
+
+
+def cloud_lightning(img: np.ndarray, spec: dict) -> np.ndarray:
+    """Bolts that run from cloud to cloud (float, 0 to 1): a jagged path with side forks, fading where it dips into a cloud."""
+    rng = np.random.default_rng(spec.get("seed", 11))
+    core = np.zeros((H, W), np.float32)
+
+    def bolt(a: np.ndarray, b: np.ndarray, width: float, light: float, forks: int) -> None:
+        points = [a, b]
+        sway = np.hypot(*(b - a)) * 0.1
+        for _ in range(6):
+            mid = [(p + q) / 2 + rng.normal(0, sway, 2) for p, q in zip(points, points[1:])]
+            points = [p for pair in zip(points, mid) for p in pair] + [points[-1]]
+            sway *= 0.52
+        dips = cv2.resize(rng.random((1, 6), np.float32), (len(points), 1), interpolation=cv2.INTER_CUBIC)[0]
+        for i, (p, q) in enumerate(zip(points, points[1:])):
+            ends = min(1.0, 5 * min(i + 1, len(points) - 1 - i) / len(points))
+            glint = light * ends * float(np.clip(dips[i] * 1.6 - 0.1, 0.12, 1))
+            cv2.line(core, (int(p[0] * 16), int(p[1] * 16)), (int(q[0] * 16), int(q[1] * 16)), glint, max(1, round(width * ends)), cv2.LINE_8, 4)
+        for _ in range(forks):
+            at = points[rng.integers(len(points) // 5, len(points) * 4 // 5)]
+            bolt(at, at + np.array([rng.normal(0, 90), rng.uniform(40, 120)]), max(1, width * 0.45), light * 0.6, 0)
+
+    for x0, y0, x1, y1, width, light in spec["bolts"]:
+        bolt(np.array([x0, y0], float), np.array([x1, y1], float), width, light, spec.get("forks", 3))
+    core = cv2.GaussianBlur(core, (0, 0), 0.8)
+    glow = cv2.GaussianBlur(core, (0, 0), 6) * 1.5 + cv2.GaussianBlur(core, (0, 0), 28) * 3 + cv2.GaussianBlur(core, (0, 0), 90) * 4
+    lit = core[..., None] * np.array([1, 0.95, 1], np.float32) + glow[..., None] * np.array([0.62, 0.45, 0.95], np.float32)
+    return 1 - (1 - np.clip(img, 0, 1)) * (1 - np.clip(lit, 0, 1))
+
+
+def over_void(source: Path, spec: dict) -> np.ndarray:
+    """A sky without a ground, and floating rocks whose tops meet the feet line."""
+    left, top, right, bottom = spec["sky"]
+    out = cv2.resize(read(source, spec["src"])[top:bottom, left:right], (W, H), interpolation=cv2.INTER_CUBIC)
+    out = out.astype(np.float32)
+    if "stars" in spec:
+        out = sow_stars(out, spec["stars"])
+    rock, mask = cut_out(read(source, spec["rock"]), spec["rockBox"])
+    for x0, x1, flip in spec["rocks"]:
+        scale = (x1 - x0) / rock.shape[1]
+        size = (x1 - x0, round(rock.shape[0] * scale))
+        r, m = (cv2.resize(p, size, interpolation=cv2.INTER_CUBIC) for p in (rock, mask))
+        if flip:
+            r, m = r[:, ::-1], m[:, ::-1]
+        m = np.clip(m, 0, 1)
+        # light from the haze on the upper edge, so the ledge reads against the night
+        edge = np.clip(m - np.roll(m, 5, axis=0), 0, 1)
+        edge = cv2.GaussianBlur(edge, (0, 0), 2)[..., None]
+        r = np.clip(r.astype(np.float32) * 1.5 + 8, 0, 255) + edge * np.array([70, 62, 120], np.float32)
+        y0 = FEET - round(28 * scale)
+        rows = min(size[1], H - y0)
+        part, k = out[y0 : y0 + rows, x0:x1], m[:rows, :, None]
+        part[:] = part * (1 - k) + r[:rows] * k
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
 def finish(source: Path, spec: dict) -> np.ndarray:
-    img = cv2.cvtColor(cv2.imread(str(source / spec["src"])), cv2.COLOR_BGR2RGB)
-    img = mend(img, spec.get("mend", []))
-    if spec.get("flip"):
-        img = img[:, ::-1].copy()
-    x = fit(calm_specks(img), spec["ground"]).astype(np.float32) / 255
+    if "rock" in spec:
+        x = over_void(source, spec).astype(np.float32) / 255
+    else:
+        img = mend(read(source, spec["src"]), spec.get("mend", []))
+        if "view" in spec:
+            img = img[:, spec["view"][0] : spec["view"][1]]
+        if spec.get("flip"):
+            img = img[:, ::-1].copy()
+        x = fit(calm_specks(img), spec["ground"], spec.get("top", HEADER)).astype(np.float32) / 255
     x = cool_amber(x, spec.get("warm", 0.7)) ** spec.get("lift", 1.0)
     colour, share = spec["tint"]
     grey = (x @ np.array([0.299, 0.587, 0.114], np.float32))[..., None]
@@ -120,6 +235,8 @@ def finish(source: Path, spec: dict) -> np.ndarray:
     noise = cv2.resize(np.random.default_rng(3).random((9, 24), np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
     k = (k * (0.75 + 0.5 * noise))[..., None]
     x = x * (1 - k) + rgb(colour) * k
+    if "arcs" in spec:
+        x = cloud_lightning(x, spec["arcs"])
     if "cap" in spec:
         x = hold_highlights(x, spec["cap"])
     if "dusk" in spec:
