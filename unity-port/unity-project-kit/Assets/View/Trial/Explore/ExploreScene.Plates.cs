@@ -601,8 +601,11 @@ namespace Trial.Explore
             return y;
         }
 
+        /// <summary>The swap card's pictures: the JS's line icons were 56 and 40.</summary>
+        private const float SwapFoundPicture = 72f, SwapSlotPicture = 52f;
+
         /// <summary>
-        /// .ocbg-explore-swap-found (explore.css:419-421): the found item — 「拾った物」, its icon 56, its name, its note —
+        /// .ocbg-explore-swap-found (explore.css:419-421): the found item — 「拾った物」, its picture, its name, its note —
         /// centred in a 300 px amber tile. Built at (0, 0); naturalH = its own height.
         /// </summary>
         private RectTransform PlatesSwapFound(RectTransform parent, string foundId, float w, out float naturalH)
@@ -622,8 +625,7 @@ namespace Trial.Explore
             TextStyle labelStyle = ExplorePlateKit.Style(ExplorePlateKit.SwapLabelCss, ink, TextAlign.Center);
             TMP_Text label = ExplorePlateKit.TxtCap(found, ExploreText.FoundItem, labelStyle, 0f, 0f, cw, out float lw, out float lh, "ocbg-explore-swap-label");
             Centre(label.rectTransform, lw, lh);
-            PathGraphic ic = ExploreIcons.Ico(found, ExploreIcons.ItemIcon(foundId), 56f, ink);
-            Centre(ic.rectTransform, 56f, 56f);
+            Centre(ExploreIcons.ItemMark(found, foundId, SwapFoundPicture, ink), SwapFoundPicture, SwapFoundPicture);
             TextStyle strong = ExplorePlateKit.Style(ExplorePlateKit.SwapFoundStrongCss, ink, TextAlign.Center);
             TMP_Text name = ExplorePlateKit.TxtCap(found, foundId != null ? ExplorationText.ItemName(foundId) : "", strong, 0f, 0f, cw, out float nw, out float nh, "strong");
             Centre(name.rectTransform, nw, nh);
@@ -636,7 +638,7 @@ namespace Trial.Explore
         }
 
         /// <summary>
-        /// .ocbg-explore-swap-slot (explore.css:424-429): a carried slot to swap into — kbd (10, 10), icon 40, name, note,
+        /// .ocbg-explore-swap-slot (explore.css:424-429): a carried slot to swap into — kbd (10, 10), picture, name, note,
         /// and the 「入れ替える」 chip pushed to the bottom (margin-top: auto; `go`, placed by the caller once the slot has its
         /// row's height). Built at (0, 0); naturalH = its own height.
         /// </summary>
@@ -656,8 +658,7 @@ namespace Trial.Explore
             }
             if (id != null)
             {
-                PathGraphic ic = ExploreIcons.Ico(slot, ExploreIcons.ItemIcon(id), 40f, ExploreStyle.Ink);
-                Centre(ic.rectTransform, 40f, 40f);
+                Centre(ExploreIcons.ItemMark(slot, id, SwapSlotPicture, ExploreStyle.Ink), SwapSlotPicture, SwapSlotPicture);
             }
             TextStyle strong = ExplorePlateKit.Style(ExplorePlateKit.SwapSlotStrongCss, ExploreStyle.Ink, TextAlign.Center);
             TMP_Text name = ExplorePlateKit.TxtCap(slot, id != null ? ExplorationText.ItemName(id) : b.Label, strong, 0f, 0f, cw, out float nw, out float nh, "strong");

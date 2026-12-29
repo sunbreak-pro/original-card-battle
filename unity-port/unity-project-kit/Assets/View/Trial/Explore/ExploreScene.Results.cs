@@ -457,7 +457,7 @@ namespace Trial.Explore
             }
             Section(ExploreText.Journal, journalRows);
             var foundRows = bk.Reward.Consumables.Select(id => (Func<RectTransform, float, RectTransform>)((parent, width) =>
-                ResIconRow(parent, width, ExploreIcons.ItemIcon(id), 18f, ink, null, ExplorationText.ItemName(id), false, pStyle))).ToList();
+                ResIconRow(parent, width, id, 28f, ink, null, ExplorationText.ItemName(id), false, pStyle))).ToList();
             if (bk.Reward.Pages > 0)
             {
                 int pages = bk.Reward.Pages;
@@ -1378,13 +1378,14 @@ namespace Trial.Explore
         private static RectTransform ResIconRow(RectTransform parent, float width, string icon, float size, Rgba color, IcoOpts opts, string text, bool rich, TextStyle style)
         {
             RectTransform p = Ui.Div(parent, "p");
-            PathGraphic g = icon != null ? ExploreIcons.Ico(p, icon, size, color, opts) : null;
+            RectTransform g = icon != null ? ItemPicture.Make(p, icon, 0f, 0f, size) : null;
+            if (!g && icon != null) g = ExploreIcons.Ico(p, icon, size, color, opts).rectTransform;
             float tx = g ? size + 8f : 0f;
             TextStyle s = rich ? RichStyle(style) : style;
             TMP_Text t = Label.Make(p, rich ? Rich(text, s, true) : text ?? "", s, tx, 0f, Math.Max(1f, width - tx), null, "text");
             float th = ResCssHeight(t, s, rich);
             float h = Math.Max(g ? size : 0f, th);
-            if (g) Ui.Place(g.rectTransform, 0f, (h - size) / 2f);
+            if (g) Ui.Place(g, 0f, (h - size) / 2f);
             Ui.Place(t.rectTransform, tx, (h - th) / 2f);
             UiNode.Of(p).Place(0f, 0f, width, h);
             return p;

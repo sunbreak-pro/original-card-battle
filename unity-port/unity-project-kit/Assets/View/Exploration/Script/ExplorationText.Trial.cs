@@ -69,8 +69,8 @@ namespace Exploration
         /// <summary>§5: either answer, the node has taken its day.</summary>
         public const string EventChoiceNote = "受ける / 受けない を選べる。どちらでも暦は 1 日進む";
 
-        /// <summary>miasma_and_battle_v4.md §5: the temporary changes share ±4.</summary>
-        public const string TempClampNote = "一時的な変化は、休息の +2 と合わせて ±4 まで";
+        /// <summary>miasma_and_battle_v4.md §2: the temporary changes share −4..+10 (the JS still says ±4, #901).</summary>
+        public const string TempClampNote = "一時的な変化は、休息の +2 と合わせて −4〜+10 まで";
 
         /// <summary>§5: 「中身は隣接したときに見えます」 — a far event node keeps its kind only.</summary>
         public const string EventHidden = "隣に来ると、何が起きるかが分かる";

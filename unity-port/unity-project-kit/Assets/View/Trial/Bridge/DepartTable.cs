@@ -244,6 +244,15 @@ namespace Trial.Bridge
 
         public const float ReaderPadX = 16f, ReaderPadY = 14f;
 
+        /// <summary>The painted picture (its dark edge inside) in the shelf's socket, in a full slot and in the reading panel.</summary>
+        public const float ShelfPicture = 50f, SlotPicture = 40f, ReaderPicture = 64f;
+
+        /// <summary>A thing's lines in the reading panel: beside the picture its name (34) and effect (30), under it the note.</summary>
+        public const float ReaderNameLine = 34f, ReaderEffectLine = 30f, ReaderPictureGap = 14f, ReaderNoteGap = 8f;
+
+        /// <summary>Where the name and the effect start when the reading panel shows a picture.</summary>
+        public static float ReaderTextX => ReaderContent.X + ReaderPicture + ReaderPictureGap;
+
         /// <summary>The reading panel's content box.</summary>
         public static readonly TableBox ReaderContent = new TableBox(Reader.X + 1f + ReaderPadX, Reader.Y + 1f + ReaderPadY, Reader.W - 2f - 2f * ReaderPadX, Reader.H - 2f - 2f * ReaderPadY);
 
@@ -409,7 +418,7 @@ namespace Trial.Bridge
 
         private static string N(int n) => n.ToString(CultureInfo.InvariantCulture);
 
-        // ---- the shelf's line art (the canvas's, 24 × 24, stroked 2.2 round) until the painted art comes -------------
+        // ---- the shelf's line art (the canvas's, 24 × 24, stroked 2.2 round) for a build without the painted one -------------
 
         private static readonly Dictionary<string, string> Art = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -494,6 +503,7 @@ namespace Trial.Bridge
             public const string ReaderName = "font: 800 26px/34px var(--font-display); white-space: nowrap;";
             public const string ReaderReading = "font: 400 16px/1.2 var(--font-body); white-space: nowrap;";
             public const string ReaderSide = "padding: 3px 10px; border: var(--stroke-rule) solid var(--steel); border-radius: var(--radius-tag); font: 700 16px/1.2 var(--font-body); white-space: nowrap;";
+            public const string ReaderEffect = "font: 700 20px/30px var(--font-body); white-space: nowrap;";
             public const string ReaderText = "font: 400 20px/30px var(--font-body);";
             public const string ReaderLine = "font: 400 18px/27px var(--font-body);";
             public const string ReaderFlavour = "font: 400 18px/27px var(--font-display);";
