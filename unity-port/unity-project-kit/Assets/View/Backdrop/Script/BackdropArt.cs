@@ -78,7 +78,7 @@ namespace Backdrop
             new EarthStop(0f, 0.12f), new EarthStop(0.16f, 0.40f), new EarthStop(0.42f, 0.78f), new EarthStop(1f, 0.92f),
         };
 
-        // Layer 7 has no ground: its art is floating rock over an open sky, which has to show under the feet too.
+        // Layer 7 has no ground: its art is an open sky with floating rock, which has to show under the feet too.
         private const int VoidLayer = 7;
         private static readonly EarthStop[] VoidEarth =
         {
