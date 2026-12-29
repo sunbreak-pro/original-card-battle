@@ -116,6 +116,57 @@ namespace BattleCore.Tests
             Assert.That(TurnLoop.CanPlay(far, InHand(far, "sweep")), Is.EqualTo(PlayRefusal.OutOfReach));
         }
 
+        [TestCase("mow_down")]
+        [TestCase("blood_gale")]
+        [TestCase("wash_back")]
+        public void EveryCardAimedAtAll_IsReadOnEachEnemy_AsThePlayDealsIt(string id)
+        {
+            // gaps 0, 1, 3: two in reach (0〜2), the last past it; b's Guard takes its share, and c walls b's push.
+            var def = CardCatalog.All.Single(d => d.Id == id);
+            var s = Place(Battle(7, 0, new[] { E("a"), E("b"), E("c") }, def), 4, 5, 7);
+            s = s.WithEnemy(1, s.Enemies[1].Body with { Guard = 4 });
+            string card = InHand(s, id);
+
+            var play = TurnLoop.PlayCard(s, card, NoRng);
+
+            Assert.That(play.Events.OfType<DamageDealt>().Select(d => d.Unit).Distinct(), Is.EquivalentTo(new[] { 0, 1 }));
+            Assert.Multiple(() =>
+            {
+                for (int unit = 0; unit < 3; unit++)
+                {
+                    int lost = s.Enemies[unit].Body.Hp - play.State.Enemies[unit].Body.Hp;
+                    Assert.That(TurnLoop.PreviewLanding(s, card, unit).Damage, Is.EqualTo(lost), "enemy " + unit);
+                }
+                Assert.That(TurnLoop.PreviewLanding(s, card, 0).Raw, Is.EqualTo(def.Face.Power));
+                Assert.That(TurnLoop.PreviewLanding(s, card, 2), Is.EqualTo((0, 0)), "out of reach");
+                Assert.That(TurnLoop.PreviewLanding(s, card, 5), Is.EqualTo((0, 0)), "nobody stands there");
+            });
+        }
+
+        [Test]
+        public void WashBack_PushesTheWholeLine_OneCellEach()
+        {
+            var s = Battle(8, 0, new[] { E("a"), E("b"), E("c") }, CardCatalog.WashBack);
+            Assert.That(Enumerable.Range(0, 3).Select(s.GapTo), Is.EqualTo(new[] { 0, 1, 2 }));
+
+            var after = TurnLoop.PlayCard(s, InHand(s, "wash_back"), NoRng).State;
+
+            Assert.That(Enumerable.Range(0, 3).Select(after.GapTo), Is.EqualTo(new[] { 1, 2, 3 }), "nobody blocks the one in front");
+            Assert.That(after.Enemies.Select(u => u.Body.Hp), Is.EqualTo(new[] { 49, 49, 49 }), "11 each, and no wall");
+        }
+
+        [TestCase("thrust_away", 2, 11)]
+        [TestCase("kick_away", 1, 5)]
+        public void ThePushingCards_OpenTheGap(string id, int cells, int power)
+        {
+            var s = Battle(8, 0, new[] { E("a") }, CardCatalog.All.Single(d => d.Id == id));
+
+            var after = TurnLoop.PlayCard(s, InHand(s, id), NoRng).State;
+
+            Assert.That(after.GapTo(0), Is.EqualTo(cells));
+            Assert.That(after.Enemies[0].Body.Hp, Is.EqualTo(60 - power));
+        }
+
         [Test]
         public void ASelfCard_ReadsTheNearestEnemy_NotTheFirstInOrder()
         {

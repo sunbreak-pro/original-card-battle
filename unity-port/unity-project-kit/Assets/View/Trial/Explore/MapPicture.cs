@@ -117,6 +117,9 @@ namespace Trial.Explore
 
         public Sprite Ground { get; }
 
+        /// <summary>One drawing of a wood (MapForests lays them).</summary>
+        public Sprite Forest(int variant) => ArtImage.Load(_art.Forest(variant));
+
         public Sprite Room(NodePanel n) => ArtImage.Load(_art.Room(n.Kind, _variants.TryGetValue(n.Id, out int v) ? v : 0));
 
         /// <summary>The kind's first picture (the sheet's).</summary>

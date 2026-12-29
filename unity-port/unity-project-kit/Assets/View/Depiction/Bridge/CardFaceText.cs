@@ -29,7 +29,7 @@ namespace Depiction.Bridge
             face.PrintedCost = def.Cost;
             face.Values = Values(def.Face, def.Attributes);
             face.Lasting = def.Face.Stance != null && def.Attribute.HasFlag(BattleAttribute.Stance);
-            face.TextLines = face.Lasting ? LastingLines(def.Face) : TextLines(def.Face, def.Attributes);
+            face.TextLines = face.Lasting ? LastingLines(def.Face) : TextLines(def.Face, def.Attributes, AimsAtAll(def));
             face.ConditionText = ConditionText(def);
             face.CutsRecovery = CutsRecovery(def);
             face.HoverLine = HoverLine(def);
@@ -69,16 +69,24 @@ namespace Depiction.Bridge
             return new CardValue { Kind = kind, Number = number, Word = word };
         }
 
+        private const string AllFoes = "届く敵すべて";
+
+        /// <summary>The card lands on every enemy in reach (§7.4 all) and is released above the throw line.</summary>
+        public static bool AimsAtAll(CardDef def) => def.Targets == TargetKind.All && Directed(def);
+
         // ---- §6.1 説明 ----------------------------------------------------------------------------
 
         /// <summary>
         /// The rows under the values: the statuses first (「敵に 鈍足 2・疲労 2」, 「自分に 強化 2」),
         /// then what has no column (崩し, スタミナ, and any value past the second). At most three rows.
+        /// A card that hits every enemy in reach says so first, on its status row when it has one: nothing else on the
+        /// face tells it from a card aimed at one.
         /// </summary>
-        public static List<string> TextLines(Face face, BattleAttribute attributes)
+        public static List<string> TextLines(Face face, BattleAttribute attributes, bool everyone = false)
         {
             var lines = new List<string>();
-            lines.AddRange(StatusRows(face, onSelf: false, head: "敵に "));
+            lines.AddRange(StatusRows(face, onSelf: false, head: everyone ? AllFoes + "に " : "敵に "));
+            if (everyone && lines.Count == 0) lines.Add(AllFoes + "に当たる");
             lines.AddRange(StatusRows(face, onSelf: true, head: "自分に "));
             if (face.Break > 0) lines.Add("崩し " + face.Break);
             if (face.StaminaGain > 0) lines.Add("スタミナ +" + face.StaminaGain);
@@ -237,7 +245,7 @@ namespace Depiction.Bridge
         {
             string kind = AttributeWord(def.Attribute);
             if (!Directed(def)) return kind + " ・ 自分";
-            string whom = def.Targets == TargetKind.All ? "届く敵すべて" : "敵 1 体";
+            string whom = def.Targets == TargetKind.All ? AllFoes : "敵 1 体";
             return kind + " ・ " + whom + " ・ 間合い " + def.Face.ReachOrDefault.ToText();
         }
 
@@ -342,15 +350,15 @@ namespace Depiction.Bridge
         /// push the enemy cannot take, decision A of 2026-10-17), so a Guard card that pushes, such as
         /// 盾押し, has a stripe too although it does not attack. The preview keeps the enemy standing,
         /// so the number is cut to the HP the enemy has. 0 for a slot out of reach or fallen. Empty
-        /// for a card aimed at nobody, a card not in the hand, and a card aimed at every enemy in reach
-        /// — the core previews that one on the nearest alone, and no card in the catalogue has it yet.
+        /// for a card aimed at nobody and a card not in the hand. A card aimed at every enemy in reach is read on each
+        /// (TurnLoop.PreviewLanding).
         /// </summary>
         public static List<int> HpLoss(BattleState state, string instanceId)
         {
             var loss = new List<int>();
             if (state == null) throw new ArgumentNullException(nameof(state));
             CardInstance card = Find(state, instanceId);
-            if (card == null || !Directed(card.Def) || card.Def.Targets != TargetKind.One) return loss;
+            if (card == null || !Directed(card.Def) ) return loss;
 
             var living = new HashSet<int>(state.Living);
             for (int i = 0; i < state.Enemies.Count; i++)
@@ -358,8 +366,7 @@ namespace Depiction.Bridge
                 int hp = 0;
                 if (living.Contains(i))
                 {
-                    PlayPreview preview = TurnLoop.Preview(state, instanceId, i);
-                    if (preview != null && preview.InReach) hp = Math.Min(preview.Damage, state.Enemies[i].Body.Hp);
+                    hp = Math.Min(TurnLoop.PreviewLanding(state, instanceId, i).Damage, state.Enemies[i].Body.Hp);
                 }
                 loss.Add(hp);
             }

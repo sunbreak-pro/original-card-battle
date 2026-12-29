@@ -28,8 +28,8 @@ namespace BattleCore
         public const int DeckMax = 40;
         public const int CopiesMax = 3;
 
-        /// <summary>§8: the kinds one character may own (32 to start, 32 learned; swordsman_cards_v4 v4.11, #830).</summary>
-        public const int OwnedKindsMax = 64;
+        /// <summary>§8: the kinds one character may own (32 to start, 37 learned; swordsman_cards_v4 v4.18).</summary>
+        public const int OwnedKindsMax = 69;
 
         // ---- Cost and columns (§3) ----
 

@@ -12,15 +12,15 @@ namespace BattleCore
     /// yardstick and are not copied (#898).
     ///
     /// The core carries the swordsman cards (#188) the canon keeps: the initial thirty-two (§2) live in
-    /// CardCatalog.Initial.cs and the learned thirty-two (§3) in CardCatalog.Learned.cs, the canon's
-    /// sixty-four with the two stances #826 added (#84 背水の陣, #85 覚醒). The canon numbers are
+    /// CardCatalog.Initial.cs and the learned thirty-seven (§3) in CardCatalog.Learned.cs, the canon's
+    /// sixty-nine with the two stances #826 added (#84 背水の陣, #85 覚醒) and v4.18's five (#86〜#90). The canon numbers are
     /// kept, so the list skips the eighteen v4.10 and v4.11 dropped and the dragon king's #81〜#83. This
     /// file keeps the shorthands those two are written with, the canon-order list and the lookup.
     /// </summary>
     public static partial class CardCatalog
     {
         /// <summary>
-        /// Every card the core knows, in canon order (#2 first, #85 last).
+        /// Every card the core knows, in canon order (#2 first, #90 last).
         ///
         /// Assigned in the static constructor, not by a field initializer: the order the field
         /// initializers of partial files run in is undefined, but all of them have run before the
@@ -42,7 +42,7 @@ namespace BattleCore
                 BoarRush, Rend, BodyCheck, StoneThrow,
                 GuardThrust, StepInGuard, StepOutGuard, IronWall, TwistAway,
 
-                // §3: the learned thirty-two (v4.10 dropped #46, #53, #65, #80; v4.11 #51, #54, #56, #59, #62, #70;
+                // §3: the learned (v4.10 dropped #46, #53, #65, #80; v4.11 #51, #54, #56, #59, #62, #70;
                 // #826 added #84, #85).
                 MiasmaBlade, PriestPrayer, PurgeFlash, LineLash, AbyssStance,
                 RootStride, ThornShot, RootBind, Bulwark,
@@ -53,6 +53,9 @@ namespace BattleCore
                 KeenEye, Resolve, GaleThrust, AnchorStance, VitalThrust,
                 EvadeCut, BloodDance, WolfStance, ShadowLunge,
                 Backwater, Awakening,
+
+                // v4.18: three that hit every enemy in reach and two that shove one.
+                MowDown, BloodGale, WashBack, ThrustAway, KickAway,
             };
             Initial = All.Take(InitialCount).ToList();
             Starter = new[]
@@ -85,13 +88,13 @@ namespace BattleCore
             Numbers = numbers;
         }
 
-        /// <summary>The highest canon number the catalog holds (#85 覚醒, #826).</summary>
-        private const int LastNumber = 85;
+        /// <summary>The highest canon number the catalog holds (#90 蹴り退け).</summary>
+        private const int LastNumber = 90;
 
         /// <summary>
         /// The canon numbers up to <see cref="LastNumber"/> the catalog does not hold: the nine v4.10
         /// dropped (#824), the nine v4.11 dropped (#830), and the dragon king's three (#81〜#83, §3.1, outside the
-        /// sixty-four), which the core does not carry yet. The rest keep their number, so the list has gaps.
+        /// sixty-nine), which the core does not carry yet. The rest keep their number, so the list has gaps.
         /// </summary>
         private static readonly int[] DroppedNumbers =
             { 1, 7, 15, 17, 18, 20, 29, 35, 46, 51, 53, 54, 56, 59, 62, 65, 70, 80, 81, 82, 83 };
@@ -101,7 +104,7 @@ namespace BattleCore
 
         /// <summary>
         /// The card with this canon number (swordsman_cards_v4 §2 / §3), or null for a number the catalog
-        /// does not hold: one v4.10 or v4.11 dropped, the dragon king's #81〜#83, or one past #85. Since v4.10 a
+        /// does not hold: one v4.10 or v4.11 dropped, the dragon king's #81〜#83, or one past #90. Since v4.10 a
         /// number is not an index into <see cref="All"/> (#825).
         /// </summary>
         public static CardDef? ByNumber(int number)
