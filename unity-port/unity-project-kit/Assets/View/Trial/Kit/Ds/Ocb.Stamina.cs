@@ -77,6 +77,7 @@ namespace Trial.Kit
             Icon(el.Row1.Root, "pip", 18f, DsTokens.Amber);
             el.Number = Text(el.Row1.Root, "", TextOf(StaminaCss + StRow1Css + StRow1BCss), "b");
             el.PayLabel = Text(el.Row1.Root, "", TextOf(StaminaCss + StRow1Css + StPayCss), "ocb-st-pay");
+            AddPayMark(el.PayLabel);
             AutoMarginLeft(el.PayLabel);
             el.Pips = Make<OcbElement>(el.Root, "ocb-pips", PipsCss);
             el.SetPart("row1", el.Row1.Root);
@@ -84,6 +85,17 @@ namespace Trial.Kit
             el.Update(d ?? new OcbStaminaData());
             return el;
         }
+
+        // None of the trial's faces has 「▸」 (U+25B8): the mark is drawn over two no-break spaces, which keep the width the JS
+        // gives "▸ " (2 × 0.6 em of IBM Plex Mono).
+        private const string PayMarkRoom = "\u00a0\u00a0";
+
+        /// <summary>The text of the 「▸ n」 label; its mark is AddPayMark's.</summary>
+        public static string PayText(int pay) => PayMarkRoom + pay.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>Draws the 「▸」 of a label that shows PayText; it follows the label's opacity.</summary>
+        public static void AddPayMark(TMPro.TextMeshProUGUI label)
+            => PathGraphic.Make(label.rectTransform, 0f, 0f, 14f, 24f, "ocb-st-pay-mark").AddFill("M3 7L12 12.5L3 18Z", DsTokens.Wick);
 
         internal static void UpdateStamina(OcbStaminaPlate el, OcbStaminaData d)
         {
@@ -94,7 +106,7 @@ namespace Trial.Kit
             string inv(int v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
             Label.SetText(el.Number, inv(d.St));
-            Label.SetText(el.PayLabel, "▸ " + inv(d.Pay));
+            Label.SetText(el.PayLabel, PayText(d.Pay));
             UiNode.Of(el.PayLabel.rectTransform).Opacity = d.ShowPay ? 1f : 0f;   // .ocb-st-pay opacity 0, .is-on 1
             Flow(el.Row1.Root, StRow1Css, null, innerW);
             el.Row1.Place(bw.Left + pad.Left, bw.Top + pad.Top);
