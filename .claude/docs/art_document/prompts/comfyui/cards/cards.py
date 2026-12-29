@@ -10,7 +10,7 @@ STYLES = {
  "p2": "Digital painting in Japanese light novel cover style, anime face and proportions, almost no outlines, shapes built from broad flat planes of muted colour with crisp edges, a few bold brush marks, cinematic lighting and deep shadow. "+READ,
  "s3": "Screenshot of a 2D Japanese TV anime action scene, bold black line art, completely flat cel colours with one hard-edged shadow tone, strongly simplified shapes, dramatic anime speed lines and impact effects. "+READ,
 }
-STYLE = STYLES["s2"]
+STYLE = STYLES["p1"]
 TAIL = " The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
 HERO = "a young anime hero swordsman with spiky messy brown hair, sharp bright blue anime eyes, a ragged slate-blue shawl and long torn cloak, dark leather boots and a straight steel longsword"
 # id, 名, 主役, 場面, 見る向き, 距離, 差し色, prompt
@@ -26,7 +26,7 @@ C = [
 ("brace","呼吸を整える","顔と息","口元から白い息が長く流れる","横顔","胸から上","淡い白",
  "Close side profile of the lower face, messy brown hair and slate-blue shawl of a young anime hero, eyes closed, slowly breathing out a long curling plume of white frosty breath that drifts across the picture. Quiet dark night-blue background, soft pale light from the front."),
 ("iron_block","鉄の受け","籠手と爪","鉄の籠手をはめた腕が大きな爪を受け止め、火花が散る","正面","近い","火花の橙",
- "Wide landscape picture, seen from the side: a forearm in a heavy riveted dark iron gauntlet is held upright and slanted across the middle of the picture like a shield, elbow at the bottom, clenched fist at the top; from the right three huge curved black monster claws press against the outer side of the forearm plate and grind to a stop there; bright orange sparks spray sideways from the plate where the claws touch it. Dark charcoal background, strong contrast."),
+ "Wide landscape picture, seen from the side: a forearm in a heavy riveted dark iron gauntlet is held upright and slanted across the middle of the picture like a shield, elbow at the bottom, clenched fist at the top; from the right a huge scaly black monster hand reaches in, cropped by the right edge, and the sharp tips of its three long claws bite into the iron plate of the forearm and stop there; bright orange sparks spray sideways from the plate where the claws touch it. Dark charcoal background, strong contrast."),
 ("footwork","足運び","片足","苔の石に、そっと一歩を置く靴","真横・地面の高さ","接写","苔の緑青",
  "Ground-level side close-up of one worn dark leather boot stepping softly onto a round moss-covered stone, only the boot and lower leg visible, small teal glowing mushrooms and ferns around the stone. Soft damp morning light."),
 ("leap_back","跳び退り","剣士の全身 2","大きな爪から後ろへ跳んで、かかとで地面を削って止まる姿","真横","中くらい","土の黄",
@@ -44,7 +44,7 @@ C = [
 ("feint","牽制","剣の残像","扇のように開く、一本の剣と紫の残像","正面","中くらい","紫",
  "Wide landscape picture: one gloved hand at the bottom centre swings a steel longsword so fast that it leaves a wide open fan of glowing translucent violet afterimages of the same blade, five blades spreading from the one hand like the ribs of a hand fan, the last blade solid bright steel, the others fading into violet light. Black-purple empty background."),
 ("boar_rush","猪突猛進","剣士の全身 3","砂煙が猪の頭の形になり、剣士と一緒に突っ込む","真正面・こちらへ","中くらい","深紅",
- "Wide landscape picture, low three-quarter front view: "+HERO+" sprinting at full speed toward the viewer, body leaning far forward, one knee driving up, front shoulder first, sword trailing low behind; behind and around the runner a huge rolling cloud of brick-red dust and smoke swirls into the vague shape of a charging boar's head, two long curved tusks made of pale smoke sweeping forward on both sides of the runner, its edges dissolving into the cloud. Broken branches flying."),
+ "Wide landscape picture, low three-quarter front view: "+HERO+" sprinting at full speed toward the viewer, body leaning far forward, one knee driving up, front shoulder first, sword trailing low behind; behind and around the runner a huge rolling cloud of dark crimson dust and smoke swirls into the vague shape of a charging boar's head, two short curved boar tusks of pale glowing smoke beside its snout, its edges dissolving into the cloud. Broken branches flying."),
 ("step_in_guard","足捌き・前","自分の目線","斜めに構えた剣ごしに、霧の中の敵影へ寄る","一人称","手前と奥","霧の青緑",
  "First-person view: two gloved hands at the bottom hold a longsword slanting diagonally across the foreground as a guard; past the blade, a narrow forest path leads to one dark horned silhouette waiting in glowing pale teal fog between tree trunks."),
 ("first_aid","応急処置","手当ての手","腕に巻かれた布と、薬草と小瓶","斜め上","接写","布の赤",
