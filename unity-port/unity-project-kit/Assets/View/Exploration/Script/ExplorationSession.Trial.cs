@@ -130,7 +130,7 @@ namespace Exploration
             if (!Trial) return true;
             if (item.Kind == ReliefKind.Teleport)
                 return MapIsLive && DoorNode == None && State.Map.Nodes.Any(n => CanLand(n.Id));
-            if (item.Kind == ReliefKind.Battle) return false;
+            if (item.Kind == ReliefKind.Battle) return ExplorationReducer.CanUseConsumable(State, index);
             var before = State;
             return ExplorationScreenBuilder.ChangeLines(before, ExplorationReducer.UseConsumable(before, index)).Count > 0;
         }
@@ -192,6 +192,7 @@ namespace Exploration
                 case ScreenAction.DeclineEvent:
                 {
                     if (!HasPendingEvent) return false;
+                    if (action == ScreenAction.AcceptEvent && PendingEvent.Kind == EventKind.Shrine) return false; // it takes an offer or nothing
                     var waiting = PendingEvent;
                     PendingEvent = null;
                     ResolveEvent(waiting.NodeId, waiting.Kind, action == ScreenAction.AcceptEvent);
@@ -461,6 +462,8 @@ namespace Exploration
             var found = ChestFind.None;
             if (accept && kind == EventKind.HeavyChest && Keeper != null)
                 found = Keeper.TakeChest(layer, nodeId, LayerEvents.ChestContents(layer));
+            if (accept && kind == EventKind.Shrine && Keeper != null)
+                found = Keeper.TakeChest(layer, nodeId, LayerEvents.ShrineGift(before.Loadout.Consumables[offerSlot]));
 
             // The result card's lines, and the shorter record the journal's dungeon page keeps.
             var lines = new List<string>();
@@ -474,7 +477,7 @@ namespace Exploration
             {
                 if (offerSlot != None)
                 {
-                    string gave = ExplorationText.Offered(ExplorationText.ItemName(before.Loadout.Consumables[offerSlot].Id));
+                    string gave = ExplorationText.Offered(kind, ExplorationText.ItemName(before.Loadout.Consumables[offerSlot].Id));
                     lines.Add(gave);
                     record.Add(gave);
                 }
@@ -483,7 +486,7 @@ namespace Exploration
                     lines.Add(ExplorationText.HpChange(before.Hp, after.Hp));
                     record.Add(ExplorationText.HpChange(before.Hp, after.Hp));
                 }
-                if (kind != EventKind.Spring && !(kind == EventKind.HeavyChest && offerSlot != None))
+                if (kind == EventKind.StrangeMeal || (kind == EventKind.HeavyChest && offerSlot == None))
                 {
                     lines.Add(ExplorationText.MaxStaminaChange(before.MaxStamina, after.MaxStamina));
                     record.Add(ExplorationText.MaxStaminaChange(before.MaxStamina, after.MaxStamina));

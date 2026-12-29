@@ -92,7 +92,7 @@ namespace Exploration.Tests
         [Test]
         public void TheEvents_SitOnTheLayersTheTablePutsThemOn()
         {
-            Assert.That(DungeonJournal.OfLayer(1).Select(e => e.Name), Is.EqualTo(new[] { "泉", "重い宝箱", "特殊な食事" }));
+            Assert.That(DungeonJournal.OfLayer(1).Select(e => e.Name), Is.EqualTo(new[] { "泉", "重い宝箱", "特殊な食事", "古い祠" }));
             Assert.That(DungeonJournal.OfLayer(3).Select(e => e.Name), Is.EqualTo(new[] { "泉", "重い宝箱", "特殊な食事" }));
             Assert.That(DungeonJournal.OfLayer(7).Select(e => e.Name), Is.EqualTo(new[] { "重い宝箱", "特殊な食事" }), "no 泉 on layer 7");
             foreach (int layer in new[] { 4, 5, 6 }) Assert.That(DungeonJournal.OfLayer(layer), Is.Empty, $"layer {layer} holds no event");
@@ -111,8 +111,8 @@ namespace Exploration.Tests
             Assert.That(DungeonJournal.Text(spring, 2), Does.EndWith("1 つ目が泉になる見込みは 50%。2 つ目は 1 つ目と違う種類になる"));
 
             var rows = DungeonJournal.Rows(1, id => id == spring.Id ? 1 : 0);
-            Assert.That(rows.Select(r => r.Label), Is.EqualTo(new[] { "【イベント】", "泉", "重い宝箱", "特殊な食事" }));
-            Assert.That(rows.Select(r => r.Text), Is.EqualTo(new[] { "", "HP が最大の 20% 戻る", JournalRow.Hidden, JournalRow.Hidden }));
+            Assert.That(rows.Select(r => r.Label), Is.EqualTo(new[] { "【イベント】", "泉", "重い宝箱", "特殊な食事", "古い祠" }));
+            Assert.That(rows.Select(r => r.Text), Is.EqualTo(new[] { "", "HP が最大の 20% 戻る", JournalRow.Hidden, JournalRow.Hidden, JournalRow.Hidden }));
             Assert.That(DungeonJournal.Rows(5, _ => 2), Is.Empty);
         }
 
@@ -387,7 +387,7 @@ namespace Exploration.Tests
             var journal = new LifeJournal();
             var rng = new SeededRng(11);
             var told = new List<string>();
-            for (int i = 0; i < 3; i++) told.Add(journal.DrawRarePage(1, rng));
+            for (int i = 0; i < 4; i++) told.Add(journal.DrawRarePage(1, rng));
 
             Assert.That(told, Is.Unique);
             Assert.That(told.Select(id => journal.EntryLevel(id)).Distinct(), Is.EqualTo(new[] { 2 }));

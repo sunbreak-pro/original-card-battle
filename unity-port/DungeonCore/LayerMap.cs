@@ -79,6 +79,14 @@ namespace DungeonCore
             return new LayerMap(Layer, Seed, Nodes, WildMap.EdgesOf(Wood, record), Wood, record);
         }
 
+        /// <summary>This map with one shut path of the wood walkable again.</summary>
+        public LayerMap Open(WildPath path)
+        {
+            if (Wood == null || Record == null || !Record.IsShut(path)) throw new ArgumentException($"no shut path joins {path.From} and {path.To}", nameof(path));
+            WoodRecord record = Record.Without(path);
+            return new LayerMap(Layer, Seed, Nodes, WildMap.EdgesOf(Wood, record), Wood, record);
+        }
+
         /// <summary>This map with what one unknown place turned out to hold.</summary>
         public LayerMap Reveal(int nodeId, NodeKind kind)
         {

@@ -64,6 +64,7 @@ namespace Exploration
             EventKind.Spring => "spring",
             EventKind.HeavyChest => "heavy_chest",
             EventKind.StrangeMeal => "strange_meal",
+            EventKind.Shrine => "old_shrine",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 

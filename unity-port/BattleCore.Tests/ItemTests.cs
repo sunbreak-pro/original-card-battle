@@ -80,7 +80,7 @@ namespace BattleCore.Tests
             foreach (int i in after.Living)
             {
                 Assert.That(after.Enemies[i].Body.Statuses.Stacks(StatusKind.Intimidate), Is.EqualTo(2));
-                Assert.That(TurnLoop.PreviewOmen(after, i).Damage, Is.EqualTo(TurnLoop.PreviewOmen(s, i).Damage - 3));
+                Assert.That(TurnLoop.PreviewOmen(after, i)!.Damage, Is.EqualTo(TurnLoop.PreviewOmen(s, i)!.Damage - 3));
             }
         }
 

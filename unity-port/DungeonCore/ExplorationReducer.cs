@@ -139,10 +139,12 @@ namespace DungeonCore
             if (index >= 0 && index < carried.Count && carried[index].Kind == ReliefKind.Teleport)
                 throw new ExplorationRuleException("a jump needs a node to jump to, and none is picked yet");
 
-            if (index >= 0 && index < carried.Count && carried[index].Kind == ReliefKind.Battle)
-                throw new ExplorationRuleException("this consumable is used in battle only");
+            WildPath? log = index >= 0 && index < carried.Count ? WildRules.LogToBurn(state.Map, state.CurrentNodeId, carried[index]) : null;
+            if (log == null && index >= 0 && index < carried.Count && carried[index].Kind == ReliefKind.Battle)
+                throw new ExplorationRuleException("this consumable does nothing here outside battle");
 
             var loadout = state.Loadout.Spend(index, out ReliefItem used);
+            if (log != null) return state.With(loadout: loadout, map: state.Map.Open(log));
             return used.Kind switch
             {
                 ReliefKind.Haste => state.With(loadout: loadout, nextStepFree: true),
@@ -162,13 +164,15 @@ namespace DungeonCore
 
         /// <summary>
         /// Whether <see cref="UseConsumable"/> takes this slot: the run goes on, the slot holds an
-        /// item, and the item is neither a jump waiting for a node to jump to nor one used in battle only.
+        /// item, and the item is neither a jump waiting for a node to jump to nor one used in battle only — save 竜脂 beside
+        /// a path a 倒木 shut (WildRules.LogToBurn).
         /// </summary>
         public static bool CanUseConsumable(ExplorationState state, int index)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             var carried = state.Loadout.Consumables;
-            return !state.IsOver && index >= 0 && index < carried.Count && carried[index].Kind is not (ReliefKind.Teleport or ReliefKind.Battle);
+            return !state.IsOver && index >= 0 && index < carried.Count
+                && (carried[index].Kind is not (ReliefKind.Teleport or ReliefKind.Battle) || WildRules.LogToBurn(state.Map, state.CurrentNodeId, carried[index]) != null);
         }
 
         /// <summary>

@@ -270,7 +270,7 @@ namespace Trial.Bridge.Tests
                     continue;
                 }
                 if (s.HasPendingStep) { s.Act(ScreenAction.ConfirmStep); continue; }
-                if (s.HasPendingEvent) { s.Act(ScreenAction.AcceptEvent); continue; }
+                if (s.HasPendingEvent) { if (!s.Act(ScreenAction.AcceptEvent) && !s.Act(ScreenAction.OfferItem, "0")) s.Act(ScreenAction.DeclineEvent); continue; }
                 if (s.HasPendingFound) { if (!s.Act(ScreenAction.TakeFound, "0")) s.Act(ScreenAction.LeaveFound); continue; }
                 if (s.HasPendingSurvey) { s.Act(ScreenAction.ChooseSurvey, s.SurveyChoices[0]); continue; }
                 if (ex.Offer.Count > 0) { ex.Learn(ex.Offer[0]); continue; }
@@ -355,22 +355,11 @@ namespace Trial.Bridge.Tests
             return got;
         }
 
-        /// <summary>
-        /// Life 2's deck: ten learned and initial attacks that reach far or hit hard, two copies each. With the prototype
-        /// deck the leftmost-card player no longer clears layer 1 (swordsman_cards_v4 v4.20 lowered the attacks), and this
-        /// story needs a life that does.
-        /// </summary>
-        private static List<CardInstance> StrongDeck() => Cards.BuildDeck(new[]
-        {
-            CardCatalog.GaleThrust, CardCatalog.GuardThrust, CardCatalog.CrescentCut, CardCatalog.RisingCut, CardCatalog.BloodGale,
-            CardCatalog.Pierce, CardCatalog.BoarRush, CardCatalog.StoneThrow, CardCatalog.GuardWalk, CardCatalog.MowDown,
-        }, 2);
-
         // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive; a change to one of
-        // them can ask for other seeds. With layer 1's wood (#1085), 8, 10, 96, 123 and 146 are the ones of lineages 1〜160 found to
-        // play the story in under 20 seconds. In most others life 2 falls or misses the trace.
-        [TestCase(10UL)]
-        [TestCase(123UL)]
+        // them can ask for other seeds. With layer 1's wood (#1085), only 1025 and 1042 of the 90 lineages
+        // tried play the story: in the rest, life 2 falls or misses the trace.
+        [TestCase(1025UL)]
+        [TestCase(1042UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
             var app = new App(Inheritance.NewLineage(lineageSeed));

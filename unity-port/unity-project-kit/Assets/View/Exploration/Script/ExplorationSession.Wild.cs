@@ -111,7 +111,15 @@ namespace Exploration
             State = State.With(map: State.Map.Shut(new WildShut(path, block)));
             Wood = State.Map.Record;
             int from = _walk.Contains(path.From) ? path.From : path.To;
-            _shutNow.Add(new PathShut(State.Map.Wood.WayTo(from, from == path.From ? path.To : path.From), from == State.CurrentNodeId, block));
+            _shutNow.Add(new PathShut(State.Map.Wood.WayTo(from, from == path.From ? path.To : path.From), from == State.CurrentNodeId, block, path));
+        }
+
+        /// <summary>After a consumable: a path it opened is no longer shut, on the record and among this walk's.</summary>
+        private void KeepOpened()
+        {
+            if (!State.Map.IsWild) return;
+            Wood = State.Map.Record;
+            _shutNow.RemoveAll(s => !Wood.IsShut(s.Path));
         }
 
         /// <summary>Keeps the path that falls shut from following the draw of what the place held.</summary>
@@ -146,5 +154,5 @@ namespace Exploration
     }
 
     /// <summary>A path that fell shut on this walk: the way it led, whether it left the place the player stood on, and what lies on it.</summary>
-    public sealed record PathShut(WildWay Way, bool FromHere, WildBlock Block);
+    public sealed record PathShut(WildWay Way, bool FromHere, WildBlock Block, WildPath Path);
 }

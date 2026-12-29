@@ -191,6 +191,17 @@ namespace DungeonCore
             return pool.Count == 0 ? null : pool[rng.NextInt(0, pool.Count)];
         }
 
+        /// <summary>竜脂, the battle consumable that burns a fallen tree away on the map (tools_and_consumables_v4.md §3.2).</summary>
+        private const string DragonFat = "ryushi";
+
+        /// <summary>The path a consumable would open where the player stands: one a 倒木 shut, for 竜脂. Null when there is none.</summary>
+        public static WildPath? LogToBurn(LayerMap map, int at, ReliefItem item)
+        {
+            if (map == null) throw new ArgumentNullException(nameof(map));
+            if (item.Id != DragonFat || map.Record == null) return null;
+            return map.Record.Shut.FirstOrDefault(s => s.Block == WildBlock.Log && (s.Path.From == at || s.Path.To == at))?.Path;
+        }
+
         private static bool Reaches(LayerMap map, int from, IEnumerable<int> targets)
         {
             var met = new HashSet<int> { from };

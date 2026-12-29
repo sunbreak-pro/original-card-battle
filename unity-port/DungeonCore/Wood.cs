@@ -45,7 +45,8 @@ namespace DungeonCore
             Mark < Wood.PlaceCount ? null
             : Mark < Wood.PlaceCount + Wood.WaterScenes ? EventKind.Spring
             : Mark < Wood.PlaceCount + Wood.WaterScenes + Wood.StoneScenes ? EventKind.HeavyChest
-            : EventKind.StrangeMeal;
+            : Mark < Wood.ShrineMark ? EventKind.StrangeMeal
+            : EventKind.Shrine;
     }
 
     /// <summary>A path between two places, from the one nearer the entry.</summary>
@@ -63,11 +64,14 @@ namespace DungeonCore
         /// <summary>The landmarks that keep their part: the gate of the entry and the boss's.</summary>
         public const int EntryMark = 0, BossMark = 20;
 
-        /// <summary>The scenes' marks follow the landmarks': water, then rocks and logs, then grass and ferns.</summary>
-        public const int WaterScenes = 5, StoneScenes = 3, GrassScenes = 2, MarkCount = PlaceCount + WaterScenes + StoneScenes + GrassScenes;
+        /// <summary>The scenes' marks follow the landmarks': water, then rocks and logs, then grass and ferns, then the shrine.</summary>
+        public const int WaterScenes = 5, StoneScenes = 3, GrassScenes = 2, ShrineMark = PlaceCount + WaterScenes + StoneScenes + GrassScenes, MarkCount = ShrineMark + 1;
 
         /// <summary>A wood holds up to this many scenes of each event, so its water never makes it a safe one.</summary>
         private const int WaterPerWood = 3, StonesPerWood = 3, GrassPerWood = 2;
+
+        /// <summary>Every wood has room for at least this many scenes.</summary>
+        private const int SureScenes = 5;
 
         private const int EntryX = 3, EntryY = 2;
 
@@ -206,6 +210,8 @@ namespace DungeonCore
                 Shuffled(Enumerable.Range(PlaceCount, WaterScenes), rng).Take(WaterPerWood)
                     .Concat(Shuffled(Enumerable.Range(PlaceCount + WaterScenes, StoneScenes), rng).Take(StonesPerWood))
                     .Concat(Shuffled(Enumerable.Range(PlaceCount + WaterScenes + StoneScenes, GrassScenes), rng).Take(GrassPerWood)), rng);
+            // among the first, so every wood has its shrine: the later scenes may find no place left
+            scenes.Insert(rng.NextInt(0, SureScenes), ShrineMark);
             List<int> free = Shuffled(Enumerable.Range(1, PlaceCount - 2).Where(id => id != trace), rng);
             int first = free.First(id => places[id].Row == 1);
             free.RemoveAll(id => places[id].Row == 1);
@@ -248,7 +254,7 @@ namespace DungeonCore
         Log,
     }
 
-    /// <summary>A path nobody can walk while the wood stands, and what shut it.</summary>
+    /// <summary>A path nobody can walk while the wood stands, and what shut it. A <see cref="WildBlock.Log"/> can be burnt away (WildRules.LogToBurn).</summary>
     public sealed record WildShut(WildPath Path, WildBlock Block);
 
     /// <summary>
@@ -274,6 +280,8 @@ namespace DungeonCore
         public bool IsShut(WildPath path) => Shut.Any(s => s.Path == path);
 
         public NodeKind? KindAt(int nodeId) => Seen.FirstOrDefault(s => s.NodeId == nodeId)?.Kind;
+
+        public WoodRecord Without(WildPath path) => new WoodRecord(Seed, Seen, Shut.Where(s => s.Path != path));
 
         public WoodRecord With(WildSeen seen) => new WoodRecord(Seed, Seen.Append(seen), Shut);
 

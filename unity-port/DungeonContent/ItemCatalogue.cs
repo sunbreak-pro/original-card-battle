@@ -124,7 +124,7 @@ namespace DungeonContent
 
             new ItemDef("ryushi", "竜脂", "りゅうし",
                 ItemEffect.Empower, 2,
-                "刃に塗る竜の脂。戦闘中だけ使え、次の攻撃 2 回の威力が 1.5 倍になる"),
+                "刃に塗る竜の脂。戦闘中に使うと、次の攻撃 2 回の威力が 1.5 倍になる。地図では、道をふさぐ倒木を燃やせる"),
 
             new ItemDef("haidama", "灰玉", "はいだま",
                 ItemEffect.DauntAll, 2,

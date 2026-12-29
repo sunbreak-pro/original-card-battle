@@ -28,7 +28,7 @@ namespace Exploration.Tests
             for (int i = 0; i < 20 && !s.MapIsLive && !s.State.IsOver; i++)
             {
                 if (s.HasPendingBattle) s.Act(ScreenAction.WinBattle);
-                else if (s.HasPendingEvent) s.Act(ScreenAction.AcceptEvent);
+                else if (s.HasPendingEvent && !s.Act(ScreenAction.AcceptEvent)) s.Act(ScreenAction.DeclineEvent); // a shrine with nothing to offer
                 else if (s.HasPendingFound) s.Act(ScreenAction.LeaveFound);
                 else if (s.HasPendingSurvey) s.Act(ScreenAction.ChooseSurvey, s.SurveyChoices[0]);
                 else if (s.TrainingWaiting) s.PutOffTraining();
@@ -118,6 +118,51 @@ namespace Exploration.Tests
                 }
             }
             Assert.Fail("no rest was found");
+        }
+
+        [Test]
+        public void TheShrineTakesAnOfferForACardOrAPage_OrNothing()
+        {
+            var given = new HashSet<string>();
+            for (ulong seed = 1; seed <= 40 && given.Count < 2; seed++)
+            {
+                ExplorationSession s = Enter(seed);
+                int shrine = s.State.Map.Wood.Places.First(p => p.Scene == EventKind.Shrine).Id;
+                while (!s.HasPendingEvent || s.PendingEvent.Kind != EventKind.Shrine)
+                {
+                    if (s.HasPendingEvent || s.HasPendingBattle) Clear(s);
+                    int next = TowardOf(s.State.Map, s.State.CurrentNodeId, shrine);
+                    Assert.That(s.Step(next), Is.True);
+                    if (s.DoorNode == next) s.Step(next);
+                    if (s.HasPendingBattle) Clear(s);
+                }
+                string id = seed % 2 == 0 ? "haidama" : "koi_hoshiniku";
+                int slot = s.State.Loadout.Consumables.Count;
+                if (slot == RunLoadout.ConsumableSlots) continue;
+                Assert.That(s.Act(ScreenAction.AcceptEvent), Is.False);
+                s.TakeConsumable(TrialItems.Consumable(id));
+                ScreenCard card = s.Screen().Card;
+                Assert.That(card.Buttons.Last().Action, Is.EqualTo(ScreenAction.DeclineEvent));
+                int days = s.State.DaysLeft, stamina = s.State.MaxStamina;
+                Assert.That(s.Act(ScreenAction.OfferItem, slot.ToString()), Is.True);
+                Assert.That((s.State.DaysLeft, s.State.MaxStamina), Is.EqualTo((days, stamina)));
+                Assert.That(s.State.Loadout.Consumables.Count, Is.EqualTo(slot));
+                Assert.That(s.Events.Last().Record[0], Is.EqualTo(ExplorationText.ItemName(id) + "を供えた"));
+                given.Add(id);
+            }
+            Assert.That(given, Is.SupersetOf(new[] { "haidama", "koi_hoshiniku" }));
+        }
+
+        private static int TowardOf(LayerMap map, int from, int to)
+        {
+            var back = new Dictionary<int, int> { [to] = to };
+            var open = new Queue<int>(back.Keys);
+            while (open.Count > 0)
+            {
+                int at = open.Dequeue();
+                foreach (int n in map.Neighbours(at)) if (!back.ContainsKey(n)) { back[n] = at; open.Enqueue(n); }
+            }
+            return back[from];
         }
 
         [Test]

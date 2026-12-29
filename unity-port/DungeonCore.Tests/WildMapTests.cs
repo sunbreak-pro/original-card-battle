@@ -52,8 +52,9 @@ public class WildMapTests
         foreach (Wood wood in Woods())
         {
             var scenes = wood.Places.Where(p => p.Scene != null).ToList();
-            Assert.That(scenes.Count, Is.InRange(5, 8), $"seed {wood.Seed}");
+            Assert.That(scenes.Count, Is.InRange(5, 9), $"seed {wood.Seed}");
             Assert.That(scenes.Count(p => p.Row == 1), Is.EqualTo(1));
+            Assert.That(scenes.Count(p => p.Scene == EventKind.Shrine), Is.EqualTo(1), $"seed {wood.Seed}");
             Assert.That(scenes.Select(p => p.Id), Has.None.EqualTo(0).And.None.EqualTo(Wood.PlaceCount - 1).And.None.EqualTo(wood.TracePlace));
             Assert.That(wood.Paths.Any(p => wood.Place(p.From).Scene != null && wood.Place(p.To).Scene != null), Is.False);
             var fresh = new WoodRecord(wood.Seed);
@@ -64,7 +65,28 @@ public class WildMapTests
                 Assert.That(WildRules.HiddenEvent(p, fresh.With(new WildSeen(p.Id, NodeKind.Event))), Is.Null);
             }
         }
-        Assert.That(met, Is.EquivalentTo(new[] { EventKind.Spring, EventKind.HeavyChest, EventKind.StrangeMeal }));
+        Assert.That(met, Is.EquivalentTo(new[] { EventKind.Spring, EventKind.HeavyChest, EventKind.StrangeMeal, EventKind.Shrine }));
+    }
+
+    [Test]
+    public void DragonFat_BurnsAFallenTreeBesideThePlayer_AndNoRocks()
+    {
+        var fat = new ReliefItem("ryushi", ReliefKind.Battle, 2);
+        LayerMap map = WildMap.Of(1, 7);
+        WildPath path = map.Wood!.Paths.First(p => p.From == map.EntryId);
+        ExplorationState On(WildBlock block)
+        {
+            var state = ExplorationReducer.Enter(Lair.Of(1), map.Shut(new WildShut(path, block)), new RunLoadout(), 50, 50, 10, CalendarState.Fresh);
+            return ExplorationReducer.TakeConsumable(state, fat);
+        }
+
+        ExplorationState log = On(WildBlock.Log), rocks = On(WildBlock.Rocks);
+        Assert.That(ExplorationReducer.CanUseConsumable(rocks, 0), Is.False);
+        Assert.That(ExplorationReducer.CanUseConsumable(log, 0), Is.True);
+        ExplorationState open = ExplorationReducer.UseConsumable(log, 0);
+        Assert.That(open.Map.Record!.Shut, Is.Empty);
+        Assert.That(open.Map.Neighbours(map.EntryId), Has.Member(path.To));
+        Assert.That(open.Loadout.Consumables, Is.Empty);
     }
 
     [Test]

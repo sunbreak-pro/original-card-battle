@@ -18,7 +18,7 @@ namespace Exploration
         {
             "gate", "well", "wolf", "stump", "spiral", "rock", "tower", "ring", "shrine", "grave", "arms",
             "cart", "camp", "log", "owl", "roofed-well", "fountain", "stones", "pond", "cave", "boss",
-            "spring", "spring-in-trees", "reeds", "brook", "bent-brook", "mossy-rocks", "ledge", "fallen-log", "glade", "ferns",
+            "spring", "spring-in-trees", "reeds", "brook", "bent-brook", "mossy-rocks", "ledge", "fallen-log", "glade", "ferns", "old-shrine",
         };
 
         /// <summary>How far a path bends off the straight line, as a share of its length; neighbours bend opposite ways.</summary>
@@ -276,6 +276,7 @@ namespace Exploration
             "fallen-log" => "倒れた木",
             "glade" => "草地",
             "ferns" => "シダの茂み",
+            "old-shrine" => "古い祠",
             _ => throw new ArgumentOutOfRangeException(nameof(mark), mark, null),
         };
     }

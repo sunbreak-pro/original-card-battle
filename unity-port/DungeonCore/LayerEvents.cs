@@ -22,6 +22,12 @@ namespace DungeonCore
 
         /// <summary>特殊な食事: max stamina +1 for 10% of the HP maximum. 受ける / 受けない.</summary>
         StrangeMeal,
+
+        /// <summary>
+        /// 古い祠: a carried consumable for a card or a page (tools_and_consumables_v4.md §3.2). It stands on a wood as a scene
+        /// (WildPlace.Scene) and is in no layer's draw.
+        /// </summary>
+        Shrine,
     }
 
     /// <summary>§5 重い宝箱: what the chest holds on a layer.</summary>
@@ -113,7 +119,11 @@ namespace DungeonCore
         /// <summary>§5: 「重い宝箱と特殊な食事は、踏んだ後に「受ける / 受けない」を選べます」. 泉 just happens.</summary>
         // js: core/dungeon/LayerEvents.js:91
         public static bool HasChoice(EventKind kind) =>
-            kind == EventKind.HeavyChest || kind == EventKind.StrangeMeal;
+            kind == EventKind.HeavyChest || kind == EventKind.StrangeMeal || kind == EventKind.Shrine;
+
+        /// <summary>古い祠: what stands there takes for one offered consumable — a card for one that is used in battle, a page for one of the road.</summary>
+        public static ChestContents ShrineGift(ReliefItem offered) =>
+            offered.Kind is ReliefKind.HealHp or ReliefKind.RefillStamina or ReliefKind.Battle ? new ChestContents(1, 0, 0) : new ChestContents(0, 0, 1);
 
         /// <summary>
         /// The kind behind every event node of a layer's map (node id → EventKind, in id order). The nodes are
