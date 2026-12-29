@@ -67,7 +67,7 @@ namespace Trial.Explore
             RoomCard = null;
         }
 
-        /// <summary>The sheet: a row for each kind on the map (its painted room, its icon, its name and what waits there).</summary>
+        /// <summary>The sheet: a row for each kind on the map (its drawing, its icon, its name and what waits there).</summary>
         private void DrawSheet()
         {
             RectTransform body = DetailBody;
@@ -84,9 +84,8 @@ namespace Trial.Explore
                 Sprite picture = Pictures?.Room(row.Kind);
                 if (picture)
                 {
-                    float pw = Math.Min(MapSheet.PictureW, (rowH - 4f) * StrataLayout.WideRatio);
-                    float ph = pw / StrataLayout.WideRatio;
-                    MapPicture.Lay(line, picture, 0f, (rowH - ph) / 2f, pw, ph, "room");
+                    float side = Math.Min(MapSheet.PictureW, rowH - 4f);
+                    MapPicture.Room(line, picture, (MapSheet.PictureW - side) / 2f, (rowH - side) / 2f, side);
                     tx = MapSheet.PictureW + MapSheet.PictureGap;
                 }
                 PathGraphic icon = ExploreIcons.Ico(line, row.Kind, MapSheet.Icon, KindColor(row.Kind));
@@ -132,7 +131,7 @@ namespace Trial.Explore
                 foreach (string warning in opt.Forecast.Warnings) y += CardText("！ " + warning, CardLineCss, pad, y, cw);
             }
             Vector2 p = NodePos(node);
-            FinishCard(y + pad, p.x, p.y, StrataSize.Width(node.Kind), StrataSize.Height(node.Kind), node.Id, buttons);
+            FinishCard(y + pad, p.x, p.y, FaceWOf(node), 2f * HalfHOf(node), node.Id, buttons);
         }
 
         /// <summary>The card of a layer of the depth column: its name and what is known of it, or that nobody reached it.</summary>

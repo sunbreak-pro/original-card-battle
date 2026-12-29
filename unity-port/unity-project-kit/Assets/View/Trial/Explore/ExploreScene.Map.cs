@@ -19,8 +19,8 @@
 //
 // A layer whose ExplorationScreen.Look is Strata (layer 1, #1050) draws its nodes as chambers and its edges as tunnels
 // (StrataLayout's sizes, StrataPalette's colours), walks the walker through the tunnels, and shows the depth column on
-// the map's left. With the layer's pictures (MapPictures) the painted rock lies over the backdrop under it all, and the
-// chambers and tunnels show their pictures. Every other layer draws as above.
+// the map's left. With the layer's pictures (MapPictures) the journal's page lies over the backdrop under it all, the rooms
+// are ink drawings in round frames, and the tunnels are paths of ink. Every other layer draws as above.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -48,6 +48,9 @@ namespace Trial.Explore
 
         /// <summary>explore.css:81 .ocbg-explore-trail.is-fading.</summary>
         private const string TrailFadingCss = "opacity: 0;";
+
+        /// <summary>The trail on the journal's page: a dark line round it, so that the amber stands out.</summary>
+        private string TrailLook => Pictures == null ? TrailCss : TrailCss + " filter: drop-shadow(0 0 3px " + MapArt.Edge + ");";
 
         /// <summary>explore.css:103 .ocbg-explore-sel.</summary>
         private const string SelCss = "position: absolute; left: 0; top: 0; opacity: 0; transition: transform 160ms cubic-bezier(.22,.61,.36,1), opacity 160ms; pointer-events: none;";
@@ -138,7 +141,7 @@ namespace Trial.Explore
         /// <summary>The map's pictures, or null when it is drawn in the layer's colours.</summary>
         private MapPictures Pictures;
 
-        /// <summary>The painted rock over the stage (empty without pictures).</summary>
+        /// <summary>The journal's page over the stage (empty without pictures).</summary>
         private RectTransform GroundLayer;
 
         /// <summary>The walker's and the selection frame's sizes for the map on screen.</summary>
@@ -180,11 +183,15 @@ namespace Trial.Explore
         }
 
         /// <summary>The selection frame's box round node n, and how far its face's top stands above its centre.</summary>
-        private float SelWOf(NodePanel n) => StrataSize != null ? StrataSize.SelW(n.Kind) : MapSize.SelW;
+        private float SelWOf(NodePanel n) => StrataSize == null ? MapSize.SelW : StrataSize.SelW(n.Kind) - StrataSize.Width(n.Kind) + FaceWOf(n);
 
-        private float SelHOf(NodePanel n) => StrataSize != null ? StrataSize.SelH(n.Kind) : MapSize.SelH;
+        private float SelHOf(NodePanel n) => StrataSize == null ? MapSize.SelH : StrataSize.SelH(n.Kind) - StrataSize.Height(n.Kind) + 2f * HalfHOf(n);
 
-        private float HalfHOf(NodePanel n) => StrataSize != null ? StrataSize.Height(n.Kind) / 2f : MapSize.Node / 2f;
+        /// <summary>A chamber's width: a drawn room is round.</summary>
+        private float FaceWOf(NodePanel n) => Pictures != null ? MapArt.Round(StrataSize.Height(n.Kind)) : StrataSize.Width(n.Kind);
+
+        private float HalfHOf(NodePanel n) => StrataSize == null ? MapSize.Node / 2f
+            : (Pictures != null ? MapArt.Round(StrataSize.Height(n.Kind)) : StrataSize.Height(n.Kind)) / 2f;
 
         // js: scenes/explore/ExploreScene.js:252
         /// <summary>
@@ -236,6 +243,13 @@ namespace Trial.Explore
         /// <summary>OCB.TargetFrame(SEL.w, SEL.h, …) in the selection frame, at the box drawn last.</summary>
         private void DrawSelFrame()
         {
+            if (Pictures != null)
+            {
+                // the wick colour needs a dark line round it on paper
+                PathGraphic edge = PathGraphic.Make(SelFrame, 0f, 0f, SelDrawnW, SelDrawnH, "edge");
+                edge.ViewBox = new RectF(0f, 0f, SelDrawnW, SelDrawnH);
+                edge.AddStroke(Ocb.TargetFramePath(SelDrawnW, SelDrawnH, Marks.SelHook), CssColor.Parse(MapArt.Edge), SelStroke + 4f, Cap.Square);
+            }
             Ocb.TargetFrame(SelFrame, SelDrawnW, SelDrawnH, new OcbFrameOpts { Hook = Marks.SelHook, Width = SelStroke, Glow = SelGlow });
         }
 
@@ -376,7 +390,7 @@ namespace Trial.Explore
                     NodePanel up = na.Row <= nb.Row ? na : nb, down = ReferenceEquals(up, na) ? nb : na;
                     Vector2 pu = NodePos(up), pd = NodePos(down);
                     Tunnel t = StrataSize.TunnelBetween(new MapPoint(pu.x, pu.y), up.Kind, new MapPoint(pd.x, pd.y), down.Kind);
-                    rec = ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours, Pictures?.Passage);
+                    rec = ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours, Pictures != null);
                 }
                 else
                 {
@@ -829,8 +843,8 @@ namespace Trial.Explore
             if (!Trail)
             {
                 Trail = PathGraphic.Make(EdgesLayer, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-trail");
-                TrailLine = Trail.Add(ExploreEdgeView.LineLayer(d, TrailCss));
-                TrailStates = CssStates.Of(Trail).Base(TrailCss).State(".is-fading", TrailFadingCss);
+                TrailLine = Trail.Add(ExploreEdgeView.LineLayer(d, TrailLook));
+                TrailStates = CssStates.Of(Trail).Base(TrailLook).State(".is-fading", TrailFadingCss);
                 TrailStates.Apply(instant: true);
             }
             else
@@ -886,7 +900,8 @@ namespace Trial.Explore
         {
             if (!DepthLayer) return;
             bool on = ShownLook == MapLook.Strata && scr.Depths.Count > 0;
-            string key = on ? scr.Layer.ToString(CultureInfo.InvariantCulture) : "-";
+            bool paper = Pictures != null;
+            string key = on ? scr.Layer.ToString(CultureInfo.InvariantCulture) + (paper ? "p" : "") : "-";
             if (key != DepthKey) DepthHovered = 0;
             if (key == DepthKey) return;
             DepthKey = key;
@@ -894,7 +909,8 @@ namespace Trial.Explore
             if (!on) return;
 
             TextStyle heading = TextStyle.FromCss("font: 700 " + Px(StrataLayout.DepthHeadingSize) + "/" + Px(StrataLayout.DepthHeadingLine)
-                                                  + " var(--font-body); color: var(--ink); white-space: nowrap; text-shadow: 0 0 6px var(--ground);");
+                                                  + " var(--font-body); white-space: nowrap; "
+                                                  + (paper ? "color: " + MapArt.Ink + ";" : "color: var(--ink); text-shadow: 0 0 6px var(--ground);"));
             TextStyle number = TextStyle.FromCss("font: 700 " + Px(StrataLayout.DepthNumberSize) + "/" + Px(StrataLayout.DepthNumberSize + 6f)
                                                  + " var(--font-mono); color: var(--ink); white-space: nowrap;");
             TextStyle note = TextStyle.FromCss("font: 700 " + Px(StrataLayout.DepthNoteSize) + "/" + Px(StrataLayout.DepthNoteSize + 4f)

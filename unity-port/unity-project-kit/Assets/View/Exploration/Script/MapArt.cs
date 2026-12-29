@@ -1,7 +1,7 @@
-// The painted map of a layer drawn as the rock's cross-section (battle-visual-v1 §2.5): which pictures it takes from
-// Resources, where they lie, how a room's or a tunnel's standing tints them, the sheet that says what each kind of room
-// is, and where the small card beside a room opens. The pictures are optional: a view that does not find them all draws
-// the chambers and tunnels in the layer's colours (StrataPalette) as before. Every number the view draws is here.
+// The first layer's map as a page of the journal (battle-visual-v1 §2.5): which pictures it takes from Resources, how
+// large a room's drawing and its frame are, the inks of the paths and the frames, the sheet that says what each kind of
+// room is, and where the small card beside a room opens. The pictures are optional: a view that does not find them all
+// draws the chambers and tunnels in the layer's colours (StrataPalette) as before. Every number the view draws is here.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,59 +9,43 @@ using DungeonCore;
 
 namespace Exploration
 {
-    /// <summary>A straight multiplier of a picture's sRGB colours (1, 1, 1 = as painted).</summary>
-    public readonly struct ArtTint
-    {
-        public ArtTint(float r, float g, float b)
-        {
-            R = r;
-            G = g;
-            B = b;
-        }
-
-        public float R { get; }
-        public float G { get; }
-        public float B { get; }
-
-        public float Mean => (R + G + B) / 3f;
-    }
-
-    /// <summary>One cross-line of a tunnel's ribbon: the soft outer edge, the solid part, the soft outer edge (stage px).</summary>
-    public readonly struct RibbonRow
-    {
-        public RibbonRow(MapPoint outerA, MapPoint innerA, MapPoint innerB, MapPoint outerB)
-        {
-            OuterA = outerA;
-            InnerA = innerA;
-            InnerB = innerB;
-            OuterB = outerB;
-        }
-
-        public MapPoint OuterA { get; }
-        public MapPoint InnerA { get; }
-        public MapPoint InnerB { get; }
-        public MapPoint OuterB { get; }
-    }
-
     /// <summary>The pictures of one layer's map.</summary>
     public sealed class MapArt
     {
         /// <summary>
-        /// The room's hollow inside its picture, as a share of the picture's width and height: the rest is the rock and
-        /// the roots painted round the hollow, which fade out over the ground.
+        /// A room's frame is a circle this much wider than a chamber is high: the widest that keeps the walker on the
+        /// boss off the room above it on a map of nine rows.
         /// </summary>
-        public const float HollowShare = 0.76f;
+        public const float RoundScale = 1.15f;
 
-        /// <summary>A tunnel's picture is this much wider than its line, so the painted passage reads as a way to walk.</summary>
-        public const float TunnelScale = 1.5f;
+        /// <summary>The frame inside the drawing's square: the disc of clean paper fades out round it.</summary>
+        public const float FrameShare = 0.84f;
 
-        /// <summary>The dark lip of rock round a tunnel, and how softly both fade (px at full size, scaled with the chamber).</summary>
-        public const float LipWidth = 7f, LipSoftness = 9f, TunnelSoftness = 3f;
+        /// <summary>
+        /// The disc of clean paper under a drawing: it keeps the path and the page's own ink off the drawing. Solid to 88 %
+        /// of its radius, so the frame lies on it, then clear.
+        /// </summary>
+        public const string DiscCss = "border-radius: 50%; background: radial-gradient(closest-side, #c8ba9c 88%, rgba(200,186,156,0));";
 
-        /// <summary>The lip's strength.</summary>
-        public const float LipAlpha = 0.72f;
+        /// <summary>The page's ink for the words that lie on the paper.</summary>
+        public const string Ink = "#2a1c10";
 
-        private const string Root = "ExploreMap/layer-";
+        /// <summary>The dark line on both sides of an amber frame, without which amber does not stand out on paper.</summary>
+        public const string Edge = "#1c140c";
+        public const float EdgeWidth = 2.5f;
+
+        /// <summary>The frame of a room walked back to, and of one walked and left.</summary>
+        public const string RevisitFrame = "rgba(42,28,16,.7)", ResolvedFrame = "rgba(42,28,16,.35)";
+
+        /// <summary>The boss's double frame on paper (the boss colour of the dark panels, darkened to read here).</summary>
+        public const string BossFrame = "#7a3a9c";
+
+        /// <summary>A path of ink: not walked (dashed), walked (a full line), open from where the player stands (dashed, red).</summary>
+        public const string PathFar = "stroke: rgba(74,56,38,.62); stroke-width: 3; stroke-dasharray: 12 8;",
+            PathWalked = "stroke: #4a3826; stroke-width: 3.5; stroke-dasharray: none;",
+            PathLit = "stroke: #7a2f14; stroke-width: 5; stroke-dasharray: 14 8;";
+
+        private const string Root = "ExploreMap/journal-";
 
         /// <summary>The layers whose map is painted.</summary>
         private static readonly int[] Painted = { 1 };
@@ -86,11 +70,8 @@ namespace Exploration
 
         public int Layer { get; }
 
-        /// <summary>The rock the map is cut into, over the whole stage.</summary>
+        /// <summary>The open page the map is drawn on, over the whole stage.</summary>
         public string Ground => Root + Layer + "/ground";
-
-        /// <summary>The floor of the tunnels, over the whole stage: a tunnel shows the part of it that it runs over.</summary>
-        public string Passage => Root + Layer + "/passage";
 
         public static int VariantsOf(NodeKind kind) => Variants.TryGetValue(kind, out int n) ? n : 1;
 
@@ -102,7 +83,6 @@ namespace Exploration
         public IEnumerable<string> All()
         {
             yield return Ground;
-            yield return Passage;
             foreach (KeyValuePair<NodeKind, int> v in Variants)
                 for (int i = 0; i < v.Value; i++)
                     yield return Room(v.Key, i);
@@ -125,63 +105,32 @@ namespace Exploration
             return picked;
         }
 
-        /// <summary>The picture's box for a hollow of w × h: wider by the rock painted round it.</summary>
-        public static (float W, float H) RoomBox(float w, float h) => (w / HollowShare, h / HollowShare);
+        /// <summary>A room's round frame for a chamber <paramref name="chamberH"/> high, and the square of its drawing.</summary>
+        public static float Round(float chamberH) => chamberH * RoundScale;
+        public static float Drawing(float round) => round / FrameShare;
 
-        /// <summary>A room as it stands for the player: lit where they are and can go, dimmer once walked, dark and cold far off.</summary>
-        public static ArtTint RoomTint(NodeStanding standing)
+        /// <summary>How strongly a drawing's ink stands on the paper: full where the player is and can go, paler elsewhere.</summary>
+        public static float InkOf(NodeStanding standing)
         {
             switch (standing)
             {
                 case NodeStanding.Current:
                 case NodeStanding.Reachable:
-                    return new ArtTint(1f, 1f, 1f);
+                    return 1f;
                 case NodeStanding.Revisit:
-                    return new ArtTint(0.8f, 0.82f, 0.8f);
+                    return 0.85f;
                 case NodeStanding.Resolved:
-                    return new ArtTint(0.62f, 0.65f, 0.64f);
+                    return 0.5f;
                 default:
-                    return new ArtTint(0.44f, 0.5f, 0.54f);
+                    return 0.75f;
             }
         }
 
-        /// <summary>A tunnel: open from where the player stands, walked, or neither.</summary>
-        public static ArtTint TunnelTint(bool lit, bool walked) =>
-            lit ? new ArtTint(1f, 1f, 1f) : walked ? new ArtTint(0.66f, 0.68f, 0.64f) : new ArtTint(0.36f, 0.41f, 0.43f);
-
-        /// <summary>The kind's mark on a painted room: a small disc on the hollow's lower left, so the picture stays clear.</summary>
-        public static (float X, float Y, float Size, float Icon) Badge(float w, float h)
+        /// <summary>The kind's mark: a small disc on the frame's lower left, so the drawing stays clear.</summary>
+        public static (float X, float Y, float Size, float Icon) Badge(float round)
         {
-            float size = Math.Max(26f, h * 0.4f);
-            return (w * 0.13f - size / 2f, h * 0.84f - size / 2f, size, size * 0.68f);
-        }
-
-        /// <summary>
-        /// A tunnel as a ribbon: rows across the curve from its upper end to <paramref name="share"/> of its length,
-        /// <paramref name="width"/> px solid and <paramref name="soft"/> px fading on each side.
-        /// </summary>
-        public static IReadOnlyList<RibbonRow> Ribbon(Tunnel t, float width, float soft, float share = 1f)
-        {
-            if (t == null) throw new ArgumentNullException(nameof(t));
-            const int steps = 32;
-            var rows = new List<RibbonRow>();
-            float length = t.Length * Tunnel.Clamp01(share);
-            if (length <= 0f) return rows;
-            float half = width / 2f, outer = half + soft;
-            const float d = 1f;
-            for (int i = 0; i <= steps; i++)
-            {
-                float at = length * i / steps;
-                MapPoint p = t.AlongCurve(at), a = t.AlongCurve(at - d), b = t.AlongCurve(at + d);
-                float dx = b.X - a.X, dy = b.Y - a.Y;
-                float n = (float)Math.Sqrt(dx * dx + dy * dy);
-                // the normal, to the left of the way down
-                float nx = n > 0f ? dy / n : 1f, ny = n > 0f ? -dx / n : 0f;
-                rows.Add(new RibbonRow(
-                    new MapPoint(p.X + nx * outer, p.Y + ny * outer), new MapPoint(p.X + nx * half, p.Y + ny * half),
-                    new MapPoint(p.X - nx * half, p.Y - ny * half), new MapPoint(p.X - nx * outer, p.Y - ny * outer)));
-            }
-            return rows;
+            float size = Math.Max(26f, round * 0.35f);
+            return (round * 0.12f - size / 2f, round * 0.88f - size / 2f, size, size * 0.68f);
         }
     }
 
@@ -218,7 +167,7 @@ namespace Exploration
     {
         public const float Pad = 24f, HeadingSize = 22f, HeadingLine = 30f, HeadingGap = 12f;
         public const float NameSize = 20f, NameLine = 26f, NoteSize = 16f, NoteLine = 22f;
-        public const float PictureW = 104f, PictureGap = 16f, Icon = 26f, IconGap = 10f;
+        public const float PictureW = 72f, PictureGap = 16f, Icon = 26f, IconGap = 10f;
         public const float FootLine = 24f, FootGap = 10f;
 
         /// <summary>A row is never taller than this, nor lower than its two lines of words.</summary>

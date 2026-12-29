@@ -1,7 +1,6 @@
-// A painted part of the map (MapArt, battle-visual-v1 §2.5): a whole picture over a box, or a tunnel's ribbon cut out of
-// a picture that covers the stage, so that a tunnel shows the floor painted where it runs. Both take a tint (a room far
-// off is the same picture, darker) and the CSS filter of their ancestors (the map dims while a fight engages). The
-// texture is ArtImage's (the linear twin under the gamma target). Owned by EX-MAP.
+// A picture of the first layer's map (MapArt, battle-visual-v1 §2.5): the page over the stage, or a room's ink drawing on
+// its disc of clean paper. It takes a fade (a room far off is paler ink) and the CSS filter of its ancestors (the map
+// dims while a fight engages). The texture is ArtImage's (the linear twin under the gamma target). Owned by EX-MAP.
 using System.Collections.Generic;
 using Exploration;
 using Trial.Geometry;
@@ -17,9 +16,8 @@ namespace Trial.Explore
     {
         private Texture _texture;
         private Rect _uv = new Rect(0f, 0f, 1f, 1f);
-        private Rgba _tint = Rgba.White;
+        private float _ink = 1f;
         private ColorFilter _filter = ColorFilter.None;
-        private IReadOnlyList<RibbonRow> _lip, _ribbon;
 
         /// <summary><paramref name="art"/> over x, y, w × h of <paramref name="parent"/>. It takes no pointer events.</summary>
         public static MapPicture Lay(RectTransform parent, Sprite art, float x, float y, float w, float h, string name)
@@ -33,29 +31,20 @@ namespace Trial.Explore
             return p;
         }
 
-        /// <summary>A tunnel's ribbon over the stage: the dark lip of rock, and on it the part of <paramref name="art"/> it runs over.</summary>
-        public static MapPicture Along(RectTransform parent, Sprite art, IReadOnlyList<RibbonRow> lip, IReadOnlyList<RibbonRow> ribbon, string name)
+        /// <summary>A room's drawing in a square of <paramref name="side"/>, on its disc of clean paper.</summary>
+        public static MapPicture Room(RectTransform parent, Sprite art, float x, float y, float side)
         {
-            MapPicture p = Lay(parent, art, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, name);
-            p.SetRibbon(lip, ribbon);
-            return p;
+            BoxGraphic.Make(parent, MapArt.DiscCss, x, y, side, side, "ocbg-explore-room-paper").raycastTarget = false;
+            return Lay(parent, art, x, y, side, side, "ocbg-explore-room");
         }
 
-        public void SetRibbon(IReadOnlyList<RibbonRow> lip, IReadOnlyList<RibbonRow> ribbon)
-        {
-            _lip = lip;
-            _ribbon = ribbon;
-            SetVerticesDirty();
-        }
-
-        /// <summary>A straight sRGB multiplier of the picture.</summary>
-        public ArtTint Tint
+        /// <summary>The picture's opacity (MapArt.InkOf).</summary>
+        public float Ink
         {
             set
             {
-                var c = new Rgba(value.R, value.G, value.B, 1f);
-                if (_tint.Equals(c)) return;
-                _tint = c;
+                if (_ink == value) return;
+                _ink = value;
                 SetVerticesDirty();
             }
         }
@@ -87,43 +76,13 @@ namespace Trial.Explore
             vh.Clear();
             if (!_texture) return;
             Rect r = rectTransform.rect;
-            Rgba lit = _filter.Apply(_tint);
-            if (_ribbon == null)
-            {
-                Color32 c = Materials.Vertex(lit);
-                Add(vh, r, c, 0f, 0f);
-                Add(vh, r, c, r.width, 0f);
-                Add(vh, r, c, r.width, r.height);
-                Add(vh, r, c, 0f, r.height);
-                vh.AddTriangle(0, 1, 2);
-                vh.AddTriangle(0, 2, 3);
-                return;
-            }
-            // the lip: the texture multiplied to black
-            Rows(vh, r, _lip, new Rgba(0f, 0f, 0f, MapArt.LipAlpha));
-            Rows(vh, r, _ribbon, lit);
-        }
-
-        private void Rows(VertexHelper vh, Rect r, IReadOnlyList<RibbonRow> rows, Rgba colour)
-        {
-            if (rows == null) return;
-            Color32 solid = Materials.Vertex(colour), clear = Materials.Vertex(new Rgba(colour.R, colour.G, colour.B, 0f));
-            for (int i = 0; i < rows.Count; i++)
-            {
-                RibbonRow row = rows[i];
-                int n = vh.currentVertCount;
-                Add(vh, r, clear, row.OuterA.X, row.OuterA.Y);
-                Add(vh, r, solid, row.InnerA.X, row.InnerA.Y);
-                Add(vh, r, solid, row.InnerB.X, row.InnerB.Y);
-                Add(vh, r, clear, row.OuterB.X, row.OuterB.Y);
-                if (i == 0) continue;
-                for (int k = 0; k < 3; k++)
-                {
-                    int a = n - 4 + k;
-                    vh.AddTriangle(a, a + 1, n + k + 1);
-                    vh.AddTriangle(a, n + k + 1, n + k);
-                }
-            }
+            Color32 c = Materials.Vertex(_filter.Apply(new Rgba(1f, 1f, 1f, _ink)));
+            Add(vh, r, c, 0f, 0f);
+            Add(vh, r, c, r.width, 0f);
+            Add(vh, r, c, r.width, r.height);
+            Add(vh, r, c, 0f, r.height);
+            vh.AddTriangle(0, 1, 2);
+            vh.AddTriangle(0, 2, 3);
         }
 
         // x, y: px of the box, y down from its top; the picture spans the box
@@ -145,7 +104,6 @@ namespace Trial.Explore
             _art = art;
             _variants = variants;
             Ground = ArtImage.Load(art.Ground);
-            Passage = ArtImage.Load(art.Passage);
         }
 
         /// <summary>The screen's pictures, or null when the layer has none or one of them is missing.</summary>
@@ -158,7 +116,6 @@ namespace Trial.Explore
         }
 
         public Sprite Ground { get; }
-        public Sprite Passage { get; }
 
         public Sprite Room(NodePanel n) => ArtImage.Load(_art.Room(n.Kind, _variants.TryGetValue(n.Id, out int v) ? v : 0));
 
