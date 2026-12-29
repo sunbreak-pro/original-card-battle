@@ -83,8 +83,10 @@ export function buildSyncPlan({ repoRoot, projectPath, noPolyfill = false, withP
       .filter((f) => !(noPolyfill && basename(f) === "IsExternalInit.cs"))
       .map((src) => [src, `${projectPath}/Assets/DungeonCore/${basename(src)}`]),
     [`${kit}/Assets/DungeonCore/DungeonCore.asmdef`, `${projectPath}/Assets/DungeonCore/DungeonCore.asmdef`],
+    [`${kit}/Assets/Core/csc.rsp`, `${projectPath}/Assets/DungeonCore/csc.rsp`],
     ...csFiles(`${repoRoot}/unity-port/DungeonContent`).map((src) => [src, `${projectPath}/Assets/DungeonContent/${basename(src)}`]),
     [`${kit}/Assets/DungeonContent/DungeonContent.asmdef`, `${projectPath}/Assets/DungeonContent/DungeonContent.asmdef`],
+    [`${kit}/Assets/Core/csc.rsp`, `${projectPath}/Assets/DungeonContent/csc.rsp`],
 
     // Battle backdrop (#89): the seven layers' values and motion (pure script assembly, tests) and the
     // view that draws them behind the battle. No prefab or scene: BackdropView attaches itself at run time.
