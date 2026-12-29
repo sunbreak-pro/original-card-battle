@@ -355,7 +355,7 @@ namespace Trial.Kit
     [AddComponentMenu("")]
     public sealed class LabelState : MonoBehaviour, IFilterTarget
     {
-        public TextStyle Style;
+        [NonSerialized] public TextStyle Style;
         public string Text;
         public bool AutoW;
         public bool AutoH;
@@ -365,8 +365,8 @@ namespace Trial.Kit
         public float AscentPx;
         /// <summary>The base right margin: the trailing letter-spacing.</summary>
         public float MarginRight;
-        public ColorFilter Filter = ColorFilter.None;
-        public List<TextShadow> Glow;
+        [NonSerialized] public ColorFilter Filter = ColorFilter.None;
+        [NonSerialized] public List<TextShadow> Glow;
 
         private TMP_Text _t;
 

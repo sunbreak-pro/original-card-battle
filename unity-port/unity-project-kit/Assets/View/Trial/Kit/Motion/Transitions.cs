@@ -96,7 +96,7 @@ namespace Trial.Kit
         private Rgba? _origStroke;
 
         /// <summary>The scene clock to run on (null = CssTime, the document clock).</summary>
-        public TrialClock Clock;
+        [NonSerialized] public TrialClock Clock;
 
         /// <summary>With a Clock: follow its scene time (else its real time).</summary>
         public bool SceneTime;
