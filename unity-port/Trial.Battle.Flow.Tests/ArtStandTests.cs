@@ -54,16 +54,6 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
-        public void TheSwordsmansThrust_LiesOnHisStandingPicture()
-        {
-            ArtRect stand = ArtStand.Place("swordsman", 1152f, 1536f, 272f, 74f);
-            ArtRect act = ArtStand.PlacePose(stand, 1536f, 1152f, 1536f);
-            Assert.That(act.X, Is.EqualTo(stand.X).Within(Eps));
-            Assert.That(act.Y, Is.EqualTo(stand.Y).Within(Eps));
-            Assert.That(act.W, Is.EqualTo(stand.W).Within(Eps));
-        }
-
-        [Test]
         public void TheSwordsmanImportedSmallerStandsTheSame()
         {
             ArtRect full = ArtStand.Place("swordsman", 1152f, 1536f, 272f, 74f);

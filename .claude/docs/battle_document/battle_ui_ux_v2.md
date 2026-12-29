@@ -543,7 +543,7 @@ v1.2 §2.3 と §4.7 を統合します。枠組みは変えません。
 - **色は役割で固定します。** 役割の色と使う所の約束は `battle-visual-v1.md` の「色」が正です。暖色（琥珀・灯芯）はプレイヤーの側の作用にだけ使い、予兆の札と敵は菫で示します。床の狙うマスの色は `battle-visual-v1.md` の「床のマスと間合い」が決めるので、本書には色の名前を書きません。
 - **UI 文言は日本語**です。技名は 2〜6 文字（集中 / 観察 が 2 文字、呼吸を整える が 6 文字）で、6 字まで縮めずに入れます。ラベルは名詞止めです。
 - **階層で背景の濃淡を変えます。** UI の色は階層で変えません（`battle-visual-v1.md` の「階層ごとの背景」）。
-- 立ち絵は 2.5D アニメです（`plans/2026-06-28-unity-migration-character-art.md`）。Live2D（FREE 版）を使うのは主人公だけです。ボスと敵は Unity の 2D Animation で動かし、ボスはパーツが 30 以内に収まるなら Live2D FREE も使えます（2026-10-07 のこうだいさんの決定、#82。`.claude/skills/visual-production-pipeline/references/tools-and-prerequisites.md`）。アリーナには枠を置きません。対象の枠は人型を囲み、人型より前面に描きます。
+- 立ち絵は 2.5D アニメです（`plans/2026-06-28-unity-migration-character-art.md`）。Live2D（FREE 版）を使うのは主人公だけです（いまの主人公の攻撃と被ダメージは、立ち絵の部品分けで動かしています。`battle-visual-v1.md` §4.3）。ボスと敵は Unity の 2D Animation で動かし、ボスはパーツが 30 以内に収まるなら Live2D FREE も使えます（2026-10-07 のこうだいさんの決定、#82。`.claude/skills/visual-production-pipeline/references/tools-and-prerequisites.md`）。アリーナには枠を置きません。対象の枠は人型を囲み、人型より前面に描きます。
 
 ### 4.2 旧い色の名前の読み替え
 
