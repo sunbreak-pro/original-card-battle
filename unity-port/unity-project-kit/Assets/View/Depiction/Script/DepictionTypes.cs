@@ -107,9 +107,7 @@ namespace Depiction
         public string Description = "";
         /// <summary>The face value as printed ("6", "13", "遠 +4"). Empty when the card has none.</summary>
         public string ValueText = "";
-        /// <summary>Trait line as printed ("初手 +3"). Empty when the card has no trait.</summary>
-        public string TraitText = "";
-        /// <summary>True when the trait's condition holds right now (lamp lit).</summary>
+        /// <summary>True when the condition of <see cref="ConditionText"/> holds right now.</summary>
         public bool TraitLit;
         /// <summary>
         /// The reach the card is played from, as printed ("0〜1"). Empty when the card reads no reach.
@@ -138,15 +136,13 @@ namespace Depiction
         public List<string> TextLines = new List<string>();
         /// <summary>§6.1 スタンスの札: the rows of <see cref="TextLines"/> are lasting effects (∞ at their head).</summary>
         public bool Lasting;
-        /// <summary>§6.1 素直な札: no trait, every value +2. The trait box is dashed and has no lamp.</summary>
-        public bool Plain;
         /// <summary>
-        /// §6.1 特性の箱: the two rows printed in the box. One trait: the condition, then "→ effect".
-        /// 背水の陣's two traits: one trait per row ("間合い2以上→威力+5"). A plain card: 素直な札 /
-        /// 特性なし（+2 込み）. Empty for a card with no trait box at all.
+        /// The card's conditional effect as one sentence under its rows ("敵の予兆が攻撃なら、威力 +6。その場合、次の
+        /// ターンの回復が 1 減る"), in no word of its own (#1039). Empty for a card without one.
         /// </summary>
-        public string TraitTop = "";
-        public string TraitBottom = "";
+        public string ConditionText = "";
+        /// <summary>The conditional effect takes stamina off the next turn's recovery, so the prediction carries that mark.</summary>
+        public bool CutsRecovery;
         /// <summary>§6.1 コスト円: the printed cost before a discount; Cost below it means the circle is filled and "▼n" shows.</summary>
         public int PrintedCost;
         /// <summary>
@@ -181,12 +177,6 @@ namespace Depiction
         /// writes none, and the hint stays as the frame has it.
         /// </summary>
         public string StanceHintAfterPay;
-        /// <summary>
-        /// battle-visual-v1 §7.1 / §6.1 (#455): the glossary words printed in the trait box, where they
-        /// stand in their row, and what they mean. The View draws a dotted underline under each and
-        /// shows the meaning on hover. Empty when the box holds no term, or the source writes none.
-        /// </summary>
-        public List<TermMark> Terms = new List<TermMark>();
 
         // ---- JS extension: several enemies (depiction-multi-enemy.md, js: DepictionTypes.js:195). ----
 
@@ -294,28 +284,6 @@ namespace Depiction
     /// <summary>A word with a dotted underline and what it means (battle-visual-v1 §7.1 / §7.5).</summary>
     public sealed class TermDefinition
     {
-        public string Word = "";
-        public string Meaning = "";
-    }
-
-    /// <summary>The row of the trait box a term is printed in (battle-visual-v1 §6.1 特性の箱).</summary>
-    public enum TermRow
-    {
-        TraitTop,
-        TraitBottom,
-    }
-
-    /// <summary>
-    /// One underlined term on a card face (battle-visual-v1 §7.1, #455): the characters
-    /// [<see cref="Start"/>, <see cref="Start"/> + <see cref="Length"/>) of its row as printed, the
-    /// glossary word they stand for (§7.5) and its meaning.
-    /// </summary>
-    public sealed class TermMark
-    {
-        public TermRow Row;
-        public int Start;
-        public int Length;
-        /// <summary>The glossary's word ("連動 X"), the heading the hover shows.</summary>
         public string Word = "";
         public string Meaning = "";
     }

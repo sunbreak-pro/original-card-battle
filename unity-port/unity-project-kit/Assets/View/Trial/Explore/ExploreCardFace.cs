@@ -39,6 +39,7 @@ namespace Trial.Explore
             string attr = Attr.TryGetValue(face.Kind.ToString(), out string a) ? a : "skill";
             var o = new OcbCardDef
             {
+                Id = def.Id,
                 Name = face.Name ?? "",
                 Attr = attr,
                 // face.PrintedCost != null ? face.PrintedCost : face.Cost — CardFaceText.Fill always writes PrintedCost
@@ -49,12 +50,9 @@ namespace Trial.Explore
             else o.ReachSelf = true;
             foreach (global::Depiction.CardValue v in face.Values ?? new List<global::Depiction.CardValue>())
                 o.Values.Add(new OcbCardValue(ValueIcon.TryGetValue(v.Kind.ToString(), out string icon) ? icon : "plus", v.Number, v.Word));
-            List<string> lines = face.TextLines ?? new List<string>();
-            o.Desc = face.Lasting ? "" : string.Join("", lines);
-            o.Lines = face.Lasting ? new List<string>(lines) : new List<string>();
-            o.Trait = face.Plain || (string.IsNullOrEmpty(face.TraitTop) && string.IsNullOrEmpty(face.TraitBottom))
-                ? null
-                : new OcbCardTrait(face.TraitTop, face.TraitBottom);
+            o.Rows = face.Lasting ? face.TextLines : global::Depiction.CardTextFit.FaceRows(face);
+            o.Lasting = face.Lasting;
+            o.Condition = face.ConditionText;
             hover = face.HoverLine ?? "";
             return o;
         }

@@ -41,6 +41,7 @@ namespace Depiction.Bridge.Tests
             "DepictionFrame.Enemies",
             "StanceRow.Decay", "StanceRow.Effect", // #605: the stance frame's hover panel
             "Cue.SideLabel", // #455: what rode on a blow, beside its floating number
+            "CardFace.ConditionText", "CardFace.CutsRecovery", // #1039: the conditional effect as a sentence
             "UnitFrame.Broken", // #1081: the 崩し中 mark
         };
 

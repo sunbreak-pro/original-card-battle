@@ -40,7 +40,7 @@ namespace Depiction.Bridge
                 Kind = ChipKind.OnFoe,
                 Title = BrokenLabel,
                 Group = "敵のようす",
-                Effect = "スタミナが " + Constants.BrokenBelow + " より少ない。「崩し後」と書いた札の特性が効く",
+                Effect = "スタミナが " + Constants.BrokenBelow + " より少ない。これを条件にした札の効果が効く",
                 Decay = "スタミナが " + Constants.BrokenBelow + " 以上に戻ると消える",
             };
         }

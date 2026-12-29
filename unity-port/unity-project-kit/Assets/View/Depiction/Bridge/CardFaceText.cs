@@ -1,6 +1,6 @@
-// The card face of battle-visual-v1 (#242): the value columns, the rows under them, the two rows of
-// the trait box, the one line on hover, the right-click detail and the lamp for each enemy. Every
-// word is written here from the card's data, so the View prints and judges nothing. Pure C#:
+// The card face of battle-visual-v1 (#242): the value columns, the rows under them, the sentence of the
+// conditional effect (#1039), the one line on hover, the right-click detail and the lit verdict for each enemy.
+// Every word is written here from the card's data, so the View prints and judges nothing. Pure C#:
 // BattleCore + Depiction.Script, no UnityEngine.
 using System;
 using System.Collections.Generic;
@@ -21,17 +21,6 @@ namespace Depiction.Bridge
         /// <summary>#722: three statuses on one row only print below 16 px, so the third opens a row of its own.</summary>
         public const int MaxStatusesPerRow = 2;
 
-        /// <summary>§6.1 素直な札の特性の箱.</summary>
-        public const string PlainTop = "素直な札";
-
-        public const string PlainBottom = "特性なし（+2 込み）";
-
-        /// <summary>
-        /// The trait box of a card with no trait that is no 素直な札 (the starter cards #1038 took the trait off, which
-        /// carry no +2). The top row is never empty: a View that finds both rows empty prints the plain card's words.
-        /// </summary>
-        public const string NoTrait = "特性なし";
-
         /// <summary>Fills the battle-visual-v1 fields of <paramref name="face"/> from the card's data.</summary>
         public static void Fill(CardFace face, CardDef def)
         {
@@ -41,99 +30,10 @@ namespace Depiction.Bridge
             face.Values = Values(def.Face, def.Attributes);
             face.Lasting = def.Face.Stance != null && def.Attribute.HasFlag(BattleAttribute.Stance);
             face.TextLines = face.Lasting ? LastingLines(def.Face) : TextLines(def.Face, def.Attributes);
-            face.Plain = CardCatalog.IsPlain(def);
-            string[] rows = TraitRows(def);
-            face.TraitTop = rows[0];
-            face.TraitBottom = rows[1];
+            face.ConditionText = ConditionText(def);
+            face.CutsRecovery = CutsRecovery(def);
             face.HoverLine = HoverLine(def);
             face.Detail = Detail(def);
-            face.Terms = TermMarks(def, face.TraitTop, face.TraitBottom);
-        }
-
-        // ---- §7.1 用語の下線 ----------------------------------------------------------------------
-
-        /// <summary>
-        /// §7.1 / §6.1 (#455): the glossary words the card uses (<see cref="TermsOf"/>) where its trait box
-        /// prints them, so the View underlines those characters and shows the meaning on hover. A word
-        /// is looked for in the top row, then the bottom one, and never on characters another word has
-        /// taken (崩し後 holds 崩し). A word the box does not print is left to the right-click detail.
-        /// </summary>
-        public static List<TermMark> TermMarks(CardDef def, string top, string bottom)
-        {
-            var marks = new List<TermMark>();
-            // The longer printed word first, so 崩し後 takes its characters before 崩し can.
-            List<string> words = TermsOf(def);
-            var order = new List<string>(words);
-            order.Sort((a, b) =>
-            {
-                int byLength = LongestForm(b).CompareTo(LongestForm(a));
-                return byLength != 0 ? byLength : words.IndexOf(a).CompareTo(words.IndexOf(b));
-            });
-            foreach (string word in order)
-            {
-                string meaning;
-                if (!Glossary.TryGetValue(word, out meaning)) continue;
-                foreach (string printed in PrintedForms(word))
-                {
-                    if (Mark(marks, TermRow.TraitTop, top, printed, word, meaning)) break;
-                    if (Mark(marks, TermRow.TraitBottom, bottom, printed, word, meaning)) break;
-                }
-            }
-            marks.Sort((a, b) => a.Row != b.Row ? a.Row.CompareTo(b.Row) : a.Start.CompareTo(b.Start));
-            return marks;
-        }
-
-        private static int LongestForm(string word)
-        {
-            int longest = 0;
-            foreach (string form in PrintedForms(word)) longest = Math.Max(longest, form.Length);
-            return longest;
-        }
-
-        /// <summary>
-        /// How a glossary word is printed on a face: "連動 X" as 連動, "崩し n" as 崩し, and a pair such as
-        /// "詰める / 離れる" as either of its words.
-        /// </summary>
-        public static IEnumerable<string> PrintedForms(string word)
-        {
-            if (word.Contains(" / "))
-            {
-                foreach (string part in word.Split(new[] { " / " }, StringSplitOptions.RemoveEmptyEntries)) yield return part;
-                yield break;
-            }
-            if (word.EndsWith(" X", StringComparison.Ordinal) || word.EndsWith(" n", StringComparison.Ordinal))
-            {
-                yield return word.Substring(0, word.Length - 2);
-                yield break;
-            }
-            yield return word;
-        }
-
-        private static bool Mark(List<TermMark> marks, TermRow row, string text, string printed, string word, string meaning)
-        {
-            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(printed)) return false;
-            int from = 0;
-            while (from <= text.Length - printed.Length)
-            {
-                int at = text.IndexOf(printed, from, StringComparison.Ordinal);
-                if (at < 0) return false;
-                if (!Taken(marks, row, at, printed.Length))
-                {
-                    marks.Add(new TermMark { Row = row, Start = at, Length = printed.Length, Word = word, Meaning = meaning });
-                    return true;
-                }
-                from = at + 1;
-            }
-            return false;
-        }
-
-        private static bool Taken(List<TermMark> marks, TermRow row, int start, int length)
-        {
-            foreach (TermMark mark in marks)
-            {
-                if (mark.Row == row && start < mark.Start + mark.Length && mark.Start < start + length) return true;
-            }
-            return false;
         }
 
         // ---- §6.1 値 ----------------------------------------------------------------------------
@@ -212,87 +112,77 @@ namespace Depiction.Bridge
             return lines.Count > MaxLastingLines ? lines.GetRange(0, MaxLastingLines) : lines;
         }
 
-        // ---- §6.1 特性の箱 / §6.3 ---------------------------------------------------------------
+        // ---- 条件つきの効果 (#1039) ---------------------------------------------------------------
 
         /// <summary>
-        /// The two rows of the trait box. One trait: the condition in §6.1's short words, then
-        /// "→ effect". Two traits (the v4.9 背水の陣, #213): one trait per row, condition and effect run together
-        /// ("間合い2以上→威力+5"). No trait: the plain card's two rows, or <see cref="NoTrait"/> on a card that is no
-        /// 素直な札.
+        /// The conditional effect as one sentence, in the wording of swordsman_cards_v4 §1.2 ("敵の予兆が攻撃なら、
+        /// 威力 +6。その場合、次のターンの回復が 1 減る"). "" for a card without one. Two effects are two sentences.
         /// </summary>
-        public static string[] TraitRows(CardDef def)
+        public static string ConditionText(CardDef def)
         {
-            IReadOnlyList<Trait> traits = def.AllTraits;
-            if (traits.Count == 0) return CardCatalog.IsPlain(def) ? new[] { PlainTop, PlainBottom } : new[] { NoTrait, "" };
-            if (traits.Count == 1) return new[] { Condition(traits[0], def), "→ " + Effect(traits[0], def) };
-            return new[] { Compact(traits[0], def), Compact(traits[1], def) };
+            if (def == null) throw new ArgumentNullException(nameof(def));
+            var parts = new List<string>();
+            foreach (Trait trait in def.AllTraits) parts.Add(ConditionClause(trait, def) + "、" + Effect(trait));
+            return string.Join("。", parts);
         }
 
-        private static string Compact(Trait trait, CardDef def)
+        /// <summary>Whether the card's conditional effect takes stamina off the next turn's recovery.</summary>
+        public static bool CutsRecovery(CardDef def)
         {
-            return (Condition(trait, def) + "→" + Effect(trait, def)).Replace(" ", "");
+            foreach (Trait trait in def.AllTraits)
+            {
+                if (trait.Effect == TraitEffect.HeavyBlow) return true;
+            }
+            return false;
         }
 
-        /// <summary>§6.1: the condition in the short words ("間合い 2 以上", "敵が出血中", "連動 スタンス").</summary>
-        public static string Condition(Trait trait, CardDef def)
+        /// <summary>The effect in the wording of swordsman_cards_v4 §1.2 ("威力 +5", "脆化 2 も付ける").</summary>
+        public static string Effect(Trait trait)
         {
             if (trait == null) throw new ArgumentNullException(nameof(trait));
-            return ConditionWords.Of(trait.Condition).Box(trait, def);
-        }
-
-        /// <summary>§6.1: the effect after the arrow ("威力 +5", "敵に脆化 2", "重撃").</summary>
-        public static string Effect(Trait trait, CardDef def)
-        {
             switch (trait.Effect)
             {
                 case TraitEffect.PowerBonus: return "威力 +" + trait.Amount;
-                case TraitEffect.GuardBonus: return "Guard +" + trait.Amount + (IsStance(def) ? "（1 回）" : "");
-                case TraitEffect.NextTurnRecovery: return "次ターン回復 +" + trait.Amount;
-                case TraitEffect.HeavyBlow: return "重撃";
+                case TraitEffect.GuardBonus: return "Guard +" + trait.Amount;
+                case TraitEffect.NextTurnRecovery: return "次のターンの回復 +" + trait.Amount;
+                case TraitEffect.HeavyBlow:
+                    return "威力 +" + Constants.HeavyBlowPower + "。その場合、次のターンの回復が " + Constants.HeavyBlowRecoveryPenalty + " 減る";
                 case TraitEffect.StaminaGain: return "スタミナ +" + trait.Amount;
                 case TraitEffect.Draw: return "ドロー +" + trait.Amount;
-                case TraitEffect.Status:
-                    return trait.Grant == null ? "" : (trait.Grant.OnSelf ? "自分に" : "敵に") + trait.Grant.Kind.ToLabel() + " " + trait.Grant.Stacks;
-                case TraitEffect.CostDown: return "コスト −" + trait.Amount;
-                case TraitEffect.Convert: return "転換";
-                case TraitEffect.FollowUp: return "追撃";
+                case TraitEffect.Status: return trait.Grant == null ? "" : GrantText(trait.Grant);
+                case TraitEffect.CostDown: return "この札のコスト −" + trait.Amount;
+                case TraitEffect.Convert: return "この札の Guard の半分（切り上げ）を威力に足す";
+                case TraitEffect.FollowUp: return "このターンの次の攻撃の威力 +" + Constants.FollowUpPower;
                 case TraitEffect.BreakBonus: return "崩し +" + trait.Amount;
-                default: throw new ArgumentOutOfRangeException(nameof(trait), trait.Effect, "No short words for the trait effect " + trait.Effect);
+                default: throw new ArgumentOutOfRangeException(nameof(trait), trait.Effect, "No words for the conditional effect " + trait.Effect);
             }
+        }
+
+        private static string GrantText(StatusGrant grant)
+        {
+            bool stacks = grant.Kind == StatusKind.Bleed || grant.Kind == StatusKind.Regen;
+            return grant.Kind.ToLabel() + (stacks ? " +" + grant.Stacks : " " + grant.Stacks + " も付ける");
         }
 
         // ---- §7.2 ホバーの 1 行 ---------------------------------------------------------------
 
         /// <summary>
         /// §7.2 / §9: the one line above a hovered card, the condition as a clause and the effect with
-        /// the card's printed values ("間合い 2 以上なら、この札の威力 13 → 18"). Two traits are two
-        /// sentences. A plain card says what its +2 went into; a card with no trait that is no 素直な札 says only that.
+        /// the card's printed values ("間合いが 2 以上なら、この札の威力 13 → 18"). Two effects are two
+        /// sentences. "" for a card without a conditional effect: its face already says everything.
         /// </summary>
         public static string HoverLine(CardDef def)
         {
-            IReadOnlyList<Trait> traits = def.AllTraits;
-            if (traits.Count == 0) return CardCatalog.IsPlain(def) ? PlainLine(def) : NoTrait;
             var parts = new List<string>();
-            foreach (Trait trait in traits) parts.Add(ConditionClause(trait, def) + "、" + EffectClause(trait, def));
+            foreach (Trait trait in def.AllTraits) parts.Add(ConditionClause(trait, def) + "、" + EffectClause(trait, def));
             return string.Join("。", parts);
         }
 
-        private static string PlainLine(CardDef def)
-        {
-            string what = def.Attributes.HasFlag(BattleAttribute.Attack) ? "威力"
-                : def.Face.Guard > 0 ? "Guard"
-                : "値";
-            string value = def.Attributes.HasFlag(BattleAttribute.Attack) ? CoreText.FacePower(def.Face).ToString()
-                : def.Face.Guard > 0 ? def.Face.Guard.ToString()
-                : "";
-            return "特性なし。そのぶん" + what + "が " + Constants.PlainCardBonus + " 高い" + (value.Length > 0 ? "（" + value + " に込み）" : "");
-        }
-
-        /// <summary>§9: the condition as the clause before the comma ("隣り合っていれば", "いちばん近い敵の予兆が攻撃なら").</summary>
+        /// <summary>The condition as the clause before the comma, in the wording of swordsman_cards_v4 §1.2. A stance reads it once, when it is played.</summary>
         public static string ConditionClause(Trait trait, CardDef def)
         {
             if (trait == null) throw new ArgumentNullException(nameof(trait));
-            return ConditionWords.Of(trait.Condition).Clause(trait, def);
+            return (IsStance(def) ? "出すとき、" : "") + ConditionWords.Of(trait.Condition).Clause(trait, def);
         }
 
         /// <summary>§9: what the trait does to the card's printed values ("この札の威力 13 → 18").</summary>
@@ -316,8 +206,8 @@ namespace Depiction.Bridge
                 case TraitEffect.Status:
                     return trait.Grant == null ? "" : (trait.Grant.OnSelf ? "自分に" : "敵に") + trait.Grant.Kind.ToLabel() + " " + trait.Grant.Stacks + " も付ける";
                 case TraitEffect.CostDown: return "この札のコスト " + def.Cost + " → " + Math.Max(0, def.Cost - trait.Amount);
-                case TraitEffect.Convert: return "この札で得る Guard の半分を威力に足す（転換）";
-                case TraitEffect.FollowUp: return "このターンに次に出す攻撃の威力 +" + Constants.FollowUpPower + "（追撃）";
+                case TraitEffect.Convert: return "この札で得る Guard の半分（切り上げ）を威力に足す";
+                case TraitEffect.FollowUp: return "このターンに次に出す攻撃の威力 +" + Constants.FollowUpPower;
                 case TraitEffect.BreakBonus: return "崩し +" + trait.Amount;
                 default: throw new ArgumentOutOfRangeException(nameof(trait), trait.Effect, "No clause for the trait effect " + trait.Effect);
             }
@@ -366,20 +256,7 @@ namespace Depiction.Bridge
                 if (at >= 0) described = described.Substring(0, at);
             }
             if (described.Length > 0) sentences.Add(described);
-            IReadOnlyList<Trait> traits = def.AllTraits;
-            if (CardCatalog.IsPlain(def))
-            {
-                sentences.Add("特性を持たないかわりに、値が " + Constants.PlainCardBonus + " 高い札（表の値に込み）。");
-            }
-            else if (traits.Count == 0)
-            {
-                sentences.Add(NoTrait + "。");
-            }
-            foreach (Trait trait in traits)
-            {
-                string term = TermOfCondition(trait.Condition);
-                sentences.Add((term.Length > 0 ? term + "：" : "") + ConditionClause(trait, def) + "、" + EffectClause(trait, def) + "。");
-            }
+            foreach (Trait trait in def.AllTraits) sentences.Add(ConditionClause(trait, def) + "、" + EffectClause(trait, def) + "。");
             return string.Join("", sentences);
         }
 
@@ -392,19 +269,10 @@ namespace Depiction.Bridge
             if (def.Face.Push != 0) Add(words, "押す / 引く");
             if (def.Face.Break > 0) Add(words, "崩し n");
             if (def.Face.Stance != null && def.Attribute.HasFlag(BattleAttribute.Stance)) Add(words, "永続");
-            IReadOnlyList<Trait> traits = def.AllTraits;
-            if (CardCatalog.IsPlain(def)) Add(words, "素直な札");
-            foreach (Trait trait in traits)
+            foreach (Trait trait in def.AllTraits)
             {
-                string condition = TermOfCondition(trait.Condition);
-                if (condition.Length > 0) Add(words, condition == "連動" ? "連動 X" : condition);
-                switch (trait.Effect)
-                {
-                    case TraitEffect.HeavyBlow: Add(words, "重撃"); break;
-                    case TraitEffect.Convert: Add(words, "転換"); break;
-                    case TraitEffect.FollowUp: Add(words, "追撃"); break;
-                    case TraitEffect.BreakBonus: Add(words, "崩し n"); break;
-                }
+                if (trait.Condition == BattleCore.TraitCondition.GapAtMost || trait.Condition == BattleCore.TraitCondition.GapAtLeast) Add(words, "間合い");
+                if (trait.Effect == TraitEffect.BreakBonus) Add(words, "崩し n");
             }
             return words;
         }
@@ -414,38 +282,15 @@ namespace Depiction.Bridge
             if (!words.Contains(word)) words.Add(word);
         }
 
-        /// <summary>The glossary word a condition is underlined as (§7.5), or "" when its term is none (間合い, 予兆, 敵の状態 …).</summary>
-        private static string TermOfCondition(BattleCore.TraitCondition condition)
-        {
-            ConditionWords words = ConditionWords.Of(condition);
-            return words.Glossed ? words.Term : "";
-        }
-
-        /// <summary>
-        /// battle-visual-v1 §7.5: the words with a dotted underline and what they mean. 死力, 締め and
-        /// 崩し後 are not in §7.5's table yet; their meaning is battle_core_v4 §2.3's, with its numbers.
-        /// </summary>
+        /// <summary>battle-visual-v1 §7.5: the rule words the detail explains. A conditional effect has no word of its own (#1039).</summary>
         public static readonly IReadOnlyDictionary<string, string> Glossary = new Dictionary<string, string>
         {
             { "間合い", "自分と相手のあいだの空きマスの数。0 は隣り合っている" },
             { "構え", "ターン終了のときスタミナが " + Constants.ReserveThreshold + " 以上残っていれば Guard +" + Constants.ReserveGuard },
             { "崩し n", "相手のスタミナを n 減らす" },
-            { "素直な札", "特性を持たないかわりに、値が " + Constants.PlainCardBonus + " 高い札（表の値に込み）" },
-            { "初手", "このターンに最初に出す札" },
-            { "温存", "この札を出したあとも、スタミナが n 以上残る" },
-            { "連打", "このターンに直前に出した札と、同じ属性である" },
-            { "連動 X", "このターンに属性 X（攻撃・防御・スキル・スタンス）のカードをもう出している" },
-            { "手薄", "この札を出したあと、手札が残り " + Constants.ThinHandMax + " 枚以下" },
-            { "重撃", "威力 +" + Constants.HeavyBlowPower + "。そのかわり次のターン開始のスタミナ回復が " + Constants.HeavyBlowRecoveryPenalty + " 減る" },
-            { "転換", "この札で得る Guard の半分（切り上げ）を威力に足す" },
-            { "追撃", "このターンに次に出す攻撃の威力 +" + Constants.FollowUpPower },
-            { "移動後", "このターンに自分がもう動いている" },
             { "永続", "消えずに残る。スタンスの効果。重ねると重ねた数のぶん効く" },
             { "詰める / 離れる", "自分が動いて、相手との間合いを縮める / 広げる" },
             { "押す / 引く", "相手を動かして、相手との間合いを広げる / 縮める" },
-            { "死力", "札を出す前のスタミナが " + Constants.DesperateThreshold + " 以下" },
-            { "締め", "このターンに " + Constants.FinisherPlayNumber + " 枚目以降に出す札" },
-            { "崩し後", "相手のスタミナが " + Constants.BrokenBelow + " 未満" },
         };
 
         // ---- §6.3 ランプ ----------------------------------------------------------------------
@@ -569,39 +414,28 @@ namespace Depiction.Bridge
         // ---- the words of a trait condition (#575) ---------------------------------------------
 
         /// <summary>
-        /// One trait condition in each of the forms the screen words it (#575): the short line of a
-        /// fired trait and the hand's trait text (CoreText.ConditionWord, "間合い0"), the trait box
-        /// (§6.1, "間合い 0"), the hover and detail clause (§9, "隣り合っていれば"), and the word the
-        /// condition is known by (<see cref="Term"/>). One row a condition in <see cref="Table"/>, so a
-        /// condition added to BattleCore without a row stops at <see cref="Of"/> instead of leaving one
-        /// of the forms empty.
+        /// One condition in each of the forms the screen words it (#575): the clause of the card's sentence and,
+        /// for the signals inside the battle, the short line and the word (CoreText.ConditionWord, HitLabel; #1040
+        /// takes these two off the screen). One row a condition in <see cref="Table"/>, so a condition added to
+        /// BattleCore without a row stops at <see cref="Of"/> instead of leaving one of the forms empty.
         /// </summary>
         public sealed class ConditionWords
         {
-            public ConditionWords(Func<Trait, string> shortForm, Func<Trait, CardDef, string> box,
-                Func<Trait, CardDef, string> clause, string term, bool glossed)
+            public ConditionWords(Func<Trait, string> shortForm, Func<Trait, CardDef, string> clause, string term)
             {
                 Short = shortForm;
-                Box = box;
                 Clause = clause;
                 Term = term;
-                Glossed = glossed;
             }
 
-            /// <summary>The fired trait's line and the hand's trait text, with no spaces ("間合い2以上", "残4").</summary>
+            /// <summary>The fired trait's line, with no spaces ("間合い2以上", "残4").</summary>
             public Func<Trait, string> Short { get; }
 
-            /// <summary>§6.1 the trait box ("間合い 2 以上", "温存 残り 4 以上").</summary>
-            public Func<Trait, CardDef, string> Box { get; }
-
-            /// <summary>§9 the clause before the comma ("間合い 2 以上なら").</summary>
+            /// <summary>swordsman_cards_v4 §1.2: the clause before the comma ("間合いが 2 以上なら").</summary>
             public Func<Trait, CardDef, string> Clause { get; }
 
-            /// <summary>The word the condition is known by ("間合い", "温存").</summary>
+            /// <summary>The word a fired condition is signalled with ("間合い", "温存").</summary>
             public string Term { get; }
-
-            /// <summary>The term is a §7.5 glossary word: underlined on the card and listed in the detail.</summary>
-            public bool Glossed { get; }
 
             /// <summary>The row of <paramref name="condition"/>. A condition BattleCore added without a row stops here.</summary>
             public static ConditionWords Of(BattleCore.TraitCondition condition)
@@ -621,109 +455,92 @@ namespace Depiction.Bridge
                     {
                         BattleCore.TraitCondition.GapAtMost, new ConditionWords(
                             t => t.Threshold == 0 ? "間合い0" : "間合い" + t.Threshold + "以下",
-                            (t, d) => t.Threshold == 0 ? "間合い 0" : "間合い " + t.Threshold + " 以下",
-                            (t, d) => t.Threshold == 0 ? "隣り合っていれば" : "間合い " + t.Threshold + " 以下なら",
-                            "間合い", glossed: false)
+                            (t, d) => t.Threshold == 0 ? "間合いが 0 なら" : "間合いが " + t.Threshold + " 以下なら",
+                            "間合い")
                     },
                     {
                         BattleCore.TraitCondition.GapAtLeast, new ConditionWords(
                             t => "間合い" + t.Threshold + "以上",
-                            (t, d) => "間合い " + t.Threshold + " 以上",
-                            (t, d) => "間合い " + t.Threshold + " 以上なら",
-                            "間合い", glossed: false)
+                            (t, d) => "間合いが " + t.Threshold + " 以上なら",
+                            "間合い")
                     },
                     {
                         BattleCore.TraitCondition.Unguarded, new ConditionWords(
                             t => "無防備",
-                            (t, d) => "敵の Guard 0",
                             (t, d) => "敵の Guard が 0 なら",
-                            "無防備", glossed: false)
+                            "無防備")
                     },
                     {
                         BattleCore.TraitCondition.Reserve, new ConditionWords(
                             t => "残" + t.Threshold,
-                            (t, d) => "温存 残り " + t.Threshold + " 以上",
-                            (t, d) => "出した後スタミナが " + t.Threshold + " 以上残れば",
-                            "温存", glossed: true)
+                            (t, d) => "出した後のスタミナが " + t.Threshold + " 以上なら",
+                            "温存")
                     },
                     {
                         BattleCore.TraitCondition.Combo, new ConditionWords(
                             t => "連動" + Bracketed(t.Attribute),
-                            (t, d) => "連動 " + AttributeWord(t.Attribute),
-                            (t, d) => "このターンに" + AttributeWord(t.Attribute) + "の札を出していれば",
-                            "連動", glossed: true)
+                            (t, d) => "このターンに先に" + AttributeWord(t.Attribute) + "の札を出していれば",
+                            "連動")
                     },
                     {
                         BattleCore.TraitCondition.Moved, new ConditionWords(
                             t => "移動後",
-                            (t, d) => "移動後",
-                            (t, d) => "このターンにもう動いていれば",
-                            "移動後", glossed: true)
+                            (t, d) => "このターンに自分が動いた後なら",
+                            "移動後")
                     },
                     {
                         BattleCore.TraitCondition.OmenIs, new ConditionWords(
                             t => "予兆" + OmenWord(t.Omen),
-                            (t, d) => (IsStance(d) ? "置く時 " : "") + "予兆が" + OmenWord(t.Omen),
-                            (t, d) => (IsStance(d) ? "置くときに敵の"
-                                : !Directed(d) ? "いちばん近い敵の"
-                                : "敵の") + "予兆が" + OmenWord(t.Omen) + "なら",
-                            "予兆", glossed: false)
+                            (t, d) => "敵の予兆が" + OmenWord(t.Omen) + "なら",
+                            "予兆")
                     },
                     {
                         BattleCore.TraitCondition.Desperate, new ConditionWords(
                             t => "死力",
-                            (t, d) => "死力",
                             (t, d) => "出す前のスタミナが " + Constants.DesperateThreshold + " 以下なら",
-                            "死力", glossed: true)
+                            "死力")
                     },
                     {
                         BattleCore.TraitCondition.FirstPlay, new ConditionWords(
                             t => "初手",
-                            (t, d) => "初手",
-                            (t, d) => "このターン最初に出す札なら",
-                            "初手", glossed: true)
+                            (t, d) => "このターンに最初に出す札なら",
+                            "初手")
                     },
                     {
                         BattleCore.TraitCondition.Finisher, new ConditionWords(
                             t => "締め",
-                            (t, d) => "締め",
-                            (t, d) => "このターン " + Constants.FinisherPlayNumber + " 枚目以降に出すなら",
-                            "締め", glossed: true)
+                            (t, d) => "このターンに " + Constants.FinisherPlayNumber + " 枚目以降に出すなら",
+                            "締め")
                     },
                     {
                         BattleCore.TraitCondition.Broken, new ConditionWords(
                             t => "崩し後",
-                            (t, d) => "崩し後",
                             (t, d) => "敵のスタミナが " + Constants.BrokenBelow + " 未満なら",
-                            "崩し後", glossed: true)
+                            "崩し後")
                     },
                     {
                         BattleCore.TraitCondition.Chain, new ConditionWords(
                             t => "連打",
-                            (t, d) => "連打",
-                            (t, d) => "このターン直前に出した札も" + AttributeWord(d.Attribute) + "なら",
-                            "連打", glossed: true)
+                            (t, d) => "直前に出した札も" + AttributeWord(d.Attribute) + "の札なら",
+                            "連打")
                     },
                     {
                         BattleCore.TraitCondition.Thin, new ConditionWords(
                             t => "手薄",
-                            (t, d) => "手薄",
-                            (t, d) => "出した直後の手札が " + Constants.ThinHandMax + " 枚以下なら",
-                            "手薄", glossed: true)
+                            (t, d) => "出した後の手札が " + Constants.ThinHandMax + " 枚以下なら",
+                            "手薄")
                     },
                     {
                         BattleCore.TraitCondition.FoeHas, new ConditionWords(
                             t => "相手" + WatchWord(t),
-                            (t, d) => "敵が" + WatchWord(t) + "中",
-                            (t, d) => "敵が" + WatchWord(t) + "中なら",
-                            "敵の状態", glossed: false)
+                            (t, d) => "敵に" + WatchWord(t) + "が付いていれば",
+                            "敵の状態")
                     },
                     {
                         BattleCore.TraitCondition.SelfHas, new ConditionWords(
                             t => "自分" + WatchWord(t),
-                            (t, d) => "自分が" + WatchWord(t) + "中",
-                            (t, d) => "自分が" + WatchWord(t) + "中なら",
-                            "自分の状態", glossed: false)
+                            (t, d) => "自分に" + WatchWord(t) + "が付いていれば",
+                            "自分の状態")
                     },
                 };
         }

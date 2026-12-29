@@ -1,5 +1,5 @@
 // #242: the card face of battle-visual-v1 as the script carries it — the lamp for each enemy (§6.3),
-// the values and rows (§6.1), the trait box, the hover line (§7.2), the detail (§7.4), and the status
+// the values and rows (§6.1), the conditional effect (#1039), the hover line (§7.2), the detail (§7.4), and the status
 // chips' panel text (§7.3). Runs under `dotnet test` (Depiction.Bridge.Tests.csproj) and in Unity's
 // EditMode runner from the same file.
 using System;
@@ -142,72 +142,57 @@ namespace Depiction.Bridge.Tests
         // ---- §6.1 / §9 the face -----------------------------------------------------------------
 
         [Test]
-        public void APlainCard_PrintsThePlainBox_AndSaysWhereItsTwoWent()
+        public void ACardWithoutAConditionalEffect_PrintsNoneAndHasNoHoverLine(
+            [Values("side_sweep", "iron_block", "wrist_cut", "kesa_cut", "observe", "brace", "footwork", "leap_back", "dash_in", "water_stance", "iron_wall")] string id)
         {
-            CardFace face = CoreText.FaceOf(CardCatalog.SideSweep);
-
-            Assert.That(face.Plain, Is.True);
-            Assert.That(new[] { face.TraitTop, face.TraitBottom }, Is.EqualTo(new[] { "素直な札", "特性なし（+2 込み）" }));
-            Assert.That(face.HoverLine, Is.EqualTo("特性なし。そのぶん威力が 2 高い（23 に込み）"));
-            Assert.That(face.Values.Select(v => v.Word + " " + v.Number), Is.EqualTo(new[] { "威力 23" }));
-        }
-
-        [Test]
-        public void AStarterCardWithItsTraitOff_IsNoPlainCard_AndSaysNothingOfTheTwo(
-            [Values("wrist_cut", "kesa_cut", "observe", "brace", "footwork", "leap_back", "dash_in", "water_stance", "iron_wall")] string id)
-        {
-            // swordsman_cards_v4 §2.1: #1038 took the trait off without the 素直 +2.
             CardFace face = CoreText.FaceOf(CardCatalog.ById(id));
-            string[] words =
-            {
-                face.TraitTop, face.TraitBottom, face.HoverLine, face.Detail.Body,
-                string.Join(" ", face.Detail.Terms.Select(t => t.Word)), string.Join(" ", face.Terms.Select(t => t.Word)),
-            };
 
-            Assert.Multiple(() =>
-            {
-                Assert.That(face.Plain, Is.False);
-                Assert.That(new[] { face.TraitTop, face.TraitBottom }, Is.EqualTo(new[] { "特性なし", "" }));
-                Assert.That(face.HoverLine, Is.EqualTo("特性なし"));
-                foreach (string text in words)
-                {
-                    // 水の構え's own 回復 +2 is a value, so the +2 looked for is the plain card's words.
-                    Assert.That(text, Does.Not.Contain("素直"));
-                    Assert.That(text, Does.Not.Contain("+2 込み"));
-                    Assert.That(text, Does.Not.Contain("2 高い"));
-                }
-            });
+            Assert.That(face.ConditionText, Is.Empty);
+            Assert.That(face.HoverLine, Is.Empty);
         }
 
-        [Test]
-        public void ThePlainCards_StayPlain()
+        /// <summary>#1039: the names the conditional effects had. The sentence says the condition itself, so none of them is left.</summary>
+        private static readonly string[] TraitWords =
         {
-            foreach (CardDef def in new[] { CardCatalog.SideSweep, CardCatalog.IronBlock })
+            "特性", "素直", "初手", "温存", "連打", "連動", "手薄", "無防備", "死力", "締め", "崩し後", "重撃", "転換", "追撃", "ランプ",
+        };
+
+        [Test]
+        public void NoCardText_NamesATrait()
+        {
+            var named = new List<string>();
+            IEnumerable<CardDef> all = CardCatalog.All.Concat(CardCatalog.All.Select(Listed));
+            foreach (CardDef def in all)
             {
                 CardFace face = CoreText.FaceOf(def);
-                Assert.That(face.Plain, Is.True, def.Id);
-                Assert.That(face.TraitTop, Is.EqualTo("素直な札"), def.Id);
-                Assert.That(face.Detail.Terms.Select(t => t.Word), Does.Contain("素直な札"), def.Id);
+                var texts = new List<string> { face.Name, face.Description, face.ConditionText, face.HoverLine, face.Detail.Body, face.Detail.KindLine };
+                texts.AddRange(face.TextLines);
+                texts.AddRange(face.Detail.Terms.SelectMany(t => new[] { t.Word, t.Meaning }));
+                texts.AddRange(DeckBuilder.DetailOf(def).Take(DeckBuilder.DetailOf(def).Count - 1)); // the last line is the flavour text
+                foreach (string word in TraitWords)
+                    if (texts.Any(t => t.Contains(word))) named.Add(def.Id + " 「" + texts.First(t => t.Contains(word)) + "」 " + word);
             }
+            foreach (KeyValuePair<string, string> term in CardFaceText.Glossary)
+                foreach (string word in TraitWords)
+                    if (term.Key.Contains(word) || term.Value.Contains(word)) named.Add("the glossary's " + term.Key);
+            Assert.That(named, Is.Empty);
         }
 
-        [TestCase("kesa_cut", "間合い 0", "→ 威力 +5", "隣り合っていれば、この札の威力 15 → 20")]
-        [TestCase("reach_thrust", "間合い 2 以上", "→ 威力 +5", "間合い 2 以上なら、この札の威力 15 → 20")]
-        [TestCase("brace", "温存 残り 6 以上", "→ 次ターン回復 +1", "出した後スタミナが 6 以上残れば、次ターンの回復 3 → 4")]
-        [TestCase("keen_eye", "置く時 予兆が攻撃", "→ ドロー +1", "置くときに敵の予兆が攻撃なら、さらに 1 枚引く")]
-        [TestCase("war_cry", "連打", "→ 敵に脆化 2", "このターン直前に出した札もスキルなら、敵に脆化 2 も付ける")]
-        [TestCase("back_leap", "予兆が攻撃", "→ Guard +3", "いちばん近い敵の予兆が攻撃なら、この札の Guard 4 → 7")]
-        [TestCase("body_check", "間合い 0", "→ 重撃", "隣り合っていれば、威力 5 → 11。ただし次ターンの回復 3 → 2")]
-        [TestCase("stone_throw", "間合い 2 以上", "→ コスト −1", "間合い 2 以上なら、この札のコスト 2 → 1")]
-        [TestCase("observe", "手薄", "→ ドロー +1", "出した直後の手札が 2 枚以下なら、さらに 1 枚引く")]
-        public void TheSampleCards_ReadAsSection9Writes(string id, string top, string bottom, string hover)
+        [TestCase("kesa_cut", "間合いが 0 なら、威力 +5", "間合いが 0 なら、この札の威力 15 → 20")]
+        [TestCase("reach_thrust", "間合いが 2 以上なら、威力 +5", "間合いが 2 以上なら、この札の威力 15 → 20")]
+        [TestCase("brace", "出した後のスタミナが 6 以上なら、次のターンの回復 +1", "出した後のスタミナが 6 以上なら、次ターンの回復 3 → 4")]
+        [TestCase("keen_eye", "出すとき、敵の予兆が攻撃なら、ドロー +1", "出すとき、敵の予兆が攻撃なら、さらに 1 枚引く")]
+        [TestCase("war_cry", "直前に出した札もスキルの札なら、脆化 2 も付ける", "直前に出した札もスキルの札なら、敵に脆化 2 も付ける")]
+        [TestCase("back_leap", "敵の予兆が攻撃なら、Guard +3", "敵の予兆が攻撃なら、この札の Guard 4 → 7")]
+        [TestCase("body_check", "間合いが 0 なら、威力 +6。その場合、次のターンの回復が 1 減る", "間合いが 0 なら、威力 5 → 11。ただし次ターンの回復 3 → 2")]
+        [TestCase("stone_throw", "間合いが 2 以上なら、この札のコスト −1", "間合いが 2 以上なら、この札のコスト 2 → 1")]
+        [TestCase("observe", "出した後の手札が 2 枚以下なら、ドロー +1", "出した後の手札が 2 枚以下なら、さらに 1 枚引く")]
+        public void TheConditionalEffect_IsOneSentence_AndTheHoverLineGivesTheNumbers(string id, string sentence, string hover)
         {
             CardFace face = CoreText.FaceOf(AsSection9(Listed(CardCatalog.ById(id))));
 
-            Assert.That(face.TraitTop, Is.EqualTo(top));
-            Assert.That(face.TraitBottom, Is.EqualTo(bottom));
+            Assert.That(face.ConditionText, Is.EqualTo(sentence));
             Assert.That(face.HoverLine, Is.EqualTo(hover));
-            Assert.That(face.Plain, Is.False);
         }
 
         /// <summary>
@@ -221,20 +206,24 @@ namespace Depiction.Bridge.Tests
             _ => def,
         };
 
-        [TestCase("reach_thrust", "連動 スキル", "→ 威力 +5")]
-        [TestCase("keen_eye", "崩し後", "→ ドロー +1")]
-        [TestCase("guard_thrust", "連動 防御", "→ 転換")]
-        [TestCase("rising_cut", "自分が集中中", "→ 威力 +3")]
-        public void TheCardsV413Rewrote_ReadTheirNewTrait(string id, string top, string bottom)
+        [TestCase("reach_thrust", "このターンに先にスキルの札を出していれば、威力 +5")]
+        [TestCase("keen_eye", "出すとき、敵のスタミナが 3 未満なら、ドロー +1")]
+        [TestCase("guard_thrust", "このターンに先に防御の札を出していれば、この札の Guard の半分（切り上げ）を威力に足す")]
+        [TestCase("rising_cut", "自分に集中が付いていれば、威力 +3")]
+        public void TheCardsV413Rewrote_ReadTheirNewCondition(string id, string sentence)
         {
-            CardFace face = CoreText.FaceOf(CardCatalog.ById(id));
-
-            Assert.That(new[] { face.TraitTop, face.TraitBottom }, Is.EqualTo(new[] { top, bottom }));
-            Assert.That(face.HoverLine, Is.Not.Empty);
+            Assert.That(CoreText.FaceOf(CardCatalog.ById(id)).ConditionText, Is.EqualTo(sentence));
         }
 
         [Test]
-        public void TheCardWithTwoTraits_PutsOneTraitOnEachRow()
+        public void OnlyTheHeavyBlow_CutsTheNextRecovery()
+        {
+            foreach (CardDef def in CardCatalog.All)
+                Assert.That(CoreText.FaceOf(def).CutsRecovery, Is.EqualTo(def.AllTraits.Any(t => t.Effect == TraitEffect.HeavyBlow)), def.Id);
+        }
+
+        [Test]
+        public void TheCardWithTwoConditionalEffects_SaysOneSentenceEach()
         {
             // No catalog card carries two traits since v4.10 dropped #80 背水の陣 (#824); the core still can.
             var twoTraits = new CardDef("two_traits", "二つの特性", BattleAttribute.Attack, 1, new Face(Power: 8, Reach: new Reach(1, 2)),
@@ -242,7 +231,7 @@ namespace Depiction.Bridge.Tests
                 ExtraTrait: new BattleCore.Trait(BattleCore.TraitCondition.Desperate, BattleCore.TraitEffect.PowerBonus, 3));
             CardFace face = CoreText.FaceOf(twoTraits);
 
-            Assert.That(new[] { face.TraitTop, face.TraitBottom }, Is.EqualTo(new[] { "間合い2以上→威力+5", "死力→威力+3" }));
+            Assert.That(face.ConditionText, Is.EqualTo("間合いが 2 以上なら、威力 +5。出す前のスタミナが 2 以下なら、威力 +3"));
             Assert.That(face.HoverLine, Does.Contain("。"), "two sentences, one per trait");
         }
 
@@ -288,36 +277,11 @@ namespace Depiction.Bridge.Tests
                 if (face.Values.Count > CardFaceText.MaxValues) misfits.Add(def.Name + ": " + face.Values.Count + " values");
                 int rows = face.Lasting ? CardFaceText.MaxLastingLines : CardFaceText.MaxTextLines;
                 if (face.TextLines.Count > rows) misfits.Add(def.Name + ": " + face.TextLines.Count + " rows");
-                // A card with no trait that is no 素直な札 has one row to say so (#1038).
-                bool oneRow = face.TraitTop == CardFaceText.NoTrait;
-                if (face.TraitTop.Length == 0 || (face.TraitBottom.Length == 0 && !oneRow)) misfits.Add(def.Name + ": an empty trait row");
-                if (face.HoverLine.Length == 0) misfits.Add(def.Name + ": no hover line");
+                bool conditional = def.AllTraits.Count > 0;
+                if ((face.ConditionText.Length > 0) != conditional) misfits.Add(def.Name + ": 「" + face.ConditionText + "」");
+                if ((face.HoverLine.Length > 0) != conditional) misfits.Add(def.Name + ": hover 「" + face.HoverLine + "」");
                 if (face.PrintedCost != def.Cost) misfits.Add(def.Name + ": printed cost " + face.PrintedCost);
                 if (face.Detail == null || face.Detail.Body.Length == 0) misfits.Add(def.Name + ": no detail");
-            }
-            Assert.That(misfits, Is.Empty);
-        }
-
-        /// <summary>
-        /// §6.1: each trait row inside the box's 16 px text width (216 − 12 − 7 = 197 px of box, less
-        /// the 16 px lamp, its 8 px gaps and the 4 px right margin: 165 px). The stand-in measure of
-        /// CardFaceFitTests (a Japanese letter one em, a space 0.3 em, any other letter 0.6 em) is
-        /// wider than the font, so a row that fits here fits on screen.
-        /// </summary>
-        [Test]
-        public void EveryTraitRow_FitsTheTraitBoxAt16Px()
-        {
-            const float width = 165f;
-            const int size = 16;
-            var misfits = new List<string>();
-            foreach (CardDef def in CardCatalog.All)
-            {
-                CardFace face = CoreText.FaceOf(def);
-                foreach (string row in new[] { face.TraitTop, face.TraitBottom })
-                {
-                    float ems = row.Sum(c => c >= '⺀' ? 1f : c == ' ' ? 0.3f : 0.6f);
-                    if (ems * size > width) misfits.Add(def.Name + " 「" + row + "」 " + ems * size + " px");
-                }
             }
             Assert.That(misfits, Is.Empty);
         }
@@ -347,9 +311,8 @@ namespace Depiction.Bridge.Tests
 
             Assert.That(kesa.Name, Is.EqualTo("袈裟斬り"));
             Assert.That(kesa.KindLine, Is.EqualTo("攻撃 ・ 敵 1 体 ・ 間合い 0〜1"));
-            Assert.That(kesa.Body, Does.Contain("隣り合っていれば、この札の威力 15 → 20"));
+            Assert.That(kesa.Body, Does.Contain("間合いが 0 なら、この札の威力 15 → 20"));
             Assert.That(brace.KindLine, Is.EqualTo("防御 ・ 自分"));
-            Assert.That(brace.Terms.Select(t => t.Word), Does.Contain("温存"));
             Assert.That(brace.Body, Does.StartWith("Guard 9 を得る。"));
         }
 
@@ -358,8 +321,8 @@ namespace Depiction.Bridge.Tests
         {
             CardDetail body = CoreText.FaceOf(CardCatalog.ById("body_check")).Detail;
 
-            Assert.That(body.Terms.Select(t => t.Word), Is.EqualTo(new[] { "間合い", "重撃" }));
-            Assert.That(body.Terms[1].Meaning, Is.EqualTo("威力 +6。そのかわり次のターン開始のスタミナ回復が 1 減る"));
+            Assert.That(body.Terms.Select(t => t.Word), Is.EqualTo(new[] { "間合い" }));
+            Assert.That(body.Terms[0].Meaning, Is.EqualTo("自分と相手のあいだの空きマスの数。0 は隣り合っている"));
         }
 
         // ---- §7.3 the status chips ----------------------------------------------------------------

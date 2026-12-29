@@ -191,17 +191,17 @@ namespace Depiction.Bridge.Tests
                 var twoTraits = new CardDef("two_traits", "二つの特性", BattleAttribute.Attack, 1, new Face(Power: 8, Reach: new Reach(1, 2)),
                     new BattleCore.Trait(BattleCore.TraitCondition.GapAtLeast, BattleCore.TraitEffect.PowerBonus, 5, Threshold: 2),
                     ExtraTrait: new BattleCore.Trait(BattleCore.TraitCondition.Desperate, BattleCore.TraitEffect.PowerBonus, 3));
-                Assert.That(CoreText.TraitLines(twoTraits), Is.EqualTo("間合い2以上 +5 ／ 死力 +3"));
-                Assert.That(CoreText.TraitLines(Listed(CardCatalog.WaterStance)), Is.EqualTo("移動後 コスト-1"));
-                Assert.That(CoreText.TraitLines(CardCatalog.WaterStance), Is.EqualTo(""), "a starter card has no trait (#1038)");
+                Assert.That(CardFaceText.ConditionText(twoTraits), Is.EqualTo("間合いが 2 以上なら、威力 +5。出す前のスタミナが 2 以下なら、威力 +3"));
+                Assert.That(CardFaceText.ConditionText(Listed(CardCatalog.WaterStance)), Is.EqualTo("出すとき、このターンに自分が動いた後なら、この札のコスト −1"));
+                Assert.That(CardFaceText.ConditionText(CardCatalog.WaterStance), Is.EqualTo(""), "a starter card has no conditional effect (#1038)");
                 // 気迫's trait, on a card of its own since v4.11 dropped #20 (#898).
                 var roar = new CardDef("roar", "気迫", BattleAttribute.Skill, 1, new Face(Reach: new Reach(0, 2)),
                     new BattleCore.Trait(BattleCore.TraitCondition.FoeHas, BattleCore.TraitEffect.Status, Watch: StatusKind.Bleed,
                         Grant: new StatusGrant(StatusKind.Fragile, 2)));
-                Assert.That(CoreText.TraitLines(roar), Is.EqualTo("相手出血 脆化+2"));
-                Assert.That(CoreText.TraitLines(CardCatalog.Resolve), Is.EqualTo("死力 自分再生+1"));
-                Assert.That(CoreText.TraitLines(CardCatalog.PurgeFlash), Is.EqualTo("相手脆化 追撃"), "v4.13 (#999)");
-                Assert.That(CoreText.TraitLines(CardCatalog.SideSweep), Is.EqualTo(""), "素直");
+                Assert.That(CardFaceText.ConditionText(roar), Is.EqualTo("敵に出血が付いていれば、脆化 2 も付ける"));
+                Assert.That(CardFaceText.ConditionText(CardCatalog.Resolve), Is.EqualTo("出す前のスタミナが 2 以下なら、再生 +1"));
+                Assert.That(CardFaceText.ConditionText(CardCatalog.PurgeFlash), Is.EqualTo("出すとき、敵に脆化が付いていれば、このターンの次の攻撃の威力 +5"), "v4.13 (#999)");
+                Assert.That(CardFaceText.ConditionText(CardCatalog.SideSweep), Is.EqualTo(""));
                 Assert.That(CoreText.Describe(CardCatalog.Focus.Face, CardCatalog.Focus.Attributes),
                     Is.EqualTo("自分に集中を 2 付与する。自分に強化を 2 付与する。カードを 1 枚引く。"));
                 Assert.That(CoreText.Describe(CardCatalog.FlatStrike.Face, CardCatalog.FlatStrike.Attributes), Is.EqualTo("敵に 7 ダメージ。崩し 1。"));

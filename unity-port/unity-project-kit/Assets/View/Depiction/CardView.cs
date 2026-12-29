@@ -58,8 +58,6 @@ namespace Depiction.View
         private const float TraitRight = 7f;
         private const float TraitBottom = 7f;
         private const float TraitHeight = 62f;
-        private const float LampSize = 16f;
-        private const float LampOffSize = 10f;
 
         public event Action<CardView, PointerEventData> DragBegan;
         public event Action<CardView, PointerEventData> DragMoved;
@@ -90,22 +88,6 @@ namespace Depiction.View
         private readonly List<ValueSlot> _values = new List<ValueSlot>();
         private Image _traitBack;
         private Image[] _traitFrame = new Image[0];
-        private Image[] _traitDashed = new Image[0];
-        private Text _traitBottom;
-        private Image _lampGlow;
-        private readonly List<TermSpot> _terms = new List<TermSpot>();
-
-        // §7.1 用語の下線: 2 px, 4 px under the text, in the note colour.
-        private const float UnderlineGap = 4f;
-        private const float UnderlineThickness = 2f;
-
-        /// <summary>One underlined term: the box the pointer finds it by, its dotted line and what it stands for.</summary>
-        private sealed class TermSpot
-        {
-            public RectTransform Hit;
-            public Image Line;
-            public TermMark Mark;
-        }
 
         private sealed class ValueSlot
         {
@@ -339,39 +321,20 @@ namespace Depiction.View
             _traitBack.color = BattleTheme.WithAlpha(Color.black, 0.34f);
             _traitBack.raycastTarget = false;
             _traitFrame = new[] { VisualArt.Ring(box, "Edge", BattleTheme.Line, 4, 1) };
-            _traitDashed = VisualArt.DashedFrame(box, BattleTheme.Steel, 1f);
-
-            // The lamp sits in a 16 px place at the left; lit, it carries a 10 px light.
-            _lampGlow = UiKit.Sprite(box, "LampGlow", ProceduralArt.Glow, BattleTheme.WithAlpha(BattleTheme.Wick, 0.6f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(LampSize + 20f, LampSize + 20f), new Vector2(8f + LampSize * 0.5f, 0f));
-            if (!traitLamp)
-            {
-                traitLamp = UiKit.Sprite(box, "Lamp", ProceduralArt.Circle, BattleTheme.Steel, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            }
-            traitLamp.sprite = ProceduralArt.Circle;
-            RectTransform lamp = traitLamp.rectTransform;
-            lamp.anchorMin = lamp.anchorMax = new Vector2(0f, 0.5f);
-            lamp.pivot = new Vector2(0.5f, 0.5f);
-            lamp.anchoredPosition = new Vector2(8f + LampSize * 0.5f, 0f);
-            traitLamp.transform.SetAsLastSibling();
-
-            float textLeft = 8f + LampSize + 8f;
-            float textWidth = Size.x - TraitLeft - TraitRight - textLeft - 4f;
+            if (traitLamp) traitLamp.enabled = false; // the prefab's lamp: the sentence itself lights (#1039)
+            float textLeft = 8f;
+            float textWidth = Size.x - TraitLeft - TraitRight - textLeft * 2f;
             if (!traitText) traitText = UiKit.Label(box, "TraitText", TextSize, TextAnchor.MiddleLeft, BattleTheme.Ink, new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
             RectTransform top = traitText.rectTransform;
             top.anchorMin = top.anchorMax = new Vector2(0f, 1f);
             top.pivot = new Vector2(0f, 1f);
-            top.sizeDelta = new Vector2(textWidth, 26f);
-            top.anchoredPosition = new Vector2(textLeft, -6f);
+            top.sizeDelta = new Vector2(textWidth, TraitHeight - 8f);
+            top.anchoredPosition = new Vector2(textLeft, -4f);
             traitText.fontSize = TextSize;
             BattleFonts.Use(traitText, BattleFonts.Body);
             traitText.alignment = TextAnchor.MiddleLeft;
             traitText.horizontalOverflow = HorizontalWrapMode.Overflow;
             traitText.verticalOverflow = VerticalWrapMode.Overflow;
-            _traitBottom = UiKit.Label(box, "TraitEffect", TextSize, TextAnchor.MiddleLeft, BattleTheme.Ink, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(textWidth, 26f), new Vector2(textLeft, -32f));
-            BattleFonts.Use(_traitBottom, BattleFonts.BodyStrong);
-            _traitBottom.horizontalOverflow = HorizontalWrapMode.Overflow;
         }
 
         /// <summary>Moves a child to (x, y) px from the card's top-left, with its own top-left as the pivot.</summary>
@@ -497,146 +460,26 @@ namespace Depiction.View
             descriptionText.verticalOverflow = VerticalWrapMode.Truncate; // the last guard: clip at the box
         }
 
+        /// <summary>The sentence of the conditional effect in the box at the card's foot; no box for a card without one (#1039).</summary>
         private void BindTrait(CardFace face)
         {
-            string top = face.TraitTop;
-            string bottom = face.TraitBottom;
-            // A v4.2 source writes the trait as one line.
-            if (string.IsNullOrEmpty(top) && string.IsNullOrEmpty(bottom) && !string.IsNullOrEmpty(face.TraitText))
-            {
-                top = face.TraitText;
-                bottom = "";
-            }
-            bool hasBox = !string.IsNullOrEmpty(top) || !string.IsNullOrEmpty(bottom);
-            if (traitBox) traitBox.SetActive(hasBox);
-            if (!hasBox)
-            {
-                BindTerms(face); // takes down the last face's underlines
-                return;
-            }
-            bool plain = face.Plain;
-            // §6.1 素直な札: a dashed frame, no lamp, both rows in the note colour.
-            foreach (Image edge in _traitFrame) edge.enabled = !plain;
-            foreach (Image edge in _traitDashed) edge.enabled = plain;
-            if (traitText)
-            {
-                traitText.text = top ?? "";
-                traitText.color = plain ? BattleTheme.Ink2 : BattleTheme.Ink;
-                BattleFonts.Use(traitText, BattleFonts.Body);
-            }
-            if (_traitBottom)
-            {
-                _traitBottom.text = bottom ?? "";
-                _traitBottom.color = plain ? BattleTheme.Ink2 : BattleTheme.Ink;
-                // The effect row stands out in the 700 face, not in a synthetic bold.
-                BattleFonts.Use(_traitBottom, plain ? BattleFonts.Body : BattleFonts.BodyStrong);
-            }
-            BindTerms(face);
-        }
-
-        // ---- §7.1 用語の下線 (#455) -------------------------------------------------------------------
-
-        /// <summary>
-        /// Draws a dotted underline under each term the script marked in the trait box (CardFace.Terms)
-        /// and keeps a box over it for the hover (<see cref="TryTermAt"/>). Where a term stands is read
-        /// off Unity's own layout of the row, so it follows the font as it is.
-        /// </summary>
-        private void BindTerms(CardFace face)
-        {
-            foreach (TermSpot spot in _terms) spot.Hit.gameObject.SetActive(false);
-            if (face.Terms == null || !traitBox || !traitBox.activeSelf) return;
-            int used = 0;
-            foreach (TermMark mark in face.Terms)
-            {
-                Text row = mark.Row == TermRow.TraitTop ? traitText : _traitBottom;
-                if (!row || !TermSpan(row, mark.Start, mark.Length, out float x0, out float x1)) continue;
-                if (used == _terms.Count) _terms.Add(MakeTermSpot());
-                TermSpot spot = _terms[used++];
-                spot.Mark = mark;
-                RectTransform hit = spot.Hit;
-                hit.SetParent(row.rectTransform, false);
-                // x counts from the row's pivot, as Unity lays the text out; y from the row's middle.
-                hit.anchorMin = hit.anchorMax = new Vector2(row.rectTransform.pivot.x, 0.5f);
-                hit.pivot = new Vector2(0f, 0.5f);
-                hit.sizeDelta = new Vector2(x1 - x0, row.rectTransform.rect.height);
-                hit.anchoredPosition = new Vector2(x0, 0f);
-                RectTransform line = spot.Line.rectTransform;
-                line.sizeDelta = new Vector2(x1 - x0, UnderlineThickness);
-                line.anchoredPosition = new Vector2(0f, -(row.fontSize * 0.5f + UnderlineGap));
-                hit.gameObject.SetActive(true);
-            }
-        }
-
-        private TermSpot MakeTermSpot()
-        {
-            var spot = new TermSpot();
-            spot.Hit = UiKit.Rect(Rect, "Term", Vector2.zero, Vector2.zero);
-            spot.Line = UiKit.Image(spot.Hit, "Underline", VisualArt.DotH, BattleTheme.Ink2, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f));
-            spot.Line.type = Image.Type.Tiled;
-            RectTransform line = spot.Line.rectTransform;
-            line.pivot = new Vector2(0f, 1f);
-            spot.Hit.gameObject.SetActive(false);
-            return spot;
+            bool has = !string.IsNullOrEmpty(face.ConditionText);
+            if (traitBox) traitBox.SetActive(has);
+            if (!has || !traitText) return;
+            Rect box = traitText.rectTransform.rect;
+            Print(traitText, CardTextFit.Description(new[] { face.ConditionText }, TextSize, MinFontSize, box.width, box.height, MeasureWith(traitText)));
         }
 
         /// <summary>
-        /// The left and right of characters [<paramref name="start"/>, start + <paramref name="length"/>) of
-        /// <paramref name="text"/>'s one line, in its local space (x from its pivot), as Unity lays it out.
-        /// </summary>
-        private static bool TermSpan(Text text, int start, int length, out float x0, out float x1)
-        {
-            x0 = x1 = 0f;
-            string s = text.text;
-            if (string.IsNullOrEmpty(s) || start < 0 || length <= 0 || start + length > s.Length) return false;
-            TextGenerationSettings settings = text.GetGenerationSettings(text.rectTransform.rect.size);
-            var generator = new TextGenerator(s.Length);
-            generator.Populate(s, settings);
-            IList<UICharInfo> chars = generator.characters;
-            if (chars.Count < start + length) return false;
-            float unit = 1f / Mathf.Max(0.0001f, text.pixelsPerUnit);
-            UICharInfo last = chars[start + length - 1];
-            x0 = chars[start].cursorPos.x * unit;
-            x1 = (last.cursorPos.x + last.charWidth) * unit;
-            return x1 > x0;
-        }
-
-        /// <summary>
-        /// §7.1: the underlined term under <paramref name="screenPoint"/>, and the box it is drawn in, so the
-        /// hover can show its meaning above it. False when the point is on no term.
-        /// </summary>
-        public bool TryTermAt(Vector2 screenPoint, out TermMark mark, out RectTransform at)
-        {
-            foreach (TermSpot spot in _terms)
-            {
-                if (!spot.Hit.gameObject.activeInHierarchy) continue;
-                if (!RectTransformUtility.RectangleContainsScreenPoint(spot.Hit, screenPoint, null)) continue;
-                mark = spot.Mark;
-                at = spot.Hit;
-                return true;
-            }
-            mark = null;
-            at = null;
-            return false;
-        }
-
-        /// <summary>
-        /// §6.3: lights or puts out the lamp as the script says — the face's own lamp in the hand, or
-        /// the framed enemy's verdict (CardFace.LitFor) while the card is held. Lit, the whole edge
-        /// turns to wick and takes the outer light; a plain card never lights.
+        /// §6.3: lights the card as the script says — the face's own verdict in the hand, or the framed
+        /// enemy's (CardFace.LitFor) while the card is held. Lit, the sentence and the whole edge turn to
+        /// wick and the card takes the outer light; a card without a conditional effect never lights.
         /// </summary>
         public void ShowLamp(bool lit)
         {
             if (Face == null) return;
-            bool hasLamp = !Face.Plain && traitBox && traitBox.activeSelf;
-            Lit = lit && hasLamp;
-            if (traitLamp)
-            {
-                traitLamp.enabled = hasLamp;
-                float size = Lit ? LampSize : LampOffSize;
-                traitLamp.rectTransform.sizeDelta = new Vector2(size, size);
-                traitLamp.color = Lit ? BattleTheme.Wick : BattleTheme.Steel;
-            }
-            if (_lampGlow) _lampGlow.enabled = Lit;
+            Lit = lit && traitBox && traitBox.activeSelf;
+            if (traitText) traitText.color = Lit ? BattleTheme.Wick : BattleTheme.Ink;
             Color frame = Lit ? BattleTheme.Wick : BattleTheme.KindFrame(Face.Kind);
             foreach (Image edge in _frame) edge.color = frame;
             foreach (Image ring in _litRing) ring.enabled = Lit;

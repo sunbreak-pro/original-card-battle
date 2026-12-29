@@ -58,10 +58,6 @@ namespace Trial.Battle
         /// 0.88 still hid too much, so it went down by about 10 px of width (2026-11-29 Koudai-san, #1102).
         /// </summary>
         private const float OverEnemyScale = 0.83f;
-        /// <summary>LAMP_SWELL — §5.9 順 1: the lamp swells to 1.4 and back over this (nominal ms, out).</summary>
-        // js: scenes/battle/hand.js:45
-        private const float LampSwellScale = 1.4f;
-        private const float LampSwellMs = 150f;
         /// <summary>HOVER_SOUND_GAP_MS — sound.md: the hover sound is not repeated within 50 ms.</summary>
         // js: scenes/battle/hand.js:47
         private const float HoverSoundGapMs = 50f;
@@ -289,8 +285,6 @@ namespace Trial.Battle
         /// <summary>bgDown: a press anywhere else in the scene.</summary>
         private StagePoint? _bgDown;
         private StagePoint _ptr = Far;
-        /// <summary>ptrClient: the pointer where the last pointer event put it (null once it left): the term tips test it.</summary>
-        private StagePoint? _ptrClient;
         /// <summary>ptrForeign: the pointer is over another module's panel or an overlay.</summary>
         private bool _ptrForeign;
         private Func<string, bool> _dimOf = _ => false;
@@ -431,18 +425,18 @@ namespace Trial.Battle
             return c;
         }
 
-        /// <summary>CardView.Bind: a new face only when something it prints changed. The lamp and the dark sheet carry over.</summary>
+        /// <summary>CardView.Bind: a new face only when something it prints changed. The light and the dark sheet carry over.</summary>
         // js: scenes/battle/hand.js:135
         private void Draw(CardItem c)
         {
             string key = HandCard.FaceKey(c.Face);
-            if (key == c.Key && ViewAlive(c)) { ApplyLamp(c); ApplyMods(c); return; }
+            if (key == c.Key && ViewAlive(c)) { ApplyLit(c); ApplyMods(c); return; }
             c.Key = key;
             // c.wrap.innerHTML = ''; c.wrap.appendChild(c.view.el)
             if (c.View != null && c.View.Root) Ui.Remove(c.View.Root);
             c.View = HandCard.BuildCard(c.Face, c.Wrap, _env.Frame?.Card);
             c.View.SetDim(c.DimA);
-            ApplyLamp(c);
+            ApplyLit(c);
             ApplyMods(c);
         }
 
@@ -452,7 +446,7 @@ namespace Trial.Battle
             if (ViewAlive(c)) c.View.SetMods(HandCard.ModsOf(c.Face, _statusMarks));
         }
 
-        /// <summary>§3.13 (review 21): what the detail says the card does now — its lamp, the source's prediction, the marks on it.</summary>
+        /// <summary>§3.13 (review 21): what the detail says the card does now — whether its condition holds, the source's prediction, the marks on it.</summary>
         // js: scenes/battle/hand.js:152 (detailExtra)
         private DetailExtra DetailExtraOf(CardItem c)
         {
@@ -467,7 +461,7 @@ namespace Trial.Battle
 
         /// <summary>ShowLamp: the face's lamp, or the framed enemy's verdict (CardFace.LitFor(unit)) while a single-target card is up.</summary>
         // js: scenes/battle/hand.js:158
-        private static void ApplyLamp(CardItem c)
+        private static void ApplyLit(CardItem c)
         {
             if (!ViewAlive(c)) return;
             c.View.SetLit(c.LitFor ?? c.Face.TraitLit);
@@ -487,7 +481,7 @@ namespace Trial.Battle
             bool framed = on && c.Face.Aim == CardAim.Single;
             c.LitFor = framed ? c.Face.LitFor(u) : (bool?)null;
             c.CostFor = framed ? u : (int?)null;
-            ApplyLamp(c);
+            ApplyLit(c);
         }
 
         /// <summary>The enemy a single-target card goes to when no receiver names one (CardFace.TargetUnit; 0 with one enemy).</summary>
@@ -695,24 +689,6 @@ namespace Trial.Battle
             }
             StageBox box = BoxOf(c);
             _panels.ShowHover(c.Face, box, c.View != null && c.View.Lit);
-            bool shown = false;
-            if (_ptrClient.HasValue && ViewAlive(c) && c.View.Terms != null && c.View.Terms.Count > 0)
-            {
-                StagePoint pc = _ptrClient.Value;
-                foreach (CardTerm t in c.View.Terms)
-                {
-                    if (t == null || !t.Rect) continue;
-                    // t.getBoundingClientRect(), in stage px
-                    StageBox r = _env.StageBoxOf(t.Rect);
-                    if (pc.X >= r.X && pc.X <= r.Right && pc.Y >= r.Y && pc.Y <= r.Bottom)
-                    {
-                        _panels.ShowTerm(r, t.Mark);
-                        shown = true;
-                        break;
-                    }
-                }
-            }
-            if (!shown) _panels.HideTerm();
         }
 
         // ---- the zone (ZoneAt / ReceiverTakes / SetZoneHot) --------------------------------------------
@@ -961,30 +937,20 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// §5.9 順 1 「カードのランプが 1.4 倍に膨らんで戻り、条件名 1 語がカードと一緒に消える」 (review 19): on the released card, the
-        /// lamp swells and back over LAMP_SWELL.ms (out) and the trait's condition word stands over its trait box — a child of
-        /// the card, so it shrinks and fades away with it.
+        /// §5.9 順 1: on the released card, the fired condition's word stands over its sentence — a child of the card, so it
+        /// shrinks and fades away with it. The JS also swells the card's lamp, which is gone (#1039).
         /// </summary>
         // js: scenes/battle/hand.js:504
-        private void TraitSignal(CardItem c, string word)
+        private static void TraitSignal(CardItem c, string word)
         {
-            RectTransform lamp = c.View != null ? c.View.Lamp : null;
-            RectTransform box = c.View != null ? c.View.TraitBox : null;
-            if (lamp)
-            {
-                UiNode ln = UiNode.Of(lamp);
-                // lamp.style.scale = 1 + (1.4 − 1) · sin(πt), then ''
-                _env.Clock.Run(LampSwellMs, Ease.Out, t => { if (ln) ln.PropScale = 1f + (LampSwellScale - 1f) * (float)Math.Sin(t * Math.PI); })
-                    .Then(() => { if (ln) ln.PropScale = 1f; }).Forget();
-            }
+            RectTransform box = c.View != null ? c.View.ConditionBox : null;
             if (box && !string.IsNullOrEmpty(word)) TraitWordTag(box, word);
         }
 
         /// <summary>
-        /// h('span', { class: 'ocbg-battle-card-trait' }, word) appended to the trait box (hand.css): position absolute, left 0,
+        /// h('span', { class: 'ocbg-battle-card-trait' }, word) appended to the sentence's box (hand.css): position absolute, left 0,
         /// bottom 100% + margin-bottom 6, padding 2 10, panel-solid, 2 px wick border, radius 4, 700 20/26 body ink, nowrap,
-        /// glow 0 0 12 amber 45 %. An absolute child is placed from its containing block's padding box, so left 0 and bottom
-        /// 100% are measured inside the trait box's own 1 px border (.ocb-trait); `box` is that border box.
+        /// glow 0 0 12 amber 45 %.
         /// </summary>
         private static void TraitWordTag(RectTransform box, string word)
         {
@@ -992,9 +958,8 @@ namespace Trial.Battle
             float tw = Trial.Kit.TextMeasure.Width(word, style);
             float w = tw + 2f * (TraitWordPadX + TraitWordBorder);
             float h = TraitWordLine + 2f * (TraitWordPadY + TraitWordBorder);
-            Insets inner = Ocb.Rule(Ocb.TraitCss).Box.BorderWidths;
-            BoxGraphic tag = BoxGraphic.Make(box, TraitWordBoxCss, inner.Left, inner.Top - TraitWordGap - h, w, h, "ocbg-battle-card-trait");
-            Ocb.Absolute(tag); // out of the trait box's flex row
+            BoxGraphic tag = BoxGraphic.Make(box, TraitWordBoxCss, 0f, -TraitWordGap - h, w, h, "ocbg-battle-card-trait");
+            Ocb.Absolute(tag);
             Label.Make((RectTransform)tag.transform, word, style, TraitWordPadX + TraitWordBorder, TraitWordPadY + TraitWordBorder, tw, TraitWordLine, "word");
         }
 
@@ -1132,7 +1097,6 @@ namespace Trial.Battle
         {
             if (_destroyed || p == null) return;
             _ptr = new StagePoint(p.X, p.Y);
-            _ptrClient = _ptr;
             if (p.Button != 0 || _held != null) return;
             bool foreign = IsForeign(p, _ptr);
             // §3.13: a click closes the locked detail (on the scene's own ground it does nothing more).
@@ -1238,7 +1202,6 @@ namespace Trial.Battle
                 }
             }
             _ptr = new StagePoint(p.X, p.Y);
-            _ptrClient = _ptr;
             _ptrForeign = _held == null && _down == null && IsForeign(p, _ptr);
             if (_down != null && _held == null)
             {
@@ -1258,7 +1221,6 @@ namespace Trial.Battle
         {
             if (_destroyed || p == null) return;
             _ptr = new StagePoint(p.X, p.Y);
-            _ptrClient = _ptr;
             // env.root.releasePointerCapture(e.pointerId): nothing to release in Unity.
             if (_swallowUp)
             {
@@ -1333,7 +1295,6 @@ namespace Trial.Battle
         {
             if (_held != null) return;
             _ptr = Far;
-            _ptrClient = null;
         }
 
         /// <summary>§7.4: a right click on the hovered card toggles its detail; elsewhere it closes it. The browser menu never opens in battle.</summary>
@@ -1487,7 +1448,7 @@ namespace Trial.Battle
             Layout();
         }
 
-        /// <summary>Same ids: each face is bound again in place (cost, lamp, values, hover line).</summary>
+        /// <summary>Same ids: each face is bound again in place (cost, light, values, hover line).</summary>
         // js: scenes/battle/hand.js:859
         public void Bind(IReadOnlyList<CardFace> faces)
         {
@@ -1753,7 +1714,7 @@ namespace Trial.Battle
             c.Shake = 0f;
             AppendTo(c, _env.Layer.Held);
             Play(ReleaseSoundOf(c.Face.Kind));
-            // battle_ui_ux_v2 §5.9 順 1 (review 19): a trait the card fires — its lamp swells 1.4× and back, and its condition
+            // battle_ui_ux_v2 §5.9 順 1 (review 19): a conditional effect the card fires — its condition
             // word stands on the card and leaves with it.
             if (o != null && !string.IsNullOrEmpty(o.TraitWord)) TraitSignal(c, o.TraitWord);
             c.Pose.A = 1f;

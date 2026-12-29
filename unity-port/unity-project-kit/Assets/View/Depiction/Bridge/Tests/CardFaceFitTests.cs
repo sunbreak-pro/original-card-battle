@@ -1,4 +1,4 @@
-// #210: the eighty cards' names and trait lines inside the Card prefab's boxes; #567: their descriptions. The measure is a
+// #210: the eighty cards' names inside the Card prefab's box; #567: their descriptions; #1039: the conditional effect under them. The measure is a
 // stand-in wider than the prefab's font (Arial with a Japanese fallback): a Japanese letter one em,
 // a space 0.3 em, any other letter 0.6 em (Arial's "Guard+3" runs 3.9 em, this 4.2), a line 1.2 em high.
 using System;
@@ -11,14 +11,10 @@ namespace Depiction.Bridge.Tests
 {
     public class CardFaceFitTests
     {
-        // The Card prefab (DepictionPrefabBuilder): the name box and its size, the trait text's box
-        // and its size. The trait text starts 40 px in and CardView.traitVisibleRight cuts it at 150.
+        // The Card prefab (DepictionPrefabBuilder): the name box and its size.
         private const int NameSize = 24;
         private const float NameWidth = 100f;
         private const float NameHeight = 40f;
-        private const int TraitSize = 22;
-        private const float TraitWidth = 150f - 40f;
-        private const float TraitHeight = 36f;
         private const int MinSize = 12;
 
         private static void StandIn(string text, int size, out float width, out float height)
@@ -57,39 +53,29 @@ namespace Depiction.Bridge.Tests
             }
         }
 
+        // #1039: the text box of the battle's card (Trial.Geometry's CardArt): 188 px wide, from under the values to the
+        // card's foot, or from under the name for a card without values. The scene stops shrinking at 14 px.
+        private const int FaceMinSize = 14;
+        private const float FaceTextHeight = 108f;
+        private const float FaceTallTextHeight = 160f;
+
         [Test]
-        public void EveryTraitLine_FitsBeforeTheRightNeighbour()
+        public void EveryFacesText_FitsUnderThePicture_WithItsConditionalEffect()
         {
             var misfits = new List<string>();
-            foreach (CardDef def in CardCatalog.All)
+            IEnumerable<CardDef> all = CardCatalog.All.Concat(CardCatalog.All.Where(c => CardCatalog.StarterTableTraits.ContainsKey(c.Id))
+                .Select(c => c with { Trait = CardCatalog.StarterTableTraits[c.Id] }));
+            foreach (CardDef def in all)
             {
-                string line = CoreText.TraitLines(def);
-                if (line.Length == 0) continue;
-                TextFit fit = CardTextFit.Trait(line, TraitSize, MinSize, TraitWidth, TraitHeight, StandIn);
-                if (!fit.Fits || fit.Size < 15) misfits.Add(def.Name + " 「" + line + "」 at " + fit.Size);
+                CardFace face = CoreText.FaceOf(def);
+                float height = face.Values.Count > 0 ? FaceTextHeight : FaceTallTextHeight;
+                TextFit fit = CardTextFit.Face(face, TextSize, FaceMinSize, TextWidth, height, DescriptionStandIn, out int conditionLine);
+                string[] lines = fit.Text.Length == 0 ? new string[0] : fit.Text.Split('\n');
+                if (!fit.Fits) misfits.Add(def.Id + " " + def.Name + " 「" + string.Join(" / ", lines) + "」");
+                string condition = string.Join("", lines.Skip(conditionLine));
+                if (condition.Replace(" ", "") != face.ConditionText.Replace(" ", "")) misfits.Add(def.Id + " lights 「" + condition + "」");
             }
             Assert.That(misfits, Is.Empty);
-        }
-
-        [Test]
-        public void ACardWithTwoTraits_PrintsThem_OnePerLine()
-        {
-            // No catalog card carries two traits since v4.10 dropped #80 背水の陣 (#824); the core still can.
-            var twoTraits = new CardDef("two_traits", "二つの特性", BattleAttribute.Attack, 1, new Face(Power: 8, Reach: new Reach(1, 2)),
-                new BattleCore.Trait(BattleCore.TraitCondition.GapAtLeast, BattleCore.TraitEffect.PowerBonus, 5, Threshold: 2),
-                ExtraTrait: new BattleCore.Trait(BattleCore.TraitCondition.Desperate, BattleCore.TraitEffect.PowerBonus, 3));
-            TextFit fit = CardTextFit.Trait(CoreText.TraitLines(twoTraits), TraitSize, MinSize, TraitWidth, TraitHeight, StandIn);
-
-            Assert.That(fit.Text, Is.EqualTo("間合い2以上 +5\n死力 +3"));
-        }
-
-        [Test]
-        public void BodyCheck_KeepsItsHeavyBlowOnOneLine()
-        {
-            TextFit fit = CardTextFit.Trait(CoreText.TraitLines(CardCatalog.ById("body_check")), TraitSize, MinSize, TraitWidth, TraitHeight, StandIn);
-
-            Assert.That(fit.Text, Is.EqualTo("間合い0 重撃"));
-            Assert.That(fit.Size, Is.EqualTo(18));
         }
 
         // #567: the description box (CardView): 188 px wide, three 22 px lines at 16 px (a lasting

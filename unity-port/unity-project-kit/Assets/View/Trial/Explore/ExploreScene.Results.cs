@@ -1615,7 +1615,7 @@ namespace Trial.Explore
             catch (Exception) { return ResCardStub(parent, ExploreCardFace.CardName(id, book)); }
             try
             {
-                OcbCard card = Ocb.Card(parent, def, new OcbCardState { Fit = "b" });
+                OcbCard card = Ocb.Card(parent, def);
                 stub = false;
                 return card.Root;
             }
