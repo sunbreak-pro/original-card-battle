@@ -134,6 +134,7 @@ namespace Trial.Battle
             public EnemyView V;
             public float X;
             public float Top;
+            public float OmenX, OmenTop;
             public float W;
             public bool Down;
             public bool Walking;
@@ -293,7 +294,7 @@ namespace Trial.Battle
                         _opts.OnSettings?.Invoke();
                     },
                 },
-                tipLayer: env.Layer.Over, blockPointer: false);
+                tipLayer: env.Layer.Over, blockPointer: false, onFrame: env.Frame != null);
             foreach (RectTransform rt in _header.PointerTargets) BattleHitTag.Mark(rt);
 
             // ---- the parts, bottom → top inside their layers ----
@@ -495,7 +496,7 @@ namespace Trial.Battle
             };
             // (the JS marks both elements with data-unit for its tests; nothing reads it on screen)
             // The boss colour's double frame belongs to the bosses' own words and statuses (battle-visual-v1 §2.1);
-            // the panel keeps the rule frame, or the elite's phosphor one (StatusBarView.SetElite).
+            // every enemy's bar has the same edge, an elite's too.
             _enemies[unit] = v;
             _order.Add(v);
             return v;
@@ -597,7 +598,6 @@ namespace Trial.Battle
                 // battle_ui_ux_v2 §2.2.6: a fallen enemy's panel stays under its emptied cell, grey.
                 v.Shown = true;
                 v.Status.SetDown(e.UnitFrame != null && e.UnitFrame.Down);
-                v.Status.SetSolid(_multi);
                 v.Status.SetSwatch(swatches && e.Share != null ? BattleLayout.HatchAngle(e.Share.StripeDirection) : (float?)null);
             }
             foreach (EnemyView v in _order)
@@ -641,6 +641,8 @@ namespace Trial.Battle
                 {
                     row.X = fig.X;
                     row.Top = fig.Top;
+                    row.OmenX = fig.OmenX;
+                    row.OmenTop = fig.OmenTop;
                     row.W = StatusPanelLayout.EnemyPanelWidth(cells, Math.Max(1, fig.Size));
                     row.Walking = fig.Walking;
                 }
@@ -649,6 +651,8 @@ namespace Trial.Battle
                     int size = isPrimary ? Math.Max(1, o.EnemySize) : Math.Max(1, v.Share != null ? v.Share.Size : 0);
                     row.X = isPrimary || cells <= 0 || v.Share == null ? o.EnemyX : FloorSpec.FeetX(cells, v.Share.Cell, size);
                     row.Top = isPrimary ? o.EnemyTop : L.FeetY - FigureFrame.HeightOf(v.Frame != null ? v.Frame.ArtId : null, size);
+                    row.OmenX = row.X;
+                    row.OmenTop = row.Top;
                     row.W = StatusPanelLayout.EnemyPanelWidth(cells, size);
                     row.Walking = false;
                 }
@@ -798,42 +802,32 @@ namespace Trial.Battle
                 panel.PlaceAt(left);
             }
 
-            // KeepX / KeepBottom: each badge's middle on its enemy's home x, 24 px inside the edges; its bottom 14 px over the
-            // head (OmenOverHead). Several badges keep apart on one row (scene addition, §5.8): each slides at most
-            // BADGE_SLIDE_MAX off its head, eased over BADGE_SLIDE_MS, and its ▼ stays on the head.
+            // Each omen's middle on its enemy's home x (on ArtBody.Omen for a beast), 24 px inside the edges, its foot 14 px over that enemy's own head
+            // (OmenPlace). Several keep apart (scene addition, §5.8): each slides at most BADGE_SLIDE_MAX off its head, eased over
+            // BADGE_SLIDE_MS; one that slid far gets its ▼.
             List<FollowRow> badgeRows = rows.Count > 1 ? standing : rows;
             List<float> spread = _fSpread;
             if (badgeRows.Count > 1)
             {
                 items.Clear();
-                foreach (FollowRow r in badgeRows) items.Add(new RowItem { X = r.X, W = HudOmenBadge.BadgeW });
+                foreach (FollowRow r in badgeRows) items.Add(new RowItem { X = r.OmenX, W = HudOmenBadge.BadgeW });
                 SpreadRow(items, badgeLo, badgeHi, spread);
             }
             else
             {
                 spread.Clear();
                 foreach (FollowRow r in badgeRows)
-                    spread.Add(HudUtil.Clamp(r.X - HudOmenBadge.BadgeW / 2f, badgeLo, badgeHi - HudOmenBadge.BadgeW));
+                    spread.Add(HudUtil.Clamp(r.OmenX - HudOmenBadge.BadgeW / 2f, badgeLo, badgeHi - HudOmenBadge.BadgeW));
             }
             float slideShare = (float)(1.0 - Math.Exp(-3.0 * speed * _dtReal / BadgeSlideMs));
-            // battle_ui_ux_v2 §5.16 「2 体以上の戦いでは、精鋭の札 2 段とほかの敵の札 1 段（下段の高さ）を並べます」 (review 19: each badge
-            // stood 14 px over its own head, so a 264 px elite's stood 38 px over a 226 px enemy's): with two or more enemies every
-            // badge's bottom is on one row, 14 px over the highest head; the ▼ still points down at its own enemy.
-            float? rowTop = null;
-            if (badgeRows.Count > 1)
-            {
-                float min = float.PositiveInfinity;
-                foreach (FollowRow r in badgeRows) if (r.Top < min) min = r.Top;
-                rowTop = min;
-            }
             // Review 19: with a drawer open the row has less room (the trio beside the journal); its badges may slide twice as far
-            // apart, so none covers its neighbour's swatch and hit mark.
+            // apart, so none covers its neighbour.
             float slideMax = journalEdge != null || _piles.Open ? BadgeSlideMax * 2f : BadgeSlideMax;
             float liftShare = (float)(1.0 - Math.Exp(-3.0 * speed * _dtReal / OmenLiftMs));
             for (int i = 0; i < badgeRows.Count; i++)
             {
                 FollowRow r = badgeRows[i];
-                float home = r.X - HudOmenBadge.BadgeW / 2f;
+                float home = r.OmenX - HudOmenBadge.BadgeW / 2f;
                 // KeepX's own shift at the screen's (or an open drawer's) edge, and the row's slide apart (at most 75 px) from there.
                 float edgeFree = HudUtil.Clamp(home, badgeLo, badgeHi - HudOmenBadge.BadgeW) - home;
                 float baseLeft = home + edgeFree;
@@ -843,22 +837,17 @@ namespace Trial.Battle
                     ? off
                     : v.BadgeOff.Value + (off - v.BadgeOff.Value) * slideShare;
                 float left = home + edgeFree + v.BadgeOff.Value;
-                // battle-visual-v1 §4.3 大型の敵 (#843): over an enemy taller than 400 px (the row's tallest, with several) the
-                // badge's top is fixed on y 162 instead of 14 px over a head that may be off the screen.
-                float headTop = rowTop ?? r.Top;
-                bool tall = FigureFrame.IsTall(L.FeetY - headTop);
-                float bottom = tall ? OmenRowLayout.TallBadgeTop + HudOmenBadge.BadgeH : headTop - L.Omen.OverHead;
-                // DS tag.lift (review 19): a badge over a frame showing the held card's prediction tag (on the frame's top edge) rises
-                // just clear of the tag, eased over OMEN_LIFT_MS; every other badge rests on the row. §4.3 fixes a tall row's place, so
-                // its badges never lift: the tag on a head that high is under the badge or off the screen either way.
-                float tagTop = r.Top - L.MarkPad.Top - L.PredTagH / 2f;
-                float need = v.Tagged && !tall ? HudUtil.Clamp(bottom - (tagTop - L.TagLiftGap), 0f, L.TagLift) : 0f;
+                // DS tag.lift (review 19): an omen over a frame showing the held card's prediction tag (on the frame's top edge) rises
+                // just clear of the tag, eased over OMEN_LIFT_MS, so the card's number and the enemy's never touch.
+                // Unity addition (#1039): the tag's own rise off a held card is eased already, so an omen over the tag takes it whole;
+                // one that stands under the raised tag (beside a large enemy's head) stays where it is.
+                float tagRise = v.Tagged && _env.Geom.TagRise != null ? _env.Geom.TagRise(v.Unit) : 0f;
+                float full = v.Tagged ? v.Omen.LiftOver(r.Top - tagRise, r.OmenTop) : 0f;
+                float need = Math.Min(full, v.Tagged ? v.Omen.LiftOver(r.Top, r.OmenTop) : 0f);
                 v.Lift = snap || Math.Abs(need - v.Lift) < 0.25f ? need : v.Lift + (need - v.Lift) * liftShare;
-                v.Omen.Place(left, bottom - HudOmenBadge.BadgeH - v.Lift);
-                // Review 17: the ▼ ties every badge to its enemy's head, one enemy too (battle_ui_ux_v2 §5.8 「▼ で敵に結びます」,
-                // §5.16 「1 手目（▼）が下」); Unity draws none.
-                v.Omen.SetTail(r.X - left);
-                // Review 17 (two enemies passing: the walking one's badge rode over its neighbour's swatch and hit mark): a walking
+                v.Omen.Place(left, v.Omen.TopOver(r.OmenTop, v.Lift + (full - need)));
+                v.Omen.SetTail(r.OmenX - left);
+                // Review 17 (two enemies passing: the walking one's badge rode over its neighbour's): a walking
                 // enemy's badge goes behind the others until it arrives, as its figure does (battle_ui_ux_v2 §5.7).
                 v.Omen.SetBehind(r.Walking && badgeRows.Count > 1);
             }
@@ -916,9 +905,9 @@ namespace Trial.Battle
 
         /// <summary>
         /// `units`: the enemies whose frame shows the held / selected card's prediction tag (the hand's taggedUnits; −1 for the
-        /// one enemy). Review 19 (the tag pushed under the badge stood on the enemy's head and hid the ▼; the DS TargetFrame
-        /// puts it on the frame's top edge and lifts the badge for it): Follow raises their badges just clear of the tag
-        /// (L.TagLiftGap, at most L.TagLift); the others stay on the row.
+        /// one enemy). Review 19 (the tag pushed under the badge stood on the enemy's head; the DS TargetFrame puts it on the
+        /// frame's top edge and lifts the badge for it): Follow raises their omens just clear of the tag (L.TagLiftGap, at most
+        /// L.TagLift).
         /// </summary>
         // js: scenes/battle/hud.js:432
         private void LiftOmenOf(IReadOnlyList<int> units)
@@ -1175,7 +1164,6 @@ namespace Trial.Battle
             StageBox? slotAt = StanceSlotBox(UnitSide.Enemy);
             if (slotAt == null || !v.Omen.Visible) return Promise.Resolved();
             StageBox slot = slotAt.Value;
-            // The badge alone (an elite's plan stays for its second action).
             RectTransform face = v.Omen.Face ? v.Omen.Face : v.Omen.El;
             RectTransform floatLayer = _env.Layer.Float;
             RectTransform ghost = null;

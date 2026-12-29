@@ -9,8 +9,9 @@ using System.Linq;
 namespace Journal
 {
     /// <summary>
-    /// The drawer's tabs: one per enemy, the dungeon's page, the player's memo, and the page of terms
-    /// and statuses (#234). Pages are handed over in this order, so the tabs read left to right in it.
+    /// The drawer's tabs: one per enemy, the dungeon's page, the player's memo, the page of terms
+    /// and statuses (#234), and the pages on how to play (#1105). Pages are handed over in this order,
+    /// so the tabs read left to right in it.
     /// </summary>
     public enum JournalTab
     {
@@ -20,11 +21,17 @@ namespace Journal
 
         /// <summary>The rules' words and the statuses: no disclosure, never left at a death (JournalTerms).</summary>
         Terms,
+
+        /// <summary>
+        /// How to play (#1105): the same in every life, as Terms, and never left at a death. Only the trial's
+        /// drawer hands these pages in (Trial.Script.PlayGuide); the old screens' books have none.
+        /// </summary>
+        Guide,
     }
 
     /// <summary>
-    /// Where the journal is read. In battle only the enemy pages and the page of terms open; while
-    /// exploring, all of them.
+    /// Where the journal is read. In battle only the enemy pages, the page of terms and the pages on how to
+    /// play open; while exploring, all of them.
     /// </summary>
     public enum JournalContext
     {
@@ -58,7 +65,7 @@ namespace Journal
         public int NeedsDisclosure { get; }
     }
 
-    /// <summary>One page of the journal: an enemy, the dungeon, the memo, or the terms.</summary>
+    /// <summary>One page of the journal: an enemy, the dungeon, the memo, the terms, or how to play.</summary>
     public sealed class JournalPage
     {
         /// <summary>Encounter gives 1, observation gives 2 (concept-v3.md §14).</summary>
@@ -137,9 +144,13 @@ namespace Journal
         /// <summary>A line beside the close button. Only the battle has one: the hand waits while the drawer is open.</summary>
         public string ClosingHint => Context == JournalContext.Battle ? "閉じるとプレイできます" : "";
 
-        /// <summary>In battle the dungeon page and the memo stay shut (dungeon_exploration_v4.md §6.7).</summary>
+        /// <summary>
+        /// In battle the dungeon page and the memo stay shut (dungeon_exploration_v4.md §6.7). The pages on how to
+        /// play open there, because the first fight opens on one of them (#1105).
+        /// </summary>
         public bool CanOpen(JournalPage page) =>
-            page != null && (Context == JournalContext.Exploration || page.Tab == JournalTab.Enemy || page.Tab == JournalTab.Terms);
+            page != null && (Context == JournalContext.Exploration || page.Tab == JournalTab.Enemy || page.Tab == JournalTab.Terms
+                || page.Tab == JournalTab.Guide);
 
         /// <summary>The page the drawer shows first: the first that may be opened here, or null.</summary>
         public JournalPage First => Pages.FirstOrDefault(CanOpen);
@@ -161,6 +172,7 @@ namespace Journal
             JournalTab.Dungeon => "ダンジョン",
             JournalTab.Memo => "メモ",
             JournalTab.Terms => "用語",
+            JournalTab.Guide => "遊び方",
             _ => throw new ArgumentOutOfRangeException(nameof(tab), tab, null),
         };
     }

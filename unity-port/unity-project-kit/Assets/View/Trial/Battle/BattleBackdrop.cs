@@ -25,7 +25,8 @@
 // static mesh over the stage between the sky and the earth, where the layer's art will go (battle-visual-v1 §2.4), and
 // every set of BackdropSpec.Specks drifts as the JS's one set of motes does (the first set is LayerBackdrop.Motes, as before).
 // Once a layer's art is painted (#858, Resources/Backdrops/layer-n, BackdropArt), it takes the far view's place over the
-// sky, and the earth, the hazes and the specks stay on top of it; without the art the backdrop is drawn as before.
+// sky, and the earth, the hazes and the specks stay on top of it, the earth opened at the horizon and the hazes dimmed so
+// the painted ground and light show (BackdropArt.Earth, HazeShare); without the art the backdrop is drawn as before.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -68,14 +69,20 @@ namespace Trial.Battle
 
         /// <summary>field.css:7 .ocbg-battle .ocbg-battle-backdrop</summary>
         private const string BackdropCss = "position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--ground);";
-        /// <summary>field.css:9 .ocbg-battle .ocbg-battle-earth (its background image)</summary>
-        private const string EarthImage = "linear-gradient(180deg, color-mix(in srgb, var(--ground) 80%, transparent), color-mix(in srgb, var(--ground) 92%, transparent))";
-        /// <summary>field.css:9 .ocbg-battle .ocbg-battle-earth: left 0, top 556, 1920 × 524.</summary>
-        private const float EarthTop = 556f;
-        private const float EarthH = 524f;
+        /// <summary>field.css:9 .ocbg-battle .ocbg-battle-earth (its background image); over a layer's art the stops open at the horizon (BackdropArt.Earth).</summary>
+        private static string EarthImage(int layer, bool hasArt)
+        {
+            var stops = new List<string>();
+            foreach (EarthStop s in BackdropArt.Earth(layer, hasArt))
+                stops.Add("color-mix(in srgb, var(--ground) " + Fixed(s.Alpha * 100f, 2) + "%, transparent) " + Fixed(s.At * 100f, 2) + "%");
+            return "linear-gradient(180deg, " + string.Join(", ", stops) + ")";
+        }
+        /// <summary>field.css:9 .ocbg-battle .ocbg-battle-earth: from the horizon to the bottom of the stage.</summary>
+        private const float EarthTop = L.HorizonY;
+        private const float EarthH = L.H - L.HorizonY;
         /// <summary>field.css:15 .ocbg-battle .ocbg-battle-horizon</summary>
-        private const string HorizonCss = "position: absolute; left: 0; top: 555px; width: 1920px; height: 1px; background: color-mix(in srgb, var(--ink) 22%, transparent);";
-        private const float HorizonTop = 555f;
+        private const string HorizonCss = "position: absolute; left: 0; width: 1920px; height: 1px; background: color-mix(in srgb, var(--ink) 22%, transparent);";
+        private const float HorizonTop = L.HorizonY - 1f;
 
         /// <summary>One haze element and the haze it draws ({ el, haze, drawn }).</summary>
         private sealed class HazeEl
@@ -96,6 +103,7 @@ namespace Trial.Battle
         private RectTransform _root;
         private readonly List<HazeEl> _hazes = new List<HazeEl>();
         private readonly List<SpeckSet> _specks = new List<SpeckSet>();
+        private float _hazeShare = 1f;
         private bool _drawnStill;
         private Action _off;
 
@@ -112,7 +120,7 @@ namespace Trial.Battle
             if (Spec == null)
             {
                 // js: scenes/battle/field/backdrop.js:37 (the earth alone, style 'top:0;height:1080px')
-                NoFringe(GradientGraphic.Css(_root, EarthImage, 0f, 0f, W, H, false, "ocbg-battle-earth"));
+                NoFringe(GradientGraphic.Css(_root, EarthImage(0, false), 0f, 0f, W, H, false, "ocbg-battle-earth"));
                 return;
             }
             Build(Spec);
@@ -136,7 +144,7 @@ namespace Trial.Battle
             // ---- the layer's art, or while it has none the far view (Unity additions of 2026-11-03, こうだいさん's
             // requests: a far view drawn in code, and a slot for the painted art, #858; the JS has neither) ----
             // A group that fails is logged like a spec that fails, and the backdrop draws on without the rest of the far view.
-            bool hasArt = LayArt(_root, spec);
+            bool hasArt = LayArt(_root, spec, _env != null && _env.NodeKind == BattleNodeKind.Boss);
             if (BackdropArt.DrawsFarView(hasArt))
             {
                 try
@@ -147,9 +155,10 @@ namespace Trial.Battle
             }
 
             // ---- the earth (DS addition): dark from the horizon down ----
-            NoFringe(GradientGraphic.Css(_root, EarthImage, 0f, EarthTop, W, EarthH, false, "ocbg-battle-earth"));
+            NoFringe(GradientGraphic.Css(_root, EarthImage(spec.Layer, hasArt), 0f, EarthTop, W, EarthH, false, "ocbg-battle-earth"));
 
-            // ---- the hazes, each with its own breath (BackdropMotion.FlickerAlpha) ----
+            // ---- the hazes, each with its own breath (BackdropMotion.FlickerAlpha), dimmed over art ----
+            _hazeShare = BackdropArt.HazeShare(hasArt);
             foreach (Haze haze in spec.Hazes ?? Array.Empty<Haze>())
             {
                 if (haze == null) continue;
@@ -179,11 +188,12 @@ namespace Trial.Battle
 
         /// <summary>
         /// The layer's painted art (Resources/Backdrops/layer-n, the path the old battle screen reads too) over the whole
-        /// stage, cropped to fill it; false while the layer has none. The earth, the hazes and the specks go on top of it.
+        /// stage, cropped to fill it, or in a boss fight the layer's boss art where there is one; false while the layer has none. The earth, the hazes and the specks go on top of it.
         /// </summary>
-        private static bool LayArt(RectTransform root, LayerBackdrop spec)
+        private static bool LayArt(RectTransform root, LayerBackdrop spec, bool boss)
         {
-            Sprite art = ArtImage.Load(BackdropArt.ResourcePath(spec.Layer));
+            Sprite art = boss ? ArtImage.Load(BackdropArt.BossResourcePath(spec.Layer)) : null;
+            if (!art) art = ArtImage.Load(BackdropArt.ResourcePath(spec.Layer));
             if (!art) return false;
             ArtCrop c = BackdropArt.Cover(art.rect.width, art.rect.height, W, H);
             return ArtImage.Lay(root, art, 0f, 0f, W, H, c.X, c.Y, c.W, c.H, "ocbg-battle-art") != null;
@@ -215,7 +225,7 @@ namespace Trial.Battle
             double now = _env != null ? _env.Real.Now : 0.0;
             foreach (HazeEl hz in _hazes)
             {
-                float a = BackdropMotion.FlickerAlpha(hz.Haze.Flicker, still ? StillAt(hz.Haze.Flicker) : now);
+                float a = _hazeShare * BackdropMotion.FlickerAlpha(hz.Haze.Flicker, still ? StillAt(hz.Haze.Flicker) : now);
                 if (hz.Drawn.HasValue && Math.Abs(a - hz.Drawn.Value) < AlphaStep) continue;
                 hz.Drawn = a;
                 if (hz.El) hz.El.Opacity = Round(a, 3);

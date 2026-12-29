@@ -51,7 +51,8 @@ namespace BattleCore
         /// <paramref name="who"/> is <see cref="Actor.Enemy"/>. The caller has already taken 鈍足 off
         /// the count.
         ///
-        /// The player stops one cell short of the nearest standing enemy and at cell 1. An enemy
+        /// The player stops one cell short of the nearest standing enemy and at cell 1, and leaves a
+        /// parasite that is about to come out a cell to stand on. An enemy
         /// stops one cell past the player and at the line's end, and lands on the furthest cell it
         /// asked for whose span no other standing enemy uses; it crosses occupied cells freely.
         /// </summary>
@@ -74,12 +75,28 @@ namespace BattleCore
                 int nearest = state.Nearest;
                 int cap = nearest < 0 ? state.FieldCells - self.Size + 1 : state.Enemies[nearest].Body.Cell - self.Size;
                 to = Math.Min(from + cells, cap);
+                while (to > from && !LeavesRoomForParasites(state, FrontCell(to, self.Size))) to--;
             }
             else
             {
                 to = Math.Max(from + cells, 1);
             }
             return new Shift(from, to, Math.Abs(cells) - Math.Abs(to - from));
+        }
+
+        /// <summary>
+        /// battle_core_v4 §7.5: whether the cells right of <paramref name="frontCell"/> still hold every parasite
+        /// waiting to come out. A fallen host holds no cells, so a card that moves after its blow could take the
+        /// line's last cell and leave the parasite nowhere to stand.
+        /// </summary>
+        private static bool LeavesRoomForParasites(BattleState state, int frontCell)
+        {
+            int needed = 0;
+            foreach (var enemy in state.Enemies) if (enemy.EmergePending) needed += enemy.Def.Parasite!.Size;
+            if (needed == 0) return true;
+            int free = 0;
+            for (int cell = frontCell + 1; cell <= state.FieldCells; cell++) if (IsFree(state, -1, cell, 1)) free++;
+            return free >= needed;
         }
 
         private static Shift MoveEnemy(BattleState state, int unit, int cells)

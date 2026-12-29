@@ -215,7 +215,8 @@ namespace Trial.Bridge.Tests
                 }
                 List<MapNode> open = st.Map.Nodes.Where(n => ExplorationReducer.CanStep(st, n.Id)).ToList();
                 List<MapNode> fresh = open.Where(n => !st.HasResolved(n.Id)).ToList();
-                List<MapNode> pick = fresh.Count > 0 ? fresh : open;
+                // nothing new next to it: back over resolved nodes toward the nearest new one, or it paces between two nodes
+                List<MapNode> pick = fresh.Count > 0 ? fresh : new List<MapNode> { TowardFresh(st) ?? open[0] };
                 MapNode node = pick.FirstOrDefault(n => n.Kind == NodeKind.Elite || n.Kind == NodeKind.Boss) ?? pick[0];
                 Assert.That(s.Step(node.Id), Is.True, "step refused");
             }
@@ -226,10 +227,10 @@ namespace Trial.Bridge.Tests
         [Test]
         public void WholeLivesSettledFightByFight_ChainsIncluded_ReplayFromEverySaveToTheSameFights()
         {
-            // Lives 4, 5 and 7: since #898 (the card table of swordsman_cards_v4 v4.11 / v4.13) lives 2 and 6 outlast the
-            // walker below, which keeps stepping between the nodes it has already resolved.
+            // Lives 5, 12 and 27 end in the walker below. Most lives outlast it: once every neighbour is resolved it
+            // keeps stepping between the same nodes, so a change of the cards or of layer 1's enemies moves this list.
             int chains = 0;
-            foreach (int seed in new[] { 4, 5, 7 })
+            foreach (int seed in new[] { 5, 12, 27 })
             {
                 NewLifeResult life = NewLife(seed);
                 var saves = new List<LifeLog>();

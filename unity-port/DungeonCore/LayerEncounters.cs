@@ -138,7 +138,7 @@ namespace DungeonCore
     /// §9 (cards lane). This table never moves an enemy to a layer §9 does not put it on; where §9
     /// leaves an elite or boss slot empty, the slot borrows an enemy from the same layer and is
     /// flagged <see cref="Encounter.IsStandIn"/>. On layers 4 and 5 that borrowing moves a §9 elite
-    /// into the boss slot. Enemy ids are plain strings that match BattleCore.Enemies (roster §1.8)
+    /// into the boss slot. Layer 1's boss is §17's (the seven-layer line made first). Enemy ids are plain strings that match BattleCore.Enemies (roster §1.8)
     /// — DungeonCore does not reference BattleCore (#97).
     ///
     /// The exploration screen draws a combat node's encounter from here as the node is reached
@@ -154,13 +154,17 @@ namespace DungeonCore
         private const string MistArcher = "mist_archer";              // 燐弓の竜兵, layers 4〜6
         private const string TwinBladeWarped = "twin_blade_warped";   // 燐刃の竜兵, layers 4〜7
         private const string PolearmCrystal = "polearm_crystal";      // 晶槍の竜兵, layers 3〜4
+        private const string SproutStag = "sprout_stag";              // 瘴角の芽鹿, layer 1 (§9 puts it on 2 as well)
+        private const string MushroomFolk = "mushroom_folk";          // 茸の小人, layer 1
+        private const string ForestSlime = "forest_slime";            // 森のスライム, layer 1
 
         // roster §3: elites.
         private const string ArmoredWarden = "armored_warden";        // 鉄壁の門竜, layers 4〜5
         private const string PackAlpha = "pack_alpha";                // 統牙の長竜, layers 5〜7
         private const string PolearmUnyielding = "polearm_unyielding"; // 不退の槍竜, layers 5〜6
 
-        // roster §4〜§6: bosses.
+        // roster §4〜§6 and §17: bosses.
+        private const string VineCrownStag = "vine_crown_stag";       // 蔓冠の大鹿, layer 1
         private const string MiasmaPriest = "miasma_priest";          // 大黒蛇 セルク, layer 3
         private const string AbyssAngler = "abyss_angler";            // 獄竜 ガルド, layer 6
         private const string DistortionRoot = "distortion_root";      // 歪みの根, layer 7
@@ -192,12 +196,12 @@ namespace DungeonCore
 
         private static LayerEncounterTable[] BuildTables() => new[]
         {
-            // Layer 1. §9 has no elite and no boss here: the elite is the two normals back to back,
-            // the boss the sturdier normal (瘴牙 80 HP over 錆槍 60).
+            // Layer 1. §9 has no elite here: the elite is two of the normals back to back. The boss is
+            // §17's, which wins over §9's boss column until the three domains are made.
             new LayerEncounterTable(1,
-                Singles(PolearmWarped, ShadowHound),
-                new[] { Chain(standIn: true, PolearmWarped, ShadowHound) },
-                new[] { Single(ShadowHound, standIn: true) }),
+                Singles(PolearmWarped, ShadowHound, SproutStag, MushroomFolk, ForestSlime),
+                new[] { Chain(standIn: true, PolearmWarped, ForestSlime) },
+                new[] { Single(VineCrownStag, standIn: false) }),
 
             // Layer 2. The pair fills the elite slot: 141 HP over two cells, needing 7 cells — the
             // elite field of the layer. The boss is the sturdiest normal (瘴甲 87 HP).

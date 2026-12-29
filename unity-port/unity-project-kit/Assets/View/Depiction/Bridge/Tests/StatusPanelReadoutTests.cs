@@ -53,6 +53,19 @@ namespace Depiction.Bridge.Tests
             Assert.That(Constants.ReserveThreshold, Is.EqualTo(3), "the threshold §4.5 and battle_ui_ux_v2 §1.1 B5 name");
         }
 
+        [TestCase(10, false)]
+        [TestCase(3, false)]
+        [TestCase(2, true)]
+        [TestCase(0, true)]
+        public void TheBrokenMark_StandsBelowThreeStamina(int stamina, bool broken)
+        {
+            DepictionFrame frame = OpeningWith(Enemies.PolearmWarped, stamina);
+            Assert.That(frame.Enemy.Broken != null, Is.EqualTo(broken));
+            Assert.That(frame.Enemy.Statuses.Select(c => c.Label), Has.No.Member(StatusChipText.BrokenLabel), "it is not a status of the core's");
+            Assert.That(frame.Player.Broken, Is.Null, "only an enemy has the mark");
+            if (broken) Assert.That(frame.Enemy.Broken.Effect, Does.Contain("スタミナが 3 より少ない"));
+        }
+
         [Test]
         public void ThePlayersPanel_HasNoReserveShield()
         {

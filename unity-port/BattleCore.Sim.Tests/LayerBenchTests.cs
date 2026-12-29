@@ -162,4 +162,60 @@ public class LayerBenchTests
         Assert.That(Program.TryParse(new[] { "--layers", "--layer-hp", "101" }, out _, out _, out _, out _, out _), Is.False);
         Assert.That(Program.TryParse(new[] { "--layers", "--only", "first3" }, out _, out _, out _, out _, out _), Is.False);
     }
+
+    // ---- the first layer with the starter deck ----
+
+    [Test]
+    public void FirstLayer_IsParsed_WithItsHp_AndRefusesWhatDoesNotGoWithIt()
+    {
+        Assert.That(Program.TryParse(new[] { "--first-layer", "--seed", "4", "--runs", "9", "--layer-hp", "80" }, out var options, out _, out _, out _, out _), Is.True);
+        Assert.That(options.FirstLayer, Is.EqualTo(new LayerOptions(4, 9, 80, 0, 0)));
+        Assert.That(options.Layers, Is.Null);
+        Assert.That(Program.TryParse(new[] { "--first-layer", "--layers" }, out _, out _, out _, out _, out _), Is.False);
+        Assert.That(Program.TryParse(new[] { "--first-layer", "--json", "x.json" }, out _, out _, out _, out _, out _), Is.False);
+    }
+
+    [Test]
+    public void FirstLayer_FightsEveryEnemyOfTheLayer_AndTheChain_UnderEveryPolicy_AndReplaysForTheSameSeed()
+    {
+        var one = new LayerOptions(Seed: 5, Runs: 2, Threads: 1);
+        var rows = FirstLayerBench.Run(one);
+        Assert.That(rows.Select(r => r.Fight).Distinct(), Is.EqualTo(new[]
+        {
+            "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime", "vine_crown_stag",
+            FirstLayerBench.ChainName + " from polearm_warped", FirstLayerBench.ChainName + " from shadow_hound", FirstLayerBench.ChainName + " from sprout_stag",
+            FirstLayerBench.ChainName + " from mushroom_folk", FirstLayerBench.ChainName + " from forest_slime",
+        }));
+        foreach (var fight in rows.GroupBy(r => r.Fight))
+        {
+            Assert.That(fight.Select(r => r.Policy), Is.EqualTo(Enum.GetValues<Positioning>()), fight.Key);
+            Assert.That(fight.All(r => r.Outcomes.Count == 2 && r.Turns.Count == 2), Is.True, fight.Key);
+        }
+        string table = FirstLayerBench.Markdown(one, rows);
+        Assert.That(FirstLayerBench.Markdown(one, FirstLayerBench.Run(one with { Threads = 4 })), Is.EqualTo(table));
+    }
+
+    [Test]
+    public void TheStarterDeck_IsTheTwentyTheGameSetsOutWith()
+    {
+        // #1038: ten of the eleven first cards, two of each.
+        var deck = Decks.Starter();
+        Assert.That(deck.Count, Is.EqualTo(20));
+        Assert.That(deck.Rows.Select(r => r.Copies), Is.All.EqualTo(2));
+    }
+
+    [TestCase("sprout_stag")]
+    [TestCase("vine_crown_stag")]
+    public void ThePlayer_FellsAHost_AndDoesNotReadItsParasiteAsAGain(string id)
+    {
+        // The parasite inside is counted against the player from the start, so the board is worth more once the host is down.
+        var host = Enemies.ById(id);
+        var rng = new SeededRng(1);
+        var state = TurnLoop.BeginPlayerTurn(TurnLoop.Start(new BattleSetup(host, Cards.BuildDeck(new[] { CardCatalog.KesaCut }, copies: Constants.DeckMin), 8, StartGap: 0), rng).State, rng).State;
+        state = state.WithEnemy(0, state.Enemy with { Hp = 1 });
+        var player = new GreedyPlayer(Positioning.Neutral);
+        var after = TurnLoop.PlayCard(state, state.Hand[0].InstanceId, rng).State;
+        Assert.That(after.Enemies[0].Def, Is.SameAs(host.Parasite));
+        Assert.That(player.Choose(state, 0), Is.Not.Null, "it strikes the last blow instead of ending the turn");
+    }
 }

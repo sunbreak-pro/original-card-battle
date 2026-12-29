@@ -1,14 +1,8 @@
 // A card face as the design system draws it (Ocb.Card, 216×304), from the face the bridge writes (CoreText.FaceOf →
 // CardFace, filled by CardFaceText). Port of scenes/meta/cardFace.js and the meta.css rules for cards inside a meta
-// scene (meta.css:173, :199-200, :389-394). Like Unity's CardView.Bind it only maps fields: the kind to the frame colour
-// (a movement card is drawn as a skill), every value column to its icon (no limit on the columns), the rows, the trait
-// box. Nothing here judges a card.
-//
-// What the meta screens change on the DS card (meta-b.md §2.3): the description keeps its rows (white-space: pre-line)
-// and drops to 14px/19px (.is-small) when there are more than three rows or a row runs past eleven characters; a
-// stance card's ∞ rows wrap (line-height 20, 18 when small, at least 22 tall, the icon 1 px down); the plain card's box
-// prints the bridge's own two rows; the glossary words of the trait box get the dotted underline and their meaning on
-// hover (the browser's title: TitleTip).
+// scene (meta.css:173, :199-200). Like Unity's CardView.Bind it only maps fields: the kind to the frame colour
+// (a movement card is drawn as a skill), every value column to its icon (no limit on the columns), the rows and the
+// conditional effect's sentence. Nothing here judges a card.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,21 +20,6 @@ namespace Trial.Meta
     public static class MetaCardFace
     {
         // ---- meta.css, verbatim ---------------------------------------------------------------------------------------
-
-        /// <summary>meta.css:390 .ocbg-meta .ocb-card .ocb-desc.</summary>
-        public const string DescCss = "white-space: pre-line;";
-
-        /// <summary>meta.css:391 .ocbg-meta .ocb-card .ocb-desc.is-small.</summary>
-        public const string DescSmallCss = "font-size: 14px; line-height: 19px;";
-
-        /// <summary>meta.css:392 .ocbg-meta .ocb-card .ocb-desc .ocb-inf.</summary>
-        public const string InfCss = "white-space: normal; height: auto; min-height: 22px; align-items: flex-start; line-height: 20px;";
-
-        /// <summary>meta.css:393 .ocbg-meta .ocb-card .ocb-desc.is-small .ocb-inf.</summary>
-        public const string InfSmallCss = "line-height: 18px;";
-
-        /// <summary>meta.css:394 .ocbg-meta .ocb-card .ocb-desc .ocb-inf svg.</summary>
-        public const string InfSvgCss = "flex: none; margin-top: 1px;";
 
         /// <summary>meta.css:173 .ocbg-meta .ocbg-meta-cardslot.</summary>
         public const string CardSlotCss = "position: relative; flex: none;";
@@ -72,34 +51,21 @@ namespace Trial.Meta
         /// <summary>faceOf(def): the face of a catalog card as the deck screen shows it.</summary>
         public static CardFace FaceOf(BattleCore.CardDef def) => CoreText.FaceOf(def);
 
-        // js: scenes/meta/cardFace.js:25
-        /// <summary>
-        /// descriptionRows(face): the rows the description prints, as Unity's CardTextFit.DescriptionRows picks them — the
-        /// face's TextLines when it has any (a stance's lasting rows among them), else one row per sentence of its
-        /// Description (split after every 「。」, blank rows dropped).
-        /// </summary>
-        public static List<string> DescriptionRows(CardFace face)
-        {
-            if (face == null) return new List<string>();
-            if (face.TextLines != null && face.TextLines.Count > 0) return face.TextLines.ToList();
-            return (face.Description ?? "").Replace("。", "。\n").Split('\n').Where(r => r.Trim().Length > 0).ToList();
-        }
-
         // js: scenes/meta/cardFace.js:31
         /// <summary>ocbDef(face): CardFace → the def Ocb.Card reads.</summary>
         public static OcbCardDef OcbDef(CardFace face)
         {
             if (face == null) throw new ArgumentNullException(nameof(face));
             string attr = AttrOf.TryGetValue(face.Kind, out string a) ? a : "skill";
-            List<string> rows = DescriptionRows(face);
             var def = new OcbCardDef
             {
+                Id = face.Id ?? "",
                 Name = face.Name ?? "",
                 Attr = attr,
                 Cost = face.PrintedCost != 0 ? face.PrintedCost : face.Cost,   // face.PrintedCost || face.Cost
-                Desc = face.Lasting ? "" : string.Join("\n", rows),
-                Lines = face.Lasting ? rows : new List<string>(),
-                Trait = face.Plain ? null : new OcbCardTrait(face.TraitTop, face.TraitBottom),
+                Rows = face.Lasting ? face.TextLines : CardTextFit.FaceRows(face),
+                Lasting = face.Lasting,
+                Condition = face.ConditionText,
             };
             if (!string.IsNullOrEmpty(face.RequiredRangeGlyph)) def.WithReach(face.RequiredRangeGlyph, face.RequiredRangeGlyph);
             else def.ReachSelf = true;
@@ -108,110 +74,14 @@ namespace Trial.Meta
             return def;
         }
 
-        /// <summary>Whether the description drops to 14px/19px (undecided look 5, recommendation B): more than three rows, or a row past eleven characters.</summary>
-        public static bool IsSmall(IReadOnlyList<string> rows) => rows.Count > 3 || rows.Any(r => r.Length > 11);
-
         // js: scenes/meta/cardFace.js:50
-        /// <summary>
-        /// cardEl(face, { lit, unpayable }): one card at full size (216×304) at (0, 0) of parent. The plain card has no trait
-        /// box (#827), so its TraitRows are empty.
-        /// </summary>
+        /// <summary>cardEl(face, { lit, unpayable }): one card at full size (216×304) at (0, 0) of parent.</summary>
         public static OcbCard CardEl(RectTransform parent, CardFace face, bool lit = false, bool unpayable = false)
         {
             OcbCardDef def = OcbDef(face);
-            OcbCard card = Ocb.Card(parent, def, new OcbCardState { Cost = face.Cost, Lamp = lit, Unpayable = unpayable });
-            List<string> rows = DescriptionRows(face);
-            bool small = IsSmall(rows);
-            Relay(card, def, small);
-            if (card.TraitRows.Count >= 2)
-            {
-                TextMeshProUGUI top = card.TraitRows[0], bottom = card.TraitRows[1];
-                if (face.Plain)
-                {
-                    Label.SetText(top, face.TraitTop ?? "");
-                    Label.SetText(bottom, face.TraitBottom ?? "");
-                }
-                else
-                {
-                    // battle-visual-v1 §7.1: the glossary words the trait box prints get a dotted underline and their
-                    // meaning on hover (CardFace.Terms: row, start, length, word, meaning — all the bridge's).
-                    List<TermMark> terms = face.Terms ?? new List<TermMark>();
-                    Underline(top, face.TraitTop ?? "", terms.Where(m => m.Row == TermRow.TraitTop).ToList());
-                    Underline(bottom, face.TraitBottom ?? "", terms.Where(m => m.Row == TermRow.TraitBottom).ToList());
-                }
-            }
+            OcbCard card = Ocb.Card(parent, def, new OcbCardState { Cost = face.Cost, Lit = lit, Unpayable = unpayable });
             card.Root.name = "ocb-card " + face.Id;   // el.dataset.card
             return card;
-        }
-
-        /// <summary>The description laid out by the meta rules: pre-line rows, .is-small, and a stance card's wrapping ∞ rows.</summary>
-        private static void Relay(OcbCard card, OcbCardDef def, bool small)
-        {
-            if (card.DescEl == null || !card.DescEl.Root) return;
-            if (!card.IsStance)
-            {
-                card.SetDesc(def.Desc, Ocb.TextOf(Ocb.DescCss + DescCss + (small ? DescSmallCss : ""), card.Vars));
-                return;
-            }
-            // the ∞ rows: .ocb-inf blocks, each the icon (18, 1 px down) and its text (wrapping in what is left), at
-            // least 22 tall, one under the other
-            RectTransform desc = card.DescEl.Root;
-            Ui.Clear(desc);
-            card.DescLabels.Clear();
-            string infCss = Ocb.DescCss + Ocb.StanceDescCss + (small ? DescSmallCss : "") + Ocb.DescInfCss + InfCss + (small ? InfSmallCss : "");
-            TextStyle ts = Ocb.TextOf(infCss, card.Vars);
-            float gap = Ocb.Rule(Ocb.DescInfCss).Layout.ColumnGap ?? 6f;
-            float textX = 18f + gap;
-            float textW = Math.Max(0f, card.DescEl.W - textX);
-            float lh = ts.LineHeightPx;
-            float y = 0f;
-            foreach (string line in def.Lines ?? new List<string>())
-            {
-                RectTransform inf = Ocb.El(desc, "ocb-inf");
-                Ui.Place(Ocb.Icon(inf, "infinity", 18f, DsTokens.HpText).rectTransform, 0f, 1f);   // svg margin-top: 1px
-                float w = Math.Min(TextMeasure.Width(line, ts), textW);
-                float h = string.IsNullOrEmpty(line) ? 0f : TextMeasure.Lines(line, ts, Math.Max(1f, w + 0.01f)) * lh;
-                TextMeshProUGUI t = Label.Make(inf, line, ts, textX, 0f, w + 0.01f, h, "text");
-                card.DescLabels.Add(t);
-                float rowH = Math.Max(22f, Math.Max(h, 1f + 18f));
-                UiNode.Of(inf).Place(0f, y, card.DescEl.W, rowH);
-                y += rowH;
-            }
-        }
-
-        // js: scenes/meta/cardFace.js:71
-        /// <summary>
-        /// underline(p, text, marks): each mark's characters get .ocb-term's dotted underline (--ink-muted, 2px, offset 4)
-        /// and the title 「word：meaning」 while the pointer is on them. Nothing when the row does not print `text`.
-        /// </summary>
-        private static void Underline(TextMeshProUGUI p, string text, IReadOnlyList<TermMark> marks)
-        {
-            if (!p || marks == null || marks.Count == 0) return;
-            LabelState st = Label.StateOf(p);
-            // #828: the row prints its attribute words as icon slots (Ocb.Card's TraitPart), so the marks are moved onto them
-            AttrIconText split = AttrIconText.Of(text);
-            if ((st.Text ?? p.text) != split.Printed) return;
-            var kept = new List<(TermMark Mark, int Start, int Length)>();
-            int at = 0;
-            foreach (TermMark m in marks.OrderBy(m => m.Start))
-            {
-                if (m.Start < at) continue;
-                split.MapRange(m.Start, m.Length, out int start, out int length);
-                if (length <= 0) continue;
-                Ocb.TermUnderline(p, start, length);
-                kept.Add((m, start, length));
-                at = m.Start + m.Length;
-            }
-            if (kept.Count == 0) return;
-            TitleTip.On(p, e =>
-            {
-                if (e == null) return null;
-                int i = TMP_TextUtilities.FindIntersectingCharacter(p, e.position, e.enterEventCamera, true);
-                if (i < 0) return null;
-                foreach ((TermMark m, int start, int length) in kept)
-                    if (i >= start && i < start + length) return m.Word + "：" + m.Meaning;
-                return null;
-            });
         }
 
         // js: scenes/meta/cardFace.js:85
@@ -252,11 +122,20 @@ namespace Trial.Meta
         /// The small card's words inside its frame (Trial.Bridge.DepartTable's boxes, from the cell's top left): the cost
         /// circle, the attribute's icon and the reach tag on the top row, the name, then the first value's number and word
         /// (or, without a value, the card's first row of text). Only the number takes a role colour (30 px); every text
-        /// under 24 px keeps the body colour (battle-visual-v1 §2.3).
+        /// under 24 px keeps the body colour (battle-visual-v1 §2.3). A card with a picture of its own (CardArt) has it behind
+        /// the top row and the name.
         /// </summary>
-        public static void SmallFace(RectTransform parent, SmallCard card)
+        public static void SmallFace(RectTransform parent, SmallCard card, string cardId)
         {
             if (card == null) throw new ArgumentNullException(nameof(card));
+            Sprite art = ArtImage.Load(CardArt.PathOf(cardId));
+            if (art)
+            {
+                TableBox at = DepartTable.CardPicture;
+                ArtPlate.Make(parent, art, at.X, at.Y, at.W, at.H, name: "art");
+                GradientGraphic shade = GradientGraphic.Css(parent, DepartTable.Css.CardPictureShade, at.X, at.Y, at.W, at.H + 1f);
+                shade.raycastTarget = false;
+            }
             TableBox top = DepartTable.CardTop;
 
             // the cost circle

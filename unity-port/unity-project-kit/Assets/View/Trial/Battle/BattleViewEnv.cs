@@ -97,6 +97,7 @@ namespace Trial.Battle
         {
             Stage = stage;
             Layer = new BattleViewLayers();
+            Frame = BattleFrame.Load(BackdropNo);
         }
 
         /// <summary>env.root: the scene root (.ocbg-battle), 1920×1080 at (0, 0) of the host.</summary>
@@ -107,6 +108,9 @@ namespace Trial.Battle
 
         /// <summary>env.layer.</summary>
         public BattleViewLayers Layer { get; }
+
+        /// <summary>The layer's painted frame, or null while its pictures are not there (a unity addition; battle-visual-v1 §4.13).</summary>
+        public BattleFrame Frame { get; private set; }
 
         /// <summary>env.stage: the app's stage (ctx.stage), or null (a dev mount: the root's own canvas answers toStage).</summary>
         public TrialStage Stage { get; }

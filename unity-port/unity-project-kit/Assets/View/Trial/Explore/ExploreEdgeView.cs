@@ -12,7 +12,8 @@
 // the same declarations at once (the kit's CssStates leaves them to the element).
 //
 // On a map drawn as the rock's cross-section (#1050, MapLook.Strata: layer 1) the edge is a tunnel instead
-// (MakeTunnel): Exploration.Tunnel's curve stroked thick in the rock's colours, driven by the same classes.
+// (MakeTunnel): Exploration.Tunnel's curve stroked thick in the rock's colours, driven by the same classes. With the
+// layer's pictures (MapArt) it is a path of ink on the journal's page instead.
 using System;
 using System.Globalization;
 using Exploration;
@@ -79,6 +80,9 @@ namespace Trial.Explore
         private static string TunnelCss(StrataLayout s, StrataPalette p) =>
             "stroke: " + p.TunnelFar + "; stroke-width: " + Num(s.TunnelWidth) + "; stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
 
+        /// <summary>A path of ink on the journal's page, not walked.</summary>
+        private const string PaperPathCss = MapArt.PathFar + " stroke-linecap: butt; fill: none; transition: stroke 300ms, stroke-width 300ms;";
+
         /// <summary>A tunnel walked: lit by the place.</summary>
         private static string TunnelWalkedCss(StrataPalette p) => "stroke: " + p.TunnelWalked + ";";
 
@@ -89,17 +93,19 @@ namespace Trial.Explore
         /// The edge of a strata map drawn as tunnel <paramref name="t"/>: the thick curve, driven like a plain edge
         /// (SetClass / the draw-in).
         /// </summary>
-        public static ExploreEdgeView MakeTunnel(RectTransform parent, EdgeLine e, Tunnel t, StrataLayout s, StrataPalette p)
+        public static ExploreEdgeView MakeTunnel(RectTransform parent, EdgeLine e, Tunnel t, StrataLayout s, StrataPalette p, bool onPaper = false)
         {
             if (t == null) throw new ArgumentNullException(nameof(t));
             var v = new ExploreEdgeView { Edge = e, X1 = t.Start.X, Y1 = t.Start.Y, X2 = t.End.X, Y2 = t.End.Y, Tunnel = t };
             v.G = Ui.Div(parent, "g", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
             string d = Curve(t, false);
-            string baseCss = TunnelCss(s, p);
+            string baseCss = onPaper ? PaperPathCss : TunnelCss(s, p);
 
             v.Base = PathGraphic.Make(v.G, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-tunnel");
             v._base = v.Base.Add(LineLayer(d, baseCss));
-            v._states = CssStates.Of(v.Base).Base(baseCss).State("." + ClsWalked, TunnelWalkedCss(p)).State("." + ClsLit, TunnelLitCss(p));
+            v._states = CssStates.Of(v.Base).Base(baseCss)
+                .State("." + ClsWalked, onPaper ? MapArt.PathWalked : TunnelWalkedCss(p))
+                .State("." + ClsLit, onPaper ? MapArt.PathLit : TunnelLitCss(p));
             v._states.Apply(instant: true);
             return v;
         }
@@ -173,7 +179,8 @@ namespace Trial.Explore
         /// <summary>The inline stroke-dashoffset (the draw-in's transition writes it every frame).</summary>
         public void SetDrawOffset(float offset)
         {
-            if (G) Base.DashOffset = offset;
+            if (!G) return;
+            Base.DashOffset = offset;
         }
 
         // js: scenes/explore/ExploreScene.js:476

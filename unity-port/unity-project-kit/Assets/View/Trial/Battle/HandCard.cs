@@ -4,11 +4,10 @@
 // scenes/battle/hand-card.js.
 //
 // The face is the DS card (Kit/Ds/Ocb.Card.cs) built part by part in its paint order, with what the hand card does
-// differently (meta-b.md §2.3): the name, the description rows and the trait rows fitted by the ported CardTextFit
-// (min 14 px), the cost circle's 「▼n」 centred on its lower right, at most two value columns, a move card in the card's
-// steel, the status marks (modsOf), the trait terms underlined with a box the hand reads for the term tip, and the
-// right-click detail with its 「今」 rows. It binds a CardFace and prints what the script wrote: no rule, no number of its
-// own. Text is measured with TMP (what is measured is what is drawn), where the JS measures on a canvas.
+// differently (meta-b.md §2.3): the name and the text fitted by the ported CardTextFit (min 14 px), the cost circle's 「▼n」
+// centred on its lower right, at most two value columns, a move card in the card's steel, the status marks (modsOf), and
+// the right-click detail with its 「今」 rows. It binds a CardFace and prints what the script wrote: no rule, no number of
+// its own. Text is measured with TMP (what is measured is what is drawn), where the JS measures on a canvas.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -49,7 +48,7 @@ namespace Trial.Battle
     // js: scenes/battle/hand-card.js:384
     public sealed class DetailExtra
     {
-        /// <summary>The card's lamp is lit now.</summary>
+        /// <summary>The card's conditional effect holds now.</summary>
         public bool Lit;
         /// <summary>The source's prediction ('' for none).</summary>
         public string Preview = "";
@@ -57,22 +56,12 @@ namespace Trial.Battle
         public GuardSplit Split;
         /// <summary>The status marks that apply (modsOf).</summary>
         public IReadOnlyList<CardMod> Mods = Array.Empty<CardMod>();
+        /// <summary>The battle's painted card frame, or null.</summary>
+        public OcbCardSkin Skin;
     }
 
     /// <summary>
-    /// One underlined term on a card's trait row (the JS span with its __mark): the mark the script gave and a RectTransform
-    /// over the underlined characters (the span's box: the hand reads its stage box for the term tip, hand.js:319-330).
-    /// </summary>
-    public sealed class CardTerm
-    {
-        /// <summary>term.__mark (CardFace.Terms' row).</summary>
-        public TermMark Mark;
-        /// <summary>The span's box (a transparent RectTransform over the underlined characters).</summary>
-        public RectTransform Rect;
-    }
-
-    /// <summary>
-    /// buildCard's answer: { el, lit, terms, setCost, setLit, setDim, setMods } (hand-card.js:284). The lamp, the cost circle,
+    /// buildCard's answer: { el, lit, setCost, setLit, setDim, setMods } (hand-card.js:284). The light, the cost circle,
     /// the dark sheet and the status marks change in place; everything else is a new face (faceKey).
     /// </summary>
     // js: scenes/battle/hand-card.js:284
@@ -84,19 +73,13 @@ namespace Trial.Battle
         /// <summary>The face's UiNode.</summary>
         public UiNode Node => Root ? UiNode.Of(Root) : null;
 
-        /// <summary>card.lit: the lamp is on (only a face with a non-plain trait box lights).</summary>
+        /// <summary>card.lit: the conditional effect holds (a face without one never lights).</summary>
         public bool Lit;
 
-        /// <summary>card.terms: the underlined terms of the trait rows.</summary>
-        public IReadOnlyList<CardTerm> Terms = Array.Empty<CardTerm>();
+        /// <summary>The box of the conditional effect's sentence (the fired condition's word stands over it), or null.</summary>
+        public RectTransform ConditionBox;
 
-        /// <summary>.ocb-lamp: the lamp (hand.js traitSignal swells it), or null for a face with no lamp.</summary>
-        public RectTransform Lamp;
-
-        /// <summary>.ocb-trait: the trait box (hand.js traitSignal stands the condition word over it), or null.</summary>
-        public RectTransform TraitBox;
-
-        /// <summary>The face's own state (the DS card's parts, the lamp's verdict, the shown cost, the marks), on its root.</summary>
+        /// <summary>The face's own state (the DS card's parts, whether it can light, the shown cost, the marks), on its root.</summary>
         private HandFaceState State => Root ? Root.GetComponent<HandFaceState>() : null;
 
         /// <summary>
@@ -114,15 +97,14 @@ namespace Trial.Battle
             s.FillCost(cost, drop);
         }
 
-        /// <summary>setLit(on): the lamp and the lit frame (CardView.ShowLamp: a plain card and a card with no trait box never light).</summary>
+        /// <summary>setLit(on): the lit frame and sentence.</summary>
         // js: scenes/battle/hand-card.js:298
         public void SetLit(bool on)
         {
             HandFaceState s = State;
-            Lit = on && s && s.HasLamp;
+            Lit = on && s && s.CanLight;
             if (!s || s.Card == null) return;
-            // el.classList.toggle('is-lit') and the lamp's .is-on (restyled only on a change: a toggle to the same class is free)
-            if (s.Card.Lit != Lit || (s.Card.Lamp != null && s.Card.LampOn != Lit)) s.Card.SetLamp(Lit);
+            if (s.Card.Lit != Lit) s.Card.Lit = Lit;
         }
 
         /// <summary>setDim(alpha): the dark sheet's opacity, clamped 0..1.</summary>
@@ -162,22 +144,12 @@ namespace Trial.Battle
         private const int NameSize = 22; // js: scenes/battle/hand-card.js:17
         private const float NameBoxW = CardW - 16f - 12f; // js: scenes/battle/hand-card.js:18 (NameAt (16, 60), right 12)
         private const float NameBoxH = 28f; // js: scenes/battle/hand-card.js:18 (height 28)
-        private const int TextSize = 16; // js: scenes/battle/hand-card.js:19
-        private const float TextLine = 22f; // js: scenes/battle/hand-card.js:20 (CardView.TextLine)
-        private const float TextAt = 156f; // js: scenes/battle/hand-card.js:21 (TextAt.y)
-        private const float ValuesAt = 94f; // js: scenes/battle/hand-card.js:22 (ValuesAt.y: the lasting rows start here)
-        private const float TextW = CardW - 16f - 12f; // js: scenes/battle/hand-card.js:23 (188)
-
+        private const int TextSize = CardArt.TextSize; // js: scenes/battle/hand-card.js:19
         /// <summary>
         /// CardView.MinFontSize is 12; the scene stops at 14 (undecided.md 5, 案 B「14 px で止める」), so a card's text keeps to
         /// the readable sizes at 1280×720 and a row that would go smaller wraps instead (CardTextFit's own next step).
         /// </summary>
-        private const int MinFont = 14; // js: scenes/battle/hand-card.js:28
-
-        /// <summary>Trait rows (§6.1 特性の箱, 161 px of text at 16): Unity lets a long row run over; the scene shrinks it, but not under 14.</summary>
-        private const float TraitTextW = CardW - 12f - 7f - (8f + 16f + 8f) - 4f; // js: scenes/battle/hand-card.js:30
-
-        private const int TraitMinFont = MinFont; // js: scenes/battle/hand-card.js:31
+        private const int MinFont = CardArt.TextMinSize; // js: scenes/battle/hand-card.js:28
 
         /// <summary>The factor of 威圧's mark: BattleCore's Constants.IntimidatePenalty (no bridge hands it out yet; see the hand-over).</summary>
         private const int IntimidatePenalty = 3;
@@ -186,12 +158,6 @@ namespace Trial.Battle
 
         /// <summary>hand.css:12 <c>.ocbg-battle-face .ocb-card-name</c></summary>
         private const string NameCss = "overflow: hidden;";
-
-        /// <summary>hand.css:13 <c>.ocbg-battle-face .ocbg-battle-desc</c></summary>
-        private const string DescCss = "white-space: pre; overflow: hidden; line-break: auto; overflow-wrap: normal;";
-
-        /// <summary>hand.css:14 <c>.ocbg-battle-face .ocbg-battle-desc-line</c></summary>
-        private const string DescLineCss = "white-space: pre;";
 
         /// <summary>hand.css:15 <c>.ocbg-battle-face .ocbg-battle-lasting</c></summary>
         private const string LastingCss = "color: var(--hp-text);";
@@ -372,7 +338,7 @@ namespace Trial.Battle
 
         private sealed class FaceMeasures
         {
-            public FitMeasure Name, Desc, TraitTop, TraitBottom;
+            public FitMeasure Name, Desc;
         }
 
         private static FaceMeasures _measures; // js: scenes/battle/hand-card.js:109
@@ -386,10 +352,7 @@ namespace Trial.Battle
                 {
                     // The name is one line in its 28 px box (22 px over a 28 px pitch).
                     Name = MeasureWith(700, Family.Display, 28f / 22f),
-                    // CardView: lineSpacing = TextLine / (TextSize × 1.15), so a line is size × 22 / 16 at any size.
-                    Desc = MeasureWith(400, Family.Body, TextLine / TextSize),
-                    TraitTop = MeasureWith(400, Family.Body, 22f / 16f),
-                    TraitBottom = MeasureWith(700, Family.Body, 22f / 16f),
+                    Desc = MeasureWith(400, Family.Body, CardArt.TextPitch),
                 };
             }
             return _measures;
@@ -467,174 +430,50 @@ namespace Trial.Battle
         }
 
         // js: scenes/battle/hand-card.js:195
-        private static void DescriptionPart(OcbCard card, CardFace face)
+        /// <summary>The rows, a stance's with ∞ at their head, and under them the conditional effect's sentence (#1039).</summary>
+        private static void TextPart(OcbCard card, CardFace face)
         {
-            // §6.1 スタンスの札: the lasting rows start where the value columns would, and take four lines.
-            bool lasting = CardTextFit.PrintsLasting(face);
-            float boxH = TextLine * (lasting ? 4 : 3);
-            List<string> rows = CardTextFit.DescriptionRows(face);
-            TextFit fit = CardTextFit.Description(rows, TextSize, MinFont, TextW, boxH, Fonts().Desc);
-            float pitch = fit.Size * TextLine / TextSize;
-            // the DS's .ocb-desc, with the inline top / height / font-size / line-height of the fit
-            OcbElement el = card.DescPart("");
-            Ui.Clear(el.Root);
-            card.DescLabels.Clear();
-            el.Root.name = "ocb-desc ocbg-battle-desc";
-            el.Node.Place(16f, lasting ? ValuesAt : TextAt, TextW, boxH);
+            OcbElement box = card.TextBox();
+            TextFit fit = CardTextFit.Face(face, TextSize, MinFont, box.W, box.H, Fonts().Desc, out int conditionLine);
             if (string.IsNullOrEmpty(fit.Text)) return;
-            string css = Ocb.DescCss + (card.IsStance ? Ocb.StanceDescCss : "") + DescCss
-                + "font-size: " + Ocb.Num(fit.Size) + "px; line-height: " + Ocb.Num(pitch) + "px;" + DescLineCss;
-            TextStyle ts = Ocb.TextOf(css, card.Vars);
-            TextStyle mark = Ocb.TextOf(css + LastingCss, card.Vars);
-            // overflow: hidden: a fit that ran out of sizes cuts its lines at the box (TMP cuts whole characters)
+            TextStyle ts = card.TextStyleOf(fit.Size);
+            ts.WhiteSpace = WhiteSpace.Pre;
+            // a fit that ran out of sizes cuts its lines at the box (TMP cuts whole characters)
             if (!fit.Fits) ts = ts.WithOverflow(TextOverflow.Clip);
-            float y = 0f;
-            foreach (string line in Lines(fit.Text))
+            string[] lines = Lines(fit.Text);
+            float pitch = ts.LineHeightPx;
+            for (int i = 0; i < conditionLine && i < lines.Length; i++)
             {
-                // .ocbg-battle-desc-line: one block line box of `pitch` (an empty line has no line box)
-                if (line.Length == 0) continue;
-                RectTransform row = Ocb.El(el.Root, "ocbg-battle-desc-line");
-                UiNode.Of(row).Place(0f, y, TextW, pitch);
-                // The ∞ at the head of a lasting row takes the HP colour (CardView's rich text), printed as the very
-                // character the fit measured, so a row is never wider than CardTextFit allowed.
-                if (lasting && line.StartsWith(CardTextFit.LastingMark, StringComparison.Ordinal))
+                string line = lines[i];
+                float x = 0f;
+                // The ∞ takes the HP colour, printed as the very character the fit measured, so a row is never wider than the fit allowed.
+                if (line.StartsWith(CardTextFit.LastingMark, StringComparison.Ordinal))
                 {
-                    string rest = line.Substring(CardTextFit.LastingMark.Length);
-                    TextMeshProUGUI inf = Label.Make(row, CardTextFit.LastingMark, mark, "ocbg-battle-lasting");
-                    float infW = KitMeasure.Width(CardTextFit.LastingMark, mark);
-                    card.DescLabels.Add(inf);
-                    card.DescLabels.Add(Label.Make(row, rest, ts, infW, 0f, fit.Fits ? (float?)null : Math.Max(0f, TextW - infW), pitch, "text"));
+                    TextStyle mark = ts.WithColor(DsTokens.HpText);
+                    Label.Make(box.Root, CardTextFit.LastingMark, mark, 0f, i * pitch, null, pitch, "ocbg-battle-lasting");
+                    x = KitMeasure.Width(CardTextFit.LastingMark, mark);
+                    line = line.Substring(CardTextFit.LastingMark.Length);
                 }
-                else
-                {
-                    card.DescLabels.Add(Label.Make(row, line, ts, 0f, 0f, fit.Fits ? (float?)null : TextW, pitch, "text"));
-                }
-                y += pitch;
+                Label.Make(box.Root, line, ts, x, i * pitch, Math.Max(0f, box.W - x), pitch, "text");
             }
-        }
-
-        /// <summary>One trait row, with each term the script marked on it (CardFace.Terms) in a dotted underline (§7.1).</summary>
-        // js: scenes/battle/hand-card.js:217
-        private static void TraitRow(TextMeshProUGUI p, string text, TermRow row, CardFace face, bool bold, bool plain, List<CardTerm> terms)
-        {
-            text = text ?? "";
-            // #828: the attribute words print as their icons; the row is fitted, underlined and boxed as it prints
-            AttrIconText split = AttrIconText.Of(text);
-            string shown = split.Display;
-            TextFit fit = CardTextFit.Name(shown, TextSize, TraitMinFont, plain ? TraitTextW + 14f : TraitTextW, 22f,
-                bold ? Fonts().TraitBottom : Fonts().TraitTop);
-            TextStyle style = Label.StyleOf(p)?.Clone() ?? Ocb.TextOf(Ocb.TraitCss + Ocb.TraitPCss);
-            if (fit.Size != TextSize)
-            {
-                // the inline font-size (the row keeps its 22 px line box)
-                style.Size = fit.Size;
-                Label.Apply(p, style);
-            }
-            Ocb.PrintAttrIcons(p, shown, split.Attrs);
-            List<TermMark> marks = (face.Terms ?? new List<TermMark>())
-                .Where(m => m != null && m.Row == row && m.Start >= 0 && m.Length > 0 && m.Start + m.Length <= text.Length)
-                .OrderBy(m => m.Start)
-                .ToList();
-            int at = 0;
-            foreach (TermMark m in marks)
-            {
-                if (m.Start < at) continue;
-                split.MapRange(m.Start, m.Length, out int start, out int length);
-                if (length <= 0) continue;
-                // .ocb-term.ocbg-battle-term: underline dotted --ink-muted 2px, offset 4px (hand.css:20)
-                Ocb.TermUnderline(p, start, length);
-                terms.Add(new CardTerm { Mark = m, Rect = TermBox(p, style, shown, start, length) });
-                at = m.Start + m.Length;
-            }
-        }
-
-        /// <summary>
-        /// The span's box (getBoundingClientRect of an inline span): across, from the pen position before its first character
-        /// to the one after its last; up and down, the face's content area (ascent + descent) centred in the 22 px line box.
-        /// </summary>
-        private static RectTransform TermBox(TextMeshProUGUI p, TextStyle style, string text, int start, int length)
-        {
-            float x0 = AdvanceTo(text, start, style);
-            float x1 = AdvanceTo(text, start + length, style);
-            FontMetrics fm = TrialFonts.MetricsOf(style.Family, style.Weight);
-            float content = (fm.AscentEm + fm.DescentEm) * style.Size;
-            float lh = style.LineHeightPx;
-            RectTransform rt = Ui.Div(p.rectTransform, "ocb-term ocbg-battle-term", x0, (lh - content) * 0.5f, Math.Max(0f, x1 - x0), content);
-            return rt;
-        }
-
-        /// <summary>The pen position after text[0, i) on one line (a sentinel keeps trailing spaces counted).</summary>
-        private static float AdvanceTo(string text, int i, TextStyle style)
-        {
-            if (i <= 0) return 0f;
-            TextStyle s = style.Clone();
-            s.WhiteSpace = WhiteSpace.Pre;
-            const string sentinel = "口";
-            return Math.Max(0f, KitMeasure.Width(text.Substring(0, Math.Min(i, text.Length)) + sentinel, s) - KitMeasure.Width(sentinel, s));
-        }
-
-        // js: scenes/battle/hand-card.js:236
-        private static OcbElement TraitPart(OcbCard card, CardFace face, List<CardTerm> terms)
-        {
-            // #827 (こうだいさん, 2026-11-03): a plain card shows no trait box at all (no lamp, so nothing reads it).
-            if (face.Plain) return null;
-            string top = face.TraitTop;
-            string bottom = face.TraitBottom;
-            // A v4.2 source writes the trait as one line (CardView.BindTrait).
-            if (string.IsNullOrEmpty(top) && string.IsNullOrEmpty(bottom) && !string.IsNullOrEmpty(face.TraitText))
-            {
-                top = face.TraitText;
-                bottom = "";
-            }
-            if (string.IsNullOrEmpty(top) && string.IsNullOrEmpty(bottom)) return null;
-            bool plain = face.Plain;
-            // §6.1 素直な札: a dashed frame, no lamp, both rows in the note colour (the DS's .is-plain).
-            OcbElement box = card.TraitPart(plain ? null : new OcbCardTrait(top ?? "", bottom ?? ""), false);
-            box.Root.name = "ocb-trait" + (plain ? " is-plain" : "");
-            if (card.TraitRows.Count >= 2)
-            {
-                TraitRow(card.TraitRows[0], top, TermRow.TraitTop, face, false, plain, terms);
-                TraitRow(card.TraitRows[1], bottom, TermRow.TraitBottom, face, true, plain, terms);
-                // .ocbg-battle-trait-rows (min-width: 0): its max-content width (the rows keep their 22 px line boxes)
-                RectTransform rows = box.PartRect("rows");
-                if (rows)
-                {
-                    rows.name = "ocbg-battle-trait-rows";
-                    float w = 0f;
-                    foreach (TextMeshProUGUI r in card.TraitRows) if (r) w = Math.Max(w, r.rectTransform.rect.width);
-                    UiNode rn = UiNode.Of(rows);
-                    rn.W = w;
-                    // An empty row is an empty <p>: no line box, 0 tall (a v4.2 face's one-line trait, traitRow's text ''), so the
-                    // other row stands alone in the middle of the box (align-items: center), where the DS card keeps two lines.
-                    float h1 = string.IsNullOrEmpty(top) ? 0f : (Label.StyleOf(card.TraitRows[0])?.LineHeightPx ?? 22f);
-                    float h2 = string.IsNullOrEmpty(bottom) ? 0f : (Label.StyleOf(card.TraitRows[1])?.LineHeightPx ?? 22f);
-                    if (Math.Abs(h1 + h2 - rn.H) > 0.01f)
-                    {
-                        Ui.Place(card.TraitRows[1].rectTransform, 0f, h1);
-                        rn.H = h1 + h2;
-                        BoxStyle bs = Ocb.BoxOf(Ocb.TraitCss + (plain ? Ocb.TraitPlainCss : ""));
-                        float y0 = bs.BorderWidths.Top + bs.Padding.Top;
-                        float innerH = box.H - bs.BorderWidths.Vertical - bs.Padding.Vertical;
-                        rn.Y = y0 + (innerH - rn.H) * 0.5f;
-                    }
-                }
-            }
-            return box;
+            if (conditionLine < lines.Length) card.ConditionPart(lines.Skip(conditionLine).ToList(), ts, conditionLine * pitch);
         }
 
         /// <summary>
         /// buildCard(OCB, face): one card face (CardView.EnsureParts + Bind), 216×304 at (0, 0) of parent (null: none yet; the
-        /// hand or the field adopts it). The lamp starts at face.TraitLit, the sheet at 0.
+        /// hand or the field adopts it). The light starts at face.TraitLit, the sheet at 0. `skin`: the battle's painted frame, or null.
         /// </summary>
         // js: scenes/battle/hand-card.js:254
-        public static CardFaceView BuildCard(CardFace face, RectTransform parent = null)
+        public static CardFaceView BuildCard(CardFace face, RectTransform parent = null, OcbCardSkin skin = null)
         {
             if (face == null) throw new ArgumentNullException(nameof(face));
             string kindClass = KindClass(face.Kind);
             OcbCard card = Ocb.CardShell(parent, kindClass.Substring(3)); // .is-attack → attr "attack"; .is-move keeps the steel
+            card.Skin = skin;
             card.Root.name = "ocb-card ocbg-battle-face " + kindClass;
             HandFaceState st = card.Root.gameObject.AddComponent<HandFaceState>();
             st.Card = card;
+            card.ArtPart(face.ArtId, KindIcon(face.Kind));
             CostPart(st, face);
             card.AttrIconPart(KindIcon(face.Kind), InkOf(KindInk(face.Kind)));
             ReachPart(card, face);
@@ -662,24 +501,14 @@ namespace Trial.Battle
                 st.BaseRowH = values.H;
                 st.FirstWord = columns != null && columns.Count > 0 ? columns[0].Word ?? "" : "";
             }
-            DescriptionPart(card, face);
-            var terms = new List<CardTerm>();
-            OcbElement trait = TraitPart(card, face, terms);
+            TextPart(card, face);
             card.DimPart(false);
             card.EdgePart();
             // .ocbg-battle-mods.is-end has z-index 1: it paints over the dark sheet and the edge.
             if (st.ModsBox && st.ModsAtEnd) st.ModsBox.SetAsLastSibling();
             st.CostShown = face.Cost.ToString(CultureInfo.InvariantCulture) + "/" + face.CostDrop.ToString(CultureInfo.InvariantCulture);
-            // CardView.ShowLamp: a plain card and a card with no trait box never light.
-            st.HasLamp = trait != null && !face.Plain;
-            var view = new CardFaceView
-            {
-                Root = card.Root,
-                Lit = false,
-                Terms = terms,
-                Lamp = card.Lamp != null && card.Lamp.Root ? card.Lamp.Root : null,
-                TraitBox = trait != null ? trait.Root : null,
-            };
+            st.CanLight = card.ConditionEl != null;
+            var view = new CardFaceView { Root = card.Root, Lit = false, ConditionBox = card.ConditionEl };
             view.SetLit(face.TraitLit);
             view.SetDim(0f);
             return view;
@@ -735,14 +564,12 @@ namespace Trial.Battle
         {
             if (f == null) return "";
             string vals = string.Join(",", (f.Values ?? new List<CardValue>()).Where(v => v != null).Select(v => v.Kind + ":" + v.Number + ":" + v.Word));
-            string terms = string.Join(",", (f.Terms ?? new List<TermMark>()).Where(t => t != null)
-                .Select(t => t.Row + ":" + t.Start.ToString(CultureInfo.InvariantCulture) + ":" + t.Length.ToString(CultureInfo.InvariantCulture)));
             return string.Join("/", new[]
             {
                 f.Id, f.Name, f.Cost.ToString(CultureInfo.InvariantCulture), f.PrintedCost.ToString(CultureInfo.InvariantCulture),
                 f.Kind.ToString(), f.Aim.ToString(), f.RequiredRangeGlyph, f.ValueText, vals,
                 string.Join("|", f.TextLines ?? new List<string>()), f.Description,
-                f.Lasting ? "true" : "false", f.Plain ? "true" : "false", f.TraitTop, f.TraitBottom, f.TraitText, terms,
+                f.Lasting ? "true" : "false", f.ConditionText,
             });
         }
 
@@ -775,7 +602,7 @@ namespace Trial.Battle
             st.HolderH = Ocb.Px(holderRule.Layout.Height) ?? 243f;
             st.Holder = Ocb.El(st.Clip, "ocb-detail-card", Ocb.DetailCardCss);
             UiNode.Of(st.Holder).Place(st.Pad.Left, st.Pad.Top, st.HolderW, st.HolderH);
-            CardFaceView mini = BuildCard(face, st.Holder);
+            CardFaceView mini = BuildCard(face, st.Holder, extra?.Skin);
             mini.Node.SetOrigin(0f, 0f);
             mini.Node.SetStyleTransform(sx: 0.8f, sy: 0.8f);
             if (extra != null && extra.Mods != null) mini.SetMods(extra.Mods);
@@ -849,7 +676,7 @@ namespace Trial.Battle
 
         /// <summary>
         /// battle_ui_ux_v2 §3.13 (review 21: the detail held the card text and the terms only): what the card does now — 離す先
-        /// (対象の枠 / 投げ上げ線, from CardFace.Aim) and, for a card with a trait, 今の判定 (its lamp) with 予測値の内訳 (the source's
+        /// (対象の枠 / 投げ上げ線, from CardFace.Aim) and, for a card with a conditional effect, 今の判定 (whether it holds) with 予測値の内訳 (the source's
         /// prediction against the face's printed value, and the status marks that apply). scene text. 習熟の段と伸びる先, 探索の面の印
         /// and 入手先 are not in the script (CardFace carries none of them; docs/BATTLE_SCENE.md §8.2).
         /// </summary>
@@ -870,9 +697,8 @@ namespace Trial.Battle
             var rows = new List<KeyValuePair<string, string>>();
             string zone = ZoneWords(face.Aim);
             if (zone != null) rows.Add(new KeyValuePair<string, string>("離す先", zone));
-            bool hasTrait = !face.Plain && (!string.IsNullOrEmpty(face.TraitTop) || !string.IsNullOrEmpty(face.TraitText));
-            if (hasTrait && extra != null)
-                rows.Add(new KeyValuePair<string, string>("今の判定", extra.Lit ? "条件が成り立っています（ランプ点灯）" : "条件は成り立っていません"));
+            if (!string.IsNullOrEmpty(face.ConditionText) && extra != null)
+                rows.Add(new KeyValuePair<string, string>("今の判定", extra.Lit ? "条件が成り立っています" : "条件は成り立っていません"));
             CardValue printed = face.Values != null && face.Values.Count > 0 ? face.Values[0] : null;
             if (extra != null && !string.IsNullOrEmpty(extra.Preview))
             {
@@ -886,7 +712,7 @@ namespace Trial.Battle
     }
 
     /// <summary>
-    /// The state buildCard's closure keeps (hand-card.js:254-317): the DS card's parts, whether the face has a lamp, the
+    /// The state buildCard's closure keeps (hand-card.js:254-317): the DS card's parts, whether the face can light, the
     /// cost the circle shows, and the status marks' box — on the face's root, so the face's handle stays the JS's.
     /// </summary>
     [AddComponentMenu("")]
@@ -899,7 +725,7 @@ namespace Trial.Battle
         internal const string ModsCss = "display: flex; flex-direction: column; align-items: flex-start; gap: 2px; align-self: center; margin-left: -4px;";
 
         /// <summary>hand.css:62 <c>.ocbg-battle-mods.is-end</c></summary>
-        internal const string ModsEndCss = "position: absolute; right: 6px; top: 92px; align-items: flex-end; margin-left: 0; z-index: 1;";
+        internal const string ModsEndCss = "position: absolute; right: 6px; top: 134px; align-items: flex-end; margin-left: 0; z-index: 1;";
 
         /// <summary>hand.css:63 <c>.ocbg-battle-mod</c></summary>
         internal const string ModCss = "display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 3px; border-radius: 4px; background: color-mix(in srgb, var(--card) 70%, var(--ink) 18%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); white-space: nowrap;";
@@ -908,7 +734,7 @@ namespace Trial.Battle
         internal const string ModBCss = "font: 600 16px/20px var(--font-mono); color: var(--ink);";
 
         internal OcbCard Card;
-        internal bool HasLamp;
+        internal bool CanLight;
         internal string CostShown = "";
         /// <summary>.ocbg-battle-mods (null: the face prints no value).</summary>
         internal RectTransform ModsBox;
@@ -985,7 +811,7 @@ namespace Trial.Battle
             {
                 // position: absolute; right: 6px; top: 92px (of the 216-wide card)
                 CssBlock r = Ocb.Rule(ModsEndCss);
-                box.Place(HandCard.CardW - (Ocb.Px(r.Layout.Right) ?? 6f) - colW, Ocb.Px(r.Layout.Top) ?? 92f);
+                box.Place(HandCard.CardW - (Ocb.Px(r.Layout.Right) ?? 6f) - colW, Ocb.Px(r.Layout.Top) ?? 134f);
                 return;
             }
             // A flex item of .ocb-values after the column: 14 px gap, margin-left −4, align-self: center; the row is as tall as

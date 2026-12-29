@@ -72,7 +72,7 @@ namespace Trial.Script.Tests
             foreach (BattleCore.CardDef def in BattleCore.CardCatalog.All)
             {
                 Depiction.CardFace face = Depiction.Bridge.CoreText.FaceOf(def);
-                AssertCovers(cards, new[] { face.Name, face.TypeLabel, face.Description, face.ValueText, face.TraitText, face.TraitTop, face.TraitBottom }
+                AssertCovers(cards, new[] { face.Name, face.TypeLabel, face.Description, face.ValueText, face.ConditionText, face.HoverLine }
                     .Concat(face.TextLines ?? new List<string>()), def.Id);
             }
             AssertCovers(cards, BattleCore.MasteryProfiles.All.SelectMany(p => p.RankNames ?? Array.Empty<string>()), "grown names");

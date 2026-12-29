@@ -457,7 +457,7 @@ namespace Trial.Explore
             }
             Section(ExploreText.Journal, journalRows);
             var foundRows = bk.Reward.Consumables.Select(id => (Func<RectTransform, float, RectTransform>)((parent, width) =>
-                ResIconRow(parent, width, ExploreIcons.ItemIcon(id), 18f, ink, null, ExplorationText.ItemName(id), false, pStyle))).ToList();
+                ResIconRow(parent, width, id, 28f, ink, null, ExplorationText.ItemName(id), false, pStyle))).ToList();
             if (bk.Reward.Pages > 0)
             {
                 int pages = bk.Reward.Pages;
@@ -1378,13 +1378,14 @@ namespace Trial.Explore
         private static RectTransform ResIconRow(RectTransform parent, float width, string icon, float size, Rgba color, IcoOpts opts, string text, bool rich, TextStyle style)
         {
             RectTransform p = Ui.Div(parent, "p");
-            PathGraphic g = icon != null ? ExploreIcons.Ico(p, icon, size, color, opts) : null;
+            RectTransform g = icon != null ? ItemPicture.Make(p, icon, 0f, 0f, size) : null;
+            if (!g && icon != null) g = ExploreIcons.Ico(p, icon, size, color, opts).rectTransform;
             float tx = g ? size + 8f : 0f;
             TextStyle s = rich ? RichStyle(style) : style;
             TMP_Text t = Label.Make(p, rich ? Rich(text, s, true) : text ?? "", s, tx, 0f, Math.Max(1f, width - tx), null, "text");
             float th = ResCssHeight(t, s, rich);
             float h = Math.Max(g ? size : 0f, th);
-            if (g) Ui.Place(g.rectTransform, 0f, (h - size) / 2f);
+            if (g) Ui.Place(g, 0f, (h - size) / 2f);
             Ui.Place(t.rectTransform, tx, (h - th) / 2f);
             UiNode.Of(p).Place(0f, 0f, width, h);
             return p;
@@ -1395,7 +1396,7 @@ namespace Trial.Explore
         {
             RectTransform p = Ui.Div(parent, "p");
             RectTransform icon = LineIcon(p, line, ink);
-            Vector2 box = ResLineIconBox(line);
+            Vector2 box = icon ? icon.sizeDelta : new Vector2(20f, 0f);
             float tx = box.x + 8f;
             TextStyle s = RichStyle(style);
             TMP_Text t = Label.Make(p, Rich(line, s, true), s, tx, 0f, Math.Max(1f, width - tx), null, "text");
@@ -1405,19 +1406,6 @@ namespace Trial.Explore
             Ui.Place(t.rectTransform, tx, (h - th) / 2f);
             UiNode.Of(p).Place(0f, 0f, width, h);
             return p;
-        }
-
-        // js: scenes/explore/ExploreScene.js:963 (lineIcon's sizes: heart 20, pip 18, miasma / seal / page / pouch 20, the dot 20 × 0)
-        /// <summary>The box lineIcon(line) takes in its row: its width and its height (the blank dot has none).</summary>
-        private static Vector2 ResLineIconBox(string line)
-        {
-            string l = line ?? "";
-            if (l.StartsWith("HP", StringComparison.Ordinal)) return new Vector2(20f, 20f);
-            if (l.StartsWith("最大スタミナ", StringComparison.Ordinal) || l.StartsWith("スタミナ", StringComparison.Ordinal)) return new Vector2(18f, 18f);
-            if (l.StartsWith("瘴気", StringComparison.Ordinal) || l.StartsWith("カード", StringComparison.Ordinal) ||
-                l.StartsWith("希少な頁", StringComparison.Ordinal) || l.StartsWith("頁", StringComparison.Ordinal) ||
-                l.StartsWith("消耗品", StringComparison.Ordinal)) return new Vector2(20f, 20f);
-            return new Vector2(20f, 0f); // .ocbg-explore-fc-dot: width 20, flex none, empty
         }
 
         /// <summary>A note (p.ocbg-explore-result-note: display block, a size down, wraps).</summary>
@@ -1614,7 +1602,7 @@ namespace Trial.Explore
             catch (Exception) { return ResCardStub(parent, ExploreCardFace.CardName(id, book)); }
             try
             {
-                OcbCard card = Ocb.Card(parent, def, new OcbCardState { Fit = "b" });
+                OcbCard card = Ocb.Card(parent, def);
                 stub = false;
                 return card.Root;
             }

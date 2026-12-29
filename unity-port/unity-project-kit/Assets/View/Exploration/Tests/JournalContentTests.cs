@@ -26,7 +26,7 @@ namespace Exploration.Tests
 
             foreach (string id in ids) Assert.That(EnemyJournal.Find(id), Is.Not.Null, id);
             Assert.That(EnemyJournal.All.Select(e => e.Id), Is.Unique);
-            Assert.That(EnemyJournal.All.Count, Is.EqualTo(14), "the roster's thirteen of §2〜§6 and 竜王 of §7");
+            Assert.That(EnemyJournal.All.Count, Is.EqualTo(18), "the roster's sixteen of §2〜§6, 蔓冠の大鹿 of §17.1 and 竜王 of §12");
         }
 
         [Test]
@@ -60,8 +60,8 @@ namespace Exploration.Tests
         public void ABossPage_AddsItsAdaptationConditions_AtTwo()
         {
             // roster §1.5: 開示度 2 writes each adaptation's condition on the page, one row per row of the
-            // tables of §4.4 / §5.4 / §6.4 / §7.11.
-            var expected = new Dictionary<string, int> { ["miasma_priest"] = 4, ["abyss_angler"] = 4, ["distortion_root"] = 7, ["dragon_god"] = 4 };
+            // tables of §4.4 / §5.4 / §6.4 / §12.6 / §17.1.
+            var expected = new Dictionary<string, int> { ["vine_crown_stag"] = 1, ["miasma_priest"] = 4, ["abyss_angler"] = 4, ["distortion_root"] = 7, ["dragon_god"] = 4 };
             foreach (EnemyJournalEntry entry in EnemyJournal.All)
             {
                 int count = expected.TryGetValue(entry.Id, out int n) ? n : 0;
@@ -295,7 +295,7 @@ namespace Exploration.Tests
             journal.Follow(session);
             MapNode elite = session.State.Map.Nodes.First(n => n.Kind == NodeKind.Elite);
 
-            // Layer 1's elite slot is the one chain 錆槍 → 瘴牙 (encounters_and_rewards_v4.md §2).
+            // Layer 1's elite slot is the one chain 錆槍 → 森のスライム (encounters_and_rewards_v4.md §2).
             NodeIntel chain = journal.ForNode(elite, 1, false);
             Assert.That(chain.EnemyName, Is.EqualTo("錆槍の竜兵 → ？"));
             Assert.That(chain.Disclosure, Is.Zero);
@@ -337,7 +337,7 @@ namespace Exploration.Tests
             var session = new ExplorationSession(new RunStart { Seed = 3 }, journal);
             journal.Follow(session);
             string boss = LifeJournal.SurveyTarget(1);
-            Assert.That(boss, Is.EqualTo("shadow_hound"), "layer 1's boss slot (encounters_and_rewards_v4.md §2)");
+            Assert.That(boss, Is.EqualTo("vine_crown_stag"), "layer 1's boss slot (encounters_and_rewards_v4.md §2)");
             Assert.That(journal.DisclosureOf(boss), Is.Zero);
             Assert.That(journal.DisclosureOf("distortion_root"), Is.Zero, "layer 7 has no survey, and its boss starts at 0 like the rest (§6.11)");
 

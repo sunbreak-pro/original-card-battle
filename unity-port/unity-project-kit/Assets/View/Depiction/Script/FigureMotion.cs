@@ -31,6 +31,16 @@ namespace Depiction
 
         public static string Folder(string id) => Root + "/" + Require(id);
 
+        /// <summary>
+        /// The pose whose picture is worn for <paramref name="pose"/> by a figure that has the pictures named (#1069): a pose
+        /// without its own keeps the standing picture.
+        /// </summary>
+        public static FigurePose Worn(FigurePose pose, bool hasAct, bool hasHit, bool hasDown)
+        {
+            bool own = pose == FigurePose.Act ? hasAct : pose == FigurePose.Hit ? hasHit : pose == FigurePose.Down && hasDown;
+            return own ? pose : FigurePose.Idle;
+        }
+
         /// <summary>The file a pose is read from. <see cref="FigurePose.Act"/> is a prefix: the first act_* picture is taken.</summary>
         public static string FileName(string id, FigurePose pose)
         {
@@ -46,6 +56,9 @@ namespace Depiction
         }
 
         public static string PathOf(string id, FigurePose pose) => Folder(id) + "/" + FileName(id, pose);
+
+        /// <summary>A part of a standing picture that is cut to move (<see cref="FigureRig"/>), in a folder of its own beside it.</summary>
+        public static string PartPathOf(string id, string part) => Folder(id) + "/rig/chr_" + id + "_rig_" + part + ".png";
 
         private static string Require(string id)
         {
@@ -280,5 +293,16 @@ namespace Depiction
             float u = Math.Min(1f, Math.Max(0f, t / FadeFrom));
             return u * u; // eases in: the body gives way, then drops
         }
+    }
+
+    /// <summary>The player's fall by parts (FigureRig.Down): he kneels where he stands, then darkens and fades over the last part of it.</summary>
+    public static class KneelShape
+    {
+        public const float DarkFrom = 0.5f, DarkUntil = 0.8f, FadeFrom = 0.72f;
+        public const float DarkTo = 0.5f;
+
+        public static float Brightness(float t) => 1f - (1f - DarkTo) * FigureSway.Smooth(DarkFrom, DarkUntil, t);
+
+        public static float Alpha(float t) => 1f - FigureSway.Smooth(FadeFrom, 1f, t);
     }
 }

@@ -60,7 +60,8 @@ namespace Exploration.Bridge
         /// §4.2 for a won encounter on a node of <paramref name="kind"/>. Cards the player already owns
         /// are left out.
         ///
-        /// - A real boss (セルク / ガルド / 歪みの根): its three cards, all learned.
+        /// - A real boss (セルク / ガルド / 歪みの根): its three cards, all learned. 蔓冠の大鹿 has none yet (roster
+        ///   §17.1 「固有カードは未定」) and teaches nothing here; BattleRewards deals it a card from the pile.
         /// - A stand-in boss that is an elite (門竜 on layer 4, 不退 on layer 5): that elite's two cards,
         ///   all learned.
         /// - A real elite: its two cards offered, one to pick.

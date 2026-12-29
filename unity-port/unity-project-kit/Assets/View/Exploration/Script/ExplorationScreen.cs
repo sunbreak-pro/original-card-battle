@@ -175,12 +175,13 @@ namespace Exploration
     /// <summary>One way into a node: 「進む」, 「休む」, 「訓練する」 or 「移る」.</summary>
     public sealed class StepOption
     {
-        public StepOption(string label, RestChoice choice, StepForecast forecast, bool jump = false)
+        public StepOption(string label, RestChoice choice, StepForecast forecast, bool jump = false, bool startsBattle = false)
         {
             Label = label;
             Choice = choice;
             Forecast = forecast;
             Jump = jump;
+            StartsBattle = startsBattle;
         }
 
         public string Label { get; }
@@ -195,6 +196,12 @@ namespace Exploration
         /// not a step (tools_and_consumables_v4.md §3).
         /// </summary>
         public bool Jump { get; }
+
+        /// <summary>
+        /// The way in is no step: it starts the trial's entry battle that waited on the press
+        /// (ExplorationSession.StartEntryBattle, #1104).
+        /// </summary>
+        public bool StartsBattle { get; }
 
         /// <summary>Stepping here runs the calendar out, so the button asks first.</summary>
         public bool NeedsConfirm => Forecast != null && Forecast.IsExpiry;
@@ -252,12 +259,10 @@ namespace Exploration
         public IReadOnlyList<string> Detail { get; init; }
 
         /// <summary>
-        /// Who stands in the detail panel's window on a map drawn as chambers (#1050): one entry per enemy of a combat
-        /// node, known when the journal names it, unknown (「？」) otherwise. Empty for the other kinds.
+        /// The node draws the beckon now: a node the player can walk to, or, while the trial's entry battle waits on the
+        /// press (#1104), the entry alone.
         /// </summary>
-        public IReadOnlyList<WindowFigure> Figures { get => _figures; init => _figures = value ?? new WindowFigure[0]; }
-
-        private readonly IReadOnlyList<WindowFigure> _figures = new WindowFigure[0];
+        public bool Beckons { get; init; }
     }
 
     /// <summary>A link between two nodes. Lit when it leads from where the player stands to somewhere they can go.</summary>
@@ -474,6 +479,7 @@ namespace Exploration
         private readonly IReadOnlyList<EventOutcome> _events = new EventOutcome[0];
         private readonly MapLayout _layout = MapLayout.Full;
         private readonly IReadOnlyList<DepthCell> _depths = new DepthCell[0];
+        private readonly IReadOnlyList<KindRow> _kinds = new KindRow[0];
 
         /// <summary>「第 2 層　■■の秘跡」, 「第 3 層　大黒蛇の住処（竜の領域）」 or 「竜の領域 第 4 層」 (§6.2).</summary>
         public string LayerTitle { get; init; }
@@ -536,6 +542,12 @@ namespace Exploration
         /// <summary>The depth column on the map's left (Strata): one cell per layer, top down.</summary>
         public IReadOnlyList<DepthCell> Depths { get => _depths; init => _depths = value ?? new DepthCell[0]; }
 
+        /// <summary>What the sheet on a strata map's right says of each kind of room (#1085); empty on a plain map.</summary>
+        public IReadOnlyList<KindRow> Kinds { get => _kinds; init => _kinds = value ?? new KindRow[0]; }
+
+        /// <summary>The pictures of a strata map, or null for a layer drawn without them.</summary>
+        public MapArt Art { get; init; }
+
         /// <summary>The calendar drawn as one bar (Strata).</summary>
         public CalendarBar Calendar { get; init; }
 
@@ -595,6 +607,12 @@ namespace Exploration
 
         /// <summary>Trial extension: every event of this life so far, oldest first.</summary>
         public IReadOnlyList<EventOutcome> Events { get => _events; init => _events = value ?? new EventOutcome[0]; }
+
+        /// <summary>
+        /// The trial's entry battle waits on a press of the entry (#1104): the map is up and can be read, the entry's
+        /// one way in (StepOption.StartsBattle) and Enter start the battle, and no other node can be walked to yet.
+        /// </summary>
+        public bool AwaitsEntryBattle { get; init; }
 
         /// <summary>
         /// The map takes input only while no card covers it. The carried items, the band and

@@ -1,0 +1,40 @@
+{
+ "width": 1280,
+ "height": 784,
+ "seeds": [
+  1,
+  2
+ ],
+ "jobs": [
+  {
+   "id": "observe_p1",
+   "name": "観察 p1",
+   "text": "Modern Japanese anime game card illustration, anime character design rendered with rich painterly digital colouring, soft gradients over clear cel shadows, fine coloured line art, luminous rim light, atmospheric painted background, polished and stylish. Dark fantasy mood, muted dark surroundings, one strong focal point that still reads when the picture is shrunk to a thumbnail. Extreme close-up of one single large anime eye filling the whole wide landscape picture, focused and watchful, thick dark upper lash line, a sharp eyebrow, strands of brown hair falling across the edges; the huge clear blue iris glows with layered light and one thin ring of bright pale light around the pupil. Cold blue-grey light, soft dark edges, still and quiet. The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
+  },
+  {
+   "id": "boar_rush_p1",
+   "name": "猪突猛進 p1",
+   "text": "Modern Japanese anime game card illustration, anime character design rendered with rich painterly digital colouring, soft gradients over clear cel shadows, fine coloured line art, luminous rim light, atmospheric painted background, polished and stylish. Dark fantasy mood, muted dark surroundings, one strong focal point that still reads when the picture is shrunk to a thumbnail. Wide landscape picture, low three-quarter front view: a young anime hero swordsman with spiky messy brown hair, sharp bright blue anime eyes, a ragged slate-blue shawl and long torn cloak, dark leather boots and a straight steel longsword sprinting at full speed toward the viewer, body leaning far forward, one knee driving up, front shoulder first, sword trailing low behind; behind and around the runner a huge rolling cloud of brick-red dust and smoke swirls into the vague shape of a charging boar's head, two long curved tusks made of pale smoke sweeping forward on both sides of the runner, its edges dissolving into the cloud. Broken branches flying. The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
+  },
+  {
+   "id": "iron_block_p1",
+   "name": "鉄の受け p1",
+   "text": "Modern Japanese anime game card illustration, anime character design rendered with rich painterly digital colouring, soft gradients over clear cel shadows, fine coloured line art, luminous rim light, atmospheric painted background, polished and stylish. Dark fantasy mood, muted dark surroundings, one strong focal point that still reads when the picture is shrunk to a thumbnail. Wide landscape picture, seen from the side: a forearm in a heavy riveted dark iron gauntlet is held upright and slanted across the middle of the picture like a shield, elbow at the bottom, clenched fist at the top; from the right three huge curved black monster claws press against the outer side of the forearm plate and grind to a stop there; bright orange sparks spray sideways from the plate where the claws touch it. Dark charcoal background, strong contrast. The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
+  },
+  {
+   "id": "observe_p2",
+   "name": "観察 p2",
+   "text": "Digital painting in Japanese light novel cover style, anime face and proportions, almost no outlines, shapes built from broad flat planes of muted colour with crisp edges, a few bold brush marks, cinematic lighting and deep shadow. Dark fantasy mood, muted dark surroundings, one strong focal point that still reads when the picture is shrunk to a thumbnail. Extreme close-up of one single large anime eye filling the whole wide landscape picture, focused and watchful, thick dark upper lash line, a sharp eyebrow, strands of brown hair falling across the edges; the huge clear blue iris glows with layered light and one thin ring of bright pale light around the pupil. Cold blue-grey light, soft dark edges, still and quiet. The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
+  },
+  {
+   "id": "boar_rush_p2",
+   "name": "猪突猛進 p2",
+   "text": "Digital painting in Japanese light novel cover style, anime face and proportions, almost no outlines, shapes built from broad flat planes of muted colour with crisp edges, a few bold brush marks, cinematic lighting and deep shadow. Dark fantasy mood, muted dark surroundings, one strong focal point that still reads when the picture is shrunk to a thumbnail. Wide landscape picture, low three-quarter front view: a young anime hero swordsman with spiky messy brown hair, sharp bright blue anime eyes, a ragged slate-blue shawl and long torn cloak, dark leather boots and a straight steel longsword sprinting at full speed toward the viewer, body leaning far forward, one knee driving up, front shoulder first, sword trailing low behind; behind and around the runner a huge rolling cloud of brick-red dust and smoke swirls into the vague shape of a charging boar's head, two long curved tusks made of pale smoke sweeping forward on both sides of the runner, its edges dissolving into the cloud. Broken branches flying. The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
+  },
+  {
+   "id": "iron_block_p2",
+   "name": "鉄の受け p2",
+   "text": "Digital painting in Japanese light novel cover style, anime face and proportions, almost no outlines, shapes built from broad flat planes of muted colour with crisp edges, a few bold brush marks, cinematic lighting and deep shadow. Dark fantasy mood, muted dark surroundings, one strong focal point that still reads when the picture is shrunk to a thumbnail. Wide landscape picture, seen from the side: a forearm in a heavy riveted dark iron gauntlet is held upright and slanted across the middle of the picture like a shield, elbow at the bottom, clenched fist at the top; from the right three huge curved black monster claws press against the outer side of the forearm plate and grind to a stop there; bright orange sparks spray sideways from the plate where the claws touch it. Dark charcoal background, strong contrast. The main subject is large and sits in the middle, the upper left and upper right corners are calm and dark. No text, no letters, no border, no frame."
+  }
+ ]
+}

@@ -15,14 +15,28 @@ namespace Trial.Kit
 
         private const float Huge = 100000f;
 
+        // In Play the labels must end with the session, as their runtime faces do: one that outlives its face is laid out with
+        // TMP's default font and logs a warning for every Japanese glyph.
+        private static HideFlags Flags => Application.isPlaying ? HideFlags.HideInHierarchy : HideFlags.HideAndDontSave;
+
+        private static void Drop(GameObject go)
+        {
+            if (Application.isPlaying) UnityEngine.Object.Destroy(go);
+            else UnityEngine.Object.DestroyImmediate(go);
+        }
+
         private static TextMeshProUGUI Probe(TextStyle style)
         {
             string key = style.LayoutKey();
-            if (Probes.TryGetValue(key, out TextMeshProUGUI t) && t) return t;
+            if (Probes.TryGetValue(key, out TextMeshProUGUI t) && t)
+            {
+                if (t.font) return t;
+                Drop(t.gameObject);
+            }
             if (!_host)
             {
                 // TMP lays text out only under an enabled Canvas: a canvas of its own that never shows (display 8, alpha 0).
-                _host = new GameObject("TrialTextMeasure", typeof(RectTransform)) { hideFlags = HideFlags.HideAndDontSave };
+                _host = new GameObject("TrialTextMeasure", typeof(RectTransform)) { hideFlags = Flags };
                 if (Application.isPlaying) UnityEngine.Object.DontDestroyOnLoad(_host);
                 var canvas = _host.AddComponent<Canvas>();
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -30,7 +44,7 @@ namespace Trial.Kit
                 canvas.additionalShaderChannels = AdditionalCanvasShaderChannels.TexCoord1 | AdditionalCanvasShaderChannels.Normal | AdditionalCanvasShaderChannels.Tangent;
                 _host.AddComponent<CanvasGroup>().alpha = 0f;
             }
-            var go = new GameObject("probe " + key, typeof(RectTransform)) { hideFlags = HideFlags.HideAndDontSave };
+            var go = new GameObject("probe " + key, typeof(RectTransform)) { hideFlags = Flags };
             go.transform.SetParent(_host.transform, false);
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
@@ -104,7 +118,7 @@ namespace Trial.Kit
         /// <summary>Drops the measuring labels (fonts changed, or to free them).</summary>
         public static void Clear()
         {
-            foreach (TextMeshProUGUI t in Probes.Values) if (t) UnityEngine.Object.Destroy(t.gameObject);
+            foreach (TextMeshProUGUI t in Probes.Values) if (t) Drop(t.gameObject);
             Probes.Clear();
         }
 
@@ -112,9 +126,20 @@ namespace Trial.Kit
         private static void ResetStatics()
         {
             Probes.Clear();
-            // The host is HideAndDontSave, so it outlives a Play session; its probes point at destroyed fonts.
             if (_host) UnityEngine.Object.DestroyImmediate(_host);
             _host = null;
         }
+
+#if UNITY_EDITOR
+        // Labels made in Edit mode (the EditMode tests) lose their faces when Play starts.
+        [UnityEditor.InitializeOnLoadMethod]
+        private static void DropBeforePlay()
+        {
+            UnityEditor.EditorApplication.playModeStateChanged += change =>
+            {
+                if (change == UnityEditor.PlayModeStateChange.ExitingEditMode) ResetStatics();
+            };
+        }
+#endif
     }
 }

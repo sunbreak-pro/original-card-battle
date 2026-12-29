@@ -1,11 +1,11 @@
 // The hold decorations of the battle's hand (TargetMarkView, ThrowLineView, the prediction tag; docs/BATTLE_SCENE.md
 // §6a): the target hooks around each framed figure (layer fx) with their light, the prediction tag on each reached
-// frame's top edge (layer float, with 重撃's recovery-cut mark), and the throw line (layer marks). Port of
+// frame's top edge (layer float, with the recovery-cut mark), and the throw line (layer marks). Port of
 // scenes/battle/hand-marks.js.
 //
 // The hold decorations of the hand module: ports of TargetMarkView.cs (the four corner hooks around the figure a held
 // card lands on, with the one predicted value on the top edge, battle-visual-v1 §5.2 / §5.3) and ThrowLineView.cs (the
-// amber dashed line at y 790 a self card is released above), plus the zone fade of DepictionPlayer.BeginHold
+// amber dashed line at L.Throw.Y a self card is released above), plus the zone fade of DepictionPlayer.BeginHold
 // (EffectId.ReceiverShow / ThrowLineShow). ReceiverView draws nothing since #242: the receiver is only the box
 // ReceiverDrop tests (the field's geom.Receiver(s)).
 //
@@ -24,7 +24,6 @@
 // (SetTarget) is lit; the other reached frames keep their amber hooks.
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using Depiction;
 using Trial.Geometry;
 using Trial.Kit;
@@ -78,10 +77,6 @@ namespace Trial.Battle
         // js: scenes/battle/hand-marks.js:34
         private const float OutMin = 2f;
 
-        /// <summary>HEAVY_WORD — CoreText.EffectWord of TraitEffect.HeavyBlow, as the lamp line prints it.</summary>
-        // js: scenes/battle/hand-marks.js:36
-        private static readonly Regex HeavyWord = new Regex(@"(^|[\s／→])重撃(\s|$)", RegexOptions.CultureInvariant);
-
         /// <summary>HOOK / HOOK_W: hooks 26 long, 3 thick (steel 2).</summary>
         // js: scenes/battle/hand-marks.js:37
         private const float Hook = 26f;
@@ -119,6 +114,8 @@ namespace Trial.Battle
         /// </summary>
         private static readonly Rgba EnemyMark = DsTokens.Crimson;
 
+        private const float RiseMs = 120f;
+
         /// <summary>hand.css: .ocbg-battle-pred.is-other { filter: grayscale(0.85) brightness(0.62); }</summary>
         private static readonly ColorFilter OtherTagFilter = ColorFilter.Parse("grayscale(0.85) brightness(0.62)");
 
@@ -133,6 +130,8 @@ namespace Trial.Battle
             public OcbTargetFrame El;
             public GradientGraphic Light;
             public OcbElement Tag;
+            /// <summary>How far Tag stands over the frame's top edge now, clear of the held card (PredTagPlace).</summary>
+            public float Rise;
             /// <summary>The .is-focus class as it stands on El.</summary>
             public bool Focus;
             /// <summary>The .is-other class as it stands on Tag.</summary>
@@ -238,9 +237,9 @@ namespace Trial.Battle
             // hand.css: .ocbg-battle-pred { pointer-events: none; z-index: 1; }
             fr.Tag.Node.PointerEvents = PointerEvents.None;
             fr.Tag.Node.Z = 1;
-            // battle_ui_ux_v2 §3.1 / §3.6 (c) (review 21): a 重撃 card whose lamp is lit on this enemy carries, beside the value
+            // battle_ui_ux_v2 §3.1 / §3.6 (c) (review 21): a card that cuts the next recovery and whose condition holds on this enemy carries, beside the value
             // (which holds the +6), 「次の回復 −1」 as its mark — one next-recovery pip, struck through. No words (§3.2).
-            if (HeavyLitOn(face, fr.Unit))
+            if (CutsRecoveryOn(face, fr.Unit))
             {
                 RecoveryCutMark(fr.Tag.Root);
                 Ocb.Flow(fr.Tag.Root, Ocb.PredCss);
@@ -248,11 +247,11 @@ namespace Trial.Battle
             if (fr.Side == UnitSide.Enemy && fr.Tag.Box) fr.Tag.Box.SetBorderColor(EnemyMark);
         }
 
-        /// <summary>The face's trait is 重撃 (CoreText.TraitLine's effect word on the lamp line) and its lamp is lit on enemy `unit`.</summary>
+        /// <summary>The card's conditional effect cuts the next recovery and holds on enemy `unit`.</summary>
         // js: scenes/battle/hand-marks.js:120
-        private static bool HeavyLitOn(CardFace face, int unit)
+        private static bool CutsRecoveryOn(CardFace face, int unit)
         {
-            if (face == null || face.Plain || !HeavyWord.IsMatch((face.TraitText ?? "") + " " + (face.TraitBottom ?? ""))) return false;
+            if (face == null || !face.CutsRecovery) return false;
             if (face.Aim == CardAim.Single) return face.LitFor(unit >= 0 ? unit : face.TargetUnit >= 0 ? face.TargetUnit : 0);
             return face.TraitLit;
         }
@@ -311,9 +310,31 @@ namespace Trial.Battle
             // as in Unity's 02-grab-attack-in-frame. Only the prediction tag stands in front (layer float, DS rule).
         }
 
-        /// <summary>The tag's middle y on frame `fr` (box = its box now): the frame's top edge (the badge over it rises for it).</summary>
+        /// <summary>The tag's middle y on frame `fr` (box = its box now): the frame's top edge, or over the held card (the badge rises for it).</summary>
         // js: scenes/battle/hand-marks.js:168
-        private static float TagY(Frame fr, HookBox box) => box.Y;
+        private static float TagY(Frame fr, HookBox box) => PredTagPlace.Home(box.Y) - fr.Rise;
+
+        /// <summary>Each tag eases to where it clears the held card (`card`, null for none), as fast as the omen badge lifts.</summary>
+        private void StepRise(float dt, StageBox? card)
+        {
+            float share = (float)(1.0 - Math.Exp(-3.0 * dt / RiseMs));
+            foreach (Frame fr in _frames)
+            {
+                HookBox? box = fr.Tag != null ? BoxOf(fr.Side, fr.Unit) : null;
+                if (box == null) continue;
+                float to = PredTagPlace.Rise(PredTagPlace.Home(box.Value.Y), box.Value.Cx, fr.Tag.Root.rect.width, card,
+                    fr.Side == UnitSide.Enemy ? PredTagPlace.EnemyMinY : PredTagPlace.PlayerMinY);
+                fr.Rise = Math.Abs(to - fr.Rise) < 0.25f ? to : fr.Rise + (to - fr.Rise) * share;
+            }
+        }
+
+        /// <summary>How far enemy `unit`'s tag stands over its frame's top edge now (0 without one).</summary>
+        public float TagRise(int unit)
+        {
+            foreach (Frame fr in _frames)
+                if (fr.Tag != null && fr.Side == UnitSide.Enemy && (fr.Unit < 0 || fr.Unit == unit)) return fr.Rise;
+            return 0f;
+        }
 
         /// <summary>
         /// hand.css: .ocbg-battle-hooks.is-steel.is-focus svg path:last-child { stroke: var(--ink-muted); stroke-width: 3px; }
@@ -486,11 +507,13 @@ namespace Trial.Battle
             if (_line) { Ui.Remove(_line); _line = null; }
         }
 
-        /// <summary>update() — per frame: follow the figures, and the fade.</summary>
+        /// <summary>update() — per frame: follow the figures, and the fade. `card`: the held card's box now, which the tags keep clear of.</summary>
         // js: scenes/battle/hand-marks.js:277
-        public void Update()
+        public void Update(float dt, StageBox? card)
         {
-            if (_shown) Place();
+            if (!_shown) return;
+            StepRise(dt, card);
+            Place();
         }
 
         /// <summary>destroy().</summary>

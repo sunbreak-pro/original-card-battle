@@ -176,7 +176,7 @@ namespace Exploration
             {
                 var def = ItemCatalogue.All.FirstOrDefault(d => d.Id == t.Id);
                 bool battle = t.Kind == ReliefKind.Battle;
-                string effect = ExplorationText.ToolEffect(t.Kind, t.Amount);
+                string effect = battle && def != null ? def.EffectLine : ExplorationText.ToolEffect(t.Kind, t.Amount);
                 return new ToolCard(t.Id, def != null ? def.Name : t.Id, ExplorationText.PlayerNote(t.Id),
                     battle ? ExplorationText.SideBattle : ExplorationText.SideExploration, effect);
             }).ToList();

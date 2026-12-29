@@ -159,6 +159,14 @@ namespace Depiction.Bridge
                 case EnemyDefeated fell:
                     QueueFall(fell.Unit);
                     break;
+                // battle_core_v4 §7.5: a host's fall is a fall on screen; its parasite's beat follows.
+                case HostFell host:
+                    _tracks[host.Unit].ReserveHeld = null;
+                    QueueFall(host.Unit);
+                    break;
+                case ParasiteEmerged emerged:
+                    ApplyParasiteEmerged(emerged);
+                    break;
                 case BattleEnded ended when ended.Result == GameResult.Won:
                     for (int k = 0; k < _tracks.Count; k++) QueueFall(k);
                     break;
@@ -166,6 +174,14 @@ namespace Depiction.Bridge
         }
 
         // ---- one function per event (ApplyEvent's longer cases) -----------------------------
+
+        private void ApplyParasiteEmerged(ParasiteEmerged emerged)
+        {
+            EnemyDef parasite = Enemies.ById(emerged.ParasiteId);
+            _tracks[emerged.Unit].Become(parasite, new CombatantState(
+                emerged.HpAfter, emerged.MaxHp, parasite.MaxStamina, parasite.MaxStamina,
+                Guard: 0, Cell: emerged.Cell, Size: parasite.Size, StatusSet.Empty));
+        }
 
         private void ApplyGuardCleared(DepictionEvent ev, GuardCleared cleared)
         {

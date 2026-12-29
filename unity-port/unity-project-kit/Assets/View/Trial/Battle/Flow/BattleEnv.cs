@@ -233,7 +233,7 @@ namespace Trial.Battle
         Marks,
         /// <summary>z 40, hud (+ the hand's guide line): corner, speed, journal, stamina tag, piles, played, reserve hint, end turn.</summary>
         Hud,
-        /// <summary>z 50, field: the enemy-turn shade below y 790.</summary>
+        /// <summary>z 50, field: the enemy-turn shade below the throw line.</summary>
         Shade,
         /// <summary>z 60, hand: the fan.</summary>
         Hand,
@@ -371,6 +371,11 @@ namespace Trial.Battle
         public StagePoint Chest;
         /// <summary>head: L.Head (84 %) of the height up from the feet.</summary>
         public StagePoint Head;
+        /// <summary>
+        /// Unity addition (ArtBody.Omen): the point the omen's foot stands over, px right of the feet and px above them; null =
+        /// over the figure's top, in its middle.
+        /// </summary>
+        public StagePoint? Omen;
         /// <summary>unit: the enemy's unit; −1 for the player.</summary>
         public int Unit = -1;
         /// <summary>down: fallen and gone.</summary>
@@ -515,6 +520,9 @@ namespace Trial.Battle
         public Func<float> DrawerRight { get; set; }
 
         // ---- hand (hand.js:1223) ----
+
+        /// <summary>How far enemy `unit`'s prediction tag stands over its frame's top edge now, clear of the held card (PredTagPlace). Unity only.</summary>
+        public Func<int, float> TagRise { get; set; }
 
         /// <summary>geom.handCard(cardId): the centre of that card now (in the fan or leaving it), or null.</summary>
         // js: scenes/battle/hand.js:1223

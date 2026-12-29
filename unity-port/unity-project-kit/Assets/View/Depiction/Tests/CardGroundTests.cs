@@ -22,7 +22,7 @@ namespace Depiction.Tests
 
         // The type line and the single big value left the face in #242: EnsureParts hides them when an
         // old prefab still has them and never makes them, so a card made in code goes without.
-        private static readonly HashSet<string> Retired = new HashSet<string> { "typeText", "valueText" };
+        private static readonly HashSet<string> Retired = new HashSet<string> { "typeText", "valueText", "traitLamp" };
 
         private readonly List<GameObject> _made = new List<GameObject>();
 

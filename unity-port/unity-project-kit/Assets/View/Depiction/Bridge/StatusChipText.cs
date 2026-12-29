@@ -13,6 +13,7 @@ namespace Depiction.Bridge
         public const string OnSelfGroup = "自分に付ける系";
         public const string LastingGroup = "永続";
         public const string BossGroup = "ボス専用";
+        public const string BrokenLabel = "崩し中";
 
         /// <summary>§7.3: the chip for one status word and its stacks, panel text included.</summary>
         public static StatusChip Chip(StatusKind kind, int stacks)
@@ -27,6 +28,20 @@ namespace Depiction.Bridge
                 Group = GroupWord(family),
                 Effect = Effect(kind, stacks),
                 Decay = Decay(kind),
+            };
+        }
+
+        /// <summary>§4.5 崩し中: no status of the core's, so it has no stacks; its number is the 崩し後 condition's own.</summary>
+        public static StatusChip BrokenChip()
+        {
+            return new StatusChip
+            {
+                Label = BrokenLabel,
+                Kind = ChipKind.OnFoe,
+                Title = BrokenLabel,
+                Group = "敵のようす",
+                Effect = "スタミナが " + Constants.BrokenBelow + " より少ない。これを条件にした札の効果が効く",
+                Decay = "スタミナが " + Constants.BrokenBelow + " 以上に戻ると消える",
             };
         }
 

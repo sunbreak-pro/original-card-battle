@@ -93,6 +93,7 @@ namespace Depiction.Bridge
             var face = new CardFace
             {
                 Id = card.InstanceId,
+                ArtId = def.Id,
                 Name = def.Name,
                 // The cost a コスト −1 trait leaves right now is the core's (TurnLoop.Preview).
                 Cost = preview != null ? preview.Cost : def.Cost,
@@ -102,7 +103,6 @@ namespace Depiction.Bridge
                 TypeLabel = KindWord(kind) + (single ? "・敵単体" : "・自分"),
                 Description = Describe(def.Face, def.Attributes),
                 ValueText = ValueOf(def.Face, def.Attributes),
-                TraitText = TraitLines(def),
                 TraitLit = def.Trait != null && preview != null && preview.TraitHolds,
                 // §2.4: the reach is printed on the card; the core's CanPlay (OutOfReach) is what
                 // refuses the card, not the script.
@@ -294,15 +294,7 @@ namespace Depiction.Bridge
             return face.Power * System.Math.Max(1, face.Hits);
         }
 
-        /// <summary>Every trait of the card on one lamp line; two traits read "間合い2以上 +5 ／ 死力 +3".</summary>
-        public static string TraitLines(CardDef def)
-        {
-            var lines = new List<string>();
-            foreach (Trait trait in def.AllTraits) lines.Add(TraitLine(trait));
-            return string.Join(" ／ ", lines);
-        }
-
-        /// <summary>The trait as printed on the lamp line: condition, then effect ("間合い0 +5", "残4 Guard+3").</summary>
+        /// <summary>The line of a fired trait: condition, then effect ("間合い0 +5", "残4 Guard+3"). #1040 takes it off the screen.</summary>
         public static string TraitLine(Trait trait)
         {
             if (trait == null) return "";
@@ -552,5 +544,8 @@ namespace Depiction.Bridge
 
         /// <summary>#334: see <see cref="StanceStoppedLine"/>.</summary>
         public static string StanceResumedLine(string stanceName) => "構え復帰・" + stanceName;
+
+        /// <summary>The title of the beat a parasite comes out on (<see cref="DepictionEventKind.Emerge"/>); the battle's log prints it.</summary>
+        public static string EmergedTitle(string parasiteId) => Enemies.ById(parasiteId).Name + "が抜け出す";
     }
 }

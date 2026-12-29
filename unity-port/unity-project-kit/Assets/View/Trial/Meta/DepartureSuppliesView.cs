@@ -1,7 +1,7 @@
 // The supplies of 出立's one table (#1051, the design canvas's 出立：支度の卓): the shelf of tools and consumables under the
 // owned cards, and the pack's tool and consumable slots. The JS's 出立の支度 step (scenes/meta/departure.js:509-658) drew
-// them as rows of text with − ×n ＋; here each thing stands on the shelf as itself (its line art until the painted art
-// comes) and goes into the pack when pressed; a full slot takes it out again. The start-position diagram moved into the
+// them as rows of text with − ×n ＋; here each thing stands on the shelf as itself (its painted picture,
+// or its line art in a build without one) and goes into the pack when pressed; a full slot takes it out again. The start-position diagram moved into the
 // reading panel under 間合いの履 (DepartureScene.ReadItem). The screen, the cards, the pack's pile and the keys are
 // DepartureScene.cs; what the supply items are and what a built Departure hands on is Trial.Bridge.DepartureCarry (the
 // port of DepartureSupplies.js); every box's place is Trial.Bridge.DepartTable.
@@ -74,7 +74,7 @@ namespace Trial.Meta
         }
 
         /// <summary>
-        /// One thing on the shelf at <paramref name="box"/>: the socket (62, its line art 30 inside, the amber ring while it is
+        /// One thing on the shelf at <paramref name="box"/>: the socket (62, its picture inside, the amber ring while it is
         /// in the pack), its name under it in two lines at most, and ×n at the socket's top right while it is in the pack.
         /// Pressing it puts one in the pack (refused past the slots); the pointer on it shows it in the reading panel.
         /// </summary>
@@ -90,12 +90,16 @@ namespace Trial.Meta
             BoxGraphic.On(socket);
             item.Socket = CssStates.Of(socket).Base(TableCss.Socket).State(":hover", TableCss.SocketHover).State(".is-in", TableCss.SocketIn);
             item.Socket.Apply(true);
-            string d = DepartTable.LineArtOf(option.Id);
-            const float art = 30f;
-            PathGraphic g = d != null
-                ? PathGraphic.Icon(item.Button.Root, new IconDef(option.Id, d, IconDef.Box24, false), art, DsTokens.Ink)
-                : MetaUtil.Icon(item.Button.Root, "plus", art, DsTokens.Ink);
-            Ui.Place(g.rectTransform, sx + (DepartTable.SocketSize - art) / 2f, (DepartTable.SocketSize - art) / 2f);
+            const float inset = (DepartTable.SocketSize - DepartTable.ShelfPicture) / 2f;
+            if (!ItemPicture.Make(item.Button.Root, option.Id, sx + inset, inset, DepartTable.ShelfPicture))
+            {
+                string d = DepartTable.LineArtOf(option.Id);
+                const float art = 30f;
+                PathGraphic g = d != null
+                    ? PathGraphic.Icon(item.Button.Root, new IconDef(option.Id, d, IconDef.Box24, false), art, DsTokens.Ink)
+                    : MetaUtil.Icon(item.Button.Root, "plus", art, DsTokens.Ink);
+                Ui.Place(g.rectTransform, sx + (DepartTable.SocketSize - art) / 2f, (DepartTable.SocketSize - art) / 2f);
+            }
 
             TextStyle ns = MetaStyle.P(TableCss.ItemName);
             ns.Align = TextAlign.Center;
@@ -169,15 +173,20 @@ namespace Trial.Meta
                 };
                 if (full) plate.Area.HoverChanged += on => _s.HoverItem(on ? opt : null, kind);
 
-                // the number in its circle (30), then the name or 「空き」
-                const float padX = 12f, no = 30f;
-                RectTransform n = Ocb.El(plate.Root, "ocbg-meta-slot-n", TableCss.SlotNo);
-                Label.Make(n, (i + 1).ToString(CultureInfo.InvariantCulture), MetaStyle.Text(TableCss.SlotNo), "text");
-                Ocb.Flow(n, TableCss.SlotNo);
-                UiNode.Of(n).Place(padX, (box.H - no) / 2f);
+                // the thing's picture, or the number in its circle (30), then the name or 「空き」
+                const float padX = 12f;
+                float lead = DepartTable.SlotPicture;
+                if (!full || !ItemPicture.Make(plate.Root, id, padX, (box.H - lead) / 2f, lead))
+                {
+                    lead = 30f;
+                    RectTransform n = Ocb.El(plate.Root, "ocbg-meta-slot-n", TableCss.SlotNo);
+                    Label.Make(n, (i + 1).ToString(CultureInfo.InvariantCulture), MetaStyle.Text(TableCss.SlotNo), "text");
+                    Ocb.Flow(n, TableCss.SlotNo);
+                    UiNode.Of(n).Place(padX, (box.H - lead) / 2f);
+                }
                 TextStyle bs = MetaStyle.Text(full ? TableCss.SlotName : TableCss.SlotEmpty);
                 string word = full ? opt.Name : MetaText.EmptySlot;
-                float tx = padX + no + 10f;
+                float tx = padX + lead + 8f;
                 float avail = Math.Max(1f, box.W - tx - padX);
                 Label.Make(plate.Root, word, bs, tx, (box.H - bs.LineHeightPx) / 2f, Math.Min(TextMeasure.Width(word, bs), avail) + 0.01f, bs.LineHeightPx, "b");
                 plates.Add(plate);

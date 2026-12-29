@@ -306,7 +306,7 @@ namespace Trial.Battle
         {
             /// <summary>
             /// The 「予測値」 row: the tag's number, then what makes it — the power before the enemy's Guard and the Guard when one
-            /// takes part of a blow (Unity, #820), and the printed value with the marks and the trait when the power differs from
+            /// takes part of a blow (Unity, #820), and the printed value with the marks and the fired condition when the power differs from
             /// it. `printed` null is a card with no value; `mods` are the marks' words (「強化 ×1.5」). Empty with no prediction.
             /// </summary>
             public static string Predicted(string preview, GuardSplit split, string printed, IReadOnlyList<string> mods, bool lit)
@@ -321,7 +321,7 @@ namespace Trial.Battle
                 {
                     var basis = new List<string> { "表の値 " + printed };
                     if (mods != null) basis.AddRange(mods);
-                    if (lit) basis.Add("特性");
+                    if (lit) basis.Add("条件");
                     parts.Add(string.Join("・", basis));
                 }
                 return parts.Count == 0 ? preview : preview + "（" + string.Join("・", parts) + "）";
@@ -544,6 +544,7 @@ namespace Trial.Battle
         private int _heldUnit = -1;
         private CardFace _hoveredFace;
         private CardFace _reachFor;
+        private bool _lineShown;
         private bool _finishedCalled;
         private Action _resultSkip;
         /// <summary>When (real ms) the result card had risen (null before), and the last press that asked to skip it.</summary>
@@ -867,6 +868,10 @@ namespace Trial.Battle
 
         /// <summary>The floor line a float's path stays over (FLOAT_OVER_FEET).</summary>
         private const float FloatFloor = L.FeetY - FloatOverFeet; // js: scenes/battle/player.js:432
+        // The player's own floats: the start this far under the chest, the end's middle this far under the head point, so that
+        // half a tag (about 29 px) stays off the face.
+        private const float OwnFloatDrop = 32f;
+        private const float OwnFloatUnderHead = 36f;
 
         /// <summary>UNDER_BADGES merged into `o`: { avoid: badgeBoxes, avoidGap: FLOAT_UNDER_BADGE, lowest: floatFloor }.</summary>
         // js: scenes/battle/player.js:433
@@ -933,6 +938,8 @@ namespace Trial.Battle
                 lines.Add(LogText.Foe(LogWho(UnitSide.Enemy, UnitOf(ev), ev.After), ev.Title));
             else if ((ev.Kind == DepictionEventKind.PlayCard || ev.Kind == DepictionEventKind.FreeStep) && !string.IsNullOrEmpty(ev.Title))
                 lines.Add(LogText.Mine(ev.Title));
+            // Unity: the JS has no parasites (battle_core_v4 §7.5). The beat has no cue, so its title is the whole line.
+            else if (ev.Kind == DepictionEventKind.Emerge) lines.Add(ev.Title);
             var hpNow = new Dictionary<string, int?>(StringComparer.Ordinal);
             string HpOf(Cue c)
             {
@@ -1339,11 +1346,19 @@ namespace Trial.Battle
             _hud.LiftOmen(_heldFace != null ? _hand.TaggedUnits() : Array.Empty<int>());
         }
 
-        /// <summary>UpdateFloorReach: the cells an enemy-aimed card reaches light while it is hovered (not busy) or held.</summary>
+        /// <summary>
+        /// UpdateFloorReach: the cells an enemy-aimed card reaches light while it is hovered (not busy) or held. Unlike the JS,
+        /// the whole line of cells is shown for any such card, a step or a guard included, and stands faint otherwise.
+        /// </summary>
         // js: scenes/battle/player.js:780
         private void UpdateFloorReach()
         {
             CardFace face = _heldFace ?? (!_busy ? _hoveredFace : null);
+            if (_lineShown != (face != null))
+            {
+                _lineShown = face != null;
+                _field.ShowLine(_lineShown);
+            }
             if (face == null || face.Aim != CardAim.Single) face = null;
             if (face == _reachFor) return;
             _reachFor = face;
@@ -1351,7 +1366,7 @@ namespace Trial.Battle
             else _field.HideReach();
         }
 
-        /// <summary>ShowEnemyTurn: the shade below y 790 and the end-turn plate at 40%.</summary>
+        /// <summary>ShowEnemyTurn: the shade below the throw line and the end-turn plate at 40%.</summary>
         // js: scenes/battle/player.js:790
         private void ShowEnemyTurn(bool on)
         {
@@ -1381,7 +1396,7 @@ namespace Trial.Battle
                 int u = k;
                 FigureGeom g = Figure(UnitSide.Enemy, u);
                 if (g != null)
-                    units.Add(new FollowUnit { Unit = u, X = FollowX(g), Top = L.FeetY - g.Height, Size = Math.Max(1, uf.Size > 0 ? uf.Size : 1), Down = uf.Unit.Down || g.Down, Walking = g.Walking });
+                    units.Add(new FollowUnit { Unit = u, X = FollowX(g), Top = L.FeetY - g.Height, OmenX = FollowX(g) + (g.Omen?.X ?? 0f), OmenTop = L.FeetY - (g.Omen?.Y ?? g.Height), Size = Math.Max(1, uf.Size > 0 ? uf.Size : 1), Down = uf.Unit.Down || g.Down, Walking = g.Walking });
             }
             _hud.Follow(new FollowArgs
             {
@@ -1690,8 +1705,15 @@ namespace Trial.Battle
             StagePoint head = fig.Head;
             // §5.0 / the DS Notices (review 19): every floating number and word starts on the chest and rises to the head in 600 ms.
             var numberAt = new StagePoint(chest.X, chest.Y);
-            StagePoint labelAt = numberAt;
             float rise = Math.Max(0f, chest.Y - head.Y);
+            // Unity addition: the player's portrait has a face where the JS's silhouette has none, so what rises over them starts
+            // lower and stops under the chin.
+            if (T == UnitSide.Player)
+            {
+                numberAt = new StagePoint(chest.X, chest.Y + OwnFloatDrop);
+                rise = Math.Max(0f, numberAt.Y - (head.Y + OwnFloatUnderHead));
+            }
+            StagePoint labelAt = numberAt;
             // Review fix (§5.7 順 6): a number or a label rides with the figure it is about.
             FloatOpts under = UnderBadges(new FloatOpts { Track = TrackOf(T, tu), Rise = rise });
             // §5.7 順 7 (review 19): a wall's blow — the edge it hit lights, the figure takes 打's ripple, the number says 壁.
@@ -1775,18 +1797,10 @@ namespace Trial.Battle
                     TraitInfo trait = TraitOf(ev, cue);
                     if (trait != null)
                     {
-                        // §5.9 順 1 / 順 12 (review 19): the player's card trait left with the card (hand.Release); an enemy's
-                        // swells its condition word at the right end of its badge. The number it adds to carries the label.
+                        // §5.9 順 1: the player's card trait left with the card (hand.Release). An enemy's is not named over
+                        // its omen (#1081); the number it adds to carries the label.
                         _pendingSide = new PendingSide { Text = trait.Side, Kind = trait.Kind, Side = T, Unit = tu };
-                        await HoldBeat(EffectId.TraitFire, () =>
-                        {
-                            if (T == UnitSide.Enemy && trait.Condition.Length > 0)
-                            {
-                                IOmenBadge b = _hud.OmenOf(foe);
-                                Safe(() => b.TraitWord(trait.Condition, L.TraitWordMs)).Forget();
-                            }
-                            return _clock.Wait(Ms(EffectId.TraitFire));
-                        }, null);
+                        await HoldBeat(EffectId.TraitFire, () => _clock.Wait(Ms(EffectId.TraitFire)), null);
                         break;
                     }
                     await HoldBeat(EffectId.TraitFire, () => FireTrait(T, labelAt, cue.Text, tu, rise), null);
@@ -1859,7 +1873,7 @@ namespace Trial.Battle
                     IOmenBadge badge = _hud.OmenOf(foe);
                     if (_actingUnit != null && _actingUnit.Value != foe) _hud.Omen.SetActing(false);
                     _actingUnit = foe >= 0 ? foe : 0;
-                    // §3.10 (review fix): an elite's or a boss's second action — the plan drops into the lower slot (150 ms).
+                    // §3.10 (review fix): an elite's or a boss's second action — it becomes the omen, if no frame made it so yet.
                     Safe(() => badge.PromotePlan(_switches.IsOn(EffectId.OmenShow) ? PlanDropMs : 0)).Forget();
                     badge.SetActing(true);
                     Effect(EffectId.OmenExecute, () => badge.Flare(Ms(EffectId.OmenExecute))).Forget();

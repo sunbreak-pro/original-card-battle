@@ -580,7 +580,7 @@ namespace Trial.Meta
             if (!owned) cell.Face.Toggle("is-unowned", true, apply: false);
             cell.Face.Done();
             cell.Face.Node.Place(0f, 0f, box.W, box.H);
-            MetaCardFace.SmallFace(cell.Face.Root, small);
+            MetaCardFace.SmallFace(cell.Face.Root, small, def.Id);
             cell.Face.OnClick = () => Choose(def);
             cell.Face.Area.Up += e => { if (e != null && e.button == PointerEventData.InputButton.Right) Choose(def); };   // oncontextmenu
             cell.Face.Area.HoverChanged += on => HoverCard(def, on);
@@ -809,9 +809,10 @@ namespace Trial.Meta
             bool battle = item.Side == DungeonContent.EffectSide.Battle;
             TextStyle nameS = MetaStyle.Text(TableCss.ReaderName), readS = MetaStyle.Text(TableCss.ReaderReading), sideS = MetaStyle.Text(TableCss.ReaderSide);
             float baseline = c.Y + TextMath.CssBaselineFromTop(nameS.Spec);
+            float nameX = ItemPicture.Make(_readerBody, option.Id, c.X, c.Y, DepartTable.ReaderPicture) ? DepartTable.ReaderTextX : c.X;
             float nameW = TextMeasure.Width(option.Name ?? "", nameS);
-            Label.Make(_readerBody, option.Name ?? "", nameS, c.X, c.Y, null, null, "h3");
-            Label.Make(_readerBody, item.Reading ?? "", readS, c.X + nameW + 12f, baseline - TextMath.CssBaselineFromTop(readS.Spec), null, null, "small");
+            Label.Make(_readerBody, option.Name ?? "", nameS, nameX, c.Y, null, null, "h3");
+            Label.Make(_readerBody, item.Reading ?? "", readS, nameX + nameW + 12f, baseline - TextMath.CssBaselineFromTop(readS.Spec), null, null, "small");
             // the side: 戦闘 with `range`, 探索 with `stairs`, at the right end
             string sideWord = battle ? MetaText.SideBattle : MetaText.SideExplore;
             float sideW = 10f + 16f + 4f + TextMeasure.Width(sideWord, sideS) + 10f + 2f, sideH = sideS.LineHeightPx + 6f + 2f;
@@ -820,7 +821,9 @@ namespace Trial.Meta
             Ui.Place(icon.rectTransform, 11f, (sideH - 16f) / 2f);
             Label.Make(side.rectTransform, sideWord, sideS, 11f + 16f + 4f, 4f, null, null, "text");
 
-            float y = c.Y + nameS.LineHeightPx + 8f;
+            Label.Make(_readerBody, item.EffectLine, MetaStyle.Text(TableCss.ReaderEffect), nameX, c.Y + DepartTable.ReaderNameLine, null, null, "effect");
+
+            float y = c.Y + DepartTable.ReaderNameLine + DepartTable.ReaderEffectLine + DepartTable.ReaderNoteGap;
             string note = PlayerNote(option.Note);
             TextStyle noteS = MetaStyle.P(TableCss.ReaderText);
             float noteH = TextMeasure.Height(note, noteS, c.W);

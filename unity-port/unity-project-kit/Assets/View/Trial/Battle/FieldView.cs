@@ -124,6 +124,9 @@ namespace Trial.Battle
         private const float VignettePeak = 0.5f;
         private const float VignettePulseMs = 200f;
 
+        /// <summary>How far a picture's flash fill reaches past the picture, in shares of its height: more than any sway moves a point.</summary>
+        private const float FlashFillMargin = 0.05f;
+
         /// <summary>
         /// Review 21: over a bright sky (BackdropSpec's top sky stop above BRIGHT_SKY relative luminance — layers 1, 2 and 4)
         /// the vignette is the deep form (.is-bright) at BRIGHT_BOOST times the strength (the peak held at 1).
@@ -174,6 +177,24 @@ namespace Trial.Battle
             public GradientGraphic Glow;
             public GradientGraphic Foot;
             public PathGraphic ArtSvg, FlashSvg, GlowBodySvg;
+            /// <summary>The standing picture worn in place of ArtSvg (#772; null while the figure wears its silhouette).</summary>
+            public UnityEngine.UI.RawImage Picture;
+            /// <summary>The flash overlay of a picture: a fill cut to the picture's shape (null while the figure wears its silhouette).</summary>
+            public BoxGraphic FlashFill;
+            /// <summary>The standing picture cut into parts that move (null when the figure has none); it then plays every pose itself.</summary>
+            public FigureRigView Rig;
+            /// <summary>The pose whose picture is laid now (FigureArtShelf.Worn); Pose is the one asked for.</summary>
+            public FigurePose Worn;
+            /// <summary>The standing picture's sway (null for a silhouette, a pose's own picture, or an id without values).</summary>
+            public FigureIdle Idle;
+            /// <summary>The haze and the lights round the standing picture (FigureAura); shown and gone with Idle.</summary>
+            public FigureAuraView Aura;
+            /// <summary>The art's reach left and right of the feet: the silhouette's box, or the picture's painted part (ArtBody).</summary>
+            public float ArtLeft, ArtRight;
+            /// <summary>Where the sway stands, kept over a pose's picture so the breath goes on from there.</summary>
+            public float IdleSeconds = -1f;
+            /// <summary>The art id whose picture was looked up for the figure (FieldArt.PictureIdOf).</summary>
+            public string ArtId = "";
             /// <summary>The front edge's drop-shadow group under the art (null while it has none).</summary>
             public PathLayer EdgeLayer;
             public FigureArtDef Def;
@@ -188,7 +209,7 @@ namespace Trial.Battle
             public float X, HomeX, Nudge, Y, Shake;
             public float Rot, Sx = 1f, Sy = 1f, Hv = 1f, RootRot, Alpha = 1f, Bright = 1f, FlashA;
             public float GlowA;
-            public bool GlowShown, Down, Falling, Walking, Acting;
+            public bool GlowShown, Down, Falling, Kneeling, Walking, Acting;
             public FigurePose Pose = FigurePose.Idle;
             public float FootA = 1f, FootS = 1f;
             public bool FootKeep;
@@ -284,6 +305,7 @@ namespace Trial.Battle
             _offFrame = _clock.OnFrame((dtScene, dtReal) =>
             {
                 if (_shiftDir != 0) SlideTo(_shiftDir * ShiftRoom(_shiftDir));
+                if (!_clock.Paused) StepIdle(dtScene, dtReal);
                 Render();
             });
 
@@ -292,7 +314,7 @@ namespace Trial.Battle
             // Black from TopAlpha to BottomAlpha (EnemyTurnShadeLayout's values; Unity's gradient is black).
             string shadeCss = "linear-gradient(180deg, rgba(0,0,0," + JsNum(EnemyTurnShadeLayout.TopAlpha) + "), rgba(0,0,0,"
                 + EnemyTurnShadeLayout.BottomAlpha.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + "))";
-            _shade = GradientGraphic.Css(env.Layer.Shade, shadeCss, 0f, EnemyTurnShadeLayout.Top, L.W, EnemyTurnShadeLayout.Height,
+            _shade = GradientGraphic.Css(env.Layer.Shade, shadeCss, 0f, L.Throw.Y, L.W, L.H - L.Throw.Y,
                 name: "ocbg-battle-shade");
             _shade.Fringe = false;
             _shadeNode = UiNode.Of(_shade.rectTransform);
@@ -393,22 +415,28 @@ namespace Trial.Battle
         /// <summary>
         /// FigureView.ShowArt / StandTall: the DS silhouette for the art id, `height` px tall (FigureFrame.HeightFor), with its
         /// edge light (§4.3: amber 28 % for the player, violet 35 % for every enemy, elites and bosses included) and the foot
-        /// light under it (2 × the body, 60 tall).
+        /// light under it (2 × the body, 60 tall). A figure whose `artId` has an idle picture on FigureArtShelf wears the
+        /// picture instead (#772), soles on the feet line (ArtStand), without the edge light or the body light; its box,
+        /// feet and body width stay the silhouette's, so the floor, the hooks and the drawer slide do not move.
         /// </summary>
         // js: scenes/battle/field.js:190
-        private void Dress(Fig f, string kind, float height, string rim)
+        private void Dress(Fig f, string kind, string artId, float height, string rim)
         {
-            if (f.Kind == kind && f.Height == height && f.Rim == rim) return;
+            artId = artId ?? "";
+            if (f.Kind == kind && f.ArtId == artId && f.Height == height && f.Rim == rim) return;
             FigureArtDef def = FieldArt.FigureDef(kind);
             bool foe = f.Side != UnitSide.Player;
             float k = height / def.H;
             f.Kind = kind;
+            f.ArtId = artId;
             f.Height = height;
             f.Rim = rim;
             f.Def = def;
             f.Width = def.Body * k;
             f.SvgW = def.W * k;
             f.Cx = def.Cx * k;
+            f.ArtLeft = f.Cx;
+            f.ArtRight = f.SvgW - f.Cx;
             float svgW = R1(f.SvgW);
             float cx = R1(f.Cx);
             float ox = svgW > 0f ? cx / svgW : 0f;
@@ -421,18 +449,28 @@ namespace Trial.Battle
             f.GlowBodyNode.Place(0f, 0f, svgW, height);
             f.FlashNode.Place(0f, 0f, svgW, height);
             Ui.Clear(f.Art);
-            f.EdgeLayer = null;
-            f.ArtSvg = FieldArt.DrawFigure(f.Art, def, rim.Length > 0
-                ? new DrawFigureOpts { ScaleTo = height, Rim = rim, Foe = foe }
-                : new DrawFigureOpts { ScaleTo = height, Foe = foe }).GetComponent<PathGraphic>();
             Ui.Clear(f.FlashEl);
-            f.FlashSvg = FieldArt.DrawFigure(f.FlashEl, def, new DrawFigureOpts { ScaleTo = height, Fill = "currentColor", Rim = "transparent", Foe = foe })
-                .GetComponent<PathGraphic>();
-            if (f.FlashSvg) f.FlashSvg.Tint = f.FlashColor;
             Ui.Clear(f.GlowBody);
-            f.GlowBodySvg = FieldArt.DrawFigure(f.GlowBody, def, new DrawFigureOpts { ScaleTo = height, Rim = "transparent", Foe = foe, Light = BodyLight })
-                .GetComponent<PathGraphic>();
-            if (f.GlowBodySvg) f.GlowBodySvg.ScreenBlend = true;
+            f.EdgeLayer = null;
+            f.ArtSvg = f.FlashSvg = f.GlowBodySvg = null;
+            f.Picture = null;
+            f.FlashFill = null;
+            f.Idle = null;
+            f.Rig = null;
+            DropAura(f);
+            DressPicture(f);
+            if (!f.Picture)
+            {
+                f.ArtSvg = FieldArt.DrawFigure(f.Art, def, rim.Length > 0
+                    ? new DrawFigureOpts { ScaleTo = height, Rim = rim, Foe = foe }
+                    : new DrawFigureOpts { ScaleTo = height, Foe = foe }).GetComponent<PathGraphic>();
+                f.FlashSvg = FieldArt.DrawFigure(f.FlashEl, def, new DrawFigureOpts { ScaleTo = height, Fill = "currentColor", Rim = "transparent", Foe = foe })
+                    .GetComponent<PathGraphic>();
+                f.GlowBodySvg = FieldArt.DrawFigure(f.GlowBody, def, new DrawFigureOpts { ScaleTo = height, Rim = "transparent", Foe = foe, Light = BodyLight })
+                    .GetComponent<PathGraphic>();
+                if (f.GlowBodySvg) f.GlowBodySvg.ScreenBlend = true;
+            }
+            TintFlash(f);
             f.Halo.gameObject.SetActive(false);
             // §4.3 足元の灯り: a radial light in an ellipse under the feet, behind the body.
             if (f.Foot) Ui.Remove(f.Foot);
@@ -445,6 +483,95 @@ namespace Trial.Battle
             // StanceGlow's rect: anchors (−0.2, −0.02)〜(1.2, 1.04) of the frame, the frame as wide as the body.
             Ui.Place(f.Glow.rectTransform, R1(f.Cx - 0.7f * f.Width), R1(-0.04f * height), R1(1.4f * f.Width), R1(1.06f * height));
             f.ResetDrawn();
+        }
+
+        /// <summary>
+        /// The picture of f.Pose (the standing one when the pose has none) over the figure's box (ArtStand's rect, feet on
+        /// f.Cx) and its flash overlay: a fill under a mask cut to the picture's alpha (FigureView.FlashFill). Leaves
+        /// f.Picture null when the picture cannot be laid.
+        /// </summary>
+        private static void DressPicture(Fig f)
+        {
+            Sprite stand = FigureArtShelf.IdleOf(f.ArtId);
+            if (!stand) return;
+            f.Worn = FigureArtShelf.Worn(f.ArtId, f.Pose);
+            Sprite picture = FigureArtShelf.Of(f.ArtId, f.Worn);
+            Rect sr = stand.rect, pr = picture.rect;
+            ArtRect r = ArtStand.Place(f.ArtId, sr.width, sr.height, f.Height, f.Cx);
+            if (f.Worn != FigurePose.Idle) r = ArtStand.PlacePose(r, sr.height, pr.width, pr.height);
+            if (!(r.W > 0f) || !(r.H > 0f)) return;
+            if (f.Worn == FigurePose.Idle)
+            {
+                f.Rig = FigureRigView.Of(f.ArtId, f.Art, f.FlashEl, r);
+                f.Picture = f.Rig?.Picture;
+                if (f.Rig != null) return;
+            }
+            f.Picture = ArtImage.Lay(f.Art, picture, r.X, r.Y, r.W, r.H, 0f, 0f, 1f, 1f, "ocbg-battle-picture");
+            if (!f.Picture) return;
+            ArtFilter.On(f.Picture);
+            // A tint would barely show on a painted picture (the colour multiplies the paint), so the flash is a plain fill
+            // in the picture's shape, as the silhouette's flash is the silhouette in one colour.
+            UnityEngine.UI.RawImage cut = ArtImage.Lay(f.FlashEl, picture, r.X, r.Y, r.W, r.H, 0f, 0f, 1f, 1f, "ocbg-battle-flash-cut");
+            if (!cut) return;
+            var mask = cut.gameObject.AddComponent<UnityEngine.UI.Mask>();
+            mask.showMaskGraphic = false;
+            // The sway moves the shape out of the picture's rect, so the fill reaches past it on every side.
+            float m = r.H * FlashFillMargin;
+            f.FlashFill = BoxGraphic.Make(cut.rectTransform, "background: #ffffff", -m, -m, r.W + 2f * m, r.H + 2f * m, "ocbg-battle-flash-fill");
+            ArtBody body = ArtStand.BodyOf(f.ArtId);
+            if (body != null)
+            {
+                if (body.Width > 0f) f.Width = body.Width * ArtStand.ScaleOf(f.ArtId, f.Height);
+                f.ArtLeft = -ArtStand.FromFeet(f.ArtId, f.Height, new StagePoint(body.Left, 0f)).X;
+                f.ArtRight = ArtStand.FromFeet(f.ArtId, f.Height, new StagePoint(body.Right, 0f)).X;
+            }
+            if (f.Worn != FigurePose.Idle) return;
+            // Enemies of one kind do not breathe in step.
+            if (f.IdleSeconds < 0f) f.IdleSeconds = Math.Max(0, f.Unit) * FigureSway.UnitOffsetSeconds;
+            f.Idle = FigureIdle.Of(f.ArtId, f.Picture, cut, f.IdleSeconds);
+            f.Aura = FigureAuraView.Of(f.ArtId, f.Body, f.Art, r, f.Idle);
+        }
+
+        /// <summary>Changes a painted figure's picture when its pose asks for another one (#1069).</summary>
+        private static void WearPose(Fig f)
+        {
+            if (!f.Picture || f.Rig != null || FigureArtShelf.Worn(f.ArtId, f.Pose) == f.Worn) return;
+            Ui.Clear(f.Art);
+            Ui.Clear(f.FlashEl);
+            f.Picture = null;
+            f.FlashFill = null;
+            f.Idle = null;
+            DropAura(f);
+            DressPicture(f);
+            TintFlash(f);
+        }
+
+        private static void DropAura(Fig f)
+        {
+            f.Aura?.Remove();
+            f.Aura = null;
+        }
+
+        /// <summary>Moves the standing pictures' sway on. A figure that falls or is gone holds still, but for the player's fall by parts.</summary>
+        private void StepIdle(float dtScene, float dtReal)
+        {
+            foreach (Fig f in AllFigures())
+            {
+                if (f.Down || (f.Falling && !f.Kneeling)) continue;
+                f.Rig?.Step(dtScene, dtReal, f.X, ArtStand.ScaleOf(f.ArtId, f.Height), f.Walking, f.FlashA > 0f);
+                if (f.Idle == null || f.Falling) continue;
+                f.Idle.Step(dtReal, f.FlashA > 0f);
+                f.IdleSeconds = f.Idle.Seconds;
+                f.Aura?.Step();
+            }
+        }
+
+        /// <summary>flashEl.style.color: the flash overlay in f.FlashColor, a silhouette's or a picture's.</summary>
+        private static void TintFlash(Fig f)
+        {
+            if (f.FlashSvg) f.FlashSvg.Tint = f.FlashColor;
+            if (f.FlashFill) f.FlashFill.Tint = f.FlashColor;
+            f.Rig?.Tint(f.FlashColor);
         }
 
         /// <summary>setStyle(f, el, key, prop, value): writes only what changed since the last write.</summary>
@@ -462,6 +589,7 @@ namespace Trial.Battle
         {
             if (SetStyle(f, Drawn.Down, f.Down ? 1f : 0f)) f.ElNode.Visible = !f.Down;
             if (f.Down) return;
+            WearPose(f);
             float appear = f.Side == UnitSide.Player ? 1f : _enemiesAppear;
             float ap = appear >= 1f ? 1f : R3(appear);
             if (SetStyle(f, Drawn.Appear, ap)) f.ElNode.Opacity = ap;
@@ -489,9 +617,10 @@ namespace Trial.Battle
             float bsy = scaled ? R3(sy) : 1f;
             if (SetStyle(f, Drawn.BRot, brot) | SetStyle(f, Drawn.BSx, bsx) | SetStyle(f, Drawn.BSy, bsy))
                 f.BodyNode.SetTransform(0f, 0f, bsx, bsy, brot);
-            float bright = f.Bright < 1f ? R3(f.Bright) : 1f;
-            if (SetStyle(f, Drawn.Bright, bright)) f.BodyNode.Filter = bright < 1f ? new ColorFilter(bright) : ColorFilter.None;
-            float flash = f.FlashA > 0f ? R3(f.FlashA) : 0f;
+            bool lit = f.Picture && f.FlashA > 0f;
+            float bright = R3(Math.Min(1f, f.Bright) * (lit ? PictureFlash.Bright(f.FlashA) : 1f));
+            if (SetStyle(f, Drawn.Bright, bright)) f.BodyNode.Filter = bright != 1f ? new ColorFilter(bright) : ColorFilter.None;
+            float flash = f.FlashA > 0f ? R3(lit ? PictureFlash.Fill(f.FlashA) : f.FlashA) : 0f;
             if (SetStyle(f, Drawn.Flash, flash)) f.FlashNode.Opacity = flash;
             float glowA = f.GlowA * f.Alpha;
             float glow = glowA > 0f ? R3(glowA) : 0f;
@@ -542,12 +671,13 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// The art's `filter`: r 0 = FRONT_EDGE (the violet drop-shadow), r &gt; 0 = brightness(1 + BACK_LIFT_STEP × r), else none.
+        /// The art's `filter`: r 0 = FRONT_EDGE (the violet drop-shadow), r &gt; 0 = brightness(1 + BACK_LIFT_STEP × r) on a silhouette, else none.
         /// </summary>
         // js: scenes/battle/field.js:281
         private static void ApplyEdge(Fig f, int r)
         {
-            f.ArtNode.Filter = r > 0 ? new ColorFilter(R2(1f + BackLiftStep * r)) : ColorFilter.None;
+            // A painting stands apart by its own colours, and lifted this far its light parts burn out.
+            f.ArtNode.Filter = r > 0 && !f.Picture ? new ColorFilter(R2(1f + BackLiftStep * r)) : ColorFilter.None;
             PathGraphic svg = f.ArtSvg;
             if (!svg) return;
             bool front = r == 0;
@@ -600,8 +730,8 @@ namespace Trial.Battle
             foreach (Fig f in AllFigures())
             {
                 if (f.Down) continue;
-                float left = f.HomeX - f.Cx;
-                float right = left + f.SvgW;
+                float left = f.HomeX - f.ArtLeft;
+                float right = f.HomeX + f.ArtRight;
                 want = Math.Max(want, dir > 0 ? lo - left : right - hi);
                 room = Math.Min(room, dir > 0 ? L.W - ScreenKeep - right : left - ScreenKeep);
             }
@@ -661,6 +791,7 @@ namespace Trial.Battle
         private static void Settle(Fig f)
         {
             f.Falling = false;
+            f.Kneeling = false;
             f.Acting = false;
             f.T[(int)Ch.Fall]++;
             f.T[(int)Ch.Shake]++;
@@ -673,6 +804,7 @@ namespace Trial.Battle
             f.Y = 0f;
             RestBody(f);
             f.Pose = FigurePose.Idle;
+            f.Rig?.Rest();
         }
 
         // ---- the low-HP vignette ----------------------------------------------------------------------------------
@@ -748,10 +880,21 @@ namespace Trial.Battle
         private StagePoint Point(Fig f, float frac) => new StagePoint(f.X + _shiftX, L.FeetY + f.Y - f.Height * frac);
 
         // js: scenes/battle/field.js:454
-        private StagePoint ChestOf(Fig f) => Point(f, L.Chest);
+        private StagePoint ChestOf(Fig f) => BodyPoint(f, BodyOf(f)?.Chest, L.Chest);
 
         // js: scenes/battle/field.js:455
-        private StagePoint HeadOf(Fig f) => Point(f, L.Head);
+        private StagePoint HeadOf(Fig f) => BodyPoint(f, BodyOf(f)?.Head, L.Head);
+
+        /// <summary>The measured body of the picture the figure wears; null for a silhouette or a picture without one.</summary>
+        private static ArtBody BodyOf(Fig f) => f.Picture ? ArtStand.BodyOf(f.ArtId) : null;
+
+        /// <summary>A point named in the figure's picture, or `frac` of its height straight over the feet when it names none.</summary>
+        private StagePoint BodyPoint(Fig f, StagePoint? painted, float frac)
+        {
+            if (painted == null) return Point(f, frac);
+            StagePoint d = ArtStand.FromFeet(f.ArtId, f.Height, painted.Value);
+            return new StagePoint(f.X + _shiftX + d.X, L.FeetY + f.Y - d.Y);
+        }
 
         // js: scenes/battle/field.js:456
         private StagePoint FeetOf(Fig f) => new StagePoint(f.X + _shiftX, L.FeetY + f.Y);
@@ -856,7 +999,7 @@ namespace Trial.Battle
         // ---- the api: frame ---------------------------------------------------------------------------------------
 
         /// <summary>
-        /// ApplyFrame's field half: art and Down, heights (FigureFrame.HeightFor(size); an enemy's own on FigureHeights), the floor (FloorView.Bind), the player
+        /// ApplyFrame's field half: art and Down, heights (FigureFrame.HeightFor(size); a figure's own on FigureHeights), the floor (FloorView.Bind), the player
         /// on its cells at once, the enemy's HOME on its cells (moved there now only when first), the stance lights snapped
         /// when first, the enemy-turn shade.
         /// </summary>
@@ -870,8 +1013,10 @@ namespace Trial.Battle
             _sizePlayer = fl != null ? Math.Max(1, fl.PlayerSize != 0 ? fl.PlayerSize : 1) : 1;
             _sizeEnemy = fl != null ? Math.Max(1, fl.EnemySize != 0 ? fl.EnemySize : 1) : 1;
             Fig p = _hero;
-            Dress(p, FieldArt.SilhouetteOf(UnitSide.Player, frame.Player != null ? frame.Player.ArtId : null, _sizePlayer),
-                FigureFrame.HeightFor(_sizePlayer), "");
+            string playerArt = frame.Player != null ? frame.Player.ArtId : null;
+            string playerPicture = FieldArt.PictureIdOf(UnitSide.Player, playerArt);
+            Dress(p, FieldArt.SilhouetteOf(UnitSide.Player, playerArt, _sizePlayer), playerPicture,
+                FigureFrame.HeightOf(playerPicture, _sizePlayer), "");
             SetDown(UnitSide.Player, frame.Player != null && frame.Player.Down);
             // ApplyFloor: the player stands on its cells now; each enemy's home is its cells (the next return or snap moves it).
             p.HomeX = fl != null && _floor.Shown ? StandX(p, fl.PlayerCell, _sizePlayer) : NoFloorXPlayer;
@@ -885,11 +1030,15 @@ namespace Trial.Battle
             {
                 Fig f = FoeFig(e.Unit);
                 f.Size = e.Size;
-                // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on y 570.
-                Dress(f, FieldArt.SilhouetteOf(UnitSide.Enemy, e.U.ArtId, e.Size), FigureFrame.HeightOf(e.U.ArtId, e.Size), "");
+                // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on L.FeetY. The height is the
+                // picture's, so the silhouette that stands in for a missing one keeps the height its cells give.
+                Dress(f, FieldArt.SilhouetteOf(UnitSide.Enemy, e.U.ArtId, e.Size), FieldArt.PictureIdOf(UnitSide.Enemy, e.U.ArtId),
+                    FigureArtShelf.IdleOf(e.U.ArtId) ? FigureFrame.HeightOf(e.U.ArtId, e.Size) : FigureFrame.HeightFor(e.Size), "");
+                // Unity: the JS has no parasites (battle_core_v4 §7.5). One comes up on its own cell, not where its host lay.
+                bool rises = f.Down && !e.U.Down;
                 SetDown(UnitSide.Enemy, e.U.Down, e.Unit);
                 f.HomeX = fl != null && _floor.Shown && e.Cell > 0 ? StandX(f, e.Cell, e.Size) : NoFloorXEnemy;
-                if (first)
+                if (first || rises)
                 {
                     f.T[(int)Ch.Pos]++;
                     f.X = f.HomeX;
@@ -957,6 +1106,8 @@ namespace Trial.Battle
 
         // js: scenes/battle/field.js:592
         public void HideReach() => _floor.HideReach();
+
+        public void ShowLine(bool on) => _floor.ShowLine(on);
 
         /// <summary>
         /// battle_ui_ux_v2 §2.4: the arena slides `dir` × 15 % of the screen (−1 left for the journal, +1 right for the pile
@@ -1035,7 +1186,7 @@ namespace Trial.Battle
             });
         }
 
-        /// <summary>EnemyTurnShadeView.Show: the black below y 790 is on or off (SetActive, no fade).</summary>
+        /// <summary>EnemyTurnShadeView.Show: the black below the throw line is on or off (SetActive, no fade).</summary>
         // js: scenes/battle/field.js:636
         public void SetEnemyTurnShade(bool on)
         {
@@ -1047,7 +1198,7 @@ namespace Trial.Battle
 
         // ---- the api: figure state --------------------------------------------------------------------------------
 
-        /// <summary>FigureView.SetPose: the silhouette has one picture; the pose is kept for art. A falling figure stays down.</summary>
+        /// <summary>FigureView.SetPose: a silhouette has one shape for every pose; a painted figure changes its picture on the next frame (WearPose). A falling figure stays down.</summary>
         // js: scenes/battle/field.js:645
         public void SetPose(UnitSide side, FigurePose pose, int unit = -1)
         {
@@ -1055,6 +1206,7 @@ namespace Trial.Battle
             if (f == null) return;
             if (f.Falling && pose != FigurePose.Down) return;
             f.Pose = pose;
+            f.Rig?.Pose(pose, _env.Fx.Ms(EffectId.AttackLunge), f.X);
         }
 
         /// <summary>FigureView.SetDown: gone (hidden whole) or standing, at rest either way.</summary>
@@ -1241,7 +1393,7 @@ namespace Trial.Battle
             if (f == null || f.Falling) return Promise.Resolved();
             // flashEl.style.color = tok(shapeToken(role))
             f.FlashColor = CssColor.Parse(FieldArt.Tok(FieldArt.ShapeToken(role)));
-            if (f.FlashSvg) f.FlashSvg.Tint = f.FlashColor;
+            TintFlash(f);
             f.FlashA = 1f;
             return Own(f, Ch.Flash, ms, Ease.Out, t => { f.FlashA = 1f - t; }).Then((Action<bool>)(still => { if (still) f.FlashA = 0f; }));
         }
@@ -1258,7 +1410,8 @@ namespace Trial.Battle
 
         /// <summary>
         /// FigureView.Fall (DefeatShape): from the body at rest, the figure tilts about its feet away from the other side, sinks
-        /// 40 and darkens to 0.35, fades from 60 %, and is gone (its foot light with it).
+        /// 40 and darkens to 0.35, fades from 60 %, and is gone (its foot light with it). A figure cut into parts kneels instead (KneelShape), over
+        /// PlayerDownMs.
         /// </summary>
         // js: scenes/battle/field.js:793
         public Promise Fall(UnitSide side, float ms, int unit = -1, bool keepFoot = false)
@@ -1276,9 +1429,17 @@ namespace Trial.Battle
             f.Pose = FigurePose.Down;
             float fromY = f.Y;
             int mine = ++f.T[(int)Ch.Fall];
+            f.Kneeling = f.Rig != null && f.Rig.Down(BattlePacing.PlayerDownMs);
+            if (f.Kneeling) ms = BattlePacing.PlayerDownMs;
             return _clock.Run(ms, Ease.Linear, t =>
             {
                 if (f.T[(int)Ch.Fall] != mine) return;
+                if (f.Kneeling)
+                {
+                    f.Alpha = KneelShape.Alpha(t);
+                    f.Bright = KneelShape.Brightness(t);
+                    return;
+                }
                 f.RootRot = -DefeatShape.Tilt(side, t);
                 f.Y = fromY - DefeatShape.Sink(t);
                 f.Alpha = DefeatShape.Alpha(t);
@@ -1632,10 +1793,11 @@ namespace Trial.Battle
                     Top = L.FeetY + f.Y - f.Height,
                     // The art's own box across (the silhouette's svg, wider than the body for a tail or a spear; review 21: the
                     // stance lists keep clear of it).
-                    ArtX0 = f.X + _shiftX - f.Cx,
-                    ArtX1 = f.X + _shiftX - f.Cx + f.SvgW,
-                    Chest = Point(f, L.Chest),
-                    Head = Point(f, L.Head),
+                    ArtX0 = f.X + _shiftX - f.ArtLeft,
+                    ArtX1 = f.X + _shiftX + f.ArtRight,
+                    Chest = ChestOf(f),
+                    Head = HeadOf(f),
+                    Omen = BodyOf(f)?.Omen is StagePoint over ? ArtStand.FromFeet(f.ArtId, f.Height, over) : (StagePoint?)null,
                     Unit = f.Unit,
                     Down = f.Down,
                     // It is walking on the floor (MoveOnFloor): what follows it rides with X, not HomeX (already the new cell).

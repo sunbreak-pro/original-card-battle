@@ -598,6 +598,9 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:592
         void HideReach();
 
+        /// <summary>The floor's cells at full (a card is hovered, selected or held) or faint. Not in the JS, whose cells always stand at full.</summary>
+        void ShowLine(bool on);
+
         /// <summary>setShift(dir) (§2.3 / §2.4): the arena slides dir × 15 % (−1 left for the journal, +1 right for the pile list, 0 back) over 220 ms on real time.</summary>
         // js: scenes/battle/field.js:598
         void SetShift(int dir);
@@ -622,7 +625,7 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:629
         Promise AppearEnemies(float ms, float from = 0f);
 
-        /// <summary>setEnemyTurnShade(on) = EnemyTurnShadeView.Show: the black below y 790 on or off (no fade).</summary>
+        /// <summary>setEnemyTurnShade(on) = EnemyTurnShadeView.Show: the black below the throw line on or off (no fade).</summary>
         // js: scenes/battle/field.js:636
         void SetEnemyTurnShade(bool on);
 
@@ -834,6 +837,8 @@ namespace Trial.Battle
         public float X;
         /// <summary>top: L.FeetY − its height.</summary>
         public float Top;
+        /// <summary>Unity addition: the point its omen's foot stands over (FigureGeom.Omen); X and Top for a standing human.</summary>
+        public float OmenX, OmenTop;
         /// <summary>size: its cells (≥ 1).</summary>
         public int Size = 1;
         public bool Down;
@@ -981,21 +986,21 @@ namespace Trial.Battle
         void SetFocus(bool on);
     }
 
-    /// <summary>hud.omenOf(unit): one enemy's omen badge (+ its plan) — hud/omen.js; OmenBadgeView.</summary>
+    /// <summary>hud.omenOf(unit): one enemy's omen badge — hud/omen.js; OmenBadgeView.</summary>
     public interface IOmenBadge
     {
-        /// <summary>bind(o) = OmenBadgeView.Bind: the badge as the frame has it (shown when Visible), the plan when PlanVisible; null ignored.</summary>
+        /// <summary>bind(o) = OmenBadgeView.Bind: the badge as the frame has it (shown when Visible); its second action once the first is spent (PlanVisible without Visible); null ignored.</summary>
         // js: scenes/battle/hud/omen.js:154
         void Bind(OmenFrame o);
 
         /// <summary>
-        /// setSwatchShown(on, aimed) (several enemies): the hatch swatch stands on the badge while `aimed`, turned the way of
+        /// setSwatchShown(on, aimed) (several enemies): the hatched strip stands under the omen while `aimed`, turned the way of
         /// `stripe` (its enemy's EnemyFrame.StripeDirection, #589; the JS read it off the omen as OmenFrame.Hatch).
         /// </summary>
         // js: scenes/battle/hud/omen.js:169
         void SetSwatchShown(bool on, bool aimed, int stripe = 0);
 
-        /// <summary>setTail(dx): the ▼ under the badge at dx px from its left edge (its enemy's head), or null for none.</summary>
+        /// <summary>setTail(dx): its enemy's head stands dx px from its left edge, or null for none; the ▼ is drawn there when that is far off its middle.</summary>
         // js: scenes/battle/hud/omen.js:181
         void SetTail(float? dx);
 
@@ -1007,11 +1012,11 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:197
         void SetMoveDir(int dir);
 
-        /// <summary>promotePlan(ms) (§3.10): an elite's second action — the plan drops into the lower slot over ms and turns solid; resolves true when it promoted, false when there was nothing to.</summary>
+        /// <summary>promotePlan(ms) (§3.10): an elite's second action becomes the omen, fading in over ms; resolves true when it promoted, false when there was nothing to.</summary>
         // js: scenes/battle/hud/omen.js:210
         Promise<bool> PromotePlan(float ms);
 
-        /// <summary>popIn(ms) (§5.8 提示): the badge (and its plan) drops 24 px into place and fades in (out); 0 at once.</summary>
+        /// <summary>popIn(ms) (§5.8 提示): the badge drops 24 px into place and fades in (out); 0 at once.</summary>
         // js: scenes/battle/hud/omen.js:244
         Promise PopIn(float ms);
 
@@ -1019,7 +1024,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:263
         Promise Blink(float ms);
 
-        /// <summary>flare(ms): the omen swells 18 % and back as the enemy carries it out, its kind word flashing (out).</summary>
+        /// <summary>flare(ms): the omen swells 18 % and back as the enemy carries it out, flashing (out).</summary>
         // js: scenes/battle/hud/omen.js:268
         Promise Flare(float ms);
 
@@ -1027,11 +1032,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:278
         Promise Reveal(float ms);
 
-        /// <summary>traitWord(word, ms) (§5.9 順 12): the enemy's fired trait's condition word swells in inside the badge's right end over ms, holds 900, fades 200; '' resolves at once.</summary>
-        // js: scenes/battle/hud/omen.js:289
-        Promise TraitWord(string word, float ms);
-
-        /// <summary>setActing(on) (§4.4 敵の番): the phosphor edge and the violet light while the enemy acts on this omen.</summary>
+        /// <summary>setActing(on) (§4.4 敵の番): larger, over a violet light, while the enemy acts on this omen.</summary>
         // js: scenes/battle/hud/omen.js:302
         void SetActing(bool on);
 
@@ -1051,7 +1052,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:318
         void HideAllNow();
 
-        /// <summary>strikeSide(ms): the punished side did not apply — the reach glyph greys out, is struck and shakes.</summary>
+        /// <summary>strikeSide(ms): the punished side did not apply — the omen shakes.</summary>
         // js: scenes/battle/hud/omen.js:320
         Promise StrikeSide(float ms);
 
@@ -1059,7 +1060,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:326
         void StrikeSideNow();
 
-        /// <summary>box(): the badge's box (200×98) as it stands.</summary>
+        /// <summary>box(): the omen's nominal box (L.Omen, and its strip) as it stands.</summary>
         // js: scenes/battle/hud/omen.js:337
         StageBox Box();
 

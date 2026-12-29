@@ -15,8 +15,8 @@ namespace BattleCore
     /// never hold (the three 温存 of a guard picked only at stamina 1, the 脆化 / 出血 / 疲労 bonuses
     /// on words gone before the next blow, and 盾を構える's 追撃 that dies with the phase).
     ///
-    /// The thirteen of the 80% roster: the seven normal enemies (§2), the three elites (§3) and the
-    /// three bosses (§4〜§6). Every row is an <see cref="EnemyActionDef"/> written off the same face
+    /// The thirteen of the 80% roster — the seven normal enemies (§2.1〜§2.7), the three elites (§3) and
+    /// the three bosses (§4〜§6) — and layer 1's 瘴角の芽鹿 (§2.8), 茸の小人 (§2.9), 森のスライム (§2.10) and 蔓冠の大鹿 (§17.1). Every row is an <see cref="EnemyActionDef"/> written off the same face
     /// table the cards use (§6.1); the omen label is read off the action (<see cref="EnemyAi.LabelOf"/>).
     /// An action declares the faces it carries and is counted as one attribute by
     /// <see cref="AttributeRule.Fold"/> (roster v4.5, #257): an action of movement only declares none
@@ -297,6 +297,163 @@ namespace BattleCore
                     Description: "間合い 0〜2 に届く"),
                 new EnemyActionDef(
                     "haft_guard", "柄を立てる", BattleAttribute.Guard, 1,
+                    new Face(Guard: 3),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 3"),
+            });
+
+        /// <summary>
+        /// roster §2.8's parasite: 落ち角の芽, what comes out of the fallen 瘴角の芽鹿. HP 16, favours gap 0:
+        /// it hops in and pricks, so the player has to keep something back for it.
+        /// </summary>
+        public static readonly EnemyDef SproutStagBud = Build(
+            "sprout_stag_bud", "落ち角の芽", EnemyRank.Normal,
+            maxHp: 16, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "root_prick", "bud_close" },
+            branchAtGapOneToTwo: new[] { "leaping_prick", "bud_close" },
+            branchAtGapThreePlus: new[] { "hop", "bud_close" },
+            lineage: EnemyLineage.Parasite, rootCrawlGap: 0,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "root_prick", "根で刺す", BattleAttribute.Attack, 2,
+                    new Face(Power: 6, Reach: Reach.Only(0)),
+                    Description: "間合い 0 に届く"),
+                new EnemyActionDef(
+                    "leaping_prick", "跳ね刺し", BattleAttribute.Attack, 2,
+                    new Face(Power: 5, Move: 2, Reach: new Reach(1, 2)),
+                    Description: "間合い 1〜2 に届く。当ててから前へ 2"),
+                new EnemyActionDef(
+                    "hop", "跳ね寄る", BattleAttribute.None, 1,
+                    new Face(Move: 2),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 2"),
+                new EnemyActionDef(
+                    "bud_close", "芽を閉じる", BattleAttribute.Guard, 1,
+                    new Face(Guard: 3),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 3"),
+            });
+
+        /// <summary>
+        /// roster §2.8: 瘴角の芽鹿. HP 54 and a parasite of 16, favours gap 1〜2: the first enemy whose fall
+        /// is not the end. It thrusts at 1〜2, tosses a player beside it one cell back into the thrust, and
+        /// trots in from 3+.
+        /// </summary>
+        public static readonly EnemyDef SproutStag = Build(
+            "sprout_stag", "瘴角の芽鹿", EnemyRank.Normal,
+            maxHp: 54, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "antler_toss", "stamp" },
+            branchAtGapOneToTwo: new[] { "horn_thrust", "lower_head" },
+            branchAtGapThreePlus: new[] { "trot", "lower_head" },
+            lineage: EnemyLineage.Parasite, parasite: SproutStagBud, rootCrawlGap: 0,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "horn_thrust", "角突き", BattleAttribute.Attack, 2,
+                    new Face(Power: 9, Reach: new Reach(1, 2)),
+                    Description: "間合い 1〜2 に届く"),
+                new EnemyActionDef(
+                    "antler_toss", "かち上げ", BattleAttribute.Attack, 2,
+                    new Face(Power: 6, Push: 1, Reach: Reach.Only(0)),
+                    Description: "間合い 0 に届く。相手を 1 マス押す"),
+                new EnemyActionDef(
+                    "stamp", "前脚で踏む", BattleAttribute.Attack, 1,
+                    new Face(Power: 5, Reach: Reach.Only(0)),
+                    Description: "間合い 0 に届く"),
+                new EnemyActionDef(
+                    "trot", "駆け足", BattleAttribute.Guard, 1,
+                    new Face(Move: 1, Guard: 2),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 1、Guard 2"),
+                new EnemyActionDef(
+                    "lower_head", "頭を下げる", BattleAttribute.Guard, 1,
+                    new Face(Guard: 3),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 3"),
+            });
+
+        /// <summary>
+        /// roster §2.9: 茸の小人. HP 60, favours gap 2〜3: it throws spores from afar every other phase, toddles in
+        /// between throws so that a player who keeps away is not left alone (roster §10-19), and hops back from a player
+        /// beside it, where it only taps. A 寄生 with no host's body: no second life and no 根の這い.
+        /// </summary>
+        public static readonly EnemyDef MushroomFolk = Build(
+            "mushroom_folk", "茸の小人", EnemyRank.Normal,
+            maxHp: 60, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "hop_away", "staff_tap" },
+            branchAtGapOneToTwo: new[] { "spore_smoke", "spore_ball", "cap_down" },
+            branchAtGapThreePlus: new[] { "spore_ball", "toddle" },
+            lineage: EnemyLineage.Parasite,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "spore_ball", "胞子玉", BattleAttribute.Attack, 2,
+                    new Face(Power: 9, Reach: new Reach(1, 4)),
+                    Description: "間合い 1〜4 に届く。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "spore_smoke", "胞子の煙", BattleAttribute.Skill, 1,
+                    new Face(Reach: new Reach(1, 2), Statuses: new[] { Foe(StatusKind.Fatigue, 2) }),
+                    Description: "間合い 1〜2 に届く。疲労を 2 付与する。疲労が残っているあいだは使わない",
+                    NotWhileFoeHas: StatusKind.Fatigue),
+                new EnemyActionDef(
+                    "staff_tap", "杖で叩く", BattleAttribute.Attack, 1,
+                    new Face(Power: 5),
+                    Description: "間合い 0〜1 に届く"),
+                new EnemyActionDef(
+                    "hop_away", "跳ねて逃げる", BattleAttribute.Guard, 2,
+                    new Face(Move: -2, Guard: 4),
+                    Targets: TargetKind.Self,
+                    Description: "後ろへ 2、Guard 4。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "toddle", "よちよち寄る", BattleAttribute.Guard, 1,
+                    new Face(Move: 1, Guard: 2),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 1、Guard 2"),
+                new EnemyActionDef(
+                    "cap_down", "傘をかぶる", BattleAttribute.Guard, 1,
+                    new Face(Guard: 3),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 3"),
+            });
+
+        /// <summary>
+        /// roster §2.10: 森のスライム. HP 78, favours gap 0: slow and heavy. Left alone at 3+ it closes its
+        /// wounds before it creeps in. A 寄生 with no host's body, as 茸の小人.
+        /// </summary>
+        public static readonly EnemyDef ForestSlime = Build(
+            "forest_slime", "森のスライム", EnemyRank.Normal,
+            maxHp: 78, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "body_press", "stretch_lash", "harden" },
+            branchAtGapOneToTwo: new[] { "stretch_lash", "harden" },
+            branchAtGapThreePlus: new[] { "close_wound", "ooze" },
+            lineage: EnemyLineage.Parasite,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "body_press", "のしかかり", BattleAttribute.Attack, 3,
+                    new Face(Power: 13, Reach: Reach.Only(0)),
+                    Description: "間合い 0 に届く。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "stretch_lash", "体を伸ばす", BattleAttribute.Attack, 2,
+                    new Face(Power: 7, Reach: new Reach(0, 2)),
+                    Description: "間合い 0〜2 に届く"),
+                new EnemyActionDef(
+                    "close_wound", "傷をふさぐ", BattleAttribute.Skill, 2,
+                    new Face(Statuses: new[] { Self(StatusKind.Regen, 2) }),
+                    Targets: TargetKind.Self,
+                    Description: "自分に再生を 2 付与する。再生が残っているあいだは使わない",
+                    NotWhileSelfHas: StatusKind.Regen),
+                new EnemyActionDef(
+                    "ooze", "這い寄る", BattleAttribute.Guard, 1,
+                    new Face(Move: 1, Guard: 2),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 1、Guard 2"),
+                new EnemyActionDef(
+                    "harden", "固まる", BattleAttribute.Guard, 1,
                     new Face(Guard: 3),
                     Targets: TargetKind.Self,
                     Description: "Guard 3"),
@@ -755,6 +912,100 @@ namespace BattleCore
             Omen: OmenKind.Guard,
             PullBeyond: push == null ? 1 : (int?)null);
 
+        // ---- §17: the bosses of the seven-layer line made first ----
+
+        /// <summary>roster §17.1's parasite: 散り葉の芽, the leaves and lights that leave the fallen 蔓冠の大鹿. One action a phase.</summary>
+        public static readonly EnemyDef VineCrownStagSprout = Build(
+            "vine_crown_stag_sprout", "散り葉の芽", EnemyRank.Boss,
+            maxHp: 24, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "leaf_wrap", "leaf_fold" },
+            branchAtGapOneToTwo: new[] { "leaf_rush", "seed_shot", "leaf_fold" },
+            branchAtGapThreePlus: new[] { "drift", "seed_shot" },
+            lineage: EnemyLineage.Parasite, rootCrawlGap: 0,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "leaf_wrap", "葉で巻く", BattleAttribute.Attack, 2,
+                    new Face(Power: 5, Reach: Reach.Only(0), Statuses: new[] { Foe(StatusKind.Bleed, 1) }),
+                    Description: "間合い 0 に届く。出血を 1 付与する"),
+                new EnemyActionDef(
+                    "leaf_rush", "葉の群れ", BattleAttribute.Attack, 2,
+                    new Face(Power: 5, Move: 2, Reach: new Reach(1, 2)),
+                    Description: "間合い 1〜2 に届く。当ててから前へ 2"),
+                new EnemyActionDef(
+                    "seed_shot", "種を飛ばす", BattleAttribute.Attack, 1,
+                    new Face(Power: 4, Reach: new Reach(1, 4)),
+                    Description: "間合い 1〜4 に届く"),
+                new EnemyActionDef(
+                    "drift", "漂い寄る", BattleAttribute.None, 1,
+                    new Face(Move: 2),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 2"),
+                new EnemyActionDef(
+                    "leaf_fold", "葉を閉じる", BattleAttribute.Guard, 1,
+                    new Face(Guard: 3),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 3"),
+            });
+
+        /// <summary>
+        /// roster §17.1: 蔓冠の大鹿, the boss of layer 1 (provisional values). HP 78 and a parasite of 24,
+        /// size 2, favours gap 1〜2. Lighter than §0's boss scale (HP 140〜200, max stamina 14) because it is
+        /// met on the first layer, and it reads no trait. 蹴り離し answers two turns ended beside it.
+        /// </summary>
+        public static readonly EnemyDef VineCrownStag = Build(
+            "vine_crown_stag", "蔓冠の大鹿", EnemyRank.Boss,
+            maxHp: 78, maxStamina: 12, recovery: 3, size: 2,
+            branchAtGapZero: StagBase.Zero,
+            branchAtGapOneToTwo: StagBase.One,
+            branchAtGapThreePlus: StagBase.Three,
+            actionsPerPhase: Constants.EliteActions,
+            lineage: EnemyLineage.Parasite, parasite: VineCrownStagSprout, rootCrawlGap: 0,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "crown_sweep", "大角の薙ぎ", BattleAttribute.Attack, 3,
+                    new Face(Power: 13),
+                    Description: "間合い 0〜1 に届く。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "antler_thrust", "枝角の突き", BattleAttribute.Attack, 2,
+                    new Face(Power: 8, Reach: new Reach(1, 2)),
+                    Description: "間合い 1〜2 に届く"),
+                new EnemyActionDef(
+                    "hoof", "蹄で押し返す", BattleAttribute.Attack, 2,
+                    new Face(Power: 5, Push: 2, Reach: Reach.Only(0)),
+                    Description: "間合い 0 に届く。相手を 2 マス押す"),
+                new EnemyActionDef(
+                    "seed_light", "光の種", BattleAttribute.Attack, 1,
+                    new Face(Power: 4, Reach: new Reach(2, 5)),
+                    Description: "間合い 2〜5 に届く"),
+                new EnemyActionDef(
+                    "stride", "歩み寄る", BattleAttribute.Guard, 1,
+                    new Face(Move: 1, Guard: 2),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 1、Guard 2"),
+                new EnemyActionDef(
+                    "mist_guard", "霧をまとう", BattleAttribute.Guard, 1,
+                    new Face(Guard: 3),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 3"),
+            },
+            switches: Layered(
+                StagBase,
+                adaptations: new[]
+                {
+                    // kick_off 「隣で 2 ターン過ごすと、蹴って離してくる」: 蹄で押し返す on top at gap 0 until N is 1 or more.
+                    new Adaptation("kick_off", view => Lingered(view, gap => gap == 0, gap => gap >= 1),
+                        tree => tree with { Zero = new[] { "hoof", "crown_sweep", "mist_guard" } }),
+                },
+                stages: Array.Empty<Stage>()));
+
+        private static Tree StagBase => new Tree(
+            new[] { "crown_sweep", "mist_guard" },
+            new[] { "antler_thrust", "mist_guard" },
+            new[] { "stride", "seed_light", "mist_guard" });
+
         // ---- §13〜§15 the parasite and ghost lineages' bosses (#962, proposed in roster v5.0) ----
         //
         // The owner took roster §1.9 and §13〜§15 as proposed on 2026-11-21, with the HP and numbers as
@@ -1032,14 +1283,15 @@ namespace BattleCore
         public static readonly IReadOnlyCollection<string> MultiHitRedesignPending = new HashSet<string>();
 
         /// <summary>
-        /// The enemies the game fights, in roster order: seven normal, three elite, three bosses. The
-        /// encounters, the journal pages, the bench and the screens all read this list.
+        /// The enemies the game fights, by rank: ten normal, three elite, four bosses. The
+        /// encounters, the journal pages, the bench and the screens all read this list. A parasite is not
+        /// listed: it only comes out of its host (<see cref="EnemyDef.Parasite"/>).
         /// </summary>
         public static readonly IReadOnlyList<EnemyDef> All = new[]
         {
-            PolearmWarped, ShadowHound, RustedRevenant, CrossbowHunter, MistArcher, TwinBladeWarped, PolearmCrystal,
+            PolearmWarped, ShadowHound, RustedRevenant, CrossbowHunter, MistArcher, TwinBladeWarped, PolearmCrystal, SproutStag, MushroomFolk, ForestSlime,
             ArmoredWarden, PackAlpha, PolearmUnyielding,
-            MiasmaPriest, AbyssAngler, DistortionRoot,
+            VineCrownStag, MiasmaPriest, AbyssAngler, DistortionRoot,
         };
 
         /// <summary>
@@ -1054,7 +1306,10 @@ namespace BattleCore
             RottedWorldTree, WraithKing, UnreturnedHero,
         };
 
-        /// <summary>The enemy of this id, among <see cref="All"/> and <see cref="LineageBosses"/>.</summary>
+        /// <summary>
+        /// The enemy of this id, among <see cref="All"/>, <see cref="LineageBosses"/> and the parasites
+        /// that come out of them: the screen looks an emerged parasite's name up by its id.
+        /// </summary>
         public static EnemyDef ById(string id)
         {
             if (id == null) throw new ArgumentNullException(nameof(id));
@@ -1065,6 +1320,14 @@ namespace BattleCore
             foreach (var def in LineageBosses)
             {
                 if (string.Equals(def.Id, id, StringComparison.Ordinal)) return def;
+            }
+            foreach (var def in All)
+            {
+                if (def.Parasite != null && string.Equals(def.Parasite.Id, id, StringComparison.Ordinal)) return def.Parasite;
+            }
+            foreach (var def in LineageBosses)
+            {
+                if (def.Parasite != null && string.Equals(def.Parasite.Id, id, StringComparison.Ordinal)) return def.Parasite;
             }
             throw new KeyNotFoundException($"Unknown enemy id \"{id}\".");
         }

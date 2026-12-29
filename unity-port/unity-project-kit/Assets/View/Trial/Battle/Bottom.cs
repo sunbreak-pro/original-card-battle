@@ -78,7 +78,7 @@ namespace Trial.Battle
             {
                 CardKind kind = PlayedLayout.Order[i];
                 HudKindLook look = HudUtil.KindLook[kind];
-                string css = SlotCss(false);
+                string css = SlotRule(false);
                 RectTransform el = Ocb.El(hud, "ocb-panel ocb-attr ocbg-battle-attr", css);
                 UiNode node = UiNode.Of(el);
                 node.Place(PlayedLayout.LeftOf(i), PlayedLayout.Top);
@@ -116,6 +116,9 @@ namespace Trial.Battle
         }
 
         private static string SlotCss(bool on) => Ocb.PanelCss + Ocb.AttrCss + AttrHudCss + (on ? Ocb.AttrOnCss : "");
+
+        /// <summary>The slot as it stands here: set into the painted frame it has no box of its own.</summary>
+        private string SlotRule(bool on) => SlotCss(on) + (_env.Frame != null ? BattleFrame.BareCss : "");
 
         /// <summary>The badge's box: right edge at FollowUpRight, top 896, min 40 wide, its number centred.</summary>
         private void LayoutFollow()
@@ -187,7 +190,7 @@ namespace Trial.Battle
                     Ui.Clear(s.IconBox);
                     Ocb.Icon(s.IconBox, s.Look.Icon, PlayedLayout.IconSize, lit ? s.Look.InkRgba : DsTokens.Steel);
                     // .is-on: opacity 1 (else --opacity-unplayed)
-                    Ocb.Restyle(s.El, SlotCss(lit), null, true);
+                    Ocb.Restyle(s.El, SlotRule(lit), null, true);
                 }
                 UiNode.Of(s.Badge).Visible = lit;
                 Label.SetText(s.BadgeText, count.ToString(CultureInfo.InvariantCulture));
@@ -221,6 +224,9 @@ namespace Trial.Battle
         /// <summary>.ocbg-battle-endturn.ocb-endturn.is-over (and :hover) (hud.css:138-139).</summary>
         private const string OverCss = "border-color: var(--steel); background: transparent;";
 
+        /// <summary>The hover light over the painted plate, inside its iron.</summary>
+        private const string GlowCss = "background: rgba(232,168,76,.14); border-radius: var(--radius-panel);";
+
         private static readonly string ElCss = Ocb.EndTurnCss + EndTurnHudCss;
 
         private readonly BattleViewEnv _env;
@@ -230,6 +236,8 @@ namespace Trial.Battle
         private bool _enemyTurn;
         private bool _over;
         private bool _hover;
+        /// <summary>The painted plate's hover light (null without the frame).</summary>
+        private readonly UiNode _glow;
         /// <summary>el.style.boxShadow (the flash's amber light), or null.</summary>
         private string _shadow;
 
@@ -247,6 +255,14 @@ namespace Trial.Battle
             float tw = Ocb.TextWidth(HudBottom.EndTurnLabel, ts);
             // display: flex, centred: the text item (its trailing letter-spacing included) in the middle of the content box
             Label.Make(_el, HudBottom.EndTurnLabel, ts, (_node.W - tw) * 0.5f, bw.Top + (_node.H - bw.Vertical - ts.LineHeightPx) * 0.5f, null, null, "text");
+            if (env.Frame != null)
+            {
+                BoxGraphic glow = BoxGraphic.Make(_el, GlowCss, 0f, 0f, _node.W, _node.H, "glow");
+                glow.transform.SetAsFirstSibling();
+                _glow = UiNode.Of(glow);
+                env.Frame.EndTurnPlate(_el, _node.W, _node.H);
+                Restate();
+            }
             ClickArea area = ClickArea.On(_el);
             BattleHitTag.Mark(_el, hit: true, endTurn: true);
             area.HoverChanged += on =>
@@ -266,6 +282,7 @@ namespace Trial.Battle
             if (off) css += Ocb.EndTurnOffCss;
             if (off && _hover) css += OffHoverCss;
             if (_over) css += OverCss;
+            if (_env.Frame != null) css += BattleFrame.BareCss;
             if (_shadow != null) css += "box-shadow: " + _shadow + ";";
             return css;
         }
@@ -273,6 +290,7 @@ namespace Trial.Battle
         private void Restate()
         {
             if (_el) Ocb.Restyle(_el, Css());
+            if (_glow) _glow.Visible = _hover && !_enemyTurn && !_over;
         }
 
         // js: scenes/battle/hud/bottom.js:140

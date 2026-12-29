@@ -249,7 +249,7 @@ namespace Exploration.View
         private void DrawBackdrop(int slot)
         {
             int at = BackdropSpec.Clamp(slot);
-            Color veil = ExplorationPalette.Of(ExplorationBackdropSpec.For(at).Veil);
+            Color veil = ExplorationPalette.Of(ExplorationBackdropSpec.VeilOf(at, Resources.Load<Sprite>(BackdropArt.ResourcePath(at)) != null));
             if (_backdrop == null)
             {
                 // The backdrop sizes its hazes from the area's rect, which a new canvas has not laid out yet.

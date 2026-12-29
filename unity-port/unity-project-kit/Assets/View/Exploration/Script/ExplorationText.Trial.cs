@@ -4,7 +4,9 @@
 // dungeon_exploration_v4.md §6. Every string is byte-identical to the JS.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
+using DungeonContent;
 using DungeonCore;
 
 namespace Exploration
@@ -69,8 +71,8 @@ namespace Exploration
         /// <summary>§5: either answer, the node has taken its day.</summary>
         public const string EventChoiceNote = "受ける / 受けない を選べる。どちらでも暦は 1 日進む";
 
-        /// <summary>miasma_and_battle_v4.md §5: the temporary changes share ±4.</summary>
-        public const string TempClampNote = "一時的な変化は、休息の +2 と合わせて ±4 まで";
+        /// <summary>miasma_and_battle_v4.md §2: the temporary changes share −4..+10 (the JS still says ±4, #901).</summary>
+        public const string TempClampNote = "一時的な変化は、休息の +2 と合わせて −4〜+10 まで";
 
         /// <summary>§5: 「中身は隣接したときに見えます」 — a far event node keeps its kind only.</summary>
         public const string EventHidden = "隣に来ると、何が起きるかが分かる";
@@ -112,6 +114,23 @@ namespace Exploration
 
         // js: bridge/explorationScript/ExplorationText.js:192
         public static string FoundConsumable(string name) => $"消耗品: {name}";
+
+        /// <summary>The catalogue id a <see cref="FoundConsumable"/> line names, or null for any other line: its row draws that item's picture.</summary>
+        public static string FoundConsumableId(string line) =>
+            ItemCatalogue.Consumables.FirstOrDefault(d => FoundConsumable(d.Name) == line)?.Id;
+
+        /// <summary>
+        /// The two rows of a slot's forecast too long for the slot, split before its first number, so a number keeps its
+        /// unit and a change its arrow (「最大スタミナ」/「10 → 11」, 「次の新しいノード」/「1 つで日が進まない」). A line with no
+        /// number stays one row.
+        /// </summary>
+        public static IReadOnlyList<string> SplitForecast(string line)
+        {
+            for (int i = 1; i < line.Length - 1; i++)
+                if (line[i] == ' ' && line[i + 1] >= '0' && line[i + 1] <= '9')
+                    return new[] { line.Substring(0, i), line.Substring(i + 1) };
+            return new[] { line };
+        }
 
         /// <summary>§4.3: 「すべての山が尽きたときは、札の代わりに消耗品を出します」.</summary>
         public const string PileSpent = "札の山が尽きていたので、札の代わりに消耗品が入っていた";

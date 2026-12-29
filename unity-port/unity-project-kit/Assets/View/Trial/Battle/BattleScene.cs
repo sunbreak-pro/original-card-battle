@@ -200,6 +200,7 @@ namespace Trial.Battle
                 OnFreeStepPick = dir => { if (PlayerCore != null) PlayerCore.PickFreeStep(dir); },
                 OnFreeStepFocus = dir => { if (PlayerCore != null) PlayerCore.FocusFreeStep(dir); },
             });
+            env.Frame?.LayGate(env.Layer.Panels);
             // js: scenes/battle/BattleScene.js:151
             BattleChain chain = ctx.Chain ?? new BattleChain(1, 1);
             HudView = Hud.Create(env, new HudOpts

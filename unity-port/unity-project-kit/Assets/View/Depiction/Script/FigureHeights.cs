@@ -1,4 +1,4 @@
-// The height each enemy's figure stands on the 1920 x 1080 screen, when it is not the 226 / 264 px its
+// The height a figure stands on the 1920 x 1080 screen, when it is not the 226 / 264 px its
 // cells give (battle-visual-v1 §4.3 大型の敵, #843). The height is the picture's, a look and not a rule,
 // so it sits beside the art, keyed by the art id the script names (UnitFrame.ArtId, the roster's
 // internal id, the folder under Assets/Art/Characters) and never in BattleCore. Both screens read it:
@@ -14,6 +14,21 @@ namespace Depiction
     {
         private static readonly Dictionary<string, float> ByArtId = new Dictionary<string, float>(StringComparer.Ordinal)
         {
+            // Layer 1's enemies: the sizes of the samples Koudai-san was shown (2026-12-29), from the highest painted point
+            // (the spear's tip, the fin, the antlers) to the soles.
+            ["polearm_warped"] = 320f,
+            ["shadow_hound"] = 229f,
+            ["sprout_stag"] = 272f,
+            ["vine_crown_stag"] = 644f,
+            // To the staff's tip; the cap's top is at 232. Its near roots reach 16 px under the feet line.
+            ["mushroom_folk"] = 244f,
+            // To the crown's highest tip; the near edge of its skirt lies 18 px under the feet line.
+            ["forest_slime"] = 223f,
+            // To the feet line, not the lowest painted point: the bud's near roots reach 20 px under it, the whirl floats 44 px over it.
+            ["sprout_stag_bud"] = 242f,
+            ["vine_crown_stag_sprout"] = 367f,
+            // Head to soles, without the upright sword: beside the 320 px polearm_warped, whose spear reaches over its head.
+            ["swordsman"] = 272f,
         };
 
         /// <summary>Every art id with a height of its own, and that height in px.</summary>

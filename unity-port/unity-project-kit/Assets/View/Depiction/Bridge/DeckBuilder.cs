@@ -317,7 +317,7 @@ namespace Depiction.Bridge
 
         /// <summary>
         /// What pressing a card shows: its name; its cost, attributes and reach; what it does (the
-        /// same sentences the hand prints); its trait; and its flavour line. One line each.
+        /// same sentences the hand prints); its conditional effect, if any; and its flavour line. One line each.
         /// </summary>
         public static List<string> DetailOf(CardDef def)
         {
@@ -329,9 +329,8 @@ namespace Depiction.Bridge
                     + (aims ? "　届く間合い " + def.Face.ReachOrDefault.ToText() : "　自分向き"),
                 CoreText.Describe(def.Face, def.Attributes),
             };
-            string trait = CoreText.TraitLines(def);
-            lines.Add(trait.Length > 0 ? "特性: " + trait
-                : CardCatalog.IsPlain(def) ? "特性: なし（素直な札）" : "特性: なし");
+            string condition = CardFaceText.ConditionText(def);
+            if (condition.Length > 0) lines.Add(condition + "。");
             if (!string.IsNullOrEmpty(def.Description)) lines.Add("「" + def.Description + "」");
             return lines;
         }

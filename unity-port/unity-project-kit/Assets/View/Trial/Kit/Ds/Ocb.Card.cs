@@ -1,10 +1,11 @@
-// The DS card (vendor/ds/bundle.js:192-298, bundle.css:14-52, 182-190): Card(def, st) 216×304, its long-description
-// fit (fitCardText, measureBox) and the right-click CardDetail (560×280).
+// The DS card (vendor/ds/bundle.js:192-298, bundle.css:14-52, 182-190): Card(def, st) 216×304 and the right-click
+// CardDetail (560×280). Departs from the JS (#1039): the card's own picture stands across its top with the name on it, and the
+// conditional effect is a sentence under the text instead of a trait box with a lamp. CardArt holds the places.
 //
-// The card is built part by part in its paint order (clip bars → cost → attribute icon → reach tag → name → values →
-// description → trait box → dark sheet → edge), each part a builder on the OcbCard handle, so the battle hand
-// (hand-card.js) composes the same parts with its own fits and the exploration / meta screens call Card(def, st) as the
-// JS does. The card declares no CSS transition or animation; the scenes tween the dark sheet and the lamp themselves.
+// The card is built part by part in its paint order (picture → cost → attribute icon → reach tag → name → values →
+// text → dark sheet → edge), each part a builder on the OcbCard handle, so the battle hand (hand-card.js) composes the
+// same parts with its own fits and the exploration / meta screens call Card(def, st) as the JS does. The card declares no
+// CSS transition or animation; the scenes tween the dark sheet themselves.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -38,22 +39,14 @@ namespace Trial.Kit
             : this(icon, n.ToString(CultureInfo.InvariantCulture), word, ink) { }
     }
 
-    /// <summary>A card's trait: { cond, eff } (the box's two rows).</summary>
-    public sealed class OcbCardTrait
-    {
-        public string Cond;
-        public string Eff;
-
-        public OcbCardTrait() { }
-        public OcbCardTrait(string cond, string eff) { Cond = cond; Eff = eff; }
-    }
-
     /// <summary>
-    /// The def Card reads (bundle.js:194): { name, attr, cost, reach: [min, max] | 'self', values, desc, lines (stance),
-    /// trait: { cond, eff } | null, terms, detail }.
+    /// The def Card reads (bundle.js:194): { name, attr, cost, reach: [min, max] | 'self', values, rows, condition,
+    /// terms, detail }, and the id its picture is found by.
     /// </summary>
     public sealed class OcbCardDef
     {
+        /// <summary>The card's id (CardArt: its picture).</summary>
+        public string Id = "";
         public string Name = "";
         /// <summary>attack / defense / skill / stance; anything else keeps the card's steel frame (and ATTR.attack's icon).</summary>
         public string Attr = "attack";
@@ -63,11 +56,12 @@ namespace Trial.Kit
         /// <summary>reach[0], reach[1] as the card prints them.</summary>
         public string ReachMin = "", ReachMax = "";
         public List<OcbCardValue> Values = new List<OcbCardValue>();
-        public string Desc = "";
-        /// <summary>A stance card's rows (each with the ∞ mark).</summary>
-        public List<string> Lines = new List<string>();
-        /// <summary>null = a plain card (素直な札).</summary>
-        public OcbCardTrait Trait;
+        /// <summary>The text's rows, one line each where they fit.</summary>
+        public List<string> Rows = new List<string>();
+        /// <summary>A stance card's rows last (each with the ∞ mark).</summary>
+        public bool Lasting;
+        /// <summary>The conditional effect as a sentence, "" for none.</summary>
+        public string Condition = "";
         /// <summary>CardDetail's terms: [word, meaning] rows.</summary>
         public List<KeyValuePair<string, string>> Terms = new List<KeyValuePair<string, string>>();
         /// <summary>CardDetail's full text.</summary>
@@ -86,24 +80,28 @@ namespace Trial.Kit
             WithReach(min.ToString(CultureInfo.InvariantCulture), max.ToString(CultureInfo.InvariantCulture));
     }
 
-    /// <summary>The state Card reads (bundle.js:195): { cost, costDown, lamp, unpayable, desc, fit }.</summary>
+    /// <summary>The state Card reads (bundle.js:195): { cost, costDown, lit, unpayable }.</summary>
     public sealed class OcbCardState
     {
         /// <summary>The cost shown (null = def.cost).</summary>
         public int? Cost;
         public bool CostDown;
-        /// <summary>lamp: the card is lit (.is-lit) and its trait lamp is on.</summary>
-        public bool Lamp;
+        /// <summary>The conditional effect holds: the card is lit (.is-lit).</summary>
+        public bool Lit;
         public bool Unpayable;
-        /// <summary>A description in place of def.desc (and of a stance card's rows, unless it is empty: `!st.desc`).</summary>
-        public string Desc;
-        /// <summary>'unity' | 'a' | 'b' | 'c' (fitCardText), or null.</summary>
-        public string Fit;
         /// <summary>
         /// The card sits in the game's .ocbg-stage, so common.css:23 prints the reach tag's 「自分」 at 17 px (the DS's own
         /// 14 px only outside the game). True by default: every card the game shows is on its stage.
         /// </summary>
         public bool InStage = true;
+    }
+
+    /// <summary>A painted frame for a card: the iron, the line inside it (white, coloured by the attribute) and the cost's ring.</summary>
+    public sealed class OcbCardSkin
+    {
+        public Sprite Base, Inlay, Cost;
+        /// <summary>How far the frame reaches outside the face, and the ring outside the cost circle (px).</summary>
+        public float Outset, CostOutset;
     }
 
     /// <summary>A built card: its parts in paint order and its state classes.</summary>
@@ -117,9 +115,6 @@ namespace Trial.Kit
 
         public bool IsStance => Attr == "stance";
 
-        public RectTransform Clip { get; internal set; }
-        public BoxGraphic ClipBefore { get; internal set; }
-        public BoxGraphic ClipAfter { get; internal set; }
         public OcbElement CostEl { get; internal set; }
         public TextMeshProUGUI CostLabel { get; internal set; }
         /// <summary>The 「▼n」 tag (null when the cost is not down).</summary>
@@ -129,25 +124,33 @@ namespace Trial.Kit
         public TextMeshProUGUI NameLabel { get; internal set; }
         public OcbElement ValuesEl { get; internal set; }
         public OcbElement DescEl { get; internal set; }
-        /// <summary>The description's labels (one, or one per fit row / stance row).</summary>
-        public List<TextMeshProUGUI> DescLabels { get; } = new List<TextMeshProUGUI>();
-        public OcbElement TraitEl { get; internal set; }
-        /// <summary>The trait box's two rows (cond, eff), or the plain card's two.</summary>
-        public List<TextMeshProUGUI> TraitRows { get; } = new List<TextMeshProUGUI>();
-        public RectTransform LampSlot { get; internal set; }
-        public OcbElement Lamp { get; internal set; }
+        /// <summary>The box round the conditional effect's sentence, or null for a card without one.</summary>
+        public RectTransform ConditionEl { get; internal set; }
+        private readonly List<TextMeshProUGUI> _condition = new List<TextMeshProUGUI>();
         public OcbElement Dim { get; internal set; }
         public OcbElement Edge { get; internal set; }
 
-        /// <summary>The fit mode and the text fitCardText works on (data-fit, data-text).</summary>
-        public string FitMode { get; internal set; }
-        public string FitText { get; internal set; }
+        private bool _lit, _unpayable;
+        private ArtPlate _frame, _inlay;
 
-        private bool _lit, _lampOn, _unpayable;
+        /// <summary>The painted frame, or null for the drawn one. Set it before the parts: the cost and the edge take it when they are built.</summary>
+        public OcbCardSkin Skin { get; set; }
+
+        private string EdgeCss() => Ocb.CardEdgeCss + (_lit ? Ocb.CardLitEdgeCss : "") + (Skin != null ? "border-color: transparent;" : "");
+
+        /// <summary>The frame stands over the dark sheet, so it darkens with it; the line takes the edge's colour.</summary>
+        private void TintFrame()
+        {
+            if (!_frame || !_inlay) return;
+            float k = 1f - DimOpacity;
+            _frame.Tint = new Rgba(k, k, k);
+            Rgba c = Ocb.BoxOf(Ocb.CardEdgeCss + (_lit ? Ocb.CardLitEdgeCss : ""), Vars).Top.Color;
+            _inlay.Tint = new Rgba(c.R * k, c.G * k, c.B * k, c.A);
+        }
 
         // ---- states ----------------------------------------------------------------------------------------
 
-        /// <summary>.is-lit: the edge in --wick and the card's shadow with the lamp ring and glow (shadow-card, shadow-lamp).</summary>
+        /// <summary>.is-lit: the edge and the conditional effect's sentence in --wick, and the card's shadow with the ring and glow (shadow-card, shadow-lamp).</summary>
         public bool Lit
         {
             get => _lit;
@@ -155,29 +158,13 @@ namespace Trial.Kit
             {
                 _lit = value;
                 if (Root) Ocb.Restyle(Root, Ocb.CardRootCss(Attr, _lit), Vars);
-                if (Edge != null && Edge.Root) Ocb.Restyle(Edge.Root, Ocb.CardEdgeCss + (_lit ? Ocb.CardLitEdgeCss : ""), Vars);
+                if (Edge != null && Edge.Root) Ocb.Restyle(Edge.Root, EdgeCss(), Vars);
+                foreach (TextMeshProUGUI line in _condition) if (line) Label.SetColor(line, ConditionInk);
+                TintFrame();
             }
         }
 
-        /// <summary>.ocb-lamp.is-on: the trait lamp 16×16 --wick with its glow (a plain card has no lamp).</summary>
-        public bool LampOn
-        {
-            get => _lampOn;
-            set
-            {
-                _lampOn = value;
-                if (Lamp == null || !Lamp.Root) return;
-                Ocb.Restyle(Lamp.Root, Ocb.LampCss + (_lampOn ? Ocb.LampOnCss : ""), Vars);
-                Ocb.PlaceLamp(this);
-            }
-        }
-
-        /// <summary>st.lamp: both the card's .is-lit and the lamp's .is-on (Card sets them together).</summary>
-        public void SetLamp(bool on)
-        {
-            Lit = on;
-            LampOn = on;
-        }
+        private Rgba ConditionInk => _lit ? DsTokens.Wick : DsTokens.Ink;
 
         /// <summary>.is-unpayable: the dark sheet at --opacity-unpayable (else 0).</summary>
         public bool Unpayable
@@ -187,6 +174,7 @@ namespace Trial.Kit
             {
                 _unpayable = value;
                 if (Dim != null && Dim.Root) Ocb.Restyle(Dim.Root, Ocb.CardDimCss + (_unpayable ? Ocb.CardUnpayableDimCss : ""), Vars, opacity: true);
+                TintFrame();
             }
         }
 
@@ -194,17 +182,51 @@ namespace Trial.Kit
         public float DimOpacity
         {
             get => Dim != null && Dim.Node ? Dim.Node.Opacity : 0f;
-            set { if (Dim != null && Dim.Node) Dim.Node.Opacity = value; }
+            set
+            {
+                if (Dim == null || !Dim.Node || Dim.Node.Opacity == value) return;
+                Dim.Node.Opacity = value;
+                TintFrame();
+            }
         }
 
-        internal void SetFlags(bool lit, bool lampOn, bool unpayable)
+        internal void SetFlags(bool lit, bool unpayable)
         {
             _lit = lit;
-            _lampOn = lampOn;
             _unpayable = unpayable;
         }
 
         // ---- the parts, in paint order -----------------------------------------------------------------------
+
+        /// <summary>
+        /// The card's picture across its top (CardArt), and under the name the dark that rises from its lower edge. A card
+        /// without a picture shows its attribute there: a wash of its colour and its icon, large and faint.
+        /// </summary>
+        public void ArtPart(string id, string attrIcon)
+        {
+            Sprite art = ArtImage.Load(CardArt.PathOf(id));
+            Rgba attr = Ocb.Attr.TryGetValue(Attr, out OcbAttrInfo info) ? info.Frame : DsTokens.Steel;
+            if (art)
+            {
+                ArtPlate.Make(Root, art, 0f, 0f, CardArt.ArtW, CardArt.ArtH, name: "ocb-card-art");
+            }
+            else
+            {
+                GradientGraphic wash = GradientGraphic.Css(Root, "linear-gradient(" + Rgb(attr, .34f) + ", " + Rgb(attr, .06f) + ")",
+                    0f, 0f, CardArt.ArtW, CardArt.ArtH);
+                wash.raycastTarget = false;
+                PathGraphic mark = Ocb.Icon(Root, attrIcon, 72f, new Rgba(attr.R, attr.G, attr.B, .3f));
+                Ui.Place(mark.rectTransform, (CardArt.ArtW - 72f) * 0.5f, 28f);
+            }
+            GradientGraphic shade = GradientGraphic.Css(Root, "linear-gradient(rgba(8,7,12,0), rgba(8,7,12,.88))",
+                0f, CardArt.ShadeTop, CardArt.ArtW, CardArt.ArtH - CardArt.ShadeTop);
+            shade.raycastTarget = false;
+            RectTransform line = Ocb.El(Root, "ocb-card-art-line", "background: var(--attr);", Vars);
+            UiNode.Of(line).Place(0f, CardArt.ArtH, CardArt.ArtW, 2f);
+        }
+
+        private static string Rgb(Rgba c, float a) =>
+            "rgba(" + Ocb.Num(c.R * 255f) + "," + Ocb.Num(c.G * 255f) + "," + Ocb.Num(c.B * 255f) + "," + Ocb.Num(a) + ")";
 
         // js: vendor/ds/bundle.js:204
         /// <summary>
@@ -213,13 +235,15 @@ namespace Trial.Kit
         /// </summary>
         public OcbElement CostPart(string text, bool down, string downText = null)
         {
-            string css = Ocb.CostCss + (down ? Ocb.CostDownCss : "");
+            string css = Ocb.CostCss + (down ? Ocb.CostDownCss : "") + (down ? "" : "background: rgba(0,0,0,.7);") + (Skin != null ? "border-color: transparent;" : "");
             OcbElement cost = Ocb.Make<OcbElement>(Root, "ocb-cost", css, Vars);
             cost.Place(16f, 11f);   // .ocb-cost left 16, top 11
             Insets bw = cost.Box.Style.BorderWidths;
             float cw = cost.W - bw.Horizontal, ch = cost.H - bw.Vertical;
             TextStyle ts = Ocb.TextOf(Ocb.CardCss + css, Vars);
             float lh = ts.LineHeightPx;
+            if (Skin != null)
+                ArtPlate.Make(cost.Root, Skin.Cost, -Skin.CostOutset, -Skin.CostOutset, cost.W + 2f * Skin.CostOutset, cost.H + 2f * Skin.CostOutset, name: "ring");
             // display: flex, centred: the text's line box in the middle of the content box
             CostLabel = Ocb.Text(cost.Root, text, ts, bw.Left, bw.Top + (ch - lh) * 0.5f, cw, lh, TextAlign.Center, "text");
             cost.SetPart("text", CostLabel);
@@ -247,9 +271,11 @@ namespace Trial.Kit
         }
 
         // js: vendor/ds/bundle.js:207
-        /// <summary>.ocb-attr-icon: the attribute's icon, 24 px, at (68, 21).</summary>
+        /// <summary>.ocb-attr-icon: the attribute's icon, 24 px, at (68, 21), on a dark disc over the picture.</summary>
         public PathGraphic AttrIconPart(string icon, Rgba color)
         {
+            RectTransform disc = Ocb.El(Root, "ocb-attr-disc", "border-radius: 50%; background: rgba(0,0,0,.6);", Vars);
+            UiNode.Of(disc).Place(64f, 17f, 32f, 32f);
             AttrIcon = Ocb.Icon(Root, icon, 24f, color);
             Ui.Place(AttrIcon.rectTransform, 68f, 21f);   // .ocb-attr-icon left 68, top 21
             SetPart("attr-icon", AttrIcon);
@@ -283,26 +309,26 @@ namespace Trial.Kit
         }
 
         // js: vendor/ds/bundle.js:212
-        /// <summary>.ocb-card-name: left 16, top 60, right 12; 700 22/28 display, .02em, nowrap (overflow visible). fontSize overrides the size.</summary>
+        /// <summary>.ocb-card-name: left 16, right 12, on the picture's lower edge; 700 22/28 display, .02em, nowrap (overflow visible). fontSize overrides the size.</summary>
         public TextMeshProUGUI NamePart(string name, float? fontSize = null)
         {
             TextStyle ts = Ocb.TextOf(Ocb.CardNameCss, Vars);
             if (fontSize.HasValue) ts.Size = fontSize.Value;
-            NameLabel = Ocb.Text(Root, name, ts, 16f, 60f, DsTokens.CardW - 16f - 12f, ts.LineHeightPx, TextAlign.Start, "ocb-card-name");
+            NameLabel = Ocb.Text(Root, name, ts, 16f, CardArt.NameTop, DsTokens.CardW - 16f - 12f, ts.LineHeightPx, TextAlign.Start, "ocb-card-name");
             SetPart("name", NameLabel);
             return NameLabel;
         }
 
         // js: vendor/ds/bundle.js:213
         /// <summary>
-        /// .ocb-values at (16, 94): one .ocb-val per value, 14 apart. A column is the grid `24px auto` (gap 4, centred):
-        /// the icon 24 and the number (700 36/40 mono in the value's ink) on the first row, the word (400 16/18 ink-muted,
-        /// margin-top −2) under the number.
+        /// .ocb-values at (16, CardArt.ValuesTop): one .ocb-val per value, 14 apart. A column is the grid `24px auto` (gap 4, centred):
+        /// the icon 24 and the number (700 32/34 mono in the value's ink) on the first row, the word (400 16/16 ink-muted,
+        /// margin-top −2) under the number: the row ends above the part of the hand's card that stands off the screen.
         /// </summary>
         public OcbElement ValuesPart(IReadOnlyList<OcbCardValue> values)
         {
             OcbElement row = Ocb.Make<OcbElement>(Root, "ocb-values", Ocb.ValuesCss, Vars);
-            row.Place(16f, 94f);   // .ocb-values left 16, top 94
+            row.Place(16f, CardArt.ValuesTop);
             float x = 0f, rowH = 0f;
             float gap = Ocb.Rule(Ocb.ValuesCss).Layout.ColumnGap ?? 0f;
             float colGap = Ocb.Rule(Ocb.ValCss).Layout.ColumnGap ?? 4f;
@@ -312,8 +338,8 @@ namespace Trial.Kit
                 Rgba ink = v.Ink ?? Ocb.ValueInk(v.Icon);
                 RectTransform val = Ocb.El(row.Root, "ocb-val", Ocb.ValCss, Vars);
                 PathGraphic ic = Ocb.Icon(val, v.Icon, 24f, ink);
-                TextStyle bs = Ocb.TextOf(Ocb.ValBCss, Vars).WithColor(ink);   // color: var(--val-ink) = the value's ink
-                TextStyle ss = Ocb.TextOf(Ocb.ValSmallCss, Vars);
+                TextStyle bs = Ocb.TextOf(Ocb.ValBCss + "font: 700 32px/34px var(--font-mono);", Vars).WithColor(ink);   // color: var(--val-ink) = the value's ink
+                TextStyle ss = Ocb.TextOf(Ocb.ValSmallCss + "font: 400 16px/16px var(--font-body);", Vars);
                 string n = v.N ?? "", word = v.Word ?? "";
                 TextMeshProUGUI b = Ocb.Text(val, n, bs, "b");
                 TextMeshProUGUI s = Ocb.Text(val, word, ss, "small");
@@ -349,106 +375,69 @@ namespace Trial.Kit
             return row;
         }
 
-        // js: vendor/ds/bundle.js:221
-        /// <summary>.ocb-desc: left 16, top 156, 188×66 (a stance card: top 94, 88 tall); 400 16/22 body, wrapping, overflow visible.</summary>
-        public OcbElement DescPart(string text)
+        /// <summary>The empty text box at CardArt's place: under the values when the card has some, else under the picture.</summary>
+        public OcbElement TextBox()
         {
-            OcbElement desc = NewDesc();
-            AddDescText(text ?? "", Ocb.TextOf(Ocb.DescCss, Vars), 0f, desc.H, TextAlign.Start);
-            return desc;
-        }
-
-        // js: vendor/ds/bundle.js:223
-        /// <summary>A stance card's rows: .ocb-inf (flex, gap 6, centred, 22 tall, nowrap) each with `infinity` 18 in --hp-text.</summary>
-        public OcbElement DescLinesPart(IReadOnlyList<string> lines)
-        {
-            OcbElement desc = NewDesc();
-            TextStyle ts = Ocb.TextOf(Ocb.DescCss + Ocb.DescInfCss, Vars);
-            float y = 0f;
-            foreach (string line in lines ?? Array.Empty<string>())
-            {
-                RectTransform inf = Ocb.El(desc.Root, "ocb-inf", Ocb.DescInfCss, Vars);
-                Ocb.Icon(inf, "infinity", 18f, DsTokens.HpText);
-                DescLabels.Add(Ocb.Text(inf, line, ts));
-                Ocb.Flow(inf, Ocb.DescInfCss, Vars);
-                UiNode.Of(inf).Place(0f, y);
-                y += UiNode.Of(inf).H;
-            }
-            return desc;
-        }
-
-        private OcbElement NewDesc()
-        {
-            string css = Ocb.DescCss + (IsStance ? Ocb.StanceDescCss : "");
-            OcbElement desc = Ocb.Make<OcbElement>(Root, "ocb-desc", css, Vars);
-            CssBlock b = Ocb.Rule(css, Vars);
-            desc.Node.Place(Ocb.Px(b.Layout.Left) ?? 16f, Ocb.Px(b.Layout.Top) ?? 156f, Ocb.Px(b.Layout.Width) ?? 188f, Ocb.Px(b.Layout.Height) ?? 66f);
+            bool values = ValuesEl != null;
+            OcbElement desc = Ocb.Make<OcbElement>(Root, "ocb-desc", Ocb.DescCss, Vars);
+            desc.Node.Place(CardArt.TextLeft, CardArt.TextTopOf(values), CardArt.TextW, CardArt.TextHeightOf(values));
             DescEl = desc;
-            DescLabels.Clear();
+            _condition.Clear();
+            ConditionEl = null;
             SetPart("desc", desc.Root);
             return desc;
         }
 
-        internal TextMeshProUGUI AddDescText(string text, TextStyle style, float y, float h, TextAlign align)
-        {
-            TextMeshProUGUI t = Ocb.Text(DescEl.Root, text, style, 0f, y, DescEl.W, h, align, "text");
-            DescLabels.Add(t);
-            return t;
-        }
+        /// <summary>The style of the text at a size: its line is CardArt.TextPitch of it.</summary>
+        public TextStyle TextStyleOf(float size) =>
+            Ocb.TextOf(Ocb.DescCss + "font-size: " + Ocb.Num(size) + "px; line-height: " + Ocb.Num(size * CardArt.TextPitch) + "px;", Vars);
 
-        /// <summary>Replaces the description's text (and its style: meta's pre-line and .is-small go through here).</summary>
-        public void SetDesc(string text, TextStyle style = null)
-        {
-            if (DescEl == null || !DescEl.Root) return;
-            Ui.Clear(DescEl.Root);
-            DescLabels.Clear();
-            AddDescText(text ?? "", style ?? Ocb.TextOf(Ocb.DescCss, Vars), 0f, DescEl.H, TextAlign.Start);
-        }
-
-        // js: vendor/ds/bundle.js:229
         /// <summary>
-        /// .ocb-trait: left 12, right 7, bottom 7, 62 tall, flex centred: the lamp slot (26 wide, the lamp centred) and
-        /// the two rows (400 16/22, the second 700). trait null = .is-plain: dashed steel, ink-muted, padding-left 12, no
-        /// lamp, 「素直な札」 and 「特性なし（+2 込み）」 (both 400).
+        /// The conditional effect's sentence from <paramref name="y"/> of the text box, one label a line; it lights with the card.
         /// </summary>
-        public OcbElement TraitPart(OcbCardTrait trait, bool lampOn)
+        public void ConditionPart(IReadOnlyList<string> lines, TextStyle style, float y)
         {
-            bool plain = trait == null;
-            string css = Ocb.TraitCss + (plain ? Ocb.TraitPlainCss : "");
-            OcbElement box = Ocb.Make<OcbElement>(Root, "ocb-trait", css, Vars);
-            // left 12, right 7, bottom 7, height 62 of the 216×304 card
-            float h = Ocb.Px(Ocb.Rule(css).Layout.Height) ?? 62f;
-            box.Node.Place(12f, DsTokens.CardH - 7f - h, DsTokens.CardW - 12f - 7f, h);
-            TraitEl = box;
-            TraitRows.Clear();
-            Lamp = null;
-            LampSlot = null;
-            if (!plain)
+            float lh = style.LineHeightPx, h = lines.Count * lh;
+            ConditionEl = Ocb.El(DescEl.Root, "ocb-condition");
+            UiNode.Of(ConditionEl).Place(0f, y, DescEl.W, h);
+            for (int i = 0; i < lines.Count; i++)
+                _condition.Add(Ocb.Text(ConditionEl, lines[i], style.WithColor(ConditionInk), 0f, i * lh, DescEl.W, lh, TextAlign.Start, "text"));
+            SetPart("condition", ConditionEl);
+        }
+
+        /// <summary>
+        /// The text: the rows (a stance card's with `infinity` 18 in --hp-text before each) and the conditional effect's
+        /// sentence, wrapped at the largest size from CardArt.TextSize down to TextMinSize whose lines stay in the box.
+        /// </summary>
+        public OcbElement TextPart(IReadOnlyList<string> rows, bool lasting, string condition)
+        {
+            OcbElement box = TextBox();
+            const float iconW = 18f + 6f;
+            float rowX = lasting ? iconW : 0f, rowW = box.W - rowX;
+            bool conditional = !string.IsNullOrEmpty(condition);
+            TextStyle ts = null;
+            for (int size = CardArt.TextSize; size >= CardArt.TextMinSize; size--)
             {
-                LampSlot = Ocb.El(box.Root, "ocb-lamp-slot", Ocb.TraitLampSlotCss, Vars);
-                Lamp = Ocb.Make<OcbElement>(LampSlot, "ocb-lamp", Ocb.LampCss + (lampOn ? Ocb.LampOnCss : ""), Vars);
-                _lampOn = lampOn;
+                ts = TextStyleOf(size);
+                int lines = conditional ? TextMeasure.Lines(condition, ts, box.W) : 0;
+                foreach (string row in rows) lines += TextMeasure.Lines(row, ts, rowW);
+                if (lines * ts.LineHeightPx <= box.H + 0.5f) break;
             }
-            RectTransform rows = Ocb.El(box.Root, "rows");
-            string p = css + Ocb.TraitPCss;
-            TextStyle s1 = Ocb.TextOf(p, Vars);
-            // the plain card's second row carries style="font-weight:400" over `.ocb-trait p + p`
-            TextStyle s2 = Ocb.TextOf(p + Ocb.TraitPPCss + (plain ? "font-weight:400" : ""), Vars);
-            string top = plain ? "素直な札" : trait.Cond ?? "";
-            string bottom = plain ? "特性なし（+2 込み）" : trait.Eff ?? "";
-            TextMeshProUGUI r1 = Ocb.Text(rows, top, s1, "p");
-            TextMeshProUGUI r2 = Ocb.Text(rows, bottom, s2, "p");
-            // #828: the attribute words print as their icons, and the rows are as wide as they print
-            float w = Math.Max(Ocb.TextWidth(Ocb.PrintAttrIcons(r1, top).Display, s1), Ocb.TextWidth(Ocb.PrintAttrIcons(r2, bottom).Display, s2));
-            Ui.Place(r1.rectTransform, 0f, 0f);
-            Ui.Place(r2.rectTransform, 0f, s1.LineHeightPx);
-            UiNode.Of(rows).Place(0f, 0f, w, s1.LineHeightPx + s2.LineHeightPx);
-            TraitRows.Add(r1);
-            TraitRows.Add(r2);
-            box.SetPart("rows", rows);
-            Ocb.LayoutTrait(this);
-            SetPart("trait", box.Root);
-            if (Lamp != null) SetPart("lamp", Lamp.Root);
+            float y = 0f;
+            foreach (string row in rows)
+            {
+                float h = TextMeasure.Lines(row, ts, rowW) * ts.LineHeightPx;
+                if (lasting) Ui.Place(Ocb.Icon(box.Root, "infinity", 18f, DsTokens.HpText).rectTransform, 0f, y + (ts.LineHeightPx - 18f) * 0.5f);
+                Ocb.Text(box.Root, row, ts, rowX, y, rowW, h, TextAlign.Start, "text");
+                y += h;
+            }
+            if (!conditional) return box;
+            // one label, wrapped by the kit; its box is what the fired condition's sign stands over
+            float ch = TextMeasure.Lines(condition, ts, box.W) * ts.LineHeightPx;
+            ConditionEl = Ocb.El(box.Root, "ocb-condition");
+            UiNode.Of(ConditionEl).Place(0f, y, box.W, ch);
+            _condition.Add(Ocb.Text(ConditionEl, condition, ts.WithColor(ConditionInk), 0f, 0f, box.W, ch, TextAlign.Start, "text"));
+            SetPart("condition", ConditionEl);
             return box;
         }
 
@@ -467,8 +456,15 @@ namespace Trial.Kit
         /// <summary>.ocb-card-edge: inset 0, 2px solid --attr, radius 6 (.is-lit: --wick).</summary>
         public OcbElement EdgePart()
         {
-            Edge = Ocb.Make<OcbElement>(Root, "ocb-card-edge", Ocb.CardEdgeCss + (_lit ? Ocb.CardLitEdgeCss : ""), Vars);
+            Edge = Ocb.Make<OcbElement>(Root, "ocb-card-edge", EdgeCss(), Vars);
             Edge.Node.Place(0f, 0f, DsTokens.CardW, DsTokens.CardH);
+            if (Skin != null)
+            {
+                float o = Skin.Outset, w = DsTokens.CardW + 2f * o, h = DsTokens.CardH + 2f * o;
+                _frame = ArtPlate.Make(Edge.Root, Skin.Base, -o, -o, w, h, name: "iron");
+                _inlay = ArtPlate.Make(Edge.Root, Skin.Inlay, -o, -o, w, h, name: "line");
+                TintFrame();
+            }
             SetPart("edge", Edge.Root);
             return Edge;
         }
@@ -510,9 +506,8 @@ namespace Trial.Kit
             icon == "sword" ? DsTokens.Phosphor : icon == "shield" ? DsTokens.Guard : icon == "heal" ? DsTokens.HpText : DsTokens.Ink;
 
         /// <summary>
-        /// The card's frame: the 216×304 element with its box (--card, radius 6, --shadow-card; lit: + --shadow-lamp)
-        /// and the .ocb-card-clip with the attribute's two bars (::before 8 wide on the left, ::after 5 tall on top),
-        /// clipped to the card's rounded corners. Add the parts with the handle's *Part builders, in paint order.
+        /// The card's ground: the 216×304 element with its box (--card, radius 6, --shadow-card; lit: + --shadow-lamp).
+        /// The JS's two attribute bars are gone: the picture stands there, and the edge keeps the attribute's colour. Add the parts with the handle's *Part builders, in paint order.
         /// </summary>
         public static OcbCard CardShell(RectTransform parent, string attr, bool lit = false)
         {
@@ -523,36 +518,21 @@ namespace Trial.Kit
             card.Node = UiNode.Of(card.Root);
             card.Box = card.Root.GetComponent<BoxGraphic>();
             card.Node.Place(0f, 0f, DsTokens.CardW, DsTokens.CardH);
-            card.SetFlags(lit, false, false);
+            card.SetFlags(lit, false);
 
-            // .ocb-card-clip: inset 0, radius 6, overflow hidden (the bars are cut at the card's corners)
-            card.Clip = El(card.Root, "ocb-card-clip", CardClipCss, vars);
-            UiNode.Of(card.Clip).Place(0f, 0f, DsTokens.CardW, DsTokens.CardH);
-            List<Vec2> corners = BoxMesh.ClipPolygon(new RectF(0f, 0f, DsTokens.CardW, DsTokens.CardH), BoxOf(CardClipCss));
-            RectTransform before = El(card.Clip, "before", CardClipBeforeCss, vars);
-            UiNode.Of(before).Place(0f, 0f, 8f, DsTokens.CardH);   // left 0, top 0, bottom 0, width 8
-            card.ClipBefore = before.GetComponent<BoxGraphic>();
-            if (card.ClipBefore) card.ClipBefore.ClipConvex = corners;
-            RectTransform after = El(card.Clip, "after", CardClipAfterCss, vars);
-            UiNode.Of(after).Place(0f, 0f, DsTokens.CardW, 5f);   // left 0, top 0, right 0, height 5
-            card.ClipAfter = after.GetComponent<BoxGraphic>();
-            if (card.ClipAfter) card.ClipAfter.ClipConvex = corners;
-            card.SetPart("clip", card.Clip);
             return card;
         }
 
         // js: vendor/ds/bundle.js:197
-        /// <summary>
-        /// Card(def, st): a 216×304 card at (0, 0) of parent. st.fit set = fitCardText runs on it (the description fitted
-        /// with TMP's own measurement).
-        /// </summary>
+        /// <summary>Card(def, st): a 216×304 card at (0, 0) of parent, its text fitted with TMP's own measurement.</summary>
         public static OcbCard Card(RectTransform parent, OcbCardDef def, OcbCardState st = null)
         {
             if (def == null) throw new ArgumentNullException(nameof(def));
             st = st ?? new OcbCardState();
             OcbAttrInfo a = AttrOf(def.Attr);
-            OcbCard card = CardShell(parent, def.Attr, st.Lamp);
+            OcbCard card = CardShell(parent, def.Attr, st.Lit);
             card.Root.name = "ocb-card " + def.Name;
+            card.ArtPart(def.Id, a.Icon);
             int cost = st.Cost ?? def.Cost;
             bool down = st.CostDown || cost < def.Cost;
             card.CostPart(cost.ToString(CultureInfo.InvariantCulture), down,
@@ -561,158 +541,14 @@ namespace Trial.Kit
             card.ReachPart(def.ReachSelf, def.ReachSelf ? null : ReachText(def.ReachMin, def.ReachMax), st.InStage);
             card.NamePart(def.Name);
             if (def.Attr != "stance" && def.Values != null && def.Values.Count > 0) card.ValuesPart(def.Values);
-            string fitText;
-            if (def.Attr == "stance" && string.IsNullOrEmpty(st.Desc))   // `!st.desc`: an empty desc keeps the rows
-            {
-                card.DescLinesPart(def.Lines ?? new List<string>());
-                fitText = string.Concat(def.Lines ?? new List<string>());   // desc.textContent: the rows' text, without the icons
-            }
-            else
-            {
-                fitText = st.Desc ?? (string.IsNullOrEmpty(def.Desc) ? "" : def.Desc);   // st.desc != null ? st.desc : (def.desc || '')
-                card.DescPart(fitText);
-            }
-            // #827 (こうだいさん, 2026-11-03): a plain card shows no trait box at all; the DS's .is-plain box is not drawn.
-            if (def.Trait != null) card.TraitPart(def.Trait, st.Lamp);
+            card.TextPart(def.Rows ?? new List<string>(), def.Lasting, def.Condition);
             card.DimPart(st.Unpayable);
             card.EdgePart();
-            if (!string.IsNullOrEmpty(st.Fit))
-            {
-                card.FitMode = st.Fit;
-                card.FitText = fitText;
-                FitCardText(card);
-            }
             return card;
-        }
-
-        /// <summary>The lamp slot centred in the trait box after the lamp changed size (10 ↔ 16).</summary>
-        internal static void PlaceLamp(OcbCard card) => LayoutTrait(card);
-
-        /// <summary>The trait box's flex row (align-items: center): the lamp slot, then the rows, after the padding.</summary>
-        internal static void LayoutTrait(OcbCard card)
-        {
-            OcbElement box = card.TraitEl;
-            if (box == null || !box.Root) return;
-            BoxStyle s = box.Box.Style;
-            Insets bw = s.BorderWidths, pad = s.Padding;
-            float x = bw.Left + pad.Left;
-            float innerH = box.H - bw.Vertical - pad.Vertical;
-            float y0 = bw.Top + pad.Top;
-            if (card.LampSlot)
-            {
-                // .ocb-lamp-slot: width 26, display flex, justify-content center; its height is the lamp's
-                float lamp = card.Lamp.H;
-                float slotW = Px(Rule(TraitLampSlotCss).Layout.Width) ?? 26f;
-                UiNode.Of(card.LampSlot).Place(x, y0 + (innerH - lamp) * 0.5f, slotW, lamp);
-                card.Lamp.Node.Place((slotW - card.Lamp.W) * 0.5f, 0f);
-                x += slotW;
-            }
-            RectTransform rows = box.PartRect("rows");
-            if (rows)
-            {
-                UiNode n = UiNode.Of(rows);
-                n.Place(x, y0 + (innerH - n.H) * 0.5f);
-            }
-        }
-
-        // ---- long descriptions (undecided look 5) -------------------------------------------------------------
-
-        /// <summary>measureBox's inline style (bundle.js:251), for a size and a width (wrap) or nowrap.</summary>
-        public static string MeasureCss(float size, float width, bool wrap) =>
-            "font-family:var(--font-body);font-size:" + Num(size) + "px;line-height:" + Num(JsRound(size * 1.375f)) + "px;line-break:strict;overflow-wrap:anywhere;"
-            + (wrap ? "width:" + Num(width) + "px;" : "white-space:nowrap;display:inline-block;");
-
-        // js: vendor/ds/bundle.js:246
-        /// <summary>
-        /// measureBox(text, size, width, wrap) → { w: scrollWidth, h: scrollHeight } of the text in the body font at
-        /// `size` with line-height round(size × 1.375): wrapped at `width`, or on one line. Measured with TMP (what is
-        /// measured is what is drawn); scroll sizes are whole px.
-        /// </summary>
-        public static Vector2 MeasureBox(string text, float size, float width, bool wrap)
-        {
-            TextStyle ts = TextOf(MeasureCss(size, width, wrap));
-            float lh = ts.LineHeightPx;
-            if (wrap)
-            {
-                int lines = string.IsNullOrEmpty(text) ? 0 : TextMeasure.Lines(text, ts, width);
-                float widest = string.IsNullOrEmpty(text) ? 0f : TextMeasure.WidestLine(text, ts, width);
-                return new Vector2(JsRound(Math.Max(width, widest)), lines * lh);
-            }
-            return new Vector2(JsRound(TextMeasure.Width(text ?? "", ts)), string.IsNullOrEmpty(text) ? 0f : lh);
-        }
-
-        // js: vendor/ds/bundle.js:257
-        /// <summary>
-        /// fitCardText(card): the description refitted by the card's fit mode, in the 188 px box (66 tall, 88 on a stance
-        /// card), as the DS does it:
-        /// 'unity' one line, nowrap, overflow visible;
-        /// 'a' one line, shrunk 16 → 12 px until it fits 188 (the loop stops at 12 even when it still does not), then an ellipsis;
-        /// 'b' wrapped, shrunk 16 → 12 px until its height fits, line height round(size × 1.375), clamped to floor(H / lh) lines;
-        /// 'c' cut after the first 「、」, each part shrunk on its own, one line each with an ellipsis.
-        /// A stance card's rows come back as their plain text (the JS's textContent drops the ∞ icons).
-        /// </summary>
-        public static void FitCardText(OcbCard card)
-        {
-            if (card == null || card.DescEl == null || !card.DescEl.Root || string.IsNullOrEmpty(card.FitMode)) return;
-            string mode = card.FitMode, text = card.FitText ?? "";
-            const float W = 188f;
-            float H = card.IsStance ? 88f : 66f;
-            RectTransform d = card.DescEl.Root;
-            Ui.Clear(d);
-            card.DescLabels.Clear();
-            string baseCss = DescCss + (card.IsStance ? StanceDescCss : "");
-            if (mode == "unity")
-            {
-                card.AddDescText(text, TextOf(baseCss + DescFitUnityCss, card.Vars), 0f, H, TextAlign.Start);
-                return;
-            }
-            float size;
-            if (mode == "a")
-            {
-                for (size = 16f; size > 12f && MeasureBox(text, size, W, false).x > W; size--) { /* shrink */ }
-                TextStyle ts = TextOf(baseCss + "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:" + Num(size) + "px", card.Vars);
-                card.AddDescText(text, ts, 0f, H, TextAlign.Start);
-                return;
-            }
-            if (mode == "b")
-            {
-                for (size = 16f; size > 12f && MeasureBox(text, size, W, true).y > H; size--) { /* shrink */ }
-                float lh = JsRound(size * 1.375f);
-                int lines = (int)Math.Floor(H / lh);
-                TextStyle ts = TextOf(baseCss + "font-size:" + Num(size) + "px;line-height:" + Num(lh) + "px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:" + lines.ToString(CultureInfo.InvariantCulture) + ";overflow:hidden", card.Vars);
-                ts.LineClamp = lines;
-                ts.Overflow = TextOverflow.Ellipsis;
-                card.AddDescText(text, ts, 0f, H, TextAlign.Start);
-                return;
-            }
-            if (mode == "c")
-            {
-                int cut = text.IndexOf('、');
-                string[] parts = cut > 0 ? new[] { text.Substring(0, cut + 1), text.Substring(cut + 1) } : new[] { text };
-                float y = 0f;
-                foreach (string p in parts)
-                {
-                    float s;
-                    for (s = 16f; s > 12f && MeasureBox(p, s, W, false).x > W; s--) { /* shrink */ }
-                    TextStyle ts = TextOf(baseCss + "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:" + Num(s) + "px;line-height:22px", card.Vars);
-                    card.AddDescText(p, ts, y, ts.LineHeightPx, TextAlign.Start);
-                    y += ts.LineHeightPx;
-                }
-                return;
-            }
-            // an unknown mode: the class reset and the text back, as the JS leaves it
-            card.AddDescText(text, TextOf(baseCss, card.Vars), 0f, H, TextAlign.Start);
         }
 
         /// <summary>Math.round for a non-negative value (half up).</summary>
         internal static float JsRound(float x) => (float)Math.Floor(x + 0.5f);
-
-        /// <summary>
-        /// .ocb-term on a range of a label (the card's glossary words): text-decoration underline dotted --ink-muted 2px,
-        /// text-underline-offset 4px.
-        /// </summary>
-        public static TextDecor TermUnderline(TMP_Text label, int start, int length) =>
-            TextDecor.Underline(label, start, length, 2f, 4f, dotted: true, color: DsTokens.InkMuted);
 
         // ---- the right-click detail ---------------------------------------------------------------------------
 

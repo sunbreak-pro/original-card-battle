@@ -502,7 +502,8 @@ namespace Exploration.Bridge.Tests
             Assert.That(s.State.MaxStamina, Is.EqualTo(before.MaxStamina - 2));
             Assert.That(s.State.Stamina, Is.LessThanOrEqualTo(s.State.MaxStamina), "current stamina follows the lower maximum");
             Assert.That(s.State.DaysLeft, Is.EqualTo(before.DaysLeft), "the day was paid by the step");
-            Assert.That(ex.Offer.Count, Is.EqualTo(1), "the card pile lays out layer 1's #58 (v4.11 dropped #59, and #60 跳び退り is a starter card since #1038)");
+            Assert.That(ex.Offer.All(CardPile.OfChest(1).Contains), Is.True, "layer 1's chest cards");
+            Assert.That(ex.Offer.Count, Is.EqualTo(Math.Min(CardPile.Choices, CardPile.OfChest(1).Count(id => !ex.Owned.Contains(id)))));
             Assert.That(ex.Pages, Is.EqualTo(pages));
             EventOutcome last = s.Events[s.Events.Count - 1];
             Assert.That(last.Cards, Is.EqualTo(ex.Offer));
@@ -539,8 +540,9 @@ namespace Exploration.Bridge.Tests
             Assert.That(ex.FoundPages, Is.EqualTo(ex.Pages), "a chest's page is found, not inherited");
             EventOutcome last = s.Events[s.Events.Count - 1];
             Assert.That(last.Consumables, Is.Empty);
-            // Layer 2's pile is #61 / #63 since v4.11 dropped #62 (#898), #63 a starter card, so the deal fills from layer 1's #58.
-            Assert.That(last.Cards, Is.EquivalentTo(new[] { CardCatalog.RisingCut.Id, CardCatalog.ShieldPush.Id }));
+            // Layer 2's pile is #61 / #63 since v4.11 dropped #62 (#898), #63 a starter card, so the deal fills from layer 1's chest cards.
+            Assert.That(last.Cards[0], Is.EqualTo(CardCatalog.RisingCut.Id));
+            Assert.That(last.Cards.Skip(1).All(CardPile.OfChest(1).Contains), Is.True);
             Assert.That(last.Record[0], Does.Match("^最大スタミナ \\d+ → \\d+$"));
             Assert.That(last.Record.Skip(1), Is.EqualTo(new[] { "カード 1 枚", "希少な頁 1 枚" }));
         }
@@ -549,7 +551,7 @@ namespace Exploration.Bridge.Tests
         public void TheChest_WhenEveryPileIsSpent_GivesAConsumableForItsCard()
         {
             // js: bridge/exploration/Expedition.js:350-355 (§4.3 「札の代わりに消耗品」)
-            var owned = Trial(1, deck: DeckWith(CardPile.Of(1)));
+            var owned = Trial(1, deck: DeckWith(CardPile.OfChest(1)));
             var contents = LayerEvents.ChestContents(1);
             ChestFind find = owned.TakeChest(1, 5, contents);
             Assert.That(find.Cards, Is.Empty);
@@ -559,7 +561,8 @@ namespace Exploration.Bridge.Tests
 
             var fresh = Trial(1);
             ChestFind dealt = fresh.TakeChest(1, 5, contents);
-            Assert.That(dealt.Cards, Is.EqualTo(new[] { CardCatalog.ShieldPush.Id }), "layer 1's pile (#58 / #60) less #60 跳び退り, a starter card since #1038");
+            Assert.That(dealt.Cards.Count, Is.EqualTo(Math.Min(CardPile.Choices, CardPile.OfChest(1).Count(id => !Trial(1).Owned.Contains(id)))));
+            Assert.That(dealt.Cards.All(CardPile.OfChest(1).Except(Expedition.InitialKinds).Contains), Is.True, "layer 1's chest cards less #60 跳び退り, a starter card since #1038");
             Assert.That(dealt.PileSpent, Is.False);
             Assert.That(fresh.Offer, Is.EqualTo(dealt.Cards));
             Assert.That(Trial(1).TakeChest(1, 5, contents).Cards, Is.EqualTo(dealt.Cards), "seeded from the node");

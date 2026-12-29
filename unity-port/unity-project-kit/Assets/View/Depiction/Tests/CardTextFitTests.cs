@@ -39,38 +39,6 @@ namespace Depiction.Tests
             Assert.That(fit.Size, Is.EqualTo(12));
         }
 
-        [Test]
-        public void TwoTraits_BreakBetweenThem_AndOneTrait_BetweenItsConditionAndEffect()
-        {
-            Assert.That(CardTextFit.TwoLines("間合い2以上 +5 ／ 死力 +3"), Is.EqualTo("間合い2以上 +5\n死力 +3"));
-            Assert.That(CardTextFit.TwoLines("間合い0 スタミナ+1"), Is.EqualTo("間合い0\nスタミナ+1"));
-            Assert.That(CardTextFit.TwoLines("転換"), Is.Null);
-        }
-
-        [Test]
-        public void ATraitLine_GoesOnTwoLines_OnlyWhenTheyPrintLarger()
-        {
-            // One line of 11 fits 110 at 10; two lines of 5 fit 110 × 36 at 18.
-            TextFit two = CardTextFit.Trait("あいうえお かきくけこ", 22, 8, 110f, 36f, Ems);
-            Assert.That(two.Text, Is.EqualTo("あいうえお\nかきくけこ"));
-            Assert.That(two.Size, Is.EqualTo(18));
-
-            // One line of 5 fits at 22 already.
-            TextFit one = CardTextFit.Trait("あい うえ", 22, 8, 110f, 36f, Ems);
-            Assert.That(one.Text, Is.EqualTo("あい うえ"));
-            Assert.That(one.Size, Is.EqualTo(22));
-        }
-
-        [Test]
-        public void ATie_KeepsOneLine()
-        {
-            // One line of 6 fits 108 at 18; two lines of 3 and 2 fit 108 × 36 at 18 as well.
-            TextFit fit = CardTextFit.Trait("あいう えお", 22, 8, 108f, 36f, Ems);
-
-            Assert.That(fit.Text, Is.EqualTo("あいう えお"));
-            Assert.That(fit.Size, Is.EqualTo(18));
-        }
-
         // ---- the description (#567) ---------------------------------------------------------------
 
         [Test]

@@ -84,6 +84,18 @@ namespace Backdrop.Tests
         }
 
         [Test]
+        public void OverArt_TheVeilIsNeverThinner()
+        {
+            for (int layer = 1; layer <= BackdropSpec.Layers; layer++)
+            {
+                Assert.That(ExplorationBackdropSpec.VeilOf(layer, false), Is.EqualTo(ExplorationBackdropSpec.For(layer).Veil), "layer " + layer);
+                Assert.That(ExplorationBackdropSpec.VeilOf(layer, true).A,
+                    Is.GreaterThanOrEqualTo(ExplorationBackdropSpec.VeilOf(layer, false).A), "layer " + layer);
+            }
+            Assert.That(ExplorationBackdropSpec.VeilOf(7, true).A, Is.GreaterThan(0.6f), "the aurora of layer 7 needs the thick veil");
+        }
+
+        [Test]
         public void TheBrightLayers_NeedTheThickVeil()
         {
             // Without a veil, the text would not read on the bright layers 1 to 6: that is what the veil is for.

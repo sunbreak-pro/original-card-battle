@@ -71,6 +71,16 @@ namespace Trial.Explore
         public static PathGraphic Ico(RectTransform parent, NodeKind kind, float size = 24f, Rgba? color = null, IcoOpts opts = null) =>
             Ico(parent, kind.ToString(), size, color, opts);
 
+        /// <summary>
+        /// An item's painted picture, or its line icon when there is none (an icon's own name, 「page」, draws that icon).
+        /// Placed at (0, 0) of parent, size × size.
+        /// </summary>
+        public static RectTransform ItemMark(RectTransform parent, string idOrIcon, float size, Rgba color)
+        {
+            RectTransform art = ItemPicture.Make(parent, idOrIcon, 0f, 0f, size);
+            return art ? art : Ico(parent, idOrIcon, size, color).rectTransform;
+        }
+
         // js: scenes/explore/icons.js:73
         /// <summary>itemIcon(id): the icon of a consumable or tool id, falling back to the pouch.</summary>
         public static string ItemIcon(string id) => global::Trial.Geometry.ExploreIcons.ItemIcon(id);

@@ -109,7 +109,10 @@ namespace Trial.Kit
         public static string ReachText(int min, int max) => ReachText(min.ToString(System.Globalization.CultureInfo.InvariantCulture), max.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         // js: vendor/ds/bundle.js:304
-        /// <summary>OMEN_KIND: an omen's kind (or icon key) → icon and colour.</summary>
+        /// <summary>
+        /// OMEN_KIND: an omen's kind (or icon key) → icon and colour. 休み is a step brighter than the DS's steel, so it reads on every
+        /// layer's backdrop with no panel under it (battle-visual-v1 §4.4).
+        /// </summary>
         public static readonly IReadOnlyDictionary<string, OcbOmenKind> OmenKind = new Dictionary<string, OcbOmenKind>(StringComparer.Ordinal)
         {
             ["攻撃"] = new OcbOmenKind("sword", "var(--phosphor)"),
@@ -118,7 +121,7 @@ namespace Trial.Kit
             ["構え"] = new OcbOmenKind("flag", "var(--ink)"),
             ["技"] = new OcbOmenKind("star", "var(--ink)"),
             ["状態"] = new OcbOmenKind("seal", "var(--ink)"),
-            ["休み"] = new OcbOmenKind("rest", "var(--steel)"),
+            ["休み"] = new OcbOmenKind("rest", "var(--ink-muted)"),
         };
 
         /// <summary>OMEN_KIND[d.icon || d.kind] || OMEN_KIND['技'] (bundle.js:317, 334).</summary>

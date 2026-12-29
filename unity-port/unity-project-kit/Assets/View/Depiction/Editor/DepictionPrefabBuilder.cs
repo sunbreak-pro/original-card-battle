@@ -205,12 +205,8 @@ namespace Depiction.View
             Image traitBack = trait.gameObject.AddComponent<Image>();
             traitBack.color = BattleTheme.WithAlpha(BattleTheme.InkBlack, 0.55f);
             traitBack.raycastTarget = false;
-            RectTransform lamp = UiKit.Point(trait, "Lamp", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 14f), new Vector2(10f, 0f));
-            view.traitLamp = lamp.gameObject.AddComponent<Image>();
-            view.traitLamp.color = BattleTheme.Warm;
-            view.traitLamp.raycastTarget = false;
             view.traitText = UiKit.Label(trait, "TraitText", 22, TextAnchor.MiddleLeft, BattleTheme.Warm, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(140f, 36f), new Vector2(32f, 0f), "初手 +3");
+                new Vector2(158f, 36f), new Vector2(8f, 0f), "間合いが 0 なら、威力 +5");
             view.shade.transform.SetAsLastSibling(); // so it covers the trait box too
             return root.gameObject;
         }

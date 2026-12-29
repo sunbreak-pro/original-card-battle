@@ -97,16 +97,46 @@ namespace Trial.Kit
         }
 
         /// <summary>
+        /// The material of `asset` with an outline `px` wide at `fontSize`: the underlay in place, dilated. A dilation of 1 moves
+        /// the edge ratioC · g texels, as an offset of 1 does (see the head of this file), so the outline reaches 15 texels at most.
+        /// </summary>
+        public static Material OutlineMaterial(TMP_FontAsset asset, float px, Rgba color, float fontSize)
+        {
+            if (!asset || !asset.material || fontSize <= 0f) return null;
+            var key = (asset, "outline " + CssColor.ToCss(color) + "|" + px.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+                         + "|" + fontSize.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "|" + (Materials.GammaEncoding ? 1 : 0));
+            if (Cache.TryGetValue(key, out Material m) && m) return m;
+            m = new Material(asset.material) { name = asset.name + " outline " + px + " @" + fontSize };
+            float g = m.HasProperty("_GradientScale") ? m.GetFloat("_GradientScale") : asset.atlasPadding + 1f;
+            float sampling = asset.faceInfo.pointSize > 0f ? asset.faceInfo.pointSize : TrialFonts.SamplingPointSize;
+            m.SetFloat("_WeightNormal", 0f);
+            m.SetFloat("_WeightBold", 0f);
+            m.SetFloat("_FaceDilate", 0f);
+            m.SetFloat("_UnderlayOffsetX", 0f);
+            m.SetFloat("_UnderlayOffsetY", 0f);
+            m.SetFloat("_UnderlaySoftness", 0f);
+            m.SetFloat("_UnderlayDilate", g > 1f ? Mathf.Clamp(px * sampling / fontSize / (g - 1f), 0f, 0.94f) : 0f);
+            m.SetColor("_UnderlayColor", Materials.Property(color));
+            m.EnableKeyword("UNDERLAY_ON");
+            ShaderUtilities.UpdateShaderRatios(m);
+            Cache[key] = m;
+            return m;
+        }
+
+        /// <summary>
         /// Gives the label its underlay (or the plain face material when no shadow is small enough) and returns the
         /// shadows left for a TextGlow.
         /// </summary>
-        public static List<TextShadow> Apply(TMP_Text t, IReadOnlyList<TextShadow> shadows)
+        public static List<TextShadow> Apply(TMP_Text t, TextStyle style)
         {
+            IReadOnlyList<TextShadow> shadows = style.Shadows;
             List<TextShadow> rest = GlowShadows(shadows);
             if (!t) return rest;
             TMP_FontAsset asset = t.font;
             TextShadow? under = PickUnderlay(shadows);
-            Material mat = under.HasValue && asset ? Material(asset, under.Value, t.fontSize) : (asset ? asset.material : null);
+            Material mat = !asset ? null
+                : style.OutlinePx > 0f ? OutlineMaterial(asset, style.OutlinePx, style.OutlineColor, t.fontSize)
+                : under.HasValue ? Material(asset, under.Value, t.fontSize) : asset.material;
             if (mat && t.fontSharedMaterial != mat)
             {
                 t.fontSharedMaterial = mat;

@@ -11,14 +11,24 @@ namespace Exploration
 {
     public static partial class ExplorationScreenBuilder
     {
+        /// <summary>The hint while the trial's entry battle waits on the press (#1104).</summary>
+        public const string EntryBattleHint = "入口の部屋を押すと、戦闘が始まります。ほかの部屋へは、戦闘のあとで進めます。";
+
+        /// <summary>The entry's one way in while its battle waits on the press (#1104): the detail panel's button and Enter.</summary>
+        public const string EntryBattleLabel = "戦闘を始める";
+
+        /// <summary>The entry's note while its battle waits on the press (#1104).</summary>
+        public const string EntryBattleNote = "ここで戦闘が待っている";
+
         public static ExplorationScreen Build(ExplorationSession session)
         {
             var state = session.State;
             bool mapLive = session.MapIsLive;
+            bool entryWait = EntryWaits(session);
             var nodes = NodePanels(session);
 
             // Trial extension (js: ExplorationScreenBuilder.js:717): the aim's hint.
-            string hint = !mapLive ? "" : session.IsAiming ? ExplorationText.AimHint
+            string hint = entryWait ? EntryBattleHint : !mapLive ? "" : session.IsAiming ? ExplorationText.AimHint
                 : "明るい枠のノードへ進めます。踏んだノードへは日数を使わずに移れます。";
             var (nextDays, daysForecast) = DaysAhead(session);
             MapLook look = MapLooks.ForLayer(state.Profile.Layer);
@@ -40,12 +50,14 @@ namespace Exploration
                 MaxStaminaLabel = MaxStaminaLabel(state),
                 MarksLabel = $"訓練の刻み {state.TrainingMarks}",
                 Nodes = nodes,
-                Edges = Edges(state, nodes),
+                Edges = Edges(state, nodes, entryWait),
                 Layout = MapLayout.ForRows(state.Map.RowCount),
                 Look = look,
                 Strata = strata ? StrataLayout.ForRows(state.Map.RowCount) : null,
                 Palette = strata ? StrataPalette.For(state.Profile.BackdropLayer) : null,
-                Depths = Depths(state.Profile.Layer),
+                Kinds = strata ? KindRow.For(nodes) : null,
+                Art = strata ? MapArt.ForLayer(state.Profile.BackdropLayer) : null,
+                Depths = Depths(session),
                 Calendar = new CalendarBar(state.DaysLeft, nextDays, state.Calendar.IsFrozen),
                 Hp = state.Hp,
                 MaxHp = state.MaxHp,
@@ -69,14 +81,28 @@ namespace Exploration
                 ToolCards = ToolCards(session),
                 Aiming = session.IsAiming,
                 Events = session.Events,
+                AwaitsEntryBattle = entryWait,
             };
         }
+
+        /// <summary>
+        /// The map waits on a press of the entry (#1104): the trial's entry battle has not begun, and nothing covers the
+        /// map. The rest of the map can be read; only the entry can be pressed.
+        /// </summary>
+        private static bool EntryWaits(ExplorationSession session) => session.AwaitsEntryBattle && !session.CoversMap;
+
+        /// <summary>The entry's one way in while its battle waits (#1104); no other node can be walked to yet.</summary>
+        private static IReadOnlyList<StepOption> EntryOptions(ExplorationState state, MapNode node) =>
+            node.Id == state.CurrentNodeId
+                ? new[] { new StepOption(EntryBattleLabel, RestChoice.Rest, null, startsBattle: true) }
+                : new StepOption[0];
 
         private static List<NodePanel> NodePanels(ExplorationSession session)
         {
             var state = session.State;
             var map = state.Map;
             bool mapLive = session.MapIsLive;
+            bool entryWait = EntryWaits(session);
 
             var nodes = new List<NodePanel>();
             foreach (var node in map.Nodes.OrderBy(n => n.Id))
@@ -88,8 +114,10 @@ namespace Exploration
                 // Trial extension (js: ExplorationScreenBuilder.js:692): while a 標の石 is aimed, the nodes it can land
                 // on take its jump instead.
                 var jumps = mapLive && session.IsAiming ? JumpOptions(session, node, session.AimingSlot, standing) : null;
-                var options = jumps ?? (mapLive ? Options(state, node, standing, ArrivalEvent(session, node)) : new StepOption[0]);
-                string note = jumps != null && jumps.Count > 0 ? ExplorationText.JumpNote : NoteOf(standing);
+                var options = entryWait ? EntryOptions(state, node)
+                    : jumps ?? (mapLive ? Options(state, node, standing, ArrivalEvent(session, node)) : new StepOption[0]);
+                bool entry = entryWait && node.Id == state.CurrentNodeId;
+                string note = entry ? EntryBattleNote : jumps != null && jumps.Count > 0 ? ExplorationText.JumpNote : NoteOf(standing);
                 nodes.Add(new NodePanel(node)
                 {
                     X = (node.Column + 0.5f) / rowWidth,
@@ -102,50 +130,59 @@ namespace Exploration
                     Note = note,
                     Title = $"{ExplorationText.Glyph(node.Kind)}　{ExplorationText.KindLabel(node.Kind)}",
                     Detail = Detail(note, lines, options),
-                    Figures = Figures(session, node, standing),
+                    // While the entry waits (#1104) only the entry beckons, so the press has one place to go.
+                    Beckons = entryWait ? entry : standing == NodeStanding.Reachable,
                 });
             }
             return nodes;
         }
 
         /// <summary>
-        /// Who stands in the window of a combat node (#1050): the journal's names split into enemies (fights joined by
-        /// 「 → 」, the enemies of one fight by 「 + 」), each 「？」 unknown. A far node and a node nothing is known of show
-        /// one unknown figure; the other kinds show none.
+        /// The depth column (#1050, #1085): the seven layers top down, the one the player is on marked. A layer neither
+        /// this life nor one before it reached says only that. A layer reached says its name; the one the player is on
+        /// also its region, its days and its rooms, as the journal's page does.
         /// </summary>
-        private static IReadOnlyList<WindowFigure> Figures(ExplorationSession session, MapNode node, NodeStanding standing)
+        private static IReadOnlyList<DepthCell> Depths(ExplorationSession session)
         {
-            if (!node.Kind.IsCombat()) return new WindowFigure[0];
-            if (standing == NodeStanding.Far) return new[] { WindowFigure.Unknown };
-            var intel = session.Intel.ForNode(node, session.State.Profile.Layer, session.Surveyed);
-            if (intel == null || intel.EnemyName.Length == 0) return new[] { WindowFigure.Unknown };
-            return intel.EnemyName.Split(new[] { " → ", " + " }, System.StringSplitOptions.None)
-                .Select(name => name.Trim() == ExplorationText.UnknownEnemy ? WindowFigure.Unknown : WindowFigure.Known)
-                .ToArray();
-        }
-
-        /// <summary>The depth column (#1050): the seven layers top down, the one the player is on marked, the king room named.</summary>
-        private static IReadOnlyList<DepthCell> Depths(int layer)
-        {
+            LayerProfile here = session.State.Profile;
+            LayerMap map = session.State.Map;
+            int deepest = System.Math.Max(here.Layer, session.DeepestBefore);
             var cells = new List<DepthCell>();
             for (int at = 1; at <= Lair.LayerCount; at++)
             {
-                DepthMark mark = at < layer ? DepthMark.Passed : at == layer ? DepthMark.Current : DepthMark.Below;
-                bool king = at == Lair.KingLayer;
-                string note = mark == DepthMark.Current ? ExplorationText.DepthHere : king ? ExplorationText.KingRoom : "";
-                cells.Add(new DepthCell(at, mark, note, king));
+                DepthMark mark = at < here.Layer ? DepthMark.Passed : at == here.Layer ? DepthMark.Current : DepthMark.Below;
+                bool reached = at <= deepest;
+                string title = "";
+                var lines = new List<string>();
+                if (!reached) lines.Add(ExplorationText.LayerNotReached);
+                else if (mark == DepthMark.Current)
+                {
+                    title = CalendarText.LayerTitle(here, session.CarvingTaken);
+                    lines.Add($"領域: {(here.Region == Region.Common ? Region.Common.Label() : CalendarText.RegionName(here.Region))}");
+                    lines.Add($"日数: 寄り道なしで抜けると {map.ShortestPathCost} 日");
+                    lines.Add($"部屋: {map.NodeCount}");
+                }
+                else if (at < Lair.FirstRegionLayer) title = CalendarText.LayerTitle(Lair.Of(at), session.CarvingTaken);
+                else if (mark == DepthMark.Passed) title = CalendarText.LayerTitle(Lair.Of(at, here.Region), session.CarvingTaken);
+                else
+                {
+                    title = $"第 {at} 層";
+                    lines.Add(ExplorationText.RegionLayerLine);
+                }
+                cells.Add(new DepthCell(at, mark, reached, mark == DepthMark.Current ? ExplorationText.DepthHere : "", reached && at == Lair.KingLayer, title, lines));
             }
             return cells;
         }
 
-        private static List<EdgeLine> Edges(ExplorationState state, IReadOnlyList<NodePanel> nodes)
+        /// <summary>Every link of the map; none is lit while the entry's battle waits on the press (#1104), as no step can be taken yet.</summary>
+        private static List<EdgeLine> Edges(ExplorationState state, IReadOnlyList<NodePanel> nodes, bool entryWait)
         {
             var edges = new List<EdgeLine>();
             foreach (var node in state.Map.Nodes.OrderBy(n => n.Id))
             {
                 foreach (int to in state.Map.Successors(node.Id).OrderBy(id => id))
                 {
-                    edges.Add(new EdgeLine(node.Id, to, Lit(state, nodes, node.Id, to)));
+                    edges.Add(new EdgeLine(node.Id, to, !entryWait && Lit(state, nodes, node.Id, to)));
                 }
             }
             return edges;

@@ -101,9 +101,9 @@ namespace Exploration.Bridge
 
         public const string LearnPrompt = "選んだ札は所持カードになり、デッキに空きがあればすぐに入ります。";
 
-        /// <summary>The pile's cards (#58〜#80), to tell a pile offer from an elite's.</summary>
+        /// <summary>The cards a pile or a 重い宝箱 deals, to tell a pile offer from an elite's.</summary>
         private static readonly HashSet<string> PileCards =
-            new HashSet<string>(Enumerable.Range(1, Lair.LayerCount).SelectMany(CardPile.Of), StringComparer.Ordinal);
+            new HashSet<string>(Enumerable.Range(1, Lair.LayerCount).SelectMany(CardPile.OfChest), StringComparer.Ordinal);
 
         /// <summary>
         /// What the pick screen shows now. An offer waiting on <see cref="Expedition.Learn"/> comes

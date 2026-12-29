@@ -1,6 +1,6 @@
 // The map drawn as chambers and tunnels (#1050): layer 1 only, the canvas's 170 × 104 chambers on a map of five rows or
-// fewer and smaller ones on the 7〜9 row maps of #1049, so that no chamber, label or walker touches another, no tunnel
-// runs over a chamber or a label, and the whole map stays on one screen between the band, the depth column, the detail
+// fewer and smaller ones on the 7〜9 row maps of #1049, so that no chamber or walker touches another, no tunnel runs
+// over a chamber it does not join, and the whole map stays on one screen between the band, the depth column, the detail
 // panel and the foot. Runs in Unity's EditMode runner and under `dotnet test` (unity-port/Exploration.Script.Tests).
 using System;
 using System.Collections.Generic;
@@ -59,34 +59,29 @@ namespace Exploration.Tests
                 Assert.That((s.ChamberW, s.ChamberH), Is.EqualTo((170f, 104f)), $"{rows} rows");
                 Assert.That((s.BossW, s.BossH), Is.EqualTo((220f, 124f)), $"{rows} rows");
                 Assert.That(s.TunnelWidth, Is.EqualTo(22f), $"{rows} rows");
-                Assert.That(s.LabelSize, Is.EqualTo(18f), $"{rows} rows");
                 Assert.That(s.Icon(NodeKind.Battle), Is.EqualTo(50f), $"{rows} rows");
             }
         }
 
-        [TestCase(7, 120f, 74f, 156f, 88f)]
-        [TestCase(8, 102f, 62f, 132f, 74f)]
-        [TestCase(9, 88f, 54f, 114f, 64f)]
+        [TestCase(7, 156f, 74f, 194f, 88f)]
+        [TestCase(8, 130f, 62f, 162f, 74f)]
+        [TestCase(9, 114f, 54f, 140f, 64f)]
         public void LongerMapsDrawSmallerChambers(int rows, float w, float h, float bossW, float bossH)
         {
             var s = StrataLayout.ForRows(rows);
             Assert.That((s.ChamberW, s.ChamberH), Is.EqualTo((w, h)));
             Assert.That((s.BossW, s.BossH), Is.EqualTo((bossW, bossH)));
             Assert.That(s.TunnelWidth, Is.EqualTo(22f * h / 104f).Within(1e-4f), "the tunnel follows the chamber");
-            Assert.That(s.LabelSize, Is.EqualTo(16f), "the label never drops below 16 px");
         }
 
         [Test]
         public void TextStaysBetweenSixteenAndTwentyFourPx()
         {
-            for (int rows = 1; rows <= 12; rows++)
-            {
-                float size = StrataLayout.ForRows(rows).LabelSize;
-                Assert.That(size, Is.GreaterThanOrEqualTo(16f).And.LessThan(24f), $"{rows} rows");
-            }
             Assert.That(StrataLayout.DepthNumberSize, Is.GreaterThanOrEqualTo(16f).And.LessThan(24f));
             Assert.That(StrataLayout.DepthNoteSize, Is.GreaterThanOrEqualTo(16f).And.LessThan(24f));
             Assert.That(StrataLayout.DepthHeadingSize, Is.GreaterThanOrEqualTo(16f).And.LessThan(24f));
+            Assert.That(MapSheet.NameSize, Is.GreaterThanOrEqualTo(16f).And.LessThan(24f));
+            Assert.That(MapSheet.NoteSize, Is.GreaterThanOrEqualTo(16f).And.LessThan(24f));
         }
 
         [Test]
@@ -94,16 +89,6 @@ namespace Exploration.Tests
         {
             for (int rows = 2; rows <= 12; rows++)
                 Assert.That(StrataLayout.ForRows(rows).ChamberH, Is.LessThanOrEqualTo(StrataLayout.ForRows(rows - 1).ChamberH), $"{rows} rows");
-        }
-
-        [Test]
-        public void ALongLabelBreaksIntoEvenLines()
-        {
-            Assert.That(StrataLayout.LabelLines("通常戦闘"), Is.EqualTo(new[] { "通常戦闘" }));
-            Assert.That(StrataLayout.LabelLines("死亡地点の痕跡"), Is.EqualTo(new[] { "死亡地点", "の痕跡" }));
-            Assert.That(StrataLayout.LabelLines("秘跡の彫り"), Is.EqualTo(new[] { "秘跡の", "彫り" }));
-            var box = StrataLayout.Full.LabelBox("死亡地点の痕跡");
-            Assert.That(box, Is.EqualTo((4 * 18f, 2 * 22f)));
         }
 
         // ------------------------------------------------------------------ the chambers' outlines
@@ -178,7 +163,7 @@ namespace Exploration.Tests
             for (ulong seed = 1; seed <= 20; seed++)
             {
                 var map = MapGenerator.Generate(spec, seed);
-                var rooms = map.Nodes.Select(n => Room.Make(n.Id, n.Kind, ExplorationText.KindLabel(n.Kind),
+                var rooms = map.Nodes.Select(n => Room.Make(n.Id, n.Kind,
                     (n.Column + 0.5f) / map.Row(n.Row).Count, map.RowCount == 1 ? 0.5f : 1f - (float)n.Row / (map.RowCount - 1))).ToList();
                 var links = map.Nodes.SelectMany(n => map.Successors(n.Id).Select(to => (n.Id, to))).ToList();
                 AssertClear(StrataLayout.ForRows(map.RowCount), rooms, links, $"{string.Join(",", widths)} seed {seed}");
@@ -194,7 +179,7 @@ namespace Exploration.Tests
             {
                 var screen = new ExplorationSession(new RunStart { Seed = seed }).Screen();
                 rowCounts.Add(screen.Nodes.Max(n => n.Row) + 1);
-                var rooms = screen.Nodes.Select(n => Room.Make(n.Id, n.Kind, n.KindLabel, n.X, n.Y)).ToList();
+                var rooms = screen.Nodes.Select(n => Room.Make(n.Id, n.Kind, n.X, n.Y)).ToList();
                 var links = screen.Edges.Select(e => (e.From, e.To)).ToList();
                 AssertClear(screen.Strata, rooms, links, $"seed {seed}");
             }
@@ -285,47 +270,110 @@ namespace Exploration.Tests
         }
 
         [Test]
-        public void TheDepthColumnMarksTheLayerAndNamesTheKingRoom()
+        public void TheDepthColumnHidesTheLayersNobodyReached()
         {
             var screen = new ExplorationSession(new RunStart { Seed = 3 }).Screen();
             Assert.That(screen.Depths.Select(d => d.Layer), Is.EqualTo(Enumerable.Range(1, Lair.LayerCount)));
-            Assert.That(screen.Depths[0].Mark, Is.EqualTo(DepthMark.Current));
-            Assert.That(screen.Depths[0].Note, Is.EqualTo(ExplorationText.DepthHere));
-            Assert.That(screen.Depths.Skip(1).All(d => d.Mark == DepthMark.Below), Is.True);
-            Assert.That(screen.Depths[Lair.LayerCount - 1].King, Is.True);
-            Assert.That(screen.Depths[Lair.LayerCount - 1].Note, Is.EqualTo(ExplorationText.KingRoom));
+            DepthCell here = screen.Depths[0];
+            Assert.That((here.Mark, here.Number, here.Note), Is.EqualTo((DepthMark.Current, "1", ExplorationText.DepthHere)));
+            Assert.That(here.Title, Is.EqualTo(screen.LayerTitle));
+            Assert.That(here.Lines, Has.Some.Contains($"{screen.Nodes.Count}"), "the rooms of the layer");
+            foreach (DepthCell below in screen.Depths.Skip(1))
+            {
+                Assert.That((below.Mark, below.Number, below.Note, below.King, below.Title), Is.EqualTo((DepthMark.Below, "？", "", false, "")), $"layer {below.Layer}");
+                Assert.That(below.Lines, Is.EqualTo(new[] { "まだ到達していない" }), $"layer {below.Layer}");
+            }
             Assert.That(StrataLayout.DepthY + StrataLayout.DepthH(Lair.LayerCount), Is.LessThanOrEqualTo(StrataLayout.StageBottom));
         }
 
         [Test]
-        public void TheWindowShowsWhoWaitsInACombatChamber()
+        public void TheDepthColumnNamesTheLayersAnEarlierLifeReached()
         {
-            // a session with no journal knows no enemy: every combat chamber shows one 「？」, the others no one
-            var screen = new ExplorationSession(new RunStart { Seed = 11 }).Screen();
-            foreach (NodePanel n in screen.Nodes)
+            var screen = new ExplorationSession(new RunStart { Seed = 3, DeepestBefore = 3 }).Screen();
+            Assert.That(screen.Depths.Select(d => d.Number), Is.EqualTo(new[] { "1", "2", "3", "？", "？", "？", "？" }));
+            Assert.That(screen.Depths[1].Title, Is.EqualTo(CalendarText.LayerTitle(Lair.Of(2), false)));
+            Assert.That(screen.Depths[2].Lines, Is.EqualTo(new[] { ExplorationText.RegionLayerLine }), "which place it is depends on the region");
+        }
+
+        [Test]
+        public void TheDepthColumnFindsEachCellsMiddle()
+        {
+            var cells = new ExplorationSession(new RunStart { Seed = 3 }).Screen().Depths;
+            float first = StrataLayout.DepthMiddle(cells, 1), second = StrataLayout.DepthMiddle(cells, 2);
+            Assert.That(first, Is.EqualTo(StrataLayout.DepthY + StrataLayout.DepthHeadingLine + StrataLayout.DepthGap + StrataLayout.DepthCurrentH / 2f));
+            Assert.That(second - first, Is.EqualTo((StrataLayout.DepthCurrentH + StrataLayout.DepthCellH) / 2f + StrataLayout.DepthGap));
+        }
+
+        // ------------------------------------------------------------------ the sheet and the cards
+
+        [Test]
+        public void TheSheetSaysWhatEachKindOnTheMapIs()
+        {
+            for (ulong seed = 1; seed <= 20; seed++)
             {
-                if (n.Kind.IsCombat()) Assert.That(n.Figures, Is.EqualTo(new[] { WindowFigure.Unknown }), $"node {n.Id}");
-                else Assert.That(n.Figures, Is.Empty, $"node {n.Id}");
+                var screen = new ExplorationSession(new RunStart { Seed = seed }).Screen();
+                Assert.That(screen.Kinds.Select(k => k.Kind), Is.EquivalentTo(screen.Nodes.Select(n => n.Kind).Distinct()), $"seed {seed}");
+                Assert.That(screen.Kinds.All(k => k.Name.Length > 0 && k.Note.Length > 0), Is.True, $"seed {seed}");
             }
-            Assert.That(screen.HpValueLabel, Is.EqualTo($"{screen.Hp} / {screen.MaxHp}"));
-            Assert.That(screen.StaminaValueLabel, Is.EqualTo($"{screen.Stamina} / {screen.MaxStamina}"));
+        }
+
+        [Test]
+        public void TheSheetFitsThePanelEvenWithEveryKind()
+        {
+            // the carried items may grow over the panel's foot; eight kinds of room are all there are
+            foreach (float panel in new[] { 604f, 520f })
+            {
+                float h = MapSheet.RowHeight(panel, 8);
+                Assert.That(h, Is.GreaterThanOrEqualTo(MapSheet.RowMin));
+                Assert.That(2f * MapSheet.Pad + MapSheet.HeadingLine + MapSheet.HeadingGap + 8 * h + MapSheet.FootGap + MapSheet.FootLine,
+                    Is.LessThanOrEqualTo(panel + 1e-3f), $"panel {panel}");
+            }
+        }
+
+        // the heights: a hovered room's words, the entry's card with its button, the rest's card with both of its choices
+        [Test]
+        public void ARoomsCardCoversNeitherItsRoomNorTheOneUnderThePlayerNorANextOne([Values(90f, 220f, 320f, 616f)] float h)
+        {
+            for (ulong seed = 1; seed <= 30; seed++)
+            {
+                var screen = new ExplorationSession(new RunStart { Seed = seed }).Screen();
+                foreach (NodePanel n in screen.Nodes)
+                {
+                    var all = MapSheet.Obstacles(screen, n.Id, 700f);
+                    // a tolerance, not ==: Mono keeps the float sum at a higher precision than the stored value
+                    CardObstacle own = all.Single(o => Math.Abs(o.CentreX - (MapLayout.AreaCentreX + MapLayout.OffsetX(n.X))) < 0.01f
+                        && Math.Abs(o.CentreY - (MapLayout.AreaCentreY + MapLayout.OffsetY(n.Y))) < 0.01f);
+                    MapPoint at = MapSheet.CardAt(own.CentreX, own.CentreY, own.W, own.H, MapSheet.CardW, h, all);
+                    Assert.That(at.X, Is.InRange(0f, 1920f - MapSheet.CardW));
+                    Assert.That(at.Y, Is.GreaterThanOrEqualTo(StrataLayout.StageTop));
+                    Assert.That(at.Y + h, Is.LessThanOrEqualTo(StrataLayout.StageBottom));
+                    foreach (CardObstacle o in all.Where(o => o.Cost == MapSheet.KeepClear))
+                        Assert.That(o.CostUnder(at.X, at.Y, MapSheet.CardW, h, 0f), Is.Zero, $"seed {seed} node {n.Id} card at {at.X}, {at.Y}");
+                }
+            }
+        }
+
+        [Test]
+        public void ACardWithNothingInItsWayStandsRightOfItsRoom()
+        {
+            MapPoint at = MapSheet.CardAt(600f, 500f, 170f, 104f, MapSheet.CardW, 200f, new CardObstacle[0]);
+            Assert.That(at.X, Is.EqualTo(600f + 85f + MapSheet.CardGap));
+            Assert.That(at.Y, Is.EqualTo(400f));
         }
 
         // ------------------------------------------------------------------ geometry
 
-        /// <summary>A chamber: its id and kind, its label, and its centre in stage px.</summary>
+        /// <summary>A chamber: its id and kind, and its centre in stage px.</summary>
         private sealed class Room
         {
             public int Id;
             public NodeKind Kind;
-            public string Label;
             public MapPoint At;
 
-            public static Room Make(int id, NodeKind kind, string label, float x, float y) => new Room
+            public static Room Make(int id, NodeKind kind, float x, float y) => new Room
             {
                 Id = id,
                 Kind = kind,
-                Label = label,
                 At = new MapPoint(MapLayout.AreaCentreX + MapLayout.OffsetX(x), MapLayout.AreaCentreY + MapLayout.OffsetY(y)),
             };
         }
@@ -365,14 +413,6 @@ namespace Exploration.Tests
             return new Box(r.At.X - w, r.At.Y - h, r.At.X + w, r.At.Y + h);
         }
 
-        /// <summary>The label beside the chamber's right side, its lines centred on the chamber's middle.</summary>
-        private static Box Label(StrataLayout s, Room r)
-        {
-            var (w, h) = s.LabelBox(r.Label);
-            float left = r.At.X + s.Width(r.Kind) / 2f + s.LabelGap;
-            return new Box(left, r.At.Y - h / 2f, left + w, r.At.Y + h / 2f);
-        }
-
         /// <summary>The walker's disc while it stands on the chamber (its glow is light, not a shape, and may spill).</summary>
         private static Box WalkerDisc(StrataLayout s, Room r)
         {
@@ -385,29 +425,24 @@ namespace Exploration.Tests
         {
             const float eps = 1e-3f;
             var chambers = rooms.Select(r => Chamber(s, r)).ToList();
-            var labels = rooms.Select(r => Label(s, r)).ToList();
 
             for (int i = 0; i < rooms.Count; i++)
             {
-                // the whole map on one screen: under the band, over the foot, right of the depth column, left of the detail panel
+                // the whole map on one screen: under the band, over the foot, right of the depth column, left of the right panel
                 var disc = WalkerDisc(s, rooms[i]);
                 Assert.That(disc.Top, Is.GreaterThanOrEqualTo(StrataLayout.StageTop), $"{what}: the walker on {rooms[i].Id} runs under the band");
                 Assert.That(chambers[i].Bottom, Is.LessThanOrEqualTo(StrataLayout.StageBottom), $"{what}: chamber {rooms[i].Id} runs into the foot");
                 Assert.That(chambers[i].Left, Is.GreaterThanOrEqualTo(StrataLayout.DepthX + StrataLayout.DepthW + StrataLayout.MinClearance),
                     $"{what}: chamber {rooms[i].Id} runs into the depth column");
-                Assert.That(labels[i].Right, Is.LessThanOrEqualTo(StrataLayout.DetailLeft - StrataLayout.MinClearance),
-                    $"{what}: the label of {rooms[i].Id} runs into the detail panel");
-                Assert.That(chambers[i].GapTo(labels[i]), Is.GreaterThan(0f), $"{what}: chamber {rooms[i].Id} covers its own label");
+                Assert.That(chambers[i].Right, Is.LessThanOrEqualTo(StrataLayout.DetailLeft - StrataLayout.MinClearance),
+                    $"{what}: chamber {rooms[i].Id} runs into the right panel");
 
                 for (int j = 0; j < rooms.Count; j++)
                 {
                     if (i == j) continue;
                     string pair = $"{what}: {rooms[i].Id} and {rooms[j].Id}";
                     Assert.That(chambers[i].GapTo(chambers[j]), Is.GreaterThanOrEqualTo(StrataLayout.MinClearance - eps), pair + " (chambers)");
-                    Assert.That(chambers[i].GapTo(labels[j]), Is.GreaterThanOrEqualTo(StrataLayout.MinClearance - eps), pair + " (chamber, label)");
-                    Assert.That(labels[i].GapTo(labels[j]), Is.GreaterThanOrEqualTo(StrataLayout.MinClearance - eps), pair + " (labels)");
                     Assert.That(disc.GapTo(chambers[j]), Is.GreaterThanOrEqualTo(StrataLayout.MinClearance - eps), pair + " (walker, chamber)");
-                    Assert.That(disc.GapTo(labels[j]), Is.GreaterThanOrEqualTo(StrataLayout.MinClearance - eps), pair + " (walker, label)");
                 }
             }
 
@@ -424,8 +459,6 @@ namespace Exploration.Tests
                     MapPoint p = t.CurveAt(k / (float)steps);
                     for (int j = 0; j < rooms.Count; j++)
                     {
-                        Assert.That(labels[j].DistanceTo(p.X, p.Y), Is.GreaterThanOrEqualTo(half - eps),
-                            $"{what}: tunnel {from}-{to} runs over the label of {rooms[j].Id}");
                         if (j == a || j == b) continue;
                         Assert.That(chambers[j].DistanceTo(p.X, p.Y), Is.GreaterThanOrEqualTo(half - eps),
                             $"{what}: tunnel {from}-{to} runs over chamber {rooms[j].Id}");

@@ -220,6 +220,9 @@ namespace Trial.Battle
             return o;
         }
 
+        private static readonly string[] Antlers =
+            { Bar(72, 54, 58, 22, 5), Bar(64, 36, 46, 26, 4), Bar(84, 54, 94, 20, 5), Bar(90, 36, 108, 28, 4) };
+
         // js: scenes/battle/field/art.js:87 (VARIANTS)
         private static readonly Dictionary<string, Variant> Variants = new Dictionary<string, Variant>(StringComparer.Ordinal)
         {
@@ -259,6 +262,29 @@ namespace Trial.Battle
                 Add = new[] { "M34 146L6 160 0 190 22 178Z", "M42 142L30 130 24 146Z", "M26 170L12 168 14 182Z" },
             },
             ["shadow_hound"] = new Variant { Kind = "hound" },
+            // Unity: the JS never had layer 1's parasite hosts. The four-legged figure with antlers (or the bare one, for a
+            // parasite) stands in until their standing art is on the shelf.
+            ["sprout_stag"] = new Variant { Kind = "hound", Add = Antlers },
+            ["sprout_stag_bud"] = new Variant { Kind = "hound" },
+            ["vine_crown_stag"] = new Variant { Kind = "hound", Add = Antlers },
+            ["vine_crown_stag_sprout"] = new Variant { Kind = "hound" },
+            // Drawn here too: a wide cap over a short body with a staff, and a mound that leans to the player.
+            ["mushroom_folk"] = new Variant
+            {
+                Def = new FigureArtDef { W = 130f, H = 160f, Body = 80f, Cx = 70f },
+                Paths = new[]
+                {
+                    "M12 66C16 26 42 6 72 6C102 6 126 28 128 66C112 76 92 80 70 80C48 80 28 76 12 66Z",
+                    "M50 76C46 104 42 130 38 156H102C98 130 94 104 90 76Z",
+                    Bar(22, 70, 26, 158, 6),
+                    "M52 96L24 108 26 116 54 108Z",
+                },
+            },
+            ["forest_slime"] = new Variant
+            {
+                Def = new FigureArtDef { W = 180f, H = 130f, Body = 150f, Cx = 90f },
+                Paths = new[] { "M4 126C6 104 22 100 30 78C38 40 66 10 96 14C132 18 144 52 152 84C158 104 174 108 176 126Z" },
+            },
             // 統牙 (elite): a mane of spines down its back
             ["pack_alpha"] = new Variant
             {
@@ -312,6 +338,16 @@ namespace Trial.Battle
                 },
             },
         };
+
+        /// <summary>The art id of the player's standing picture while the script names none (#772: the swordsman is the only player).</summary>
+        public const string PlayerArtId = "swordsman";
+
+        /// <summary>The art id whose standing picture a figure wears (FigureArtShelf): the script's, or PlayerArtId for a player it leaves unnamed.</summary>
+        public static string PictureIdOf(UnitSide side, string artId)
+        {
+            if (!string.IsNullOrEmpty(artId)) return artId;
+            return side == UnitSide.Player ? PlayerArtId : "";
+        }
 
         /// <summary>silhouetteOf(side, artId, size): the player is the swordsman; an enemy by its id (VARIANTS), else warden (size ≥ 2) or spearman.</summary>
         // js: scenes/battle/field/art.js:143

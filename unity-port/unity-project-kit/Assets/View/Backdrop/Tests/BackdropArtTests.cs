@@ -13,6 +13,7 @@ namespace Backdrop.Tests
             {
                 Assert.That(BackdropArt.HasSlot(layer), Is.True, "layer " + layer);
                 Assert.That(BackdropArt.ResourcePath(layer), Is.EqualTo("Backdrops/layer-" + layer), "layer " + layer);
+                Assert.That(BackdropArt.BossResourcePath(layer), Is.EqualTo("Backdrops/layer-" + layer + "-boss"), "layer " + layer);
             }
         }
 
@@ -23,6 +24,7 @@ namespace Backdrop.Tests
             {
                 Assert.That(BackdropArt.HasSlot(layer), Is.False, "layer " + layer);
                 Assert.That(BackdropArt.ResourcePath(layer), Is.Null, "layer " + layer);
+                Assert.That(BackdropArt.BossResourcePath(layer), Is.Null, "layer " + layer);
             }
         }
 
@@ -31,6 +33,38 @@ namespace Backdrop.Tests
         {
             Assert.That(BackdropArt.DrawsFarView(false), Is.True);
             Assert.That(BackdropArt.DrawsFarView(true), Is.False);
+        }
+
+        [Test]
+        public void WithoutArt_TheEarthAndTheHazes_AreTheDesignSystems()
+        {
+            var earth = BackdropArt.Earth(1, false);
+            Assert.That(earth.Count, Is.EqualTo(2));
+            Assert.That(new[] { earth[0].At, earth[0].Alpha, earth[1].At, earth[1].Alpha }, Is.EqualTo(new[] { 0f, 0.8f, 1f, 0.92f }).Within(1e-6f));
+            Assert.That(BackdropArt.HazeShare(false), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void OverArt_TheEarthOpensAtTheHorizon_AndIsAsDarkAsBefore_UnderTheHand([Range(1, 7)] int layer)
+        {
+            var earth = BackdropArt.Earth(layer, true);
+            Assert.That(earth[0].At, Is.EqualTo(0f));
+            Assert.That(earth[0].Alpha, Is.LessThan(0.2f), "the painted ground shows under the feet");
+            for (int i = 1; i < earth.Count; i++)
+            {
+                Assert.That(earth[i].At, Is.GreaterThan(earth[i - 1].At), "stop " + i);
+                Assert.That(earth[i].Alpha, Is.GreaterThan(earth[i - 1].Alpha), "stop " + i);
+            }
+            Assert.That(earth[earth.Count - 1].At, Is.EqualTo(1f));
+            Assert.That(earth[earth.Count - 1].Alpha, Is.EqualTo(0.92f).Within(1e-6f));
+            Assert.That(BackdropArt.HazeShare(true), Is.GreaterThan(0f).And.LessThan(1f));
+        }
+
+        [Test]
+        public void OverALakesArt_TheWaterUnderTheFeet_StaysInSight([Values(5, 7)] int layer)
+        {
+            Assert.That(BackdropArt.Earth(layer, true)[1].Alpha, Is.LessThan(0.3f));
+            Assert.That(BackdropArt.Earth(layer, false), Is.EqualTo(BackdropArt.Earth(1, false)), "only while the layer has art");
         }
 
         [Test]

@@ -45,6 +45,8 @@ namespace Trial.Geometry
             { "speed1", "M9 6l6 6-6 6" },
             { "speed2", "M6 6l6 6-6 6M12 6l6 6-6 6" },
             { "speed3", "M4 6l5 6-5 6M10 6l5 6-5 6M16 6l5 6-5 6" },
+            // Not in the JS (#1081): the lines that hang over a downcast face in a manga.
+            { "broken", "M6 4v11M12 4v16M18 4v8" },
         };
 
         // js: vendor/ds/bundle.js:102 ICON_LABELS
@@ -59,6 +61,7 @@ namespace Trial.Geometry
             { "intimidate", "威圧" }, { "fatigue", "疲労" }, { "empower", "強化" }, { "focus", "集中" },
             { "insight", "見切り" }, { "agile", "俊敏" }, { "regen", "再生" }, { "plus", "「+n」" }, { "rest", "休み" },
             { "speed1", "速さ ×1.0" }, { "speed2", "速さ ×1.25" }, { "speed3", "速さ ×1.5" },
+            { "broken", "崩し中" },
         };
 
         // js: vendor/ds/bundle.js:110 FILLED

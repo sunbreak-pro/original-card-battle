@@ -19,7 +19,8 @@
 //
 // A layer whose ExplorationScreen.Look is Strata (layer 1, #1050) draws its nodes as chambers and its edges as tunnels
 // (StrataLayout's sizes, StrataPalette's colours), walks the walker through the tunnels, and shows the depth column on
-// the map's left. Every other layer draws as above.
+// the map's left. With the layer's pictures (MapPictures) the journal's page lies over the backdrop under it all, the rooms
+// are ink drawings in round frames, and the tunnels are paths of ink. Every other layer draws as above.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -47,6 +48,9 @@ namespace Trial.Explore
 
         /// <summary>explore.css:81 .ocbg-explore-trail.is-fading.</summary>
         private const string TrailFadingCss = "opacity: 0;";
+
+        /// <summary>The trail on the journal's page: a dark line round it, so that the amber stands out.</summary>
+        private string TrailLook => Pictures == null ? TrailCss : TrailCss + " filter: drop-shadow(0 0 3px " + MapArt.Edge + ");";
 
         /// <summary>explore.css:103 .ocbg-explore-sel.</summary>
         private const string SelCss = "position: absolute; left: 0; top: 0; opacity: 0; transition: transform 160ms cubic-bezier(.22,.61,.36,1), opacity 160ms; pointer-events: none;";
@@ -134,6 +138,12 @@ namespace Trial.Explore
 
         private StrataPalette StrataColours;
 
+        /// <summary>The map's pictures, or null when it is drawn in the layer's colours.</summary>
+        private MapPictures Pictures;
+
+        /// <summary>The journal's page over the stage (empty without pictures).</summary>
+        private RectTransform GroundLayer;
+
         /// <summary>The walker's and the selection frame's sizes for the map on screen.</summary>
         private MarkSize Marks = MarkSize.Of(MapLayout.Full);
 
@@ -173,11 +183,15 @@ namespace Trial.Explore
         }
 
         /// <summary>The selection frame's box round node n, and how far its face's top stands above its centre.</summary>
-        private float SelWOf(NodePanel n) => StrataSize != null ? StrataSize.SelW(n.Kind) : MapSize.SelW;
+        private float SelWOf(NodePanel n) => StrataSize == null ? MapSize.SelW : StrataSize.SelW(n.Kind) - StrataSize.Width(n.Kind) + FaceWOf(n);
 
-        private float SelHOf(NodePanel n) => StrataSize != null ? StrataSize.SelH(n.Kind) : MapSize.SelH;
+        private float SelHOf(NodePanel n) => StrataSize == null ? MapSize.SelH : StrataSize.SelH(n.Kind) - StrataSize.Height(n.Kind) + 2f * HalfHOf(n);
 
-        private float HalfHOf(NodePanel n) => StrataSize != null ? StrataSize.Height(n.Kind) / 2f : MapSize.Node / 2f;
+        /// <summary>A chamber's width: a drawn room is round.</summary>
+        private float FaceWOf(NodePanel n) => Pictures != null ? MapArt.Round(StrataSize.Height(n.Kind)) : StrataSize.Width(n.Kind);
+
+        private float HalfHOf(NodePanel n) => StrataSize == null ? MapSize.Node / 2f
+            : (Pictures != null ? MapArt.Round(StrataSize.Height(n.Kind)) : StrataSize.Height(n.Kind)) / 2f;
 
         // js: scenes/explore/ExploreScene.js:252
         /// <summary>
@@ -186,6 +200,9 @@ namespace Trial.Explore
         /// </summary>
         private void BuildMapLayer()
         {
+            GroundLayer = Ui.Div(MapLayer, "ocbg-explore-ground", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
+            UiNode.Of(GroundLayer).PointerEvents = PointerEvents.None;
+
             // the lamp's pool of light on the ground where the player stands (world-v1 §3 rule 4: amber is where the player is)
             BoxGraphic pool = BoxGraphic.Make(MapLayer, PoolCss, 0f, 0f, PoolW, PoolH, "ocbg-explore-pool");
             Pool = pool.rectTransform;
@@ -226,6 +243,13 @@ namespace Trial.Explore
         /// <summary>OCB.TargetFrame(SEL.w, SEL.h, …) in the selection frame, at the box drawn last.</summary>
         private void DrawSelFrame()
         {
+            if (Pictures != null)
+            {
+                // the wick colour needs a dark line round it on paper
+                PathGraphic edge = PathGraphic.Make(SelFrame, 0f, 0f, SelDrawnW, SelDrawnH, "edge");
+                edge.ViewBox = new RectF(0f, 0f, SelDrawnW, SelDrawnH);
+                edge.AddStroke(Ocb.TargetFramePath(SelDrawnW, SelDrawnH, Marks.SelHook), CssColor.Parse(MapArt.Edge), SelStroke + 4f, Cap.Square);
+            }
             Ocb.TargetFrame(SelFrame, SelDrawnW, SelDrawnH, new OcbFrameOpts { Hook = Marks.SelHook, Width = SelStroke, Glow = SelGlow });
         }
 
@@ -343,6 +367,10 @@ namespace Trial.Explore
             Ui.Clear(EdgesLayer);
             NodeEls.Clear();
             EdgeEls.Clear();
+            Pictures = strata ? MapPictures.Of(scr) : null;
+            Ui.Clear(GroundLayer);
+            if (Pictures != null)
+                MapPicture.Lay(GroundLayer, Pictures.Ground, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ground");
             Trail = null; // went with the edges (textContent = '')
             TrailLine = null;
             TrailStates = null;
@@ -362,7 +390,7 @@ namespace Trial.Explore
                     NodePanel up = na.Row <= nb.Row ? na : nb, down = ReferenceEquals(up, na) ? nb : na;
                     Vector2 pu = NodePos(up), pd = NodePos(down);
                     Tunnel t = StrataSize.TunnelBetween(new MapPoint(pu.x, pu.y), up.Kind, new MapPoint(pd.x, pd.y), down.Kind);
-                    rec = ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours);
+                    rec = ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours, Pictures != null);
                 }
                 else
                 {
@@ -403,7 +431,7 @@ namespace Trial.Explore
             {
                 Vector2 p = NodePos(n);
                 ExploreNodeView rec = strata
-                    ? ExploreNodeView.MakeChamber(NodesLayer, n, StrataSize, StrataColours, p.x, p.y)
+                    ? ExploreNodeView.MakeChamber(NodesLayer, n, StrataSize, StrataColours, p.x, p.y, Pictures?.Room(n))
                     : ExploreNodeView.Make(NodesLayer, n, MapSize, p.x - MapSize.Node / 2f, p.y - MapSize.Node / 2f);
                 int id = n.Id;
                 rec.Hit.Enter += _ => OnHover(id, true);
@@ -447,6 +475,7 @@ namespace Trial.Explore
                 rec.SetPinned(n.Id == Pinned);
                 // trial: while a 標の石 is aimed, the nodes it can land on are marked
                 rec.SetJump(scr.Aiming && scr.MapIsLive && !Busy && HasJump(n));
+                rec.SetBeckon(n.Beckons);
                 rec.Commit();
             }
 
@@ -471,7 +500,7 @@ namespace Trial.Explore
                 float sw = SelWOf(pn), sh = SelHOf(pn);
                 if (sw != SelDrawnW || sh != SelDrawnH) RedrawSelFrame(sw, sh);
                 // the frame sits SelAbove (18 px in the JS) over the node's top: it frames the node and its label (a
-                // chamber's label stands beside it, outside the frame)
+                // chamber has none)
                 float tx = p.x - sw / 2f, ty = p.y - HalfHOf(pn) - Marks.SelAbove;
                 SelStates.SetState(".is-on", true, false);
                 // selFrame.style.transform = translate(…): the inline transform (transition: transform 160ms decel)
@@ -515,7 +544,11 @@ namespace Trial.Explore
             if (Screen == null || !Screen.MapIsLive || Busy || Plate != null) return;
             NodePanel node = Screen.Node(id);
             if (node == null) return;
-            if (Pinned == id && node.Options.Count > 0)
+            // the entry whose battle waits starts it on the first press, wherever the selection stood (#1104)
+            // a strata map has no panel with buttons (#1085): one press goes where there is one way in, and a room with two
+            // (rest or train) opens its card, whose buttons choose
+            bool goes = ShownLook == MapLook.Strata ? node.Options.Count == 1 : Pinned == id;
+            if (node.Options.Count > 0 && (goes || node.Options[0].StartsBattle))
             {
                 TakeOption(node, 0);
                 return;
@@ -573,6 +606,11 @@ namespace Trial.Explore
             if (node == null || index < 0 || index >= node.Options.Count) return;
             StepOption opt = node.Options[index];
             if (opt == null) return;
+            if (opt.StartsBattle)
+            {
+                StartEntryBattle();
+                return;
+            }
             ExplorationScreen before = Screen;
             bool jump = opt.Jump; // trial: 標の石's jump (ExplorationSession.Jump)
             if (!(jump ? Session.Jump(node.Id, opt.Choice) : Session.Step(node.Id, opt.Choice))) return;
@@ -805,8 +843,8 @@ namespace Trial.Explore
             if (!Trail)
             {
                 Trail = PathGraphic.Make(EdgesLayer, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-trail");
-                TrailLine = Trail.Add(ExploreEdgeView.LineLayer(d, TrailCss));
-                TrailStates = CssStates.Of(Trail).Base(TrailCss).State(".is-fading", TrailFadingCss);
+                TrailLine = Trail.Add(ExploreEdgeView.LineLayer(d, TrailLook));
+                TrailStates = CssStates.Of(Trail).Base(TrailLook).State(".is-fading", TrailFadingCss);
                 TrailStates.Apply(instant: true);
             }
             else
@@ -862,14 +900,17 @@ namespace Trial.Explore
         {
             if (!DepthLayer) return;
             bool on = ShownLook == MapLook.Strata && scr.Depths.Count > 0;
-            string key = on ? scr.Layer.ToString(CultureInfo.InvariantCulture) : "-";
+            bool paper = Pictures != null;
+            string key = on ? scr.Layer.ToString(CultureInfo.InvariantCulture) + (paper ? "p" : "") : "-";
+            if (key != DepthKey) DepthHovered = 0;
             if (key == DepthKey) return;
             DepthKey = key;
             Ui.Clear(DepthLayer);
             if (!on) return;
 
             TextStyle heading = TextStyle.FromCss("font: 700 " + Px(StrataLayout.DepthHeadingSize) + "/" + Px(StrataLayout.DepthHeadingLine)
-                                                  + " var(--font-body); color: var(--ink); white-space: nowrap; text-shadow: 0 0 6px var(--ground);");
+                                                  + " var(--font-body); white-space: nowrap; "
+                                                  + (paper ? "color: " + MapArt.Ink + ";" : "color: var(--ink); text-shadow: 0 0 6px var(--ground);"));
             TextStyle number = TextStyle.FromCss("font: 700 " + Px(StrataLayout.DepthNumberSize) + "/" + Px(StrataLayout.DepthNumberSize + 6f)
                                                  + " var(--font-mono); color: var(--ink); white-space: nowrap;");
             TextStyle note = TextStyle.FromCss("font: 700 " + Px(StrataLayout.DepthNoteSize) + "/" + Px(StrataLayout.DepthNoteSize + 4f)
@@ -886,6 +927,11 @@ namespace Trial.Explore
                 string css = DepthCellCss + (cell.King ? DepthKingCss : current ? DepthCurrentCss : cell.Mark == DepthMark.Passed ? DepthPassedCss : DepthBelowCss);
                 if (current && cell.King) css += " " + DepthCurrentCss; // amber wins on the layer the player is on
                 BoxGraphic box = BoxGraphic.Make(DepthLayer, css, 0f, y, StrataLayout.DepthW, h, "ocbg-explore-depth-cell");
+                UiNode.Of(box).PointerEvents = PointerEvents.Auto;
+                ClickArea over = ClickArea.On(box);
+                int layer = cell.Layer;
+                over.Enter += _ => OnDepthHover(layer, true);
+                over.Exit += _ => OnDepthHover(layer, false);
                 float x = pad;
                 if (current && StrataColours != null)
                 {

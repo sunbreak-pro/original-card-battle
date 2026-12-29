@@ -291,11 +291,14 @@ namespace Trial.Explore
 
         // ---- trial mode: the cards that wait on a choice (ExplorationScreenBuilder's TrialCardKind) ----
 
+        /// <summary>A found item's picture on its line, and the height its row takes for it.</summary>
+        private const float LineItemSize = 32f, LineItemH = 28f;
+
         // js: scenes/explore/ExploreScene.js:963
         /// <summary>
         /// lineIcon(line, ink): a line's icon on the trial cards, by the word it starts with (the line itself is the
         /// bridge's), at (0, 0) of parent: HP heart 20, 最大スタミナ pip outline 18, スタミナ pip 18, 瘴気 miasma 20, カード seal
-        /// 20, 頁 page 20, 消耗品 pouch 20; otherwise .ocbg-explore-fc-dot (an empty 20 px wide spacer, 0 tall). Its size is
+        /// 20, 頁 page 20, 消耗品 the item's picture (the pouch 20 without one); otherwise .ocbg-explore-fc-dot (an empty 20 px wide spacer, 0 tall). Its size is
         /// the returned element's sizeDelta.
         /// </summary>
         private RectTransform LineIcon(RectTransform parent, string line, Rgba ink)
@@ -307,6 +310,13 @@ namespace Trial.Explore
             if (l.StartsWith("瘴気", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "miasma", 20f, ExploreStyle.Phosphor).rectTransform;
             if (l.StartsWith("カード", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "seal", 20f, ink).rectTransform;
             if (l.StartsWith("希少な頁", StringComparison.Ordinal) || l.StartsWith("頁", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "page", 20f, ink).rectTransform;
+            if (ExplorationText.FoundConsumableId(l) is string found && ItemPicture.Has(found))
+            {
+                // the picture reaches past the 20 px column, so the rows' texts stay in line
+                RectTransform box = Ui.Div(parent, "ocbg-explore-line-item", 0f, 0f, 20f, LineItemH);
+                ItemPicture.Make(box, found, (20f - LineItemSize) / 2f, (LineItemH - LineItemSize) / 2f, LineItemSize);
+                return box;
+            }
             if (l.StartsWith("消耗品", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "pouch", 20f, ink).rectTransform;
             return Ui.Div(parent, "ocbg-explore-fc-dot", 0f, 0f, 20f, 0f);
         }
@@ -601,8 +611,11 @@ namespace Trial.Explore
             return y;
         }
 
+        /// <summary>The swap card's pictures: the JS's line icons were 56 and 40.</summary>
+        private const float SwapFoundPicture = 72f, SwapSlotPicture = 52f;
+
         /// <summary>
-        /// .ocbg-explore-swap-found (explore.css:419-421): the found item — 「拾った物」, its icon 56, its name, its note —
+        /// .ocbg-explore-swap-found (explore.css:419-421): the found item — 「拾った物」, its picture, its name, its note —
         /// centred in a 300 px amber tile. Built at (0, 0); naturalH = its own height.
         /// </summary>
         private RectTransform PlatesSwapFound(RectTransform parent, string foundId, float w, out float naturalH)
@@ -622,8 +635,7 @@ namespace Trial.Explore
             TextStyle labelStyle = ExplorePlateKit.Style(ExplorePlateKit.SwapLabelCss, ink, TextAlign.Center);
             TMP_Text label = ExplorePlateKit.TxtCap(found, ExploreText.FoundItem, labelStyle, 0f, 0f, cw, out float lw, out float lh, "ocbg-explore-swap-label");
             Centre(label.rectTransform, lw, lh);
-            PathGraphic ic = ExploreIcons.Ico(found, ExploreIcons.ItemIcon(foundId), 56f, ink);
-            Centre(ic.rectTransform, 56f, 56f);
+            Centre(ExploreIcons.ItemMark(found, foundId, SwapFoundPicture, ink), SwapFoundPicture, SwapFoundPicture);
             TextStyle strong = ExplorePlateKit.Style(ExplorePlateKit.SwapFoundStrongCss, ink, TextAlign.Center);
             TMP_Text name = ExplorePlateKit.TxtCap(found, foundId != null ? ExplorationText.ItemName(foundId) : "", strong, 0f, 0f, cw, out float nw, out float nh, "strong");
             Centre(name.rectTransform, nw, nh);
@@ -636,7 +648,7 @@ namespace Trial.Explore
         }
 
         /// <summary>
-        /// .ocbg-explore-swap-slot (explore.css:424-429): a carried slot to swap into — kbd (10, 10), icon 40, name, note,
+        /// .ocbg-explore-swap-slot (explore.css:424-429): a carried slot to swap into — kbd (10, 10), picture, name, note,
         /// and the 「入れ替える」 chip pushed to the bottom (margin-top: auto; `go`, placed by the caller once the slot has its
         /// row's height). Built at (0, 0); naturalH = its own height.
         /// </summary>
@@ -656,8 +668,7 @@ namespace Trial.Explore
             }
             if (id != null)
             {
-                PathGraphic ic = ExploreIcons.Ico(slot, ExploreIcons.ItemIcon(id), 40f, ExploreStyle.Ink);
-                Centre(ic.rectTransform, 40f, 40f);
+                Centre(ExploreIcons.ItemMark(slot, id, SwapSlotPicture, ExploreStyle.Ink), SwapSlotPicture, SwapSlotPicture);
             }
             TextStyle strong = ExplorePlateKit.Style(ExplorePlateKit.SwapSlotStrongCss, ExploreStyle.Ink, TextAlign.Center);
             TMP_Text name = ExplorePlateKit.TxtCap(slot, id != null ? ExplorationText.ItemName(id) : b.Label, strong, 0f, 0f, cw, out float nw, out float nh, "strong");
@@ -1160,9 +1171,13 @@ namespace Trial.Explore
                         await ReturnFlow();
                         continue;
                     }
+                    // An encounter already begun (a reload after its first fight) goes on at once: the entry waits on the
+                    // press only before its battle begins (#1104).
+                    if (fought != null && Session.AwaitsEntryBattle) Session.StartEntryBattle();
                     // A battle waits, or an encounter of several fights is part-fought (a reload after its first fight: the
-                    // save keeps every finished fight, and the next one starts over — ARCH 「Save by replay」).
-                    if (Session.HasPendingBattle && (fought == null || !fought.Over) && !BattleFallback)
+                    // save keeps every finished fight, and the next one starts over — ARCH 「Save by replay」). The trial's
+                    // entry battle waits on the player's press first (#1104): the map stays up until then.
+                    if (Session.HasPendingBattle && (fought == null || !fought.Over) && !BattleFallback && !Session.AwaitsEntryBattle)
                     {
                         await BattleFlow();
                         continue;
@@ -1215,6 +1230,17 @@ namespace Trial.Explore
                 FlowRunning = false;
             }
             if (Alive) Render();
+        }
+
+        /// <summary>
+        /// The entry pressed, or Enter while its battle waits (#1104): the battle starts the way any other does, through
+        /// proceed (the encounter banner, the map dims, then the battle). Not in the JS, which starts it at once.
+        /// </summary>
+        private void StartEntryBattle()
+        {
+            if (Busy || Plate != null || !Session.StartEntryBattle()) return;
+            Sfx("uiConfirm");
+            Proceed().Forget();
         }
 
         // js: scenes/explore/ExploreScene.js:1556

@@ -5,10 +5,10 @@
 //   top-left (CSS coordinates). Subclasses override BuildMesh; a plain VectorGraphic takes a Builder delegate. Shapes
 //   may reach outside the box (shadows, glows): only the raycast uses the box.
 // - Feather (anti-aliasing): one screen pixel in box units = 1 / (canvas scale factor × the accumulated scale from the
-//   root canvas to the graphic), read when the mesh is built. The geometry is built again when the box size, the
-//   stage scale (the stage was resized: the root canvas changed its scale factor) or the shape changes
-//   (SetGeometryDirty); an animated node scale does not rebuild, not even when a recolour repopulates the mesh
-//   (kit.md §4.3).
+//   root canvas to the graphic; RestScale leaves a moving node's own out), read when the mesh is built. The geometry is
+//   built again when the box size, the stage scale (the stage was resized: the root canvas changed its scale factor) or
+//   the shape changes (SetGeometryDirty); an animated node scale does not rebuild, not even when a recolour repopulates
+//   the mesh (kit.md §4.3).
 // - Cheap changes: the geometry is cached. Graphic.color (the tint, a straight sRGB multiplier, as CSS colours are),
 //   the inherited CSS filter and the gamma encoding only recolour the cached vertices; Opacity only sets the
 //   CanvasRenderer's alpha (no mesh work at all).
@@ -245,9 +245,7 @@ namespace Trial.Kit
             float ns = NodeScaleHint;
             if (!(ns > 0f))
             {
-                Vector3 g = transform.lossyScale, r = root.transform.lossyScale;
-                double gg = Math.Abs((double)g.x * g.y), rr = Math.Abs((double)r.x * r.y);
-                ns = rr > 1e-20 ? (float)Math.Sqrt(gg / rr) : 1f;
+                ns = RestScale.Of(transform, root.transform);
                 if (!(ns > 1e-4f) || float.IsInfinity(ns)) ns = 1f;
             }
             return 1f / (sf * ns);

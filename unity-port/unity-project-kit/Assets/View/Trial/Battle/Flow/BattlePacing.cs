@@ -16,6 +16,18 @@ namespace Trial.Battle
         public const float FloorMoveMs = 400f;
         public const float FloorMoveStaggerMs = 200f;
 
+        /// <summary>
+        /// AttackLunge: the player's step in (catalog 100, +200). His sword is wound back and cut down in it, and lands at its
+        /// end (Depiction.FigureRig); in 100 the wind-up could not be seen.
+        /// </summary>
+        public const float AttackLungeMs = 300f;
+
+        /// <summary>
+        /// The player's fall (catalog Defeat 800, +1200): he goes down on a knee, leans on his sword and bows his head
+        /// (Depiction.FigureRig). Enemies, and a player whose parts are missing, keep Defeat's own length.
+        /// </summary>
+        public const float PlayerDownMs = 2000f;
+
         /// <summary>GuardGain: the Guard badge's pop (catalog 260, +240).</summary>
         public const float GuardGainMs = 500f;
 
@@ -61,6 +73,7 @@ namespace Trial.Battle
             return switches
                 .SetTurnStartEndToEnd(true)
                 .SetLength(EffectId.FloorMove, FloorMoveMs, FloorMoveStaggerMs)
+                .SetLength(EffectId.AttackLunge, AttackLungeMs)
                 .SetLength(EffectId.GuardGain, GuardGainMs)
                 .SetLength(EffectId.GuardBlock, GuardBlockMs)
                 .SetLength(EffectId.GuardBreak, GuardBreakMs)

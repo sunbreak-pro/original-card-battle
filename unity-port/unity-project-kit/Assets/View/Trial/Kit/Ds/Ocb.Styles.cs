@@ -53,15 +53,6 @@ namespace Trial.Kit
         /// <summary>bundle.css:19 <c>.ocb-root .ocb-card.is-stance</c></summary>
         public const string CardStanceCss = "--attr: var(--crimson); --attr-ink: var(--hp-text);";
 
-        /// <summary>bundle.css:20 <c>.ocb-root .ocb-card-clip</c></summary>
-        public const string CardClipCss = "position: absolute; inset: 0; border-radius: var(--radius-panel); overflow: hidden; pointer-events: none;";
-
-        /// <summary>bundle.css:21 <c>.ocb-root .ocb-card-clip::before</c></summary>
-        public const string CardClipBeforeCss = "content: \"\"; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--attr);";
-
-        /// <summary>bundle.css:22 <c>.ocb-root .ocb-card-clip::after</c></summary>
-        public const string CardClipAfterCss = "content: \"\"; position: absolute; left: 0; top: 0; right: 0; height: 5px; background: var(--attr);";
-
         /// <summary>bundle.css:23 <c>.ocb-root .ocb-card-edge</c></summary>
         public const string CardEdgeCss = "position: absolute; inset: 0; border: var(--stroke-frame) solid var(--attr); border-radius: var(--radius-panel); pointer-events: none;";
 
@@ -107,36 +98,6 @@ namespace Trial.Kit
         /// <summary>bundle.css:37 <c>.ocb-root .ocb-desc</c></summary>
         public const string DescCss = "position: absolute; left: 16px; top: 156px; width: 188px; height: 66px; font: 400 16px/22px var(--font-body); color: var(--ink); line-break: strict; word-break: normal; overflow-wrap: anywhere;";
 
-        /// <summary>bundle.css:38 <c>.ocb-root .ocb-card.is-stance .ocb-desc</c></summary>
-        public const string StanceDescCss = "top: 94px; height: 88px;";
-
-        /// <summary>bundle.css:39 <c>.ocb-root .ocb-desc .ocb-inf</c></summary>
-        public const string DescInfCss = "display: flex; gap: 6px; align-items: center; height: 22px; white-space: nowrap;";
-
-        /// <summary>bundle.css:40 <c>.ocb-root .ocb-desc.fit-unity</c></summary>
-        public const string DescFitUnityCss = "white-space: nowrap; overflow: visible;";
-
-        /// <summary>bundle.css:41 <c>.ocb-root .ocb-desc.fit-clip</c></summary>
-        public const string DescFitClipCss = "overflow: hidden;";
-
-        /// <summary>bundle.css:42 <c>.ocb-root .ocb-desc .ocb-more</c></summary>
-        public const string DescMoreCss = "color: var(--ink-muted);";
-
-        /// <summary>bundle.css:43 <c>.ocb-root .ocb-trait</c></summary>
-        public const string TraitCss = "position: absolute; left: 12px; right: 7px; bottom: 7px; height: 62px; background: rgba(0,0,0,.34); border: 1px solid var(--rule); border-radius: var(--radius-tag); display: flex; align-items: center; padding: 0 4px 0 0;";
-
-        /// <summary>bundle.css:44 <c>.ocb-root .ocb-trait.is-plain</c></summary>
-        public const string TraitPlainCss = "border-style: dashed; border-color: var(--steel); color: var(--ink-muted); padding-left: 12px;";
-
-        /// <summary>bundle.css:45 <c>.ocb-root .ocb-trait .ocb-lamp-slot</c></summary>
-        public const string TraitLampSlotCss = "width: 26px; display: flex; justify-content: center; flex: none;";
-
-        /// <summary>bundle.css:46 <c>.ocb-root .ocb-trait p</c></summary>
-        public const string TraitPCss = "font: 400 16px/22px var(--font-body); white-space: nowrap;";
-
-        /// <summary>bundle.css:47 <c>.ocb-root .ocb-trait p + p</c></summary>
-        public const string TraitPPCss = "font-weight: 700;";
-
         /// <summary>bundle.css:48 <c>.ocb-root .ocb-lamp</c></summary>
         public const string LampCss = "width: 10px; height: 10px; border-radius: 50%; background: var(--steel);";
 
@@ -151,50 +112,6 @@ namespace Trial.Kit
 
         /// <summary>bundle.css:52 <c>.ocb-root .ocb-term</c></summary>
         public const string TermCss = "text-decoration: underline dotted var(--ink-muted) 2px; text-underline-offset: 4px;";
-
-        // ---- omen plate (200×98) ---------------------------------------------------------------------------------
-
-        /// <summary>bundle.css:55 <c>.ocb-root .ocb-omen</c></summary>
-        public const string OmenCss = "position: relative; width: 200px; height: 98px; background: var(--panel-solid); border: var(--stroke-frame) solid var(--violet); border-radius: var(--radius-panel); padding: 8px 12px; display: flex; flex-direction: column; justify-content: space-between; transition: box-shadow .12s;";
-
-        /// <summary>bundle.css:56 <c>.ocb-root .ocb-omen.is-active</c></summary>
-        public const string OmenActiveCss = "border-color: var(--phosphor); box-shadow: var(--shadow-omen-active);";
-
-        /// <summary>bundle.css:57 <c>.ocb-root .ocb-omen.is-rest</c></summary>
-        public const string OmenRestCss = "border: var(--stroke-frame) dashed var(--steel);";
-
-        /// <summary>bundle.css:58 <c>.ocb-root .ocb-omen-row1</c></summary>
-        public const string OmenRow1Css = "display: flex; align-items: center; gap: 8px; height: 52px;";
-
-        /// <summary>bundle.css:59 <c>.ocb-root .ocb-omen-row1 b</c></summary>
-        public const string OmenRow1BCss = "font: 700 48px/52px var(--font-mono);";
-
-        /// <summary>bundle.css:60 <c>.ocb-root .ocb-omen-row1 .ocb-swatch</c></summary>
-        public const string OmenRow1SwatchCss = "margin-left: auto;";
-
-        /// <summary>bundle.css:61 <c>.ocb-root .ocb-omen-row2</c></summary>
-        public const string OmenRow2Css = "display: flex; align-items: center; justify-content: space-between; height: 26px; font: 400 16px/22px var(--font-body);";
-
-        /// <summary>bundle.css:62 <c>.ocb-root .ocb-hitmark</c></summary>
-        public const string HitmarkCss = "width: 30px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 4px; position: relative;";
-
-        /// <summary>bundle.css:63 <c>.ocb-root .ocb-hitmark.is-hit</c></summary>
-        public const string HitmarkHitCss = "border: 2px solid var(--phosphor);";
-
-        /// <summary>bundle.css:64 <c>.ocb-root .ocb-hitmark.is-miss</c></summary>
-        public const string HitmarkMissCss = "border: 2px dashed var(--miss);";
-
-        /// <summary>bundle.css:65 <c>.ocb-root .ocb-hitmark.is-miss::after</c></summary>
-        public const string HitmarkMissAfterCss = "content: \"\"; position: absolute; left: 2px; right: 2px; top: 50%; height: 2px; background: var(--miss); transform: rotate(-24deg);";
-
-        /// <summary>bundle.css:66 <c>.ocb-root .ocb-omen-reserve</c></summary>
-        public const string OmenReserveCss = "width: 170px; height: 66px; opacity: .62; border: var(--stroke-frame) dashed var(--ink-muted); background: var(--panel-solid); border-radius: var(--radius-panel); padding: 6px 10px; display: flex; align-items: center; gap: 8px; position: relative;";
-
-        /// <summary>bundle.css:67 <c>.ocb-root .ocb-omen-reserve b</c></summary>
-        public const string OmenReserveBCss = "font: 700 28px/1 var(--font-mono);";
-
-        /// <summary>bundle.css:68 <c>.ocb-root .ocb-omen-reserve .ocb-plan</c></summary>
-        public const string OmenReservePlanCss = "position: absolute; right: 6px; bottom: 6px; font: 400 14px/16px var(--font-body); border: 1px dashed var(--ink-muted); border-radius: 3px; padding: 0 4px;";
 
         // ---- floor -----------------------------------------------------------------------------------------------
 

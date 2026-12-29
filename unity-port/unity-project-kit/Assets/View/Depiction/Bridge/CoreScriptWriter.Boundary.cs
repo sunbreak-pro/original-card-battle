@@ -83,6 +83,11 @@ namespace Depiction.Bridge
                 case PlanChanged changed when current != null && OmenDisclosure.ShowsPlan(DisclosureOf(changed.Unit)):
                     return About(NewEvent(DepictionEventKind.EnemyAction, DepictionText.PlanChangedTag), changed.Unit);
 
+                // battle_core_v4 §7.5: opening the beat writes the host's fall first (Write), so the parasite
+                // comes up only once the host is gone.
+                case ParasiteEmerged emerged:
+                    return About(NewEvent(DepictionEventKind.Emerge, CoreText.EmergedTitle(emerged.ParasiteId)), emerged.Unit);
+
                 case OmenSet omen when omen.Decided && _order > 0:
                     return About(NewEvent(DepictionEventKind.NextOmen, "次の予兆"), omen.Unit);
 

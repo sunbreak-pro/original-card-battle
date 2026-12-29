@@ -279,9 +279,13 @@ namespace Trial.Explore
             _leaving = _shown;
             _shown = MakeSlot(_sw.Shown);
             // The veil follows the place (ExplorationBackdropSpec.For(backdropLayer).Veil) with the same 400 ms crossfade.
-            _veilStates.Base(VeilCss + " background-color: " + RgbaCss(ExplorationBackdropSpec.For(_sw.Shown).Veil) + ";");
+            _veilStates.Base(VeilCss + " background-color: " + RgbaCss(VeilOf(_sw.Shown)) + ";");
             return true;
         }
+
+        /// <summary>The layer's veil, thicker over a painting (ExplorationBackdropSpec.VeilOf).</summary>
+        private static BdRgba VeilOf(int layer) =>
+            ExplorationBackdropSpec.VeilOf(layer, ArtImage.Load(BackdropArt.ResourcePath(BackdropSpec.Clamp(layer))));
 
         /// <summary>get layer(): the backdrop slot shown (sw.Shown; 0 before the first).</summary>
         public int Layer => _sw.Shown;
@@ -396,7 +400,7 @@ namespace Trial.Explore
                 }
             }
             // the same ground veil the map would have, so the strip reads as "that place, seen from here"
-            Rgba veil = RgbaOf(ExplorationBackdropSpec.For(backdropLayer).Veil, 0.6f);
+            Rgba veil = RgbaOf(VeilOf(backdropLayer), 0.6f);
             VectorGraphic.Draw(c, 0f, 0f, w, ht, (mb, box, f) => Bands(mb, box, true, new[] { 0f }, new[] { veil }), "veil");
             return c;
         }

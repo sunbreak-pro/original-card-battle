@@ -29,9 +29,6 @@ namespace Trial.Battle
     public sealed class HudStaminaTag : IHudStamina
     {
         // StaminaTagView: At (32, 846), Size (236, 84). (layout.js L.STAMINA holds the same box.)
-        /// <summary>"▸ n": the points a held card would pay (StaminaTagView.Render). scene text</summary>
-        // js: scenes/battle/hud/stamina.js:12
-        private const string PayMark = "▸ ";
         /// <summary>StaminaTagView: the amber dot before the number, 18×18.</summary>
         // js: scenes/battle/hud/stamina.js:14
         private const float Dot = 18f;
@@ -90,7 +87,7 @@ namespace Trial.Battle
         {
             _env = env ?? throw new ArgumentNullException(nameof(env));
             // js: scenes/battle/hud/stamina.js:30 .ocb-stamina.ocbg-battle-stamina, at L.STAMINA in layer.hud
-            _el = Ocb.El(env.Layer.Hud, "ocb-stamina ocbg-battle-stamina", Ocb.StaminaCss + TagCss);
+            _el = Ocb.El(env.Layer.Hud, "ocb-stamina ocbg-battle-stamina", Ocb.StaminaCss + TagCss + (env.Frame != null ? BattleFrame.BareCss : ""));
             UiNode.Of(_el).Place(L.Stamina.X, L.Stamina.Y);
             // js: scenes/battle/hud/stamina.js:28 row 1: the dot, the number, 「▸ n」
             _row1 = Ocb.El(_el, "ocb-st-row1", Ocb.StRow1Css);
@@ -105,6 +102,7 @@ namespace Trial.Battle
             _numNode = UiNode.Of(_num.rectTransform).SetOrigin(0f, 0.5f);
             // js: scenes/battle/hud/stamina.js:21
             _pay = Ocb.Text(_row1, "", Ocb.TextOf(Ocb.StaminaCss + Ocb.StRow1Css + Ocb.StPayCss), "ocb-st-pay");
+            Ocb.AddPayMark(_pay);
             Ocb.AutoMarginLeft(_pay);
             _payNode = UiNode.Of(_pay.rectTransform);
             _payNode.Opacity = Ocb.Rule(Ocb.StPayCss).Opacity ?? 0f; // .ocb-st-pay { opacity: 0 }
@@ -128,7 +126,7 @@ namespace Trial.Battle
         private void Render()
         {
             Label.SetText(_num, _stamina.ToString(Inv));
-            Label.SetText(_pay, PayMark + _cost.ToString(Inv));
+            Label.SetText(_pay, Ocb.PayText(_cost));
             // pay.classList.toggle('is-on', st.cost > 0): .ocb-st-pay.is-on { opacity: 1 }
             _payNode.Opacity = _cost > 0 ? (Ocb.Rule(Ocb.StPayCss + Ocb.StPayOnCss).Opacity ?? 1f) : (Ocb.Rule(Ocb.StPayCss).Opacity ?? 0f);
             int count = Depiction.StaminaPips.Count(_stamina, _max);

@@ -41,7 +41,8 @@ namespace BattleCore.Tests
         {
         };
 
-        private static IEnumerable<string> EnemyIds() => Enemies.All.Select(e => e.Id);
+        private static IEnumerable<string> EnemyIds() =>
+            Enemies.All.SelectMany(e => e.Parasite == null ? new[] { e.Id } : new[] { e.Id, e.Parasite.Id });
 
         [TestCaseSource(nameof(EnemyIds))]
         public void EveryAction_IsChosenInSomeScene(string enemyId)

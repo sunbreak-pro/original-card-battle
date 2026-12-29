@@ -128,6 +128,8 @@ namespace Exploration.Bridge.Tests
         {
             BattleReward real = Roll(NodeKind.Boss, 3, Single("miasma_priest", standIn: false), new DungeonCore.SeededRng(1UL));
             BattleReward eliteStandIn = Roll(NodeKind.Boss, 4, Single("armored_warden", standIn: true), new DungeonCore.SeededRng(1UL));
+            // 蔓冠の大鹿 has no cards of its own yet, so it pays the row its stand-in did.
+            Assert.That(Roll(NodeKind.Boss, 1, Single("vine_crown_stag", standIn: false), new Fixed(0.0)).CardChoices, Is.EquivalentTo(CardPile.Of(1)));
             BattleReward normalStandIn = Roll(NodeKind.Boss, 1, Single("shadow_hound", standIn: true), new Fixed(0.0));
             Assert.Multiple(() =>
             {
@@ -186,6 +188,29 @@ namespace Exploration.Bridge.Tests
             Assert.That(dealt[0], Is.EqualTo(CardPile.Of(3)[1]), "the one card layer 3 has left");
             Assert.That(dealt.Skip(1).All(CardPile.Of(2).Contains), Is.True, "layer 2 fills the rest");
             Assert.That(dealt.Distinct().Count(), Is.EqualTo(dealt.Count));
+        }
+
+        [Test]
+        public void Layer1sChest_TeachesSixCardsTheFirstBundleLacks_AndNoFightDealsTheFiveOfItsOwn()
+        {
+            string[] own =
+            {
+                CardCatalog.ByNumber(10)!.Id, CardCatalog.ByNumber(19)!.Id, CardCatalog.ByNumber(30)!.Id,
+                CardCatalog.ByNumber(31)!.Id, CardCatalog.ByNumber(37)!.Id,
+            };
+            var starter = new HashSet<string>(Expedition.InitialKinds);
+            var chest = new HashSet<string>();
+            var fight = new HashSet<string>();
+            for (ulong seed = 1; seed <= 200; seed++)
+            {
+                IReadOnlyList<string> dealt = CardPile.DealChest(1, starter, new DungeonCore.SeededRng(seed));
+                Assert.That(dealt.Distinct().Count(), Is.EqualTo(CardPile.Choices));
+                chest.UnionWith(dealt);
+                fight.UnionWith(CardPile.Deal(1, starter, new DungeonCore.SeededRng(seed)));
+            }
+            Assert.That(chest, Is.EquivalentTo(own.Append(CardCatalog.ShieldPush.Id)));
+            Assert.That(fight, Is.EquivalentTo(new[] { CardCatalog.ShieldPush.Id }));
+            Assert.That(Enumerable.Range(1, 7).SelectMany(CardPile.Of).Intersect(own), Is.Empty);
         }
 
         [Test]

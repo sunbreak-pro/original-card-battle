@@ -34,6 +34,9 @@ namespace DungeonContent
         /// <summary>One line of why it exists, for the loadout screen's tooltip.</summary>
         public string Note { get; }
 
+        /// <summary>The effect in a few words with its number, read from <see cref="Amount"/> (tools_and_consumables_v4.md §2, §3).</summary>
+        public string EffectLine => Effect.ToLine(Amount);
+
         public EffectSide Side => Effect.Side();
 
         public override string ToString() => $"{Id}({Effect.ToToken()}:{Amount})";
@@ -67,7 +70,7 @@ namespace DungeonContent
 
             new ItemDef("utsushi_no_tobari", "写しの帳", "うつしのとばり",
                 ItemEffect.ChooseSurveyTarget, 1,
-                "情報収集で開示度を上げる相手を自分で選べる。既定は層が決める"),
+                "情報収集で開示度を上げる相手を自分で選べる。持たないときは層が決める"),
 
             new ItemDef("toshin_no_kakera", "灯芯の欠片", "とうしんのかけら",
                 ItemEffect.InterludeHeal, 15,
@@ -75,19 +78,19 @@ namespace DungeonContent
 
             new ItemDef("maai_no_kutsu", "間合いの履", "まあいのくつ",
                 ItemEffect.WiderStart, 1,
-                "開始のマスが 2 から 1 になり、開始の間合いが 3 から 4 に広がる。後ろに下がる余地は無くなる"),
+                "1 マス後ろから始まる。後ろへ下がる余地は無くなる"),
 
             new ItemDef("ikitsugi_no_fue", "息継ぎの笛", "いきつぎのふえ",
                 ItemEffect.OpeningStamina, 3,
-                "戦闘開始時のスタミナが 3 増える"),
+                "戦闘開始時のスタミナが 3 増える。最大を超えた分も使える"),
 
             new ItemDef("ryurin_no_kakera", "竜鱗の欠片", "りゅうりんのかけら",
                 ItemEffect.OpeningGuard, 5,
-                "1 戦につき最初の 1 回だけ Guard 5。防御は Guard だけ（アーマーは凍結）"),
+                "1 戦につき最初の 1 回だけ Guard 5"),
 
             new ItemDef("ryugo_no_fu", "竜語の符", "りゅうごのふ",
                 ItemEffect.BluntBossState, 1,
-                "ボス専用の状態が 1 スタック低く乗る（battle_core_v4.md §5）"),
+                "ボス専用の状態が 1 スタック低く乗る"),
         };
 
         /// <summary>
@@ -102,11 +105,11 @@ namespace DungeonContent
 
             new ItemDef("yakuso", "薬草", "やくそう",
                 ItemEffect.HealHp, 20,
-                "HP が最大の 20% 戻る"),
+                "HP が最大の 20% 戻る。使えるのは探索の間だけ"),
 
             new ItemDef("koi_hoshiniku", "濃い干し肉", "こいほしにく",
                 ItemEffect.MaxStamina, 1,
-                "最大スタミナが 1 増える。ほかの一時的な増減と合わせて ±4 まで"),
+                "最大スタミナが 1 増える。ほかの一時的な変化と合わせて +10 まで"),
 
             new ItemDef("wasuremizu", "忘れ水", "わすれみず",
                 ItemEffect.RefillStamina, 1,

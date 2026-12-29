@@ -56,9 +56,9 @@ namespace Trial.Battle.Flow.Tests
 
         private static readonly string[] BadgeJs =
         {
-            // hud/omen.js api (154-339) but the hud's own place / show / destroy
+            // hud/omen.js api (154-339) but the hud's own place / show / destroy, and traitWord (#1081)
             "bind", "setSwatchShown", "setTail", "setBehind", "setMoveDir", "promotePlan", "popIn", "blink", "flare", "reveal",
-            "traitWord", "setActing", "fadeOut", "hideNow", "fadeOutAll", "hideAllNow", "strikeSide", "strikeSideNow", "box",
+            "setActing", "fadeOut", "hideNow", "fadeOutAll", "hideAllNow", "strikeSide", "strikeSideNow", "box",
             "visible",
         };
 

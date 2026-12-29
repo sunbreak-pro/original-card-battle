@@ -159,9 +159,10 @@ namespace Trial.Meta
             _root = MetaUtil.SceneRoot(host, "ending" + (_died ? " is-death" : " is-alive"));
 
             // The place the life ended, under its exploration veil and a little more night.
-            var place0 = global::Backdrop.ExplorationBackdropSpec.For(layer);
+            bool painted = ArtImage.Load(global::Backdrop.BackdropArt.ResourcePath(global::Backdrop.BackdropSpec.Clamp(layer)));
+            var veil = global::Backdrop.ExplorationBackdropSpec.VeilOf(layer, painted);
             _backdrop = MetaBackdrop.Create(_root, MetaBackdrop.LayerBackdrop(layer),
-                new MetaBackdrop.Options { Veil = place0.Veil, Vignette = 0.75f, MoteSpeed = _died ? 0.35f : 0.8f });
+                new MetaBackdrop.Options { Veil = veil, Vignette = 0.75f, MoteSpeed = _died ? 0.35f : 0.8f });
             _clock = MetaUtil.SceneClock((dt, now) => { _backdrop.Paint(now); GlowBreath(now); }, ctx.Stage);
             _live = _clock;
 

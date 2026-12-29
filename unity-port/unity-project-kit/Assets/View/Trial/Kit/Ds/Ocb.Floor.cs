@@ -77,17 +77,18 @@ namespace Trial.Kit
     {
         // js: vendor/ds/bundle.js:469
         /// <summary>
-        /// FloorTile(w): .ocb-tile w × 40 (--floor-tile, 1px --rule, radius 6) holding the reach light (inset 0, amber
+        /// FloorTile(w, height): .ocb-tile w × height, 40 in the DS (the battle's are lower) (--floor-tile, 1px --rule, radius 6) holding the reach light (inset 0, amber
         /// .55 → .18, --shadow-reach, opacity 0), the threat host (inset 0) and the reach bar (3px amber on top, radius
         /// 3 3 0 0, opacity 0), each in the tile's padding box (1 px in from its edge). At (0, 0) of parent.
         /// </summary>
-        public static OcbFloorTile FloorTile(RectTransform parent, float w)
+        public static OcbFloorTile FloorTile(RectTransform parent, float w, float height = 40f)
         {
             var el = Make<OcbFloorTile>(parent, "ocb-tile", TileCss);
             el.Node.W = w;
+            el.Node.H = height;
             float h = el.H;
             // The tile is position: absolute, so its absolutely placed children sit in its padding box, inside the 1px
-            // border: inset 0 = (1, 1, w − 2, 38) (measured in Chrome: reach, host and bar all start at (1, 1)).
+            // border: inset 0 = (1, 1, w − 2, height − 2) (measured in Chrome: reach, host and bar all start at (1, 1)).
             Insets tbw = el.Box.Style.BorderWidths;
             float px = tbw.Left, py = tbw.Top, pw = Math.Max(0f, w - tbw.Horizontal), ph = Math.Max(0f, h - tbw.Vertical);
             el.Reach = Make<OcbElement>(el.Root, "ocb-tile-reach", TileReachCss);
@@ -110,7 +111,7 @@ namespace Trial.Kit
             el.ThreatFrame = null;
             el.MoveFrame = null;
             el.Hatches.Clear();
-            float w = el.W;   // the hatch svg is w × 40 (the closure's w)
+            float w = el.W;
             // inset: -1px of the host (the tile's padding box): the frames cover the tile's border box exactly
             UiNode host = UiNode.Of(el.ThreatBox);
             float hw = host.W, hh = host.H;
@@ -127,8 +128,8 @@ namespace Trial.Kit
                 float r = Math.Max(0f, DsTokens.RadiusPanel - bw.Top);   // overflow: hidden: the padding box, inner radius 4
                 foreach (OcbThreat t in threats)
                 {
-                    // .ocb-tile-threat svg { position: absolute; inset: 0 }: an svg of w × 40 at the padding box's corner
-                    HatchGraphic hatch = Hatch(box.Root, bw.Left, bw.Top, w, 40f, t.Angle, t.Boundary ? 6f : 11f);
+                    // .ocb-tile-threat svg { position: absolute; inset: 0 }: an svg of the tile's size at the padding box's corner
+                    HatchGraphic hatch = Hatch(box.Root, bw.Left, bw.Top, w, el.H, t.Angle, t.Boundary ? 6f : 11f);
                     hatch.ClipRect = new RectF(0f, 0f, box.W - bw.Horizontal, box.H - bw.Vertical);
                     hatch.ClipRadius = r;
                     el.Hatches.Add(hatch);

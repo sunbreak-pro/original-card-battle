@@ -14,23 +14,6 @@ using UnityEngine;
 
 namespace Trial.Battle
 {
-    /// <summary>An icon and its colour (OMEN_ICON's rows): the CSS colour as the JS writes it, and resolved.</summary>
-    public readonly struct HudIconLook
-    {
-        public readonly string Icon;
-        /// <summary>The CSS colour ('var(--phosphor)').</summary>
-        public readonly string Color;
-
-        public HudIconLook(string icon, string color)
-        {
-            Icon = icon;
-            Color = color;
-        }
-
-        /// <summary>The colour as an Rgba (dusk tokens).</summary>
-        public Rgba Rgba => CssColor.Parse(Color);
-    }
-
     /// <summary>KIND_LOOK's rows: a card attribute's icon, ink and frame colour (CSS as the JS writes them, and resolved).</summary>
     public readonly struct HudKindLook
     {
@@ -144,25 +127,18 @@ namespace Trial.Battle
 
         // js: scenes/battle/hud/util.js:50
         /// <summary>
-        /// OMEN_ICON — OmenIconArt.Of + OmenBadgeView.RoleColor: the omen kind's icon and its colour. Attack in phosphor and
-        /// Guard in the Guard colour (as their numbers), 休み in steel (it is drawn as 空き, DS OMEN_KIND), the rest in body ink.
-        /// None draws no icon (no row).
+        /// OMEN_ICON: the omen kind's icon, and the colour of it and of the number beside it (battle-visual-v1 §4.4). None draws no icon (no row).
         /// </summary>
-        public static readonly IReadOnlyDictionary<OmenIcon, HudIconLook> OmenIconLook = new Dictionary<OmenIcon, HudIconLook>
+        public static readonly IReadOnlyDictionary<OmenIcon, OcbOmenKind> OmenIconLook = new Dictionary<OmenIcon, OcbOmenKind>
         {
-            [Depiction.OmenIcon.Attack] = new HudIconLook("sword", Tok("phosphor")),
-            [Depiction.OmenIcon.Guard] = new HudIconLook("shield", Tok("guard")),
-            [Depiction.OmenIcon.Status] = new HudIconLook("star", Tok("ink")),
-            [Depiction.OmenIcon.Move] = new HudIconLook("back", Tok("ink")),
-            [Depiction.OmenIcon.Stance] = new HudIconLook("flag", Tok("ink")),
-            [Depiction.OmenIcon.Rest] = new HudIconLook("rest", Tok("steel")),
-            [Depiction.OmenIcon.Seal] = new HudIconLook("seal", Tok("ink")),
+            [Depiction.OmenIcon.Attack] = Ocb.OmenKind["攻撃"],
+            [Depiction.OmenIcon.Guard] = Ocb.OmenKind["防御"],
+            [Depiction.OmenIcon.Status] = Ocb.OmenKind["技"],
+            [Depiction.OmenIcon.Move] = Ocb.OmenKind["移動"],
+            [Depiction.OmenIcon.Stance] = Ocb.OmenKind["構え"],
+            [Depiction.OmenIcon.Rest] = Ocb.OmenKind["休み"],
+            [Depiction.OmenIcon.Seal] = Ocb.OmenKind["状態"],
         };
-
-        // js: scenes/battle/hud/util.js:61
-        /// <summary>OmenBadgeView.RoleColor for the omen's number: attack phosphor, guard Guard, the rest body ink.</summary>
-        public static string OmenValueColor(OmenIcon icon) =>
-            icon == Depiction.OmenIcon.Attack ? Tok("phosphor") : icon == Depiction.OmenIcon.Guard ? Tok("guard") : Tok("ink");
 
         // js: scenes/battle/hud/util.js:66
         /// <summary>GLYPH_ICON — VisualArt.StatusIcon: the 付録 A icon of a status a 状態付与 omen puts on; None (a boss's word) has none.</summary>
@@ -194,13 +170,16 @@ namespace Trial.Battle
             [PileKind.Exile] = "exile",
         };
 
+        /// <summary>The word UnitFrame.Broken carries (StatusChipText.BrokenLabel).</summary>
+        public const string BrokenLabel = "崩し中";
+
         private static Dictionary<string, HudStatusIcon> _statusIds;
 
         // js: scenes/battle/hud/util.js:91
         /// <summary>
         /// statusIconOf(OCB, label): a status word's 付録 A icon id, looked up by its name in the design system's STATUS table
-        /// ("出血" → bleed). Presentation only: the word itself is the script's. Null for a word the table does not draw (a
-        /// boss's own statuses, a stance).
+        /// ("出血" → bleed), or a boss's word by its picture (BattleIcons). Presentation only: the word itself is the script's. Null for a
+        /// word with neither (a stance).
         /// </summary>
         public static HudStatusIcon? StatusIconOf(string label)
         {
@@ -213,19 +192,14 @@ namespace Trial.Battle
                     // Object.keys order and Map.set: a later row of the same name wins, as in the JS.
                     _statusIds[s.Name] = new HudStatusIcon(id, s.Self);
                 }
+                // Not a status of the DS's table: the mark of UnitFrame.Broken.
+                _statusIds[BrokenLabel] = new HudStatusIcon("broken", false);
             }
-            return label != null && _statusIds.TryGetValue(label, out HudStatusIcon hit) ? hit : (HudStatusIcon?)null;
+            if (label != null && _statusIds.TryGetValue(label, out HudStatusIcon hit)) return hit;
+            // A boss's word has a picture and no line icon to fall back on.
+            string boss = BattleIcons.BossWordId(label);
+            return boss != null && ArtImage.Load(BattleIcons.PathOf(boss)) ? new HudStatusIcon(boss, false) : (HudStatusIcon?)null;
         }
-
-        // js: scenes/battle/hud/util.js:101
-        /// <summary>
-        /// shieldIcon(OCB, size, solid): the solid / dashed shield of battle-visual §4.5 (Guard &gt; 0 / Guard 0, 構えの盾) — solid:
-        /// stroked guard, filled guard at 0.2; else stroked steel, dashed. At (0, 0) of parent.
-        /// </summary>
-        public static PathGraphic ShieldIcon(RectTransform parent, float size, bool solid) =>
-            solid
-                ? Ocb.Icon(parent, "shield", size, DsTokens.Guard, fill: DsTokens.Guard, fillOpacity: 0.2f)
-                : Ocb.Icon(parent, "shield", size, DsTokens.Steel, dashed: true);
 
         // ---- the one tooltip ----------------------------------------------------------------------------
 

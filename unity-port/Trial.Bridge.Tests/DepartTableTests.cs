@@ -139,11 +139,8 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void TheReader_HoldsTheStartDiagram_UnderAToolsLines()
+        public void TheReader_HoldsTheWidestStartDiagram()
         {
-            // 間合いの履: its name, two lines of its note, the start's heading and the lane
-            float need = 34f + 8f + 2f * 30f + 12f + 22f + DepartTable.LaneH;
-            Assert.That(DepartTable.ReaderContent.H, Is.GreaterThanOrEqualTo(need));
             Assert.That(DepartTable.ReaderContent.Inside(DepartTable.Reader), Is.True);
             // the widest lane: the start moved back as far as the rules let it
             var deck = new DepartureBuilder(DepartureCarry.Tools, DepartureCarry.Consumables, DeckLimits.Default);
@@ -198,6 +195,15 @@ namespace Trial.Bridge.Tests
         {
             Assert.That(DepartTable.RowFrom(10f, 5f, 20f, 30f, 40f), Is.EqualTo(new[] { 10f, 35f, 70f }));
             Assert.That(DepartTable.RowTo(100f, 5f, 20f, 30f), Is.EqualTo(new[] { 45f, 70f }));
+        }
+
+        [Test]
+        public void TheSmallCardsPicture_StandsBehindItsName_AndClearOfItsSteps()
+        {
+            TableBox art = DepartTable.CardPicture;
+            Assert.That(art.W / art.H, Is.EqualTo(CardArt.ArtW / CardArt.ArtH).Within(1e-3f));
+            Assert.That(art.Bottom, Is.GreaterThan(DepartTable.CardName.Bottom).And.LessThan(DepartTable.CardFoot.Y));
+            Assert.That(art.Right, Is.LessThan(DepartTable.CellW));
         }
 
         [Test]

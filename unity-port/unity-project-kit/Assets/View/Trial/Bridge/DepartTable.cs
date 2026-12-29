@@ -127,6 +127,12 @@ namespace Trial.Bridge
         public const float CardBorderLeft = 6f, CardBorder = 1f, CardBorderIn = 2f;
         public const float CostSize = 34f, AttrIconSize = 24f;
 
+        /// <summary>
+        /// The card's own picture behind the top row and the name (#1039), inside the frame a card in the deck wears, at the
+        /// full card's 216 × 132. It fades into the card's ground before the − ×n ＋ row.
+        /// </summary>
+        public static readonly TableBox CardPicture = new TableBox(CardBorderLeft, CardBorderIn, CellW - CardBorderLeft - CardBorderIn, (CellW - CardBorderLeft - CardBorderIn) * 132f / 216f);
+
         /// <summary>The cost circle, the attribute icon and the reach tag.</summary>
         public static readonly TableBox CardTop = new TableBox(CardBorderLeft + CardPadLeft, CardBorder + CardPadTop, CellW - CardBorderLeft - CardPadLeft - CardPadRight - CardBorder, CostSize);
 
@@ -244,6 +250,15 @@ namespace Trial.Bridge
 
         public const float ReaderPadX = 16f, ReaderPadY = 14f;
 
+        /// <summary>The painted picture (its dark edge inside) in the shelf's socket, in a full slot and in the reading panel.</summary>
+        public const float ShelfPicture = 50f, SlotPicture = 40f, ReaderPicture = 64f;
+
+        /// <summary>A thing's lines in the reading panel: beside the picture its name (34) and effect (30), under it the note.</summary>
+        public const float ReaderNameLine = 34f, ReaderEffectLine = 30f, ReaderPictureGap = 14f, ReaderNoteGap = 8f;
+
+        /// <summary>Where the name and the effect start when the reading panel shows a picture.</summary>
+        public static float ReaderTextX => ReaderContent.X + ReaderPicture + ReaderPictureGap;
+
         /// <summary>The reading panel's content box.</summary>
         public static readonly TableBox ReaderContent = new TableBox(Reader.X + 1f + ReaderPadX, Reader.Y + 1f + ReaderPadY, Reader.W - 2f - 2f * ReaderPadX, Reader.H - 2f - 2f * ReaderPadY);
 
@@ -349,7 +364,7 @@ namespace Trial.Bridge
         /// <summary>The reach tag of a card that reads no reach (the full card's 「自分」).</summary>
         public const string SelfReach = "自分";
 
-        // The face's first printed row: its TextLines, else its Description's first sentence (MetaCardFace.DescriptionRows).
+        // The face's first printed row: its TextLines, else its Description's first sentence (CardTextFit.DescriptionRows).
         private static string FirstRow(CardFace face)
         {
             if (face.TextLines != null)
@@ -409,7 +424,7 @@ namespace Trial.Bridge
 
         private static string N(int n) => n.ToString(CultureInfo.InvariantCulture);
 
-        // ---- the shelf's line art (the canvas's, 24 × 24, stroked 2.2 round) until the painted art comes -------------
+        // ---- the shelf's line art (the canvas's, 24 × 24, stroked 2.2 round) for a build without the painted one -------------
 
         private static readonly Dictionary<string, string> Art = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -453,8 +468,10 @@ namespace Trial.Bridge
             public const string CardHover = "transform: translateY(-4px);";
             public const string CardSel = "box-shadow: 0 0 0 3px var(--amber), 0 0 20px color-mix(in srgb, var(--amber) 40%, transparent);";
             public const string CardUnowned = "opacity: .5;";
-            public const string CardCost = "width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: var(--stroke-frame) solid var(--amber); border-radius: 50%; font: 700 20px/1 var(--font-mono);";
-            public const string CardReach = "padding: 1px 6px; border: var(--stroke-rule) solid var(--steel); border-radius: var(--radius-tag); font: 600 16px/1.2 var(--font-mono); white-space: nowrap;";
+            public const string CardCost = "width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; background: rgba(8,7,12,.7); border: var(--stroke-frame) solid var(--amber); border-radius: 50%; font: 700 20px/1 var(--font-mono);";
+            public const string CardReach = "background: rgba(8,7,12,.7); padding: 1px 6px; border: var(--stroke-rule) solid var(--steel); border-radius: var(--radius-tag); font: 600 16px/1.2 var(--font-mono); white-space: nowrap;";
+            /// <summary>Over the picture: the name and the value stand on the card's ground (#171c28).</summary>
+            public const string CardPictureShade = "linear-gradient(rgba(23,28,40,.2), rgba(23,28,40,.2) 34%, rgba(23,28,40,.82) 58%, rgb(23,28,40))";
             public const string CardName = "font: 700 20px/26px var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;";
             public const string CardNumber = "font: 700 30px/32px var(--font-mono); white-space: nowrap;";
             public const string CardWord = "font: 400 16px/32px var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;";
@@ -494,6 +511,7 @@ namespace Trial.Bridge
             public const string ReaderName = "font: 800 26px/34px var(--font-display); white-space: nowrap;";
             public const string ReaderReading = "font: 400 16px/1.2 var(--font-body); white-space: nowrap;";
             public const string ReaderSide = "padding: 3px 10px; border: var(--stroke-rule) solid var(--steel); border-radius: var(--radius-tag); font: 700 16px/1.2 var(--font-body); white-space: nowrap;";
+            public const string ReaderEffect = "font: 700 20px/30px var(--font-body); white-space: nowrap;";
             public const string ReaderText = "font: 400 20px/30px var(--font-body);";
             public const string ReaderLine = "font: 400 18px/27px var(--font-body);";
             public const string ReaderFlavour = "font: 400 18px/27px var(--font-display);";
