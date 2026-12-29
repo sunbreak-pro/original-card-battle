@@ -294,4 +294,15 @@ namespace Depiction
             return u * u; // eases in: the body gives way, then drops
         }
     }
+
+    /// <summary>The player's fall by parts (FigureRig.Down): he kneels where he stands, then darkens and fades over the last part of it.</summary>
+    public static class KneelShape
+    {
+        public const float DarkFrom = 0.5f, DarkUntil = 0.8f, FadeFrom = 0.72f;
+        public const float DarkTo = 0.5f;
+
+        public static float Brightness(float t) => 1f - (1f - DarkTo) * FigureSway.Smooth(DarkFrom, DarkUntil, t);
+
+        public static float Alpha(float t) => 1f - FigureSway.Smooth(FadeFrom, 1f, t);
+    }
 }

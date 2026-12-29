@@ -209,7 +209,7 @@ namespace Trial.Battle
             public float X, HomeX, Nudge, Y, Shake;
             public float Rot, Sx = 1f, Sy = 1f, Hv = 1f, RootRot, Alpha = 1f, Bright = 1f, FlashA;
             public float GlowA;
-            public bool GlowShown, Down, Falling, Walking, Acting;
+            public bool GlowShown, Down, Falling, Kneeling, Walking, Acting;
             public FigurePose Pose = FigurePose.Idle;
             public float FootA = 1f, FootS = 1f;
             public bool FootKeep;
@@ -552,14 +552,14 @@ namespace Trial.Battle
             f.Aura = null;
         }
 
-        /// <summary>Moves the standing pictures' sway on. A figure that falls or is gone holds still.</summary>
+        /// <summary>Moves the standing pictures' sway on. A figure that falls or is gone holds still, but for the player's fall by parts.</summary>
         private void StepIdle(float dtScene, float dtReal)
         {
             foreach (Fig f in AllFigures())
             {
-                if (f.Down || f.Falling) continue;
+                if (f.Down || (f.Falling && !f.Kneeling)) continue;
                 f.Rig?.Step(dtScene, dtReal, f.X, ArtStand.ScaleOf(f.ArtId, f.Height), f.Walking, f.FlashA > 0f);
-                if (f.Idle == null) continue;
+                if (f.Idle == null || f.Falling) continue;
                 f.Idle.Step(dtReal, f.FlashA > 0f);
                 f.IdleSeconds = f.Idle.Seconds;
                 f.Aura?.Step();
@@ -791,6 +791,7 @@ namespace Trial.Battle
         private static void Settle(Fig f)
         {
             f.Falling = false;
+            f.Kneeling = false;
             f.Acting = false;
             f.T[(int)Ch.Fall]++;
             f.T[(int)Ch.Shake]++;
@@ -1409,7 +1410,8 @@ namespace Trial.Battle
 
         /// <summary>
         /// FigureView.Fall (DefeatShape): from the body at rest, the figure tilts about its feet away from the other side, sinks
-        /// 40 and darkens to 0.35, fades from 60 %, and is gone (its foot light with it).
+        /// 40 and darkens to 0.35, fades from 60 %, and is gone (its foot light with it). A figure cut into parts kneels instead (KneelShape), over
+        /// PlayerDownMs.
         /// </summary>
         // js: scenes/battle/field.js:793
         public Promise Fall(UnitSide side, float ms, int unit = -1, bool keepFoot = false)
@@ -1427,9 +1429,17 @@ namespace Trial.Battle
             f.Pose = FigurePose.Down;
             float fromY = f.Y;
             int mine = ++f.T[(int)Ch.Fall];
+            f.Kneeling = f.Rig != null && f.Rig.Down(BattlePacing.PlayerDownMs);
+            if (f.Kneeling) ms = BattlePacing.PlayerDownMs;
             return _clock.Run(ms, Ease.Linear, t =>
             {
                 if (f.T[(int)Ch.Fall] != mine) return;
+                if (f.Kneeling)
+                {
+                    f.Alpha = KneelShape.Alpha(t);
+                    f.Bright = KneelShape.Brightness(t);
+                    return;
+                }
                 f.RootRot = -DefeatShape.Tilt(side, t);
                 f.Y = fromY - DefeatShape.Sink(t);
                 f.Alpha = DefeatShape.Alpha(t);

@@ -93,6 +93,15 @@ namespace Depiction.Tests
             AssertNear(rig.Moved(FigureRig.Sword, Tip), 359.9f, 211.2f, 2f, "braced: tip");
             AssertNear(rig.Moved(FigureRig.Body, new SwayPoint(384f, 1400f)), 288f, 1400f, 2f, "braced: back foot");
             AssertNear(rig.Moved(FigureRig.Body, new SwayPoint(520f, 860f)), 470f, 898f, 2f, "braced: hip");
+
+            rig = new FigureRig();
+            rig.Down(FigureRig.DownLength);
+            Run(rig, 0f, 0.3f);
+            AssertNear(rig.Moved(FigureRig.Sword, Tip), 1154.9f, 658.6f, 2f, "giving way: tip");
+            AssertNear(rig.Moved(FigureRig.Body, new SwayPoint(437f, 1180f)), 385f, 1238.2f, 2f, "giving way: knee");
+            Run(rig, 0.3f, 1.3f);
+            AssertNear(rig.Moved(FigureRig.Head, new SwayPoint(580f, 510f)), 728.5f, 859.8f, 2f, "bowed: head");
+            AssertNear(rig.Moved(FigureRig.UpperArmL, new SwayPoint(398f, 748f)), 546.9f, 1000.2f, 2f, "bowed: elbow");
         }
 
         [Test]
@@ -161,6 +170,63 @@ namespace Depiction.Tests
             rig.Step(Frame, 0.5f, 670f, 0f);
             SwayPoint after = rig.Moved(FigureRig.Sword, new SwayPoint(530f, 715f));
             AssertNear(after, before.X, before.Y, 6f, "the grip");
+        }
+
+        [Test]
+        public void HeGoesDownOnAKnee_WithFeetAndSwordOnTheGround()
+        {
+            const float ground = 1434f;
+            SwayPoint knee = new SwayPoint(437f, 1180f), ankle = new SwayPoint(652f, 1370f);
+            var rig = new FigureRig();
+            rig.Down(FigureRig.DownLength);
+            float slid = 0f, tipMoved = 0f, lowest = 0f;
+            var moves = new float[2 * FigureRig.Parts[FigureRig.Body].PointCount];
+            RigPart body = FigureRig.Parts[FigureRig.Body];
+            Run(rig, 0f, FigureRig.DownLength + 0.5f, null, t =>
+            {
+                slid = Math.Max(slid, Math.Abs(rig.Moved(FigureRig.Body, ankle).X - ankle.X));
+                if (t <= 0.57f) return;
+                SwayPoint tip = rig.Moved(FigureRig.Sword, Tip);
+                tipMoved = Math.Max(tipMoved, Math.Abs(tip.X - 1010f) + Math.Abs(tip.Y - 1428f));
+                rig.Moves(FigureRig.Body, moves);
+                for (int c = 0, i = 0; c <= body.Rows; c++)
+                    for (int k = 0; k <= body.Columns; k++, i++)
+                    {
+                        float y = body.Y + body.H * c / body.Rows;
+                        if (y < 1215f) lowest = Math.Max(lowest, y + moves[2 * i + 1] * body.H);
+                    }
+            });
+            Assert.That(slid, Is.LessThan(2f), "the front foot");
+            Assert.That(tipMoved, Is.LessThan(1f), "the sword's tip, once in the ground");
+            Assert.That(lowest, Is.LessThan(ground + 1f), "the cloth lies on the ground");
+            Assert.That(rig.Moved(FigureRig.Body, knee).Y, Is.InRange(ground - 50f, ground), "the back knee");
+            Assert.That(rig.Moving, Is.True, "he stays down");
+            Assert.That(rig.Shown(FigureRig.HeadHit), Is.True);
+            rig.Rest();
+            AssertNear(rig.Moved(FigureRig.Body, FrontSole), FrontSole.X, FrontSole.Y, 1f, "up again for the next battle");
+        }
+
+        [Test]
+        public void TheFallTakesAsLongAsItIsGiven_AndFollowsABlowWithoutAJump()
+        {
+            var rig = new FigureRig();
+            rig.Hit();
+            Run(rig, 0f, 0.3f);
+            SwayPoint before = rig.Moved(FigureRig.Sword, new SwayPoint(530f, 715f));
+            rig.Down(1f);
+            rig.Step(Frame, 0.3f, 500f, 0f);
+            AssertNear(rig.Moved(FigureRig.Sword, new SwayPoint(530f, 715f)), before.X, before.Y, 6f, "the grip");
+            Run(rig, 0.3f, 0.33f);
+            Assert.That(rig.Moved(FigureRig.Sword, Tip).Y, Is.EqualTo(1428f).Within(1f), "down in a third of the length");
+        }
+
+        [Test]
+        public void HeIsSeenKneelingBeforeHeFades()
+        {
+            Assert.That(KneelShape.Alpha(0.7f), Is.EqualTo(1f));
+            Assert.That(KneelShape.Brightness(0.5f), Is.EqualTo(1f));
+            Assert.That(KneelShape.Alpha(1f), Is.EqualTo(0f).Within(0.001f));
+            Assert.That(KneelShape.Brightness(1f), Is.EqualTo(KneelShape.DarkTo).Within(0.001f));
         }
 
         [Test]
