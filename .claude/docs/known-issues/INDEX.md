@@ -6,13 +6,12 @@
 
 - 新規発見時: `NNN-<slug>.md`（連番）を作成し、本 INDEX に 1 行追記。Status は `Open` / `Fixed` / `Mitigated`
 - 横断的な教訓は `LESSONS_LEARNED.md` に蓄積（カテゴリ別）
-- 体系的に追跡された脆弱性は `../code-explanation/vulnerability-remediation-guide.md` が SSOT（Tier 0-3、106 件追跡 / 約 21 修正済 / 87 残）
 
 ## カタログ
 
 | ID | タイトル | カテゴリ | Status |
 | --- | --- | --- | --- |
-| [001](./001-resonance-debuff-card-lag.md) | Resonance debuff の 1-card-lag 非対称 | Battle / Class Ability | Open |
+| [001](./001-resonance-debuff-card-lag.md) | Resonance debuff の 1-card-lag 非対称 | Battle / Class Ability | Closed（ブラウザ版を消したので対象が無い） |
 | [002](./002-nunit-implicit-using-unity.md) | NUnit 暗黙 using 依存で Unity asmdef ビルド失敗 | Unity Port / Build | Fixed |
 | [003](./003-md-table-padding-conflicts.md) | 並行 PR が docs で必ずコンフリクトする（表の桁揃え・元になる文書の一覧の版） | Tooling / Git | Mitigated |
 | [004](./004-session-start-stale-worktree-warnings.md) | SessionStart の警告が、放置 worktree と古い .session-name を毎回指す | Tooling / Harness | Mitigated |
@@ -28,5 +27,3 @@
 ## 関連
 
 - `LESSONS_LEARNED.md` — 上記 8 知見の詳細（症状 / 原因 / 解決 / 影響ファイル）
-- `../code-explanation/vulnerability-remediation-guide.md` — Tier 別脆弱性トラッカー（Critical / High / Medium / Low）
-- `../code-explanation/testing_analysis.md` — テストカバレッジギャップ分析

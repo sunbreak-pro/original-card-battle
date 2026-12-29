@@ -10,13 +10,13 @@
 // Nothing in the Unity project is written: the assemblies go to a temp folder.
 //
 // Usage:
-//   node unity-port/tools/check-unity-compile.mjs [projectPath] [--warnings] [--keep] [--no-polyfill] [--with-parity]
+//   node unity-port/tools/check-unity-compile.mjs [projectPath] [--warnings] [--keep] [--no-polyfill]
 //                                                 [--allow-leftovers] [--allow-unbuilt]
 //   npm run unity:check
 //
 //   --warnings         print every warning, not only the count
 //   --keep             keep the temp folder (its path is printed)
-//   --no-polyfill / --with-parity   the same switches as unity:sync, so the files match what it copies
+//   --no-polyfill      the same switch as unity:sync, so the files match what it copies
 //   --allow-leftovers  list the leftovers but do not fail on them (0 instead of 3)
 //   --allow-unbuilt    list the assemblies Unity has not compiled yet but do not fail on them (0 instead of 4)
 //
@@ -43,7 +43,6 @@ const args = process.argv.slice(2);
 const showWarnings = args.includes("--warnings");
 const keep = args.includes("--keep");
 const noPolyfill = args.includes("--no-polyfill");
-const withParity = args.includes("--with-parity");
 const allowLeftovers = args.includes("--allow-leftovers");
 const allowUnbuilt = args.includes("--allow-unbuilt");
 const positional = args.filter((a) => !a.startsWith("-"));
@@ -113,7 +112,7 @@ const referenceTo = (line) => {
 
 // --- this checkout's files in place of the copies ---------------------------
 
-const plan = buildSyncPlan({ repoRoot, projectPath, noPolyfill, withParity });
+const plan = buildSyncPlan({ repoRoot, projectPath, noPolyfill });
 const fromRepo = new Map(); // "Assets/..." -> file in this checkout
 for (const [src, dest] of plan) {
   if (/\.(cs|asmdef)$/.test(dest)) fromRepo.set(dest.slice(projectPath.length + 1), toSlash(src));

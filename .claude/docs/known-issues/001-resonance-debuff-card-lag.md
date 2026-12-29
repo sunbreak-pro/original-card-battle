@@ -1,6 +1,6 @@
 # 001 — Resonance debuff の 1-card-lag 非対称
 
-- **Status**: Open
+- **Status**: Closed（2026-12-29 にブラウザ版を消したので、対象のコードがもう無い）
 - **発見**: 2026-05-17（V-CHAIN-01 修正の role-qa 独立監査で検出）
 - **カテゴリ**: Battle / Class Ability（魔術師 元素共鳴）
 - **関連**: V-CHAIN-01（damage modifier 側は修正済）

@@ -109,10 +109,8 @@ worktree ごとに設計書のコピーを持つので、main を取り込んで
 | `.claude/docs/item_document/EQUIPMENT_AND_ITEMS_DESIGN.md` | FROZEN | なし |
 | `.claude/docs/util_doument/inventory_design.md` | FROZEN | なし |
 | `.claude/docs/ui_ux_design_guide.md` | WEB VERSION RECORD | `battle_ui_ux_v2.md` |
-| `src/` | 旧ループの Web 版 | `unity-port/` |
-| `src/ui/battle-lab/core/` | 凍結 | `unity-port/BattleCore/` |
 
-一覧の外に置くもの: `vision/plans/`（計画書）、`art_document/briefs/`（制作指示）、`handover/`、`known-issues/`、`code-explanation/`、リポジトリ直下の `docs/`（レポート・ブリーフ・モック・プロンプト）。これらは元になる文書を引用する側で、食い違えば元になる文書が勝ちます。
+一覧の外に置くもの: `vision/plans/`（計画書）、`art_document/briefs/`（制作指示）、`handover/`、`known-issues/`、リポジトリ直下の `docs/`（レポート・ブリーフ・モック・プロンプト）。これらは元になる文書を引用する側で、食い違えば元になる文書が勝ちます。
 
 ## 4. 食い違ったときに勝つ側
 

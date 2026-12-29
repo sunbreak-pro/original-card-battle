@@ -127,15 +127,12 @@
 - `.claude/comm/outbox/`。
 - `.mcp.json`。
 
-**画面を動かす確認はしません。** `npm run dev`・ブラウザ・Unity Editor は使いません。Vite の画面の動作確認は全体確認の後に仕上げ役（work-finishers）がし、Unity Editor での試運転は chat-main が merge の後にします。`npm run unity:sync` も打ちません。同期先の Unity プロジェクトは全員で 1 つなので、並行して写すと互いの変更を上書きするためです。
-
-**`node_modules` は worktree ごとに要ります。** TypeScript か `vitest` を使う変更なら、最初に `cd {{worktree}} && npm ci` を打ちます。
+**画面を動かす確認はしません。** Unity Editor は使いません。Unity Editor での試運転は chat-main が merge の後にします。`npm run unity:sync` も打ちません。同期先の Unity プロジェクトは全員で 1 つなので、並行して写すと互いの変更を上書きするためです。
 
 **変えたものに合わせて、次の確認だけを打ちます。** コマンドはどれも {{worktree}} で打ちます。
 
 | 変えたもの | 打つコマンド |
 | --- | --- |
-| `src/` の TypeScript / TSX | `npm run build`、`npm run lint`、`npm run test:run -- --maxWorkers=2 <変えたディレクトリ>` |
 | `unity-port/` の C#（`.cs` `.asmdef`） | 変えたアセンブリのテスト `dotnet test unity-port/<名前>.Tests/<名前>.Tests.csproj -p:UseSharedCompilation=false --disable-build-servers`。テストの無いアセンブリ（`Journal.Script` など）は `dotnet build unity-port/<名前>/<名前>.csproj -p:UseSharedCompilation=false --disable-build-servers`。続けて `npm run unity:check -- --allow-leftovers --allow-unbuilt` |
 | `scripts/*.mjs` | `npm run issues:test` |
 | Markdown | `npm run md:tables -- <変えた .md>` で表の空白を詰め、`npm run md:tables -- --check` |
@@ -159,9 +156,8 @@
 
 **`cd {{worktree}} && node scripts/local-ci.mjs` を打ち、最後の表の終了コードを記録します。** 打つコマンドの元はこのスクリプトで、ここには写しません。何を打って何を省くかは `node scripts/local-ci.mjs --list` で出ます。merge-round も同じコマンドを使います。
 
-- 中身は、Web 版のビルド・lint・テスト、C# のテスト、元になる文書の一覧の検査、Markdown の表の検査、スクリプトのテストです。`.cs` か `.asmdef`、またはその確認の道具が変わったときは `unity:check` も打ちます。Unity の NUnit 3.5 と netstandard2.1 にだけ無い API が、`dotnet test` では見つからないためです。
-- 記録と報告書だけの変更では、ビルドとテストを省きます。`.claude/docs/` の変更では省きません。C# のテストが敵の設計書を読むためです。
-- lint の警告 2 件は origin/main からあるもので、exit 0 なら合格です。
+- 中身は、C# のテスト、元になる文書の一覧の検査、Markdown の表の検査、スクリプトのテストです。`.cs` か `.asmdef`、またはその確認の道具が変わったときは `unity:check` も打ちます。Unity の NUnit 3.5 と netstandard2.1 にだけ無い API が、`dotnet test` では見つからないためです。
+- 記録と報告書だけの変更では、C# のテストを省きます。`.claude/docs/` の変更では省きません。C# のテストが敵の設計書を読むためです。
 - `dotnet build-server shutdown` は打ちません。理由は実装役と同じです。
 
 **書き手を確かめます。** `git diff --name-only origin/main...HEAD` に出たファイルを、`npm run sources` が出す元になる文書の一覧と突き合わせます。一覧は 1 行に 1 つの元になる文書を出し、括弧の中の先頭が持ち主です。持ち主が {{lane}} 以外の元になる文書を変えていれば失敗です。パスが一致するものと、元になる文書として載っているフォルダの下にあるものを数えます。
@@ -186,7 +182,7 @@
 
 **Issue との結び付けは、Issue の「人の作業」の欄（以前の Gate）と完了条件から決めます。** `gh issue view {{n}} -R {{repo}}` で読み、試運転・実機・Unity Editor・画面での確認が要るなら `Refs #{{n}}`、要らなければ `Closes #{{n}}` にします（`.claude/CLAUDE.md` の「1 Issue = 1 ブランチ = 1 PR」）。どちらにしたかの理由を、本文に 1 行で書きます。
 
-**見た目が変わる PR には、開いた直後に `merge:hold` を付けます。** `gh pr edit <PR の番号> -R {{repo}} --add-label merge:hold` です。`merge-round` はこのラベルの PR を見送ります。種類と合格の問いは、実装役の `notes` の先頭にあります。`notes` に種類が無いときだけ、`unity-port/unity-project-kit/Assets/View/` か `src/ui/` の下を変えていれば付けます。ラベルを外すのは、こうだいさんが合格を出したあとのメインのチャットだけです。
+**見た目が変わる PR には、開いた直後に `merge:hold` を付けます。** `gh pr edit <PR の番号> -R {{repo}} --add-label merge:hold` です。`merge-round` はこのラベルの PR を見送ります。種類と合格の問いは、実装役の `notes` の先頭にあります。`notes` に種類が無いときだけ、`unity-port/unity-project-kit/Assets/View/` の下を変えていれば付けます。ラベルを外すのは、こうだいさんが合格を出したあとのメインのチャットだけです。
 
 本文には次のものを書きます。
 
@@ -202,65 +198,7 @@
 
 ## 動作確認
 
-起動前の確認で `runtime: true` にした Issue だけを、PR を開いた後に仕上げ役が確かめます。この節は、このリポジトリの Vite の Web アプリ（React）の決まりです。Unity Editor での手触りの確認はここでせず、chat-main が merge の後にします（`.claude/CLAUDE.md` の「試運転はメインだけ」の例外は Vite だけです）。
-
-**確かめるのは、Vite の画面に届く変更だけです。** `git -C {{worktree}} diff --name-only origin/main...HEAD` に次のどれかがあれば確かめます。
-
-- `src/` の下のファイル（`__tests__/` の下と `src/test/` を除く）
-- `index.html`、`public/`、`vite.config.ts`
-
-どれも無いブランチ（`unity-port/` の C#・`docs/`・`.claude/`・`scripts/` とテストだけ）は、dev サーバーを起動しません。PR に「Vite の画面に届く変更が無いので動作確認をしていません」とコメントし、C# の変更なら「Unity Editor での確認は chat-main に残します」と添えます。
-
-**ポートは 5273 に固定します。** chat-main の `npm run dev` が 5173 を使い、5173 がふさがると Vite は 5174、5175 と順に逃げます。5273 はその並びから離れていて、`vite preview` の 4173 とも重なりません。
-
-**起動する前に、5273 が空いているかを確かめます。** 次のコマンドで何か出たら、ほかの動作確認か前の回の残りがつかんでいます。止めずに、動作確認をせずに PR に「ポート 5273 がふさがっていたので動作確認をしていません」とコメントし、報告に書きます。だれのプロセスか分からないものを止めないためです。ふさがっていた回は dev サーバーを起動していないので、何も止めません。
-
-```bash
-C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "Get-NetTCPConnection -LocalPort 5273 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess"
-```
-
-**dev サーバーは {{worktree}} で、バックグラウンドで起動します。** `node_modules` が無ければ先に `cd {{worktree}} && npm ci` を打ちます。
-
-```bash
-cd {{worktree}} && npm run dev -- --host 127.0.0.1 --port 5273 --strictPort
-```
-
-`--strictPort` を付けるのは、5273 がふさがっていたときに別のポートへ逃げず、起動に失敗させるためです。`--host 127.0.0.1` を付けるのは、Windows で `localhost` が IPv6 の `::1` に向くと、ブラウザと待ち合わせのコマンドがつながらないことがあるためです。
-
-**答えるまで待ってから、ブラウザを開きます。** 次のコマンドは最大 60 秒待ち、答えれば exit 0 で返ります。0 以外なら起動に失敗したので、上の「空いているか」のコマンドを打ちます。PID が出たらそれを記録して下の止め方で止め、出なければ止めるものはありません。dev サーバーの出力を PR のコメントに写して、動作確認を見送り（skipped）にします。全体確認の `npm run build` は通っているので、起動の失敗は環境のせいのことが多く、PR を止める理由にはしないためです。
-
-```bash
-curl -sf -o /dev/null --retry 60 --retry-delay 1 --retry-connrefused http://127.0.0.1:5273/
-```
-
-**答えたらすぐ、5273 で待ち受けている PID を記録します。** 次のコマンドで出た PID（Vite を動かす `node`）を控えます。
-
-```bash
-C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "Get-NetTCPConnection -LocalPort 5273 -State Listen | Select-Object -ExpandProperty OwningProcess -Unique"
-```
-
-止めるときはこの PID だけを止めます。確かめている間に別のプロセスが 5273 を取っても、それを止めないためです。
-
-**画面は `http://127.0.0.1:5273/` から開きます。** URL で画面を切り替える仕組みは無く、ゲームはキャラクター選択から始まります。拠点・ギルド・店・鍛冶屋・聖域・ダンジョンの入口・探索・戦闘へは、画面の操作で進みます。手記と設定は `localStorage` に残るので、Playwright の新しいブラウザでは毎回まっさらな状態から始まります。
-
-**確かめ終えたら、必ず dev サーバーを止めます。** 失敗したときも、途中でやめたときも止めます。止めるのは、記録した PID だけです。`<pid>` に控えた番号を入れて打ちます。
-
-```bash
-C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "Stop-Process -Id <pid> -Force"
-```
-
-打ったあと、上の「空いているか」のコマンドで何も出なくなったことを確かめ、PR のコメントに 1 行書きます。まだ何か出たら、それは記録した PID とは別のプロセスなので止めずに、PID を報告に書きます。
-
-`npm run dev` は npm を親にして `node` を起動します。待ち受けている `node` を止めると、npm の親もそこで終わります。バックグラウンドで起動した Bash がまだ残っていても、その Bash の呼び出しが終わるときに一緒に終わります。
-
-**BLOCKING にするのは、次のどれかに当たるときです。**
-
-- 画面が真っ白か、エラーの画面（`ErrorBoundary`）になる。
-- Issue の完了条件のうち、Vite の画面で確かめられる項目が満たされていない。
-- 変更した画面へ、画面の操作でたどり着けない。
-- 変更した画面を開いたときか操作したときに、ブラウザのコンソールに捕まえられていないエラーが出る。
-
-見た目の小さなずれ、変更していない画面の警告、Unity Editor でしか確かめられない完了条件は BLOCKING にしません。コメントに書き、Unity の分は「chat-main に残します」と書きます。
+この流れの中で動かして確かめる画面はありません。起動の前の確認では、どの Issue も `runtime: false` にします。Unity Editor での手触りの確認は chat-main が merge の後にします。
 
 ## 仕上げ
 
