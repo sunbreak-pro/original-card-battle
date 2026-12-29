@@ -24,3 +24,13 @@ C={
 }
 assert len(C)==17
 json.dump({"width":1280,"height":784,"seeds":[1,2],"jobs":[{"id":c+"_d17","name":n,"text":LOOKS["d"]+t+TAIL} for c,(n,t) in C.items()]},open("jobs_d.json","w"),ensure_ascii=False,indent=1)
+
+# 2026-12-29 に足された 5 種(PR 1176。名前は仮)。CardArt.cs の Ids にも、絵と一緒に足す。
+NEW={
+"mow_down":("薙ぎ倒し","Seen from straight above: a dark cloaked swordsman at the centre whirls low with the sword at full reach, and one enormous flat ring of white-gold light cuts outward around him; three black armoured silhouettes around the ring topple backwards at the same moment, their shadows thrown long by the light. Accent colour: white gold."),
+"thrust_away":("突き飛ばし","Side view, tilted camera: at the left the dark outstretched arm and open palm of a cloaked swordsman, huge in the foreground, has just struck; at the right a black armoured horned enemy is hurled backwards through the air, bent double, feet off the ground, a cone of bright cyan shock wave and broken stones between them. Accent colour: cyan."),
+"kick_away":("蹴り退け","Extreme low foreshortened view: the sole of a dark leather boot, huge and close in the right half of the picture, slams into a black iron breastplate which caves in, a ring of hot pink-red sparks and dust bursting around the heel, the kicking figure only a cloaked shadow behind the boot. Accent colour: magenta red."),
+"blood_gale":("血風","A storm of dark red petals and droplets of light whirls in a wide spiral around the black silhouette of a cloaked swordsman seen from behind, sword held out to the side, thin curved red cuts of light hanging in the air through several shadowy enemies in the mist. Accent colour: deep wine red."),
+"wash_back":("押し流し","A towering black wave with a glowing sea-blue crest rises behind a single sword swung from right to left and rolls across the picture, carrying several small black armoured silhouettes away with it, foam and spray lit from inside. Accent colour: sea blue."),
+}
+json.dump({"width":1280,"height":784,"seeds":[1,2],"jobs":[{"id":c+"_d17","name":n,"text":LOOKS["d"]+t+TAIL} for c,(n,t) in NEW.items()]},open("jobs_d_new.json","w"),ensure_ascii=False,indent=1)
