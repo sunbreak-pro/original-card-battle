@@ -314,7 +314,7 @@ Pillow・numpy・scipy が要ります。`matte_paint.py` は 1 枚に数分か�
 
 採用済みの上級の槍の竜兵 2 体（`polearm_crystal`、`polearm_unyielding`）は、旧い絵柄のままです。並べると差が出るので、塗り直すかを決める必要があります（§19.3）。
 
-動きは、主人公が Live2D、ボスが Unity の 2D Animation です（2026-10-07 決定、`tools-and-prerequisites.md` §9 #32）。普通の敵は、1 枚の絵を計算で揺らします（2026-12-28 決定）。
+動きは、主人公が Live2D、ボスが Unity の 2D Animation です（2026-10-07 決定、`tools-and-prerequisites.md` §9 #32）。ただし主人公の攻撃と被ダメージは、いまは立ち絵の部品分けで動かしています（`.claude/decisions/2026-12-29-player-motion-by-parts.md`）。普通の敵は、1 枚の絵を計算で揺らします（2026-12-28 決定）。
 
 頭身は、竜人とプレイヤーで 7 頭身を目安にします（案）。竜人の頭は竜の頭なので、角を除いた頭の高さで数えます。
 

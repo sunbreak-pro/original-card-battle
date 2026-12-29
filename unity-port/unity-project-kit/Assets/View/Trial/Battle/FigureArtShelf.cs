@@ -24,6 +24,8 @@ namespace Trial.Battle
             public Sprite act;
             public Sprite hit;
             public Sprite down;
+            [Tooltip("The standing picture cut into Depiction.FigureRig's parts, in its order; empty for a figure that is not cut.")]
+            public Sprite[] parts = Array.Empty<Sprite>();
         }
 
         public Entry[] entries = Array.Empty<Entry>();
@@ -76,6 +78,17 @@ namespace Trial.Battle
             if (e == null) return null;
             Sprite s = pose == FigurePose.Act ? e.act : pose == FigurePose.Hit ? e.hit : pose == FigurePose.Down ? e.down : e.idle;
             return s ? s : null;
+        }
+
+        /// <summary>The parts of `id`'s standing picture in FigureRig's order; null unless every one is there.</summary>
+        public static Sprite[] PartsOf(string id)
+        {
+            FigureArtShelf shelf = Loaded;
+            Sprite[] parts = shelf ? shelf.Find(id)?.parts : null;
+            if (parts == null || parts.Length != FigureRig.Parts.Count) return null;
+            foreach (Sprite s in parts)
+                if (!s) return null;
+            return parts;
         }
 
         public Sprite Idle(string id)

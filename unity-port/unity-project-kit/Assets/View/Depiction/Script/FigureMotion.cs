@@ -57,6 +57,9 @@ namespace Depiction
 
         public static string PathOf(string id, FigurePose pose) => Folder(id) + "/" + FileName(id, pose);
 
+        /// <summary>A part of a standing picture that is cut to move (<see cref="FigureRig"/>), in a folder of its own beside it.</summary>
+        public static string PartPathOf(string id, string part) => Folder(id) + "/rig/chr_" + id + "_rig_" + part + ".png";
+
         private static string Require(string id)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("An art id is required.", nameof(id));

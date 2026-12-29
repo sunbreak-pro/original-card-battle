@@ -181,6 +181,8 @@ namespace Trial.Battle
             public UnityEngine.UI.RawImage Picture;
             /// <summary>The flash overlay of a picture: a fill cut to the picture's shape (null while the figure wears its silhouette).</summary>
             public BoxGraphic FlashFill;
+            /// <summary>The standing picture cut into parts that move (null when the figure has none); it then plays every pose itself.</summary>
+            public FigureRigView Rig;
             /// <summary>The pose whose picture is laid now (FigureArtShelf.Worn); Pose is the one asked for.</summary>
             public FigurePose Worn;
             /// <summary>The standing picture's sway (null for a silhouette, a pose's own picture, or an id without values).</summary>
@@ -303,7 +305,7 @@ namespace Trial.Battle
             _offFrame = _clock.OnFrame((dtScene, dtReal) =>
             {
                 if (_shiftDir != 0) SlideTo(_shiftDir * ShiftRoom(_shiftDir));
-                if (!_clock.Paused) StepIdle(dtReal);
+                if (!_clock.Paused) StepIdle(dtScene, dtReal);
                 Render();
             });
 
@@ -454,6 +456,7 @@ namespace Trial.Battle
             f.Picture = null;
             f.FlashFill = null;
             f.Idle = null;
+            f.Rig = null;
             DropAura(f);
             DressPicture(f);
             if (!f.Picture)
@@ -497,6 +500,12 @@ namespace Trial.Battle
             ArtRect r = ArtStand.Place(f.ArtId, sr.width, sr.height, f.Height, f.Cx);
             if (f.Worn != FigurePose.Idle) r = ArtStand.PlacePose(r, sr.height, pr.width, pr.height);
             if (!(r.W > 0f) || !(r.H > 0f)) return;
+            if (f.Worn == FigurePose.Idle)
+            {
+                f.Rig = FigureRigView.Of(f.ArtId, f.Art, f.FlashEl, r);
+                f.Picture = f.Rig?.Picture;
+                if (f.Rig != null) return;
+            }
             f.Picture = ArtImage.Lay(f.Art, picture, r.X, r.Y, r.W, r.H, 0f, 0f, 1f, 1f, "ocbg-battle-picture");
             if (!f.Picture) return;
             ArtFilter.On(f.Picture);
@@ -526,7 +535,7 @@ namespace Trial.Battle
         /// <summary>Changes a painted figure's picture when its pose asks for another one (#1069).</summary>
         private static void WearPose(Fig f)
         {
-            if (!f.Picture || FigureArtShelf.Worn(f.ArtId, f.Pose) == f.Worn) return;
+            if (!f.Picture || f.Rig != null || FigureArtShelf.Worn(f.ArtId, f.Pose) == f.Worn) return;
             Ui.Clear(f.Art);
             Ui.Clear(f.FlashEl);
             f.Picture = null;
@@ -544,11 +553,13 @@ namespace Trial.Battle
         }
 
         /// <summary>Moves the standing pictures' sway on. A figure that falls or is gone holds still.</summary>
-        private void StepIdle(float dtReal)
+        private void StepIdle(float dtScene, float dtReal)
         {
             foreach (Fig f in AllFigures())
             {
-                if (f.Idle == null || f.Down || f.Falling) continue;
+                if (f.Down || f.Falling) continue;
+                f.Rig?.Step(dtScene, dtReal, f.X, ArtStand.ScaleOf(f.ArtId, f.Height), f.Walking, f.FlashA > 0f);
+                if (f.Idle == null) continue;
                 f.Idle.Step(dtReal, f.FlashA > 0f);
                 f.IdleSeconds = f.Idle.Seconds;
                 f.Aura?.Step();
@@ -560,6 +571,7 @@ namespace Trial.Battle
         {
             if (f.FlashSvg) f.FlashSvg.Tint = f.FlashColor;
             if (f.FlashFill) f.FlashFill.Tint = f.FlashColor;
+            f.Rig?.Tint(f.FlashColor);
         }
 
         /// <summary>setStyle(f, el, key, prop, value): writes only what changed since the last write.</summary>
@@ -789,6 +801,7 @@ namespace Trial.Battle
             f.Y = 0f;
             RestBody(f);
             f.Pose = FigurePose.Idle;
+            f.Rig?.Rest();
         }
 
         // ---- the low-HP vignette ----------------------------------------------------------------------------------
@@ -1190,6 +1203,7 @@ namespace Trial.Battle
             if (f == null) return;
             if (f.Falling && pose != FigurePose.Down) return;
             f.Pose = pose;
+            f.Rig?.Pose(pose, _env.Fx.Ms(EffectId.AttackLunge), f.X);
         }
 
         /// <summary>FigureView.SetDown: gone (hidden whole) or standing, at rest either way.</summary>

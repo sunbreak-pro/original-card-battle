@@ -41,12 +41,13 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(slower, Is.InRange(200f, 400f));
         }
 
+        [TestCase(EffectId.AttackLunge)]
         [TestCase(EffectId.GuardGain)]
         [TestCase(EffectId.GuardBlock)]
         [TestCase(EffectId.GuardBreak)]
         [TestCase(EffectId.StanceCue)]
         [TestCase(EffectId.StanceGlow)]
-        public void StanceAndGuardAreTwoToFourTenthsSlower(EffectId id)
+        public void StanceGuardAndTheStepInAreTwoToFourTenthsSlower(EffectId id)
         {
             float slower = BattlePacing.Switches().Ms(id) - EffectSwitches.AllOn().Ms(id);
             Assert.That(slower, Is.InRange(200f, 400f));
@@ -58,7 +59,7 @@ namespace Trial.Battle.Flow.Tests
             var paced = BattlePacing.Switches();
             foreach (EffectSpec spec in EffectCatalog.All)
             {
-                if (spec.Id == EffectId.FloorMove || spec.Id == EffectId.GuardGain || spec.Id == EffectId.GuardBlock
+                if (spec.Id == EffectId.FloorMove || spec.Id == EffectId.AttackLunge || spec.Id == EffectId.GuardGain || spec.Id == EffectId.GuardBlock
                     || spec.Id == EffectId.GuardBreak || spec.Id == EffectId.StanceCue || spec.Id == EffectId.StanceGlow) continue;
                 Assert.That(paced.Ms(spec.Id), Is.EqualTo(spec.Ms), spec.Id.ToString());
                 Assert.That(paced.StaggerMs(spec.Id), Is.EqualTo(spec.StaggerMs), spec.Id.ToString());
