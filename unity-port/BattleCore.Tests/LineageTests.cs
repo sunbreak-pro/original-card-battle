@@ -61,7 +61,7 @@ namespace BattleCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(Enemies.LineageBosses.Select(e => e.Id), Is.EqualTo(new[] { "rotted_world_tree", "wraith_king", "unreturned_hero" }));
-                Assert.That(Enemies.All.Count, Is.EqualTo(13), "the game's thirteen are untouched");
+                Assert.That(Enemies.All.Count, Is.EqualTo(15), "the game's own list");
                 Assert.That(Enemies.All.Intersect(Enemies.LineageBosses), Is.Empty);
                 foreach (var each in Enemies.LineageBosses) Assert.That(Enemies.ById(each.Id), Is.SameAs(each));
 
@@ -81,11 +81,18 @@ namespace BattleCore.Tests
                 foreach (var each in new[] { tree, core, king, hero }) Assert.That(each.ActionsPerPhase, Is.EqualTo(Constants.EliteActions), each.Id);
                 Assert.That(Enemies.DistortionRoot.Lineage, Is.EqualTo(EnemyLineage.Parasite), "歪みの根 is the tree's root (roster §1.8)");
                 Assert.That(Enemies.DistortionRoot.RootCrawlGap, Is.Null, "and its roots do not crawl (handed to main)");
-                Assert.That(Enemies.All.Where(e => e.Id != "distortion_root").Select(e => e.Lineage).Distinct(), Is.EqualTo(new[] { EnemyLineage.Dragon }));
+                Assert.That(Enemies.All.Where(e => e.Lineage != EnemyLineage.Dragon).Select(e => (e.Id, e.Lineage)), Is.EqualTo(new[]
+                {
+                    ("sprout_stag", EnemyLineage.Parasite), ("vine_crown_stag", EnemyLineage.Parasite), ("distortion_root", EnemyLineage.Parasite),
+                }));
             });
         }
 
-        private static IEnumerable<EnemyDef> LineageDefs() => Enemies.LineageBosses.Append(Enemies.RottedWorldTreeCore);
+        /// <summary>The proposed bosses, layer 1's two hosts, and the parasites of them all.</summary>
+        private static IEnumerable<EnemyDef> LineageDefs() => Enemies.LineageBosses.Concat(LayerOneHosts())
+            .SelectMany(e => e.Parasite == null ? new[] { e } : new[] { e, e.Parasite });
+
+        private static IEnumerable<EnemyDef> LayerOneHosts() => new[] { Enemies.SproutStag, Enemies.VineCrownStag };
 
         [TestCaseSource(nameof(LineageDefs))]
         public void ALineageBoss_KeepsTheTreeRules(EnemyDef enemy)
@@ -449,7 +456,8 @@ namespace BattleCore.Tests
         {
             // A strong deck wins through every stage; a weak one lives through many phases of the tree.
             var strong = Fight(enemy, power: 30);
-            var weak = Fight(enemy, power: 6);
+            // A small parasite takes a blow of 1 a card, so that its fight is long too.
+            var weak = Fight(enemy, power: enemy.MaxHp > 30 ? 6 : 1);
             var events = strong.SelectMany(step => step.Events).ToList();
             Assert.Multiple(() =>
             {
@@ -460,6 +468,87 @@ namespace BattleCore.Tests
                 {
                     Assert.That(weak.SelectMany(step => step.Events).OfType<CellsMoved>().Any(m => m.Leap), Is.True, enemy.Id + " leaps");
                 }
+            });
+        }
+
+        // ---- 寄生: layer 1's two hosts (roster §2.8 / §17.1) ----
+
+        [TestCaseSource(nameof(LayerOneHosts))]
+        public void ALayerOneHost_LetsItsParasiteOut_WhereItStood_AndTheParasiteMustFallToo(EnemyDef host)
+        {
+            var blow = Fixtures.Card("blow", face: new Face(Power: 30, Reach: new Reach(0, 4)));
+            var s = Opened(host, 8, Constants.StartGap, blow, blow);
+            s = s.WithEnemy(0, s.Enemy with { Hp = 1, Guard = 0 });
+            int near = s.Enemy.Cell;
+            var felled = TurnLoop.PlayCard(s, InHand(s, "blow"), NoShuffle);
+            var parasite = felled.State.Enemies[0];
+            var won = TurnLoop.PlayCard(felled.State, InHand(felled.State, "blow"), NoShuffle);
+            Assert.Multiple(() =>
+            {
+                Assert.That(felled.State.Result, Is.EqualTo(GameResult.Ongoing), "the host's fall is not the end");
+                Assert.That(felled.Events.OfType<EnemyDefeated>(), Is.Empty);
+                Assert.That(parasite.Def, Is.SameAs(host.Parasite));
+                Assert.That((parasite.Body.Hp, parasite.Body.Cell), Is.EqualTo((host.Parasite!.MaxHp, near)));
+                Assert.That(parasite.Omen, Is.Not.Null);
+                Assert.That(won.State.Result, Is.EqualTo(GameResult.Won));
+            });
+        }
+
+        [TestCaseSource(nameof(LayerOneHosts))]
+        public void ALayerOneHost_CrawlsBesideThePlayer_AndSoDoesItsParasite(EnemyDef host)
+        {
+            foreach (var enemy in new[] { host, host.Parasite! })
+            {
+                var beside = TurnLoop.BeginPlayerTurn(TurnLoop.Start(new BattleSetup(enemy, Cards.BuildDeck(new[] { CardCatalog.Footwork }, copies: Constants.DeckMin), 8, StartGap: 0), NoShuffle).State, NoShuffle);
+                var apart = TurnLoop.BeginPlayerTurn(TurnLoop.Start(new BattleSetup(enemy, Cards.BuildDeck(new[] { CardCatalog.Footwork }, copies: Constants.DeckMin), 8, StartGap: 1), NoShuffle).State, NoShuffle);
+                Assert.That(beside.Events.OfType<RootCrawled>().Count(), Is.EqualTo(1), enemy.Id);
+                Assert.That(apart.Events.OfType<RootCrawled>(), Is.Empty, enemy.Id);
+            }
+        }
+
+        [Test]
+        public void ABlowThatMovesOn_AtTheLinesEnd_LeavesTheParasiteACellToStandOn()
+        {
+            // 6 cells, the host on the last one and the player beside it: the fallen host holds no cells, so 前へ 2
+            // would take the parasite's only place.
+            var charge = Fixtures.Card("charge", face: new Face(Power: 30, Move: 2, Reach: new Reach(0, 4)));
+            var s = Opened(Enemies.SproutStag, 6, 0, charge);
+            s = s with { Player = s.Player with { Cell = 5 } };
+            s = s.WithEnemy(0, s.Enemy with { Hp = 1, Guard = 0, Cell = 6 });
+            var hit = TurnLoop.PlayCard(s, InHand(s, "charge"), NoShuffle);
+            Assert.Multiple(() =>
+            {
+                Assert.That(hit.Events.OfType<HostFell>().Count(), Is.EqualTo(1));
+                Assert.That((hit.State.Player.Cell, hit.State.Enemy.Cell, hit.State.Gap), Is.EqualTo((5, 6, 0)));
+                Assert.That(hit.Events.OfType<CellsMoved>(), Is.Empty);
+            });
+
+            // One more cell to the right, and the player takes the host's place with the parasite beside it.
+            s = s with { FieldCells = 7 };
+            hit = TurnLoop.PlayCard(s, InHand(s, "charge"), NoShuffle);
+            Assert.That((hit.State.Player.Cell, hit.State.Enemy.Cell), Is.EqualTo((6, 7)));
+        }
+
+        [Test]
+        public void TheCrownedStag_KicksAPlayerAway_AfterTwoTurnsBesideIt()
+        {
+            // roster §17.1 kick_off: 蹄で押し返す comes first at gap 0 once two turns have ended there, until N is 1 or more.
+            var s = Opened(Enemies.VineCrownStag, 8, 0);
+            var firsts = new List<string>();
+            var gaps = new List<int>();
+            for (int turn = 0; turn < 3; turn++)
+            {
+                s = s with { Player = s.Player with { Hp = s.Player.MaxHp } };
+                var end = TurnLoop.EndTurn(s, NoShuffle);
+                firsts.Add(end.Events.OfType<ActionExecuted>().First().Action.Id);
+                s = TurnLoop.BeginPlayerTurn(end.State, NoShuffle).State;
+                gaps.Add(s.Gap);
+            }
+            Assert.Multiple(() =>
+            {
+                Assert.That(firsts, Has.Member("hoof"), string.Join(" ", firsts));
+                Assert.That(firsts[0], Is.EqualTo("crown_sweep"));
+                Assert.That(gaps.Last(), Is.GreaterThan(0), "the player was sent off");
             });
         }
 

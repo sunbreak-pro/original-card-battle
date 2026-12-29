@@ -552,5 +552,8 @@ namespace Depiction.Bridge
 
         /// <summary>#334: see <see cref="StanceStoppedLine"/>.</summary>
         public static string StanceResumedLine(string stanceName) => "構え復帰・" + stanceName;
+
+        /// <summary>The title of the beat a parasite comes out on (<see cref="DepictionEventKind.Emerge"/>); the battle's log prints it.</summary>
+        public static string EmergedTitle(string parasiteId) => Enemies.ById(parasiteId).Name + "が抜け出す";
     }
 }

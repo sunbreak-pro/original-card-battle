@@ -128,6 +128,8 @@ namespace Exploration.Bridge.Tests
         {
             BattleReward real = Roll(NodeKind.Boss, 3, Single("miasma_priest", standIn: false), new DungeonCore.SeededRng(1UL));
             BattleReward eliteStandIn = Roll(NodeKind.Boss, 4, Single("armored_warden", standIn: true), new DungeonCore.SeededRng(1UL));
+            // 蔓冠の大鹿 has no cards of its own yet, so it pays the row its stand-in did.
+            Assert.That(Roll(NodeKind.Boss, 1, Single("vine_crown_stag", standIn: false), new Fixed(0.0)).CardChoices, Is.EquivalentTo(CardPile.Of(1)));
             BattleReward normalStandIn = Roll(NodeKind.Boss, 1, Single("shadow_hound", standIn: true), new Fixed(0.0));
             Assert.Multiple(() =>
             {

@@ -7,7 +7,7 @@ using BattleCore;
 namespace BattleCore.Tests
 {
     /// <summary>
-    /// The thirteen enemies of enemy_roster_v4.md v4.6 (#189, #51): the roster's numbers and tree
+    /// The fifteen enemies of enemy_roster_v4.md the game fights (#189, #51): the roster's numbers and tree
     /// shapes, the second action of elites and bosses (§1.3), the stance used once a battle (§1.2),
     /// the two-blow face (§2.6), and every one of them fought to the end. The bosses' own words and
     /// switches are BossStatusTests and BossSwitchTests.
@@ -31,35 +31,41 @@ namespace BattleCore.Tests
         // ---- The roster ----
 
         [Test]
-        public void TheRoster_HoldsThirteenEnemies_InRosterOrder()
+        public void TheRoster_HoldsFifteenEnemies_InRosterOrder()
         {
-            // roster §1.8 (v4.6, #286): seven normal (§2.1〜§2.7), three elite (§3.1〜§3.3), three bosses.
+            // roster §1.8: eight normal (§2.1〜§2.8), three elite (§3.1〜§3.3), layer 1's boss (§17.1), three bosses (§4〜§6).
             Assert.Multiple(() =>
             {
                 Assert.That(Enemies.All.Select(e => e.Id), Is.EqualTo(new[]
                 {
-                    "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter", "mist_archer", "twin_blade_warped", "polearm_crystal",
+                    "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter", "mist_archer", "twin_blade_warped", "polearm_crystal", "sprout_stag",
                     "armored_warden", "pack_alpha", "polearm_unyielding",
-                    "miasma_priest", "abyss_angler", "distortion_root",
+                    "vine_crown_stag", "miasma_priest", "abyss_angler", "distortion_root",
                 }));
-                foreach (var enemy in Enemies.All) Assert.That(Enemies.ById(enemy.Id), Is.SameAs(enemy));
+                foreach (var enemy in Enemies.All)
+                {
+                    Assert.That(Enemies.ById(enemy.Id), Is.SameAs(enemy));
+                    if (enemy.Parasite != null) Assert.That(Enemies.ById(enemy.Parasite.Id), Is.SameAs(enemy.Parasite), "the parasite of " + enemy.Id);
+                }
                 Assert.That(Enemies.PolearmWarped.Name, Is.EqualTo("錆槍の竜兵"), "#179");
             });
         }
 
-        [TestCase(EnemyRank.Normal, 7, 60, 100, 10, 2, 1)]
+        [TestCase(EnemyRank.Normal, 8, 60, 100, 10, 2, 1)]
         [TestCase(EnemyRank.Elite, 3, 110, 120, 12, 3, 2)]
         [TestCase(EnemyRank.Boss, 3, 140, 200, 14, 3, 2)]
         public void EachRank_KeepsToTheRosterScale(EnemyRank rank, int count, int hpMin, int hpMax, int stamina, int recovery, int actions)
         {
             // roster §0 (v4.4, #204): HP, max stamina and recovery by rank; §1.3: elites and bosses act twice.
-            var ofRank = Enemies.All.Where(e => e.Rank == rank).ToList();
+            // 蔓冠の大鹿 is lighter than its rank on purpose (§17.1), and TheCrownedStag_IsLighterThanABoss reads it.
+            // A host's HP counts its parasite's (§1.9): both have to go to 0.
+            var ofRank = Enemies.All.Where(e => e.Rank == rank && e != Enemies.VineCrownStag).ToList();
             Assert.Multiple(() =>
             {
                 Assert.That(ofRank, Has.Count.EqualTo(count));
                 foreach (var enemy in ofRank)
                 {
-                    Assert.That(enemy.MaxHp, Is.InRange(hpMin, hpMax), enemy.Id);
+                    Assert.That(enemy.MaxHp + (enemy.Parasite?.MaxHp ?? 0), Is.InRange(hpMin, hpMax), enemy.Id);
                     Assert.That(enemy.MaxStamina, Is.EqualTo(stamina), enemy.Id);
                     Assert.That(enemy.Recovery, Is.EqualTo(recovery), enemy.Id);
                     Assert.That(enemy.ActionsPerPhase, Is.EqualTo(actions), enemy.Id);
@@ -70,9 +76,23 @@ namespace BattleCore.Tests
         [Test]
         public void TheLargeOnes_AreTheWardenAndTheBosses()
         {
-            // roster §1.8: size 2 for 鉄壁の門竜 and the three bosses; everyone else 1.
+            // roster §1.8 / §17.1: size 2 for 鉄壁の門竜 and the four bosses; everyone else 1.
             Assert.That(Enemies.All.Where(e => e.Size == 2).Select(e => e.Id),
-                Is.EquivalentTo(new[] { "armored_warden", "miasma_priest", "abyss_angler", "distortion_root" }));
+                Is.EquivalentTo(new[] { "armored_warden", "vine_crown_stag", "miasma_priest", "abyss_angler", "distortion_root" }));
+        }
+
+        [Test]
+        public void TheCrownedStag_IsLighterThanABoss_AndItsParasiteActsOnce()
+        {
+            // roster §17.1: HP 78 + 24 between the stand-in it replaced (80) and 大黒蛇 (140); max stamina 12, not 14.
+            var stag = Enemies.VineCrownStag;
+            var sprout = stag.Parasite!;
+            Assert.Multiple(() =>
+            {
+                Assert.That((stag.MaxHp, stag.MaxStamina, stag.Recovery, stag.Size, stag.ActionsPerPhase), Is.EqualTo((78, 12, 3, 2, 2)));
+                Assert.That((sprout.Id, sprout.MaxHp, sprout.MaxStamina, sprout.Recovery, sprout.Size, sprout.ActionsPerPhase),
+                    Is.EqualTo(("vine_crown_stag_sprout", 24, 10, 2, 1, 1)));
+            });
         }
 
         [Test]
@@ -355,11 +375,12 @@ namespace BattleCore.Tests
                     Is.EqualTo(new[] { (StatusKind.Withering, 1), (StatusKind.Fatigue, 1) }));
                 Assert.That(Enemies.DistortionRoot.Actions["sweep"].Trait!.Watch, Is.EqualTo(StatusKind.Rooting));
 
-                // Every boss word comes from a boss, and every boss gives exactly two of them (BOSS_STATUS_KINDS).
+                // Every boss word comes from a boss, and every boss gives exactly two of them (BOSS_STATUS_KINDS),
+                // but for layer 1's, which teaches the two lives instead and has none (roster §17.1).
                 foreach (var enemy in Enemies.All)
                 {
                     var words = enemy.Actions.Values.SelectMany(a => a.Face.StatusList).Where(g => Statuses.IsBossOnly(g.Kind)).Select(g => g.Kind).Distinct().ToList();
-                    Assert.That(words.Count, Is.EqualTo(enemy.Rank == EnemyRank.Boss ? Constants.BossStatusKinds : 0), enemy.Id);
+                    Assert.That(words.Count, Is.EqualTo(enemy.Rank == EnemyRank.Boss && enemy != Enemies.VineCrownStag ? Constants.BossStatusKinds : 0), enemy.Id);
                 }
             });
         }
@@ -379,9 +400,11 @@ namespace BattleCore.Tests
             ["mist_archer"] = "mist_arrow:A:攻 fade:G:防 scatter:A:攻",
             ["twin_blade_warped"] = "twin_slash:A:攻 step_slash:A:攻 retreat_cut:A:攻 cross_guard:G:移",
             ["polearm_crystal"] = "great_thrust:A:攻 crystal_rush:A:攻 recoil_thrust:A:攻 short_jab:A:攻 haft_guard:G:防",
+            ["sprout_stag"] = "horn_thrust:A:攻 antler_toss:A:攻 stamp:A:攻 trot:G:移 lower_head:G:防",
             ["armored_warden"] = "iron_wall:St:構 helm_splitter:A:攻 push_shield:A:攻 shield_bash:A:攻 advance_guard:G:移 brace:G:防",
             ["pack_alpha"] = "hunt_stance:St:構 rend:A:攻 pounce:A:攻 herd:Sk:技 howl:Sk:技 crouch:G:防",
             ["polearm_unyielding"] = "set_spear:St:構 long_thrust:A:攻 haft_shove:Sk:技 hook_in:Sk:技 plate_guard:G:防 clank_on:G:移",
+            ["vine_crown_stag"] = "crown_sweep:A:攻 antler_thrust:A:攻 hoof:A:攻 seed_light:A:攻 stride:G:移 mist_guard:G:防",
             ["miasma_priest"] = "ward:St:構 miasma_rite:Sk:技 staff_strike:A:攻 miasma_bolt:A:攻 push_back:A:攻 binding_word:Sk:技 coil:G:防",
             ["abyss_angler"] = "hook_cast:A:攻 drown:A:攻 fathom_call:Sk:技 line_whip:A:攻 deep_water:St:構 reel_in:Sk:技 slack_line:G:移",
             ["distortion_root"] = "sweep:A:攻 thorn_volley:A:攻 wither_breath:Sk:技 root_grip:Sk:技 twist:A:攻 bark:St:構 creeping_root:G:防",
@@ -500,7 +523,7 @@ namespace BattleCore.Tests
 
         // ---- v4.15 (#396, followed by #446): every base tree and every trait as the roster writes them ----
 
-        /// <summary>roster §2〜§6's 決定木, "gap 0 | 1〜2 | 3 以上", for all thirteen.</summary>
+        /// <summary>roster §2〜§6's 決定木, "gap 0 | 1〜2 | 3 以上", for every enemy of the list.</summary>
         private static readonly IReadOnlyDictionary<string, string> RosterTrees = new Dictionary<string, string>
         {
             ["polearm_warped"] = "shove guard_up reach_thrust | sweep reach_thrust guard_up | step_forward guard_up",
@@ -510,9 +533,11 @@ namespace BattleCore.Tests
             ["mist_archer"] = "fade scatter | fade scatter | mist_arrow scatter",
             ["twin_blade_warped"] = "twin_slash retreat_cut | step_slash retreat_cut | cross_guard",
             ["polearm_crystal"] = "recoil_thrust short_jab haft_guard | great_thrust short_jab haft_guard | crystal_rush haft_guard",
+            ["sprout_stag"] = "antler_toss stamp | horn_thrust lower_head | trot lower_head",
             ["armored_warden"] = "helm_splitter shield_bash brace | push_shield advance_guard brace | iron_wall advance_guard brace",
             ["pack_alpha"] = "rend herd crouch | pounce crouch howl | hunt_stance pounce howl",
             ["polearm_unyielding"] = "haft_shove plate_guard | long_thrust plate_guard | set_spear hook_in clank_on",
+            ["vine_crown_stag"] = "crown_sweep mist_guard | antler_thrust mist_guard | stride seed_light mist_guard",
             ["miasma_priest"] = "staff_strike coil | miasma_bolt binding_word coil | miasma_rite ward miasma_bolt coil",
             ["abyss_angler"] = "drown deep_water fathom_call line_whip | reel_in line_whip slack_line | hook_cast reel_in",
             ["distortion_root"] = "twist root_grip sweep creeping_root | sweep root_grip thorn_volley creeping_root | wither_breath thorn_volley creeping_root",
@@ -540,9 +565,11 @@ namespace BattleCore.Tests
             ["mist_archer"] = "mist_arrow:GapAtLeast/PowerBonus/5@3 fade:Unguarded/NextTurnRecovery/1 scatter:—",
             ["twin_blade_warped"] = "twin_slash:— step_slash:— retreat_cut:— cross_guard:Reserve/Status/0@4{Parry,1,self}",
             ["polearm_crystal"] = "great_thrust:— crystal_rush:GapAtLeast/PowerBonus/3@3 recoil_thrust:Unguarded/PowerBonus/3 short_jab:— haft_guard:—",
+            ["sprout_stag"] = "horn_thrust:— antler_toss:— stamp:— trot:— lower_head:—",
             ["armored_warden"] = "iron_wall:— helm_splitter:GapAtMost/BreakBonus/1 push_shield:— shield_bash:Combo/PowerBonus/3[Attack] advance_guard:— brace:—",
             ["pack_alpha"] = "hunt_stance:— rend:— pounce:GapAtLeast/PowerBonus/5@2 herd:— howl:— crouch:Reserve/GuardBonus/3@5",
             ["polearm_unyielding"] = "set_spear:— long_thrust:Combo/PowerBonus/3[Skill] haft_shove:— hook_in:— plate_guard:Reserve/GuardBonus/3@5 clank_on:—",
+            ["vine_crown_stag"] = "crown_sweep:— antler_thrust:— hoof:— seed_light:— stride:— mist_guard:—",
             ["miasma_priest"] = "ward:— miasma_rite:— staff_strike:GapAtMost/PowerBonus/5 miasma_bolt:GapAtLeast/PowerBonus/7@3 push_back:Unguarded/PowerBonus/5 binding_word:— coil:—",
             ["abyss_angler"] = "hook_cast:GapAtLeast/PowerBonus/3@3 drown:FoeHas/PowerBonus/3(Hook) fathom_call:— line_whip:FoeHas/PowerBonus/3(Slow) deep_water:— reel_in:— slack_line:—",
             ["distortion_root"] = "sweep:FoeHas/PowerBonus/5(Rooting) thorn_volley:GapAtLeast/PowerBonus/5@3 wither_breath:— root_grip:— twist:Broken/PowerBonus/3 bark:— creeping_root:—",

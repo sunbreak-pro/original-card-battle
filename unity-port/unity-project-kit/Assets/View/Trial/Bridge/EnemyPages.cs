@@ -202,6 +202,13 @@ namespace Trial.Bridge
                 gap1to2: "大穂の突き。重いが毎ターンは出せない",
                 gap3Plus: "突き進んで 2 マス詰めてくる。3 以上だと +3",
                 weakness: "大穂の突きは隣に届かない。予兆を見て隣へ入れば空振りになる。隣に入ると引き突きで退かれるので、退いた先へ届く札を残しておく。右端へ押し込めば退けなくなる。押す / 引くが効く"),
+            ["sprout_stag"] = new EnemyPageEntry(
+                source: "enemy_roster_v4.md §2.8",
+                favoredGap: "1〜2",
+                gap0: "角でかち上げて 1 マス押し返す",
+                gap1to2: "角突き。毎ターン来る",
+                gap3Plus: "駆け足で 1 マス寄ってくる",
+                weakness: "角突きは隣に届かない。予兆を見て隣へ入れば空振りになる。倒すと、角の芽が抜け出して隣へ跳ねてくるので、届く札とスタミナを残しておく。隣でターンを始めると、根に絡まれて回復が 1 減る"),
             ["armored_warden"] = new EnemyPageEntry(
                 source: "enemy_roster_v4.md §3.1",
                 favoredGap: "0",
@@ -235,6 +242,17 @@ namespace Trial.Bridge
                 special: new[]
                 {
                     Act("set_spear", "穂先を据える", "構え", "相手との間合いが 1 以上のとき攻撃威力 +3"),
+                }),
+            ["vine_crown_stag"] = new EnemyPageEntry(
+                source: "enemy_roster_v4.md §17.1",
+                favoredGap: "1〜2",
+                gap0: "大角の薙ぎが重い。続けては来ない",
+                gap1to2: "枝角で突いてくる",
+                gap3Plus: "歩いて寄り、光の種を飛ばす",
+                weakness: "倒れると、葉と光の粒が抜け出して隣へ寄ってくる。余力を残しておく",
+                adaptations: new[]
+                {
+                    "隣で 2 ターン過ごすと、蹴って離してくる",
                 }),
             ["miasma_priest"] = new EnemyPageEntry(
                 source: "enemy_roster_v4.md §4",

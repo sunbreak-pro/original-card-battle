@@ -933,6 +933,8 @@ namespace Trial.Battle
                 lines.Add(LogText.Foe(LogWho(UnitSide.Enemy, UnitOf(ev), ev.After), ev.Title));
             else if ((ev.Kind == DepictionEventKind.PlayCard || ev.Kind == DepictionEventKind.FreeStep) && !string.IsNullOrEmpty(ev.Title))
                 lines.Add(LogText.Mine(ev.Title));
+            // Unity: the JS has no parasites (battle_core_v4 §7.5). The beat has no cue, so its title is the whole line.
+            else if (ev.Kind == DepictionEventKind.Emerge) lines.Add(ev.Title);
             var hpNow = new Dictionary<string, int?>(StringComparer.Ordinal);
             string HpOf(Cue c)
             {

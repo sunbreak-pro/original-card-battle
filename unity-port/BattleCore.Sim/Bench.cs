@@ -21,6 +21,9 @@ public sealed record BenchOptions(int Seed = BenchOptions.DefaultSeed, int Runs 
 
     /// <summary>--layers (#457): run <see cref="LayerBench"/> on these options instead of the §13 bench; null runs the bench.</summary>
     public LayerOptions? Layers { get; init; }
+
+    /// <summary>--first-layer: run <see cref="FirstLayerBench"/> on these options instead; null does not.</summary>
+    public LayerOptions? FirstLayer { get; init; }
 }
 
 /// <summary>One pair of §13 「HP 持ち越しの 2 連戦」 for a deck: won when both battles were, stalled when either hit the turn limit.</summary>

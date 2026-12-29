@@ -169,7 +169,9 @@ namespace Exploration.Bridge
         /// - 通常戦闘, layer 7: a page, and a card at 50% apart from it.
         /// - 精鋭: a card and a consumable, and a page at the layer's chance. The card is the real elite's
         ///   offer when there is one; otherwise (a stand-in, or both its cards owned) it is the pile's.
-        /// - A real boss: a page on top of its three cards.
+        /// - A real boss: a page on top of its own cards.
+        /// - A real boss whose own cards are not decided yet (蔓冠の大鹿): the row of a layer 1〜2 stand-in boss,
+        ///   so that beating it still deals a card.
         /// - A stand-in boss that is an elite (layers 4〜5): a consumable and a page on top of its cards.
         /// - Any other stand-in boss (layers 1〜2): a card from the pile, a consumable, and a page at 50%.
         ///
@@ -225,10 +227,10 @@ namespace Exploration.Bridge
                     draw.Consumable();
                     draw.Page(ElitePagePercent[layer - 1]);
                     break;
-                case NodeKind.Boss when !encounter.IsStandIn:
+                case NodeKind.Boss when !encounter.IsStandIn && encounter.EnemyIds.Any(id => UniqueCards.OfBoss(id).Count > 0):
                     draw.Page(Percent);
                     break;
-                case NodeKind.Boss when IsEliteStandIn(encounter):
+                case NodeKind.Boss when encounter.IsStandIn && IsEliteStandIn(encounter):
                     draw.Consumable();
                     draw.Page(Percent);
                     break;
