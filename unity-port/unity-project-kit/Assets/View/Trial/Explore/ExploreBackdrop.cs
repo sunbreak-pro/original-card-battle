@@ -284,7 +284,7 @@ namespace Trial.Explore
         }
 
         /// <summary>The layer's veil, thicker over a painting (ExplorationBackdropSpec.VeilOf).</summary>
-        private static Rgba VeilOf(int layer) =>
+        private static BdRgba VeilOf(int layer) =>
             ExplorationBackdropSpec.VeilOf(layer, ArtImage.Load(BackdropArt.ResourcePath(BackdropSpec.Clamp(layer))));
 
         /// <summary>get layer(): the backdrop slot shown (sw.Shown; 0 before the first).</summary>
