@@ -135,8 +135,8 @@ namespace Exploration
             IReadOnlyList<WildStep> walk = Walk;
             IRng rng = WildRng(nodeId);
             EventKind? hidden = WildRules.HiddenEvent(place, State.Map.Record);
-            NodeKind kind = hidden != null ? NodeKind.Event : WildRules.DrawKind(place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest));
-            if (kind == NodeKind.Event) _wildEvents[nodeId] = hidden ?? WildRules.DrawEvent(State.Profile.Layer, place, walk, rng);
+            NodeKind kind = hidden != null ? NodeKind.Event : WildRules.DrawKind(State.Profile.Layer, place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest));
+            if (kind == NodeKind.Event) _wildEvents[nodeId] = hidden ?? place.Drawn.Value;
             else if (kind.IsCombat()) _met[nodeId] = WildRules.DrawEncounter(kind, State.Profile.Layer, place, walk, rng);
             State = State.With(map: State.Map.Reveal(nodeId, kind));
             Remember(nodeId);
