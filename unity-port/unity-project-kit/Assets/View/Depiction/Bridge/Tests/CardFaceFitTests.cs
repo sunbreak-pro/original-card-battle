@@ -33,7 +33,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void EveryName_FitsOnOneLine_AboveTheTypeLine()
         {
-            Assert.That(CardCatalog.All.Count, Is.EqualTo(64));
+            Assert.That(CardCatalog.All.Count, Is.EqualTo(67));
             var misfits = new List<string>();
             foreach (CardDef def in CardCatalog.All)
             {
@@ -101,7 +101,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void EveryDescription_FitsItsBox_WithNoLineOpeningOnPunctuation()
         {
-            Assert.That(CardCatalog.All.Count, Is.EqualTo(64));
+            Assert.That(CardCatalog.All.Count, Is.EqualTo(67));
             var misfits = new List<string>();
             foreach (CardDef def in CardCatalog.All)
             {

@@ -8,7 +8,7 @@ using BattleCore;
 namespace BattleCore.Tests
 {
     /// <summary>
-    /// #504: the forty-seven mastery profiles against swordsman_cards_v4.md's 習熟の段 table (§4.7 in
+    /// #504: the fifty mastery profiles against swordsman_cards_v4.md's 習熟の段 table (§4.7 in
     /// v4.11, #830, which #898 brought the catalog to) — each card's
     /// kind, its names at steps 1-3, and for 型替え the condition at each step along battle_core_v4
     /// §19.3 S7 as #504 reads it — and 伸び on the five movement-centred cards (§3.2).
@@ -20,18 +20,18 @@ namespace BattleCore.Tests
     {
         private const string CanonPath = ".claude/docs/card_document/swordsman_cards_v4.md";
 
-        // ---- The forty-seven, without the table ----
+        // ---- The fifty, without the table ----
 
         [Test]
-        public void TheProfiles_AreFortySevenCardsOfTheCatalog_InCanonOrder()
+        public void TheProfiles_AreFiftyCardsOfTheCatalog_InCanonOrder()
         {
             var ids = MasteryProfiles.All.Select(p => p.CardId).ToList();
             var order = ids.Select(id => IndexOf(id)).ToList();
 
             Assert.Multiple(() =>
             {
-                Assert.That(ids.Count, Is.EqualTo(47));
-                Assert.That(ids.Distinct().Count(), Is.EqualTo(47));
+                Assert.That(ids.Count, Is.EqualTo(50));
+                Assert.That(ids.Distinct().Count(), Is.EqualTo(50));
                 Assert.That(order, Is.All.GreaterThanOrEqualTo(0), "every profile is a catalog card");
                 Assert.That(order, Is.Ordered, "canon order");
                 Assert.That(MasteryProfiles.Find("observe"), Is.SameAs(MasteryProfiles.Observe));
@@ -39,7 +39,7 @@ namespace BattleCore.Tests
         }
 
         /// <summary>§4.7's tally: the kinds by column (軽さ never on column 1, §19.3 S5).</summary>
-        [TestCase(MasteryKind.Extend, 9, 10, 5)]
+        [TestCase(MasteryKind.Extend, 10, 12, 5)]
         [TestCase(MasteryKind.Lighten, 0, 2, 7)]
         [TestCase(MasteryKind.Reform, 6, 6, 2)]
         public void TheKinds_ByColumn_MatchTheCanonTally(MasteryKind kind, int one, int two, int three)
@@ -125,7 +125,7 @@ namespace BattleCore.Tests
             if (path == null) Assert.Ignore("swordsman_cards_v4.md is not beside this copy of the tests (Unity).");
 
             var rows = ReadTable(path!);
-            Assert.That(rows.Count, Is.EqualTo(47), "the table has forty-seven rows");
+            Assert.That(rows.Count, Is.EqualTo(50), "the table has fifty rows");
             Assert.Multiple(() =>
             {
                 foreach (var row in rows)

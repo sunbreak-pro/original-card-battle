@@ -1359,7 +1359,7 @@ namespace Trial.Battle
                 _lineShown = face != null;
                 _field.ShowLine(_lineShown);
             }
-            if (face == null || face.Aim != CardAim.Single) face = null;
+            if (!LandsOnEnemy(face)) face = null;
             if (face == _reachFor) return;
             _reachFor = face;
             if (face != null) _field.ShowReach((IReadOnlyList<int>)face.ReachCells ?? Array.Empty<int>());
@@ -3088,9 +3088,13 @@ namespace Trial.Battle
             return guard > 0 ? new GuardSplit { Raw = raw, Guard = guard } : null;
         }
 
-        /// <summary>A card aimed at one enemy with a power value and an HP loss: its predicted value is the HP it takes, not its power.</summary>
+        /// <summary>The card lands on an enemy: aimed at one, or thrown at every enemy in reach (CardFace.Affects).</summary>
+        private static bool LandsOnEnemy(CardFace face) =>
+            face != null && (face.Aim == CardAim.Single || face.Affects == UnitSide.Enemy);
+
+        /// <summary>A card that lands on an enemy with a power value and an HP loss: its predicted value is the HP it takes, not its power.</summary>
         private static bool IsBlow(CardFace face) =>
-            face != null && face.Aim == CardAim.Single && face.HpLossOn != null && face.HpLossOn.Count > 0
+            LandsOnEnemy(face) && face.HpLossOn != null && face.HpLossOn.Count > 0
             && face.Values != null && face.Values.Any(v => v.Kind == CardValueKind.Power);
 
         /// <summary>The enemy a blow's numbers are read on: the one named, else the card's own target, else the first.</summary>

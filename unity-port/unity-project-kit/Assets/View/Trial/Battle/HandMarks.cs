@@ -149,6 +149,8 @@ namespace Trial.Battle
         /// <summary>fade.a: the zone fade (ReceiverShow / ThrowLineShow).</summary>
         private float _fadeA;
         private int _token;
+        /// <summary>The card up hits every enemy it reaches: each reached frame is lit full, none is the one aimed at.</summary>
+        private bool _everyone;
 
         private HandMarks(BattleViewEnv env)
         {
@@ -369,11 +371,11 @@ namespace Trial.Battle
                 if (JsRound(box.W) != fr.W || JsRound(box.H) != fr.H) Build(fr, box);
                 // transform: translate(x px, y px) (toFixed(1))
                 fr.El.Node.SetTransform(Fixed1(box.X), Fixed1(box.Y), 1f, 1f, 0f);
-                bool framed = !several || (_hasCurrent && fr.Unit == _target);
+                bool framed = !several || (_everyone ? fr.Reaches : _hasCurrent && fr.Unit == _target);
                 // One frame: TargetMarkView.SetHot (1 / 0.75). Several: the focus stands out (FOCUS_IDLE … OTHER_TAG).
                 float op = !several ? a * (_hot ? 1f : Idle) : a * (framed ? (_hot ? 1f : FocusIdle) : OtherHooks);
                 fr.El.Node.Opacity = op;
-                SetFocus(fr, several && framed);
+                SetFocus(fr, several && framed && !_everyone);
                 if (fr.Light) fr.Light.gameObject.SetActive(framed);
                 if (fr.Tag != null)
                 {
@@ -395,7 +397,8 @@ namespace Trial.Battle
         /// <summary>
         /// show(face, preview, target) = BeginHold's zone + ShowTargetMark: a card aimed at one enemy frames every standing
         /// enemy (ReachFor; steel and no number where it does not reach), each reached frame with its own tag
-        /// (`preview(unit)`); a self card shows the throw line and frames the figure CardFace.Affects names. `target`: the
+        /// (`preview(unit)`); a self card shows the throw line and frames the player; a card that
+        /// hits every enemy in reach (CardFace.Affects: Enemy) shows the throw line and frames the enemies the same way. `target`: the
         /// enemy framed in focus (−1: 0, the JS `target != null ? target : 0`). The zone fades in over ReceiverShow /
         /// ThrowLineShow (out).
         /// </summary>
@@ -410,7 +413,9 @@ namespace Trial.Battle
             _hasCurrent = true;
             _target = target >= 0 ? target : 0;
             bool single = face.Aim == CardAim.Single;
-            if (single)
+            _everyone = !single && face.Affects == UnitSide.Enemy;
+            if (!single) ShowThrowLine();
+            if (single || _everyone)
             {
                 var units = new List<int>();
                 if (_env.Geom.Receivers != null)
@@ -437,17 +442,13 @@ namespace Trial.Battle
             }
             else
             {
-                // h('div', { class: 'ocb-throwline ocbg-battle-throw' }): left THROW.x0, top THROW.y − 1.5, width x1 − x0, 3 tall,
-                // in layer.marks (.ocbg-battle-throw's keyline shadow is transparent in dusk; it takes no pointer).
-                _line = Ocb.ThrowLine(_env.Layer.Marks, L.Throw.X0, L.Throw.Y - 1.5f, L.Throw.X1 - L.Throw.X0);
-                _line.gameObject.name = "ocb-throwline ocbg-battle-throw";
                 if (face.Affects == null)
                 {
                     _env.Log.Error("[Depiction] card " + face.Id + " is a throw-line card but the script gave no Affects");
                 }
                 else
                 {
-                    Frame fr = MakeFrame(face.Affects == UnitSide.Player ? UnitSide.Player : UnitSide.Enemy, true, previewOf(-1) ?? "", face, -1);
+                    Frame fr = MakeFrame(UnitSide.Player, true, previewOf(-1) ?? "", face, -1);
                     if (fr != null) _frames.Add(fr);
                 }
             }
@@ -457,6 +458,14 @@ namespace Trial.Battle
             if (ms > 0f) _env.Clock.Run(ms, Ease.Out, t => { if (my == _token) _fadeA = t; }).Forget();
             else _fadeA = 1f;
             Place();
+        }
+
+        private void ShowThrowLine()
+        {
+            // h('div', { class: 'ocb-throwline ocbg-battle-throw' }): left THROW.x0, top THROW.y − 1.5, width x1 − x0, 3 tall,
+            // in layer.marks (.ocbg-battle-throw's keyline shadow is transparent in dusk; it takes no pointer).
+            _line = Ocb.ThrowLine(_env.Layer.Marks, L.Throw.X0, L.Throw.Y - 1.5f, L.Throw.X1 - L.Throw.X0);
+            _line.gameObject.name = "ocb-throwline ocbg-battle-throw";
         }
 
         /// <summary>setTarget(unit) (several enemies): the card is framed over enemy `unit` now (its frame and tag lit full).</summary>

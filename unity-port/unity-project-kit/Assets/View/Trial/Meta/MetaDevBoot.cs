@@ -99,7 +99,7 @@ namespace Trial.Meta
             _afterDeath = L;
             LifeStart s2 = Inheritance.StartLife(L);
             L = Inheritance.RecordSurvival(s2.Lineage, null, new LifePlace(4, 9, NodeKind.Rest, RunPhase.Survived),
-                new List<CardEntry> { new CardEntry("reach_thrust", 1), new CardEntry("footwork", 2) },
+                new List<CardEntry> { new CardEntry("throw_blade", 1), new CardEntry("footwork", 2) },
                 Book(0, "", ("polearm_warped", 2), ("armored_warden", 1)), NameOpts());
             _lineage = L;
         }
@@ -189,7 +189,7 @@ namespace Trial.Meta
                 new BattleCore.CardMastery("observe", 12, 3), new BattleCore.CardMastery("footwork", 2, 0), new BattleCore.CardMastery("brace", 3, 1),
             });
             _book = new BattleCore.MasteryBook(records, null);
-            _deckIds = new List<string> { "side_sweep", "kesa_cut", "water_stance", "observe", "brace", "footwork", "reach_thrust", "iron_wall", "feint", "back_leap" };
+            _deckIds = new List<string> { "side_sweep", "kesa_cut", "water_stance", "observe", "brace", "footwork", "throw_blade", "iron_wall", "feint", "back_leap" };
         }
 
         // ---------------------------------------------------------------- page

@@ -1,8 +1,8 @@
 namespace BattleCore
 {
     /// <summary>
-    /// swordsman_cards_v4.md §3: the learned thirty-two (#41-#79 less the four v4.10 dropped, #824, and the six
-    /// v4.11 dropped, #830, then #84 背水の陣 and #85 覚醒 with their rules, #826), in canon order, grouped by where
+    /// swordsman_cards_v4.md §3: the learned thirty-seven (#41-#79 less the four v4.10 dropped, #824, and the six
+    /// v4.11 dropped, #830, then #84 背水の陣 and #85 覚醒 with their rules, #826, and v4.18's five #86〜#90), in canon order, grouped by where
     /// they are found. None of them is 素直; all but #84 and #85 carry a trait, except #60 and #63, which joined
     /// the starter (§2.1) and carry none since #1038.
     /// </summary>
@@ -292,5 +292,47 @@ namespace BattleCore
             new Face(Stance: new StanceDef(StanceHook.CardBoost, Guard: 5, Power: 5, Move: 1)),
             Targets: TargetKind.Self,
             Description: "眠っていた力が目を覚ます型");
+
+        // ---- v4.18: cards that hit every enemy in reach, and cards that shove ----
+        // §1.4: a card that hits everyone in reach pays one more step of width in the band table, and its 出血 is one
+        // column lower.
+
+        /// <summary>#86 (探索: 一層). Every enemy at 0〜2 (width 3 + 1, so 10); +3 after a guard this turn.</summary>
+        public static readonly CardDef MowDown = new CardDef(
+            "mow_down", "薙ぎ倒し", BattleAttribute.Attack, 2,
+            new Face(Power: 10, Reach: new Reach(0, 2)),
+            Combo(BattleAttribute.Guard, TraitEffect.PowerBonus, 3),
+            Targets: TargetKind.All,
+            Description: "受けた構えから、並んだ敵をまとめて薙ぐ");
+
+        /// <summary>#87 (探索: 一層). Every enemy at 0〜2 (two faces, width 3 + 1, so 7) with bleed 1; one more stack after an attack.</summary>
+        public static readonly CardDef BloodGale = new CardDef(
+            "blood_gale", "血風", BattleAttribute.Attack | BattleAttribute.Skill, 2,
+            new Face(Power: 7, Reach: new Reach(0, 2), Statuses: new[] { Foe(StatusKind.Bleed, 1) }),
+            Combo(BattleAttribute.Attack, TraitEffect.Status, grant: Foe(StatusKind.Bleed, 1)),
+            Targets: TargetKind.All,
+            Description: "斬った勢いで、届く敵すべてに血を流させる");
+
+        /// <summary>#88 (探索: 一層). Every enemy at 0〜2 (two faces, width 3 + 1, so 11), each shoved one cell, the far one first; +3 Guard after a move.</summary>
+        public static readonly CardDef WashBack = new CardDef(
+            "wash_back", "押し流し", BattleAttribute.Attack, 3,
+            new Face(Power: 11, Push: 1, Reach: new Reach(0, 2)),
+            When(TraitCondition.Moved, TraitEffect.GuardBonus, 3),
+            Targets: TargetKind.All,
+            Description: "大きく振り抜いて、群れごと押し戻す");
+
+        /// <summary>#89 (探索: 一層). Adjacent only (two faces, width 1, so 11) and a shove of two cells; +5 after a move this turn.</summary>
+        public static readonly CardDef ThrustAway = new CardDef(
+            "thrust_away", "突き飛ばし", BattleAttribute.Attack, 2,
+            new Face(Power: 11, Push: 2, Reach: Reach.Only(0)),
+            When(TraitCondition.Moved, TraitEffect.PowerBonus, 5),
+            Description: "踏み込んだ勢いで、相手を今いる場所から突き飛ばす");
+
+        /// <summary>#90 (探索: 二層). The column-1 shove (two faces, width 2, so 5): one cell; a draw when desperate.</summary>
+        public static readonly CardDef KickAway = new CardDef(
+            "kick_away", "蹴り退け", BattleAttribute.Attack, 1,
+            new Face(Power: 5, Push: 1),
+            When(TraitCondition.Desperate, TraitEffect.Draw, 1),
+            Description: "息が切れても、足で相手を押しのける");
     }
 }

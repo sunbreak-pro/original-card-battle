@@ -1,8 +1,8 @@
 namespace BattleCore
 {
     /// <summary>
-    /// swordsman_cards_v4.md §2: the initial thirty-two (#2-#40 less the five v4.10 dropped, #824, and the three
-    /// v4.11 dropped, #830), in canon order. Five are 素直 (no trait, +2 already in the number). Seven more are starter
+    /// swordsman_cards_v4.md §2: the initial thirty (#2-#40 less the five v4.10 dropped, #824, and the three
+    /// v4.11 dropped, #830, and the two v4.19 dropped), in canon order. Four are 素直 (no trait, +2 already in the number). Seven more are starter
     /// cards (§2.1) and carry no trait since #1038, without the +2 (§2.1 leaves adding it to the test bench).
     /// </summary>
     public static partial class CardCatalog
@@ -54,13 +54,6 @@ namespace BattleCore
             new Face(Power: 8, Reach: new Reach(0, 3)),
             FoeHas(StatusKind.Intimidate, TraitEffect.Draw, 1),
             Description: "怯んだ相手の隙へ小刀を投げる");
-
-        /// <summary>#10. Reaches 1〜2 (width 2, so 15) and pays +5 after a skill this turn (v4.13, #999).</summary>
-        public static readonly CardDef ReachThrust = new CardDef(
-            "reach_thrust", "伸び突き", BattleAttribute.Attack, 2,
-            new Face(Power: 15, Reach: new Reach(1, 2)),
-            Combo(BattleAttribute.Skill, TraitEffect.PowerBonus, 5),
-            Description: "技を挟んで腕を伸ばし切って突く");
 
         // ---- G ----
 
@@ -230,13 +223,6 @@ namespace BattleCore
             Description: "受けた勢いを柄に乗せて突き出す");
 
         // ---- G+M ----
-
-        /// <summary>#37. Guard while closing in: 10 on the ruler plus the 素直 +2.</summary>
-        public static readonly CardDef StepInGuard = new CardDef(
-            "step_in_guard", "足捌き・前", BattleAttribute.Guard, 3,
-            new Face(Guard: 12, Move: 1),
-            Targets: TargetKind.Self,
-            Description: "受けながら詰める");
 
         /// <summary>#38. Guard while backing off: 10 on the ruler plus the 素直 +2.</summary>
         public static readonly CardDef StepOutGuard = new CardDef(

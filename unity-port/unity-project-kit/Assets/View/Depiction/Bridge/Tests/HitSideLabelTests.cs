@@ -17,7 +17,7 @@ namespace Depiction.Bridge.Tests
         private static readonly CardDef[] Hand =
         {
             CardCatalog.KesaCut with { Trait = CardCatalog.StarterTableTraits["kesa_cut"] },
-            CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ReachThrust, CardCatalog.BackLeap,
+            CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ShadowLunge, CardCatalog.BackLeap,
         };
 
         /// <summary>Plays 袈裟斬り (+5 at 間合い 0) at <paramref name="gap"/> against an enemy holding <paramref name="enemyStatuses"/>.</summary>
