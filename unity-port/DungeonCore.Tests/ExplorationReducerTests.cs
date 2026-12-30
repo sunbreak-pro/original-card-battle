@@ -393,6 +393,15 @@ namespace DungeonCore.Tests
         }
 
         [Test]
+        public void AHigherBase_LiftsTheMaximum_UnderTheTemporaryChanges_AndGoesDownWithTheLife()
+        {
+            Assert.That((StaminaRules.MaxStamina(2, 11), StaminaRules.MaxStamina(-4, 11), StaminaRules.MaxStamina(10, 11)), Is.EqualTo((13, 7, 20)));
+            var state = ExplorationReducer.Enter(Lair.Of(1), MapGenerator.Generate(Lair.Of(1).MapSpec, 3), RunLoadout.Empty, 50, 50, 11,
+                CalendarState.Fresh, baseMaxStamina: 11);
+            Assert.That((state.MaxStamina, state.With(tempMaxStaminaMod: 1).MaxStamina), Is.EqualTo((11, 12)));
+        }
+
+        [Test]
         public void WhereMovesTire_EveryMoveTakesStamina_NoneIsRefusedAtZero_AndAWinGivesItBack()
         {
             LayerProfile profile = Lair.Of(1, Region.Dragon), below = Lair.Of(2, Region.Dragon);

@@ -7,6 +7,7 @@ using DungeonContent;
 using DungeonCore;
 using Exploration;
 using Exploration.Bridge;
+using InheritanceCore;
 
 namespace LayerRun.Sim;
 
@@ -53,11 +54,12 @@ public enum End
 public sealed record Walked(End End, int Fights, int HpAtBoss, int HpLeft, int Learned, int Moves, IReadOnlyList<int> StaminaIn, IReadOnlyList<int> HpTaken);
 
 /// <summary>
-/// dotnet run --project LayerRun.Sim -- [--runs N] [--seed N] [--items]: the share of first lives (starter deck, nothing carried)
+/// dotnet run --project LayerRun.Sim -- [--runs N] [--seed N] [--items | --growth | --dives]: the share of first lives (starter deck, nothing carried)
 /// that reach and beat layer 1's boss, by route and by <see cref="Positioning"/>. The choices off the battlefield are
 /// fixed: rest at a rest node, accept every event, take the first card offered, eat a 薬草 once it is not wasted and
 /// drink 忘れ水 at stamina 4 or less. In battle the consumables are used by <see cref="ItemBench.WantsItem"/>.
 /// --items: instead, one policy (Neutral), a row per pack carried from the start, used on the map only and in battle too.
+/// --growth: what a win grows and what a move costs. --dives: one explorer going down again and again, by what the 大鹿の証 buys.
 /// </summary>
 public static class Program
 {
@@ -69,13 +71,13 @@ public static class Program
     {
         Console.OutputEncoding = Encoding.UTF8;
         int runs = 200, seed = 1;
-        bool packs = args.Contains("--items"), growth = args.Contains("--growth");
-        args = args.Where(a => a is not ("--items" or "--growth")).ToArray();
+        bool packs = args.Contains("--items"), growth = args.Contains("--growth"), dives = args.Contains("--dives");
+        args = args.Where(a => a is not ("--items" or "--growth" or "--dives")).ToArray();
         for (int i = 0; i < args.Length; i += 2)
         {
             if (i + 1 >= args.Length || !int.TryParse(args[i + 1], out int value) || value < 1 || args[i] is not ("--runs" or "--seed"))
             {
-                Console.Error.WriteLine("usage: LayerRun.Sim [--runs N] [--seed N] [--items | --growth]");
+                Console.Error.WriteLine("usage: LayerRun.Sim [--runs N] [--seed N] [--items | --growth | --dives]");
                 return 2;
             }
             if (args[i] == "--runs") runs = value;
@@ -85,6 +87,12 @@ public static class Program
         if (packs)
         {
             WritePacks(runs, seed);
+            return 0;
+        }
+
+        if (dives)
+        {
+            WriteDives(runs, seed);
             return 0;
         }
 
@@ -157,14 +165,49 @@ public static class Program
         }
     }
 
+    /// <summary>
+    /// dungeon_exploration_v4.md §7.10's table: the 段 stay from one dive to the next, and the stag's 証 is exchanged before
+    /// the dive after its first defeat. The deck stays the starter's, so what a learned card would add later is not counted.
+    /// </summary>
+    private static void WriteDives(int runs, int seed)
+    {
+        const int Dives = 5;
+        Console.Write($"| 証 for | policy | {string.Join(" | ", Enumerable.Range(1, Dives).Select(d => "dive " + d))} |\n| --- | --- |{string.Concat(Enumerable.Repeat(" --- |", Dives))}\n");
+        foreach (Positioning policy in new[] { Positioning.Neutral, Positioning.Away })
+        foreach (ProofUse? use in new ProofUse?[] { null, ProofUse.MaxHp, ProofUse.MaxStamina })
+        {
+            var won = new int[Dives];
+            Parallel.For(0, runs, i =>
+            {
+                var carry = new Carried();
+                for (int d = 0; d < Dives; d++)
+                {
+                    Walked w = Walk(unchecked((ulong)((seed + d) * 1_000_003L + i)), Route.Blind, new GreedyPlayer(policy), carry: carry);
+                    if (w.End != End.Cleared) continue;
+                    Interlocked.Increment(ref won[d]);
+                    if (carry.Proofs.Count == 0 && use.HasValue) carry.Proofs.Add(new BossProof("vine_crown_stag", use));
+                }
+            });
+            Console.Write($"| {use?.ToString() ?? "—"} | {policy} | {string.Join(" | ", won.Select(n => Text(100.0 * n / runs)))} |\n");
+        }
+    }
+
+    /// <summary>What one explorer brings into the next dive.</summary>
+    private sealed class Carried
+    {
+        public List<CardMastery> Mastery = new();
+        public readonly List<BossProof> Proofs = new();
+    }
+
     private static string Text(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
     private static string Median(IReadOnlyCollection<Walked> walks, Func<Walked, int> of) =>
         walks.Count == 0 ? "—" : Text(Criteria.Median(walks.Select(of)));
 
-    private static Walked Walk(ulong seed, Route route, GreedyPlayer player, string[] pack = null, bool inBattle = true, Growth growth = Growth.Turns, bool tire = true)
+    private static Walked Walk(ulong seed, Route route, GreedyPlayer player, string[] pack = null, bool inBattle = true, Growth growth = Growth.Turns, bool tire = true, Carried carry = null)
     {
-        var ex = new Expedition(new RunStart { Seed = seed, Loadout = new RunLoadout(null, (pack ?? Array.Empty<string>()).Select(TrialItems.Consumable).ToList(), RunLoadout.ToolSlots, true), MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed), MovesTire = tire, PicksGrowth = growth != Growth.Ticks }, null, null, null, null, new ExpeditionOptions { Trial = true });
+        int maxHp = RunStart.DefaultMaxHp + BossProofs.MaxHpOf(carry?.Proofs), maxStamina = StaminaRules.BaseMaxStamina + BossProofs.MaxStaminaOf(carry?.Proofs);
+        var ex = new Expedition(new RunStart { Seed = seed, MaxHp = maxHp, Hp = maxHp, Stamina = maxStamina, BaseMaxStamina = maxStamina, Loadout = new RunLoadout(null, (pack ?? Array.Empty<string>()).Select(TrialItems.Consumable).ToList(), RunLoadout.ToolSlots, true), MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed), MovesTire = tire, PicksGrowth = growth != Growth.Ticks }, null, null, null, null, new ExpeditionOptions { Trial = true, StartMastery = carry?.Mastery });
         ExplorationSession s = ex.Session;
         int owned = ex.Owned.Count, fights = 0, hpAtBoss = 0, moves = 0, won = 0;
         var staminaIn = new List<int>();
@@ -172,7 +215,11 @@ public static class Program
         for (int guard = 0; guard < 500; guard++)
         {
             ExplorationState state = s.State;
-            Walked Done(End end) => new Walked(end, fights, hpAtBoss, state.Hp, ex.Owned.Count - owned, moves, staminaIn, hpTaken);
+            Walked Done(End end)
+            {
+                if (carry != null) carry.Mastery = ex.Mastery.Records?.Values.ToList() ?? carry.Mastery;
+                return new Walked(end, fights, hpAtBoss, state.Hp, ex.Owned.Count - owned, moves, staminaIn, hpTaken);
+            }
 
             if (s.HasPendingBattle)
             {

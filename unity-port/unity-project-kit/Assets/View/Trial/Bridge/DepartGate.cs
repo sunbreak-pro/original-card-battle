@@ -277,8 +277,8 @@ namespace Trial.Bridge
         // ---- what the header band shows at the base and the table ---------------------------------------------------
 
         /// <summary>
-        /// The HP a descent sets out with: RunStart's maximum, which no tool and no carry-over raises before the descent
-        /// (a heal or a consumable moves it only on the way down).
+        /// The HP a descent sets out with before any 証: RunStart's maximum, which no tool raises before the descent (a heal
+        /// or a consumable moves it only on the way down).
         /// </summary>
         public const int StartMaxHp = global::Exploration.RunStart.DefaultMaxHp;
 
@@ -296,9 +296,19 @@ namespace Trial.Bridge
             return HeaderCalendar.Of(cal.DaysLeft, cal.IsFrozen, global::Exploration.CalendarText.Note(cal));
         }
 
+        /// <summary>The max HP and stamina this explorer sets out with, the exchanged 証 counted (BossProofs).</summary>
+        public static int MaxHpOf(Lineage lineage) => StartMaxHp + BossProofs.MaxHpOf(lineage?.Carryover?.Proofs);
+
+        public static int MaxStaminaOf(Lineage lineage) => StartMaxStamina + BossProofs.MaxStaminaOf(lineage?.Carryover?.Proofs);
+
         /// <summary>The base's band: the calendar, HP and stamina at full, the deck's count on the owned cards.</summary>
-        public static HeaderContent BandOf(CalendarState calendar, int deckCount) =>
-            HeaderContent.ForBase(BandCalendar(calendar), StartMaxHp, StartMaxStamina, deckCount);
+        public static HeaderContent BandOf(CalendarState calendar, int deckCount, Lineage lineage = null) =>
+            HeaderContent.ForBase(BandCalendar(calendar), MaxHpOf(lineage), MaxStaminaOf(lineage), deckCount);
+
+        // ---- the 証's exchange: here until the base has a place of its own for it (ProofExchange holds the rest) ------
+
+        /// <summary>Under the record, over the foot.</summary>
+        public static readonly TableBox Proof = new TableBox(LeftX, 654f, LeftW, ProofExchange.H);
 
         // ---- the words the base adds (the canvas's; the rest are InheritanceCore's and the table's) ------------------
 

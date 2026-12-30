@@ -37,11 +37,11 @@ namespace DungeonCore
         /// </summary>
         public const int MoveCost = 1;
 
-        /// <summary>max = clamp(10 + clamp(temp, −4..+10), 3..20).</summary>
-        public static int MaxStamina(int tempModifierSum)
+        /// <summary>max = clamp(base + clamp(temp, −4..+10), 3..20); the base is 10 plus what the explorer's 証 gave.</summary>
+        public static int MaxStamina(int tempModifierSum, int baseMax = BaseMaxStamina)
         {
             int temp = ClampTemp(tempModifierSum);
-            return Math.Max(MaxStaminaFloor, Math.Min(MaxStaminaCeil, BaseMaxStamina + temp));
+            return Math.Max(MaxStaminaFloor, Math.Min(MaxStaminaCeil, baseMax + temp));
         }
 
         /// <summary>A sum of temporary modifiers, held inside <see cref="TempModFloor"/>..<see cref="TempModClamp"/>.</summary>

@@ -472,6 +472,14 @@ namespace Trial.Explore
                 journalRows.Add((parent, width) => ResIconRow(parent, width, "journal", 18f, ink, null, line, true, pStyle));
             }
             Section(ExploreText.Journal, journalRows);
+            if (res?.Proof != null)
+            {
+                string line = ExploreText.ProofWon(InheritanceCore.BossProofs.NameOf(res.Proof));
+                Section(ExploreText.Proof, new List<Func<RectTransform, float, RectTransform>>
+                {
+                    (parent, width) => ResIconRow(parent, width, "seal", 18f, ink, null, line, true, pStyle),
+                });
+            }
             var foundRows = bk.Reward.Consumables.Select(id => (Func<RectTransform, float, RectTransform>)((parent, width) =>
                 ResIconRow(parent, width, id, 28f, ink, null, ExplorationText.ItemName(id), false, pStyle))).ToList();
             if (bk.Reward.Pages > 0)

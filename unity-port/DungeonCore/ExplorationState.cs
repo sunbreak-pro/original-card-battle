@@ -69,7 +69,8 @@ namespace DungeonCore
             RunPhase phase,
             bool trial = false,
             bool nextStepFree = false,
-            bool movesTire = false)
+            bool movesTire = false,
+            int baseMaxStamina = StaminaRules.BaseMaxStamina)
         {
             Profile = profile ?? throw new ArgumentNullException(nameof(profile));
             Map = map ?? throw new ArgumentNullException(nameof(map));
@@ -86,6 +87,7 @@ namespace DungeonCore
             Trial = trial;
             NextStepFree = nextStepFree;
             MovesTire = movesTire;
+            BaseMaxStamina = baseMaxStamina;
         }
 
         public LayerProfile Profile { get; }
@@ -141,11 +143,14 @@ namespace DungeonCore
         /// </summary>
         public bool MovesTire { get; }
 
+        /// <summary>The max stamina the life set out with, under the temporary changes: 10, or more with an exchanged 証 (§7.10).</summary>
+        public int BaseMaxStamina { get; }
+
         /// <summary>
         /// The max stamina the next battle starts from. A battle's own swings of the maximum are applied on top of
         /// this inside the battle and never written back (battle_core_v4.md §6.2).
         /// </summary>
-        public int MaxStamina => StaminaRules.MaxStamina(TempMaxStaminaMod);
+        public int MaxStamina => StaminaRules.MaxStamina(TempMaxStaminaMod, BaseMaxStamina);
 
         public bool IsOver =>
             Phase == RunPhase.Fallen || Phase == RunPhase.Completed || Phase == RunPhase.Survived ||
@@ -187,6 +192,7 @@ namespace DungeonCore
                 phase ?? Phase,
                 trial ?? Trial,
                 nextStepFree ?? NextStepFree,
-                MovesTire);
+                MovesTire,
+                BaseMaxStamina);
     }
 }

@@ -55,5 +55,8 @@ namespace Exploration.Bridge
 
         /// <summary>The enemies' actions the journal the explorer sets out with holds, by enemy id. Null or empty: none.</summary>
         public IReadOnlyDictionary<string, IReadOnlyList<string>> StartMoves { get; set; }
+
+        /// <summary>The bosses whose 証 the explorer already holds: beating them again leaves none. Null: none.</summary>
+        public IReadOnlyList<string> StartProofs { get; set; }
     }
 }

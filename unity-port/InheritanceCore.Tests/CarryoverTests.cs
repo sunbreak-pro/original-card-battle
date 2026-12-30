@@ -45,6 +45,47 @@ namespace InheritanceCore.Tests
 
         private static IEnumerable<(string, int, int)> Cards(Carryover c) => c.Cards.Select(x => (x.CardId, x.Rank, x.Ticks));
 
+        // ---- the 証 (dungeon_exploration_v4.md §7.10) --------------------------------------------------------------
+
+        private static EndOptions Beat(params string[] bosses) => new EndOptions { Proofs = bosses };
+
+        [Test]
+        public void AProof_StaysThroughAFall_IsWonOnce_AndIsExchangedForGood()
+        {
+            var l = Fall(Carrying(), Book(), opts: Beat("vine_crown_stag"));
+            Assert.That(l.Carryover!.Proofs.Select(p => (p.BossId, p.Use)), Is.EqualTo(new[] { ("vine_crown_stag", (ProofUse?)null) }));
+            Assert.That(BossProofs.MaxHpOf(l.Carryover.Proofs), Is.Zero);
+
+            var exchanged = Inheritance.ExchangeProof(l, "vine_crown_stag", ProofUse.MaxHp);
+            Assert.That(l.Carryover.Proofs[0].Use, Is.Null, "the lineage handed in stays as it was");
+            Assert.That((BossProofs.MaxHpOf(exchanged.Carryover!.Proofs), BossProofs.MaxStaminaOf(exchanged.Carryover.Proofs)), Is.EqualTo((5, 0)));
+            Assert.Throws<InheritanceRuleException>(() => Inheritance.ExchangeProof(exchanged, "vine_crown_stag", ProofUse.MaxStamina));
+
+            var again = Return(exchanged, Book(), opts: Beat("vine_crown_stag"));
+            Assert.That(again.Carryover!.Proofs.Select(p => p.Use), Is.EqualTo(new ProofUse?[] { ProofUse.MaxHp }), "beating it again leaves none");
+        }
+
+        [Test]
+        public void AProof_IsExchangedOnlyBetweenDescents_AndOnlyWhenHeld()
+        {
+            Assert.Throws<InheritanceRuleException>(() => Inheritance.ExchangeProof(Carrying(), "vine_crown_stag", ProofUse.MaxHp));
+            Assert.Throws<InheritanceRuleException>(() => Inheritance.ExchangeProof(Inheritance.NewLineage(Seed), "vine_crown_stag", ProofUse.MaxHp));
+            var l = Fall(Carrying(), Book(), opts: Beat("vine_crown_stag"));
+            Assert.Throws<InheritanceRuleException>(() => Inheritance.ExchangeProof(Inheritance.StartLife(l, 7).Lineage, "vine_crown_stag", ProofUse.MaxHp));
+        }
+
+        [Test]
+        public void Proofs_AreSaved_AndARecordWithoutThemIsWrittenAsBefore()
+        {
+            Assert.That(Json.Stringify(Fall(Carrying(), Book()).ToJson()), Does.Not.Contain("Proofs"));
+            var l = Fall(Carrying(), Book(), opts: Beat("vine_crown_stag"));
+            foreach (var one in new[] { l, Inheritance.ExchangeProof(l, "vine_crown_stag", ProofUse.MaxStamina) })
+            {
+                var read = Inheritance.FromJson(Json.Parse(Json.Stringify(one.ToJson())));
+                Assert.That(read.Carryover!.Proofs.Select(p => (p.BossId, p.Use)), Is.EqualTo(one.Carryover!.Proofs.Select(p => (p.BossId, p.Use))));
+            }
+        }
+
         // ---- the switch ------------------------------------------------------------------------------------
 
         [Test]

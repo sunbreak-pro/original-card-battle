@@ -107,6 +107,7 @@ namespace Exploration.Bridge
             // Trial extension (#1025): what the explorer carries in from earlier lives.
             _startMastery = options?.StartMastery?.Where(c => c != null).ToList() ?? new List<CardMastery>();
             _startMoves = options?.StartMoves;
+            _startProofs = options?.StartProofs ?? Array.Empty<string>();
             _startOwned = options?.StartOwned?.Where(id => !string.IsNullOrEmpty(id)).ToList() ?? new List<string>();
             BeginLife();
         }
@@ -441,7 +442,7 @@ namespace Exploration.Bridge
                 battle.Won, battle.HpAfter, battle.StaminaAfter, MasteryTally.Of(plays), ranks,
                 disclosure, observed, reward.Learned, reward.Offered, brought, pagesRead, pagesTurned);
             // Trial extension (js: Expedition.js:258): the result card waits on the player until CloseResult.
-            if (Trial) KeepResult(battle, back, disclosure, was, pileSpent, benched, written);
+            if (Trial) KeepResult(battle, back, disclosure, was, pileSpent, benched, written, WinProof(battle));
             return back;
         }
 

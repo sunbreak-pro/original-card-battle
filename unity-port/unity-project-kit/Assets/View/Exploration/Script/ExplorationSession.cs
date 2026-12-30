@@ -24,6 +24,9 @@ namespace Exploration
 
         public int Stamina { get; set; } = StaminaRules.BaseMaxStamina;
 
+        /// <summary>The max stamina before the temporary changes (ExplorationState.BaseMaxStamina).</summary>
+        public int BaseMaxStamina { get; set; } = StaminaRules.BaseMaxStamina;
+
         /// <summary>
         /// The collapse calendar the life starts on, shared by every life (seven_layers_v4.md §2). Fresh (360 days) for
         /// the first life; the game hands in what the lives before left of it. Null reads as fresh.
@@ -621,7 +624,8 @@ namespace Exploration
                 _calendar,
                 0,
                 Trial,
-                _start.MovesTire);
+                _start.MovesTire,
+                _start.BaseMaxStamina);
 
             // The entry node is resolved on arrival, and it is always a battle (dungeon_exploration_v4.md §4.1).
             Arrived(State.CurrentNodeId);

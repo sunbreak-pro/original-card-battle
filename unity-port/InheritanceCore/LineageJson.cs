@@ -197,7 +197,17 @@ namespace InheritanceCore
             var owned = Js.List(Js.Get(c, "Owned"), "carried kinds").Select(id =>
                 id is string s && s.Length > 0 ? s : throw new InheritanceRuleException("bad save: a carried kind")).ToList();
             var journal = Js.Get(c, "Journal");
-            return new Carryover(cards, owned, Js.IsNullish(journal) ? null : CheckJournalShape(journal, "carried"));
+            object? held = Js.Get(c, "Proofs");
+            var proofs = Js.IsNullish(held) ? null : Js.List(held, "proofs").Select(p =>
+            {
+                if (!(Js.Get(p, "Boss") is string boss) || boss.Length == 0) throw new InheritanceRuleException("bad save: a proof");
+                object? use = Js.Get(p, "Use");
+                if (Js.IsNullish(use)) return new BossProof(boss);
+                return use is string name && Enum.TryParse(name, out ProofUse of) && Enum.IsDefined(typeof(ProofUse), of) && of.ToString() == name
+                    ? new BossProof(boss, of)
+                    : throw new InheritanceRuleException("bad save: a proof's use");
+            }).ToList();
+            return new Carryover(cards, owned, Js.IsNullish(journal) ? null : CheckJournalShape(journal, "carried"), proofs);
         }
 
         /// <summary>

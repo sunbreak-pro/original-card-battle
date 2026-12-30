@@ -104,6 +104,12 @@ namespace Trial.Meta
         /// base shows the default pack and every way down opens the table (OnDepart).
         /// </summary>
         public Func<LifeStart, DepartureCtx> Departure;
+
+        /// <summary>
+        /// A 証 was exchanged (its boss's id, for what): the router writes the lineage (Inheritance.ExchangeProof) and shows
+        /// the base again. Null: the 証 are shown, not exchanged.
+        /// </summary>
+        public Action<string, ProofUse> OnExchangeProof;
     }
 
     // js: app/main.js:277 (toDeparture), scenes/meta/departure.js:92

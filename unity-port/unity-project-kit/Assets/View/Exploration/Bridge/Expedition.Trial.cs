@@ -165,6 +165,28 @@ namespace Exploration.Bridge
             return true;
         }
 
+        private readonly IReadOnlyList<string> _startProofs;
+        private readonly List<string> _proofsWon = new List<string>();
+
+        /// <summary>The bosses whose 証 this life won (BossProofs): those it beat that the explorer held none of. Empty outside trial.</summary>
+        public IReadOnlyList<string> ProofsWon
+        {
+            get
+            {
+                SyncLife();
+                return _proofsWon;
+            }
+        }
+
+        private string WinProof(EncounterBattle battle)
+        {
+            if (!Trial || !battle.Won) return null;
+            string boss = battle.Fought.SelectMany(f => f.Fight.EnemyIds)
+                .FirstOrDefault(id => BossProofs.Leaves(id) && !_startProofs.Contains(id) && !_proofsWon.Contains(id));
+            if (boss != null) _proofsWon.Add(boss);
+            return boss;
+        }
+
         /// <summary>A won encounter's growth is picked (RunStart.PicksGrowth).</summary>
         public bool PicksGrowth => Session.PicksGrowth;
 
@@ -382,6 +404,7 @@ namespace Exploration.Bridge
             MaxHp = start.MaxHp,
             Hp = start.Hp,
             Stamina = start.Stamina,
+            BaseMaxStamina = start.BaseMaxStamina,
             Calendar = start.Calendar,
             Region = start.Region,
             ResolvesEvents = start.ResolvesEvents,
@@ -471,7 +494,8 @@ namespace Exploration.Bridge
         /// <summary>Return's result card (js: Expedition.js:258): kept until CloseResult, none when the life ended there.</summary>
         // js: bridge/exploration/Expedition.js:258
         private void KeepResult(EncounterBattle battle, BattleReturn back, IReadOnlyDictionary<string, int> disclosure,
-            IReadOnlyDictionary<string, int> was, bool pileSpent, IReadOnlyList<string> benched, IReadOnlyList<LearnedMoves> written)
+            IReadOnlyDictionary<string, int> was, bool pileSpent, IReadOnlyList<string> benched, IReadOnlyList<LearnedMoves> written,
+            string proof)
         {
             _eventsClosed = Session.Events.Count;
             if (back.Died)
@@ -483,7 +507,7 @@ namespace Exploration.Bridge
                 .Where(id => disclosure[id] > (was.TryGetValue(id, out int before) ? before : 0))
                 .Select(id => new KeyValuePair<string, int>(id, disclosure[id]))
                 .ToList();
-            _result = ResultCard.ForBattle(back, raised, pileSpent, benched, DeckMax, Session.State, written);
+            _result = ResultCard.ForBattle(back, raised, pileSpent, benched, DeckMax, Session.State, written, proof);
         }
 
         /// <summary>Learn's trial part (js: Expedition.js:300): the pick is made on the result card, so the card is done with.</summary>
@@ -500,6 +524,7 @@ namespace Exploration.Bridge
         /// </summary>
         private void BeginLifeTrial()
         {
+            _proofsWon.Clear();
             _moves = _startMoves ?? NoMoves;
             _result = null;
             _eventsClosed = 0;
@@ -535,7 +560,8 @@ namespace Exploration.Bridge
             new ReadOnlyCollection<KeyValuePair<string, int>>(new KeyValuePair<string, int>[0]);
 
         private ResultCard(ResultCardKind kind, BattleReturn back, IReadOnlyList<KeyValuePair<string, int>> raised, bool pileSpent,
-            IReadOnlyList<string> benched, int deckMax, ExplorationState state, EventOutcome outcome, IReadOnlyList<LearnedMoves> moves = null)
+            IReadOnlyList<string> benched, int deckMax, ExplorationState state, EventOutcome outcome, IReadOnlyList<LearnedMoves> moves = null,
+            string proof = null)
         {
             Kind = kind;
             Back = back;
@@ -546,13 +572,15 @@ namespace Exploration.Bridge
             State = state;
             Outcome = outcome;
             Moves = moves ?? Array.Empty<LearnedMoves>();
+            Proof = proof;
         }
 
         public static ResultCard ForBattle(BattleReturn back, IEnumerable<KeyValuePair<string, int>> raised, bool pileSpent,
-            IEnumerable<string> benched, int deckMax, ExplorationState state, IReadOnlyList<LearnedMoves> moves = null) =>
+            IEnumerable<string> benched, int deckMax, ExplorationState state, IReadOnlyList<LearnedMoves> moves = null,
+            string proof = null) =>
             new ResultCard(ResultCardKind.Battle, back,
                 new ReadOnlyCollection<KeyValuePair<string, int>>((raised ?? NoLevels).ToArray()), pileSpent,
-                new ReadOnlyCollection<string>((benched ?? Array.Empty<string>()).ToArray()), deckMax, state, null, moves);
+                new ReadOnlyCollection<string>((benched ?? Array.Empty<string>()).ToArray()), deckMax, state, null, moves, proof);
 
         public static ResultCard ForEvent(EventOutcome outcome) =>
             new ResultCard(ResultCardKind.Event, null, null, false, null, 0, null, outcome);
@@ -567,6 +595,9 @@ namespace Exploration.Bridge
 
         /// <summary>The enemies' actions this battle wrote into the journal for the first time (Battle only).</summary>
         public IReadOnlyList<LearnedMoves> Moves { get; }
+
+        /// <summary>The boss whose 証 this win left, or null (Battle only).</summary>
+        public string Proof { get; }
 
         /// <summary>The reward wanted a card and every pile was spent: a consumable came instead (§4.3; Battle only).</summary>
         public bool PileSpent { get; }

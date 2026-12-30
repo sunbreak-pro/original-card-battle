@@ -603,7 +603,8 @@ namespace InheritanceCore
     /// </summary>
     public sealed class Carryover
     {
-        public Carryover(IEnumerable<CardMastery>? cards = null, IEnumerable<string>? owned = null, Journal? journal = null)
+        public Carryover(IEnumerable<CardMastery>? cards = null, IEnumerable<string>? owned = null, Journal? journal = null,
+            IEnumerable<BossProof>? proofs = null)
         {
             var byId = new SortedDictionary<string, CardMastery>(StringComparer.Ordinal);
             foreach (var c in cards ?? Array.Empty<CardMastery>())
@@ -620,6 +621,9 @@ namespace InheritanceCore
                 .Distinct(StringComparer.Ordinal)
                 .OrderBy(id => id, StringComparer.Ordinal));
             Journal = Inheritance.NormalizeJournal(journal);
+            Proofs = Frozen.List(proofs ?? Array.Empty<BossProof>());
+            if (Proofs.Select(p => p.BossId).Distinct(StringComparer.Ordinal).Count() != Proofs.Count)
+                throw new InheritanceRuleException("a boss's proof is carried twice");
         }
 
         /// <summary>The record before the first life: nothing carried yet.</summary>
@@ -634,16 +638,25 @@ namespace InheritanceCore
         /// <summary>The journal the next life starts with, its memo among it.</summary>
         public Journal Journal { get; }
 
+        /// <summary>The bosses' 証, exchanged ones included, in the order they were won.</summary>
+        public IReadOnlyList<BossProof> Proofs { get; }
+
         /// <summary>The cards as a mastery book's records (MergeMastery's input), in ordinal id order.</summary>
         public IReadOnlyDictionary<string, CardMastery> Records =>
             new OrderedMap<CardMastery>(Cards.Select(c => new KeyValuePair<string, CardMastery>(c.CardId, c)), jsOrder: false);
 
-        public JsonObject ToJson() => new JsonObject
+        public JsonObject ToJson()
         {
-            ["Cards"] = Cards.Select(c => (object?)new JsonObject { ["CardId"] = c.CardId, ["Rank"] = c.Rank, ["Ticks"] = c.Ticks }).ToList(),
-            ["Owned"] = Owned.Cast<object?>().ToList(),
-            ["Journal"] = Journal.ToJson(),
-        };
+            var o = new JsonObject
+            {
+                ["Cards"] = Cards.Select(c => (object?)new JsonObject { ["CardId"] = c.CardId, ["Rank"] = c.Rank, ["Ticks"] = c.Ticks }).ToList(),
+                ["Owned"] = Owned.Cast<object?>().ToList(),
+                ["Journal"] = Journal.ToJson(),
+            };
+            // Only when there is one, so a record without them reads and writes as before.
+            if (Proofs.Count > 0) o["Proofs"] = Proofs.Select(p => (object?)p.ToJson()).ToList();
+            return o;
+        }
     }
 
     /// <summary>
@@ -1050,6 +1063,9 @@ namespace InheritanceCore
         /// carry-over (#1025), which keeps them for the next life; the generations leave them behind.
         /// </summary>
         public IReadOnlyCollection<string>? Owned { get; set; }
+
+        /// <summary>The bosses whose 証 the life won (BossProofs). Read only under the carry-over.</summary>
+        public IReadOnlyCollection<string>? Proofs { get; set; }
     }
 
     /// <summary>An enum as its JSON value: its name (the JS's enums are their names), null for none.</summary>

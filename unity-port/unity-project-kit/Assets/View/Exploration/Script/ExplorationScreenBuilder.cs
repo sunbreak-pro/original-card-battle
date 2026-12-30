@@ -484,10 +484,10 @@ namespace Exploration
             int max = state.MaxStamina;
 
             // The 3..14 clamp can break the sum; then only the maximum itself is honest to print.
-            if (temp == 0 || StaminaRules.BaseMaxStamina + temp != max) return $"最大 {max}";
+            if (temp == 0 || state.BaseMaxStamina + temp != max) return $"最大 {max}";
             return temp > 0
-                ? $"最大 {max} = {StaminaRules.BaseMaxStamina} + 一時 {temp}"
-                : $"最大 {max} = {StaminaRules.BaseMaxStamina} − 一時 {-temp}";
+                ? $"最大 {max} = {state.BaseMaxStamina} + 一時 {temp}"
+                : $"最大 {max} = {state.BaseMaxStamina} − 一時 {-temp}";
         }
 
         private static string ToolsLabel(RunLoadout loadout)

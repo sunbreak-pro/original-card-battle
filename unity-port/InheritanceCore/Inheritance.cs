@@ -1047,6 +1047,12 @@ namespace InheritanceCore
             book = new Journal(book.Disclosure, book.Pages, book.Memo, book.Scribbles, moves: book.Moves,
                 events: book.Events.Select(e => e.Generation == 0 ? e.Of(current.Generation) : e));
 
+            // A 証 stays through a fall, and a boss leaves one only once.
+            var proofs = carried.Proofs.Concat((opts?.Proofs ?? Array.Empty<string>())
+                .Distinct(StringComparer.Ordinal)
+                .Where(id => carried.Proofs.All(p => p.BossId != id))
+                .Select(id => new BossProof(id)));
+
             var closed = current.Closed(where.Ending, where.Layer, where.NodeId, where.NodeKind, null);
             return new Lineage(
                 lineage.Version,
@@ -1057,7 +1063,7 @@ namespace InheritanceCore
                 lineage.Survivor,
                 PlayerAfter(lineage, journal, alive, rootDefeated: cleared),
                 lineage.Calendar,
-                new Carryover(cards, owned, book));
+                new Carryover(cards, owned, book, proofs));
         }
 
         /// <summary>RecordDeath or RecordSurvival by the place's Ending (a finished ExplorationState's Phase).</summary>

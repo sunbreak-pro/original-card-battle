@@ -94,6 +94,23 @@ namespace Exploration.Bridge.Tests
         }
 
         [Test]
+        public void TheStagsFirstDefeat_LeavesItsProof_AndTheNextLeavesNone()
+        {
+            Expedition Beaten(params string[] held)
+            {
+                Expedition ex = TrialTestKit.Trial(5, picksGrowth: true, proofs: held);
+                TrialTestKit.WalkTo(ex, n => n.Kind == NodeKind.Boss);
+                Assert.That(ex.ProofsWon, Is.Empty, "no other fight leaves one");
+                TrialTestKit.Win(ex);
+                return ex;
+            }
+            Expedition first = Beaten();
+            Assert.That((first.ProofsWon.Single(), first.PendingResult.Proof), Is.EqualTo(("vine_crown_stag", "vine_crown_stag")));
+            Expedition again = Beaten("vine_crown_stag");
+            Assert.That((again.ProofsWon.Count, again.PendingResult.Proof), Is.EqualTo((0, (string)null)));
+        }
+
+        [Test]
         public void ALoss_OffersNothing()
         {
             Expedition ex = Fought(GameResult.Lost);

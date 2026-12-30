@@ -24,6 +24,7 @@ namespace Trial.Bridge.Tests
             yield return ("who", DepartGate.WhoLabel);
             yield return ("name", DepartGate.Name);
             yield return ("record", DepartGate.Record);
+            yield return ("proof", DepartGate.Proof);
             yield return ("layers heading", DepartGate.LayersHead);
             for (int layer = 1; layer <= Lair.LayerCount; layer++) yield return ("layer " + layer, DepartGate.Layer(layer));
             for (int i = 0; i < 3; i++) yield return ("box " + i, DepartGate.Box(i));
@@ -48,6 +49,46 @@ namespace Trial.Bridge.Tests
             foreach ((string name, TableBox box) in all) Assert.That(box.Inside(Stage), Is.True, name + " " + box);
             AssertApart(all);
             Assert.That(DepartGate.Band, Is.EqualTo(HeaderBand.Band), "the band's height is HeaderBand's, not the base's own");
+        }
+
+        private static Lineage WithProof(ProofUse? use) =>
+            Inheritance.NewLineage(7, carryOver: true).WithCarryover(new Carryover(proofs: new[] { new BossProof("vine_crown_stag", use) }));
+
+        [Test]
+        public void TheProof_OffersItsTwoExchanges_ThenSaysWhatItBecame()
+        {
+            Assert.That(ProofExchange.Of(Inheritance.NewLineage(7, carryOver: true)), Is.Null);
+            ProofExchange open = ProofExchange.Of(WithProof(null));
+            Assert.That((open.BossId, open.Heading), Is.EqualTo(("vine_crown_stag", "大鹿の証")));
+            Assert.That(open.Options.Select(o => (o.Use, o.Label, o.Change)), Is.EqualTo(new[]
+            {
+                (ProofUse.MaxHp, "最大HP +5", "50 → 55"), (ProofUse.MaxStamina, "最大スタミナ +1", "10 → 11"),
+            }));
+            ProofExchange done = ProofExchange.Of(WithProof(ProofUse.MaxHp));
+            Assert.That((done.BossId, done.Options.Count, done.NoteText), Is.EqualTo(((string)null, 0, "最大HP +5 に替えた")));
+
+            var panel = new TableBox(0f, 0f, DepartGate.Proof.W, DepartGate.Proof.H);
+            var parts = new List<(string Name, TableBox Box)> { ("title", ProofExchange.Title(panel.W)), ("note", ProofExchange.Note(panel.W)) };
+            for (int i = 0; i < 2; i++) parts.Add(("choice " + i, ProofExchange.Choice(panel.W, i, 2)));
+            foreach ((string name, TableBox box) in parts) Assert.That(box.Inside(panel), Is.True, name + " " + box);
+            AssertApart(parts);
+            Assert.That(ProofExchange.Choice(panel.W, 0, 2).H, Is.GreaterThanOrEqualTo(ProofExchange.LabelLine + ProofExchange.ChangeLine));
+        }
+
+        [Test]
+        public void TheExchangedProof_RaisesTheNextDescent_AndTheBandSaysSo()
+        {
+            foreach ((ProofUse use, int hp, int stamina) in new[] { (ProofUse.MaxHp, 55, 10), (ProofUse.MaxStamina, 50, 11) })
+            {
+                Lineage lineage = WithProof(use);
+                HeaderContent band = DepartGate.BandOf(lineage.Calendar, 20, lineage);
+                Assert.That((band.MaxHp, band.MaxStamina), Is.EqualTo((hp, stamina)));
+
+                LifeStart ls = Inheritance.StartLife(lineage, 7);
+                LifeStartData start = LifeTestKit.Clone(Life.MakeStart(ls, LifeTestKit.Plain(ls)));
+                ExplorationState state = Life.LifeSetup(start).Expedition.Session.State;
+                Assert.That((state.Hp, state.MaxHp, state.Stamina, state.MaxStamina), Is.EqualTo((hp, hp, stamina, stamina)));
+            }
         }
 
         [Test]

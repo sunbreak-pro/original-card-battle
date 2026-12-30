@@ -71,6 +71,8 @@ namespace Trial.Meta
 
             DrawWayDown();
             List<RectTransform> left = DrawRecord();
+            RectTransform proof = ProofExchangePanel.Draw(_root, DepartGate.Proof, _lineage, _ctx.OnExchangeProof == null ? null : (Action<string, ProofUse>)Exchange, _sound);
+            if (proof != null) left.Add(proof);
             List<RectTransform> layers = DrawLayers();
             List<RectTransform> foot = DrawFoot();
             DrawHeader();
@@ -146,7 +148,7 @@ namespace Trial.Meta
         /// </summary>
         private void DrawHeader()
         {
-            HeaderBar header = HeaderBar.Create(_root, DepartGate.BandOf(_lineage.Calendar, _pack.Deck.Total), new HeaderActions
+            HeaderBar header = HeaderBar.Create(_root, DepartGate.BandOf(_lineage.Calendar, _pack.Deck.Total, _lineage), new HeaderActions
             {
                 OnOwnedCards = OpenTable,
                 OnJournal = OpenJournal,
@@ -438,6 +440,16 @@ namespace Trial.Meta
             _holding = false;
             _sound.Play("uiClick");
             Leave(() => _ctx.OnDepart?.Invoke(_start)).Forget();
+        }
+
+        /// <summary>The 証 is exchanged: the router writes the lineage and mounts the base again on it.</summary>
+        private void Exchange(string bossId, ProofUse use)
+        {
+            if (_busy) return;
+            _busy = true;
+            _holding = false;
+            _sound.Play("uiConfirm");
+            Leave(() => _ctx.OnExchangeProof(bossId, use)).Forget();
         }
 
         private async Promise Leave(Action then)

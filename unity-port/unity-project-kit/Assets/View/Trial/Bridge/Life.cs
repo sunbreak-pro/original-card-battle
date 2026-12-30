@@ -265,6 +265,7 @@ namespace Trial.Bridge
                 // record's, less the memo, which the router hands the live life as its memo sheet: LifeStart.Memo).
                 Mastery = lifeStart.Carryover?.Cards.ToList(),
                 Owned = lifeStart.Carryover?.Owned.ToList(),
+                Proofs = lifeStart.Carryover != null && lifeStart.Carryover.Proofs.Count > 0 ? lifeStart.Carryover.Proofs.ToList() : null,
             };
         }
 
@@ -363,8 +364,14 @@ namespace Trial.Bridge
                 if (!life.TraceTaken && traceLayers.Contains(profile.Layer)) spec = spec.With(NodeKind.Trace, 1);
                 return MapGenerator.Generate(spec, seed);
             }
+            int maxHp = RunStart.DefaultMaxHp + BossProofs.MaxHpOf(start.Proofs);
+            int maxStamina = StaminaRules.BaseMaxStamina + BossProofs.MaxStaminaOf(start.Proofs);
             var runStart = new RunStart
             {
+                MaxHp = maxHp,
+                Hp = maxHp,
+                Stamina = maxStamina,
+                BaseMaxStamina = maxStamina,
                 Seed = start.SeedValue,
                 Loadout = LoadoutFromData(c.Loadout),
                 MapFor = MapFor,
@@ -392,6 +399,7 @@ namespace Trial.Bridge
                 // The carry-over (#1025): the 段 and the kinds earlier lives grew; none for a life of the generations.
                 StartMastery = start.Mastery,
                 StartOwned = start.Owned,
+                StartProofs = start.Proofs?.Select(p => p.BossId).ToList(),
                 StartMoves = Inheritance.JournalFromJson(start.Journal).Moves,
             };
             var expedition = new Expedition(runStart, DeckFromData(c.Deck), c.BattleToolIds, intel, journal, options);

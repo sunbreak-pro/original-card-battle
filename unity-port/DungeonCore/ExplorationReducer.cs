@@ -54,8 +54,9 @@ namespace DungeonCore
             CalendarState calendar,
             int tempMaxStaminaMod = 0,
             bool trial = false,
-            bool movesTire = false) =>
-            EnterLayer(profile, map, loadout, hp, maxHp, stamina, calendar, tempMaxStaminaMod, trial, nextStepFree: false, movesTire);
+            bool movesTire = false,
+            int baseMaxStamina = StaminaRules.BaseMaxStamina) =>
+            EnterLayer(profile, map, loadout, hp, maxHp, stamina, calendar, tempMaxStaminaMod, trial, nextStepFree: false, movesTire, baseMaxStamina);
 
         private static ExplorationState EnterLayer(
             LayerProfile profile,
@@ -68,7 +69,8 @@ namespace DungeonCore
             int tempMaxStaminaMod,
             bool trial,
             bool nextStepFree,
-            bool movesTire)
+            bool movesTire,
+            int baseMaxStamina)
         {
             if (profile == null) throw new ArgumentNullException(nameof(profile));
             if (map == null) throw new ArgumentNullException(nameof(map));
@@ -92,7 +94,8 @@ namespace DungeonCore
                 RunPhase.Exploring,
                 trial,
                 nextStepFree,
-                movesTire);
+                movesTire,
+                baseMaxStamina);
 
             return Resolve(fresh, map.EntryId, RestChoice.Rest);
         }
@@ -254,7 +257,8 @@ namespace DungeonCore
                 state.TempMaxStaminaMod,
                 state.Trial,
                 state.NextStepFree,
-                state.MovesTire);
+                state.MovesTire,
+                state.BaseMaxStamina);
         }
 
         /// <summary>
@@ -344,7 +348,7 @@ namespace DungeonCore
             var resolved = new HashSet<int>(state.Resolved) { nodeId };
 
             // Stamina recovers by 3 for every new node outside battle, up to the max (concept-v3.md §12-16).
-            int maxStamina = StaminaRules.MaxStamina(temp);
+            int maxStamina = StaminaRules.MaxStamina(temp, state.BaseMaxStamina);
             int stamina = Math.Min(maxStamina, state.Stamina + (state.MovesTire ? 0 : StaminaRules.FieldRecovery));
             if (choice == RestChoice.Rest && node.Kind == NodeKind.Rest) stamina = maxStamina;
 

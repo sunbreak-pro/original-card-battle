@@ -51,6 +51,11 @@ namespace Trial.Explore
 
         public const string Found = "拾った物";
 
+        /// <summary>The section of a boss's 証 on the result card, and its line.</summary>
+        public const string Proof = "証";
+
+        public static string ProofWon(string name) => name + "を手に入れた。拠点で、最大HPか最大スタミナと替えられる";
+
         // js: scenes/explore/text.js:22
         public static string Pages(int n) => "希少な頁 " + N(n) + " 枚";
 

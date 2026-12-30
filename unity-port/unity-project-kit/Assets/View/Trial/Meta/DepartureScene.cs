@@ -352,7 +352,7 @@ namespace Trial.Meta
         /// </summary>
         private void BuildHeader()
         {
-            _header = HeaderBar.Create(_root, DepartTable.BandOf(_lifeStart?.Lineage?.Calendar, _deck.Total), new HeaderActions
+            _header = HeaderBar.Create(_root, DepartTable.BandOf(_lifeStart?.Lineage?.Calendar, _deck.Total, _lifeStart?.Lineage), new HeaderActions
             {
                 OnBack = Back,
                 OnJournal = OpenJournal,

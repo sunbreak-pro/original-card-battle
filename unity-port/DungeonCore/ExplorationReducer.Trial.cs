@@ -89,7 +89,7 @@ namespace DungeonCore
                 {
                     if (offered) return state;
                     int temp = Clamp(state.TempMaxStaminaMod - LayerEvents.ChestStaminaCost);
-                    int max = StaminaRules.MaxStamina(temp);
+                    int max = StaminaRules.MaxStamina(temp, state.BaseMaxStamina);
                     return state.With(tempMaxStaminaMod: temp, stamina: Math.Min(state.Stamina, max));
                 }
                 case EventKind.StrangeMeal:

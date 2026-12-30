@@ -316,6 +316,7 @@ namespace Trial.Bridge
         public Departure Tools => Raw.Tools;
         public IReadOnlyList<string> Offer => Raw.Offer;
         public IReadOnlyList<bool> OfferFits => Raw.OfferFits;
+        public IReadOnlyList<string> ProofsWon => Raw.ProofsWon;
         public bool PicksGrowth => Raw.PicksGrowth;
         public IReadOnlyList<RankUp> Raises => Raw.Raises;
         public MasteryBook MasteryAfterRaise(string cardId) => Raw.MasteryAfterRaise(cardId);

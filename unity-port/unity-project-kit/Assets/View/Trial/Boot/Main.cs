@@ -488,6 +488,13 @@ namespace Trial.Boot
                 OnTitle = ToTitle,
                 // The carry-over's base shows 出立's pack and sets out with it when 「降りる」 is held (#1052).
                 Departure = DepartureCtxOf,
+                OnExchangeProof = (bossId, use) =>
+                {
+                    if (!InSync()) return;
+                    Save.Lineage = Inheritance.ExchangeProof(Save.Lineage, bossId, use);
+                    Persist();
+                    ToHall();
+                },
             })), "ocbg-hall");
         }
 

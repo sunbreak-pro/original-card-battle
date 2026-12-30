@@ -16,6 +16,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using DungeonCore;
 using InheritanceCore;
 
@@ -283,6 +284,9 @@ namespace Trial.Bridge
         /// </summary>
         public bool PicksGrowth { get; set; }
 
+        /// <summary>The bosses' 証 the explorer sets out with (BossProofs), or null: none. Written only when set.</summary>
+        public List<BossProof> Proofs { get; set; }
+
         /// <summary>The seed as the number the cores take (JS BigInt(start.seed)). Throws <see cref="SaveFormatException"/> when it is not a decimal u64.</summary>
         public ulong SeedValue
         {
@@ -322,6 +326,8 @@ namespace Trial.Bridge
             if (Wood != null) o["wood"] = PlayerKnowledge.WoodToJson(Wood);
             if (Owned != null) o["owned"] = new List<object>(Owned);
             if (PicksGrowth) o["picksGrowth"] = true;
+            if (Proofs != null && Proofs.Count > 0)
+                o["proofs"] = Proofs.Select(p => (object)new JsonObject { ["boss"] = p.BossId, ["use"] = p.Use?.ToString() }).ToList();
             return o;
         }
 
@@ -373,6 +379,19 @@ namespace Trial.Bridge
                 s.Mastery = DroppedCards.Mastery(s.Mastery);
             }
             s.PicksGrowth = JsonNumber.Truthy(o["picksGrowth"]);
+            object proofs = o["proofs"];
+            if (proofs != null)
+            {
+                if (!(proofs is IList held) || proofs is string) throw new SaveFormatException("bad save: proofs");
+                s.Proofs = new List<BossProof>();
+                foreach (object row in held)
+                {
+                    if (!(row is JsonObject p) || !(p["boss"] is string boss) || boss.Length == 0) throw new SaveFormatException("bad save: proofs");
+                    ProofUse? use = null;
+                    if (p["use"] is string name) use = Enum.TryParse(name, out ProofUse of) ? of : throw new SaveFormatException("bad save: proofs");
+                    s.Proofs.Add(new BossProof(boss, use));
+                }
+            }
             if (o["owned"] != null) s.Owned = DroppedCards.Kinds(ChoiceData.Strings(o["owned"], "owned"));
             return s;
         }

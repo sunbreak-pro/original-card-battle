@@ -39,13 +39,14 @@ namespace Exploration.Bridge.Tests
             Func<LayerProfile, ulong, LayerMap> mapFor = null,
             bool? carvingKnown = null,
             int startPages = 0,
-            bool picksGrowth = false)
+            bool picksGrowth = false,
+            IReadOnlyList<string> proofs = null)
         {
             tools = tools ?? Array.Empty<string>();
             int slots = Math.Max(3, tools.Count);
             RunLoadout loadout = Loadouts.ToRunLoadout(Loadout.Of(tools, consumables ?? Array.Empty<string>(), slots), slots);
             var start = new RunStart { Seed = seed, Loadout = loadout, MapFor = mapFor, PicksGrowth = picksGrowth };
-            var options = new ExpeditionOptions { Trial = true, Limits = limits, CarvingKnown = carvingKnown, StartPages = startPages };
+            var options = new ExpeditionOptions { Trial = true, Limits = limits, CarvingKnown = carvingKnown, StartPages = startPages, StartProofs = proofs };
             // The JS sets out with the prototype deck, and the parity grids read it; Expedition's own default is the
             // starter deck since #1038.
             return new Expedition(start, deck ?? PrototypeDeck.Build(), null, null, journal, options);
