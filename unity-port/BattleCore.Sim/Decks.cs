@@ -138,10 +138,10 @@ public static class Decks
         new SimDeck("initial", "初期デッキ", PrototypeDeck.Kinds.Select(d => (CardId: d.Id, Copies: PrototypeDeck.Copies)).ToList(),
             "試運転のデッキ（PrototypeDeck、10 種 × 2）");
 
-    /// <summary>The deck the first expedition sets out with (<see cref="StarterDeck"/>, #1038): ten kinds × 2, no trait on any.</summary>
+    /// <summary>The deck the first expedition sets out with (<see cref="StarterDeck"/>, #1038): ten kinds, 20 cards, no trait on any.</summary>
     public static SimDeck Starter() =>
-        new SimDeck("starter", "最初の束", StarterDeck.Kinds.Select(d => (CardId: d.Id, Copies: StarterDeck.Copies)).ToList(),
-            "最初の探索が持って出る束（StarterDeck、10 種 × 2）");
+        new SimDeck("starter", "最初の束", StarterDeck.Kinds.Select(d => (CardId: d.Id, Copies: StarterDeck.CopiesOf(d))).ToList(),
+            "最初の探索が持って出る束（StarterDeck、10 種 20 枚）");
 
     /// <summary>
     /// swordsman_cards_v4 §2's initial kinds (thirty since v4.19), named one by one so that a

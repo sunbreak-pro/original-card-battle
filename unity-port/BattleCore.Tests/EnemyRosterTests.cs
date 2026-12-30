@@ -87,12 +87,12 @@ namespace BattleCore.Tests
         [Test]
         public void TheCrownedStag_IsLighterThanABoss_AndItsParasiteActsOnce()
         {
-            // roster §17.1: HP 78 + 24 between the stand-in it replaced (80) and 大黒蛇 (140); max stamina 12, not 14.
+            // roster §17.1: HP 54 + 24, under the stand-in it replaced (80) and 大黒蛇 (140); max stamina 12, not 14.
             var stag = Enemies.VineCrownStag;
             var sprout = stag.Parasite!;
             Assert.Multiple(() =>
             {
-                Assert.That((stag.MaxHp, stag.MaxStamina, stag.Recovery, stag.Size, stag.ActionsPerPhase), Is.EqualTo((78, 12, 3, 2, 2)));
+                Assert.That((stag.MaxHp, stag.MaxStamina, stag.Recovery, stag.Size, stag.ActionsPerPhase), Is.EqualTo((54, 12, 3, 2, 2)));
                 Assert.That((sprout.Id, sprout.MaxHp, sprout.MaxStamina, sprout.Recovery, sprout.Size, sprout.ActionsPerPhase),
                     Is.EqualTo(("vine_crown_stag_sprout", 24, 10, 2, 1, 1)));
             });
