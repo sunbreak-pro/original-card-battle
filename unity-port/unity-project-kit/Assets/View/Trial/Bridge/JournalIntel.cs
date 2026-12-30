@@ -207,18 +207,8 @@ namespace Trial.Bridge
         /// is known; the screen then shows its 「敵の頁はまだありません」 page.
         /// </summary>
         // js: app/intel.js:185
-        public IReadOnlyList<JournalPage> Pages(int layer, bool surveyed)
-        {
-            if (_ex == null) return Array.Empty<JournalPage>();
-            var pages = new List<JournalPage>();
-            foreach (BattleCore.EnemyDef def in BattleCore.Enemies.All)
-            {
-                if (!EnemyPages.Has(def.Id)) continue;
-                int d = LevelOf(def.Id);
-                if (d >= 1) pages.Add(EnemyPages.Page(def.Id, d, _ex.Moves));
-            }
-            return pages;
-        }
+        public IReadOnlyList<JournalPage> Pages(int layer, bool surveyed) =>
+            _ex == null ? Array.Empty<JournalPage>() : EnemyPages.Known(LevelOf, _ex.Moves);
 
         private static string KeyOf(int life, int layer) =>
             life.ToString(CultureInfo.InvariantCulture) + ":" + layer.ToString(CultureInfo.InvariantCulture);

@@ -243,6 +243,12 @@ namespace Trial.Script
                 var ids = new HashSet<string>(foeIds, StringComparer.Ordinal);
                 pages = pages.Where(p => p.Tab != JournalTab.Enemy || ids.Contains(p.Id)).ToList();
             }
+            // Between two lives (拠点) no expedition is there to print them: what the journal carries over knows the enemies.
+            if (context == JournalContext.Exploration && ctx.Expedition?.Session?.State == null && ctx.Lineage?.Carryover?.Journal is InheritanceCore.Journal kept)
+            {
+                pages.AddRange(global::Trial.Bridge.EnemyPages.Known(id => kept.Disclosure.TryGetValue(id, out int d) ? d : 0, kept.Moves)
+                    .Where(known => pages.All(p => p.Id != known.Id)).ToList());
+            }
             Func<string, int> disclosureOf = ctx.DisclosureOf
                 ?? (ctx.Expedition != null ? ctx.Expedition.DisclosureOf : (Func<string, int>)null);
             // In battle the fight's pages are drawn at the 開示度 the battle reads (disclosureOf: the journal's, the
