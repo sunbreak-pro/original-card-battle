@@ -184,9 +184,15 @@ namespace Exploration.Bridge
             if (!Trial || !battle.Won) return null;
             string boss = battle.Fought.SelectMany(f => f.Fight.EnemyIds)
                 .FirstOrDefault(id => BossProofs.Leaves(id) && !_startProofs.Contains(id) && !_proofsWon.Contains(id));
-            if (boss != null) _proofsWon.Add(boss);
+            if (boss == null) return null;
+            _proofsWon.Add(boss);
+            Session.OfferProof(new ProofOffer(boss, BossProofs.NameOf(boss), BossProofs.MaxHpGain, BossProofs.MaxStaminaGain));
             return boss;
         }
+
+        /// <summary>What this life exchanged its 証 for on the way, by the boss's id.</summary>
+        public IReadOnlyDictionary<string, ProofUse> ProofUses => Session.ProofsTaken.ToDictionary(
+            p => p.Key, p => p.Value == ProofOffer.MaxHpArg ? ProofUse.MaxHp : ProofUse.MaxStamina);
 
         /// <summary>A won encounter's growth is picked (RunStart.PicksGrowth).</summary>
         public bool PicksGrowth => Session.PicksGrowth;

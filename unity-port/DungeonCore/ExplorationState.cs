@@ -191,7 +191,8 @@ namespace DungeonCore
             bool? trial = null,
             bool? nextStepFree = null,
             int? sureSteps = null,
-            LayerClock? clock = null) =>
+            LayerClock? clock = null,
+            int? baseMaxStamina = null) =>
             new ExplorationState(
                 profile ?? Profile,
                 map ?? Map,
@@ -208,7 +209,7 @@ namespace DungeonCore
                 trial ?? Trial,
                 nextStepFree ?? NextStepFree,
                 MovesTire,
-                BaseMaxStamina,
+                baseMaxStamina ?? BaseMaxStamina,
                 sureSteps ?? SureSteps,
                 clock ?? Clock);
     }

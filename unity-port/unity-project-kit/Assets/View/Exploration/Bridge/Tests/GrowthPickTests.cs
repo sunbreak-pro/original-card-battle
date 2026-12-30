@@ -5,6 +5,7 @@ using System.Linq;
 using BattleCore;
 using Depiction.Bridge;
 using DungeonCore;
+using InheritanceCore;
 using NUnit.Framework;
 
 namespace Exploration.Bridge.Tests
@@ -108,6 +109,30 @@ namespace Exploration.Bridge.Tests
             Assert.That((first.ProofsWon.Single(), first.PendingResult.Proof), Is.EqualTo(("vine_crown_stag", "vine_crown_stag")));
             Expedition again = Beaten("vine_crown_stag");
             Assert.That((again.ProofsWon.Count, again.PendingResult.Proof), Is.EqualTo((0, (string)null)));
+        }
+
+        [TestCase(ProofOffer.MaxHpArg, 5, 0, ProofUse.MaxHp)]
+        [TestCase(ProofOffer.MaxStaminaArg, 0, 1, ProofUse.MaxStamina)]
+        public void UnderTheTimeLimit_TheProofIsExchangedAtTheRestAfterTheBoss(string arg, int hp, int stamina, ProofUse use)
+        {
+            Expedition ex = TrialTestKit.Trial(5, picksGrowth: true, dayAndNight: true);
+            TrialTestKit.WalkTo(ex, n => n.Kind == NodeKind.Boss);
+            TrialTestKit.Win(ex);
+            ExplorationSession s = ex.Session;
+            Assert.That(s.Act(ScreenAction.ExchangeProof, arg), Is.False, "not before the rest");
+            if (ex.Offer.Count > 0) ex.Learn(ex.Offer[0]);
+            else ex.CloseResult();
+            Assert.That(s.Act(ScreenAction.GoToInterlude), Is.True);
+            Assert.That(s.Screen().Card.Buttons.Select(b => b.Arg), Is.EqualTo(new[] { ProofOffer.MaxHpArg, ProofOffer.MaxStaminaArg }));
+            (int hpBefore, int staminaBefore) = (s.State.MaxHp, s.State.MaxStamina);
+            Assert.That(s.Act(ScreenAction.ExchangeProof, "other"), Is.False);
+            Assert.That(s.Act(ScreenAction.ExchangeProof, arg), Is.True);
+            Assert.That((s.State.MaxHp - hpBefore, s.State.MaxStamina - staminaBefore), Is.EqualTo((hp, stamina)));
+            Assert.That(ex.ProofUses["vine_crown_stag"], Is.EqualTo(use));
+            Assert.That(s.Act(ScreenAction.ExchangeProof, arg), Is.False, "once only");
+            Assert.That(s.Screen().Card.Buttons.Select(b => b.Action), Is.EqualTo(new[] { ScreenAction.Descend }), "then the way down, and none back");
+            Assert.That(s.Act(ScreenAction.Descend), Is.True);
+            Assert.That((s.State.MaxHp - hpBefore, s.State.BaseMaxStamina - StaminaRules.BaseMaxStamina), Is.EqualTo((hp, stamina)));
         }
 
         [Test]

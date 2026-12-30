@@ -86,6 +86,31 @@ namespace Exploration
         /// (tools_and_consumables_v4.md §3.2). Appended last so the values before it stay.
         /// </summary>
         OfferItem,
+
+        /// <summary>
+        /// The 証 just won is exchanged at the rest after its boss (dungeon_exploration_v4.md §7.10): the argument is
+        /// <see cref="ProofOffer.MaxHpArg"/> or <see cref="ProofOffer.MaxStaminaArg"/>. Appended last so the values before it stay.
+        /// </summary>
+        ExchangeProof,
+    }
+
+    /// <summary>A boss's 証 waiting to be exchanged on the way: its name and what either choice adds.</summary>
+    public sealed class ProofOffer
+    {
+        public const string MaxHpArg = "maxHp", MaxStaminaArg = "maxStamina";
+
+        public ProofOffer(string bossId, string name, int maxHp, int maxStamina)
+        {
+            BossId = bossId;
+            Name = name;
+            MaxHp = maxHp;
+            MaxStamina = maxStamina;
+        }
+
+        public string BossId { get; }
+        public string Name { get; }
+        public int MaxHp { get; }
+        public int MaxStamina { get; }
     }
 
     /// <summary>Which card sits over the map, if any.</summary>

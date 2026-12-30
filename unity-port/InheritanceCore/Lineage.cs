@@ -1073,6 +1073,9 @@ namespace InheritanceCore
 
         /// <summary>The bosses whose 証 the life won (BossProofs). Read only under the carry-over.</summary>
         public IReadOnlyCollection<string>? Proofs { get; set; }
+
+        /// <summary>What the life exchanged those of <see cref="Proofs"/> for that it exchanged on the way.</summary>
+        public IReadOnlyDictionary<string, ProofUse>? ProofUses { get; set; }
     }
 
     /// <summary>An enum as its JSON value: its name (the JS's enums are their names), null for none.</summary>

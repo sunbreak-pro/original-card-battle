@@ -173,6 +173,14 @@ namespace Exploration
             };
             var buttons = new List<CardButton>();
 
+            if (session.Proof is ProofOffer proof)
+            {
+                // The one thing to settle before the way down is offered.
+                lines[2] = $"{proof.Name}を、どちらか 1 つと替える。取り消せない";
+                buttons.Add(new CardButton($"最大HP {state.MaxHp} → {state.MaxHp + proof.MaxHp}", ScreenAction.ExchangeProof, ProofOffer.MaxHpArg));
+                buttons.Add(new CardButton($"最大スタミナ {state.MaxStamina} → {state.MaxStamina + proof.MaxStamina}", ScreenAction.ExchangeProof, ProofOffer.MaxStaminaArg));
+                return new ScreenCard(CardKind.Interlude, "階層間の休憩", lines, buttons);
+            }
             if (session.NeedsRegion)
             {
                 // §6.5: the layer-two interlude lays out the three ways down, each with its region's layer 3, in place of

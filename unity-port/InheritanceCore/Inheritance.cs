@@ -898,12 +898,18 @@ namespace InheritanceCore
             _ => null,
         };
 
+        /// <summary>
+        /// A life that fell below the wood's layer beat its boss, so the wood stays the same for the next descent
+        /// (dungeon_exploration_v4.md §3.4). Only layer 1 has a wood (WoodPlan.Of).
+        /// </summary>
+        private static bool BeatTheWoodsBoss(Place where) => where.Layer > 1;
+
         // js: core/inheritance/Inheritance.js:718
-        private static PlayerKnowledge PlayerAfter(Lineage lineage, Journal? journal, bool alive, bool rootDefeated = false)
+        private static PlayerKnowledge PlayerAfter(Lineage lineage, Journal? journal, bool keepsWood, bool rootDefeated = false)
         {
             bool carving = lineage.Player.CarvingTaken || (journal?.CarvingTaken ?? false);
             return lineage.Player.With(carvingTaken: carving, rootDefeated: rootDefeated ? true : (bool?)null)
-                .WithWood(alive ? journal?.Wood ?? lineage.Player.Wood : null);
+                .WithWood(keepsWood ? journal?.Wood ?? lineage.Player.Wood : null);
         }
 
         /// <summary>
@@ -944,7 +950,7 @@ namespace InheritanceCore
                 null,
                 lineage.Traces.Concat(new[] { trace }),
                 lineage.Survivor,
-                PlayerAfter(lineage, journal, alive: false),
+                PlayerAfter(lineage, journal, keepsWood: BeatTheWoodsBoss(where)),
                 lineage.Calendar);
         }
 
@@ -1008,7 +1014,7 @@ namespace InheritanceCore
                 null,
                 traces,
                 survivor,
-                PlayerAfter(lineage, journal, alive: true, rootDefeated: cleared),
+                PlayerAfter(lineage, journal, keepsWood: true, rootDefeated: cleared),
                 lineage.Calendar);
         }
 
@@ -1051,7 +1057,7 @@ namespace InheritanceCore
             var proofs = carried.Proofs.Concat((opts?.Proofs ?? Array.Empty<string>())
                 .Distinct(StringComparer.Ordinal)
                 .Where(id => carried.Proofs.All(p => p.BossId != id))
-                .Select(id => new BossProof(id)));
+                .Select(id => new BossProof(id, opts!.ProofUses != null && opts.ProofUses.TryGetValue(id, out ProofUse use) ? use : (ProofUse?)null)));
 
             var closed = current.Closed(where.Ending, where.Layer, where.NodeId, where.NodeKind, null);
             return new Lineage(
@@ -1061,7 +1067,7 @@ namespace InheritanceCore
                 null,
                 lineage.Traces,
                 lineage.Survivor,
-                PlayerAfter(lineage, journal, alive, rootDefeated: cleared),
+                PlayerAfter(lineage, journal, keepsWood: alive || BeatTheWoodsBoss(where), rootDefeated: cleared),
                 lineage.Calendar,
                 new Carryover(cards, owned, book, proofs));
         }

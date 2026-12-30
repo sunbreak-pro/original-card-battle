@@ -278,18 +278,18 @@ namespace Trial.Bridge
 
         /// <summary>
         /// The battle: the layer's title with the turn (and the fight of a run of fights from the second fight count up),
-        /// the speed on the left of the buttons. The owned cards do not stand, nor their count (Koudai-san, 2026-11-28,
-        /// #1074); the map does (Koudai-san, 2026-12-30), where the battle was entered from one. The settings take a press
-        /// only where the battle allows them. A frozen calendar always takes the short note (<see cref="HeaderCalendar.Shortened"/>).
+        /// the speed on the left of the buttons. The owned cards (with the deck's count) and the map stand where the battle
+        /// was entered from an exploration, to read (Koudai-san, 2026-12-30; #1074 had left the owned cards out):
+        /// <paramref name="deckCount"/> null leaves the owned cards out. The settings take a press only where the battle allows them. A frozen calendar always takes the short note (<see cref="HeaderCalendar.Shortened"/>).
         /// </summary>
         public static HeaderContent ForBattle(string layerTitle, int turn, int fightIndex, int fightCount, HeaderCalendar calendar,
-            int hp, int maxHp, int stamina, int maxStamina, BattleSpeedStep speed, bool canOpenSettings = true, bool hasMap = false)
+            int hp, int maxHp, int stamina, int maxStamina, BattleSpeedStep speed, bool canOpenSettings = true, bool hasMap = false, int? deckCount = null)
         {
-            HeaderContent c = Body(HeaderScreen.Battle, layerTitle, HeaderPlaceArt.Layer, calendar?.Shortened(), hp, maxHp, stamina, maxStamina, 0);
+            HeaderContent c = Body(HeaderScreen.Battle, layerTitle, HeaderPlaceArt.Layer, calendar?.Shortened(), hp, maxHp, stamina, maxStamina, deckCount ?? 0);
             c.Tags = HeaderBand.BattleTags(turn, fightIndex, fightCount);
             c.Speed = HeaderButtonState.Ready;
             c.SpeedText = HeaderBand.SpeedLabel(speed);
-            c.OwnedCards = OwnedCardsState(HeaderScreen.Battle, true);
+            c.OwnedCards = deckCount.HasValue ? OwnedCardsState(HeaderScreen.Battle, true) : HeaderButtonState.Hidden;
             c.Map = hasMap ? HeaderButtonState.Ready : HeaderButtonState.Hidden;
             c.Settings = canOpenSettings ? HeaderButtonState.Ready : HeaderButtonState.Off;
             return c;
@@ -302,7 +302,7 @@ namespace Trial.Bridge
         public static HeaderContent ForMapInBattle(HeaderContent battle)
         {
             if (battle == null) throw new ArgumentNullException(nameof(battle));
-            HeaderContent c = Body(HeaderScreen.Battle, battle.PlaceName, battle.PlaceArt, battle.Calendar, battle.Hp, battle.MaxHp, battle.Stamina, battle.MaxStamina, 0);
+            HeaderContent c = Body(HeaderScreen.Battle, battle.PlaceName, battle.PlaceArt, battle.Calendar, battle.Hp, battle.MaxHp, battle.Stamina, battle.MaxStamina, battle.DeckCount);
             c.Tags = battle.Tags;
             c.SpeedText = battle.SpeedText;
             foreach (HeaderButtonKind kind in HeaderBand.Buttons)
@@ -313,7 +313,7 @@ namespace Trial.Bridge
 
         /// <summary>
         /// The owned cards' button on a screen: the base opens the table; the table is that screen, so it stays lit; the
-        /// exploration opens them while <paramref name="canOpen"/>; the battle does not show them.
+        /// exploration and the battle open them while <paramref name="canOpen"/>.
         /// </summary>
         public static HeaderButtonState OwnedCardsState(HeaderScreen screen, bool canOpen)
         {
@@ -321,8 +321,8 @@ namespace Trial.Bridge
             {
                 case HeaderScreen.Base: return HeaderButtonState.Ready;
                 case HeaderScreen.Table: return HeaderButtonState.On;
-                case HeaderScreen.Explore: return canOpen ? HeaderButtonState.Ready : HeaderButtonState.Off;
-                case HeaderScreen.Battle: return HeaderButtonState.Hidden;
+                case HeaderScreen.Explore:
+                case HeaderScreen.Battle: return canOpen ? HeaderButtonState.Ready : HeaderButtonState.Off;
                 default: throw new ArgumentOutOfRangeException(nameof(screen), screen, "No such header screen.");
             }
         }

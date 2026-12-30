@@ -151,6 +151,15 @@ namespace DungeonCore
             return spared ? state : state.With(clock: state.Clock.Tick());
         }
 
+        /// <summary>A lasting gain of maximum HP and stamina taken on the way, each full at once.</summary>
+        public static ExplorationState Strengthen(ExplorationState state, int maxHp, int maxStamina)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            if (maxHp < 0 || maxStamina < 0) throw new ArgumentOutOfRangeException(nameof(maxHp));
+            var grown = state.With(hp: state.Hp + maxHp, maxHp: state.MaxHp + maxHp, baseMaxStamina: state.BaseMaxStamina + maxStamina);
+            return grown.With(stamina: Math.Min(grown.MaxStamina, state.Stamina + maxStamina));
+        }
+
         /// <summary>What time has made of the enemies on a node (<see cref="LayerClock.StrengthOf"/>).</summary>
         public static EnemyStrength StrengthOn(ExplorationState state, int nodeId)
         {

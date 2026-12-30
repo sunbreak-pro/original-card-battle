@@ -135,7 +135,7 @@ namespace Trial.Bridge.Tests
             var internalCalls = new HashSet<string>(StringComparer.Ordinal)
             {
                 "E.TakeChest", "E.TakeSurvey",                                   // the session's Keeper
-                "S.ReportBattle", "S.SpendTrainingMark", "S.Receive", "S.TurnDownFind", // the Expedition's own calls on its session
+                "S.ReportBattle", "S.SpendTrainingMark", "S.Receive", "S.TurnDownFind", "S.OfferProof", // the Expedition's own calls on its session
                 "B.TryFinish",                                                   // RecordedBattle.TryFinish logs it as B.Finish
                 "S.TakeConsumable",                                              // #651: the Expedition's own call (Stow / SwapConsumable)
                 // #651: a found consumable waiting outside trial mode; the trial session asks for the swap itself

@@ -831,6 +831,10 @@ namespace Trial.Explore
                     Sfx("interlude");
                     Render();
                     break;
+                case ScreenAction.ExchangeProof:
+                    Sfx("uiConfirm");
+                    Render();
+                    break;
                 case ScreenAction.ChooseRegion:
                     // the region either opens the way down at once or waits on 次の層へ降りる: the session decides, the
                     // scene follows its phase (seven_layers_v4.md §3.1)
@@ -1338,7 +1342,7 @@ namespace Trial.Explore
                 new IconSpec("heart", ExploreStyle.Crimson),
                 new IconSpec("pip", ExploreStyle.Amber),
                 // the rest's third line is the calendar's (no day passes, §6.5)
-                new IconSpec("hourglass", washiInkIcon),
+                card.Buttons.Any(b => b.Action == ScreenAction.ExchangeProof) ? new IconSpec("seal", ExploreStyle.Amber) : new IconSpec("hourglass", washiInkIcon),
             };
             var restLines = new List<string>();
             var ahead = new List<string>();

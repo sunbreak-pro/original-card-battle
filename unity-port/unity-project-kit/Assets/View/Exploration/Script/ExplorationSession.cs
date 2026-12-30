@@ -456,6 +456,9 @@ namespace Exploration
                 case ScreenAction.ChooseSurvey:
                     return ActTrial(action, arg);
 
+                case ScreenAction.ExchangeProof:
+                    return ExchangeProof(arg);
+
                 case ScreenAction.ChooseRegion:
                     if (!IsIdle || !NeedsRegion || !RegionOf(arg, out DungeonCore.Region region)) return false;
                     Region = region;
@@ -488,6 +491,32 @@ namespace Exploration
         /// <c>Act(ScreenAction.ChooseRegion, (int)Region.Dragon)</c>.
         /// </summary>
         public bool Act(ScreenAction action, int arg) => Act(action, arg.ToString(CultureInfo.InvariantCulture));
+
+        /// <summary>The 証 waiting to be exchanged at the rest after its boss, or null.</summary>
+        public ProofOffer Proof { get; private set; }
+
+        /// <summary>The 証 exchanged in this life: the boss's id and the argument chosen (<see cref="ProofOffer"/>).</summary>
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> ProofsTaken => _proofsTaken;
+
+        private readonly System.Collections.Generic.Dictionary<string, string> _proofsTaken = new System.Collections.Generic.Dictionary<string, string>();
+
+        /// <summary>Under a layer's time limit nobody comes back alive, so a 証 is exchanged where it was won; by the calendar it waits for the base.</summary>
+        public void OfferProof(ProofOffer proof)
+        {
+            if (State.Clock != null) Proof = proof;
+        }
+
+        private bool ExchangeProof(string arg)
+        {
+            if (!IsIdle || Proof == null || State.Phase != RunPhase.Interlude) return false;
+            if (arg == ProofOffer.MaxHpArg) State = ExplorationReducer.Strengthen(State, Proof.MaxHp, 0);
+            else if (arg == ProofOffer.MaxStaminaArg) State = ExplorationReducer.Strengthen(State, 0, Proof.MaxStamina);
+            else return false;
+            _proofsTaken[Proof.BossId] = arg;
+            Proof = null;
+            InterludeState = State;
+            return true;
+        }
 
         /// <summary>
         /// ChooseRegion's argument: (int)Region as an invariant-culture integer, or the region's token (「dragon」).
@@ -611,6 +640,8 @@ namespace Exploration
             ClearWalk();
             _shutNow.Clear();
             Wood = null;
+            Proof = null;
+            _proofsTaken.Clear();
             PendingBattleNode = None;
             PendingEncounter = null;
             _entryHeld = false;

@@ -1,5 +1,5 @@
 // The overlays over the battle (scenes/battle/BattleScene.js:185-270): the journal (J / 手記), mounted by the app into the
-// scene's own over layer, and the app's settings (the gear / Esc's last step, ctx.onSettings) and map (M / 地図, ctx.OnMap). While one is up the scene
+// scene's own over layer, and the app's settings (the gear / Esc's last step, ctx.onSettings), owned cards (C / 所持カード, ctx.OnCards) and map (M / 地図, ctx.OnMap). While one is up the scene
 // holds still — the scene clock stops, the flow waits with it, and the result's hold counts only the time no overlay
 // covered it (review fix: the enemy's turn and the result played on unseen behind them). The pile list is no overlay of
 // the turn: it blocks the cards (they lift on hover) but holds neither the clock nor the turn.
@@ -24,7 +24,7 @@ namespace Trial.Battle
 
         private readonly BattleSceneHandle _s;
         private OpenJournal _journal;
-        /// <summary>The app's settings or map is up (ctx.onSettings or ctx.OnMap was called and the scene has had no input since).</summary>
+        /// <summary>The app's settings, owned cards or map is up (ctx.onSettings, ctx.OnCards or ctx.OnMap was called and the scene has had no input since).</summary>
         private bool _settingsOpen;
 
         internal BattleOverlays(BattleSceneHandle scene)
@@ -146,10 +146,19 @@ namespace Trial.Battle
         /// <summary>The layer's map over the battle, to read: held like the settings.</summary>
         internal void OpenMap()
         {
-            if (_s.Ctx.OnMap == null || OverlayUp() || _s.PlayerCore.State == BattlePlayerState.Over) return;
+            if (_s.Ctx.OnMap == null || !MayRead()) return;
             Hud hud = _s.HudView;
             OpenAppOverlay(() => _s.Ctx.OnMap(hud.Header, hud.HeaderButtonsInset));
         }
+
+        /// <summary>The owned cards over the battle, to read: held like the settings.</summary>
+        internal void OpenCards()
+        {
+            if (_s.Ctx.OnCards == null || !MayRead()) return;
+            OpenAppOverlay(_s.Ctx.OnCards);
+        }
+
+        private bool MayRead() => !OverlayUp() && _s.PlayerCore.State != BattlePlayerState.Over;
 
         private void OpenAppOverlay(Action open)
         {

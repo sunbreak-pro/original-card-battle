@@ -1,6 +1,5 @@
 // What the shared header band (#1074) shows on each screen: the place and its tags, the figures, and which button is
-// pressable or lit (the battle's owned cards take no press, the table's stay lit, the exploration's follow whether the
-// cards may open now).
+// pressable or lit (the table's owned cards stay lit, the exploration's follow whether the cards may open now).
 using Depiction;
 using NUnit.Framework;
 
@@ -63,13 +62,16 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void TheBattle_ShowsNoOwnedCards()
+        public void TheBattle_ShowsTheOwnedCards_OnlyWithADeckToCount()
         {
             HeaderContent c = HeaderContent.ForBattle("第 1 層　燦光の樹海", 3, 2, 3, Running, 31, 50, 5, 10, BattleSpeedStep.Fast);
             Assert.That(c.Screen, Is.EqualTo(HeaderScreen.Battle));
             Assert.That(c.Tags, Is.EqualTo(new[] { "ターン 3", "連戦 2 / 3" }));
-            Assert.That(c.OwnedCards, Is.EqualTo(HeaderButtonState.Hidden), "Koudai-san, 2026-11-28: not in battle, nor its count");
+            Assert.That(c.OwnedCards, Is.EqualTo(HeaderButtonState.Hidden), "a fight outside an exploration has none to read");
             Assert.That(c.OwnedCards.Pressable, Is.False);
+            HeaderContent carried = HeaderContent.ForBattle("第 1 層", 3, 1, 1, Running, 31, 50, 5, 10, BattleSpeedStep.Fast, deckCount: 20);
+            Assert.That(carried.OwnedCards, Is.EqualTo(HeaderButtonState.Ready), "Koudai-san, 2026-12-30");
+            Assert.That(carried.DeckBadge, Is.EqualTo("20"));
             Assert.That(c.Speed, Is.EqualTo(HeaderButtonState.Ready));
             Assert.That(c.SpeedText, Is.EqualTo("速さ ×1.5"));
             Assert.That(c.Settings.Pressable, Is.True);
@@ -91,13 +93,14 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheMapsBand_CarriesTheBattlesNumbers_AndOnlyClosesTheMap()
         {
-            HeaderContent battle = HeaderContent.ForBattle("第 1 層　燦光の樹海", 4, 2, 3, Running, 17, 50, 3, 10, BattleSpeedStep.Fast, hasMap: true);
+            HeaderContent battle = HeaderContent.ForBattle("第 1 層　燦光の樹海", 4, 2, 3, Running, 17, 50, 3, 10, BattleSpeedStep.Fast, hasMap: true, deckCount: 20);
             HeaderContent c = HeaderContent.ForMapInBattle(battle);
             Assert.That(c.PlaceName, Is.EqualTo(battle.PlaceName));
             Assert.That(c.Tags, Is.EqualTo(new[] { "ターン 4", "連戦 2 / 3" }));
             Assert.That((c.Hp, c.MaxHp, c.Stamina, c.MaxStamina), Is.EqualTo((17, 50, 3, 10)));
             Assert.That(c.Calendar, Is.SameAs(battle.Calendar));
             Assert.That(c.SpeedText, Is.EqualTo(battle.SpeedText));
+            Assert.That(c.DeckBadge, Is.EqualTo("20"));
             Assert.That(c.Map.Lit && c.Map.Pressable, Is.True, "a press on it goes back to the battle");
             foreach (HeaderButtonKind kind in HeaderBand.Buttons)
             {
@@ -114,7 +117,8 @@ namespace Trial.Bridge.Tests
             Assert.That(HeaderContent.OwnedCardsState(HeaderScreen.Table, false), Is.EqualTo(HeaderButtonState.On));
             Assert.That(HeaderContent.OwnedCardsState(HeaderScreen.Explore, true), Is.EqualTo(HeaderButtonState.Ready));
             Assert.That(HeaderContent.OwnedCardsState(HeaderScreen.Explore, false), Is.EqualTo(HeaderButtonState.Off));
-            Assert.That(HeaderContent.OwnedCardsState(HeaderScreen.Battle, true), Is.EqualTo(HeaderButtonState.Hidden));
+            Assert.That(HeaderContent.OwnedCardsState(HeaderScreen.Battle, true), Is.EqualTo(HeaderButtonState.Ready));
+            Assert.That(HeaderContent.OwnedCardsState(HeaderScreen.Battle, false), Is.EqualTo(HeaderButtonState.Off));
         }
 
         [Test]
@@ -165,6 +169,18 @@ namespace Trial.Bridge.Tests
             Assert.That(HeaderContent.ForExplore("第 1 層", null, 38, 50, 8, 10, 20, true).HasCalendar, Is.False);
             Assert.That(HeaderContent.ForBattle("第 1 層", 1, 1, 1, null, 38, 50, 8, 10, BattleSpeedStep.Normal).HasCalendar, Is.False);
             Assert.That(HeaderContent.ForBase(Running, 50, 10, 20).HasCalendar, Is.True);
+        }
+
+        [Test]
+        public void ALayersTime_StandsWhereTheDaysStood_AndABattleShortensIt()
+        {
+            HeaderCalendar map = HeaderCalendar.Of(new global::Exploration.ExplorationScreen { Clock = new DungeonCore.LayerClock(2) });
+            Assert.That(map.Figure.Text, Does.Contain("1").And.Contain("日目の昼"));
+            Assert.That(map.ShownNote, Is.EqualTo("夜まであと 2 回"));
+            HeaderCalendar battle = map.Shortened();
+            Assert.That(battle.ShownNote, Is.EqualTo("あと 2 回"));
+            Assert.That(battle.Figure.Text, Is.EqualTo(map.Figure.Text));
+            Assert.That(map.WithoutNote().Figure.Text, Is.EqualTo(map.Figure.Text));
         }
 
         [Test]
