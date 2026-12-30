@@ -6,7 +6,7 @@
 //
 // The shared header band (#1074, Trial.Header's HeaderBar) takes the place of the JS's corner tag, speed switch, journal
 // button and gear: the layer and the turn (and the fight of a run of fights) on the left, then the calendar, the hero's HP
-// and stamina; the speed, the journal and the settings on the right (no owned cards in battle). What it shows comes from
+// and stamina; the speed, the owned cards, the map, the journal and the settings on the right. What it shows comes from
 // the frame, the panels' own calls and the app (HudHeader); its words and boxes are Trial.Bridge's HeaderContent /
 // HeaderBand.
 //
@@ -55,6 +55,8 @@ namespace Trial.Battle
         /// calendar out rather than read 「残り 0 日」, which would say the collapse has come.
         /// </summary>
         public HeaderCalendar Calendar;
+
+        public int DeckCount;
     }
 
     // js: scenes/battle/hud.js:105 (createHud)
@@ -285,10 +287,11 @@ namespace Trial.Battle
             _header = HeaderBar.Create(env.Layer.Hud,
                 HeaderContent.ForBattle(string.IsNullOrEmpty(h.LayerTitle) ? HudChrome.LayerWord(env.LayerNo) : h.LayerTitle,
                     0, _opts.ChainIndex, _opts.ChainTotal, h.Calendar, 0, 0, 0, 0, SpeedStepNow(),
-                    canOpenSettings: _opts.SettingsInBattle, hasMap: _opts.OnMap != null),
+                    canOpenSettings: _opts.SettingsInBattle, hasMap: _opts.OnMap != null, deckCount: _opts.OnCards != null ? h.DeckCount : (int?)null),
                 new HeaderActions
                 {
                     OnSpeed = () => _opts.OnSpeed?.Invoke(),
+                    OnOwnedCards = () => _opts.OnCards?.Invoke(),
                     OnMap = () => _opts.OnMap?.Invoke(),
                     OnJournal = () => _opts.OnJournal?.Invoke(),
                     OnSettings = () =>
@@ -395,12 +398,13 @@ namespace Trial.Battle
                 _journalLit ? HeaderButtonState.On : _ended ? HeaderButtonState.Off : HeaderButtonState.Ready);
 
         /// <summary>
-        /// The speed, the map and the settings as the battle allows them, off once it is over. They stay standing, dimmed, so the
+        /// The speed, the owned cards, the map and the settings as the battle allows them, off once it is over. They stay standing, dimmed, so the
         /// buttons beside them keep their places under the result card.
         /// </summary>
         private void ShowSwitches()
         {
             _header.SetButton(HeaderButtonKind.Speed, _switchesOn ? HeaderButtonState.Ready : HeaderButtonState.Off);
+            if (_opts.OnCards != null) _header.SetButton(HeaderButtonKind.OwnedCards, HeaderContent.OwnedCardsState(HeaderScreen.Battle, _switchesOn));
             if (_opts.OnMap != null) _header.SetButton(HeaderButtonKind.Map, _switchesOn ? HeaderButtonState.Ready : HeaderButtonState.Off);
             _header.SetButton(HeaderButtonKind.Settings,
                 _switchesOn && _opts.SettingsInBattle ? HeaderButtonState.Ready : HeaderButtonState.Off);

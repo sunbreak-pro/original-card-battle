@@ -29,7 +29,7 @@ namespace Trial.Bridge.Tests
                 case HeaderScreen.Base: return HeaderContent.ForBase(cal, 50, 10, 20);
                 case HeaderScreen.Table: return HeaderContent.ForTable(cal, 50, 10, 20);
                 case HeaderScreen.Explore: return HeaderContent.ForExplore("第 1 層　燦光の樹海", cal, 38, 50, 8, 10, 20, true);
-                default: return HeaderContent.ForBattle("第 1 層　燦光の樹海", 3, 1, 1, cal, 31, 50, 5, 10, BattleSpeedStep.Normal, hasMap: true);
+                default: return HeaderContent.ForBattle("第 1 層　燦光の樹海", 3, 1, 1, cal, 31, 50, 5, 10, BattleSpeedStep.Normal, hasMap: true, deckCount: 20);
             }
         }
 
@@ -46,7 +46,7 @@ namespace Trial.Bridge.Tests
                 [HeaderScreen.Base] = new[] { hidden, ready, hidden, ready, ready },
                 [HeaderScreen.Table] = new[] { hidden, on, hidden, ready, ready },
                 [HeaderScreen.Explore] = new[] { hidden, ready, hidden, ready, ready },
-                [HeaderScreen.Battle] = new[] { ready, hidden, ready, ready, ready },
+                [HeaderScreen.Battle] = new[] { ready, ready, ready, ready, ready },
             };
             HeaderButtonKind[] kinds = HeaderBand.Buttons.ToArray();
             Assert.That(kinds, Is.EqualTo(System.Enum.GetValues(typeof(HeaderButtonKind))), "every kind has its place in the row");
@@ -57,9 +57,9 @@ namespace Trial.Bridge.Tests
                 Assert.That(kinds.Select(c.StateOf).ToArray(), Is.EqualTo(expected[s]), s + ": each button's state");
                 HeaderButtonRow row = RowOf(c);
                 HeaderButtonKind[] leftToRight = kinds.Where(k => c.StateOf(k).Shown && row.Has(k)).OrderBy(k => row.Box(k).X).ToArray();
-                // the battle has the speed and the map, and no owned cards (Koudai-san, 2026-11-28 and 2026-12-30); the other screens the reverse
+                // only the battle has the speed and the map (Koudai-san, 2026-12-30)
                 HeaderButtonKind[] want = s == HeaderScreen.Battle
-                    ? new[] { HeaderButtonKind.Speed, HeaderButtonKind.Map, HeaderButtonKind.Journal, HeaderButtonKind.Settings }
+                    ? new[] { HeaderButtonKind.Speed, HeaderButtonKind.OwnedCards, HeaderButtonKind.Map, HeaderButtonKind.Journal, HeaderButtonKind.Settings }
                     : new[] { HeaderButtonKind.OwnedCards, HeaderButtonKind.Journal, HeaderButtonKind.Settings };
                 Assert.That(leftToRight, Is.EqualTo(want), s + ": the buttons stand in one order");
             }
@@ -82,8 +82,8 @@ namespace Trial.Bridge.Tests
                 HeaderButtonRow row = RowOf(ContentOf(s));
                 Assert.That(row.Box(HeaderButtonKind.Settings).Right, Is.EqualTo(1920f - 24f), s + ": the settings end at the padding");
                 Assert.That(row.Box(HeaderButtonKind.Journal).X, Is.EqualTo(1896f - SettingsW - 8f - JournalW), s.ToString());
-                if (s == HeaderScreen.Battle) Assert.That(row.Has(HeaderButtonKind.OwnedCards), Is.False, "no owned cards in battle");
-                else Assert.That(row.Box(HeaderButtonKind.OwnedCards).X, Is.EqualTo(1896f - SettingsW - 8f - JournalW - 8f - OwnedCardsW), s.ToString());
+                float map = s == HeaderScreen.Battle ? MapW + 8f : 0f;
+                Assert.That(row.Box(HeaderButtonKind.OwnedCards).X, Is.EqualTo(1896f - SettingsW - 8f - JournalW - 8f - map - OwnedCardsW), s.ToString());
                 foreach (HeaderButtonKind k in new[] { HeaderButtonKind.OwnedCards, HeaderButtonKind.Journal, HeaderButtonKind.Settings })
                 {
                     if (!row.Has(k)) continue;
@@ -100,12 +100,12 @@ namespace Trial.Bridge.Tests
         public void TheBattlesSpeed_StandsLeftOfASeparator()
         {
             HeaderButtonRow row = RowOf(ContentOf(HeaderScreen.Battle));
-            TableBox speed = row.Box(HeaderButtonKind.Speed), map = row.Box(HeaderButtonKind.Map);
+            TableBox speed = row.Box(HeaderButtonKind.Speed), cards = row.Box(HeaderButtonKind.OwnedCards);
             Assert.That(row.Separator.HasValue, Is.True);
             TableBox sep = row.Separator.Value;
             Assert.That(sep.X - speed.Right, Is.EqualTo(8f + 8f), "the gap and the separator's margin");
-            Assert.That(map.X - sep.Right, Is.EqualTo(8f + 8f), "without the owned cards the map follows the separator");
-            Assert.That(speed.X, Is.EqualTo(1896f - SettingsW - 8f - JournalW - 8f - MapW - 8f - 8f - 1f - 8f - 8f - SpeedW), "the row closes up");
+            Assert.That(cards.X - sep.Right, Is.EqualTo(8f + 8f), "the owned cards follow the separator");
+            Assert.That(speed.X, Is.EqualTo(1896f - SettingsW - 8f - JournalW - 8f - MapW - 8f - OwnedCardsW - 8f - 8f - 1f - 8f - 8f - SpeedW));
             Assert.That(sep.H, Is.EqualTo(48f));
             Assert.That(sep.Y + sep.H / 2f, Is.EqualTo(79f / 2f));
             Assert.That(sep.Inside(new TableBox(0f, 0f, HeaderBand.StageW, HeaderBand.InnerH)), Is.True, "the separator stays above the bottom rule: " + sep);
@@ -291,6 +291,15 @@ namespace Trial.Bridge.Tests
             Assert.That(badge.H, Is.EqualTo(24f));
             Assert.That(badge.Inside(HeaderBand.Band), Is.True, "it stays on the band: " + badge);
             Assert.That(HeaderBand.BadgeBox(button, 9f).W, Is.EqualTo(30f), "30 wide at least");
+            Assert.That(HeaderBand.BadgeBox(button, 20f, HeaderBand.FrameLift).Y, Is.EqualTo(HeaderBand.FrameLift), "on the raised band it stops at the screen's top");
+        }
+
+        [Test]
+        public void AShortPlace_LeavesTheRegionOut()
+        {
+            Assert.That(HeaderBand.ShortPlace("第 7 層　爛れた世界樹の間（寄生の領域）"), Is.EqualTo("第 7 層　爛れた世界樹の間"));
+            Assert.That(HeaderBand.ShortPlace("第 1 層　陽だまりの樹海"), Is.EqualTo("第 1 層　陽だまりの樹海"));
+            Assert.That(HeaderBand.ShortPlace(null), Is.EqualTo(""));
         }
 
         [Test]
@@ -341,10 +350,10 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void TheOwnedCardsBubble_NamesTheCKey_OnTheExplorationOnly()
+        public void TheOwnedCardsBubble_NamesTheCKey_WhereCOpensThem()
         {
             Assert.That(HeaderBand.TipOf(HeaderScreen.Explore, HeaderButtonKind.OwnedCards), Is.EqualTo("所持カード（C）"), "C opens them on the map");
-            Assert.That(ContentOf(HeaderScreen.Battle).OwnedCards.Shown, Is.False, "the battle has no owned cards to name");
+            Assert.That(HeaderBand.TipOf(HeaderScreen.Battle, HeaderButtonKind.OwnedCards), Is.EqualTo("所持カード（C）"), "and in battle");
             foreach (HeaderScreen s in new[] { HeaderScreen.Base, HeaderScreen.Table })
             {
                 string tip = HeaderBand.TipOf(s, HeaderButtonKind.OwnedCards);

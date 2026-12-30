@@ -281,25 +281,11 @@ namespace Trial.Header
             if (!_root) return;
             HeaderContent c = _content;
 
-            // the place: picture, name, tags, the chip back
             if (_shownArt != c.PlaceArt)
             {
                 _shownArt = c.PlaceArt;
                 _placeIcon.Show(HeaderBand.Pictures.Of(c.PlaceArt), HeaderBand.Icons.Of(c.PlaceArt), DsTokens.Ink);
             }
-            Label.SetText(_name, c.PlaceName ?? "");
-            float nameW = Ocb.TextWidth(c.PlaceName ?? "", _nameS);
-            var tagWs = new List<float>();
-            foreach ((RectTransform Box, TextMeshProUGUI Text) part in _tagParts) tagWs.Add(UiNode.Of(part.Box).W);
-            float backW = c.BackChip ? _back.Width : 0f;
-            _back.Visible = c.BackChip;
-            float[] px = HeaderBand.PlaceXs(nameW, tagWs, backW);
-            Ui.Place(_placeIcon.Root, px[0], (HeaderBand.InnerH - HeaderBand.PlaceIcon) / 2f);
-            PlaceRun(_name, _nameS, px[1], Baseline(_nameS));
-            for (int i = 0; i < _tagParts.Count; i++) UiNode.Of(_tagParts[i].Box).Place(px[2 + i], (HeaderBand.InnerH - HeaderBand.TagH) / 2f);
-            if (c.BackChip) _back.Node.Place(px[px.Length - 1], (HeaderBand.InnerH - HeaderBand.TagH) / 2f);
-            float placeW = HeaderBand.PlaceW(HeaderBand.PlaceContentW(nameW, tagWs, backW), HeaderBand.PlaceWidth);
-
             // HP and stamina
             float hpW = Figure(_hpGroup, _heart.Root, HeaderBand.HeartIcon, c.HpFigure, _hp, _hpTail);
             float stW = Figure(_staminaGroup, _pip.Root, HeaderBand.StaminaPip, c.StaminaFigure, _stamina, _staminaTail);
@@ -315,6 +301,7 @@ namespace Trial.Header
             bool hasCalendar = c.HasCalendar;
             UiNode.Of(_calendar).Visible = hasCalendar;
             float calW = hasCalendar ? LayoutCalendar(c.Calendar) : 0f;
+            float placeW = LayoutPlace(c.PlaceName ?? "");
             HeaderLeftRow left = HeaderBand.LeftRow(placeW, calW, hpW, stW, hasCalendar);
             if (hasCalendar && !HeaderBand.Fits(left, row.Left))
             {
@@ -324,6 +311,11 @@ namespace Trial.Header
                     calW = LayoutCalendar(less);
                     left = HeaderBand.LeftRow(placeW, calW, hpW, stW, hasCalendar);
                 }
+            }
+            if (!HeaderBand.Fits(left, row.Left))
+            {
+                placeW = LayoutPlace(HeaderBand.ShortPlace(c.PlaceName));
+                left = HeaderBand.LeftRow(placeW, calW, hpW, stW, hasCalendar);
             }
             Ui.Place(_place, left.PlaceX, 0f, placeW, HeaderBand.InnerH);
             Ui.Place(_divider.rectTransform, left.Divider.X, left.Divider.Y, left.Divider.W, left.Divider.H);
@@ -351,10 +343,27 @@ namespace Trial.Header
             string count = c.DeckBadge;
             Label.SetText(_badgeText, count);
             float countW = Ocb.TextWidth(count, _badgeS);
-            TableBox badge = HeaderBand.BadgeBox(row.Box(HeaderButtonKind.OwnedCards), countW);
+            TableBox badge = HeaderBand.BadgeBox(row.Box(HeaderButtonKind.OwnedCards), countW, _onFrame ? HeaderBand.FrameLift : 0f);
             Ui.Place(_badge, badge.X, badge.Y, badge.W, badge.H);
             Ui.Place(_badgeText.rectTransform, (badge.W - countW) / 2f, (badge.H - _badgeS.LineHeightPx) / 2f);
             _badge.SetAsLastSibling();
+        }
+
+        /// <summary>The place's runs in its group: the picture, <paramref name="name"/>, the tags, the chip back. Its width.</summary>
+        private float LayoutPlace(string name)
+        {
+            Label.SetText(_name, name);
+            float nameW = Ocb.TextWidth(name, _nameS);
+            var tagWs = new List<float>();
+            foreach ((RectTransform Box, TextMeshProUGUI Text) part in _tagParts) tagWs.Add(UiNode.Of(part.Box).W);
+            float backW = _content.BackChip ? _back.Width : 0f;
+            _back.Visible = _content.BackChip;
+            float[] px = HeaderBand.PlaceXs(nameW, tagWs, backW);
+            Ui.Place(_placeIcon.Root, px[0], (HeaderBand.InnerH - HeaderBand.PlaceIcon) / 2f);
+            PlaceRun(_name, _nameS, px[1], Baseline(_nameS));
+            for (int i = 0; i < _tagParts.Count; i++) UiNode.Of(_tagParts[i].Box).Place(px[2 + i], (HeaderBand.InnerH - HeaderBand.TagH) / 2f);
+            if (_content.BackChip) _back.Node.Place(px[px.Length - 1], (HeaderBand.InnerH - HeaderBand.TagH) / 2f);
+            return HeaderBand.PlaceW(HeaderBand.PlaceContentW(nameW, tagWs, backW), HeaderBand.PlaceWidth);
         }
 
         /// <summary>A button's width in the row, 0 when it does not stand (the row closes up over it).</summary>
