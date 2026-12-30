@@ -33,9 +33,15 @@ namespace DungeonCore
 
         /// <summary>
         /// Stamina one move on the map takes in a run whose moves tire (ExplorationState.MovesTire,
-        /// dungeon_exploration_v4.md §4.3), down to 0. There <see cref="FieldRecovery"/> comes with a won encounter, not with a new node.
+        /// dungeon_exploration_v4.md §3.4), down to 0. There <see cref="WinRecovery"/> comes with a won encounter, and a new node gives nothing.
         /// </summary>
         public const int MoveCost = 1;
+
+        /// <summary>
+        /// Stamina a won encounter gives back in a run whose moves tire. 5 is provisional: 3 let too few first
+        /// dives through layer 1 (dungeon_exploration_v4.md §3.4). Setting it to 3 is the whole way back.
+        /// </summary>
+        public const int WinRecovery = 5;
 
         /// <summary>max = clamp(base + clamp(temp, −4..+10), 3..20); the base is 10 plus what the explorer's 証 gave.</summary>
         public static int MaxStamina(int tempModifierSum, int baseMax = BaseMaxStamina)

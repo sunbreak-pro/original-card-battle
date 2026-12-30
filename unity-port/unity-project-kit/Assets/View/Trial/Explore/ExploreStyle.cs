@@ -35,6 +35,9 @@ namespace Trial.Explore
         // js: scenes/explore/ExploreScene.js:276
         public const float EndLifeX = 24f, EndLifeY = 980f, EndLifeW = 288f, EndLifeH = 68f;
 
+        /// <summary>The button between the whole wood and the near view, at the right of the sheet's heading: over no place of the map.</summary>
+        public const float ZoomX = 1704f, ZoomY = 131f, ZoomW = 168f, ZoomH = 40f;
+
         // js: scenes/explore/ExploreScene.js:277
         public const float HintX = 336f, HintY = 980f, HintW = 724f, HintH = 68f;
 
@@ -69,6 +72,8 @@ namespace Trial.Explore
         public const int ZMap = 2;
         /// <summary>.ocbg-explore-detail (explore.css:134).</summary>
         public const int ZDetail = 3;
+        /// <summary>The zoom button: on the detail panel, under the cards.</summary>
+        public const int ZZoom = 4;
         /// <summary>.ocbg-explore-banner (explore.css:115).</summary>
         public const int ZBanner = 4;
         /// <summary>.ocbg-explore-lullview (explore.css:351).</summary>
@@ -233,6 +238,8 @@ namespace Trial.Explore
 
         /// <summary>explore.css:134 .ocbg-explore-detail's transition (its look is the panel unit's).</summary>
         public const string DetailTransition = "opacity 400ms ease-in-out";
+
+        public const string ZoomCss = "z-index: 4; font-size: 18px; letter-spacing: .04em;";
 
         /// <summary>explore.css:211 .ocbg-explore-endlife (over .ocbg-btn).</summary>
         public const string EndLifeCss = "z-index: 6; font-size: 22px; letter-spacing: .08em;";

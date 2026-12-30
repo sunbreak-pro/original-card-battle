@@ -87,6 +87,14 @@ namespace DungeonCore
             return new LayerMap(Layer, Seed, Nodes, WildMap.EdgesOf(Wood, record), Wood, record);
         }
 
+        /// <summary>This map with a way of the life's own between two places no open path joins; the same map where one does.</summary>
+        public LayerMap Tread(int from, int to)
+        {
+            if (Wood == null || Record == null || Neighbours(from).Contains(to)) return this;
+            WoodRecord record = Record.With(Wood.PathOf(from, to));
+            return new LayerMap(Layer, Seed, Nodes, WildMap.EdgesOf(Wood, record), Wood, record);
+        }
+
         /// <summary>This map with what one unknown place turned out to hold.</summary>
         public LayerMap Reveal(int nodeId, NodeKind kind)
         {
@@ -130,6 +138,10 @@ namespace DungeonCore
         /// </summary>
         public IReadOnlyList<int> Neighbours(int id) =>
             Successors(id).Concat(Predecessors(id)).Distinct().OrderBy(x => x).ToList();
+
+        /// <summary>Everywhere one step leads: the neighbours, and in a wood the scenes near enough to cut across to (Wood.CutsFrom).</summary>
+        public IReadOnlyList<int> Reach(int id) =>
+            Wood == null ? Neighbours(id) : Neighbours(id).Concat(Wood.CutsFrom(id)).Distinct().OrderBy(x => x).ToList();
 
         public IReadOnlyList<MapNode> Row(int row) =>
             Nodes.Where(n => n.Row == row).OrderBy(n => n.Column).ToList();

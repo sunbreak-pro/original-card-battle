@@ -109,6 +109,7 @@ namespace DungeonCore
         {
             if (!CanStep(state, nodeId)) throw new ExplorationRuleException(WhyNoStep(state, nodeId));
             if (state.MovesTire) state = state.With(stamina: Math.Max(0, state.Stamina - StaminaRules.MoveCost));
+            state = state.With(map: state.Map.Tread(state.CurrentNodeId, nodeId));
             if (state.HasResolved(nodeId)) return state.With(currentNodeId: nodeId);
             return Resolve(state, nodeId, choice);
         }
@@ -121,14 +122,14 @@ namespace DungeonCore
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             return state.Phase == RunPhase.Exploring
-                && state.Map.Neighbours(state.CurrentNodeId).Contains(nodeId)
+                && state.Map.Reach(state.CurrentNodeId).Contains(nodeId)
                 && (state.HasResolved(nodeId) || !state.Calendar.IsExpired);
         }
 
         private static string WhyNoStep(ExplorationState state, int nodeId)
         {
             if (state.Phase != RunPhase.Exploring) return $"the layer is no longer being explored ({state.Phase})";
-            if (!state.Map.Neighbours(state.CurrentNodeId).Contains(nodeId)) return $"node {nodeId} does not touch node {state.CurrentNodeId}";
+            if (!state.Map.Reach(state.CurrentNodeId).Contains(nodeId)) return $"node {nodeId} does not touch node {state.CurrentNodeId}";
             return "the calendar has run out";
         }
 
@@ -148,6 +149,8 @@ namespace DungeonCore
                 throw new ExplorationRuleException("a jump needs a node to jump to, and none is picked yet");
 
             WildPath? log = index >= 0 && index < carried.Count ? WildRules.LogToBurn(state.Map, state.CurrentNodeId, carried[index]) : null;
+            if (index >= 0 && index < carried.Count && carried[index].Kind == ReliefKind.Marker && !state.Map.IsWild)
+                throw new ExplorationRuleException("nobody strays on this layer");
             if (log == null && index >= 0 && index < carried.Count && carried[index].Kind == ReliefKind.Battle)
                 throw new ExplorationRuleException("this consumable does nothing here outside battle");
 
@@ -159,6 +162,7 @@ namespace DungeonCore
                 ReliefKind.HealHp => state.With(loadout: loadout, hp: Math.Min(state.MaxHp, state.Hp + Share(state.MaxHp, HealPercent(state, used)))),
                 ReliefKind.MaxStamina => state.With(loadout: loadout, tempMaxStaminaMod: Clamp(state.TempMaxStaminaMod + used.Amount)),
                 ReliefKind.RefillStamina => state.With(loadout: loadout, stamina: state.MaxStamina),
+                ReliefKind.Marker => state.With(loadout: loadout, sureSteps: used.Amount),
                 _ => state.With(loadout: loadout),
             };
         }
@@ -173,13 +177,14 @@ namespace DungeonCore
         /// <summary>
         /// Whether <see cref="UseConsumable"/> takes this slot: the run goes on, the slot holds an
         /// item, and the item is neither a jump waiting for a node to jump to nor one used in battle only — save 竜脂 beside
-        /// a path a 倒木 shut (WildRules.LogToBurn).
+        /// a path a 倒木 shut (WildRules.LogToBurn). 目印の紐 needs a wood: nobody strays on the other layers' maps.
         /// </summary>
         public static bool CanUseConsumable(ExplorationState state, int index)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             var carried = state.Loadout.Consumables;
             return !state.IsOver && index >= 0 && index < carried.Count
+                && (carried[index].Kind != ReliefKind.Marker || state.Map.IsWild)
                 && (carried[index].Kind is not (ReliefKind.Teleport or ReliefKind.Battle) || WildRules.LogToBurn(state.Map, state.CurrentNodeId, carried[index]) != null);
         }
 
@@ -265,8 +270,8 @@ namespace DungeonCore
         /// Hands a battle's result back to the run. HP and stamina carry across battles
         /// (concept-v3.md §7.1); the battle's own max-stamina swings do not (battle_core_v4.md §6.2). Winning the
         /// king room's boss fight brings the region's king down (CalendarState.KingDown). Wiring this to the battle
-        /// core itself is #99. Where moves tire, the breath a new node gave (StaminaRules.FieldRecovery) comes
-        /// with the win instead (dungeon_exploration_v4.md §4.3).
+        /// core itself is #99. Where moves tire, a win gives stamina back (StaminaRules.WinRecovery) in place
+        /// of the breath a new node gave (dungeon_exploration_v4.md §3.4).
         /// </summary>
         public static ExplorationState ReportBattle(ExplorationState state, int hpAfter, int staminaAfter)
         {
@@ -275,7 +280,7 @@ namespace DungeonCore
             int hp = Math.Max(0, Math.Min(state.MaxHp, hpAfter));
             int stamina = Math.Max(0, Math.Min(state.MaxStamina, staminaAfter));
             if (hp == 0) return state.With(hp: hp, stamina: stamina, phase: RunPhase.Fallen);
-            if (state.MovesTire) stamina = Math.Min(state.MaxStamina, stamina + StaminaRules.FieldRecovery);
+            if (state.MovesTire) stamina = Math.Min(state.MaxStamina, stamina + StaminaRules.WinRecovery);
 
             if (!IsKingFight(state)) return state.With(hp: hp, stamina: stamina);
 
@@ -368,7 +373,8 @@ namespace DungeonCore
                 tempMaxStaminaMod: temp,
                 trainingMarks: marks,
                 phase: phase,
-                nextStepFree: state.NextStepFree && !hasteSpent);
+                nextStepFree: state.NextStepFree && !hasteSpent,
+                sureSteps: Math.Max(0, state.SureSteps - 1));
         }
 
         /// <summary>

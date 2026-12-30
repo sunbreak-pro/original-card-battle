@@ -51,6 +51,12 @@ namespace DungeonContent
         /// <summary>Holds a boss's own state one stack lower than it would otherwise sit.</summary>
         BluntBossState,
 
+        /// <summary>In a wood, straying becomes less likely by Amount percent (dungeon_exploration_v4.md §3.4).</summary>
+        SteadyPace,
+
+        /// <summary>In a wood, the next Amount new places are entered without straying.</summary>
+        MarkTrail,
+
         /// <summary>Used in battle: the next Amount attacks hit harder (強化, battle_core_v4.md §9.2).</summary>
         Empower,
 
@@ -87,6 +93,8 @@ namespace DungeonContent
             ItemEffect.MaxStamina => EffectSide.Exploration,
             ItemEffect.RefillStamina => EffectSide.Exploration,
             ItemEffect.Teleport => EffectSide.Exploration,
+            ItemEffect.SteadyPace => EffectSide.Exploration,
+            ItemEffect.MarkTrail => EffectSide.Exploration,
             ItemEffect.WiderStart => EffectSide.Battle,
             ItemEffect.OpeningStamina => EffectSide.Battle,
             ItemEffect.OpeningGuard => EffectSide.Battle,
@@ -112,6 +120,8 @@ namespace DungeonContent
             ItemEffect.MaxStamina => $"最大スタミナ +{amount}",
             ItemEffect.RefillStamina => "スタミナが全回復",
             ItemEffect.Teleport => $"未踏のノードへ {amount} 度だけ跳ぶ",
+            ItemEffect.SteadyPace => $"森で道をそれる見込み −{amount}%",
+            ItemEffect.MarkTrail => $"森で {amount} 回、道をそれずに進む",
             ItemEffect.WiderStart => $"開始の間合い +{amount}",
             ItemEffect.OpeningStamina => $"開始のスタミナ +{amount}",
             ItemEffect.OpeningGuard => $"最初の 1 撃の前に Guard {amount}",
@@ -148,6 +158,8 @@ namespace DungeonContent
             ItemEffect.MaxStamina => "max_stamina",
             ItemEffect.RefillStamina => "refill_stamina",
             ItemEffect.Teleport => "teleport",
+            ItemEffect.SteadyPace => "steady_pace",
+            ItemEffect.MarkTrail => "mark_trail",
             ItemEffect.WiderStart => "wider_start",
             ItemEffect.OpeningStamina => "opening_stamina",
             ItemEffect.OpeningGuard => "opening_guard",

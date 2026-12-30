@@ -57,7 +57,11 @@ namespace Trial.Explore
             ClearCard();
             DrawSheet();
             if (cell != null) DrawLayerCard(cell);
-            else if (room) DrawRoomCard(node, hovering);
+            else if (room)
+            {
+                DrawRoomCard(node, hovering);
+                DrawBranches(node);
+            }
         }
 
         /// <summary>The card goes (its buttons went with ClearDetail's focus list).</summary>
@@ -65,6 +69,19 @@ namespace Trial.Explore
         {
             if (RoomCard) Ui.Remove(RoomCard);
             RoomCard = null;
+            if (BranchLines) Ui.Remove(BranchLines);
+            BranchLines = null;
+        }
+
+        /// <summary>The branches a step toward the place could stray along, while its card is up (the painted map only).</summary>
+        private PathGraphic BranchLines;
+
+        private void DrawBranches(NodePanel node)
+        {
+            if (Pictures == null || node.Branches.Count == 0) return;
+            BranchLines = PathGraphic.Make(EdgesLayer, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-branches");
+            foreach (Tunnel t in node.Branches) BranchLines.Add(ExploreEdgeView.LineLayer(ExploreEdgeView.Curve(t, false), MapArt.BranchUnder));
+            foreach (Tunnel t in node.Branches) BranchLines.Add(ExploreEdgeView.LineLayer(ExploreEdgeView.Curve(t, false), MapArt.Branch));
         }
 
         /// <summary>The sheet: a row for each kind on the map (its icon, its name and what waits there).</summary>
@@ -165,7 +182,8 @@ namespace Trial.Explore
                 foreach (string warning in opt.Forecast.Warnings) y += CardText("！ " + warning, CardLineCss, pad, y, cw);
             }
             Vector2 p = SpotPos(node);
-            FinishCard(y + pad, p.x, p.y, FaceWOf(node), 2f * HalfHOf(node), node.Id, buttons);
+            MapPoint at = View.ToStage(p.x, p.y);
+            FinishCard(y + pad, at.X, at.Y, FaceWOf(node) * View.Scale, 2f * HalfHOf(node) * View.Scale, node.Id, buttons);
         }
 
         /// <summary>The card of a layer of the depth column: its name and what is known of it, or that nobody reached it.</summary>
@@ -201,7 +219,7 @@ namespace Trial.Explore
             box.transform.SetAsFirstSibling();
             box.raycastTarget = buttons;
             UiNode panel = UiNode.Of(Detail);
-            MapPoint at = MapSheet.CardAt(x, y, boxW, boxH, MapSheet.CardW, h, MapSheet.Obstacles(Screen, own, panel.Y + panel.H));
+            MapPoint at = MapSheet.CardAt(x, y, boxW, boxH, MapSheet.CardW, h, MapSheet.Obstacles(Screen, own, panel.Y + panel.H, View));
             Ui.Place(RoomCard, at.X, at.Y, MapSheet.CardW, h);
             UiNode node = UiNode.Of(RoomCard);
             node.Z = ExploreStyle.ZCarried;

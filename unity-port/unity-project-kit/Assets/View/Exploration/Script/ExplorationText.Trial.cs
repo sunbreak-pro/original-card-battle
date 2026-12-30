@@ -226,6 +226,11 @@ namespace Exploration
         public const string ReturnEffect = "生還後、次の代の出立まで 1 日";
 
         /// <summary>早駆けの丸薬 (consumable): the next new node takes no day.</summary>
+        /// <summary>目印の紐, used.</summary>
+        public static string MarkerEffect(int steps) => $"次の {steps} 回、道をそれない";
+
+        public const string MarkerElsewhere = "この層では道をそれない";
+
         public const string HasteEffect = "次の新しいノード 1 つで日が進まない";
 
         /// <summary>
@@ -267,6 +272,7 @@ namespace Exploration
             ReliefKind.Return => ReturnEffect,
             ReliefKind.Survey => "相手を選ぶ",
             ReliefKind.Interlude => $"休憩 +{amount}%",
+            ReliefKind.Compass => "森で道をそれにくい",
             _ => "",
         };
 

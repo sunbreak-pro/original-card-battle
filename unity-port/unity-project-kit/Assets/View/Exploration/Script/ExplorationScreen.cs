@@ -253,6 +253,9 @@ namespace Exploration
 
         public float SpotY { get; init; }
 
+        /// <summary>Where a step toward the place could stray to (WildLook.Branch), drawn while its card is up; empty when it cannot.</summary>
+        public IReadOnlyList<Tunnel> Branches { get; init; } = new Tunnel[0];
+
         /// <summary>An earlier walk entered the place, and this one has not.</summary>
         public bool Remembered { get; init; }
 

@@ -89,6 +89,7 @@ namespace Trial.Explore
         {
             _art = art;
             Ground = ArtImage.Load(art.Ground);
+            Frame = ArtImage.Load(art.Frame);
         }
 
         /// <summary>The screen's pictures, or null when the layer has none or one of them is missing.</summary>
@@ -101,6 +102,8 @@ namespace Trial.Explore
         }
 
         public Sprite Ground { get; }
+
+        public Sprite Frame { get; }
 
         public Sprite Select => ArtImage.Load(_art.Select);
 

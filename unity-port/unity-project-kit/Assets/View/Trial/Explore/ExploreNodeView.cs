@@ -316,7 +316,7 @@ namespace Trial.Explore
         }
 
         /// <summary>The word lies on the paper: the page's ink with clean paper round it.</summary>
-        private const string WayWordCss = "font: 800 24px/30px var(--font-display); color: " + MapArt.Ink + "; white-space: nowrap; text-shadow: 0 0 5px #e6dcc2, 0 0 3px #e6dcc2;";
+        private const string WayWordCss = "font: 800 18px/22px var(--font-display); color: " + MapArt.Ink + "; white-space: nowrap; text-shadow: 0 0 5px #e6dcc2, 0 0 3px #e6dcc2;";
 
         private static ExploreNodeView Bare(RectTransform parent, NodePanel n, StrataPalette palette, float cx, float cy, float side, string name)
         {

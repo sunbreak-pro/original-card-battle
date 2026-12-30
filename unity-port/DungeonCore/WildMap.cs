@@ -12,7 +12,7 @@ namespace DungeonCore
     /// </summary>
     public static class WildMap
     {
-        public static bool Has(int layer) => layer == 1;
+        public static bool Has(int layer) => WoodPlan.Of(layer) != null;
 
         /// <summary>
         /// The layer's map as it stands on arrival. <paramref name="seed"/> is kept for the life's draws;
@@ -21,12 +21,12 @@ namespace DungeonCore
         /// </summary>
         public static LayerMap Of(int layer, ulong seed, WoodRecord? record = null, bool trace = false)
         {
-            if (!Has(layer)) throw new ArgumentOutOfRangeException(nameof(layer), layer, "the layer is no wood");
+            WoodPlan plan = WoodPlan.Of(layer) ?? throw new ArgumentOutOfRangeException(nameof(layer), layer, "the layer is no wood");
             record ??= new WoodRecord(seed);
-            Wood wood = Wood.Grow(record.Seed);
+            Wood wood = Wood.Grow(plan, record.Seed);
             NodeKind KindOf(WildPlace p) =>
                 p.Row == 0 ? NodeKind.Battle
-                : p.Row == Wood.BossRow ? NodeKind.Boss
+                : p.Row == plan.BossRow ? NodeKind.Boss
                 : trace && p.Id == wood.TracePlace ? NodeKind.Trace
                 : record.KindAt(p.Id) == NodeKind.Rest ? NodeKind.Rest
                 : NodeKind.Unknown;
@@ -36,6 +36,7 @@ namespace DungeonCore
 
         internal static IReadOnlyDictionary<int, IReadOnlyList<int>> EdgesOf(Wood wood, WoodRecord record) =>
             wood.Places.ToDictionary(p => p.Id,
-                p => (IReadOnlyList<int>)wood.Paths.Where(e => e.From == p.Id && !record.IsShut(e)).Select(e => e.To).ToList());
+                p => (IReadOnlyList<int>)wood.Paths.Where(e => e.From == p.Id && !record.IsShut(e)).Select(e => e.To)
+                    .Concat(record.Trodden.Where(e => e.From == p.Id).Select(e => e.To)).ToList());
     }
 }
