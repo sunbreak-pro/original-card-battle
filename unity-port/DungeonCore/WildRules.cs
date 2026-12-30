@@ -291,7 +291,7 @@ namespace DungeonCore
         /// the same way finds the same things and another order finds others.
         /// </summary>
         public static ulong Seed(ulong layerSeed, int nodeId, int stepsBefore) =>
-            unchecked((layerSeed * SeededRng.Mix1 + (ulong)(nodeId + 1)) * SeededRng.Gamma + (ulong)stepsBefore);
+            new SeededRng(unchecked((layerSeed * SeededRng.Mix1 + (ulong)(nodeId + 1)) * SeededRng.Gamma + (ulong)stepsBefore)).NextUInt64();
 
         private static int Draw(IReadOnlyList<int> weights, IRng rng)
         {

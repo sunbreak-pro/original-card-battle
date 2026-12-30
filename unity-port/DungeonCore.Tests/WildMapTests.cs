@@ -27,6 +27,14 @@ public class WildMapTests
     }
 
     [Test]
+    public void LivesThatFollowEachOtherWalkDifferentWoods()
+    {
+        var woods = Enumerable.Range(0, 300).Select(life => Wood.Grow(unchecked((ulong)life * SeededRng.Gamma + 1)))
+            .Select(w => string.Join(",", w.Places.Select(p => (p.CellX, p.CellY, p.Mark)))).ToList();
+        Assert.That(woods, Is.Unique);
+    }
+
+    [Test]
     public void EveryWoodOpensFourWaysAndHidesOneBossSixDaysOff()
     {
         foreach (Wood wood in Woods())

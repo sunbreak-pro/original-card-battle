@@ -213,6 +213,8 @@ namespace Trial.Bridge.Tests
                     s.Act(ScreenAction.ConfirmEndLife);
                     continue;
                 }
+                // the place just reached turned out to be a 休息, which waits at its door for the choice
+                if (s.DoorNode >= 0) { Assert.That(s.Step(s.DoorNode), Is.True); continue; }
                 List<MapNode> open = st.Map.Nodes.Where(n => ExplorationReducer.CanStep(st, n.Id)).ToList();
                 List<MapNode> fresh = open.Where(n => !st.HasResolved(n.Id)).ToList();
                 // nothing new next to it: back over resolved nodes toward the nearest new one, or it paces between two nodes
@@ -227,10 +229,10 @@ namespace Trial.Bridge.Tests
         [Test]
         public void WholeLivesSettledFightByFight_ChainsIncluded_ReplayFromEverySaveToTheSameFights()
         {
-            // Lives 4, 18 and 23 end in the walker below. Most lives outlast it: once every neighbour is resolved it
-            // keeps stepping between the same nodes, so a change of the cards or of layer 1's enemies moves this list.
+            // Three short lives that each meet an encounter of several fights. A change of the woods, the cards or
+            // layer 1's enemies moves this list.
             int chains = 0;
-            foreach (int seed in new[] { 4, 18, 23 })
+            foreach (int seed in new[] { 36, 42, 53 })
             {
                 NewLifeResult life = NewLife(seed);
                 var saves = new List<LifeLog>();

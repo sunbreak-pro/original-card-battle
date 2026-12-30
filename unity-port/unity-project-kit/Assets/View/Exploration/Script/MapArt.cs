@@ -190,6 +190,11 @@ namespace Exploration
                 list.Add(new CardObstacle(MapLayout.AreaCentreX + MapLayout.OffsetX(n.SpotX), MapLayout.AreaCentreY + MapLayout.OffsetY(n.SpotY),
                     screen.Strata.Width(n.Kind), screen.Strata.Height(n.Kind), cost));
             }
+            // the branches of a place that may be strayed from are read together with its card
+            NodePanel aimed = own < 0 ? null : screen.Node(own);
+            if (aimed != null)
+                foreach (Tunnel t in aimed.Branches)
+                    list.Add(Between(Math.Min(t.Start.X, t.End.X), Math.Min(t.Start.Y, t.End.Y), Math.Max(t.Start.X, t.End.X), Math.Max(t.Start.Y, t.End.Y), KeepClear));
             float right = StageW - CardEdge, bottom = StrataLayout.StageBottom;
             list.Add(Between(StrataLayout.DetailLeft, PanelTop, right, panelBottom, PanelCost));
             list.Add(Between(StrataLayout.DetailLeft, panelBottom, right, bottom, CarriedCost));

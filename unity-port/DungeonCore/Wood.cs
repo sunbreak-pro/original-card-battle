@@ -157,7 +157,9 @@ namespace DungeonCore
 
         public static Wood Grow(ulong seed)
         {
-            var rng = new SeededRng(seed);
+            // the seeds of lives that follow each other lie a whole number of the stream's steps apart, so without this mixing
+            // the tries of one life run into the next one's and both settle on the same wood
+            var rng = new SeededRng(new SeededRng(seed).NextUInt64());
             for (int attempt = 0; attempt < MaxTries; attempt++)
             {
                 Wood? wood = TryGrow(seed, rng);

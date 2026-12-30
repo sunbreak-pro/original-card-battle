@@ -314,6 +314,8 @@ namespace Trial.Bridge.Tests
                     s.Act(ScreenAction.ConfirmEndLife);
                     continue;
                 }
+                // the place just reached turned out to be a 休息, which waits at its door for the choice
+                if (s.DoorNode >= 0) { Assert.That(s.Step(s.DoorNode), Is.True); continue; }
                 List<MapNode> open = st.Map.Nodes.Where(n => ExplorationReducer.CanStep(st, n.Id)).ToList();
                 List<MapNode> fresh = open.Where(n => !st.HasResolved(n.Id)).ToList();
                 // nothing new next to it: back over resolved nodes toward the nearest new one (#1049's longer maps)
@@ -356,10 +358,10 @@ namespace Trial.Bridge.Tests
         }
 
         // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive; a change to one of
-        // them can ask for other seeds. With layer 1's wood (#1085), only 6 of the 480 lineages
-        // tried (1020 to 1499) play the story: in the rest, life 2 falls or misses the trace.
-        [TestCase(1100UL)]
-        [TestCase(1247UL)]
+        // them can ask for other seeds. With layer 1's wood (#1085), only 4 of the 200 lineages
+        // tried (1020 to 1219) play the story: in the rest, life 2 falls or misses the trace.
+        [TestCase(1105UL)]
+        [TestCase(1113UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
             var app = new App(Inheritance.NewLineage(lineageSeed));
