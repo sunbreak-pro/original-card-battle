@@ -258,7 +258,7 @@ public class DeckTests
     }
 
     [Test]
-    public void TheInitialKinds_AreThirtyOnceEach_EightOfThemMoving()
+    public void TheInitialKinds_AreThirtyOnceEach_SevenOfThemMoving()
     {
         var deck = Decks.InitialForty();
         var built = deck.Build();
@@ -266,8 +266,8 @@ public class DeckTests
         Assert.That(Decks.InitialFortyIds, Is.EqualTo(CardCatalog.Initial.Select(c => c.Id)));
         Assert.That(built, Has.Count.EqualTo(30));
         Assert.That(deck.Rows.Select(r => r.Copies), Is.All.EqualTo(1));
-        // swordsman_cards_v4 §4.4 (v4.19): 移動の効果を持つカードは「初期は 8」.
-        Assert.That(built.Count(c => AttributeRule.HasMovement(c.Def.Face)), Is.EqualTo(8));
+        // swordsman_cards_v4 §4.4 (v4.21): 移動の効果を持つカードは「初期は 7」.
+        Assert.That(built.Count(c => AttributeRule.HasMovement(c.Def.Face)), Is.EqualTo(7));
     }
 
     [Test]
@@ -275,9 +275,9 @@ public class DeckTests
     {
         var deal = Bench.DealOpeningHands(Decks.InitialForty(), baseSeed: 1, hands: 4000);
         Assert.That(deal.Hands, Is.EqualTo(4000));
-        // C(23,6) / C(32,6) ≈ 11.1% (the thirty-two kinds, nine of them moving, #898); 4,000 hands sit within ±2 pt of
+        // C(23,6) / C(30,6) ≈ 17.0% (the thirty kinds, seven of them moving); 4,000 hands sit within ±2 pt of
         // it nearly always.
-        Assert.That(deal.Rate, Is.EqualTo(100 * DeskCalc.NoneInHand(32, 9, Constants.HandDraw)).Within(2.0));
+        Assert.That(deal.Rate, Is.EqualTo(100 * DeskCalc.NoneInHand(30, 7, Constants.HandDraw)).Within(2.0));
 
         var rng = new SeededRng(Runner.SeedFor(1, "hand", "initial_forty", 0));
         var state = TurnLoop.Start(Runner.Setup(Decks.InitialForty(), Enemies.All[0]), rng).State;

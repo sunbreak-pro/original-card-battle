@@ -143,12 +143,12 @@ namespace BattleCore
 
         // ---- M ----
 
-        /// <summary>#25. Steps forward one and draws. A starter card (§2.1): no trait since #1038.</summary>
+        /// <summary>#25. Draws three and does not move (v4.21). A starter card (§2.1): no trait since #1038.</summary>
         public static readonly CardDef Footwork = new CardDef(
-            "footwork", "足運び", BattleAttribute.None, 1,
-            new Face(Move: 1, Draw: 1),
+            "footwork", "足運び", BattleAttribute.Skill, 1,
+            new Face(Draw: 3),
             Targets: TargetKind.Self,
-            Description: "先に足を運ぶ");
+            Description: "歩きながら次の手を探る");
 
         /// <summary>#26. Leaps back two behind 4 Guard, +3 more into an attack omen.</summary>
         public static readonly CardDef BackLeap = new CardDef(

@@ -180,11 +180,11 @@ namespace Depiction.Bridge.Tests
         }
 
         [TestCase("kesa_cut", "間合いが 0 なら、威力 +5", "間合いが 0 なら、この札の威力 9 → 14")]
-        [TestCase("brace", "出した後のスタミナが 6 以上なら、次のターンの回復 +1", "出した後のスタミナが 6 以上なら、次ターンの回復 3 → 4")]
+        [TestCase("brace", "出した後のスタミナが 6 以上なら、次のターンのスタミナ回復 +1", "出した後のスタミナが 6 以上なら、次ターンのスタミナ回復 3 → 4")]
         [TestCase("keen_eye", "出すとき、敵の予兆が攻撃なら、ドロー +1", "出すとき、敵の予兆が攻撃なら、さらに 1 枚引く")]
         [TestCase("war_cry", "直前に出した札もスキルの札なら、脆化 2 も付ける", "直前に出した札もスキルの札なら、敵に脆化 2 も付ける")]
         [TestCase("back_leap", "敵の予兆が攻撃なら、Guard +3", "敵の予兆が攻撃なら、この札の Guard 4 → 7")]
-        [TestCase("body_check", "間合いが 0 なら、威力 +6。その場合、次のターンの回復が 1 減る", "間合いが 0 なら、威力 3 → 9。ただし次ターンの回復 3 → 2")]
+        [TestCase("body_check", "間合いが 0 なら、威力 +6。その場合、次のターンのスタミナ回復が 1 減る", "間合いが 0 なら、威力 3 → 9。ただし次ターンのスタミナ回復 3 → 2")]
         [TestCase("stone_throw", "間合いが 2 以上なら、この札のコスト −1", "間合いが 2 以上なら、この札のコスト 2 → 1")]
         [TestCase("observe", "出した後の手札が 2 枚以下なら、ドロー +1", "出した後の手札が 2 枚以下なら、さらに 1 枚引く")]
         public void TheConditionalEffect_IsOneSentence_AndTheHoverLineGivesTheNumbers(string id, string sentence, string hover)

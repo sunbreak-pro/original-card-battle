@@ -131,13 +131,13 @@ namespace Depiction.Bridge.Tests
             Assert.That(brace.Aim, Is.EqualTo(CardAim.Self));
             Assert.That(brace.Affects, Is.EqualTo(UnitSide.Player));
             Assert.That(brace.TypeLabel, Is.EqualTo("防御・自分"));
-            Assert.That(brace.ConditionText, Is.EqualTo("出した後のスタミナが 6 以上なら、次のターンの回復 +1"));
+            Assert.That(brace.ConditionText, Is.EqualTo("出した後のスタミナが 6 以上なら、次のターンのスタミナ回復 +1"));
             Assert.That(brace.TraitLit, Is.True, "10 − 2 = 8 left");
             Assert.That(brace.RequiredRangeGlyph, Is.EqualTo(""), "a self card reads no reach");
 
             CardFace bodyCheck = frame.Hand.First(c => c.Name == "体当たり");
             Assert.That(bodyCheck.Description, Is.EqualTo("敵に 3 ダメージ。鈍足を 2 付与する。"), "§5: 「<語> を n 付与する」");
-            Assert.That(bodyCheck.ConditionText, Is.EqualTo("間合いが 0 なら、威力 +6。その場合、次のターンの回復が 1 減る"));
+            Assert.That(bodyCheck.ConditionText, Is.EqualTo("間合いが 0 なら、威力 +6。その場合、次のターンのスタミナ回復が 1 減る"));
             Assert.That(bodyCheck.RequiredRangeGlyph, Is.EqualTo("0〜1"), "#179: v4.3 reaches 0〜1");
 
             CardFace feint = frame.Hand.First(c => c.Name == "牽制");

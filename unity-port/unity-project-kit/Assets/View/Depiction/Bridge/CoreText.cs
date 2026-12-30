@@ -102,7 +102,7 @@ namespace Depiction.Bridge
                 Aim = single ? CardAim.Single : CardAim.Self,
                 Affects = single ? (UnitSide?)null : all ? UnitSide.Enemy : UnitSide.Player,
                 TypeLabel = KindWord(kind) + (single ? "・敵単体" : all ? "・敵全体" : "・自分"),
-                Description = Describe(def.Face, def.Attributes),
+                Description = Describe(def.Face, def.Attributes, CardFaceText.AimsAtAll(def)),
                 ValueText = ValueOf(def.Face, def.Attributes),
                 TraitLit = def.Trait != null && preview != null && preview.TraitHolds,
                 // §2.4: the reach is printed on the card; the core's CanPlay (OutOfReach) is what
@@ -154,10 +154,10 @@ namespace Depiction.Bridge
         /// One short sentence per face, in resolution order. §5: a status on the opponent reads
         /// 「<語> を n 付与する」, one on the one playing 「自分に <語> を n 付与する」.
         /// </summary>
-        public static string Describe(Face face, BattleAttribute attributes)
+        public static string Describe(Face face, BattleAttribute attributes, bool everyone = false)
         {
             var sentences = new List<string>();
-            if (attributes.HasFlag(BattleAttribute.Attack)) sentences.Add("敵に " + face.Power + " ダメージ。");
+            if (attributes.HasFlag(BattleAttribute.Attack)) sentences.Add((everyone ? "敵全体に " : "敵に ") + face.Power + (everyone ? " ダメージ与える。" : " ダメージ。"));
             if (face.Break > 0) sentences.Add("崩し " + face.Break + "。");
             if (face.Move > 0) sentences.Add("前へ " + face.Move + " 動く。");
             else if (face.Move < 0) sentences.Add("後ろへ " + (-face.Move) + " 動く。");
@@ -273,8 +273,8 @@ namespace Depiction.Bridge
         {
             var parts = new List<string>();
             if (guard > 0) parts.Add("Guard +" + guard);
-            if (recovery > 0) parts.Add("回復 +" + recovery);
-            if (nextRecovery > 0) parts.Add("次の回復 +" + nextRecovery);
+            if (recovery > 0) parts.Add("スタミナ回復 +" + recovery);
+            if (nextRecovery > 0) parts.Add("次のスタミナ回復 +" + nextRecovery);
             return string.Join("、", parts);
         }
 
@@ -341,7 +341,7 @@ namespace Depiction.Bridge
             {
                 case TraitEffect.PowerBonus: return "威力 +" + trait.Amount;
                 case TraitEffect.GuardBonus: return "Guard +" + trait.Amount;
-                case TraitEffect.NextTurnRecovery: return "次の回復 +" + trait.Amount;
+                case TraitEffect.NextTurnRecovery: return "次のスタミナ回復 +" + trait.Amount;
                 case TraitEffect.HeavyBlow: return "威力 +" + Constants.HeavyBlowPower;
                 case TraitEffect.StaminaGain: return "スタミナ +" + trait.Amount;
                 case TraitEffect.Draw: return "ドロー +" + trait.Amount;

@@ -167,30 +167,31 @@ namespace BattleCore.Tests
             AssertGrowth(id, c => c.Face.Guard, new[] { 4, 6, 9, 9 });
         }
 
-        [TestCase("footwork")]
-        [TestCase("leap_back")]
-        public void Extend_OnAMovementCardWithADraw_DrawsOneMoreFromStep2(string id)
+        [TestCase("footwork", 3)]
+        [TestCase("leap_back", 1)]
+        public void Extend_OnACardWithADraw_DrawsOneMoreFromStep2(string id, int draw)
         {
-            AssertGrowth(id, c => c.Face.Draw, new[] { 1, 1, 2, 2 });
+            AssertGrowth(id, c => c.Face.Draw, new[] { draw, draw, draw + 1, draw + 1 });
         }
 
         [Test]
-        public void Extend_OnTheDash_GivesOneMoreStaminaFromStep2()
+        public void Extend_OnTheBareDash_GivesASmallGuard_AndNoStamina()
         {
-            AssertGrowth("dash_in", c => c.Face.StaminaGain, new[] { 1, 1, 2, 2 });
+            AssertGrowth("dash_in", c => c.Face.Guard, new[] { 0, 2, 4, 4 });
+            Assert.That(Mastery.Master(CardCatalog.DashIn, 3, MasteryProfiles.Find("dash_in")!).Face.StaminaGain, Is.EqualTo(0));
         }
 
         [Test]
-        public void TheFiveMovementCards_AreTheExtendOnesOfTheSix()
+        public void FourOfTheFiveMovementCards_AreExtendOnes()
         {
-            // §2.1: six movement-centred cards; 間合い切り (#28) is 型替え, the other five are 伸び.
+            // §2.1: five movement-centred cards; 間合い切り (#28) is 型替え, the other four are 伸び.
             var movement = CardCatalog.All.Where(c => AttributeRule.IsMovementCard(c.Attributes, c.Face)).ToList();
 
             Assert.Multiple(() =>
             {
-                Assert.That(movement.Count, Is.EqualTo(6));
+                Assert.That(movement.Count, Is.EqualTo(5));
                 Assert.That(movement.Where(c => MasteryProfiles.Find(c.Id)!.Kind == MasteryKind.Extend).Select(c => c.Id),
-                    Is.EqualTo(new[] { "footwork", "back_leap", "slide_step", "leap_back", "dash_in" }));
+                    Is.EqualTo(new[] { "back_leap", "slide_step", "leap_back", "dash_in" }));
                 Assert.That(MasteryProfiles.Find("break_off")!.Kind, Is.EqualTo(MasteryKind.Reform));
             });
         }

@@ -385,7 +385,9 @@ namespace Trial.Kit
                 ts = TextStyleOf(size);
                 int lines = values.Count + (conditional ? TextMeasure.Lines(condition, ts, box.W) : 0);
                 foreach (string row in rows) lines += TextMeasure.Lines(row, ts, rowW);
-                if (lines * ts.LineHeightPx <= box.H + 0.5f) break;
+                bool wide = false; // a value's row never wraps, so the size also has to hold the longest of them
+                foreach (OcbCardValue v in values) wide |= Ocb.TextWidth(v.Before + v.N + v.After, ts) > box.W;
+                if (!wide && lines * ts.LineHeightPx <= box.H + 0.5f) break;
             }
             float y = 0f;
             foreach (OcbCardValue v in values)

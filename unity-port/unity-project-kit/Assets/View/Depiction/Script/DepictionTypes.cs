@@ -145,7 +145,7 @@ namespace Depiction
         public bool Lasting;
         /// <summary>
         /// The card's conditional effect as one sentence under its rows ("敵の予兆が攻撃なら、威力 +6。その場合、次の
-        /// ターンの回復が 1 減る"), in no word of its own (#1039). Empty for a card without one.
+        /// ターンのスタミナ回復が 1 減る"), in no word of its own (#1039). Empty for a card without one.
         /// </summary>
         public string ConditionText = "";
         /// <summary>The conditional effect takes stamina off the next turn's recovery, so the prediction carries that mark.</summary>

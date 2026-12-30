@@ -137,7 +137,7 @@ namespace Trial.Kit
                         Detail = "敵に 15 ダメージ。出す前の間合いが 0（隣り合っている）なら、ダメージが 5 増えて 20。" }.WithReach(0, 1);
                 case "kokyu":
                     return new OcbCardDef { Id = "brace", Name = "呼吸を整える", Attr = "defense", Cost = 2, ReachSelf = true, Values = { new OcbCardValue("shield", 9, "Guard ", " を得る") },
-                        Condition = "出した後のスタミナが 6 以上なら、次のターンの回復 +1", Terms = terms,
+                        Condition = "出した後のスタミナが 6 以上なら、次のターンのスタミナ回復 +1", Terms = terms,
                         Detail = "Guard を 9 得る。この札を出したあともスタミナが 6 以上残るなら、次のターン開始のスタミナ回復が 1 増える（3 → 4）。" };
                 case "ushirotobi":
                     terms.Add(new KeyValuePair<string, string>("離れる", "自分が動いて、相手との間合いを広げる"));
@@ -348,7 +348,7 @@ namespace Trial.Kit
             y = 110f;
             Note(pg, "StatusTip, StanceTip", x, y - 22f);
             At(Ocb.StatusTip(pg, "insight", "1"), x, y);
-            At(Ocb.StanceTip(pg, "水の構え", 2, "間合い 2 以上で始まるターンに回復 +2"), x + 360f, y);
+            At(Ocb.StanceTip(pg, "水の構え", 2, "間合い 2 以上で始まるターンにスタミナ回復 +2"), x + 360f, y);
 
             Note(pg, "StatusPanel self (7 chips → +n), foe elite with a swatch, foe at Guard 0", x + 720f, y - 22f, 800f);
             At(Ocb.StatusPanel(pg, new OcbStatusPanelData
@@ -396,7 +396,7 @@ namespace Trial.Kit
             Note(pg, "HoverLine (lit / plain / long), ReachPanel, RefusalLine", x + 640f, y - 22f, 700f);
             At(Ocb.HoverLine(pg, "間合い 2 以上なら、この札の威力 15 → 20", true), x + 640f, y);
             At(Ocb.HoverLine(pg, "いちばん近い敵の予兆が攻撃なら、この札の Guard 4 → 7", false), x + 640f, y + 70f);
-            At(Ocb.HoverLine(pg, "出した後スタミナが 6 以上残れば、次ターンの回復 3 → 4。スタミナは、この札を出したあとに数えます。", false), x + 640f, y + 140f);
+            At(Ocb.HoverLine(pg, "出した後スタミナが 6 以上残れば、次ターンのスタミナ回復 3 → 4。スタミナは、この札を出したあとに数えます。", false), x + 640f, y + 140f);
             At(Ocb.ReachPanel(pg, "相手との間合いが 0〜1 のとき使用可能"), x + 1080f, y);
             At(Ocb.RefusalLine(pg, "スタミナが足りない（あと 1）"), x + 1080f, y + 92f);
 
