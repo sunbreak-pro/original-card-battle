@@ -171,6 +171,9 @@ namespace DungeonCore
         private const string SnareBloom = "snare_bloom";              // 捕り花, layer 1
         private const string GreatMoth = "great_moth";                // 大きな蛾, layer 1
         private const string TwigImp = "twig_imp";                    // 枝の小鬼, layer 1, never alone
+        private const string ForestPelter = "forest_pelter";          // はじけ種, layer 1, never alone
+        private const string ForestPiper = "forest_piper";            // 柳の巫, layer 1, never alone
+        private const string ForestHexer = "forest_hexer";            // 霧吐きの大蛙, layer 1, never alone
         private const string MushroomFolk = "mushroom_folk";          // 茸の小人, layer 1
         private const string ForestSlime = "forest_slime";            // 森のスライム, layer 1
 
@@ -186,10 +189,10 @@ namespace DungeonCore
         private const string DistortionRoot = "distortion_root";      // 歪みの根, layer 7
 
         /// <summary>
-        /// §2.2: the HP of each enemy side by side, in percent. At full HP the starter deck loses nearly every such fight:
-        /// two enemies strike each turn. The elite's are sturdier than the normal ones.
+        /// §2.2: the HP of each enemy side by side, in percent: several strike each turn. GroupHpPercent is a normal group's that
+        /// holds a strong enemy, EliteGroupHpPercent that of an elite made of two normals (layer 4).
         /// </summary>
-        public const int GroupHpPercent = 40, EliteGroupHpPercent = 50;
+        public const int GroupHpPercent = 70, EliteGroupHpPercent = 50;
 
         private static readonly IReadOnlyList<LayerEncounterTable> Tables = Array.AsReadOnly(BuildTables());
 
@@ -218,20 +221,26 @@ namespace DungeonCore
 
         private static LayerEncounterTable[] BuildTables() => new[]
         {
-            // Layer 1. §9 has no elite here: the elite is two of the normals side by side. The boss is
-            // §17's, which wins over §9's boss column until the three domains are made.
+            // Layer 1. No fight holds two of the enemies strong enough to come alone (こうだいさん, 2026-12-30): a group is one of
+            // them and lesser ones, or lesser ones only, and §9 having no elite here, the elite is one at full HP with help.
+            // The boss is §17's, which wins over §9's boss column until the three domains are made.
             new LayerEncounterTable(1,
                 Singles(PolearmWarped, ShadowHound, SproutStag, MushroomFolk, ForestSlime, SnareBloom, GreatMoth),
-                Pairs(standIn: true, EliteGroupHpPercent, (PolearmWarped, ForestSlime), (PolearmWarped, MushroomFolk), (ShadowHound, ForestSlime), (ShadowHound, MushroomFolk),
-                    (PolearmWarped, SnareBloom), (ShadowHound, GreatMoth)),
-                new[] { Single(VineCrownStag, standIn: false) },
-                // 枝の小鬼 is weak enough to come nearly whole, and lifts the share of the one it stands beside.
                 new[]
                 {
-                    Group(GroupHpPercent, PolearmWarped, PolearmWarped), Group(GroupHpPercent, ShadowHound, ShadowHound), Group(GroupHpPercent, MushroomFolk, MushroomFolk),
-                    Group(GroupHpPercent, ShadowHound, SproutStag), Group(GroupHpPercent, SproutStag, ForestSlime), Group(GroupHpPercent, PolearmWarped, SnareBloom),
-                    Group(GroupHpPercent, ShadowHound, GreatMoth), Group(GroupHpPercent, SproutStag, GreatMoth),
-                    Group(100, TwigImp, TwigImp, TwigImp), Group(60, TwigImp, SproutStag), Group(50, TwigImp, TwigImp, PolearmWarped), Group(80, TwigImp, GreatMoth),
+                    Helped(PolearmWarped, ForestPiper), Helped(TwigImp, ForestSlime), Helped(ShadowHound, ForestPiper),
+                    Helped(TwigImp, TwigImp, MushroomFolk), Helped(SnareBloom, ForestPiper), Helped(TwigImp, TwigImp, GreatMoth),
+                },
+                new[] { Single(VineCrownStag, standIn: false) },
+                new[]
+                {
+                    Group(100, TwigImp, TwigImp, TwigImp), Group(100, TwigImp, ForestPelter, ForestPelter),
+                    Group(100, TwigImp, TwigImp, ForestPiper), Group(100, TwigImp, ForestPelter, ForestHexer),
+                    Group(GroupHpPercent, PolearmWarped, ForestPelter), Group(GroupHpPercent, PolearmWarped, ForestPiper),
+                    Group(GroupHpPercent, ShadowHound, ForestPelter), Group(GroupHpPercent, ShadowHound, ForestHexer),
+                    Group(GroupHpPercent, ForestSlime, ForestHexer), Group(GroupHpPercent, TwigImp, SproutStag),
+                    Group(GroupHpPercent, TwigImp, MushroomFolk), Group(GroupHpPercent, SnareBloom, ForestPelter),
+                    Group(GroupHpPercent, TwigImp, GreatMoth), Group(GroupHpPercent, TwigImp, TwigImp, PolearmWarped),
                 }),
 
             // Layer 2. The pair fills the elite slot: 141 HP over two cells, needing 7 cells — the
@@ -286,6 +295,9 @@ namespace DungeonCore
 
         /// <summary>A normal fight of several at once, front first, each at <paramref name="hpPercent"/> of its HP.</summary>
         private static Encounter Group(int hpPercent, params string[] ids) => new Encounter(new[] { new Fight(ids, hpPercent) }, isStandIn: false);
+
+        /// <summary>Layer 1's elite: one strong enemy and the lesser ones beside it, front first, all at full HP.</summary>
+        private static Encounter Helped(params string[] ids) => new Encounter(new[] { new Fight(ids) }, isStandIn: true);
 
         /// <summary>Two enemies at once, front first, each at <paramref name="hpPercent"/> of its HP.</summary>
         private static Encounter[] Pairs(bool standIn, int hpPercent, params (string Front, string Back)[] pairs) =>

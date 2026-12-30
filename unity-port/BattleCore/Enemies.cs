@@ -577,6 +577,115 @@ namespace BattleCore
                     Description: "Guard 2"),
             });
 
+        /// <summary>
+        /// roster §2.14: はじけ種. HP 18, favours gap 1 and beyond: it spits seeds from behind the others and hops back from a
+        /// player beside it. Comes only in a group, as 枝の小鬼.
+        /// </summary>
+        public static readonly EnemyDef ForestPelter = Build(
+            "forest_pelter", "はじけ種", EnemyRank.Normal,
+            maxHp: 18, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "seed_hop", "husk_close" },
+            branchAtGapOneToTwo: new[] { "seed_pop", "husk_close" },
+            branchAtGapThreePlus: new[] { "seed_lob", "seed_roll" },
+            lineage: EnemyLineage.Parasite,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "seed_pop", "種を飛ばす", BattleAttribute.Attack, 1,
+                    new Face(Power: 4, Reach: new Reach(1, 3)),
+                    Description: "間合い 1〜3 に届く"),
+                new EnemyActionDef(
+                    "seed_lob", "種を放る", BattleAttribute.Attack, 1,
+                    new Face(Power: 4, Reach: new Reach(3, 6)),
+                    Description: "間合い 3〜6 に届く。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "seed_roll", "転がり寄る", BattleAttribute.None, 1,
+                    new Face(Move: 1),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 1"),
+                new EnemyActionDef(
+                    "seed_hop", "弾けて跳びのく", BattleAttribute.Attack, 1,
+                    new Face(Power: 3, Move: -1),
+                    Description: "間合い 0〜1 に届く。当ててから後ろへ 1。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "husk_close", "殻を閉じる", BattleAttribute.Guard, 1,
+                    new Face(Guard: 2),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 2"),
+            });
+
+        /// <summary>
+        /// roster §2.15: 柳の巫. HP 28: every other phase it sings the strongest of the others into 強化, and in between
+        /// covers it with Guard, or drifts closer from afar. Left alone it can only brush the player with its branches.
+        /// </summary>
+        public static readonly EnemyDef ForestPiper = Build(
+            "forest_piper", "柳の巫", EnemyRank.Normal,
+            maxHp: 28, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "willow_song", "willow_veil", "branch_brush" },
+            branchAtGapOneToTwo: new[] { "willow_song", "willow_veil", "branch_brush" },
+            branchAtGapThreePlus: new[] { "willow_song", "willow_drift" },
+            lineage: EnemyLineage.Parasite,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "willow_song", "柳の歌", BattleAttribute.Skill, 2,
+                    new Face(Statuses: new[] { Self(StatusKind.Empower, 1) }),
+                    Targets: TargetKind.Self,
+                    Description: "最大 HP がいちばん高い味方に強化を 1 付与する。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true, ForAlly: true),
+                new EnemyActionDef(
+                    "willow_veil", "枝の帳", BattleAttribute.Guard, 1,
+                    new Face(Guard: 5),
+                    Targets: TargetKind.Self,
+                    Description: "最大 HP がいちばん高い味方に Guard 5",
+                    ForAlly: true),
+                new EnemyActionDef(
+                    "branch_brush", "枝で払う", BattleAttribute.Attack, 1,
+                    new Face(Power: 3, Reach: new Reach(0, 3)),
+                    Description: "間合い 0〜3 に届く"),
+                new EnemyActionDef(
+                    "willow_drift", "漂い寄る", BattleAttribute.Guard, 1,
+                    new Face(Move: 1, Guard: 2),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 1、Guard 2"),
+            });
+
+        /// <summary>
+        /// roster §2.16: 霧吐きの大蛙. HP 28: breathes 鈍足 on a player far off and 疲労 on one near, and between breaths comes closer
+        /// or flicks its tongue. What it does hurts little by itself; the one beside it uses the opening.
+        /// </summary>
+        public static readonly EnemyDef ForestHexer = Build(
+            "forest_hexer", "霧吐きの大蛙", EnemyRank.Normal,
+            maxHp: 28, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "weary_breath", "tongue_flick" },
+            branchAtGapOneToTwo: new[] { "weary_breath", "tongue_flick" },
+            branchAtGapThreePlus: new[] { "mire_breath", "frog_hop" },
+            lineage: EnemyLineage.Parasite,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "mire_breath", "重い霧", BattleAttribute.Skill, 2,
+                    new Face(Reach: new Reach(0, 6), Statuses: new[] { Foe(StatusKind.Slow, 2) }),
+                    Description: "間合い 0〜6 に届く。鈍足を 2 付与する。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "weary_breath", "だるい霧", BattleAttribute.Skill, 2,
+                    new Face(Reach: new Reach(0, 4), Statuses: new[] { Foe(StatusKind.Fatigue, 2) }),
+                    Description: "間合い 0〜4 に届く。疲労を 2 付与する。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "tongue_flick", "舌で打つ", BattleAttribute.Attack, 1,
+                    new Face(Power: 4, Reach: new Reach(0, 3)),
+                    Description: "間合い 0〜3 に届く"),
+                new EnemyActionDef(
+                    "frog_hop", "跳ね寄る", BattleAttribute.None, 1,
+                    new Face(Move: 2),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 2"),
+            });
+
         // ---- §3 elite: two actions a phase ----
 
         /// <summary>roster §3.1: 鉄壁の門竜. HP 110, size 2 (refuses push / pull), favours gap 0: breaks and slows up close.</summary>
@@ -1425,7 +1534,7 @@ namespace BattleCore
         public static readonly IReadOnlyList<EnemyDef> All = new[]
         {
             PolearmWarped, ShadowHound, RustedRevenant, CrossbowHunter, MistArcher, TwinBladeWarped, PolearmCrystal, SproutStag, MushroomFolk, ForestSlime,
-            SnareBloom, GreatMoth, TwigImp,
+            SnareBloom, GreatMoth, TwigImp, ForestPelter, ForestPiper, ForestHexer,
             ArmoredWarden, PackAlpha, PolearmUnyielding,
             VineCrownStag, MiasmaPriest, AbyssAngler, DistortionRoot,
         };

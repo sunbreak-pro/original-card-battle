@@ -346,7 +346,7 @@ namespace BattleCore
                     var skip = new List<string>(state.Enemies[unit].Spent) { action.Id };
                     skip.AddRange(EnemyAi.Barred(
                         enemy.Def, state.Player.Statuses, beforeFoeTurn: false, active: active, warded: state.Tools.WardedStacks,
-                        self: state.Enemies[unit].Body.Statuses));
+                        self: state.Enemies[unit].Body.Statuses, alone: AllyOf(state, unit) < 0));
                     skip.AddRange(EnemyAi.RanBefore(enemy.Def, state.Enemies[unit].PreviousPhaseActions, active));
                     var second = EnemyAi.ChooseAction(enemy.Def, state.GapTo(unit), state.Enemies[unit].Body.Stamina, skip, active);
                     state = RevisePlan(state, unit, EnemyAi.OmenOf(second), events);
@@ -399,7 +399,7 @@ namespace BattleCore
             events.Add(new ActionExecuted(Actor.Enemy, action, state.GapTo(unit)) { Unit = unit });
             var context = EnemyContext(state, unit, action);
             var source = ActionSource(action, EnemyAi.FaceAt(action, state.GapTo(unit)));
-            state = Resolve(state, new Play(Actor.Enemy, unit, Array.Empty<int>(), source, context), rng, events);
+            state = Resolve(state, new Play(Actor.Enemy, unit, Array.Empty<int>(), source, context) { Receiver = action.ForAlly ? AllyOf(state, unit) : unit }, rng, events);
             fell = !state.Enemies[unit].Alive;
             var taken = new List<string>(state.Enemies[unit].ExecutedActions) { action.Id };
             var thisPhase = new List<string>(state.Enemies[unit].ThisPhaseActions) { action.Id };

@@ -32,7 +32,26 @@ namespace BattleCore
         /// Unit), what it is, the enemies a player's opponent-directed faces land on (Foes; see
         /// Resolve) and the board its traits are judged on, read from before the card.
         /// </summary>
-        private sealed record Play(Actor Actor, int Unit, IReadOnlyList<int> Foes, ResolveSource Source, TraitContext Context);
+        private sealed record Play(Actor Actor, int Unit, IReadOnlyList<int> Foes, ResolveSource Source, TraitContext Context)
+        {
+            /// <summary>The unit the Guard and the statuses on oneself go to: another enemy for a <see cref="EnemyActionDef.ForAlly"/> action, −1 when none stands.</summary>
+            public int Receiver { get; init; } = Unit;
+        }
+
+        /// <summary>
+        /// Whom enemy <paramref name="unit"/> helps with a <see cref="EnemyActionDef.ForAlly"/> action: of the others standing,
+        /// the one with the highest max HP, the first in order on a tie. −1 for none.
+        /// </summary>
+        private static int AllyOf(BattleState state, int unit)
+        {
+            int best = -1;
+            for (int i = 0; i < state.Enemies.Count; i++)
+            {
+                if (i == unit || !state.Enemies[i].Alive) continue;
+                if (best < 0 || state.Enemies[i].Body.MaxHp > state.Enemies[best].Body.MaxHp) best = i;
+            }
+            return best;
+        }
 
         /// <summary>
         /// What the stages of one <see cref="Resolve"/> share once the cost is paid and the traits are
@@ -376,12 +395,13 @@ namespace BattleCore
                 events.Add(new FaceResolved(actor, r.Source.Id, FaceKind.Guard) { Unit = unit });
             }
             int guardGain = r.GuardBase > 0 ? Math.Max(0, r.GuardBase - r.Intimidate) : 0;
-            if (guardGain > 0)
+            int receiver = r.Play.Receiver;
+            if (guardGain > 0 && receiver >= 0)
             {
-                var self = Get(state, actor, unit);
-                self = self with { Guard = self.Guard + guardGain };
-                state = Set(state, actor, unit, self);
-                events.Add(new GuardGained(actor, guardGain, self.Guard) { Unit = unit });
+                var guarded = Get(state, actor, receiver);
+                guarded = guarded with { Guard = guarded.Guard + guardGain };
+                state = Set(state, actor, receiver, guarded);
+                events.Add(new GuardGained(actor, guardGain, guarded.Guard) { Unit = receiver });
             }
 
             if (attributes.HasFlag(BattleAttribute.Skill))
@@ -421,7 +441,9 @@ namespace BattleCore
                 if (grant.Stacks <= 0) continue;
                 if (grant.OnSelf)
                 {
-                    state = ApplyStatus(state, actor, actor, unit, unit, grant.Kind, grant.Stacks, events, grant.Cap);
+                    int receiver = r.Play.Receiver;
+                    if (receiver < 0) continue;
+                    state = ApplyStatus(state, actor, actor, receiver, receiver, grant.Kind, grant.Stacks, events, grant.Cap);
                     continue;
                 }
                 foreach (int foe in r.Hit)

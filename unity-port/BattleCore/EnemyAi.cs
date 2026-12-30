@@ -125,13 +125,17 @@ namespace BattleCore
         /// #962: <paramref name="self"/> is the enemy's own words, for an action that waits out one of
         /// them (<see cref="EnemyActionDef.NotWhileSelfHas"/>: 根を下ろす while 再生 remains). The
         /// enemy's own turn start comes before the action as the player's does, so it ticks the same.
+        /// <paramref name="alone"/> also bars what is done for another enemy (<see cref="EnemyActionDef.ForAlly"/>).
         /// </summary>
         public static IReadOnlyList<string> Barred(
-            EnemyDef def, StatusSet foe, bool beforeFoeTurn, TreeSwitch? active = null, StatusSet? warded = null, StatusSet? self = null)
+            EnemyDef def, StatusSet foe, bool beforeFoeTurn, TreeSwitch? active = null, StatusSet? warded = null, StatusSet? self = null,
+            bool alone = false)
         {
             if (def == null) throw new ArgumentNullException(nameof(def));
             if (foe == null) throw new ArgumentNullException(nameof(foe));
-            return BarredAfter(def, foe, self ?? StatusSet.Empty, beforeFoeTurn ? 1 : 0, Array.Empty<EnemyActionDef>(), active, warded ?? StatusSet.Empty);
+            var barred = BarredAfter(def, foe, self ?? StatusSet.Empty, beforeFoeTurn ? 1 : 0, Array.Empty<EnemyActionDef>(), active, warded ?? StatusSet.Empty);
+            if (!alone) return barred;
+            return barred.Concat(def.Actions.Keys.Where(id => ActionOf(def, id, active).ForAlly)).Distinct().ToList();
         }
 
         /// <summary>

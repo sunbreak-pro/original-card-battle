@@ -526,8 +526,8 @@ namespace Depiction.Bridge.Tests
             Assert.That(actions.Select(a => a.Action.Id), Is.EquivalentTo(new[]
             {
                 "lunge_in", "press", "backstep", "step_slash", "crystal_rush", "recoil_thrust", "push_shield", "pounce",
-                "lunge_thrust", "charge_in", "crown_charge", "hop_away", "scale_flit", "imp_pounce",
-            }), "the eight of #587 and the first layer's six");
+                "lunge_thrust", "charge_in", "crown_charge", "hop_away", "scale_flit", "imp_pounce", "seed_hop",
+            }), "the eight of #587 and the first layer's seven");
 
             var report = new System.Text.StringBuilder();
             foreach (var (enemy, action) in actions)

@@ -31,7 +31,7 @@ namespace BattleCore
             var skip = new List<string>(enemy.Spent);
             skip.AddRange(EnemyAi.Barred(
                 enemy.Def, state.Player.Statuses, beforeFoeTurn: true, active: active, warded: state.Tools.WardedStacks,
-                self: enemy.Body.Statuses));
+                self: enemy.Body.Statuses, alone: AllyOf(state, unit) < 0));
             skip.AddRange(EnemyAi.RanBefore(enemy.Def, enemy.ThisPhaseActions, active));
             var omen = EnemyAi.DecideOmen(enemy.Def, gap, stamina, skip, active);
             events.Add(new OmenSet(Actor.Enemy, omen, Decided: true) { Unit = unit });

@@ -354,8 +354,8 @@ public class WildMapTests
         var rng = new SeededRng(7);
         for (int i = 0; i < draws; i++)
             if (WildRules.DrawEncounter(NodeKind.Battle, 1, Place(row: 1), None, rng)!.EnemyIds.Count() > 1) several++;
-        // twelve groups at 8 beside seven enemies at 20
-        Assert.That(100.0 * several / draws, Is.EqualTo(100.0 * 96 / 236).Within(2.5));
+        // fourteen groups at 8 beside seven enemies at 20
+        Assert.That(100.0 * several / draws, Is.EqualTo(100.0 * 112 / 252).Within(2.5));
         Assert.That(LayerEncounters.Of(1).Normal.All(e => e.EnemyIds.Count() == 1), Is.True, "the entry draws from here: one enemy");
     }
 
