@@ -58,7 +58,7 @@ namespace BattleCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(end.Events.OfType<StatusApplied>().Where(e => e.Kind == StatusKind.Empower), Is.Empty);
-                Assert.That(end.State.Enemies[2].Omen!.ActionId, Is.AnyOf("branch_brush", "willow_drift"));
+                Assert.That(end.State.Enemies[2].Omen!.ActionId, Is.EqualTo("branch_brush").Or.EqualTo("willow_drift"));
             });
         }
     }
