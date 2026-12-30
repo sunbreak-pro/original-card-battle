@@ -246,6 +246,70 @@ namespace Depiction
                     },
                 },
             },
+            // 捕り花: pollen that spills from the flower, and the sweet haze under it that draws things in
+            ["snare_bloom"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(740f, 960f), Rides = false, Behind = true, Radius = 430f, Flat = 0.15f, Alpha = 0.6f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(740f, 950f), Rides = false, Behind = true, Radius = 220f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(420f, 1035f), Rides = false, Behind = true, Radius = 170f, Flat = 0.15f, Alpha = 0.4f, Color = Shade },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(600f, 250f), Lit = true, Count = 18, Drift = new SwayPoint(-90f, 240f), Rise = 60f, Sway = 50f, Spread = 300f, Tall = 60f,
+                        SizeFrom = 24f, SizeTo = 34f, Alpha = 0.8f, Colors = new[] { new AuraColor(214, 150, 226), new AuraColor(176, 200, 190) },
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(520f, 420f), Count = 7, Drift = new SwayPoint(-120f, 120f), Rise = 20f, Sway = 40f, Spread = 320f,
+                        SizeFrom = 60f, SizeTo = 150f, Alpha = 0.22f, Colors = new[] { new AuraColor(120, 60, 124), new AuraColor(70, 80, 110) },
+                    },
+                },
+            },
+            // 大きな蛾: the scales its wings shed, the haze of them behind it, the gleam of its eye. Its shadow lies on the floor, far under it
+            ["great_moth"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(560f, 1225f), Rides = false, Behind = true, Radius = 330f, Flat = 0.15f, Alpha = 0.55f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(560f, 1222f), Rides = false, Behind = true, Radius = 160f, Flat = 0.15f, Alpha = 0.4f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(394f, 680f), Radius = 34f, Alpha = 0.3f, Depth = 0.6f, Turns = 2, Color = new AuraColor(70, 190, 190) },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(640f, 640f), Lit = true, Count = 26, Turns = 2, Drift = new SwayPoint(60f, 330f), Rise = 80f, Sway = 50f, Spread = 820f, Tall = 160f,
+                        SizeFrom = 22f, SizeTo = 32f, Alpha = 0.8f, Colors = new[] { new AuraColor(110, 214, 206), new AuraColor(130, 160, 210) },
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(660f, 700f), Behind = true, Count = 8, Drift = new SwayPoint(80f, 150f), Rise = 20f, Sway = 40f, Spread = 560f,
+                        SizeFrom = 70f, SizeTo = 170f, Alpha = 0.26f, Colors = new[] { new AuraColor(40, 92, 104), new AuraColor(52, 58, 98) },
+                    },
+                },
+            },
+            // 枝の小鬼: only shadows. Nothing gleams inside the hood (Koudai-san, 2026-12-30)
+            ["twig_imp"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(270f, 1040f), Rides = false, Behind = true, Radius = 300f, Flat = 0.15f, Alpha = 0.6f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(270f, 1035f), Rides = false, Behind = true, Radius = 150f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(600f, 1020f), Rides = false, Behind = true, Radius = 170f, Flat = 0.15f, Alpha = 0.4f, Color = Shade },
+                },
+            },
+            ["twig_imp_b"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(430f, 1070f), Rides = false, Behind = true, Radius = 230f, Flat = 0.15f, Alpha = 0.6f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(430f, 1068f), Rides = false, Behind = true, Radius = 110f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                },
+            },
             // 蔓冠の大鹿: mist off the antlers and low over the hooves, lit buds, fireflies (「多め」, no butterflies: Koudai-san, 2026-12-29).
             // The sample drew the mist in a shader; these wisps stand in for it.
             ["vine_crown_stag"] = new AuraSpec

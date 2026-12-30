@@ -29,6 +29,12 @@ namespace Depiction
             // To the feet line, not the lowest painted point: the bud's near roots reach 20 px under it, the whirl floats 17 px over it.
             ["sprout_stag_bud"] = 242f,
             ["vine_crown_stag_sprout"] = 220f,
+            // As tall beside the hero as on the page Koudai-san chose them from (2026-12-30): there the hero is 272 px, here 240.
+            // The bloom to the feet line, its leaves reach 19 px under it; the moth with the 53 px of air under its legs.
+            ["snare_bloom"] = 288f,
+            ["great_moth"] = 360f,
+            ["twig_imp"] = 175f,
+            ["twig_imp_b"] = 176f,
             // Head to soles, without the upright sword. Only the old Battle.unity reads it: the trial's hero is the camera's.
             ["swordsman"] = 272f,
         };

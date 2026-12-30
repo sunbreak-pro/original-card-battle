@@ -73,6 +73,13 @@ namespace Trial.Battle.Flow.Tests
         [TestCase("sprout_stag_bud", 166f, 3f, 486f, 290f)]
         [TestCase("vine_crown_stag_sprout", 48f, 3f, 711f, 610f)]
         [TestCase("polearm_warped", 200f, 433f, 405f, 620f)]
+        [TestCase("snare_bloom", 415f, 2f, 925f, 458f)]
+        [TestCase("twig_imp", 40f, 5f, 530f, 435f)]
+        [TestCase("twig_imp_b", 50f, 4f, 500f, 375f)]
+        // the moth's head and feelers, then each of its wings
+        [TestCase("great_moth", 11f, 430f, 585f, 850f)]
+        [TestCase("great_moth", 50f, 95f, 330f, 560f)]
+        [TestCase("great_moth", 760f, 5f, 1107f, 600f)]
         public void AnOmen_StandsClearOfTheFaceAndTheHorns(string id, float left, float top, float right, float bottom)
         {
             float height = Depiction.FigureHeights.Of(id);
@@ -95,6 +102,11 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(ArtStand.ScaleOf("forest_slime", Depiction.FigureHeights.Of("forest_slime")), Is.EqualTo(0.285f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("sprout_stag_bud", Depiction.FigureHeights.Of("sprout_stag_bud")), Is.EqualTo(0.315f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("vine_crown_stag_sprout", Depiction.FigureHeights.Of("vine_crown_stag_sprout")), Is.EqualTo(0.2585f).Within(0.001f));
+            // chosen beside a hero of 272 px at 0.325, 0.33 and 0.187; the fight's hero is 240 px
+            Assert.That(ArtStand.ScaleOf("snare_bloom", Depiction.FigureHeights.Of("snare_bloom")), Is.EqualTo(0.325f * 240f / 272f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("great_moth", Depiction.FigureHeights.Of("great_moth")), Is.EqualTo(0.33f * 240f / 272f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("twig_imp", Depiction.FigureHeights.Of("twig_imp")), Is.EqualTo(0.187f * 240f / 272f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("twig_imp_b", Depiction.FigureHeights.Of("twig_imp_b")), Is.EqualTo(0.187f * 240f / 272f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("no_such_enemy", 226f), Is.EqualTo(0f));
             Assert.That(ArtStand.BodyOf(null), Is.Null);
         }
