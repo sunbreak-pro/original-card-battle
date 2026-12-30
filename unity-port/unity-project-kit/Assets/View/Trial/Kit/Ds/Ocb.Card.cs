@@ -313,14 +313,15 @@ namespace Trial.Kit
 
         /// <summary>
         /// A value as one row of the text: its number larger and in the value's colour between its words, on their baseline.
-        /// Answers the row's right end, where the battle's status marks stand.
+        /// Answers the row's right end, where the battle's status marks stand. The row never wraps and its number is larger than
+        /// the size the text was fitted at, so a long one (「敵全体に 11 ダメージ与える」) first closes its gaps, then takes smaller words.
         /// </summary>
         public float ValueRow(OcbCardValue v, TextStyle ts, float y)
         {
+            const float gapMax = 5f, gapMin = 2f, wordsMin = 11f;
             float lh = ts.LineHeightPx, x = 0f;
             TextStyle num = Ocb.TextOf(Ocb.CardCss + "font: 700 " + Ocb.Num(CardArt.NumberSize) + "px/" + Ocb.Num(lh) + "px var(--font-mono); white-space: nowrap;", Vars)
                 .WithColor(v.Ink ?? Ocb.ValueInk(v.Icon));
-            float drop = TextMath.CssBaselineFromTop(ts.Spec) - TextMath.CssBaselineFromTop(num.Spec);
             void Words(string text)
             {
                 // a space at a label's edge is not drawn, so the words are trimmed and the gap is set here
@@ -330,13 +331,24 @@ namespace Trial.Kit
                 Ocb.Text(DescEl.Root, shown, ts, x, y, w + 1f, lh, TextAlign.Start, "text");
                 x += w;
             }
-            const float gap = 5f;
-            Words(v.Before);
-            if (x > 0f) x += gap;
             float nw = Ocb.TextWidth(v.N ?? "", num);
+            string before = (v.Before ?? "").Trim(), after = (v.After ?? "").Trim();
+            int gaps = (before.Length > 0 ? 1 : 0) + (after.Length > 0 ? 1 : 0);
+            float Free() => DescEl.W - nw - (before.Length > 0 ? Ocb.TextWidth(before, ts) : 0f) - (after.Length > 0 ? Ocb.TextWidth(after, ts) : 0f);
+            float free = Free();
+            while (free < gaps * gapMin && ts.Size > wordsMin)
+            {
+                ts = ts.Clone();
+                ts.Size -= 1f;
+                free = Free();
+            }
+            float drop = TextMath.CssBaselineFromTop(ts.Spec) - TextMath.CssBaselineFromTop(num.Spec);
+            float gap = gaps > 0 ? Mathf.Clamp(free / gaps, gapMin, gapMax) : 0f;
+            Words(before);
+            if (x > 0f) x += gap;
             Ocb.Text(DescEl.Root, v.N ?? "", num, x, y + drop, nw + 1f, lh, TextAlign.Start, "number");
             x += nw + gap;
-            Words(v.After);
+            Words(after);
             return x;
         }
 
