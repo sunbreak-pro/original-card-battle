@@ -6,6 +6,7 @@
     "Exploration.Script",
     "DungeonCore",
     "DungeonContent",
+    "InheritanceCore",
     "Journal.Script",
     "BattleCore",
     "Depiction.Script",
