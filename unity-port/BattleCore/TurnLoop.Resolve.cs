@@ -89,13 +89,16 @@ namespace BattleCore
         {
             state = OpenResolution(state, play, events, out var r);
 
+            int playerHp = state.Player.Hp;
             state = ResolveAttack(state, r, events, out bool over);
             if (over) return state;
+            bool drewHp = r.Actor == Actor.Enemy && state.Player.Hp < playerHp;
             state = ResolveMovement(state, r, events, out over);
             if (over) return state;
             state = ResolveGuardAndSkill(state, r, events);
             state = ResolveStatuses(state, r, events);
             state = ResolveStance(state, r, events);
+            if (drewHp) state = FeedOnSeed(state, r.Unit, events);
 
             int draw = r.Face.Draw + r.Outcome.Draw;
             if (draw > 0 && r.Actor == Actor.Player)
@@ -263,6 +266,7 @@ namespace BattleCore
                         raw = Combat.TakenRaw(raw, takenEntry.Def.TakenTimes);
                         events.Add(new StanceFired(foeSide, takenEntry.Source, StanceHook.Multiplier) { Unit = r.EventUnit(foe) });
                     }
+                    if (Statuses.MistHides(other.Statuses, state.GapTo(actor == Actor.Enemy ? unit : foe))) raw = Half(raw);
                     var (damage, guardAfter, absorbed) = Combat.ApplyGuard(raw, other.Guard);
                     other = other with { Guard = guardAfter, Hp = Math.Max(0, other.Hp - damage) };
                     state = Set(state, foeSide, foe, other);

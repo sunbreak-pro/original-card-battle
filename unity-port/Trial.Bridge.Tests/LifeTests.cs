@@ -22,10 +22,10 @@ namespace Trial.Bridge.Tests
         // ================================================================== life.test.mjs
 
         // js: test/app/life.test.mjs:89
-        [Test]
-        public void LivesDie_LaterLivesFindTheTraces_TakeThem_AndEveryLifeReplaysExactly()
+        [TestCase(2UL)]
+        public void LivesDie_LaterLivesFindTheTraces_TakeThem_AndEveryLifeReplaysExactly(ulong lineageSeed)
         {
-            Lineage lineage = Inheritance.NewLineage(5);
+            Lineage lineage = Inheritance.NewLineage(lineageSeed);
             int taken = 0;
             for (int g = 1; g <= 12 && taken < 2; g++)
             {

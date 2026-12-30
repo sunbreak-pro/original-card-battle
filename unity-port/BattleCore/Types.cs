@@ -181,6 +181,14 @@ namespace BattleCore
 
         /// <summary>影縫い (還らずの英雄): each own move that changes the holder's cell costs 3 HP, past Guard. OnTurn.</summary>
         Shadowstitch,
+
+        // 蔓冠の大鹿's own pair (roster §17.1): the one word a boss puts on itself, and one on the player.
+
+        /// <summary>朝霧 (蔓冠の大鹿): an attack from gap 2 or more lands on the holder at half its power (rounded up). OnTurn.</summary>
+        MorningMist,
+
+        /// <summary>宿り種 (蔓冠の大鹿): each enemy attack that takes HP off the holder heals that enemy by 5. OnTurn.</summary>
+        LodgedSeed,
     }
 
     /// <summary>
@@ -1124,6 +1132,8 @@ namespace BattleCore
             StatusKind.Bewildered => "bewildered",
             StatusKind.Frost => "frost",
             StatusKind.Shadowstitch => "shadowstitch",
+            StatusKind.MorningMist => "morning_mist",
+            StatusKind.LodgedSeed => "lodged_seed",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -1152,6 +1162,8 @@ namespace BattleCore
             StatusKind.Bewildered => "惑い",
             StatusKind.Frost => "凍て",
             StatusKind.Shadowstitch => "影縫い",
+            StatusKind.MorningMist => "朝霧",
+            StatusKind.LodgedSeed => "宿り種",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
     }

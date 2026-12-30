@@ -285,6 +285,39 @@ namespace Trial.Battle
                 Def = new FigureArtDef { W = 180f, H = 130f, Body = 150f, Cx = 90f },
                 Paths = new[] { "M4 126C6 104 22 100 30 78C38 40 66 10 96 14C132 18 144 52 152 84C158 104 174 108 176 126Z" },
             },
+            // A great flower on a stem among leaves, a wide-winged moth off the ground, a small hooded thing with a twig.
+            ["snare_bloom"] = new Variant
+            {
+                Def = new FigureArtDef { W = 170f, H = 170f, Body = 110f, Cx = 90f },
+                Paths = new[]
+                {
+                    "M10 50C20 14 60 2 92 14C118 24 124 56 104 76C80 98 34 92 10 50Z",
+                    "M92 70C112 92 112 128 100 162H82C92 128 90 100 76 82Z",
+                    "M92 162C60 150 30 150 8 164H168C150 148 118 148 92 162Z",
+                },
+            },
+            ["great_moth"] = new Variant
+            {
+                Def = new FigureArtDef { W = 200f, H = 170f, Body = 60f, Cx = 100f },
+                Paths = new[]
+                {
+                    "M92 30C98 22 106 22 112 32C118 60 114 96 102 120C90 96 86 60 92 30Z",
+                    "M94 50C64 8 22 2 4 20C6 56 40 82 94 80Z",
+                    "M110 50C140 8 180 2 198 20C196 56 162 82 110 80Z",
+                    "M94 80C60 84 42 104 48 126C70 128 90 110 96 92Z",
+                    "M110 80C144 84 162 104 156 126C134 128 114 110 108 92Z",
+                },
+            },
+            ["twig_imp"] = new Variant
+            {
+                Def = new FigureArtDef { W = 110f, H = 120f, Body = 60f, Cx = 62f },
+                Paths = new[]
+                {
+                    "M34 44C36 18 56 4 74 2C70 14 86 26 88 46C76 58 48 58 34 44Z",
+                    "M44 52C38 74 36 96 32 116H92C88 94 84 72 78 52Z",
+                    Bar(6, 60, 44, 84, 5),
+                },
+            },
             // 統牙 (elite): a mane of spines down its back
             ["pack_alpha"] = new Variant
             {

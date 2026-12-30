@@ -216,6 +216,7 @@ namespace BattleCore
                 outcome.PowerBonus + StanceAttackBonus(state, Actor.Player, 0, Actor.Enemy, read) + boostPower,
                 self.FollowUp, conversion, mult, PowerTimes(state, Actor.Player, 0));
             raw = Combat.TakenRaw(raw, TakenTimes(state, Actor.Enemy, read));
+            if (Statuses.MistHides(foe.Statuses, state.GapTo(read))) raw = Half(raw);
             return (raw, Combat.ApplyGuard(raw, foe.Guard).Damage);
         }
 

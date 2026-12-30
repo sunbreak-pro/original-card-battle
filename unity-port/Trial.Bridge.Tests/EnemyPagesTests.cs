@@ -129,7 +129,7 @@ namespace Trial.Bridge.Tests
                     {
                         // | 状態 | 向き | 効き方 | 持続 | 対処 |
                         Assert.That(r.Rows.TryGetValue(item.Status, out string[] row), Is.True, $"{id} {item.Status} is in its 専用の状態 table");
-                        Assert.That(row[1], Is.EqualTo("相手に"));
+                        Assert.That(row[1], Is.EqualTo(item.OnSelf ? "自分に" : "相手に"));
                         Assert.That(item.Effect, Is.EqualTo(row[2]));
                         Assert.That(item.Lasts, Is.EqualTo(row[3]));
                     }
@@ -233,13 +233,15 @@ namespace Trial.Bridge.Tests
                         Assert.That(listed.Contains(id + "/" + action.Id), Is.True, $"{id}/{action.Id} is listed");
                 }
                 int statuses = EnemyPages.Entry(id).Special.Count(s => s.Status != null);
-                Assert.That(statuses, Is.EqualTo(Bosses.Contains(id) && id != "vine_crown_stag" ? 2 : 0), $"{id}'s own statuses");
+                Assert.That(statuses, Is.EqualTo(Bosses.Contains(id) ? 2 : 0), $"{id}'s own statuses");
             }
             Assert.That(EnemyPages.SpecialText("polearm_warped"), Is.EqualTo("なし"));
             Assert.That(EnemyPages.SpecialText("armored_warden"),
                 Is.EqualTo("鉄壁（構え）: 毎ターン開始に Guard +3\n打ち下ろし（攻撃）: 威力 8、崩しを 1 付与する。間合い 0: 崩し +1"));
             Assert.That(EnemyPages.SpecialText("miasma_priest").Split('\n')[1],
                 Is.EqualTo("瘴気纏い（相手に付ける）: この戦闘中、最大スタミナ −1。2 スタックまで重なり −2（戦闘終了まで）"));
+            Assert.That(EnemyPages.SpecialText("vine_crown_stag").Split('\n')[0],
+                Is.EqualTo("朝霧（自分に付ける）: 付いている間、間合い 2 以上から受ける攻撃の威力が半分になる（スタック分のターン）"));
             Assert.That((Enemies.ById("miasma_priest").Actions["ward"].Attributes & BattleAttribute.Stance) != 0, Is.True);
         }
 
@@ -296,10 +298,10 @@ namespace Trial.Bridge.Tests
             string path = ParityPath();
             Assert.That(path, Is.Not.Null, "EnemyPages.parity.txt is beside the tests");
             string J(object v) => InheritanceCore.Json.Stringify(v);
-            // The browser trial never got layer 1's two hosts, 茸の小人 or 森のスライム, so there is no JS page to compare theirs with
+            // The browser trial never got layer 1's own enemies, so there is no JS page to compare theirs with
             // (J2 reads them against the roster).
             // 錆槍の竜兵 and 瘴牙の走竜 were retuned after the trial (roster v5.9), so their lines in the file are the C# ones.
-            var ids = EnemyPages.Ids.Where(id => Enemies.ById(id).Parasite == null && id != "mushroom_folk" && id != "forest_slime").ToList();
+            var ids = EnemyPages.Ids.Where(id => Enemies.ById(id).Parasite == null && !new[] { "mushroom_folk", "forest_slime", "snare_bloom", "great_moth", "twig_imp" }.Contains(id)).ToList();
             var lines = new List<string> { "ids|" + J(ids.Cast<object>().ToList()) };
             foreach (string id in ids)
             {

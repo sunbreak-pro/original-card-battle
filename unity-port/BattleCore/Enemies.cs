@@ -16,7 +16,7 @@ namespace BattleCore
     /// on words gone before the next blow, and 盾を構える's 追撃 that dies with the phase).
     ///
     /// The thirteen of the 80% roster — the seven normal enemies (§2.1〜§2.7), the three elites (§3) and
-    /// the three bosses (§4〜§6) — and layer 1's 瘴角の芽鹿 (§2.8), 茸の小人 (§2.9), 森のスライム (§2.10) and 蔓冠の大鹿 (§17.1). Every row is an <see cref="EnemyActionDef"/> written off the same face
+    /// the three bosses (§4〜§6) — and layer 1's 瘴角の芽鹿 (§2.8), 茸の小人 (§2.9), 森のスライム (§2.10), 捕り花 (§2.11), 大きな蛾 (§2.12), 枝の小鬼 (§2.13) and 蔓冠の大鹿 (§17.1). Every row is an <see cref="EnemyActionDef"/> written off the same face
     /// table the cards use (§6.1); the omen label is read off the action (<see cref="EnemyAi.LabelOf"/>).
     /// An action declares the faces it carries and is counted as one attribute by
     /// <see cref="AttributeRule.Fold"/> (roster v4.5, #257): an action of movement only declares none
@@ -469,6 +469,112 @@ namespace BattleCore
                     new Face(Guard: 3),
                     Targets: TargetKind.Self,
                     Description: "Guard 3"),
+            });
+
+        /// <summary>
+        /// roster §2.11: 捕り花. HP 65, favours gap 0 and never moves: its vine drags a player from anywhere on the line to
+        /// its mouth every other phase, and the bite follows. A 寄生 with no host's body, as 茸の小人.
+        /// </summary>
+        public static readonly EnemyDef SnareBloom = Build(
+            "snare_bloom", "捕り花", EnemyRank.Normal,
+            maxHp: 65, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "bloom_bite", "vine_lash", "petal_close" },
+            branchAtGapOneToTwo: new[] { "vine_pull", "vine_lash", "petal_close" },
+            branchAtGapThreePlus: new[] { "vine_pull", "seed_spit", "petal_close" },
+            lineage: EnemyLineage.Parasite,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "bloom_bite", "花の口で噛む", BattleAttribute.Attack, 3,
+                    new Face(Power: 13),
+                    Description: "間合い 0〜1 に届く。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "vine_lash", "蔓で打つ", BattleAttribute.Attack, 2,
+                    new Face(Power: 6, Reach: new Reach(0, 3)),
+                    Description: "間合い 0〜3 に届く"),
+                new EnemyActionDef(
+                    "vine_pull", "蔓で引き寄せる", BattleAttribute.Attack, 2,
+                    new Face(Power: 8, Push: -2, Reach: new Reach(1, 5)),
+                    Description: "間合い 1〜5 に届く。相手を 2 マス引く。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "seed_spit", "種を飛ばす", BattleAttribute.Attack, 1,
+                    new Face(Power: 6, Reach: new Reach(2, 5)),
+                    Description: "間合い 2〜5 に届く"),
+                new EnemyActionDef(
+                    "petal_close", "花びらを閉じる", BattleAttribute.Guard, 1,
+                    new Face(Guard: 3),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 3"),
+            });
+
+        /// <summary>
+        /// roster §2.12: 大きな蛾. HP 45, favours gap 1 and beyond: one phase it gathers wind (強化), the next it beats a wind
+        /// that reaches the whole line. A player who closes in while it gathers makes it spend the 強化 on a small attack
+        /// as it flees.
+        /// </summary>
+        public static readonly EnemyDef GreatMoth = Build(
+            "great_moth", "大きな蛾", EnemyRank.Normal,
+            maxHp: 45, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "scale_flit", "scale_dust" },
+            branchAtGapOneToTwo: new[] { "gather_wind", "great_gale" },
+            branchAtGapThreePlus: new[] { "gather_wind", "great_gale" },
+            lineage: EnemyLineage.Parasite,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "gather_wind", "羽に風をためる", BattleAttribute.Skill, 1,
+                    new Face(Move: 1, Statuses: new[] { Self(StatusKind.Empower, 1) }),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 1。自分に強化を 1 付与する。強化が残っているあいだは使わない",
+                    NotWhileSelfHas: StatusKind.Empower),
+                new EnemyActionDef(
+                    "great_gale", "大きな羽ばたき", BattleAttribute.Attack, 2,
+                    new Face(Power: 12, Reach: new Reach(0, 7)),
+                    Description: "どの間合いにも届く"),
+                new EnemyActionDef(
+                    "scale_flit", "鱗粉をまいて逃げる", BattleAttribute.Attack, 2,
+                    new Face(Power: 6, Move: -2),
+                    Description: "間合い 0〜1 に届く。当ててから後ろへ 2。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
+                new EnemyActionDef(
+                    "scale_dust", "鱗粉を落とす", BattleAttribute.Attack, 1,
+                    new Face(Power: 4),
+                    Description: "間合い 0〜1 に届く"),
+            });
+
+        /// <summary>
+        /// roster §2.13: 枝の小鬼. HP 22, favours gap 0: hops to the player's side and pokes. Weak alone, so it only comes in
+        /// twos and threes or beside another enemy (encounters_and_rewards_v4 §2.1).
+        /// </summary>
+        public static readonly EnemyDef TwigImp = Build(
+            "twig_imp", "枝の小鬼", EnemyRank.Normal,
+            maxHp: 22, maxStamina: 10, recovery: 2, size: 1,
+            branchAtGapZero: new[] { "twig_poke", "leaf_hide" },
+            branchAtGapOneToTwo: new[] { "imp_pounce", "leaf_hide" },
+            branchAtGapThreePlus: new[] { "imp_hop", "leaf_hide" },
+            lineage: EnemyLineage.Parasite,
+            actions: new[]
+            {
+                new EnemyActionDef(
+                    "twig_poke", "枝で突く", BattleAttribute.Attack, 1,
+                    new Face(Power: 4),
+                    Description: "間合い 0〜1 に届く"),
+                new EnemyActionDef(
+                    "imp_pounce", "跳びつく", BattleAttribute.Attack, 2,
+                    new Face(Power: 3, Move: 2, Reach: new Reach(1, 3)),
+                    Description: "間合い 1〜3 に届く。当ててから前へ 2"),
+                new EnemyActionDef(
+                    "imp_hop", "跳ね寄る", BattleAttribute.None, 1,
+                    new Face(Move: 2),
+                    Targets: TargetKind.Self,
+                    Description: "前へ 2"),
+                new EnemyActionDef(
+                    "leaf_hide", "葉をかぶる", BattleAttribute.Guard, 1,
+                    new Face(Guard: 2),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 2"),
             });
 
         // ---- §3 elite: two actions a phase ----
@@ -963,7 +1069,8 @@ namespace BattleCore
         /// <summary>
         /// roster §17.1: 蔓冠の大鹿, the boss of layer 1 (provisional values). HP 78 and a parasite of 24,
         /// size 2, favours gap 1〜2. Lighter than §0's boss scale (HP 140〜200, max stamina 14) because it is
-        /// met on the first layer, and it reads no trait. 蹴り離し answers two turns ended beside it.
+        /// met on the first layer, and it reads no trait. Its two words answer each other's distance: 朝霧 halves
+        /// what comes from gap 2 or more, 宿り種 heals it on an attack that Guard does not take whole. 蹴り離し answers two turns ended beside it.
         /// </summary>
         public static readonly EnemyDef VineCrownStag = Build(
             "vine_crown_stag", "蔓冠の大鹿", EnemyRank.Boss,
@@ -977,31 +1084,42 @@ namespace BattleCore
             {
                 new EnemyActionDef(
                     "crown_sweep", "大角の薙ぎ", BattleAttribute.Attack, 3,
-                    new Face(Power: 13, Reach: new Reach(0, 2)),
+                    new Face(Power: 18, Reach: new Reach(0, 2)),
                     Description: "間合い 0〜2 に届く。2 フェーズ続けては使わない",
                     NotTwiceRunning: true),
                 new EnemyActionDef(
                     "antler_thrust", "枝角の突き", BattleAttribute.Attack, 2,
-                    new Face(Power: 8, Reach: new Reach(1, 3)),
+                    new Face(Power: 13, Reach: new Reach(1, 3)),
                     Description: "間合い 1〜3 に届く"),
                 new EnemyActionDef(
                     "hoof", "蹄で押し返す", BattleAttribute.Attack, 2,
-                    new Face(Power: 5, Push: 2, Reach: Reach.Only(0)),
+                    new Face(Power: 10, Push: 2, Reach: Reach.Only(0)),
                     Description: "間合い 0 に届く。相手を 2 マス押す"),
                 new EnemyActionDef(
                     "crown_charge", "角の突進", BattleAttribute.Attack, 3,
-                    new Face(Power: 12, Move: 2, Reach: new Reach(2, 4)),
+                    new Face(Power: 17, Move: 2, Reach: new Reach(2, 4)),
                     Description: "間合い 2〜4 に届く。当ててから前へ 2。2 フェーズ続けては使わない",
                     NotTwiceRunning: true),
                 new EnemyActionDef(
                     "seed_light", "光の種", BattleAttribute.Attack, 1,
-                    new Face(Power: 6, Reach: new Reach(2, 5)),
+                    new Face(Power: 11, Reach: new Reach(2, 5)),
                     Description: "間合い 2〜5 に届く"),
                 new EnemyActionDef(
                     "stride", "歩み寄る", BattleAttribute.Guard, 1,
                     new Face(Move: 1, Guard: 2),
                     Targets: TargetKind.Self,
                     Description: "前へ 1、Guard 2"),
+                new EnemyActionDef(
+                    "seed_sowing", "種を宿す", BattleAttribute.Skill, 1,
+                    new Face(Reach: new Reach(1, 4), Statuses: new[] { Foe(StatusKind.LodgedSeed, 2) }),
+                    Description: "間合い 1〜4 に届く。宿り種を 2 付与する。相手に宿り種が残っている間は使わない",
+                    NotWhileFoeHas: StatusKind.LodgedSeed),
+                new EnemyActionDef(
+                    "morning_mist", "朝霧に溶ける", BattleAttribute.Guard, 1,
+                    new Face(Guard: 3, Statuses: new[] { Self(StatusKind.MorningMist, 1) }),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 3。自分に朝霧を 1 付ける。2 フェーズ続けては使わない",
+                    NotTwiceRunning: true),
                 new EnemyActionDef(
                     "mist_guard", "霧をまとう", BattleAttribute.Guard, 1,
                     new Face(Guard: 3),
@@ -1019,9 +1137,9 @@ namespace BattleCore
                 stages: Array.Empty<Stage>()));
 
         private static Tree StagBase => new Tree(
-            new[] { "crown_sweep", "mist_guard" },
-            new[] { "antler_thrust", "mist_guard" },
-            new[] { "crown_charge", "seed_light", "stride", "mist_guard" });
+            new[] { "crown_sweep", "morning_mist", "mist_guard" },
+            new[] { "antler_thrust", "seed_sowing", "morning_mist", "mist_guard" },
+            new[] { "crown_charge", "seed_sowing", "seed_light", "morning_mist", "stride", "mist_guard" });
 
         // ---- §13〜§15 the parasite and ghost lineages' bosses (#962, proposed in roster v5.0) ----
         //
@@ -1300,13 +1418,14 @@ namespace BattleCore
         public static readonly IReadOnlyCollection<string> MultiHitRedesignPending = new HashSet<string>();
 
         /// <summary>
-        /// The enemies the game fights, by rank: ten normal, three elite, four bosses. The
+        /// The enemies the game fights, by rank: thirteen normal, three elite, four bosses. The
         /// encounters, the journal pages, the bench and the screens all read this list. A parasite is not
         /// listed: it only comes out of its host (<see cref="EnemyDef.Parasite"/>).
         /// </summary>
         public static readonly IReadOnlyList<EnemyDef> All = new[]
         {
             PolearmWarped, ShadowHound, RustedRevenant, CrossbowHunter, MistArcher, TwinBladeWarped, PolearmCrystal, SproutStag, MushroomFolk, ForestSlime,
+            SnareBloom, GreatMoth, TwigImp,
             ArmoredWarden, PackAlpha, PolearmUnyielding,
             VineCrownStag, MiasmaPriest, AbyssAngler, DistortionRoot,
         };

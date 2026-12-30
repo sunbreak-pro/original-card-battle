@@ -26,7 +26,7 @@ namespace Exploration.Tests
 
             foreach (string id in ids) Assert.That(EnemyJournal.Find(id), Is.Not.Null, id);
             Assert.That(EnemyJournal.All.Select(e => e.Id), Is.Unique);
-            Assert.That(EnemyJournal.All.Count, Is.EqualTo(18), "the roster's sixteen of §2〜§6, 蔓冠の大鹿 of §17.1 and 竜王 of §12");
+            Assert.That(EnemyJournal.All.Count, Is.EqualTo(21), "the roster's nineteen of §2〜§6, 蔓冠の大鹿 of §17.1 and 竜王 of §12");
         }
 
         [Test]
@@ -291,11 +291,11 @@ namespace Exploration.Tests
         {
             var levels = new Dictionary<string, int> { ["polearm_warped"] = 1 };
             var journal = new LifeJournal(id => levels.TryGetValue(id, out int l) ? l : 0);
-            var session = new ExplorationSession(new RunStart { Seed = 3 }, journal);
+            var session = new ExplorationSession(new RunStart { Seed = 4 }, journal);
             journal.Follow(session);
             MapNode elite = session.State.Map.Nodes.First(n => n.Kind == NodeKind.Elite);
 
-            // Layer 1's elite slot is one of four pairs (encounters_and_rewards_v4.md §2.1); this node draws 錆槍 first.
+            // Layer 1's elite slot is one of six pairs (encounters_and_rewards_v4.md §2.1); this node draws 錆槍 first.
             NodeIntel first = journal.ForNode(elite, 1, false);
             Assert.That(first.EnemyName, Is.EqualTo("錆槍の竜兵 + ？"));
             Assert.That(first.Disclosure, Is.Zero);

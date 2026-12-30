@@ -202,15 +202,15 @@ namespace Trial.Bridge.Tests
         [Test]
         public void J10_TheSurvey_TheLayerDecidesTheEnemy_AndTheJournalHoldsItAt2()
         {
-            // Layer 1: the boss is 蔓冠の大鹿 (roster §17), this elite node draws 錆槍 + 茸の小人.
+            // Layer 1: the boss is 蔓冠の大鹿 (roster §17), this elite node draws 瘴牙 + 森のスライム, the battle node 錆槍の竜兵.
             var map = new LayerMap(1, 0, new[]
             {
                 new MapNode(3, 1, 0, NodeKind.Battle), new MapNode(9, 2, 0, NodeKind.Boss), new MapNode(5, 1, 1, NodeKind.Elite), new MapNode(1, 0, 0, NodeKind.Rest),
             }, new Dictionary<int, IReadOnlyList<int>> { [1] = new[] { 3, 5 }, [3] = new[] { 9 }, [5] = new[] { 9 }, [9] = new int[0] });
             Assert.That(Fake().SurveyTarget(1, map), Is.EqualTo("vine_crown_stag"), "the layer's master first");
-            Assert.That(Fake(("vine_crown_stag", 2)).SurveyTarget(1, map), Is.EqualTo("polearm_warped"), "then the elite's enemies");
-            Assert.That(Fake(("vine_crown_stag", 2), ("polearm_warped", 2)).SurveyTarget(1, map), Is.EqualTo("mushroom_folk"), "in the order they stand");
-            Assert.That(Fake(("vine_crown_stag", 2), ("polearm_warped", 2), ("mushroom_folk", 2)).SurveyTarget(1, map), Is.Null, "nothing left to show");
+            Assert.That(Fake(("vine_crown_stag", 2)).SurveyTarget(1, map), Is.EqualTo("shadow_hound"), "then the elite's enemies");
+            Assert.That(Fake(("vine_crown_stag", 2), ("shadow_hound", 2)).SurveyTarget(1, map), Is.EqualTo("forest_slime"), "in the order they stand");
+            Assert.That(Fake(("vine_crown_stag", 2), ("shadow_hound", 2), ("forest_slime", 2), ("polearm_warped", 2)).SurveyTarget(1, map), Is.Null, "nothing left to show");
             Assert.That(new JournalIntel().SurveyTarget(1, map), Is.Null, "unbound");
 
             // A real layer with the trial rules off: the node's arrival writes the target into the Expedition's journal,
@@ -467,7 +467,7 @@ namespace Trial.Bridge.Tests
             List<DeckRow> rows = deck.Take(deck.Count - 3)
                 .Concat(new[] { new DeckRow("obs-1", "observe"), new DeckRow("obs-2", "observe"), new DeckRow("obs-3", "observe") }).ToList();
             int saves = 0;
-            foreach (ulong seed in new ulong[] { 78, 90, 77, 83, 84, 88, 94, 60, 62, 63, 73, 99, 100, 101, 102, 103, 104 })
+            foreach (ulong seed in new ulong[] { 78, 90, 77, 83, 84, 88, 94, 60, 62, 63, 73, 99, 100, 101, 102, 103, 104, 105, 106 })
             {
                 LifeStartData start = StartData(seed, rows);
                 Expedition raw = Life.LifeSetup(Clone(start)).Expedition;

@@ -97,6 +97,9 @@ namespace Depiction.Bridge
                 case StatusKind.Bewildered:
                 case StatusKind.Frost:
                 case StatusKind.Shadowstitch:
+                // 蔓冠の大鹿's two (roster §17.1).
+                case StatusKind.MorningMist:
+                case StatusKind.LodgedSeed:
                     return ChipKind.Boss;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, "No chip family for the status " + kind);
@@ -168,6 +171,10 @@ namespace Depiction.Bridge
                     return "スタンスの札を出せない";
                 case StatusKind.Shadowstitch:
                     return "自分のマスを動かすたびに HP −" + Statuses.ShadowstitchHpPerMove + "（Guard では減らない）";
+                case StatusKind.MorningMist:
+                    return "間合い " + Statuses.MorningMistFromGap + " 以上から受ける攻撃の威力が半分になる（近づけば効かない）";
+                case StatusKind.LodgedSeed:
+                    return "攻撃を受けて HP が減るたびに、攻撃した側の HP が " + Statuses.LodgedSeedHeal + " 回復する（Guard で全部防げば回復しない）";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, "No panel text for the status " + kind);
             }
