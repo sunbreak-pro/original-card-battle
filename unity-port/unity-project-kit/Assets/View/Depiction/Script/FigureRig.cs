@@ -53,19 +53,18 @@ namespace Depiction
         public const int Body = 0, UpperArmL = 1, UpperArmR = 2, Head = 3, HeadHit = 4, ForearmL = 5, ForearmR = 6, Sword = 7, Lantern = 8;
 
         /// <summary>
-        /// Back to front. HeadHit takes Head's place while the blow hurts; under the hood no face shows, so the two pictures
-        /// are the same. The places are those cut_swordsman_rig.py prints.
+        /// Back to front. HeadHit takes Head's place while the blow hurts. The places are those cut_swordsman_rig.py prints.
         /// </summary>
         public static readonly IReadOnlyList<RigPart> Parts = new[]
         {
             new RigPart("body", 270f, 607f, 496f, 840f, true),
             new RigPart("upl", 383f, 651f, 92f, 144f, false),
             new RigPart("upr", 603f, 651f, 80f, 132f, false),
-            new RigPart("head", 372f, 392f, 280f, 344f, true),
-            new RigPart("headhit", 372f, 392f, 280f, 344f, true),
+            new RigPart("head", 372f, 398f, 280f, 340f, true),
+            new RigPart("headhit", 372f, 398f, 280f, 340f, true),
             new RigPart("forel", 404f, 666f, 128f, 116f, false),
             new RigPart("forer", 537f, 709f, 132f, 72f, false),
-            new RigPart("sword", 419f, 98f, 160f, 724f, false),
+            new RigPart("sword", 419f, 99f, 160f, 720f, false),
             new RigPart("lantern", 460f, 804f, 96f, 216f, false),
         };
 
