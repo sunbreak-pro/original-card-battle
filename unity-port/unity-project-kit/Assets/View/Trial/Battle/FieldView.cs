@@ -1071,15 +1071,23 @@ namespace Trial.Battle
             return FigureArtShelf.IdleOf(picture) ? picture : e.U.ArtId;
         }
 
+        /// <summary>The dev boot's nearness, in place of the fight's own; 0 = the fight's.</summary>
+        internal static float DevNear;
+
         /// <summary>Set once, as the battle opens: a parasite that rises later, or an enemy that falls, does not move the camera.</summary>
         private void SetCamera(FloorFrame fl, List<FrameEnemy> enemies)
         {
             var ids = new List<string>();
             foreach (FrameEnemy e in enemies) ids.Add(e.U.ArtId);
             _camera = BattleCamera.For(_layerNo, _env.NodeKind == BattleNodeKind.Boss, ids, fl != null ? fl.Cells : 0);
+            if (DevNear > 0f) _camera = _camera.At(DevNear);
+            if (!_backdrop.SetNear(_camera.Near))
+            {
+                _camera = _camera.At(1f);
+                _backdrop.SetNear(1f);
+            }
             _env.Geom.Camera = _camera;
             _floor.SetCamera(_camera);
-            _backdrop.SetNear(_camera.Near);
         }
 
         /// <summary>The enemies the field draws (standing or not), by unit.</summary>

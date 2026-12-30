@@ -48,6 +48,25 @@ namespace Trial.Kit
         }
 
         /// <summary>
+        /// Lets go of the picture at Resources/<paramref name="resourcePath"/> and its twin, for one too heavy to keep after the
+        /// screen that showed it: nothing may show it any more. The next Load reads it from the disk again.
+        /// </summary>
+        public static void Release(string resourcePath)
+        {
+            if (string.IsNullOrEmpty(resourcePath) || !Loaded.TryGetValue(resourcePath, out Sprite art)) return;
+            Loaded.Remove(resourcePath);
+            if (!art) return;
+            Texture2D texture = art.texture;
+            if (texture && Twins.TryGetValue(texture, out Texture2D twin))
+            {
+                Twins.Remove(texture);
+                Kill(twin);
+            }
+            Resources.UnloadAsset(art);
+            if (texture) Resources.UnloadAsset(texture);
+        }
+
+        /// <summary>
         /// Lays <paramref name="art"/> over x, y, w × h of <paramref name="parent"/> (stage px, top-left), showing the part of
         /// it given in fractions of the sprite with v from its bottom (cropX, cropY, cropW, cropH; 0, 0, 1, 1 = all of it).
         /// It takes no pointer events. Null when there is nothing to lay.

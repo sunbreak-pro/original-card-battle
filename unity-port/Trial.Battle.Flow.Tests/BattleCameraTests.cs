@@ -133,5 +133,21 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(BattleCamera.For(1, false, null, 0).HeroHeight, Is.EqualTo(240f).Within(0.01f));
             Assert.That(BattleCamera.For(0, false, new string[] { null }, 6).Near, Is.EqualTo(1.2f).Within(0.001f));
         }
+
+        [Test]
+        public void DrawnBack_TheHeroShrinks_TheEnemyDoesNot_AndTheCellsStillHoldANumberPanel()
+        {
+            BattleCamera one = Fight("polearm_warped"), far = one.At(0.6f);
+            Assert.That(far.HeroHeight, Is.EqualTo(120f).Within(0.01f));
+            Assert.That(far.EnemyHeight("polearm_warped", 1, true), Is.EqualTo(one.EnemyHeight("polearm_warped", 1, true)).Within(0.01f));
+            for (int cells = 5; cells <= 8; cells++)
+                Assert.That(Fight("polearm_warped", 1, cells).At(0.6f).CellWidth, Is.EqualTo(FloorSpec.CellWidth(8)).Within(0.01f));
+        }
+
+        [Test]
+        public void ACamera_DrawsBackNoFurtherThanTheWideArtReaches()
+        {
+            Assert.That(Fight("unlisted").At(0.1f).Near, Is.EqualTo(0.5f));
+        }
     }
 }
