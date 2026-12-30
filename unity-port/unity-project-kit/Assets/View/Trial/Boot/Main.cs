@@ -762,8 +762,7 @@ namespace Trial.Boot
                 LayerTitle = screen.LayerTitle,
                 // The header band (#1074) reads the calendar where the map's band reads it, so the two bands show the same
                 // days at the same moment.
-                CalendarDaysLeft = screen.DaysLeft,
-                CalendarFrozen = screen.CalendarFrozen,
+                Calendar = HeaderCalendar.Of(screen),
                 NodeKind = BattleSceneCtx.NodeKindOf(battle.HandIn.Kind.ToString()),
                 Chain = new BattleChain(battle.Index + 1, battle.Count),
                 DisclosureOf = id => raw.DisclosureOf(id),

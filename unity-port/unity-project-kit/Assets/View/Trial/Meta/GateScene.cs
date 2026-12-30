@@ -148,7 +148,7 @@ namespace Trial.Meta
         /// </summary>
         private void DrawHeader()
         {
-            HeaderBar header = HeaderBar.Create(_root, DepartGate.BandOf(_lineage.Calendar, _pack.Deck.Total, _lineage), new HeaderActions
+            HeaderBar header = HeaderBar.Create(_root, DepartGate.BandOf(_pack.Deck.Total, _lineage), new HeaderActions
             {
                 OnOwnedCards = OpenTable,
                 OnJournal = OpenJournal,

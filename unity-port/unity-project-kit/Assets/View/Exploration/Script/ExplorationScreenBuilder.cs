@@ -28,10 +28,11 @@ namespace Exploration
             var nodes = NodePanels(session);
 
             // Trial extension (js: ExplorationScreenBuilder.js:717): the aim's hint.
+            bool timed = state.Clock != null;
             bool wild = state.Map.IsWild, door = session.DoorNode != ExplorationSession.None;
-            string hint = entryWait ? EntryBattleHint : !mapLive ? "" : session.IsAiming ? ExplorationText.AimHint
-                : door ? WildText.DoorHint : wild ? WildText.Hint
-                : "明るい枠のノードへ進めます。踏んだノードへは日数を使わずに移れます。";
+            string hint = entryWait ? EntryBattleHint : !mapLive ? "" : session.IsAiming ? (timed ? ClockText.AimHint : ExplorationText.AimHint)
+                : door ? (timed ? ClockText.DoorHint : WildText.DoorHint) : wild ? (timed ? ClockText.Hint : WildText.Hint)
+                : timed ? ClockText.GeneratedHint : "明るい枠のノードへ進めます。踏んだノードへは日数を使わずに移れます。";
             var (nextDays, daysForecast) = DaysAhead(session);
             MapLook look = MapLooks.ForLayer(state.Profile.Layer);
             bool strata = look == MapLook.Strata;
@@ -41,8 +42,9 @@ namespace Exploration
                 LayerTitle = CalendarText.LayerTitle(state.Profile, session.CarvingTaken),
                 Layer = state.Profile.Layer,
                 BackdropLayer = state.Profile.BackdropLayer,
+                Clock = state.Clock,
                 DaysLeft = state.DaysLeft,
-                DaysLabel = CalendarText.DaysLabel(state.DaysLeft),
+                DaysLabel = timed ? ClockText.Label(state.Clock) : CalendarText.DaysLabel(state.DaysLeft),
                 CalendarFrozen = state.Calendar.IsFrozen,
                 CalendarNote = CalendarText.Note(state.Calendar),
                 NextDaysLeft = nextDays,
@@ -58,7 +60,7 @@ namespace Exploration
                 Strata = !strata ? null : wild ? StrataLayout.Wild : StrataLayout.ForRows(state.Map.RowCount),
                 Palette = strata ? StrataPalette.For(state.Profile.BackdropLayer) : null,
                 Kinds = strata ? KindRow.For(nodes) : null,
-                Signs = wild ? StraySigns(session).Concat(WildText.Signs(session.Walk.Where(s => !Waits(session, s) && !Lost(session, s)).ToList(), session.ShutNow, state.Map.Wood, state.Map.Nodes.Any(n => n.Kind == NodeKind.Boss && session.IsSeen(n.Id)))).ToList() : null,
+                Signs = wild ? StraySigns(session).Concat(timed ? ClockText.Signs(state.Clock) : new SignRow[0]).Concat(WildText.Signs(session.Walk.Where(s => !Waits(session, s) && !Lost(session, s)).ToList(), session.ShutNow, state.Map.Wood, state.Map.Nodes.Any(n => n.Kind == NodeKind.Boss && session.IsSeen(n.Id)))).ToList() : null,
                 Blocks = Blocks(session),
                 Walk = WalkRows(session),
                 Art = strata && wild ? MapArt.ForLayer(state.Profile.BackdropLayer) : null,
@@ -75,7 +77,7 @@ namespace Exploration
                 ToolsLabel = ToolsLabel(state.Loadout),
                 Consumables = Slots(session),
                 CanEndLife = session.CanEndLife,
-                ShowsEndLife = !state.IsOver,
+                ShowsEndLife = !state.IsOver && !timed,
                 Card = Card(session),
                 Journal = Book(session),
                 OpenOverlay = session.OpenOverlay,
@@ -125,7 +127,7 @@ namespace Exploration
                 var options = entryWait ? EntryOptions(state, node) : shut ? new StepOption[0]
                     : jumps ?? (mapLive ? Options(state, node, standing, ArrivalEvent(session, node)) : new StepOption[0]);
                 bool entry = entryWait && node.Id == state.CurrentNodeId;
-                string note = entry ? EntryBattleNote : jumps != null && jumps.Count > 0 ? ExplorationText.JumpNote : WildNote(session, node, standing) ?? NoteOf(standing);
+                string note = entry ? EntryBattleNote : jumps != null && jumps.Count > 0 ? (state.Clock != null ? ClockText.JumpNote : ExplorationText.JumpNote) : WildNote(session, node, standing) ?? NoteOf(state, standing);
                 WildPlace place = WildPlaceOf(state, node.Id);
                 bool seen = session.IsSeen(node.Id) || (session.IsAiming && session.CanLand(node.Id));
                 WildWay? way = !seen && standing == NodeStanding.Reachable ? map.Wood.WayTo(state.CurrentNodeId, node.Id) : (WildWay?)null;
@@ -182,7 +184,7 @@ namespace Exploration
                 {
                     title = CalendarText.LayerTitle(here, session.CarvingTaken);
                     lines.Add($"領域: {(here.Region == Region.Common ? Region.Common.Label() : CalendarText.RegionName(here.Region))}");
-                    lines.Add($"日数: 寄り道なしで抜けると {map.ShortestPathCost} 日");
+                    lines.Add((session.State.Clock != null ? "道のり: " : "日数: ") + ShortestWay(session.State));
                     lines.Add($"部屋: {map.NodeCount}");
                 }
                 else if (at < Lair.FirstRegionLayer) title = CalendarText.LayerTitle(Lair.Of(at), session.CarvingTaken);
@@ -263,6 +265,10 @@ namespace Exploration
             },
             "閉じる（Esc）");
 
+        /// <summary>How long the layer takes with no detour, in the run's own measure.</summary>
+        private static string ShortestWay(ExplorationState state) =>
+            $"寄り道なしで抜けると {state.Map.ShortestPathCost} {(state.Clock != null ? "か所" : "日")}";
+
         private static NodeStanding StandingOf(ExplorationState state, int id)
         {
             if (id == state.CurrentNodeId) return NodeStanding.Current;
@@ -271,9 +277,11 @@ namespace Exploration
             return resolved ? NodeStanding.Resolved : NodeStanding.Far;
         }
 
-        private static string NoteOf(NodeStanding standing) => standing switch
+        private static string NoteOf(ExplorationState state, NodeStanding standing) => standing switch
         {
             NodeStanding.Current => "今いるノード",
+            NodeStanding.Reachable when state.Clock != null => ClockText.ReachNote,
+            NodeStanding.Revisit when state.Clock != null => state.Loadout.ShortHandover ? ClockText.RevisitFreeNote : ClockText.RevisitNote,
             NodeStanding.Reachable => "入ると暦が 1 日進む",
             NodeStanding.Revisit => "踏んだノード。日数を使わずに移れる",
             NodeStanding.Resolved => "踏んだノード",
@@ -344,12 +352,25 @@ namespace Exploration
                 {
                     // Trial extension (js: ExplorationScreenBuilder.js:141): the HP the rest would give now, marked when the
                     // maximum stops it (「HP +4（最大の 15%・上限まで）」); the C# prints the share.
-                    int share = ExplorationReducer.RestHeal(state.MaxHp);
+                    int share = ExplorationReducer.RestHeal(state);
                     int gain = session.Trial ? System.Math.Min(share, System.Math.Max(0, state.MaxHp - state.Hp)) : share;
-                    lines.Add($"休む: HP +{gain}（最大の {ExplorationReducer.RestHpPercent}%{(gain < share ? ExplorationText.CappedMark : "")}）・" +
-                              $"スタミナ全回復・最大スタミナ +{ExplorationReducer.RestMaxStaminaBonus}");
-                    lines.Add(session.PicksGrowth ? "訓練する: 選んだ 1 枚の習熟が 1 段上がる" : "訓練する: 選んだ 1 枚に習熟の刻み 1");
-                    lines.Add("どちらか 1 つだけを選ぶ");
+                    string mark = gain < share ? ExplorationText.CappedMark : "";
+                    if (state.Clock is { IsNight: true })
+                        lines.Add(ClockText.SleepLine(gain, ExplorationReducer.RestPercent(state), mark, ExplorationReducer.RestMaxStaminaBonus));
+                    else if (state.Clock != null)
+                    {
+                        lines.Add(ClockText.DayRestLine(ExplorationReducer.RestMaxStaminaBonus));
+                        lines.Add(ClockText.DayTrainLine);
+                        lines.Add("どちらか 1 つだけを選ぶ");
+                        lines.Add(ClockText.DayRestNote);
+                    }
+                    else
+                    {
+                        lines.Add($"休む: HP +{gain}（最大の {ExplorationReducer.RestHpPercent}%{mark}）・" +
+                                  $"スタミナ全回復・最大スタミナ +{ExplorationReducer.RestMaxStaminaBonus}");
+                        lines.Add(session.PicksGrowth ? "訓練する: 選んだ 1 枚の習熟が 1 段上がる" : "訓練する: 選んだ 1 枚に習熟の刻み 1");
+                        lines.Add("どちらか 1 つだけを選ぶ");
+                    }
                     var herb = state.Loadout.Consumables.FirstOrDefault(c => c.Kind == ReliefKind.HealHp);
                     if (herb != null)
                         lines.Add(ExplorationText.RestHerbLine(ExplorationText.ItemName(herb.Id), herb.Amount + ExplorationReducer.RestHerbPercent));
@@ -421,15 +442,17 @@ namespace Exploration
         private static IReadOnlyList<StepOption> Options(ExplorationState state, MapNode node, NodeStanding standing, EventKind? arrivalEvent = null)
         {
             if (standing == NodeStanding.Revisit)
-                return new[] { new StepOption("移る", RestChoice.Rest, null) };
+                return new[] { new StepOption("移る", RestChoice.Rest, state.Clock == null ? null : Forecast(state, node.Id, RestChoice.Rest)) };
             if (standing != NodeStanding.Reachable)
                 return new StepOption[0];
 
+            if (node.Kind == NodeKind.Rest && state.Clock is { IsNight: true })
+                return new[] { new StepOption(ClockText.SleepLabel, RestChoice.Rest, Forecast(state, node.Id, RestChoice.Rest)) };
             if (node.Kind == NodeKind.Rest)
             {
                 return new[]
                 {
-                    new StepOption("休む", RestChoice.Rest, Forecast(state, node.Id, RestChoice.Rest)),
+                    new StepOption(state.Clock != null ? ClockText.DayRestLabel : "休む", RestChoice.Rest, Forecast(state, node.Id, RestChoice.Rest)),
                     new StepOption("訓練する", RestChoice.Train, Forecast(state, node.Id, RestChoice.Train)),
                 };
             }
@@ -450,7 +473,7 @@ namespace Exploration
             // Trial extension: a 泉 heals on arrival, so its step's forecast counts the HP.
             if (arrivalEvent != null && !after.IsOver) after = ExplorationReducer.ApplyEvent(after, arrivalEvent.Value, true);
 
-            var lines = new List<string> { CalendarText.ForecastLine(before, after) };
+            var lines = new List<string> { before.Clock != null ? ClockText.ForecastLine(before.Clock, after.Clock) : CalendarText.ForecastLine(before, after) };
             if (after.MaxStamina != before.MaxStamina)
                 lines.Add($"最大スタミナ {ExplorationText.Change(before.MaxStamina, after.MaxStamina)}");
             if (after.Stamina != before.Stamina)
@@ -461,6 +484,8 @@ namespace Exploration
             // dungeon_exploration_v4.md §6.4: the one warning left is the calendar running out on this node.
             var warnings = new List<string>();
             if (after.Phase == RunPhase.Expired) warnings.Add(CalendarText.ExpiryWarning);
+            if (after.Clock is { IsOver: true } && !after.IsOver)
+                warnings.Add(after.CurrentNodeId == nodeId && after.Phase == RunPhase.Exploring ? ClockText.LastSleepWarning : ClockText.BossWarning);
             return new StepForecast(before, after, lines, warnings);
         }
 
@@ -473,6 +498,7 @@ namespace Exploration
         {
             var state = session.State;
             int now = state.DaysLeft;
+            if (state.Clock != null) return (now, state.Phase == RunPhase.Exploring ? ClockText.Left(state.Clock) : "");
             if (state.Phase == RunPhase.Exploring)
             {
                 var ahead = state.ReachableUnresolved();
@@ -561,7 +587,7 @@ namespace Exploration
             var rows = new List<JournalRow>
             {
                 new JournalRow("領域", profile.Region == Region.Common ? Region.Common.Label() : CalendarText.RegionName(profile.Region)),
-                new JournalRow("日数", $"寄り道なしで抜けると {state.Map.ShortestPathCost} 日"),
+                new JournalRow(state.Clock != null ? "道のり" : "日数", ShortestWay(state)),
                 new JournalRow("ノード", string.Join("・", counts)),
                 new JournalRow("情報収集", session.Surveyed ? SurveyLine(session) ?? "済ませた。この層の敵 1 種が開示度 2 になった" : "まだ"),
             };

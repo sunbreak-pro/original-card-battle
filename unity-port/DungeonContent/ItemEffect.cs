@@ -9,7 +9,7 @@ namespace DungeonContent
     /// </summary>
     public enum ItemEffect
     {
-        /// <summary>The entry node of every layer costs no day (日読みの砂, tools_and_consumables_v4.md §2.4).</summary>
+        /// <summary>The first day of every layer is LayerClock.LongerFirstDay moves longer (日読みの砂, tools_and_consumables_v4.md §2.4).</summary>
         EntryDayFree,
 
         /// <summary>A life that comes back alive hands over to the next heir in 1 day instead of 3 (帰り道の糸, §2.4).</summary>
@@ -111,9 +111,9 @@ namespace DungeonContent
         /// </summary>
         public static string ToLine(this ItemEffect effect, int amount) => effect switch
         {
-            ItemEffect.EntryDayFree => "層の入口で日が進まない",
-            ItemEffect.ShortHandover => $"生還後、次の代の出立まで {amount} 日",
-            ItemEffect.NextStepFree => $"次の新しいノード {amount} つで日が進まない",
+            ItemEffect.EntryDayFree => "各層の 1 日目の昼が 2 回分長い",
+            ItemEffect.ShortHandover => "踏んだ場所へ戻っても時間がたたない",
+            ItemEffect.NextStepFree => $"次の新しい場所 {amount} つで時間がたたない",
             ItemEffect.ChooseSurveyTarget => "情報収集の相手を自分で選ぶ",
             ItemEffect.InterludeHeal => $"階層間の休憩の HP 回復 +{amount}%",
             ItemEffect.HealHp => $"HP が最大の {amount}% 回復",

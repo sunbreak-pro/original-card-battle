@@ -22,7 +22,7 @@ namespace Trial.Bridge.Tests
         // ================================================================== life.test.mjs
 
         // js: test/app/life.test.mjs:89
-        [TestCase(8UL)]
+        [TestCase(1UL)]
         public void LivesDie_LaterLivesFindTheTraces_TakeThem_AndEveryLifeReplaysExactly(ulong lineageSeed)
         {
             Lineage lineage = Inheritance.NewLineage(lineageSeed);
@@ -270,9 +270,9 @@ namespace Trial.Bridge.Tests
         public void TheEndOfALife_MovesTheLineagesCalendar_ASurvivalThreeDays_OneWithTheThread_ADeathTen()
         {
             LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(13));
-            Expedition raw = Life.LifeSetup(Life.MakeStart(ls, Departure(ls, 2))).Expedition;
+            Expedition raw = Life.LifeSetup(ByTheCalendar(Life.MakeStart(ls, Departure(ls, 2)))).Expedition;
             ExplorationState plain = raw.Session.State;
-            ExplorationState thread = Life.LifeSetup(Life.MakeStart(ls, Departure(ls, 1))).Expedition.Session.State;
+            ExplorationState thread = Life.LifeSetup(ByTheCalendar(Life.MakeStart(ls, Departure(ls, 1)))).Expedition.Session.State;
             Assert.That(plain.Loadout.ShortHandover, Is.False);
             Assert.That(thread.Loadout.ShortHandover, Is.True, "帰り道の糸 is carried");
 
@@ -301,7 +301,7 @@ namespace Trial.Bridge.Tests
 
             LifeStart next = Inheritance.StartLife(died.Next);
             Assert.That(next.Lineage.Calendar.DaysLeft, Is.EqualTo(died.Next.Calendar.DaysLeft), "setting out moves no day");
-            LifeStartData nextStart = Life.MakeStart(next, Departure(next, 2));
+            LifeStartData nextStart = ByTheCalendar(Life.MakeStart(next, Departure(next, 2)));
             int onFresh = Life.LifeSetup(Clone(nextStart)).Expedition.Session.State.DaysLeft;
             LiveLife live = Life.BeginLife(Clone(nextStart), new LifeLog(), "", null, next.Lineage);
             Assert.That(died.Next.Calendar.DaysLeft - live.Raw.Session.State.DaysLeft, Is.EqualTo(Calendar.TotalDays - onFresh),
@@ -312,7 +312,7 @@ namespace Trial.Bridge.Tests
         public void WhileAKingIsDown_TheHandOverLowersTheKingsCounter_NotTheDays()
         {
             LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(13));
-            ExplorationState st = Life.LifeSetup(Life.MakeStart(ls, Departure(ls, 2))).Expedition.Session.State;
+            ExplorationState st = Life.LifeSetup(ByTheCalendar(Life.MakeStart(ls, Departure(ls, 2)))).Expedition.Session.State;
             var frozen = new CalendarState(80, new Dictionary<Region, int> { [Region.Dragon] = 41 });
             LifeClose close = Life.CloseLife(ls.Lineage, st.With(phase: RunPhase.Survived, calendar: frozen), NoNewLineage);
             Assert.That(close.Next.Calendar.DaysLeft, Is.EqualTo(80));
@@ -372,7 +372,7 @@ namespace Trial.Bridge.Tests
         public void TheExpiredEndCard_OffersTheButtonThatEndsTheLife_AndTheLifeEndStartsANewLineageOnTheFirstDay()
         {
             LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(3));
-            Expedition raw = Life.LifeSetup(Life.MakeStart(ls, Plain(ls)), new CalendarState(3)).Expedition;
+            Expedition raw = Life.LifeSetup(ByTheCalendar(Life.MakeStart(ls, Plain(ls))), new CalendarState(3)).Expedition;
             ExplorationState end = Walk(Recorder.RecordExpedition(raw), (open, st) => open[0]);
             Assert.That(end.Phase, Is.EqualTo(RunPhase.Expired), "three days run out on layer one");
 

@@ -51,6 +51,9 @@ namespace Exploration
         /// </summary>
         public bool PicksGrowth { get; set; }
 
+        /// <summary>Each layer has day and night and a time limit, and the calendar's days stand still (DungeonCore.LayerClock).</summary>
+        public bool DayAndNight { get; set; }
+
         /// <summary>The traces earlier lives left and nobody collected (#106). Empty for a first life; a save (#109) hands its own in.</summary>
         public TraceLedger Traces { get; set; } = TraceLedger.Empty;
 
@@ -252,7 +255,14 @@ namespace Exploration
 
         internal bool CoversMap => OpenOverlay == Overlay.Cards || OpenOverlay == Overlay.Settings;
 
-        public bool CanEndLife => !State.IsOver && IsIdle;
+        public bool CanEndLife => !State.IsOver && IsIdle && CanLeave;
+
+        /// <summary>
+        /// Whether the life may be closed alive where it stands. Under a layer's time limit nobody turns back
+        /// (2026-12-30 Koudai-san), so only where no layer lies below; a run by the calendar may at any time.
+        /// </summary>
+        internal bool CanLeave => State.Clock == null
+            || (State.Phase == RunPhase.LayerCleared || State.Phase == RunPhase.Interlude) && !NeedsRegion && NextLayer() == null;
 
         public bool CanUseConsumables => !State.IsOver && IsIdle;
 
@@ -463,7 +473,7 @@ namespace Exploration
                     else
                     {
                         // The hand-over to the next life takes its days from the shared calendar (seven_layers_v4.md §2.1).
-                        _calendar = State.Calendar.Handover(State.Phase, State.Loadout.ShortHandover);
+                        _calendar = State.Clock != null ? State.Calendar : State.Calendar.Handover(State.Phase, State.Loadout.ShortHandover);
                     }
                     Begin(RunSeed + 1UL);
                     return true;
@@ -626,7 +636,8 @@ namespace Exploration
                 0,
                 Trial,
                 _start.MovesTire,
-                _start.BaseMaxStamina);
+                _start.BaseMaxStamina,
+                _start.DayAndNight);
 
             // The entry node is resolved on arrival, and it is always a battle (dungeon_exploration_v4.md §4.1).
             Arrived(State.CurrentNodeId);
@@ -651,6 +662,14 @@ namespace Exploration
 
         private void Apply(int nodeId, RestChoice choice, bool confirmed = false)
         {
+            if (ExplorationReducer.BossComes(State, nodeId))
+            {
+                Strayed = null;
+                DoorNode = None;
+                State = ExplorationReducer.Step(State, nodeId, choice);
+                Arrived(State.CurrentNodeId);
+                return;
+            }
             // a confirmed step is the calendar's last: there is no rest left to choose
             if (DoorNode == None) nodeId = WhereItLeads(nodeId);
             if (!confirmed && StopsAtDoor(nodeId)) return;

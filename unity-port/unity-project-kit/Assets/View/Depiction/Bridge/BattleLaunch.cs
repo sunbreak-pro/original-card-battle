@@ -95,6 +95,9 @@ namespace Depiction.Bridge
         /// <summary>The share of its max HP every enemy comes with, in percent (<see cref="EnemyDef.WithHpPercent"/>).</summary>
         public int EnemyHpPercent = 100;
 
+        /// <summary>What the time spent on the layer made of every enemy, on top of that share (<see cref="EnemyDef.Stronger"/>).</summary>
+        public int EnemyStrengthPercent = 100, EnemyAttackBonus;
+
         /// <summary>The player's HP maximum (PLAYER_MAX_HP until the exploration carries another).</summary>
         public int PlayerMaxHp = Constants.PlayerMaxHp;
 
@@ -139,12 +142,12 @@ namespace Depiction.Bridge
 
         public BattleSetup BuildSetup()
         {
-            EnemyDef enemy = EnemyById(EnemyId, nameof(BattleLaunch)).WithHpPercent(EnemyHpPercent);
+            EnemyDef enemy = EnemyById(EnemyId, nameof(BattleLaunch)).WithHpPercent(EnemyHpPercent).Stronger(EnemyStrengthPercent, EnemyAttackBonus);
             List<EnemyDef> more = null;
             if (MoreEnemyIds != null && MoreEnemyIds.Count > 0)
             {
                 more = new List<EnemyDef>();
-                foreach (string id in MoreEnemyIds) more.Add(EnemyById(id, nameof(BattleLaunch)).WithHpPercent(EnemyHpPercent));
+                foreach (string id in MoreEnemyIds) more.Add(EnemyById(id, nameof(BattleLaunch)).WithHpPercent(EnemyHpPercent).Stronger(EnemyStrengthPercent, EnemyAttackBonus));
             }
 
             if (StartGap < 0) throw new ArgumentOutOfRangeException(nameof(StartGap), StartGap, "0 or more.");

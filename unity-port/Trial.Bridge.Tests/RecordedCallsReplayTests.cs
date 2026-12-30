@@ -103,7 +103,7 @@ namespace Trial.Bridge.Tests
         {
             LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(seed));
             lineage = ls.Lineage;
-            start = Clone(Life.MakeStart(ls, Departure(ls, 2)));   // 標の石 among the consumables
+            start = Clone(ByTheCalendar(Life.MakeStart(ls, Departure(ls, 2))));   // 標の石 among the consumables
             var play = new Play();
             play.Live = Life.BeginLife(start, new LifeLog(), "", null, ls.Lineage, play.OnCall);
             RecordedExpedition ex = play.Live.Expedition;

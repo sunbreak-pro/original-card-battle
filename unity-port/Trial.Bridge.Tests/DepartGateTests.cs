@@ -81,7 +81,7 @@ namespace Trial.Bridge.Tests
             foreach ((ProofUse use, int hp, int stamina) in new[] { (ProofUse.MaxHp, 55, 10), (ProofUse.MaxStamina, 50, 11) })
             {
                 Lineage lineage = WithProof(use);
-                HeaderContent band = DepartGate.BandOf(lineage.Calendar, 20, lineage);
+                HeaderContent band = DepartGate.BandOf(20, lineage);
                 Assert.That((band.MaxHp, band.MaxStamina), Is.EqualTo((hp, stamina)));
 
                 LifeStart ls = Inheritance.StartLife(lineage, 7);
@@ -156,32 +156,18 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void TheBand_ShowsTheCalendar_AndTheStrengthADescentSetsOutWith()
+        public void TheBand_ShowsNoTime_AndTheStrengthADescentSetsOutWith()
         {
-            HeaderContent c = DepartGate.BandOf(new CalendarState(87), 22);
+            HeaderContent c = DepartGate.BandOf(22);
             Assert.That(c.Screen, Is.EqualTo(HeaderScreen.Base));
             Assert.That(c.PlaceName, Is.EqualTo(HeaderBand.BaseName));
-            Assert.That((c.Calendar.DaysLeft, c.Calendar.Frozen, c.Calendar.ShownNote), Is.EqualTo((87, false, "")));
+            Assert.That(c.Calendar, Is.Null);
             Assert.That((c.Hp, c.MaxHp), Is.EqualTo((50, 50)), "a descent sets out at full HP");
             Assert.That((c.Stamina, c.MaxStamina), Is.EqualTo((10, 10)), "and at full stamina");
             Assert.That((DepartGate.StartMaxHp, DepartGate.StartMaxStamina), Is.EqualTo((global::Exploration.RunStart.DefaultMaxHp, StaminaRules.BaseMaxStamina)));
             Assert.That(c.DeckCount, Is.EqualTo(22));
             Assert.That(c.OwnedCards, Is.EqualTo(HeaderButtonState.Ready), "the owned cards open the table");
             Assert.That(c.BackChip, Is.False);
-
-            Assert.That(DepartGate.BandCalendar(null).DaysLeft, Is.EqualTo(CalendarState.Fresh.DaysLeft), "no calendar reads as fresh");
-        }
-
-        [Test]
-        public void TheBand_SaysTheCalendarStandsStill_WhileAKingIsDown()
-        {
-            var frozen = new CalendarState(41, new Dictionary<Region, int> { [Region.Dragon] = 12 });
-            Assert.That(frozen.IsFrozen, Is.True);
-            HeaderCalendar cal = DepartGate.BandCalendar(frozen);
-            Assert.That((cal.DaysLeft, cal.Frozen, cal.ShownNote), Is.EqualTo((41, true, "竜王が戻るまで 12 日。暦は止まっている")),
-                "the base says what the map says (CalendarText.Note)");
-            Assert.That(cal.ShownNote, Is.EqualTo(global::Exploration.CalendarText.Note(frozen)));
-            Assert.That(DepartTable.BandOf(frozen, 20).Calendar.ShownNote, Is.EqualTo(cal.ShownNote), "and so does the table");
         }
 
         private static Lineage WithLives(params (int Layer, LifeEnding Ending)[] lives)

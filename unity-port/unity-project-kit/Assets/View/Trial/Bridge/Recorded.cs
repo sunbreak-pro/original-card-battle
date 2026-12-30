@@ -68,7 +68,7 @@ namespace Trial.Bridge
         {
             "Screen", "CanOpen", "DisclosureOf", "HandIn", "PreviewFor", "Inspect", "RefusalText", "HasPlayableCard",
             "toJSON", "equals", "constructor", "NextLaunch", "TryDescend", "MapOf", "SyncLife", "CanUseSlot", "EventAt", "CanTeleport", "TargetFor",
-            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph", "MovesAfter", "MovesDuring", "MasteryAfterRaise",
+            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph", "MovesAfter", "MovesDuring", "MasteryAfterRaise", "MasteryOfOffer",
         });
 
         /// <summary>The calls the facades log, as "Tag.Method" (app.md §2.4; rules.md §7.2).</summary>
@@ -318,8 +318,11 @@ namespace Trial.Bridge
         public IReadOnlyList<bool> OfferFits => Raw.OfferFits;
         public IReadOnlyList<string> ProofsWon => Raw.ProofsWon;
         public bool PicksGrowth => Raw.PicksGrowth;
+
+        public bool OfferComesRaised => Raw.OfferComesRaised;
         public IReadOnlyList<RankUp> Raises => Raw.Raises;
         public MasteryBook MasteryAfterRaise(string cardId) => Raw.MasteryAfterRaise(cardId);
+        public MasteryBook MasteryOfOffer(string cardId) => Raw.MasteryOfOffer(cardId);
         public IReadOnlyList<string> Consumables => Raw.Consumables;
         public IReadOnlyList<string> WaitingConsumables => Raw.WaitingConsumables;
         public int Pages => Raw.Pages;

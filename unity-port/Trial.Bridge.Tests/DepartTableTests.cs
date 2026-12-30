@@ -53,15 +53,16 @@ namespace Trial.Bridge.Tests
         public void TheBand_IsTheBasesWithTheTablesTag_AndTheChipBack()
         {
             Assert.That(DepartTable.Band, Is.EqualTo(HeaderBand.Band));
-            HeaderContent c = DepartTable.BandOf(new DungeonCore.CalendarState(87), 20);
+            HeaderContent c = DepartTable.BandOf(20);
             Assert.That(c.Screen, Is.EqualTo(HeaderScreen.Table));
             Assert.That(c.Tags, Is.EqualTo(new[] { HeaderBand.TableTag }));
             Assert.That(c.BackChip, Is.True, "the chip back to the base stands in the band");
             Assert.That(c.OwnedCards, Is.EqualTo(HeaderButtonState.On), "the owned cards stay lit: this is their screen");
             Assert.That((c.Hp, c.MaxHp, c.Stamina, c.MaxStamina), Is.EqualTo((50, 50, 10, 10)));
-            Assert.That((c.Calendar.DaysLeft, c.DeckCount), Is.EqualTo((87, 20)));
-            HeaderContent gate = DepartGate.BandOf(new DungeonCore.CalendarState(87), 20);
-            Assert.That((c.Calendar.DaysLeft, c.MaxHp, c.MaxStamina), Is.EqualTo((gate.Calendar.DaysLeft, gate.MaxHp, gate.MaxStamina)), "the base's values");
+            Assert.That(c.Calendar, Is.Null);
+            Assert.That(c.DeckCount, Is.EqualTo(20));
+            HeaderContent gate = DepartGate.BandOf(20);
+            Assert.That((c.MaxHp, c.MaxStamina), Is.EqualTo((gate.MaxHp, gate.MaxStamina)), "the base's values");
         }
 
         [Test]

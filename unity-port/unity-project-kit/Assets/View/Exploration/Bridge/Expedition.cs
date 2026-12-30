@@ -291,7 +291,8 @@ namespace Exploration.Bridge
                 layer, kind, encounter, cells,
                 state.Hp, state.MaxHp, state.Stamina, state.MaxStamina,
                 disclosure, Mastery.MasteredDeck(_deck), Tools, seed, _limits, // Trial extension: the life's limits, the items, the moves seen
-                BattleItems.Of(state.Loadout), Trial ? Moves : null);
+                BattleItems.Of(state.Loadout), Trial ? Moves : null,
+                ExplorationReducer.StrengthOn(state, session.PendingBattleNode));
         }
 
         /// <summary>Starts the battle of the node that waits on one. Null when none waits.</summary>
@@ -402,6 +403,7 @@ namespace Exploration.Bridge
             bool pileSpent = Trial && battle.Won && rest.CardChoices.Count == 0 && PileWanted(handIn, reward);
             _offer = (reward.Offered.Count > 0 ? reward.Offered : rest.CardChoices).ToList();
             if (PicksGrowth && battle.Won) LayGrowth(handIn, plays);
+            OfferComesRaised = PicksGrowth && battle.Won && Session.State.Clock is { IsNight: true };
             _consumables.AddRange(rest.Consumables);
 
             var pagesRead = new List<string>();
@@ -483,6 +485,7 @@ namespace Exploration.Bridge
             SyncLife();
             if (cardId == null || !_offer.Contains(cardId)) return false;
             Take(cardId);
+            if (OfferComesRaised && Mastery.CanRaise(cardId)) Mastery = Mastery.Raise(cardId).Book;
             _offer.Clear();
             _raises.Clear();
             if (Trial) LearnedOnResult();

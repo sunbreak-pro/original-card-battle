@@ -51,15 +51,16 @@ public enum End
     Stalled,
 }
 
-public sealed record Walked(End End, int Fights, int HpAtBoss, int HpLeft, int Learned, int Moves, IReadOnlyList<int> StaminaIn, IReadOnlyList<int> HpTaken);
+public sealed record Walked(End End, int Fights, int HpAtBoss, int HpLeft, int Learned, int Moves, IReadOnlyList<int> StaminaIn, IReadOnlyList<int> HpTaken, bool TimeUp = false, int Raised = 0);
 
 /// <summary>
-/// dotnet run --project LayerRun.Sim -- [--runs N] [--seed N] [--items | --growth | --dives]: the share of first lives (starter deck, nothing carried)
+/// dotnet run --project LayerRun.Sim -- [--runs N] [--seed N] [--items | --growth | --dives | --stay] [--calendar]: the share of first lives (starter deck, nothing carried)
 /// that reach and beat layer 1's boss, by route and by <see cref="Positioning"/>. The choices off the battlefield are
 /// fixed: rest at a rest node, accept every event, take the first card offered, eat a 薬草 once it is not wasted and
 /// drink 忘れ水 at stamina 4 or less. In battle the consumables are used by <see cref="ItemBench.WantsItem"/>.
 /// --items: instead, one policy (Neutral), a row per pack carried from the start, used on the map only and in battle too.
 /// --growth: what a win grows and what a move costs. --dives: one explorer going down again and again, by what the 大鹿の証 buys.
+/// --stay: going for the boss at once against looking round first. --calendar: any of them by the rules before each layer's day and night.
 /// </summary>
 public static class Program
 {
@@ -71,13 +72,14 @@ public static class Program
     {
         Console.OutputEncoding = Encoding.UTF8;
         int runs = 200, seed = 1;
-        bool packs = args.Contains("--items"), growth = args.Contains("--growth"), dives = args.Contains("--dives");
-        args = args.Where(a => a is not ("--items" or "--growth" or "--dives")).ToArray();
+        bool packs = args.Contains("--items"), growth = args.Contains("--growth"), dives = args.Contains("--dives"), stay = args.Contains("--stay");
+        DayAndNight = !args.Contains("--calendar");
+        args = args.Where(a => a is not ("--items" or "--growth" or "--dives" or "--calendar" or "--stay")).ToArray();
         for (int i = 0; i < args.Length; i += 2)
         {
             if (i + 1 >= args.Length || !int.TryParse(args[i + 1], out int value) || value < 1 || args[i] is not ("--runs" or "--seed"))
             {
-                Console.Error.WriteLine("usage: LayerRun.Sim [--runs N] [--seed N] [--items | --growth | --dives]");
+                Console.Error.WriteLine("usage: LayerRun.Sim [--runs N] [--seed N] [--items | --growth | --dives | --stay] [--calendar]");
                 return 2;
             }
             if (args[i] == "--runs") runs = value;
@@ -93,6 +95,12 @@ public static class Program
         if (dives)
         {
             WriteDives(runs, seed);
+            return 0;
+        }
+
+        if (stay)
+        {
+            WriteStay(runs, seed);
             return 0;
         }
 
@@ -192,6 +200,21 @@ public static class Program
         }
     }
 
+    /// <summary>dungeon_exploration_v4.md §3.5's table: what staying on the layer until a day is worth, against going for the boss at once.</summary>
+    private static void WriteStay(int runs, int seed)
+    {
+        Console.Write("| looks round until | policy | cleared % | fell before the boss % | the time ran out % | median fights | median moves | median 段 raised | median cards learned | median HP at the boss |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
+        foreach (int until in new[] { 0, 2, 3, 4 })
+        foreach (Positioning policy in new[] { Positioning.Neutral, Positioning.Away })
+        {
+            var walks = new Walked[runs];
+            Parallel.For(0, runs, i => walks[i] = Walk(unchecked((ulong)(seed * 1_000_003L + i)), Route.Blind, new GreedyPlayer(policy), stayUntil: until));
+            string Share(Func<Walked, bool> of) => Text(100.0 * walks.Count(of) / runs);
+            Console.Write($"| {(until == 0 ? "the boss at once" : until > LayerClock.Days ? "the time runs out" : "day " + until)} | {policy} | {Share(w => w.End == End.Cleared)} | {Share(w => w.End == End.FellBeforeBoss)} | {Share(w => w.TimeUp)} | " +
+                $"{Median(walks, w => w.Fights)} | {Median(walks, w => w.Moves)} | {Median(walks, w => w.Raised)} | {Median(walks, w => w.Learned)} | {Median(walks.Where(w => w.HpAtBoss > 0).ToList(), w => w.HpAtBoss)} |\n");
+        }
+    }
+
     /// <summary>What one explorer brings into the next dive.</summary>
     private sealed class Carried
     {
@@ -199,17 +222,20 @@ public static class Program
         public readonly List<BossProof> Proofs = new();
     }
 
+    /// <summary>--calendar plays the rules before each layer's day and night (RunStart.DayAndNight).</summary>
+    private static bool DayAndNight = true;
+
     private static string Text(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
     private static string Median(IReadOnlyCollection<Walked> walks, Func<Walked, int> of) =>
         walks.Count == 0 ? "—" : Text(Criteria.Median(walks.Select(of)));
 
-    private static Walked Walk(ulong seed, Route route, GreedyPlayer player, string[] pack = null, bool inBattle = true, Growth growth = Growth.Turns, bool tire = true, Carried carry = null)
+    private static Walked Walk(ulong seed, Route route, GreedyPlayer player, string[] pack = null, bool inBattle = true, Growth growth = Growth.Turns, bool tire = true, Carried carry = null, int stayUntil = 0)
     {
         int maxHp = RunStart.DefaultMaxHp + BossProofs.MaxHpOf(carry?.Proofs), maxStamina = StaminaRules.BaseMaxStamina + BossProofs.MaxStaminaOf(carry?.Proofs);
-        var ex = new Expedition(new RunStart { Seed = seed, MaxHp = maxHp, Hp = maxHp, Stamina = maxStamina, BaseMaxStamina = maxStamina, Loadout = new RunLoadout(null, (pack ?? Array.Empty<string>()).Select(TrialItems.Consumable).ToList(), RunLoadout.ToolSlots, true), MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed), MovesTire = tire, PicksGrowth = growth != Growth.Ticks }, null, null, null, null, new ExpeditionOptions { Trial = true, StartMastery = carry?.Mastery });
+        var ex = new Expedition(new RunStart { Seed = seed, MaxHp = maxHp, Hp = maxHp, Stamina = maxStamina, BaseMaxStamina = maxStamina, Loadout = new RunLoadout(null, (pack ?? Array.Empty<string>()).Select(TrialItems.Consumable).ToList(), RunLoadout.ToolSlots, true), MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed), MovesTire = tire, PicksGrowth = growth != Growth.Ticks, DayAndNight = DayAndNight }, null, null, null, null, new ExpeditionOptions { Trial = true, StartMastery = carry?.Mastery });
         ExplorationSession s = ex.Session;
-        int owned = ex.Owned.Count, fights = 0, hpAtBoss = 0, moves = 0, won = 0;
+        int owned = ex.Owned.Count, fights = 0, hpAtBoss = 0, moves = 0, won = 0, raised = 0;
         var staminaIn = new List<int>();
         var hpTaken = new List<int>();
         for (int guard = 0; guard < 500; guard++)
@@ -218,7 +244,7 @@ public static class Program
             Walked Done(End end)
             {
                 if (carry != null) carry.Mastery = ex.Mastery.Records?.Values.ToList() ?? carry.Mastery;
-                return new Walked(end, fights, hpAtBoss, state.Hp, ex.Owned.Count - owned, moves, staminaIn, hpTaken);
+                return new Walked(end, fights, hpAtBoss, state.Hp, ex.Owned.Count - owned, moves, staminaIn, hpTaken, state.Clock?.IsOver == true, raised);
             }
 
             if (s.HasPendingBattle)
@@ -242,6 +268,7 @@ public static class Program
             if (ex.Raises.Count > 0 && (growth == Growth.Raise || growth == Growth.Turns && won % 2 == 0 || ex.Offer.Count == 0))
             {
                 ex.Raise(ex.Raises[0].CardId);
+                raised++;
                 won++;
                 continue;
             }
@@ -255,7 +282,7 @@ public static class Program
             if (state.IsOver) return Done(End.FellBeforeBoss);
             if (UseItem(s)) continue;
             moves++;
-            if (!s.Step(s.DoorNode >= 0 ? s.DoorNode : route == Route.Blind ? NextBlind(s) : Next(state.Map, state.CurrentNodeId, route, seed))) throw new InvalidOperationException($"seed {seed}: the step was refused");
+            if (!s.Step(s.DoorNode >= 0 ? s.DoorNode : route == Route.Blind ? NextBlind(s, state.Clock?.Day < stayUntil) : Next(state.Map, state.CurrentNodeId, route, seed))) throw new InvalidOperationException($"seed {seed}: the step was refused");
         }
         throw new InvalidOperationException($"seed {seed}: the walk did not end");
     }
@@ -292,7 +319,7 @@ public static class Program
     }
 
     /// <summary>As a first walk goes: toward the boss's side, the nearest way not entered yet, turning back when a path ends.</summary>
-    private static int NextBlind(ExplorationSession s)
+    private static int NextBlind(ExplorationSession s, bool stays)
     {
         LayerMap map = s.State.Map;
         WildPlace boss = map.Wood.Places[^1];
@@ -302,7 +329,7 @@ public static class Program
         while (open.Count > 0)
         {
             int at = open.Dequeue();
-            var next = map.Reach(at).Where(n => !from.ContainsKey(n)).OrderBy(Off).ThenBy(n => n).ToList();
+            var next = map.Reach(at).Where(n => !from.ContainsKey(n) && !(stays && n == map.BossId)).OrderBy(Off).ThenBy(n => n).ToList();
             int fresh = next.FirstOrDefault(n => !s.State.HasResolved(n), -1);
             if (fresh >= 0)
             {
@@ -312,7 +339,7 @@ public static class Program
             }
             foreach (int n in next) { from[n] = at; open.Enqueue(n); }
         }
-        throw new InvalidOperationException("nowhere left to go");
+        return stays ? NextBlind(s, false) : throw new InvalidOperationException("nowhere left to go");
     }
 
     private static int TowardBoss(LayerMap map, int from)

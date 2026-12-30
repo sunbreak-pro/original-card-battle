@@ -65,11 +65,11 @@ namespace DungeonContent
         {
             new ItemDef("kaerimichi_no_ito", "帰り道の糸", "かえりみちのいと",
                 ItemEffect.ShortHandover, 1,
-                "生還したとき、次の代の出立までが 3 日から 1 日になる。死亡と奥へ降りたときは効かない"),
+                "踏んだ場所へ戻る移動では時間がたたない。スタミナはいつもどおり減る"),
 
             new ItemDef("hiyomi_no_suna", "日読みの砂", "ひよみのすな",
                 ItemEffect.EntryDayFree, 1,
-                "層の入口のノードで日が進まない。地上から王の前までの日数が 7 日減る"),
+                "どの層でも、1 日目の昼が 2 回分長くなる"),
 
             new ItemDef("utsushi_no_tobari", "写しの帳", "うつしのとばり",
                 ItemEffect.ChooseSurveyTarget, 1,
@@ -108,7 +108,7 @@ namespace DungeonContent
         {
             new ItemDef("hayagake_no_gan", "早駆けの丸薬", "はやがけのがん",
                 ItemEffect.NextStepFree, 1,
-                "次に踏む新しいノード 1 つで日が進まない。通り直しのノードは元から 0 日"),
+                "次に踏む新しい場所 1 つで時間がたたない"),
 
             new ItemDef("yakuso", "薬草", "やくそう",
                 ItemEffect.HealHp, 20,
@@ -124,7 +124,7 @@ namespace DungeonContent
 
             new ItemDef("shirube_no_ishi", "標の石", "しるべのいし",
                 ItemEffect.Teleport, 1,
-                "同じ層の未踏のノードへ 1 度だけ跳ぶ。跳んだ先では普通に 1 日進む"),
+                "同じ層のまだ踏んでいない場所へ 1 度だけ跳ぶ。1 回動いたのと同じだけ時間がたつ"),
 
             new ItemDef("ryushi", "竜脂", "りゅうし",
                 ItemEffect.Empower, 2,

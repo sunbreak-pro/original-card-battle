@@ -71,7 +71,8 @@ namespace DungeonCore
             bool nextStepFree = false,
             bool movesTire = false,
             int baseMaxStamina = StaminaRules.BaseMaxStamina,
-            int sureSteps = 0)
+            int sureSteps = 0,
+            LayerClock? clock = null)
         {
             Profile = profile ?? throw new ArgumentNullException(nameof(profile));
             Map = map ?? throw new ArgumentNullException(nameof(map));
@@ -90,6 +91,7 @@ namespace DungeonCore
             MovesTire = movesTire;
             BaseMaxStamina = baseMaxStamina;
             SureSteps = sureSteps;
+            Clock = clock;
         }
 
         public LayerProfile Profile { get; }
@@ -103,6 +105,12 @@ namespace DungeonCore
 
         /// <summary>崩壊の暦, shared by every life (seven_layers_v4.md §2).</summary>
         public CalendarState Calendar { get; }
+
+        /// <summary>
+        /// The time spent on this layer, where that is what paces the run in place of the calendar, whose days then stand
+        /// still (dungeon_exploration_v4.md §3.5). Null is a run by the calendar.
+        /// </summary>
+        public LayerClock? Clock { get; }
 
         /// <summary>Days until the world ends.</summary>
         public int DaysLeft => Calendar.DaysLeft;
@@ -182,7 +190,8 @@ namespace DungeonCore
             RunPhase? phase = null,
             bool? trial = null,
             bool? nextStepFree = null,
-            int? sureSteps = null) =>
+            int? sureSteps = null,
+            LayerClock? clock = null) =>
             new ExplorationState(
                 profile ?? Profile,
                 map ?? Map,
@@ -200,6 +209,7 @@ namespace DungeonCore
                 nextStepFree ?? NextStepFree,
                 MovesTire,
                 BaseMaxStamina,
-                sureSteps ?? SureSteps);
+                sureSteps ?? SureSteps,
+                clock ?? Clock);
     }
 }

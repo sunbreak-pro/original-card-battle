@@ -154,7 +154,7 @@ namespace Trial.Bridge.Tests
             app.Keeper.Save.Life = LifeSave.Departing(before);
             if (choice.DeckSave != null) app.Keeper.Save.DeckSave = choice.DeckSave;
             LifeStartData start = Life.MakeStart(ls, choice);
-            if (seasoned) Seasoned(start);
+            if (seasoned) ByTheCalendar(Seasoned(start));
             app.LifeNo++;
             app.Live = Life.BeginLife(start, new LifeLog(), "", null, app.Lineage, app.OnCall);
             app.Keeper.Live = app.Live;

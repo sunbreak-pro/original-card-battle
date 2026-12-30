@@ -92,8 +92,8 @@ namespace Trial.Bridge
         public static TableBox Band => HeaderBand.Band;
 
         /// <summary>The table's band: the base's, with 「支度の卓」, the chip back, and the owned cards lit.</summary>
-        public static HeaderContent BandOf(DungeonCore.CalendarState calendar, int deckCount, InheritanceCore.Lineage lineage = null) =>
-            HeaderContent.ForTable(DepartGate.BandCalendar(calendar), DepartGate.MaxHpOf(lineage), DepartGate.MaxStaminaOf(lineage), deckCount);
+        public static HeaderContent BandOf(int deckCount, InheritanceCore.Lineage lineage = null) =>
+            HeaderContent.ForTable(null, DepartGate.MaxHpOf(lineage), DepartGate.MaxStaminaOf(lineage), deckCount);
 
         // ---- left: the owned cards ----------------------------------------------------------------------------------
 

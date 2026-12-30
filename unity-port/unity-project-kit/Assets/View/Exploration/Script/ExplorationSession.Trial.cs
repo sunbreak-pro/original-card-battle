@@ -444,6 +444,7 @@ namespace Exploration
             PendingJumpSlot = None;
             int marks = State.TrainingMarks;
             Strayed = null;
+            if (ExplorationReducer.BossComes(State, nodeId)) nodeId = State.Map.BossId;
             Reveal(nodeId); // a jump lands inside: a 休息 found that way is taken as rest
             State = ExplorationReducer.Teleport(State, slot, nodeId, choice);
             if (Trial && State.TrainingMarks > marks) TrainingWaiting = true; // the training card opens
@@ -462,7 +463,7 @@ namespace Exploration
 
             var found = ChestFind.None;
             if (accept && kind == EventKind.HeavyChest && Keeper != null)
-                found = Keeper.TakeChest(layer, nodeId, LayerEvents.ChestContents(layer));
+                found = Keeper.TakeChest(layer, nodeId, ExplorationReducer.ChestContents(before));
             if (accept && kind == EventKind.Shrine && Keeper != null)
                 found = Keeper.TakeChest(layer, nodeId, LayerEvents.ShrineGift(before.Loadout.Consumables[offerSlot]));
 

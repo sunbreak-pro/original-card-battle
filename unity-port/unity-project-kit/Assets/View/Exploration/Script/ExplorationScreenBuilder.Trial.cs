@@ -51,7 +51,7 @@ namespace Exploration
         public static IReadOnlyList<string> ChangeLines(ExplorationState before, ExplorationState after)
         {
             var lines = new List<string>();
-            if (after.NextStepFree && !before.NextStepFree) lines.Add(ExplorationText.HasteEffect);
+            if (after.NextStepFree && !before.NextStepFree) lines.Add(after.Clock != null ? ClockText.HasteEffect : ExplorationText.HasteEffect);
             if (after.SureSteps > before.SureSteps) lines.Add(ExplorationText.MarkerEffect(after.SureSteps));
             if (after.MaxStamina != before.MaxStamina) lines.Add(ExplorationText.MaxStaminaChange(before.MaxStamina, after.MaxStamina));
             if (after.Stamina != before.Stamina) lines.Add(ExplorationText.StaminaChange(before.Stamina, after.Stamina));
@@ -76,12 +76,12 @@ namespace Exploration
             switch (kind.Value)
             {
                 case EventKind.Spring:
-                    lines.Add(ExplorationText.SpringLine(ExplorationReducer.SpringHeal(state), LayerEvents.SpringPercent(layer),
+                    lines.Add(ExplorationText.SpringLine(ExplorationReducer.SpringHeal(state), ExplorationReducer.SpringPercent(state),
                         done == null ? System.Math.Max(0, state.MaxHp - state.Hp) : (int?)null));
                     break;
                 case EventKind.HeavyChest:
                     lines.Add(ExplorationText.ChestLine(LayerEvents.ChestStaminaCost));
-                    lines.Add(ExplorationText.ChestContents(LayerEvents.ChestContents(layer)));
+                    lines.Add(ExplorationText.ChestContents(ExplorationReducer.ChestContents(state)));
                     break;
                 case EventKind.StrangeMeal:
                     lines.Add(ExplorationText.MealLine(LayerEvents.MealStaminaGain, ExplorationReducer.MealCost(state), LayerEvents.MealHpPercent));
@@ -93,7 +93,7 @@ namespace Exploration
                     break;
             }
             if (done != null) lines.Add(ExplorationText.EventDone(done.Accepted, done.Summary));
-            else if (LayerEvents.HasChoice(kind.Value)) lines.Add(ExplorationText.EventChoiceNote);
+            else if (LayerEvents.HasChoice(kind.Value)) lines.Add(state.Clock != null ? ClockText.EventChoiceNote : ExplorationText.EventChoiceNote);
             return lines;
         }
 
@@ -191,7 +191,7 @@ namespace Exploration
             {
                 var def = ItemCatalogue.All.FirstOrDefault(d => d.Id == t.Id);
                 bool battle = t.Kind == ReliefKind.Battle;
-                string effect = battle && def != null ? def.EffectLine : ExplorationText.ToolEffect(t.Kind, t.Amount);
+                string effect = battle && def != null ? def.EffectLine : ExplorationText.ToolEffect(t.Kind, t.Amount, state.Clock != null);
                 return new ToolCard(t.Id, def != null ? def.Name : t.Id, ExplorationText.PlayerNote(t.Id),
                     battle ? ExplorationText.SideBattle : ExplorationText.SideExploration, effect);
             }).ToList();
@@ -238,9 +238,9 @@ namespace Exploration
                 bool shrine = waiting.Kind == EventKind.Shrine;
                 var node = state.Map.Node(waiting.NodeId);
                 var lines = new List<string> { shrine ? ExplorationText.ShrineLead : ExplorationText.EventLead(name) };
-                lines.AddRange(TrialEventLines(session, node).Where(l => l != ExplorationText.EventChoiceNote));
+                lines.AddRange(TrialEventLines(session, node).Where(l => l != ExplorationText.EventChoiceNote && l != ClockText.EventChoiceNote));
                 if (!shrine) lines.Add(ExplorationText.TempClampNote);
-                var decline = new CardButton(ExplorationText.DeclineLabel, ScreenAction.DeclineEvent, null, ExplorationText.DeclineNote);
+                var decline = new CardButton(ExplorationText.DeclineLabel, ScreenAction.DeclineEvent, null, state.Clock != null ? ClockText.DeclineNote : ExplorationText.DeclineNote);
                 var choices = new List<CardButton>();
                 if (!shrine)
                 {

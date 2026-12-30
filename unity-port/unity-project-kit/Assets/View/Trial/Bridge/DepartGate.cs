@@ -285,25 +285,14 @@ namespace Trial.Bridge
         /// <summary>The stamina a descent sets out with: the base maximum (only a consumable on the way down moves it).</summary>
         public const int StartMaxStamina = StaminaRules.BaseMaxStamina;
 
-        /// <summary>
-        /// The lineage's calendar as the band shows it: the days left, and while a king is down the exploration's note
-        /// (CalendarText.Note: 「竜王が戻るまで 41 日。暦は止まっている」), so the base, the table and the map say the same
-        /// and tell how long the calendar stands still (#1074).
-        /// </summary>
-        public static HeaderCalendar BandCalendar(CalendarState calendar)
-        {
-            CalendarState cal = calendar ?? CalendarState.Fresh;
-            return HeaderCalendar.Of(cal.DaysLeft, cal.IsFrozen, global::Exploration.CalendarText.Note(cal));
-        }
-
         /// <summary>The max HP and stamina this explorer sets out with, the exchanged 証 counted (BossProofs).</summary>
         public static int MaxHpOf(Lineage lineage) => StartMaxHp + BossProofs.MaxHpOf(lineage?.Carryover?.Proofs);
 
         public static int MaxStaminaOf(Lineage lineage) => StartMaxStamina + BossProofs.MaxStaminaOf(lineage?.Carryover?.Proofs);
 
-        /// <summary>The base's band: the calendar, HP and stamina at full, the deck's count on the owned cards.</summary>
-        public static HeaderContent BandOf(CalendarState calendar, int deckCount, Lineage lineage = null) =>
-            HeaderContent.ForBase(BandCalendar(calendar), MaxHpOf(lineage), MaxStaminaOf(lineage), deckCount);
+        /// <summary>The base's band: no time runs here, so HP and stamina at full, the deck's count on the owned cards.</summary>
+        public static HeaderContent BandOf(int deckCount, Lineage lineage = null) =>
+            HeaderContent.ForBase(null, MaxHpOf(lineage), MaxStaminaOf(lineage), deckCount);
 
         // ---- the 証's exchange: here until the base has a place of its own for it (ProofExchange holds the rest) ------
 

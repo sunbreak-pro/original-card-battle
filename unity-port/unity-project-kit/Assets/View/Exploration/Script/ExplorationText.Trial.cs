@@ -266,8 +266,10 @@ namespace Exploration
         /// A tool's effect in numbers on the inventory (js: ExplorationText.js:286, a table keyed by the kind):
         /// "" for a kind the table does not hold (the battle tools).
         /// </summary>
-        public static string ToolEffect(ReliefKind kind, int amount) => kind switch
+        public static string ToolEffect(ReliefKind kind, int amount, bool timed = false) => kind switch
         {
+            ReliefKind.EntryDay when timed => ClockText.EntryDayEffect,
+            ReliefKind.Return when timed => ClockText.ReturnEffect,
             ReliefKind.EntryDay => EntryDayEffect,
             ReliefKind.Return => ReturnEffect,
             ReliefKind.Survey => "相手を選ぶ",

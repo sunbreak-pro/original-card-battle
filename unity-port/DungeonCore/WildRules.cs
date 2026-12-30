@@ -61,6 +61,11 @@ namespace DungeonCore
         /// <summary>The weight of a fight with several enemies against one enemy's alone, in percent.</summary>
         public const int GroupPercent = 40;
 
+        /// <summary>The same by night, and what the night adds to the weights of 戦闘 and 精鋭 (dungeon_exploration_v4.md §3.5).</summary>
+        public const int NightGroupPercent = 60;
+
+        private const int NightBattle = 14, NightElite = 6;
+
         private static readonly NodeKind[] Kinds = { NodeKind.Battle, NodeKind.Elite, NodeKind.Rest, NodeKind.Survey, NodeKind.Event };
 
         /// <summary>
@@ -90,7 +95,7 @@ namespace DungeonCore
         /// lost the way more often finds something.
         /// <paramref name="restsKnown"/> counts the rests on the map, walked or not.
         /// </summary>
-        public static IReadOnlyDictionary<NodeKind, int> KindWeights(int layer, WildPlace place, IReadOnlyList<WildStep> path, int restsKnown = 0, bool strayed = false)
+        public static IReadOnlyDictionary<NodeKind, int> KindWeights(int layer, WildPlace place, IReadOnlyList<WildStep> path, int restsKnown = 0, bool strayed = false, LayerClock? clock = null)
         {
             if (place == null) throw new ArgumentNullException(nameof(place));
             if (path == null) throw new ArgumentNullException(nameof(path));
@@ -112,6 +117,13 @@ namespace DungeonCore
                 elite += 10;
                 happening += 14;
             }
+
+            if (clock is { IsNight: true })
+            {
+                battle += NightBattle;
+                elite += NightElite;
+            }
+            happening = happening * (clock?.EventPercent ?? 100) / 100;
 
             int rests = path.Count(s => s.Kind == NodeKind.Rest);
             if (rests > 0) rest = rest / (rests + 1);
@@ -168,9 +180,9 @@ namespace DungeonCore
         }
 
         /// <summary>What waits in a place entered now. The boss, the entry, a trace and a rest found on an earlier walk are not drawn.</summary>
-        public static NodeKind DrawKind(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng, int restsKnown = 0, bool strayed = false)
+        public static NodeKind DrawKind(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng, int restsKnown = 0, bool strayed = false, LayerClock? clock = null)
         {
-            var weights = KindWeights(layer, place, path, restsKnown, strayed);
+            var weights = KindWeights(layer, place, path, restsKnown, strayed, clock);
             return Kinds[Draw(Kinds.Select(k => weights[k]).ToList(), rng)];
         }
 
@@ -187,23 +199,23 @@ namespace DungeonCore
 
         /// <summary>
         /// The weight of a normal fight: its enemy's, and for several at once the mean of theirs at <see cref="GroupPercent"/>,
-        /// so about four normal fights in ten hold more than one enemy.
+        /// so about four normal fights in ten hold more than one enemy. By night groups come more often.
         /// </summary>
-        public static int FightWeight(Encounter fight, WildPlace place, IReadOnlyList<WildStep> path)
+        public static int FightWeight(Encounter fight, WildPlace place, IReadOnlyList<WildStep> path, bool night = false)
         {
             if (fight == null) throw new ArgumentNullException(nameof(fight));
             var ids = fight.EnemyIds.ToList();
             int each = ids.Sum(id => EnemyWeight(id, place, path)) / ids.Count;
-            return ids.Count == 1 ? each : Math.Max(1, each * GroupPercent / 100);
+            return ids.Count == 1 ? each : Math.Max(1, each * (night ? NightGroupPercent : GroupPercent) / 100);
         }
 
         /// <summary>A normal fight by <see cref="FightWeight"/>; the elite and the boss are the layer's own draw.</summary>
-        public static Encounter? DrawEncounter(NodeKind kind, int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng)
+        public static Encounter? DrawEncounter(NodeKind kind, int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng, bool night = false)
         {
             if (kind != NodeKind.Battle) return LayerEncounters.Pick(kind, layer, rng);
             var table = LayerEncounters.Of(layer);
             var pool = table.Normal.Concat(table.Groups).ToList();
-            return pool[Draw(pool.Select(e => FightWeight(e, place, path)).ToList(), rng)];
+            return pool[Draw(pool.Select(e => FightWeight(e, place, path, night)).ToList(), rng)];
         }
 
         /// <summary>

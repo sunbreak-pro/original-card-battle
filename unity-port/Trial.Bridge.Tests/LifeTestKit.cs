@@ -278,6 +278,16 @@ namespace Trial.Bridge.Tests
             return start;
         }
 
+        /// <summary>
+        /// The start as a save from before the layers' time limit holds it. Only under the calendar can a life end alive
+        /// above the king's room, and trace stories were written for its pace.
+        /// </summary>
+        public static LifeStartData ByTheCalendar(LifeStartData start)
+        {
+            start.DayAndNight = false;
+            return start;
+        }
+
         /// <summary>survivor.test.mjs departure: the prototype deck, nothing carried.</summary>
         public static DepartureChoice Plain(LifeStart lifeStart) => new DepartureChoice
         {

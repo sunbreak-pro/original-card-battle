@@ -24,7 +24,7 @@ namespace Trial.Bridge.Tests
             DepartureChoice choice = surviveAt.HasValue ? Departure(ls) : Plain(ls);
             if (surviveAt.HasValue) choice.Deck = StrongDeck();
             LifeStartData start = Clone(Life.MakeStart(ls, choice));
-            if (surviveAt.HasValue) Seasoned(start);
+            if (surviveAt.HasValue) ByTheCalendar(Seasoned(start));
             Expedition raw = Life.LifeSetup(start).Expedition;
             ExplorationState end = Walk(Recorder.RecordExpedition(raw),
                 (open, st) => surviveAt.HasValue ? open[open.Count - 1] : open[0], new WalkOptions { SurviveAt = surviveAt });

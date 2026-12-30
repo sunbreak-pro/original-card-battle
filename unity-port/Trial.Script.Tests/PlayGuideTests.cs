@@ -93,33 +93,28 @@ namespace Trial.Script.Tests
         // ------------------------------------------------------------------ 戦闘をまたいで変わるもの
 
         [Test]
-        public void TheMaximum_AndTheCalendarsDays_AreTheCores()
+        public void TheMaximum_AndTheLayersTime_AreTheCores()
         {
             Assert.That(Row(PlayGuide.CarryPageId, "持ち越すもの"), Does.Contain($"スタミナの最大は、ふだん {Constants.BaseMaxStamina}"));
             Assert.That(StaminaRules.BaseMaxStamina, Is.EqualTo(Constants.BaseMaxStamina), "the exploration's maximum is the battle's");
 
             string days = Row(PlayGuide.CarryPageId, "探索で減るもの");
-            Assert.That(days, Does.Contain($"{Calendar.TotalDays} 日から始まり"));
-            Assert.That(CalendarState.Fresh.DaysLeft, Is.EqualTo(Calendar.TotalDays));
-            Assert.That(days, Does.Contain("新しいノードに入るたびに 1 日減る"));
-            Assert.That(days, Does.Contain($"戻ると {Calendar.HandoverSurvivedDays} 日、倒れると {Calendar.HandoverFallenDays} 日"));
-            Assert.That(CalendarState.Fresh.Handover(RunPhase.Survived, shortReturn: false).DaysLeft, Is.EqualTo(Calendar.TotalDays - Calendar.HandoverSurvivedDays));
-            Assert.That(CalendarState.Fresh.Handover(RunPhase.Fallen, shortReturn: false).DaysLeft, Is.EqualTo(Calendar.TotalDays - Calendar.HandoverFallenDays));
+            Assert.That(days, Does.Contain($"{LayerClock.Days} 日目の夜までいられる。昼は {LayerClock.DayMoves} 回、夜は {LayerClock.NightMoves} 回動くと終わり"));
         }
 
         [Test]
-        public void ANewNode_CostsOneDay_WalkingBackCostsNone_BothTakeStamina_AWinGivesItBack()
+        public void EveryMove_TakesTheTime_AndStamina_AWinGivesItBack()
         {
             const int maxHp = 50;
             LayerProfile profile = Lair.Of(1, Region.Dragon);
-            ExplorationState entered = ExplorationReducer.Enter(profile, profile.Map(11UL), RunLoadout.Empty, maxHp, maxHp, 5, CalendarState.Fresh, movesTire: true);
+            ExplorationState entered = ExplorationReducer.Enter(profile, profile.Map(11UL), RunLoadout.Empty, maxHp, maxHp, 5, CalendarState.Fresh, movesTire: true, dayAndNight: true);
             int entry = entered.CurrentNodeId;
             int next = entered.ReachableUnresolved().First();
             ExplorationState stepped = ExplorationReducer.Step(entered, next, RestChoice.Train);
-            Assert.That(stepped.DaysLeft, Is.EqualTo(entered.DaysLeft - 1), "a new node: 1 day");
+            Assert.That(stepped.Clock.Moves, Is.EqualTo(entered.Clock.Moves + 1));
             Assert.That(stepped.Stamina, Is.EqualTo(entered.Stamina - StaminaRules.MoveCost));
             ExplorationState back = ExplorationReducer.Step(stepped, entry);
-            Assert.That((back.DaysLeft, back.Stamina), Is.EqualTo((stepped.DaysLeft, stepped.Stamina - StaminaRules.MoveCost)), "walking back: no day");
+            Assert.That((back.Clock.Moves, back.Stamina), Is.EqualTo((stepped.Clock.Moves + 1, stepped.Stamina - StaminaRules.MoveCost)), "walking back counts too");
             Assert.That(Row(PlayGuide.CarryPageId, "探索で減るもの"), Does.Contain($"1 回移動するたびに、スタミナが {StaminaRules.MoveCost} 減る。通ったノードへ戻るときも減る"));
             Assert.That(ExplorationReducer.ReportBattle(back, maxHp, 2).Stamina, Is.EqualTo(2 + StaminaRules.WinRecovery));
             Assert.That(Row(PlayGuide.CarryPageId, "回復する手段"), Does.Contain($"戦闘に勝つたびに、スタミナが {StaminaRules.WinRecovery} 戻る"));
@@ -129,7 +124,7 @@ namespace Trial.Script.Tests
         public void TheWaysToRecover_AreTheCores()
         {
             string heal = Row(PlayGuide.CarryPageId, "回復する手段");
-            Assert.That(heal, Does.Contain($"HP が最大の {ExplorationReducer.RestHpPercent}% 戻り、スタミナが最大まで戻る。最大スタミナも {ExplorationReducer.RestMaxStaminaBonus} 増える"));
+            Assert.That(heal, Does.Contain($"HP も最大の {ExplorationReducer.SleepHpPercent}% 戻り、朝になる。休むか眠ると、最大スタミナも {ExplorationReducer.RestMaxStaminaBonus} 増える"));
             ItemDef wick = ItemCatalogue.Tool("toshin_no_kakera");
             Assert.That(wick.Effect, Is.EqualTo(ItemEffect.InterludeHeal));
             const int maxHp = 50;
@@ -143,7 +138,7 @@ namespace Trial.Script.Tests
             Assert.That(heal, Does.Contain($"階層間の休憩で、HP が最大の {plain}% 戻る（{wick.Name}を持っていれば {withWick}%）"));
             int first = LayerEvents.SpringPercent(1), second = LayerEvents.SpringPercent(2), third = LayerEvents.SpringPercent(3);
             int deepest = Enumerable.Range(1, Lair.LayerCount).Max(LayerEvents.SpringPercent);
-            Assert.That(heal, Does.Contain($"泉では、HP が最大の {first}〜{deepest}% 戻る（第 1 層は {first}%、第 3 層からは {third}%）"));
+            Assert.That(heal, Does.Contain($"泉では、HP が最大の {first}〜{deepest}% 戻る（第 1 層は {first}%、第 3 層からは {third}%）。2 日目からは、1 日ごとに {new LayerClock(LayerClock.DayMoves + LayerClock.NightMoves).SpringBonus}% 多く戻る"));
             Assert.That(Enumerable.Range(3, Lair.LayerCount - 2).Select(LayerEvents.SpringPercent), Is.All.EqualTo(third), "from layer 3 on, one share");
             Assert.That(second, Is.GreaterThan(first).And.LessThan(third), "layer 2 lies between, so the text leaves it out");
 
