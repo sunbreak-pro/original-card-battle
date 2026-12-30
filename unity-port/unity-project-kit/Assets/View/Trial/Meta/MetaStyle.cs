@@ -940,7 +940,8 @@ namespace Trial.Meta
             TextStyle s = Label.StyleOf(_tipText) ?? MetaStyle.Text(TipCss);
             BoxStyle b = _tipBox.Style;
             Insets bw = b.BorderWidths, pad = b.Padding;
-            float tw = Math.Min(MaxW, TextMeasure.WidestLine(text, s, MaxW));
+            // the slack keeps a line that fits from breaking in two on its own rounded width
+            float tw = Math.Min(MaxW, TextMeasure.WidestLine(text, s, MaxW) + 2f);
             float th = TextMeasure.Height(text, s, tw + 0.01f);
             float w = tw + pad.Horizontal + bw.Horizontal, h = th + pad.Vertical + bw.Vertical;
             Label.SetText(_tipText, text);

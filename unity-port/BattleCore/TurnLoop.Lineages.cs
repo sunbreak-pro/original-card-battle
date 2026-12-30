@@ -98,6 +98,21 @@ namespace BattleCore
             return state with { Player = player with { Hp = hpAfter } };
         }
 
+        /// <summary>
+        /// roster §17.1 宿り種: an enemy whose attack has just taken HP off its holder gets
+        /// <see cref="Statuses.LodgedSeedHeal"/> HP back, up to its max, once the action is over (after its move,
+        /// so the screen does not cut a charge in two). An attack Guard took whole feeds nothing.
+        /// </summary>
+        private static BattleState FeedOnSeed(BattleState state, int unit, List<BattleEvent> events)
+        {
+            if (!state.Player.Statuses.Has(StatusKind.LodgedSeed)) return state;
+            var body = state.Enemies[unit].Body;
+            int hpAfter = Math.Min(body.MaxHp, body.Hp + Statuses.LodgedSeedHeal);
+            if (Combat.IsDefeated(body.Hp) || hpAfter == body.Hp) return state;
+            events.Add(new StatusHpChanged(Actor.Enemy, StatusKind.LodgedSeed, hpAfter - body.Hp, hpAfter) { Unit = unit });
+            return Set(state, Actor.Enemy, unit, body with { Hp = hpAfter });
+        }
+
         // ---- 亡霊: 跳ぶ ----
 
         /// <summary>

@@ -163,11 +163,10 @@ namespace Trial.Bridge.Tests
         [Test]
         public void J9_SeveralEnemies_PlusInOneFight_ArrowBetweenFights_QuestionMarkForOneNotMet_TheLowestDisclosure()
         {
-            // Layer 2's elite is the pair 錆槍 + 灰弩 (roster §9); layer 1's is the chain 錆槍 → 森のスライム.
+            // Layer 2's elite is the pair 錆槍 + 灰弩 (roster §9). No layer draws a chain of fights; the arrow is
+            // checked on the names alone.
             var pairNode = new MapNode(6, 1, 0, NodeKind.Elite);
-            var chainNode = new MapNode(6, 1, 0, NodeKind.Elite);
             Assert.That(JournalIntel.EncounterAt(7, pairNode, 2).Fights.Count, Is.EqualTo(1));
-            Assert.That(JournalIntel.EncounterAt(7, chainNode, 1).Fights.Count, Is.EqualTo(2));
 
             NodeIntel pair = Fake(("polearm_warped", 2)).ForNode(pairNode, 2, false);
             Assert.That(pair.EnemyName, Is.EqualTo("錆槍の竜兵 + ？"));
@@ -179,12 +178,6 @@ namespace Trial.Bridge.Tests
             Assert.That(both.Disclosure, Is.EqualTo(1));
             Assert.That(both.Lines, Is.EqualTo(new[] { "傾向（錆槍の竜兵）: 得意な間合い 1〜2" }));
 
-            NodeIntel chain = Fake(("polearm_warped", 2), ("crossbow_hunter", 1)).ForNode(chainNode, 1, false);
-            Assert.That(chain.EnemyName, Is.EqualTo("錆槍の竜兵 → ？"));
-            NodeIntel chain2 = Fake(("polearm_warped", 2), ("crossbow_hunter", 1), ("forest_slime", 2)).ForNode(chainNode, 1, false);
-            Assert.That(chain2.EnemyName, Is.EqualTo("錆槍の竜兵 → 森のスライム"));
-            Assert.That(chain2.Disclosure, Is.EqualTo(2));
-            Assert.That(chain2.Lines, Is.EqualTo(new[] { "傾向（錆槍の竜兵）: 得意な間合い 1〜2", "傾向（森のスライム）: 得意な間合い 0" }));
             Assert.That(EnemyPages.EncounterName(new[] { new[] { "a", "b" }, new[] { "c" } }), Is.EqualTo("a + b → c"));
         }
 
@@ -209,15 +202,15 @@ namespace Trial.Bridge.Tests
         [Test]
         public void J10_TheSurvey_TheLayerDecidesTheEnemy_AndTheJournalHoldsItAt2()
         {
-            // Layer 1: the boss is 蔓冠の大鹿 (roster §17), the elite is 錆槍 → 森のスライム.
+            // Layer 1: the boss is 蔓冠の大鹿 (roster §17), this elite node draws 瘴牙 + 森のスライム, the battle node 錆槍の竜兵.
             var map = new LayerMap(1, 0, new[]
             {
                 new MapNode(3, 1, 0, NodeKind.Battle), new MapNode(9, 2, 0, NodeKind.Boss), new MapNode(5, 1, 1, NodeKind.Elite), new MapNode(1, 0, 0, NodeKind.Rest),
             }, new Dictionary<int, IReadOnlyList<int>> { [1] = new[] { 3, 5 }, [3] = new[] { 9 }, [5] = new[] { 9 }, [9] = new int[0] });
             Assert.That(Fake().SurveyTarget(1, map), Is.EqualTo("vine_crown_stag"), "the layer's master first");
-            Assert.That(Fake(("vine_crown_stag", 2)).SurveyTarget(1, map), Is.EqualTo("polearm_warped"), "then the elite's enemies");
-            Assert.That(Fake(("vine_crown_stag", 2), ("polearm_warped", 2)).SurveyTarget(1, map), Is.EqualTo("forest_slime"), "in the order they are fought");
-            Assert.That(Fake(("vine_crown_stag", 2), ("polearm_warped", 2), ("forest_slime", 2)).SurveyTarget(1, map), Is.Null, "nothing left to show");
+            Assert.That(Fake(("vine_crown_stag", 2)).SurveyTarget(1, map), Is.EqualTo("shadow_hound"), "then the elite's enemies");
+            Assert.That(Fake(("vine_crown_stag", 2), ("shadow_hound", 2)).SurveyTarget(1, map), Is.EqualTo("forest_slime"), "in the order they stand");
+            Assert.That(Fake(("vine_crown_stag", 2), ("shadow_hound", 2), ("forest_slime", 2), ("polearm_warped", 2)).SurveyTarget(1, map), Is.Null, "nothing left to show");
             Assert.That(new JournalIntel().SurveyTarget(1, map), Is.Null, "unbound");
 
             // A real layer with the trial rules off: the node's arrival writes the target into the Expedition's journal,
@@ -474,7 +467,7 @@ namespace Trial.Bridge.Tests
             List<DeckRow> rows = deck.Take(deck.Count - 3)
                 .Concat(new[] { new DeckRow("obs-1", "observe"), new DeckRow("obs-2", "observe"), new DeckRow("obs-3", "observe") }).ToList();
             int saves = 0;
-            foreach (ulong seed in new ulong[] { 78, 90, 77, 83, 84, 88, 94, 60, 62, 63, 73, 99, 100, 101, 102, 103, 104 })
+            foreach (ulong seed in new ulong[] { 78, 90, 77, 83, 84, 88, 94, 60, 62, 63, 73, 99, 100, 101, 102, 103, 104, 105, 106 })
             {
                 LifeStartData start = StartData(seed, rows);
                 Expedition raw = Life.LifeSetup(Clone(start)).Expedition;

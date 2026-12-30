@@ -11,8 +11,10 @@ namespace DungeonCore
     /// </summary>
     public sealed record Fight
     {
-        public Fight(IReadOnlyList<string> enemyIds)
+        public Fight(IReadOnlyList<string> enemyIds, int hpPercent = 100)
         {
+            if (hpPercent < 1 || hpPercent > 100) throw new ArgumentOutOfRangeException(nameof(hpPercent), hpPercent, "1..100");
+            HpPercent = hpPercent;
             if (enemyIds == null) throw new ArgumentNullException(nameof(enemyIds));
             if (enemyIds.Count == 0) throw new ArgumentException("a fight needs at least one enemy", nameof(enemyIds));
             if (enemyIds.Any(string.IsNullOrEmpty)) throw new ArgumentException("an enemy id is empty", nameof(enemyIds));
@@ -22,6 +24,9 @@ namespace DungeonCore
         /// <summary>Enemy ids as BattleCore.Enemies knows them, in phase order.</summary>
         public IReadOnlyList<string> EnemyIds { get; }
 
+        /// <summary>The share of its max HP each enemy comes with: enemies side by side are lighter than one alone (§2.2).</summary>
+        public int HpPercent { get; }
+
         /// <summary>"polearm_warped+crossbow_hunter" — the same joiner as BattleCore's -chain switch.</summary>
         public override string ToString() => string.Join("+", EnemyIds);
 
@@ -30,19 +35,20 @@ namespace DungeonCore
         /// list by reference, so two fights with the same enemies would not be equal.
         /// </summary>
         public bool Equals(Fight? other) =>
-            other is not null && EnemyIds.SequenceEqual(other.EnemyIds, StringComparer.Ordinal);
+            other is not null && HpPercent == other.HpPercent && EnemyIds.SequenceEqual(other.EnemyIds, StringComparer.Ordinal);
 
         public override int GetHashCode()
         {
             var hash = new HashCode();
             foreach (string id in EnemyIds) hash.Add(id, StringComparer.Ordinal);
+            hash.Add(HpPercent);
             return hash.ToHashCode();
         }
     }
 
     /// <summary>
-    /// What one combat node holds: a single fight, or two fought back to back with HP and stamina
-    /// carried over (the 2-fight elite stand-in). The node costs one 刻限 either way.
+    /// What one combat node holds. Every node of the tables is one fight; a list stays because the battle hand-over can carry
+    /// several fought back to back, which the lair no longer uses.
     /// </summary>
     public sealed record Encounter
     {
@@ -89,19 +95,26 @@ namespace DungeonCore
     /// <summary>One layer's pools. Each pool is drawn from uniformly.</summary>
     public sealed class LayerEncounterTable
     {
-        public LayerEncounterTable(int layer, IReadOnlyList<Encounter> normal, IReadOnlyList<Encounter> elite, IReadOnlyList<Encounter> boss)
+        public LayerEncounterTable(int layer, IReadOnlyList<Encounter> normal, IReadOnlyList<Encounter> elite, IReadOnlyList<Encounter> boss, IReadOnlyList<Encounter>? groups = null)
         {
             if (layer < 1 || layer > Lair.LayerCount) throw new ArgumentOutOfRangeException(nameof(layer));
             Layer = layer;
             Normal = Freeze(normal, nameof(normal));
             Elite = Freeze(elite, nameof(elite));
             Boss = Freeze(boss, nameof(boss));
+            Groups = new ReadOnlyCollection<Encounter>((groups ?? Array.Empty<Encounter>()).ToArray());
         }
 
         public int Layer { get; }
 
         /// <summary>通常戦闘. Also what a 死亡地点の痕跡 would replace, once #106 fills it.</summary>
         public IReadOnlyList<Encounter> Normal { get; }
+
+        /// <summary>
+        /// 通常戦闘 with several enemies at once. Drawn beside <see cref="Normal"/> on a place entered on the way
+        /// (<see cref="WildRules.DrawEncounter"/>), never on the layer's entry. Empty on the layers that have none.
+        /// </summary>
+        public IReadOnlyList<Encounter> Groups { get; }
 
         /// <summary>精鋭.</summary>
         public IReadOnlyList<Encounter> Elite { get; }
@@ -155,6 +168,9 @@ namespace DungeonCore
         private const string TwinBladeWarped = "twin_blade_warped";   // 燐刃の竜兵, layers 4〜7
         private const string PolearmCrystal = "polearm_crystal";      // 晶槍の竜兵, layers 3〜4
         private const string SproutStag = "sprout_stag";              // 瘴角の芽鹿, layer 1 (§9 puts it on 2 as well)
+        private const string SnareBloom = "snare_bloom";              // 捕り花, layer 1
+        private const string GreatMoth = "great_moth";                // 大きな蛾, layer 1
+        private const string TwigImp = "twig_imp";                    // 枝の小鬼, layer 1, never alone
         private const string MushroomFolk = "mushroom_folk";          // 茸の小人, layer 1
         private const string ForestSlime = "forest_slime";            // 森のスライム, layer 1
 
@@ -168,6 +184,12 @@ namespace DungeonCore
         private const string MiasmaPriest = "miasma_priest";          // 大黒蛇 セルク, layer 3
         private const string AbyssAngler = "abyss_angler";            // 獄竜 ガルド, layer 6
         private const string DistortionRoot = "distortion_root";      // 歪みの根, layer 7
+
+        /// <summary>
+        /// §2.2: the HP of each enemy side by side, in percent. At full HP the starter deck loses nearly every such fight:
+        /// two enemies strike each turn. The elite's are sturdier than the normal ones.
+        /// </summary>
+        public const int GroupHpPercent = 40, EliteGroupHpPercent = 50;
 
         private static readonly IReadOnlyList<LayerEncounterTable> Tables = Array.AsReadOnly(BuildTables());
 
@@ -196,12 +218,21 @@ namespace DungeonCore
 
         private static LayerEncounterTable[] BuildTables() => new[]
         {
-            // Layer 1. §9 has no elite here: the elite is two of the normals back to back. The boss is
+            // Layer 1. §9 has no elite here: the elite is two of the normals side by side. The boss is
             // §17's, which wins over §9's boss column until the three domains are made.
             new LayerEncounterTable(1,
-                Singles(PolearmWarped, ShadowHound, SproutStag, MushroomFolk, ForestSlime),
-                new[] { Chain(standIn: true, PolearmWarped, ForestSlime) },
-                new[] { Single(VineCrownStag, standIn: false) }),
+                Singles(PolearmWarped, ShadowHound, SproutStag, MushroomFolk, ForestSlime, SnareBloom, GreatMoth),
+                Pairs(standIn: true, EliteGroupHpPercent, (PolearmWarped, ForestSlime), (PolearmWarped, MushroomFolk), (ShadowHound, ForestSlime), (ShadowHound, MushroomFolk),
+                    (PolearmWarped, SnareBloom), (ShadowHound, GreatMoth)),
+                new[] { Single(VineCrownStag, standIn: false) },
+                // 枝の小鬼 is weak enough to come nearly whole, and lifts the share of the one it stands beside.
+                new[]
+                {
+                    Group(GroupHpPercent, PolearmWarped, PolearmWarped), Group(GroupHpPercent, ShadowHound, ShadowHound), Group(GroupHpPercent, MushroomFolk, MushroomFolk),
+                    Group(GroupHpPercent, ShadowHound, SproutStag), Group(GroupHpPercent, SproutStag, ForestSlime), Group(GroupHpPercent, PolearmWarped, SnareBloom),
+                    Group(GroupHpPercent, ShadowHound, GreatMoth), Group(GroupHpPercent, SproutStag, GreatMoth),
+                    Group(100, TwigImp, TwigImp, TwigImp), Group(60, TwigImp, SproutStag), Group(50, TwigImp, TwigImp, PolearmWarped), Group(80, TwigImp, GreatMoth),
+                }),
 
             // Layer 2. The pair fills the elite slot: 141 HP over two cells, needing 7 cells — the
             // elite field of the layer. The boss is the sturdiest normal (瘴甲 87 HP).
@@ -217,11 +248,11 @@ namespace DungeonCore
                 new[] { Single(MiasmaPriest, standIn: false) }),
 
             // Layer 4. §9's only elite (門竜) takes the boss slot, so the elite slot becomes two
-            // different normals back to back. Every ordered pair is listed, so which one comes
-            // second (with HP and stamina already spent) is as random as which two are drawn.
+            // different normals side by side. Every ordered pair is listed, so which one stands in
+            // front is as random as which two are drawn.
             new LayerEncounterTable(4,
                 Singles(RustedRevenant, MistArcher, TwinBladeWarped, PolearmCrystal),
-                DistinctChains(RustedRevenant, MistArcher, TwinBladeWarped, PolearmCrystal),
+                DistinctPairs(RustedRevenant, MistArcher, TwinBladeWarped, PolearmCrystal),
                 new[] { Single(ArmoredWarden, standIn: true) }),
 
             // Layer 5. §9 lists three elites. 不退 — where the three spear dragoons end up — is the
@@ -253,26 +284,15 @@ namespace DungeonCore
         private static Encounter Pair(bool standIn, string front, string back) =>
             new Encounter(new[] { new Fight(new[] { front, back }) }, standIn);
 
-        /// <summary>Single fights back to back, with no rest between them.</summary>
-        private static Encounter Chain(bool standIn, params string[] ids) =>
-            new Encounter(ids.Select(id => new Fight(new[] { id })).ToArray(), standIn);
+        /// <summary>A normal fight of several at once, front first, each at <paramref name="hpPercent"/> of its HP.</summary>
+        private static Encounter Group(int hpPercent, params string[] ids) => new Encounter(new[] { new Fight(ids, hpPercent) }, isStandIn: false);
 
-        /// <summary>
-        /// Every 2-fight chain of two different enemies, in both orders: n × (n − 1) chains, so one
-        /// uniform draw picks the pair and the order alike.
-        /// </summary>
-        private static Encounter[] DistinctChains(params string[] ids)
-        {
-            var chains = new List<Encounter>();
-            for (int i = 0; i < ids.Length; i++)
-            {
-                for (int j = 0; j < ids.Length; j++)
-                {
-                    if (i == j) continue;
-                    chains.Add(Chain(standIn: true, ids[i], ids[j]));
-                }
-            }
-            return chains.ToArray();
-        }
+        /// <summary>Two enemies at once, front first, each at <paramref name="hpPercent"/> of its HP.</summary>
+        private static Encounter[] Pairs(bool standIn, int hpPercent, params (string Front, string Back)[] pairs) =>
+            pairs.Select(p => new Encounter(new[] { new Fight(new[] { p.Front, p.Back }, hpPercent) }, standIn)).ToArray();
+
+        /// <summary>Every pair of two different enemies, in both orders: n × (n − 1), so one uniform draw picks the pair and the order alike.</summary>
+        private static Encounter[] DistinctPairs(params string[] ids) =>
+            Pairs(standIn: true, EliteGroupHpPercent, ids.SelectMany(a => ids.Where(b => b != a).Select(b => (a, b))).ToArray());
     }
 }

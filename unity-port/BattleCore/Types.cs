@@ -181,6 +181,14 @@ namespace BattleCore
 
         /// <summary>影縫い (還らずの英雄): each own move that changes the holder's cell costs 3 HP, past Guard. OnTurn.</summary>
         Shadowstitch,
+
+        // 蔓冠の大鹿's own pair (roster §17.1): the one word a boss puts on itself, and one on the player.
+
+        /// <summary>朝霧 (蔓冠の大鹿): an attack from gap 2 or more lands on the holder at half its power (rounded up). OnTurn.</summary>
+        MorningMist,
+
+        /// <summary>宿り種 (蔓冠の大鹿): each enemy attack that takes HP off the holder heals that enemy by 5. OnTurn.</summary>
+        LodgedSeed,
     }
 
     /// <summary>
@@ -856,6 +864,13 @@ namespace BattleCore
         /// <summary>Whether this enemy acts on its omens one phase late (§7.5): every ghost does.</summary>
         public bool DelaysOmen => Lineage == EnemyLineage.Ghost;
 
+        /// <summary>This enemy with its max HP, and its parasite's, at a percentage: enemies that stand side by side are lighter (encounters_and_rewards_v4 §2.2).</summary>
+        public EnemyDef WithHpPercent(int percent)
+        {
+            if (percent < 1 || percent > 100) throw new ArgumentOutOfRangeException(nameof(percent), percent, "1..100");
+            return percent == 100 ? this : this with { MaxHp = Math.Max(1, (MaxHp * percent + 50) / 100), Parasite = Parasite?.WithHpPercent(percent) };
+        }
+
         public IReadOnlyList<string> Branch(GapBand band) => band switch
         {
             GapBand.Zero => BranchAtGapZero,
@@ -1117,6 +1132,8 @@ namespace BattleCore
             StatusKind.Bewildered => "bewildered",
             StatusKind.Frost => "frost",
             StatusKind.Shadowstitch => "shadowstitch",
+            StatusKind.MorningMist => "morning_mist",
+            StatusKind.LodgedSeed => "lodged_seed",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -1145,6 +1162,8 @@ namespace BattleCore
             StatusKind.Bewildered => "惑い",
             StatusKind.Frost => "凍て",
             StatusKind.Shadowstitch => "影縫い",
+            StatusKind.MorningMist => "朝霧",
+            StatusKind.LodgedSeed => "宿り種",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
     }

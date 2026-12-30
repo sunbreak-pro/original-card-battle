@@ -164,10 +164,13 @@ namespace BattleCore
             StatusKind.Bewildered => StatusDecay.OnTurn,
             StatusKind.Frost => StatusDecay.OnTurn,
             StatusKind.Shadowstitch => StatusDecay.OnTurn,
+            // 蔓冠の大鹿's (roster §17.1).
+            StatusKind.MorningMist => StatusDecay.OnTurn,
+            StatusKind.LodgedSeed => StatusDecay.OnTurn,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown status."),
         };
 
-        /// <summary>§5 向き: whether the word is one a side puts on itself (俊敏 / 強化 / 集中 / 見切り / 再生).</summary>
+        /// <summary>§5 向き: whether the word is one a side puts on itself (俊敏 / 強化 / 集中 / 見切り / 再生, and 朝霧 of 蔓冠の大鹿).</summary>
         public static bool IsOwn(StatusKind kind) => kind switch
         {
             StatusKind.Swift => true,
@@ -175,6 +178,7 @@ namespace BattleCore
             StatusKind.Focus => true,
             StatusKind.Parry => true,
             StatusKind.Regen => true,
+            StatusKind.MorningMist => true,
             _ => false,
         };
 
@@ -215,7 +219,7 @@ namespace BattleCore
 
         /// <summary>
         /// Whether the word is one a boss or a king alone gives (battle_core_v4 §5 ボス専用の状態): the
-        /// six of #51 and the five of the lineage bosses (#962).
+        /// six of #51 and the five of the lineage bosses (#962), and the two of 蔓冠の大鹿 (roster §17.1).
         /// </summary>
         public static bool IsBossOnly(StatusKind kind) => kind switch
         {
@@ -230,6 +234,8 @@ namespace BattleCore
             StatusKind.Bewildered => true,
             StatusKind.Frost => true,
             StatusKind.Shadowstitch => true,
+            StatusKind.MorningMist => true,
+            StatusKind.LodgedSeed => true,
             _ => false,
         };
 
@@ -240,6 +246,19 @@ namespace BattleCore
 
         /// <summary>roster §15.1 影縫い: the HP each own move that changes the holder's cell costs while it is held.</summary>
         public const int ShadowstitchHpPerMove = 3;
+
+        /// <summary>roster §17.1 朝霧: the gap from which an attack on the holder is halved; from nearer it lands in full.</summary>
+        public const int MorningMistFromGap = 2;
+
+        /// <summary>roster §17.1 宿り種: the HP an enemy gets back for each of its attacks that takes HP off the holder.</summary>
+        public const int LodgedSeedHeal = 5;
+
+        /// <summary>roster §17.1 朝霧: whether an attack from this gap is halved.</summary>
+        public static bool MistHides(StatusSet statuses, int gap)
+        {
+            if (statuses == null) throw new ArgumentNullException(nameof(statuses));
+            return gap >= MorningMistFromGap && statuses.Has(StatusKind.MorningMist);
+        }
 
         /// <summary>roster §1.9 根の這い: what the player's recovery loses when a turn starts within a crawling enemy's gap, however many crawl.</summary>
         public const int RootCrawlRecoveryLoss = 1;

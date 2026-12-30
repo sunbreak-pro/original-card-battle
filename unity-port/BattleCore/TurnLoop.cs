@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BattleCore
 {
@@ -186,13 +187,14 @@ namespace BattleCore
             state = RecordPlayed(state, Actor.Player, 0, def.Attribute);
             state = state with { PlayerHistory = state.History.WithCard(def.Attribute).WithMasteryPlay(mastery) };
 
-            // §4: a stance card goes to the exile pile and is not drawn again this battle; every
-            // other card goes to the discard pile once it has resolved.
+            // §4: a stance card goes to the exile pile with every copy of it still in the draw and discard piles, so
+            // it is not drawn again this battle; every other card goes to the discard pile once it has resolved.
             if (Cards.IsStanceCard(def))
             {
                 var exile = new List<CardInstance>(state.Exiled) { card };
                 state = state with { ExilePile = exile };
                 events.Add(new CardExiled(Actor.Player, card));
+                state = ExileCopies(state, events);
             }
             else
             {
@@ -279,6 +281,7 @@ namespace BattleCore
             // Step 8: the whole hand goes. Nothing is kept (§17.6 F2). playedAttributes and a 追撃
             // that found no attack face go with it (§17.6 F7).
             int discarded = state.Hand.Count;
+            state = ExileHeldCopies(state, events);
             var (emptyHand, discardPile) = Cards.DiscardHand(state.Hand, state.DiscardPile);
             state = state with
             {
@@ -411,6 +414,36 @@ namespace BattleCore
         }
 
         // ---- Shared pieces ----
+
+        /// <summary>§4: whether a copy of this stance card was played this battle.</summary>
+        private static bool IsSpentStance(BattleState state, CardInstance card) =>
+            Cards.IsStanceCard(card.Def) && state.Exiled.Any(e => string.Equals(e.Def.Id, card.Def.Id, StringComparison.Ordinal));
+
+        /// <summary>§4: the copies of a played stance card leave the draw and discard piles for the exile pile.</summary>
+        private static BattleState ExileCopies(BattleState state, List<BattleEvent> events)
+        {
+            var copies = state.DrawPile.Concat(state.DiscardPile).Where(c => IsSpentStance(state, c)).ToList();
+            if (copies.Count == 0) return state;
+            foreach (var copy in copies) events.Add(new CardExiled(Actor.Player, copy));
+            return state with
+            {
+                DrawPile = state.DrawPile.Where(c => !IsSpentStance(state, c)).ToList(),
+                DiscardPile = state.DiscardPile.Where(c => !IsSpentStance(state, c)).ToList(),
+                ExilePile = state.Exiled.Concat(copies).ToList(),
+            };
+        }
+
+        /// <summary>
+        /// §4: a copy that was in the hand beside the played one can still be played this turn, which is how one stance
+        /// stacks; left unplayed, it goes to the exile pile with the hand.
+        /// </summary>
+        private static BattleState ExileHeldCopies(BattleState state, List<BattleEvent> events)
+        {
+            var copies = state.Hand.Where(c => IsSpentStance(state, c)).ToList();
+            if (copies.Count == 0) return state;
+            foreach (var copy in copies) events.Add(new CardExiled(Actor.Player, copy));
+            return state with { Hand = state.Hand.Where(c => !copies.Contains(c)).ToList(), ExilePile = state.Exiled.Concat(copies).ToList() };
+        }
 
         private static BattleState DrawCards(BattleState state, int count, IRng rng, List<BattleEvent> events)
         {

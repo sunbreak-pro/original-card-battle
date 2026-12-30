@@ -17,6 +17,9 @@ namespace DungeonCore.Tests
             ["sprout_stag"] = (1, 3),
             ["mushroom_folk"] = (1, 1),
             ["forest_slime"] = (1, 1),
+            ["snare_bloom"] = (1, 1),
+            ["great_moth"] = (1, 1),
+            ["twig_imp"] = (1, 1),
             ["armored_warden"] = (4, 5),
             ["pack_alpha"] = (5, 7),
             ["polearm_unyielding"] = (5, 6),
@@ -39,6 +42,9 @@ namespace DungeonCore.Tests
             ["sprout_stag"] = 1,
             ["mushroom_folk"] = 1,
             ["forest_slime"] = 1,
+            ["snare_bloom"] = 1,
+            ["great_moth"] = 1,
+            ["twig_imp"] = 1,
             ["armored_warden"] = 2,
             ["pack_alpha"] = 1,
             ["polearm_unyielding"] = 1,
@@ -54,7 +60,7 @@ namespace DungeonCore.Tests
         // enemy_roster_v4.md §9, one row per layer, one array per column.
         private static readonly string[][] SectionNineNormal =
         {
-            new[] { "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime" },
+            new[] { "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime", "snare_bloom", "great_moth" },
             new[] { "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter" },
             new[] { "rusted_revenant", "crossbow_hunter", "polearm_crystal" },
             new[] { "rusted_revenant", "mist_archer", "twin_blade_warped", "polearm_crystal" },
@@ -65,10 +71,16 @@ namespace DungeonCore.Tests
 
         private static readonly string[][] SectionNinePair =
         {
-            Array.Empty<string>(),
+            new[]
+            {
+                "polearm_warped+forest_slime", "polearm_warped+mushroom_folk", "shadow_hound+forest_slime", "shadow_hound+mushroom_folk",
+                "polearm_warped+polearm_warped", "shadow_hound+shadow_hound", "mushroom_folk+mushroom_folk",
+                "shadow_hound+sprout_stag", "sprout_stag+forest_slime", "polearm_warped+snare_bloom", "shadow_hound+great_moth", "sprout_stag+great_moth",
+                "twig_imp+twig_imp+twig_imp", "twig_imp+sprout_stag", "twig_imp+twig_imp+polearm_warped", "twig_imp+great_moth",
+            },
             new[] { ThePair },
             new[] { ThePair },
-            Array.Empty<string>(),
+            (from a in SectionNineNormal[3] from b in SectionNineNormal[3] where a != b select a + "+" + b).ToArray(),
             Array.Empty<string>(),
             Array.Empty<string>(),
             Array.Empty<string>(),
@@ -128,18 +140,18 @@ namespace DungeonCore.Tests
         [Test]
         public void TheTableMatchesTheDesignDoc()
         {
-            // encounters_and_rewards_v4.md §2.1. "," = fought back to back, "+" = on the field together.
+            // encounters_and_rewards_v4.md §2.1. "+" = on the field together.
             var expected = new[]
             {
-                ("polearm_warped | shadow_hound | sprout_stag | mushroom_folk | forest_slime", "polearm_warped,forest_slime", "vine_crown_stag"),
+                ("polearm_warped | shadow_hound | sprout_stag | mushroom_folk | forest_slime | snare_bloom | great_moth", "polearm_warped+forest_slime | polearm_warped+mushroom_folk | shadow_hound+forest_slime | shadow_hound+mushroom_folk | polearm_warped+snare_bloom | shadow_hound+great_moth", "vine_crown_stag"),
                 ("polearm_warped | shadow_hound | rusted_revenant | crossbow_hunter", ThePair, "rusted_revenant"),
                 ("rusted_revenant | crossbow_hunter | polearm_crystal", ThePair, "miasma_priest"),
                 (
                     "rusted_revenant | mist_archer | twin_blade_warped | polearm_crystal",
-                    "rusted_revenant,mist_archer | rusted_revenant,twin_blade_warped | rusted_revenant,polearm_crystal | " +
-                    "mist_archer,rusted_revenant | mist_archer,twin_blade_warped | mist_archer,polearm_crystal | " +
-                    "twin_blade_warped,rusted_revenant | twin_blade_warped,mist_archer | twin_blade_warped,polearm_crystal | " +
-                    "polearm_crystal,rusted_revenant | polearm_crystal,mist_archer | polearm_crystal,twin_blade_warped",
+                    "rusted_revenant+mist_archer | rusted_revenant+twin_blade_warped | rusted_revenant+polearm_crystal | " +
+                    "mist_archer+rusted_revenant | mist_archer+twin_blade_warped | mist_archer+polearm_crystal | " +
+                    "twin_blade_warped+rusted_revenant | twin_blade_warped+mist_archer | twin_blade_warped+polearm_crystal | " +
+                    "polearm_crystal+rusted_revenant | polearm_crystal+mist_archer | polearm_crystal+twin_blade_warped",
                     "armored_warden"
                 ),
                 ("mist_archer | twin_blade_warped", "armored_warden | pack_alpha", "polearm_unyielding"),
@@ -206,27 +218,37 @@ namespace DungeonCore.Tests
         }
 
         [Test]
-        public void ThePairAppearsOnlyInTheEliteSlotOfLayersTwoAndThree()
+        public void EveryNode_IsOneFight_AndLayersOneToFour_FaceSeveralEnemiesInTheEliteSlot()
         {
+            // §2.2: no node fights twice in a row (こうだいさん, 2026-12-30).
             foreach (var table in LayerEncounters.All)
             {
-                foreach (var kind in CombatKinds)
-                {
-                    foreach (var encounter in table.PoolFor(kind))
-                    {
-                        foreach (var fight in encounter.Fights.Where(f => f.EnemyIds.Count > 1))
-                        {
-                            Assert.That(fight.ToString(), Is.EqualTo(ThePair), $"layer {table.Layer} {kind}");
-                            Assert.That(kind, Is.EqualTo(NodeKind.Elite), $"layer {table.Layer}");
-                            Assert.That(PairLayers, Does.Contain(table.Layer), $"layer {table.Layer}");
-                        }
-                    }
-                }
+                Assert.That(CombatKinds.SelectMany(table.PoolFor).Concat(table.Groups).All(e => e.Fights.Count == 1), Is.True, $"layer {table.Layer}");
+                Assert.That(table.Elite.All(e => e.EnemyIds.Count() == (table.Layer <= 4 ? 2 : 1)), Is.True, $"layer {table.Layer} elite");
             }
-
             foreach (int layer in PairLayers)
             {
-                Assert.That(LayerEncounters.Of(layer).Elite.Any(e => e.ToString() == ThePair), Is.True, $"layer {layer}");
+                Assert.That(LayerEncounters.Of(layer).Elite.Select(e => e.ToString()), Is.EqualTo(new[] { ThePair }), $"layer {layer}");
+            }
+        }
+
+        [Test]
+        public void TheGroupsOfLayerOne_AreLighter_AndFitTheirLine()
+        {
+            Assert.That(LayerEncounters.All.Where(t => t.Groups.Count > 0).Select(t => t.Layer), Is.EqualTo(new[] { 1 }));
+            var table = LayerEncounters.Of(1);
+            Assert.That(table.Groups.Select(e => $"{e}@{e.Fights[0].HpPercent}"), Is.EqualTo(new[]
+            {
+                "polearm_warped+polearm_warped@40", "shadow_hound+shadow_hound@40", "mushroom_folk+mushroom_folk@40", "shadow_hound+sprout_stag@40",
+                "sprout_stag+forest_slime@40", "polearm_warped+snare_bloom@40", "shadow_hound+great_moth@40", "sprout_stag+great_moth@40",
+                "twig_imp+twig_imp+twig_imp@100", "twig_imp+sprout_stag@60", "twig_imp+twig_imp+polearm_warped@50", "twig_imp+great_moth@80",
+            }));
+            Assert.That(table.Normal.Any(e => e.EnemyIds.Contains("twig_imp")), Is.False, "枝の小鬼 never comes alone");
+            Assert.That(table.Elite.Select(e => e.Fights[0].HpPercent), Is.All.EqualTo(LayerEncounters.EliteGroupHpPercent));
+            Assert.That(table.Normal.Select(e => e.Fights[0].HpPercent), Is.All.EqualTo(100));
+            foreach (var fight in table.Groups.Select(e => e.Fights[0]))
+            {
+                Assert.That(BattleField.CellsFor(1, NodeKind.Battle, fight.EnemyIds.Sum(id => Sizes[id])), Is.EqualTo(5 + fight.EnemyIds.Count), fight.ToString());
             }
         }
 
@@ -296,7 +318,7 @@ namespace DungeonCore.Tests
         public void EveryRosterEnemyIsUsedSomewhere()
         {
             var used = LayerEncounters.All
-                .SelectMany(t => CombatKinds.SelectMany(t.PoolFor))
+                .SelectMany(t => CombatKinds.SelectMany(t.PoolFor).Concat(t.Groups))
                 .SelectMany(e => e.EnemyIds)
                 .ToHashSet();
             Assert.That(used, Is.EquivalentTo(RosterLayers.Keys));
@@ -356,7 +378,7 @@ namespace DungeonCore.Tests
         [Test]
         public void PickReachesEveryEntryOfAPool()
         {
-            // Layer 4's elite pool is the largest (twelve ordered chains); a uniform draw should hit them all.
+            // Layer 4's elite pool is the largest (twelve ordered pairs); a uniform draw should hit them all.
             var rng = new SeededRng(21);
             var pool = LayerEncounters.Of(4).Elite;
             var seen = new HashSet<Encounter>();
@@ -373,17 +395,14 @@ namespace DungeonCore.Tests
         }
 
         [Test]
-        public void LayerFourChainsPutEveryEnemyFirstAndSecondEquallyOften()
+        public void LayerFourPairsPutEveryEnemyInFrontAndBehindEquallyOften()
         {
-            // The chain carries HP and stamina over, so who is fought second matters; the pool
-            // lists both orders of every pair.
-            var chains = LayerEncounters.Of(4).Elite;
-            var first = chains.GroupBy(e => e.Fights[0].ToString()).ToDictionary(g => g.Key, g => g.Count());
-            var second = chains.GroupBy(e => e.Fights[1].ToString()).ToDictionary(g => g.Key, g => g.Count());
-            Assert.That(chains.Count, Is.EqualTo(12));
-            Assert.That(first.Values, Is.All.EqualTo(3));
-            Assert.That(second.Values, Is.All.EqualTo(3));
-            Assert.That(chains.All(e => e.Fights[0].ToString() != e.Fights[1].ToString()), Is.True);
+            // Who stands in front matters, so the pool lists both orders of every pair.
+            var pairs = LayerEncounters.Of(4).Elite.Select(e => e.EnemyIds.ToList()).ToList();
+            Assert.That(pairs.Count, Is.EqualTo(12));
+            Assert.That(pairs.GroupBy(p => p[0]).Select(g => g.Count()), Is.All.EqualTo(3));
+            Assert.That(pairs.GroupBy(p => p[1]).Select(g => g.Count()), Is.All.EqualTo(3));
+            Assert.That(pairs.All(p => p[0] != p[1]), Is.True);
         }
 
         [Test]

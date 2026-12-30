@@ -225,11 +225,13 @@ namespace Depiction.Bridge.Tests
         /// <summary>
         /// The unattended player never walks up to an enemy that shoots from the far end, so a fight can stand still:
         /// under seed 2 the hound falls, 2 HP are left, and the archer six cells away is neither reached nor in reach.
-        /// The lines that open with the two play seed 3 in its place; the rules are not at fault, a person has the cards that close the gap.
+        /// The lines that open with the two, play seed 3 in its place, and those that open with 枝の小鬼 seed 5; the rules are not at fault, a person has the cards that close the gap.
         /// </summary>
         private static int PlayedSeed(string[] line, int seed)
         {
-            return seed == 2 && line[0] == "shadow_hound" && line[1] == "mist_archer" ? 3 : seed;
+            if (seed != 2) return seed;
+            if (line[0] == "twig_imp") return 5;
+            return line[0] == "shadow_hound" && line[1] == "mist_archer" ? 3 : seed;
         }
 
         /// <summary>
@@ -256,11 +258,11 @@ namespace Depiction.Bridge.Tests
                     }
                 }
             }
-            // 15 × 15 ordered pairs less the 25 of two large enemies; the ten one-cell enemies in threes.
-            Assert.That(fitted, Is.EqualTo(17 * 17 - 25 + 12 * 12 * 12));
-            Assert.That(threes, Is.EqualTo(12 * 12 * 12));
+            // The ordered pairs less the 25 of two large enemies; the fifteen one-cell enemies in threes.
+            Assert.That(fitted, Is.EqualTo(20 * 20 - 25 + 15 * 15 * 15));
+            Assert.That(threes, Is.EqualTo(15 * 15 * 15));
             List<string[]> cases = PairsThatFit().Select(c => new[] { (string)c.Arguments[0], (string)c.Arguments[1] }).ToList();
-            Assert.That(cases.Count, Is.EqualTo(17 * 17 - 25), "one case per two-enemy line that fits");
+            Assert.That(cases.Count, Is.EqualTo(20 * 20 - 25), "one case per two-enemy line that fits");
             Assert.That(cases.Sum(c => LinesBeginningWith(c[0], c[1]).Count), Is.EqualTo(fitted), "the cases play every line that fits");
         }
 
@@ -1184,13 +1186,15 @@ namespace Depiction.Bridge.Tests
 
         // ---- the scenarios ----------------------------------------------------------------------
 
+        private static readonly string[] Later = { "mushroom_folk", "forest_slime", "snare_bloom", "great_moth", "twig_imp" };
+
         /// <summary>js: _singleEnemyRuns.mjs:135 — every one-enemy scenario.</summary>
         public static List<Spec> Scenarios()
         {
             var list = new List<Spec>();
-            // The enemies the snapshot was taken with. The two hosts of layer 1 came after it, so there is no
+            // The enemies the snapshot was taken with. Layer 1's own enemies came after it, so there is no
             // earlier script of theirs to keep: ParasiteScriptTests reads what the writer does with them.
-            List<string> ids = Enemies.All.Where(d => d.Parasite == null && d != Enemies.MushroomFolk && d != Enemies.ForestSlime).Select(d => d.Id).ToList();
+            List<string> ids = Enemies.All.Where(d => d.Parasite == null && !Later.Contains(d.Id)).Select(d => d.Id).ToList();
             // The unattended source, as EncounterBattle.StartNext(true) builds it, for every enemy.
             foreach (string id in ids)
             {

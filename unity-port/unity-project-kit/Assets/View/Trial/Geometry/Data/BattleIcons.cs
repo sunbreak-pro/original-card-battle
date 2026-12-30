@@ -32,7 +32,7 @@ namespace Trial.Geometry
         {
             { "瘴気纏い", "miasma-cloak" }, { "呪縛", "binding" }, { "鉤爪", "hook" }, { "深み", "depths" }, { "根張り", "rooting" },
             { "枯らし", "withering" }, { "芽吹き", "sprouting" }, { "爛れ", "festering" }, { "惑い", "bewildered" }, { "凍て", "frost" },
-            { "影縫い", "shadowstitch" },
+            { "影縫い", "shadowstitch" }, { "朝霧", "morning-mist" }, { "宿り種", "lodged-seed" },
         };
 
         /// <summary>Every picture's id, once each; its grey twin is <see cref="PathOf"/> with miss.</summary>

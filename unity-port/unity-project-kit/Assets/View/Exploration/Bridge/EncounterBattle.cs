@@ -266,6 +266,7 @@ namespace Exploration.Bridge
             {
                 EnemyId = fight.EnemyIds[0],
                 MoreEnemyIds = fight.EnemyIds.Skip(1).ToList(),
+                EnemyHpPercent = fight.HpPercent,
                 Seed = unchecked(HandIn.Seed + (Index * FightSeedStep)),
                 FieldCells = HandIn.FieldCells[Index],
                 PlayerStartCell = tools.PlayerStartCell,

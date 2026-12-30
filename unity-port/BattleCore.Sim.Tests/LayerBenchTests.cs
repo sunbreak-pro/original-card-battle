@@ -40,7 +40,8 @@ public class LayerBenchTests
             Assert.That(fights[^1].Name, Is.EqualTo(spec.BossId), $"layer {spec.Layer} boss");
             string elite = string.Join(",", fights.Where(f => f.Kind == NodeFight.Elite).Select(f => f.Name));
             Assert.That(table.Elite.Select(Ids), Does.Contain(elite), $"layer {spec.Layer} elite");
-            Assert.That(fights.Count, Is.EqualTo(spec.Layer == 1 || spec.Layer == 4 ? 4 : 3), $"layer {spec.Layer} length");
+            Assert.That(table.Elite.Select(e => e.Fights[0].HpPercent), Is.All.EqualTo(spec.EliteHpPercent), $"layer {spec.Layer} elite HP");
+            Assert.That(fights.Count, Is.EqualTo(3), $"layer {spec.Layer} length");
         }
     }
 
@@ -182,9 +183,9 @@ public class LayerBenchTests
         var rows = FirstLayerBench.Run(one);
         Assert.That(rows.Select(r => r.Fight).Distinct(), Is.EqualTo(new[]
         {
-            "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime", "vine_crown_stag",
+            "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime", "snare_bloom", "great_moth", "vine_crown_stag",
             FirstLayerBench.ChainName + " from polearm_warped", FirstLayerBench.ChainName + " from shadow_hound", FirstLayerBench.ChainName + " from sprout_stag",
-            FirstLayerBench.ChainName + " from mushroom_folk", FirstLayerBench.ChainName + " from forest_slime",
+            FirstLayerBench.ChainName + " from mushroom_folk", FirstLayerBench.ChainName + " from forest_slime", FirstLayerBench.ChainName + " from snare_bloom", FirstLayerBench.ChainName + " from great_moth",
         }));
         foreach (var fight in rows.GroupBy(r => r.Fight))
         {

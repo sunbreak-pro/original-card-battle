@@ -31,7 +31,7 @@ namespace Trial.Bridge
     /// </summary>
     public sealed class EnemySpecial
     {
-        private EnemySpecial(string actionId, string name, string omen, string effect, string trait, string status, string lasts)
+        private EnemySpecial(string actionId, string name, string omen, string effect, string trait, string status, string lasts, bool onSelf = false)
         {
             ActionId = actionId;
             Name = name;
@@ -40,6 +40,7 @@ namespace Trial.Bridge
             Trait = trait;
             Status = status;
             Lasts = lasts;
+            OnSelf = onSelf;
         }
 
         // js: bridge/journal/EnemyPages.js:22
@@ -49,8 +50,8 @@ namespace Trial.Bridge
 
         // js: bridge/journal/EnemyPages.js:27
         /// <summary>A boss's own status: the 状態 / 向き / 効き方 / 持続 columns of its 専用の状態 table.</summary>
-        public static EnemySpecial OfStatus(string status, string effect, string lasts) =>
-            new EnemySpecial(null, null, null, effect, null, status, lasts);
+        public static EnemySpecial OfStatus(string status, string effect, string lasts, bool onSelf = false) =>
+            new EnemySpecial(null, null, null, effect, null, status, lasts, onSelf);
 
         /// <summary>The action's id in the core (null for a status).</summary>
         public string ActionId { get; }
@@ -70,6 +71,9 @@ namespace Trial.Bridge
 
         /// <summary>How long the status lasts (null for an action).</summary>
         public string Lasts { get; }
+
+        /// <summary>Whether the boss puts the status on itself (朝霧 of 蔓冠の大鹿), not on the player.</summary>
+        public bool OnSelf { get; }
     }
 
     /// <summary>The roster's entry for one enemy (js: EnemyPages.js:31 entry).</summary>
@@ -131,6 +135,7 @@ namespace Trial.Bridge
 
         /// <summary>What a boss's own status is put on (the 向き column 「相手に」, worded as the terms page words it).</summary>
         public const string ToFoe = "相手に付ける";
+        public const string ToSelf = "自分に付ける";
 
         /// <summary>The disclosure each row needs (battle_ui_ux_v2.md §7, the 「手記の敵の頁」 column).</summary>
         private const int AtMeeting = 0;
@@ -140,7 +145,7 @@ namespace Trial.Bridge
         private static EnemySpecial Act(string actionId, string name, string omen, string effect, string trait = null) =>
             EnemySpecial.Act(actionId, name, omen, effect, trait);
 
-        private static EnemySpecial Status(string status, string effect, string lasts) => EnemySpecial.OfStatus(status, effect, lasts);
+        private static EnemySpecial Status(string status, string effect, string lasts, bool onSelf = false) => EnemySpecial.OfStatus(status, effect, lasts, onSelf);
 
         // FavoredGap: each section's heading 「— 得意な間合い …」. Gap0 / Gap1to2 / Gap3Plus / Weakness: the section's
         // 「手記:」 line (§2 / §3) or 「手記の頁」 subsection (§4.6 / §5.6 / §6.7): 間合い 0「…」。1〜2「…」。3 以上「…」。
@@ -224,6 +229,27 @@ namespace Trial.Bridge
                 gap1to2: "体を伸ばして打ってくる。間合い 3 まで届く",
                 gap3Plus: "からめて 2 マス引き寄せる。続けては来ず、間に傷をふさぎながら 1 マス寄る",
                 weakness: "のしかかりは 2 マス離れれば空振りになる。引き寄せは間合い 1 以下に届かない。長く離れると傷がふさがるので、1〜2 に留まって届く札で削る。押す / 引くが効く"),
+            ["snare_bloom"] = new EnemyPageEntry(
+                source: "enemy_roster_v4.md §2.11",
+                favoredGap: "0",
+                gap0: "花の口で噛む。重い。1 マス下がっても届くが、続けては来ない",
+                gap1to2: "蔓で 2 マス引き寄せる。続けては来ず、間は蔓で打ってくる",
+                gap3Plus: "蔓で 2 マス引き寄せる。5 マス先まで届く。間は花びらを閉じて身を守る",
+                weakness: "自分からは動かない。引き寄せたあとに噛みついてくるので、引かれたら 2 マス下がるか、Guard を残す。引き寄せは隣には届かない。噛みつきの次は必ず軽い攻撃になるので、その番に隣で斬る。押す / 引くが効く"),
+            ["great_moth"] = new EnemyPageEntry(
+                source: "enemy_roster_v4.md §2.12",
+                favoredGap: "1 以上",
+                gap0: "鱗粉をまいて、後ろへ 2 マス逃げる。逃げない番は鱗粉を落とすだけ",
+                gap1to2: "羽に風をため、次に大きく羽ばたく。どこにいても届く",
+                gap3Plus: "羽に風をため、次に大きく羽ばたく。どこにいても届く",
+                weakness: "ためた次の羽ばたきは 1.5 倍で、間合いでは避けられない。ためている番に隣へ入ると、逃げながらの軽い攻撃にためた力を使ってしまう。入れないときは Guard を残す。右端へ押し込めば逃げられなくなる。押す / 引くが効く"),
+            ["twig_imp"] = new EnemyPageEntry(
+                source: "enemy_roster_v4.md §2.13",
+                favoredGap: "0",
+                gap0: "枝で突く。軽いが、毎ターン来る",
+                gap1to2: "跳びついて 2 マス詰める。間合い 3 まで届く",
+                gap3Plus: "2 マス跳ね寄る",
+                weakness: "1 体は弱いが、仲間と一緒に来る。数が多いほど痛いので、敵全体に当たる札でまとめて削るか、1 体ずつ先に倒す。押す / 引くが効く"),
             ["armored_warden"] = new EnemyPageEntry(
                 source: "enemy_roster_v4.md §3.1",
                 favoredGap: "0",
@@ -262,9 +288,14 @@ namespace Trial.Bridge
                 source: "enemy_roster_v4.md §17.1",
                 favoredGap: "1〜2",
                 gap0: "大角の薙ぎが重い。間合い 2 まで届くが、続けては来ない",
-                gap1to2: "枝角で突いてくる。間合い 3 まで届く",
-                gap3Plus: "角を低くして突進し、2 マス詰める。間の番は光の種を飛ばす",
-                weakness: "枝角も突進も隣に届かない。大角の薙ぎは 3 マス離れれば空振りになる。倒れると、葉と光の粒が抜け出して隣へ寄ってくる。余力を残しておく",
+                gap1to2: "枝角で突いてくる。間合い 3 まで届く。種を宿されたら、次の攻撃は Guard で全部防ぐ",
+                gap3Plus: "角を低くして突進し、2 マス詰める。間の番は光の種を飛ばし、朝霧に溶ける",
+                weakness: "枝角も突進も隣に届かない。朝霧も、間合い 1 まで近づけば効かない。大角の薙ぎは 3 マス離れれば空振りになる。倒れると、葉と光の粒が抜け出して隣へ寄ってくる。余力を残しておく",
+                special: new[]
+                {
+                    Status("朝霧", "付いている間、間合い 2 以上から受ける攻撃の威力が半分になる", "スタック分のターン", onSelf: true),
+                    Status("宿り種", "付いている間、敵の攻撃で HP が減るたびに、その敵の HP が 5 回復する。Guard で全部防げば回復しない", "スタック分のターン"),
+                },
                 adaptations: new[]
                 {
                     "隣で 2 ターン過ごすと、蹴って離してくる",
@@ -362,7 +393,7 @@ namespace Trial.Bridge
         // js: bridge/journal/EnemyPages.js:259
         public static string SpecialLine(EnemySpecial item)
         {
-            if (item.Status != null) return item.Status + "（" + ToFoe + "）: " + item.Effect + "（" + item.Lasts + "）";
+            if (item.Status != null) return item.Status + "（" + (item.OnSelf ? ToSelf : ToFoe) + "）: " + item.Effect + "（" + item.Lasts + "）";
             return item.Name + "（" + item.Omen + "）: " + item.Effect + (string.IsNullOrEmpty(item.Trait) ? "" : "。" + item.Trait);
         }
 
@@ -420,6 +451,11 @@ namespace Trial.Bridge
             if (known.Count < all.Count) rows = rows.Append(new JournalRow(UnseenMovesLabel, UnseenMoves(all.Count - known.Count)));
             return new JournalPage(page.Id, page.Tab, page.Title, rows.ToList(), page.Disclosure);
         }
+
+        /// <summary>The pages of every enemy a journal knows (開示度 ≥ 1), in roster order.</summary>
+        public static IReadOnlyList<JournalPage> Known(Func<string, int> levelOf, IReadOnlyDictionary<string, IReadOnlyList<string>> moves) =>
+            Enemies.All.Where(def => Has(def.Id) && levelOf(def.Id) >= 1)
+                .Select(def => Page(def.Id, Math.Min(JournalPage.MaxDisclosure, levelOf(def.Id)), moves)).ToList();
 
         public static string MoveLabel(string name) => "技　" + name;
 
