@@ -1067,14 +1067,14 @@ namespace BattleCore
             });
 
         /// <summary>
-        /// roster §17.1: 蔓冠の大鹿, the boss of layer 1 (provisional values). HP 78 and a parasite of 24,
+        /// roster §17.1: 蔓冠の大鹿, the boss of layer 1 (provisional values). HP 54 (78 until 2026-12-30, to ease the layer) and a parasite of 24,
         /// size 2, favours gap 1〜2. Lighter than §0's boss scale (HP 140〜200, max stamina 14) because it is
         /// met on the first layer, and it reads no trait. Its two words answer each other's distance: 朝霧 halves
         /// what comes from gap 2 or more, 宿り種 heals it on an attack that Guard does not take whole. 蹴り離し answers two turns ended beside it.
         /// </summary>
         public static readonly EnemyDef VineCrownStag = Build(
             "vine_crown_stag", "蔓冠の大鹿", EnemyRank.Boss,
-            maxHp: 78, maxStamina: 12, recovery: 3, size: 2,
+            maxHp: 54, maxStamina: 12, recovery: 3, size: 2,
             branchAtGapZero: StagBase.Zero,
             branchAtGapOneToTwo: StagBase.One,
             branchAtGapThreePlus: StagBase.Three,

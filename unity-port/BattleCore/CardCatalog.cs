@@ -261,12 +261,17 @@ namespace BattleCore
 
     /// <summary>
     /// The deck the first expedition sets out with when nothing else is chosen (#1038): the nine kinds of
-    /// <see cref="CardCatalog.Starter"/> that are no stance and one of its two stances, two copies each — 20
-    /// cards, the floor of §8. The slice's <see cref="PrototypeDeck"/> stays for the battle scenes.
+    /// <see cref="CardCatalog.Starter"/> that are no stance and one of its two stances, 20 cards
+    /// (<see cref="CopiesOf"/>), the floor of §8. The slice's <see cref="PrototypeDeck"/> stays for the battle scenes.
     /// </summary>
     public static class StarterDeck
     {
-        public const int Copies = 2;
+        /// <summary>
+        /// Two of each, but one 足運び and three 駆け込み: 2026-12-30's provisional easing of layer 1, for a deck short
+        /// of cards that close in (swordsman_cards_v4 §2.1 keeps the 2 and 2 to go back to).
+        /// </summary>
+        public static int CopiesOf(CardDef def) =>
+            def.Id == CardCatalog.Footwork.Id ? 1 : def.Id == CardCatalog.DashIn.Id ? 3 : 2;
 
         /// <summary>
         /// 水の構え is the stance the default deck takes; which of the two is not the canon's to say, and
@@ -287,6 +292,7 @@ namespace BattleCore
         };
 
         /// <summary>Laid out in the order above and not shuffled; the turn loop shuffles with its own RNG.</summary>
-        public static List<CardInstance> Build() => Cards.BuildDeck(Kinds, Copies);
+        public static List<CardInstance> Build() =>
+            Kinds.SelectMany(d => Cards.BuildDeck(new[] { d }, CopiesOf(d))).ToList();
     }
 }

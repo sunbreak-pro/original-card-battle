@@ -199,10 +199,10 @@ public class LayerBenchTests
     [Test]
     public void TheStarterDeck_IsTheTwentyTheGameSetsOutWith()
     {
-        // #1038: ten of the eleven first cards, two of each.
+        // #1038: ten of the eleven first cards, two of each but one 足運び and three 駆け込み.
         var deck = Decks.Starter();
         Assert.That(deck.Count, Is.EqualTo(20));
-        Assert.That(deck.Rows.Select(r => r.Copies), Is.All.EqualTo(2));
+        Assert.That(deck.Rows.Where(r => r.Copies != 2).Select(r => (r.CardId, r.Copies)), Is.EqualTo(new[] { ("footwork", 1), ("dash_in", 3) }));
     }
 
     [TestCase("sprout_stag")]

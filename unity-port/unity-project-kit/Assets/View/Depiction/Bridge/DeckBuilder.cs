@@ -457,13 +457,13 @@ namespace Depiction.Bridge
             return all;
         }
 
-        /// <summary>The first expedition's default deck (<see cref="StarterDeck"/>, #1038): the starter's kinds × 2. <paramref name="limits"/> is the builder's.</summary>
+        /// <summary>The first expedition's default deck (<see cref="StarterDeck"/>, #1038). <paramref name="limits"/> is the builder's.</summary>
         public static DeckBuilder Starter(DeckLimits limits = null)
         {
             var builder = new DeckBuilder(null, limits);
             foreach (CardDef def in StarterDeck.Kinds)
             {
-                for (int i = 0; i < StarterDeck.Copies; i++) builder.Add(def.Id);
+                for (int i = 0; i < StarterDeck.CopiesOf(def); i++) builder.Add(def.Id);
             }
             return builder;
         }
