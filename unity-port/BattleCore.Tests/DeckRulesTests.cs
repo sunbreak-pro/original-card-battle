@@ -170,7 +170,7 @@ namespace BattleCore.Tests
             {
                 Assert.That(deck, Has.Count.EqualTo(Constants.DeckMin), "nine kinds and one stance, two of each");
                 Assert.That(deck.Select(c => c.Def.Id).Distinct(), Is.SubsetOf(StarterOwned));
-                Assert.That(deck.Count(c => CardCatalog.StarterStances.Contains(c.Def)), Is.EqualTo(StarterDeck.Copies), "one stance");
+                Assert.That(deck.Count(c => CardCatalog.StarterStances.Contains(c.Def)), Is.EqualTo(2), "one stance");
                 Assert.That(Cards.Validate(deck).Ok, Is.True);
                 Assert.That(DeckRules.ValidateDeck(deck, StarterOwned).Errors, Is.Empty);
                 Assert.That(DeckRules.Validate(Departure.Plain(deck), StarterOwned).Ok, Is.True);

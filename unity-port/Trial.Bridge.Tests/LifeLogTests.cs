@@ -441,7 +441,7 @@ namespace Trial.Bridge.Tests
         // test/app/settle.test.mjs walkSettled with today's actions: a whole life walked the way the app does it (every
         // fight finished at its decision, the explore calls on the session), replayed from its log to the same state.
         // Most lives fall in their first fight, so there is no whole life to replay in them; these three do not.
-        [TestCase(19UL)]
+        [TestCase(17UL)]
         [TestCase(20UL)]
         [TestCase(24UL)]
         public void AWholeLife_ReplaysFromItsLog_ToTheSameState(ulong seed)
