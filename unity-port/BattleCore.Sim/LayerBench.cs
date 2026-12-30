@@ -127,8 +127,8 @@ public static class LayerBench
     public static IReadOnlyList<LayerSpec> Layers { get; } = new[]
     {
         new LayerSpec(1, new[] { "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime", "snare_bloom", "great_moth" }, "vine_crown_stag",
-            "polearm_warped@1,polearm_warped+forest_slime@1,vine_crown_stag@1", Three,
-            6, 7, 8, 90, 75, NormalTurns, NormalTurns, EliteHpPercent: 50),
+            "polearm_warped@1,twig_imp+forest_slime@1,vine_crown_stag@1", Three,
+            6, 7, 8, 90, 75, NormalTurns, NormalTurns),
         new LayerSpec(2, new[] { "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter" }, "rusted_revenant",
             "polearm_warped@2,polearm_warped+crossbow_hunter@2,rusted_revenant@2", Three,
             6, 7, 8, 85, 75, NormalTurns, NormalTurns),

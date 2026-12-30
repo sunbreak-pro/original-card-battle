@@ -20,6 +20,9 @@ namespace DungeonCore.Tests
             ["snare_bloom"] = (1, 1),
             ["great_moth"] = (1, 1),
             ["twig_imp"] = (1, 1),
+            ["forest_pelter"] = (1, 1),
+            ["forest_piper"] = (1, 1),
+            ["forest_hexer"] = (1, 1),
             ["armored_warden"] = (4, 5),
             ["pack_alpha"] = (5, 7),
             ["polearm_unyielding"] = (5, 6),
@@ -45,6 +48,9 @@ namespace DungeonCore.Tests
             ["snare_bloom"] = 1,
             ["great_moth"] = 1,
             ["twig_imp"] = 1,
+            ["forest_pelter"] = 1,
+            ["forest_piper"] = 1,
+            ["forest_hexer"] = 1,
             ["armored_warden"] = 2,
             ["pack_alpha"] = 1,
             ["polearm_unyielding"] = 1,
@@ -73,10 +79,13 @@ namespace DungeonCore.Tests
         {
             new[]
             {
-                "polearm_warped+forest_slime", "polearm_warped+mushroom_folk", "shadow_hound+forest_slime", "shadow_hound+mushroom_folk",
-                "polearm_warped+polearm_warped", "shadow_hound+shadow_hound", "mushroom_folk+mushroom_folk",
-                "shadow_hound+sprout_stag", "sprout_stag+forest_slime", "polearm_warped+snare_bloom", "shadow_hound+great_moth", "sprout_stag+great_moth",
-                "twig_imp+twig_imp+twig_imp", "twig_imp+sprout_stag", "twig_imp+twig_imp+polearm_warped", "twig_imp+great_moth",
+                "polearm_warped+forest_piper", "twig_imp+forest_slime", "shadow_hound+forest_piper",
+                "twig_imp+twig_imp+mushroom_folk", "snare_bloom+forest_piper", "twig_imp+twig_imp+great_moth",
+                "twig_imp+twig_imp+twig_imp", "twig_imp+forest_pelter+forest_pelter", "twig_imp+twig_imp+forest_piper",
+                "twig_imp+forest_pelter+forest_hexer", "polearm_warped+forest_pelter", "shadow_hound+forest_pelter",
+                "shadow_hound+forest_hexer", "forest_slime+forest_hexer", "twig_imp+sprout_stag",
+                "twig_imp+mushroom_folk", "snare_bloom+forest_pelter", "twig_imp+great_moth",
+                "twig_imp+twig_imp+polearm_warped",
             },
             new[] { ThePair },
             new[] { ThePair },
@@ -143,7 +152,7 @@ namespace DungeonCore.Tests
             // encounters_and_rewards_v4.md §2.1. "+" = on the field together.
             var expected = new[]
             {
-                ("polearm_warped | shadow_hound | sprout_stag | mushroom_folk | forest_slime | snare_bloom | great_moth", "polearm_warped+forest_slime | polearm_warped+mushroom_folk | shadow_hound+forest_slime | shadow_hound+mushroom_folk | polearm_warped+snare_bloom | shadow_hound+great_moth", "vine_crown_stag"),
+                ("polearm_warped | shadow_hound | sprout_stag | mushroom_folk | forest_slime | snare_bloom | great_moth", "polearm_warped+forest_piper | twig_imp+forest_slime | shadow_hound+forest_piper | twig_imp+twig_imp+mushroom_folk | snare_bloom+forest_piper | twig_imp+twig_imp+great_moth", "vine_crown_stag"),
                 ("polearm_warped | shadow_hound | rusted_revenant | crossbow_hunter", ThePair, "rusted_revenant"),
                 ("rusted_revenant | crossbow_hunter | polearm_crystal", ThePair, "miasma_priest"),
                 (
@@ -224,7 +233,7 @@ namespace DungeonCore.Tests
             foreach (var table in LayerEncounters.All)
             {
                 Assert.That(CombatKinds.SelectMany(table.PoolFor).Concat(table.Groups).All(e => e.Fights.Count == 1), Is.True, $"layer {table.Layer}");
-                Assert.That(table.Elite.All(e => e.EnemyIds.Count() == (table.Layer <= 4 ? 2 : 1)), Is.True, $"layer {table.Layer} elite");
+                Assert.That(table.Elite.All(e => table.Layer == 1 ? e.EnemyIds.Count() is 2 or 3 : e.EnemyIds.Count() == (table.Layer <= 4 ? 2 : 1)), Is.True, $"layer {table.Layer} elite");
             }
             foreach (int layer in PairLayers)
             {
@@ -239,17 +248,29 @@ namespace DungeonCore.Tests
             var table = LayerEncounters.Of(1);
             Assert.That(table.Groups.Select(e => $"{e}@{e.Fights[0].HpPercent}"), Is.EqualTo(new[]
             {
-                "polearm_warped+polearm_warped@40", "shadow_hound+shadow_hound@40", "mushroom_folk+mushroom_folk@40", "shadow_hound+sprout_stag@40",
-                "sprout_stag+forest_slime@40", "polearm_warped+snare_bloom@40", "shadow_hound+great_moth@40", "sprout_stag+great_moth@40",
-                "twig_imp+twig_imp+twig_imp@100", "twig_imp+sprout_stag@60", "twig_imp+twig_imp+polearm_warped@50", "twig_imp+great_moth@80",
+                "twig_imp+twig_imp+twig_imp@100", "twig_imp+forest_pelter+forest_pelter@100", "twig_imp+twig_imp+forest_piper@100",
+                "twig_imp+forest_pelter+forest_hexer@100", "polearm_warped+forest_pelter@70", "polearm_warped+forest_piper@70",
+                "shadow_hound+forest_pelter@70", "shadow_hound+forest_hexer@70", "forest_slime+forest_hexer@70",
+                "twig_imp+sprout_stag@70", "twig_imp+mushroom_folk@70", "snare_bloom+forest_pelter@70",
+                "twig_imp+great_moth@70", "twig_imp+twig_imp+polearm_warped@70",
             }));
-            Assert.That(table.Normal.Any(e => e.EnemyIds.Contains("twig_imp")), Is.False, "枝の小鬼 never comes alone");
-            Assert.That(table.Elite.Select(e => e.Fights[0].HpPercent), Is.All.EqualTo(LayerEncounters.EliteGroupHpPercent));
+            Assert.That(table.Elite.Select(e => e.Fights[0].HpPercent), Is.All.EqualTo(100));
             Assert.That(table.Normal.Select(e => e.Fights[0].HpPercent), Is.All.EqualTo(100));
             foreach (var fight in table.Groups.Select(e => e.Fights[0]))
             {
                 Assert.That(BattleField.CellsFor(1, NodeKind.Battle, fight.EnemyIds.Sum(id => Sizes[id])), Is.EqualTo(5 + fight.EnemyIds.Count), fight.ToString());
             }
+        }
+
+        [Test]
+        public void NoFightOfLayerOne_HoldsTwoOfTheEnemiesThatComeAlone()
+        {
+            // §2.1 (こうだいさん, 2026-12-30): an enemy strong enough alone is never beside another such.
+            var table = LayerEncounters.Of(1);
+            var strong = table.Normal.SelectMany(e => e.EnemyIds).ToHashSet();
+            Assert.That(strong.Overlaps(new[] { "twig_imp", "forest_pelter", "forest_piper", "forest_hexer" }), Is.False, "the lesser ones never come alone");
+            foreach (var encounter in table.Groups) Assert.That(encounter.EnemyIds.Count(strong.Contains), Is.LessThanOrEqualTo(1), encounter.ToString());
+            foreach (var encounter in table.Elite) Assert.That(encounter.EnemyIds.Count(strong.Contains), Is.EqualTo(1), encounter.ToString());
         }
 
         [Test]
@@ -336,6 +357,8 @@ namespace DungeonCore.Tests
                     int cells = FieldCells(kind, table.Layer);
                     foreach (var fight in table.PoolFor(kind).SelectMany(e => e.Fights))
                     {
+                        // Three at once widen the line (BattleField.CellsFor).
+                        if (fight.EnemyIds.Count > 2) continue;
                         int needed = CellsBeforeTheEnemies + fight.EnemyIds.Sum(id => Sizes[id]);
                         Assert.That(needed, Is.LessThanOrEqualTo(cells), $"layer {table.Layer} {kind}: {fight}");
                     }

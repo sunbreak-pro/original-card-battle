@@ -318,6 +318,34 @@ namespace Trial.Battle
                     Bar(6, 60, 44, 84, 5),
                 },
             },
+            // A split seed on short roots, a hanging willow, a squat frog with a swollen throat.
+            ["forest_pelter"] = new Variant
+            {
+                Def = new FigureArtDef { W = 110f, H = 110f, Body = 60f, Cx = 55f },
+                Paths = new[]
+                {
+                    "M55 6C88 14 100 50 84 82C74 98 36 98 26 82C10 50 22 14 55 6Z",
+                    "M36 88L28 108H38L46 92Z",
+                    "M64 92L72 108H82L74 88Z",
+                },
+            },
+            ["forest_piper"] = new Variant
+            {
+                Def = new FigureArtDef { W = 120f, H = 180f, Body = 70f, Cx = 60f },
+                Paths = new[]
+                {
+                    "M16 54C14 18 42 2 62 4C88 4 108 24 104 60C100 100 108 130 98 150C90 120 88 90 78 70H42C32 92 30 122 20 148C10 124 18 90 16 54Z",
+                    "M46 66H76C74 104 84 144 92 176H30C40 144 48 104 46 66Z",
+                },
+            },
+            ["forest_hexer"] = new Variant
+            {
+                Def = new FigureArtDef { W = 150f, H = 110f, Body = 100f, Cx = 75f },
+                Paths = new[]
+                {
+                    "M8 62C6 40 20 30 28 14C36 6 48 10 50 22C80 20 118 34 132 66C140 86 142 98 146 106H92C72 96 48 98 30 106H10C18 92 10 80 8 62Z",
+                },
+            },
             // 統牙 (elite): a mane of spines down its back
             ["pack_alpha"] = new Variant
             {

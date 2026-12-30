@@ -612,7 +612,8 @@ namespace BattleCore
         int? PullBeyond = null,
         bool NotAtFoeCap = false,
         StatusKind? NotWhileSelfHas = null,
-        bool NotTwiceRunning = false)
+        bool NotTwiceRunning = false,
+        bool ForAlly = false)
     {
         public int Cost => Columns.CostOf(Column);
 
@@ -634,6 +635,10 @@ namespace BattleCore
         //
         // NotTwiceRunning (#962, roster §14.2 魂の奔流): the tree passes over this action in the phase
         // right after one that took it.
+        //
+        // ForAlly (roster §2.15 柳の巫): the face's Guard and its statuses on oneself go to another enemy
+        // (TurnLoop.AllyOf). The tree passes over it with no other enemy standing; one that falls between the omen
+        // and the action leaves it without effect.
     }
 
     /// <summary>

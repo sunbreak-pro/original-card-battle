@@ -11,6 +11,8 @@ namespace Depiction.Bridge
     {
         public const string RestLine = "このターンは何もしない";
         public const string TooTiredLine = "スタミナが足りず、このままなら何もしない";
+        /// <summary>Whom an action done for another enemy helps (TurnLoop.AllyOf).</summary>
+        private const string Ally = "最大 HP がいちばん高い味方";
         public const string OutOfReachLine = "いまの間合いには届かない";
 
         /// <summary>
@@ -42,12 +44,12 @@ namespace Depiction.Bridge
             if (face.Move > 0) lines.Add("前へ " + face.Move + " マス動く");
             else if (face.Move < 0) lines.Add("後ろへ " + -face.Move + " マス下がる");
             if (face.Push != 0) lines.Add(PushOf(action));
-            if (face.Guard > 0) lines.Add("Guard を " + face.Guard + " 得る");
+            if (face.Guard > 0) lines.Add(action.ForAlly ? Ally + "に Guard " + face.Guard + " を付ける" : "Guard を " + face.Guard + " 得る");
             if (face.Heal > 0) lines.Add("HP を " + face.Heal + " 回復する");
             if (face.StaminaGain > 0) lines.Add("スタミナを " + face.StaminaGain + " 回復する");
             foreach (StatusGrant grant in face.StatusList)
             {
-                lines.Add((grant.OnSelf ? "この敵に" : "あなたに") + grant.Kind.ToLabel() + " " + grant.Stacks + " を付ける");
+                lines.Add((!grant.OnSelf ? "あなたに" : action.ForAlly ? Ally + "に" : "この敵に") + grant.Kind.ToLabel() + " " + grant.Stacks + " を付ける");
                 lines.Add(grant.Kind.ToLabel() + "：" + StatusChipText.Effect(grant.Kind, grant.Stacks));
             }
             if (face.StopStance) lines.Add("あなたがいちばん後に置いたスタンスを、次のターンの終わりまで止める");

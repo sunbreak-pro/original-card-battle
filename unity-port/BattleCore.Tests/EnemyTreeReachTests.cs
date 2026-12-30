@@ -144,12 +144,13 @@ namespace BattleCore.Tests
             for (int gap = 0; gap <= GapMax; gap++)
             foreach (int stamina in StaminasAtAction(def))
             foreach (var ranBefore in RanBeforeSets(def))
+            foreach (bool alone in new[] { false, true })
             {
                 string scene = $"ran before [{string.Join(",", ranBefore)}], switch {active?.Id ?? "base"}, gap {gap}, stamina {stamina}, spent [{string.Join(",", spent)}], foe [{string.Join(",", foe.Kinds)}], self [{string.Join(",", self.Kinds)}]";
 
                 // §9 step 12: the omen, decided as DecideNextOmen decides it.
                 var skip = new List<string>(spent);
-                skip.AddRange(EnemyAi.Barred(def, foe, beforeFoeTurn: true, active: active, self: self));
+                skip.AddRange(EnemyAi.Barred(def, foe, beforeFoeTurn: true, active: active, self: self, alone: alone));
                 skip.AddRange(EnemyAi.RanBefore(def, ranBefore, active));
                 var omen = EnemyAi.DecideOmen(def, gap, stamina, skip, active);
                 if (omen.ActionId == EnemyAi.RestActionId) continue;
