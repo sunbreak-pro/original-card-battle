@@ -53,7 +53,15 @@ namespace DungeonCore
         public const int EnemyBase = 20;
 
         private static readonly NodeKind[] Kinds = { NodeKind.Battle, NodeKind.Elite, NodeKind.Rest, NodeKind.Survey, NodeKind.Event };
-        private static readonly EventKind[] EventKinds = { EventKind.Spring, EventKind.HeavyChest, EventKind.StrangeMeal };
+
+        /// <summary>
+        /// About half the places can hold an event and the other half a rest (<see cref="WildPlace.Drawn"/>), so each weighs
+        /// double where it can be: a wood holds as many of both as if any place could.
+        /// </summary>
+        private const int HalfThePlaces = 2;
+
+        /// <summary>An event of this weight (<see cref="EventWeight"/>) is as likely as the event weight alone says.</summary>
+        private const int EvenEvent = 40;
 
         /// <summary>How many of the last places in a row held a fight (<paramref name="fights"/>), or held none.</summary>
         private static int Run(IReadOnlyList<WildStep> path, bool fights)
@@ -68,10 +76,11 @@ namespace DungeonCore
         private static int Beaten(IReadOnlyList<WildStep> path, string enemy) => path.Count(s => s.Enemies != null && s.Enemies.Contains(enemy));
 
         /// <summary>
-        /// The weight of each kind for a place about to be entered. Every weight is 0 or more, and 戦闘 is never 0.
+        /// The weight of each kind for a place about to be entered. Every weight is 0 or more, and 戦闘 is never 0. An event
+        /// needs a landmark that fits one, and a rest one that does not.
         /// <paramref name="restsKnown"/> counts the rests on the map, walked or not.
         /// </summary>
-        public static IReadOnlyDictionary<NodeKind, int> KindWeights(WildPlace place, IReadOnlyList<WildStep> path, int restsKnown = 0)
+        public static IReadOnlyDictionary<NodeKind, int> KindWeights(int layer, WildPlace place, IReadOnlyList<WildStep> path, int restsKnown = 0)
         {
             if (place == null) throw new ArgumentNullException(nameof(place));
             if (path == null) throw new ArgumentNullException(nameof(path));
@@ -100,6 +109,16 @@ namespace DungeonCore
             if (place.Row <= 1) elite = rest = 0;
             if (restsKnown >= RestCap) rest = 0;
             if (path.Any(s => s.Kind == NodeKind.Survey)) survey = 0;
+            if (place.Drawn is EventKind drawn)
+            {
+                happening = happening * HalfThePlaces * EventWeight(drawn, layer, place, path) / EvenEvent;
+                rest = 0;
+            }
+            else
+            {
+                rest *= HalfThePlaces;
+                happening = 0;
+            }
             return new Dictionary<NodeKind, int>
             {
                 [NodeKind.Battle] = battle,
@@ -110,22 +129,16 @@ namespace DungeonCore
             };
         }
 
-        /// <summary>The weight of each event: the layer's own (LayerEvents), the quarter's lean, and a quarter for one already met.</summary>
-        public static IReadOnlyDictionary<EventKind, int> EventWeights(int layer, WildPlace place, IReadOnlyList<WildStep> path)
+        /// <summary>The weight of an event: the layer's own (LayerEvents), the quarter's lean, and a quarter for one already met.</summary>
+        public static int EventWeight(EventKind kind, int layer, WildPlace place, IReadOnlyList<WildStep> path)
         {
             if (place == null) throw new ArgumentNullException(nameof(place));
             if (path == null) throw new ArgumentNullException(nameof(path));
-            var weights = new Dictionary<EventKind, int>();
-            foreach (EventKind kind in EventKinds)
-            {
-                int w = LayerEvents.WeightOf(kind, layer);
-                if ((kind == EventKind.StrangeMeal && place.Quarter == WildQuarter.West) ||
-                    (kind == EventKind.HeavyChest && place.Quarter == WildQuarter.East) ||
-                    (kind == EventKind.Spring && place.Quarter == WildQuarter.South)) w += 30;
-                if (path.Any(s => s.Event == kind)) w /= 4;
-                weights[kind] = w;
-            }
-            return weights;
+            int w = LayerEvents.WeightOf(kind, layer);
+            if ((kind == EventKind.StrangeMeal && place.Quarter == WildQuarter.West) ||
+                (kind == EventKind.HeavyChest && place.Quarter == WildQuarter.East) ||
+                (kind == EventKind.Spring && place.Quarter == WildQuarter.South)) w += 30;
+            return path.Any(s => s.Event == kind) ? w / 4 : w;
         }
 
         /// <summary>The weight of one enemy among the layer's normal fights.</summary>
@@ -144,9 +157,9 @@ namespace DungeonCore
         }
 
         /// <summary>What waits in a place entered now. The boss, the entry, a trace and a rest found on an earlier walk are not drawn.</summary>
-        public static NodeKind DrawKind(WildPlace place, IReadOnlyList<WildStep> path, IRng rng, int restsKnown = 0)
+        public static NodeKind DrawKind(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng, int restsKnown = 0)
         {
-            var weights = KindWeights(place, path, restsKnown);
+            var weights = KindWeights(layer, place, path, restsKnown);
             return Kinds[Draw(Kinds.Select(k => weights[k]).ToList(), rng)];
         }
 
@@ -159,12 +172,6 @@ namespace DungeonCore
             if (place == null) throw new ArgumentNullException(nameof(place));
             if (record == null) throw new ArgumentNullException(nameof(record));
             return record.KindAt(place.Id) == null ? place.Scene : null;
-        }
-
-        public static EventKind DrawEvent(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng)
-        {
-            var weights = EventWeights(layer, place, path);
-            return EventKinds[Draw(EventKinds.Select(k => weights[k]).ToList(), rng)];
         }
 
         /// <summary>A normal fight by <see cref="EnemyWeight"/>; the elite and the boss are the layer's own draw.</summary>

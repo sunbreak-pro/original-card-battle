@@ -1,5 +1,5 @@
 // How the first layer's wood (DungeonCore.Wood) lies on its picture: the trees cover the whole page, and a place is one
-// landmark standing among them (a well, a statue …), which says nothing of what waits there. The map shows only the places
+// landmark standing among them (a well, a statue …); an event only waits where it fits one (WildPlace.Drawn). The map shows only the places
 // the player entered; toward the others it shows the way out of the place they stand on (2026-12-29 Koudai-san).
 using System;
 using System.Collections.Generic;
@@ -253,7 +253,7 @@ namespace Exploration
             "rock" => "割れた大岩",
             "tower" => "古い塔",
             "ring" => "茸の輪",
-            "shrine" => "大木の祠",
+            "shrine" => "うろのある大木",
             "grave" => "墓標",
             "arms" => "突き立った剣",
             "cart" => "壊れた荷車",

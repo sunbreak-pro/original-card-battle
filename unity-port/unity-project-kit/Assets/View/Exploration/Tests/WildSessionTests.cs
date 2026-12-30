@@ -242,6 +242,27 @@ namespace Exploration.Tests
         }
 
         [Test]
+        public void EveryEventFitsTheLandmarkItIsMetAt()
+        {
+            var fits = new Dictionary<EventKind, string[]>
+            {
+                [EventKind.Spring] = new[] { "古い井戸", "屋根つきの井戸", "獣の口の水場", "岩に囲まれた池", "小さな泉", "木立の泉", "葦の池", "小川", "曲がった小川" },
+                [EventKind.HeavyChest] = new[] { "割れた大岩", "壊れた荷車", "岩の洞", "苔の岩", "低い崖", "倒れた木" },
+                [EventKind.StrangeMeal] = new[] { "茸の生えた切り株", "茸の輪", "茸の生えた倒木", "草地", "シダの茂み" },
+                [EventKind.Shrine] = new[] { "古い祠" },
+            };
+            int landmarks = 0;
+            foreach (ExplorationSession s in Walked(60))
+                foreach (WildStep step in s.Walk.Where(w => w.Kind == NodeKind.Event))
+                {
+                    WildPlace place = s.State.Map.Wood.Place(step.NodeId);
+                    Assert.That(fits[step.Event.Value], Has.Member(WildText.MarkName(WildLook.MarkOf(place))));
+                    if (place.Scene == null) landmarks++;
+                }
+            Assert.That(landmarks, Is.Positive, "events are met at landmarks too, not only at scenes");
+        }
+
+        [Test]
         public void NothingOnTheMapLiesOverAnotherOrLeavesThePaper()
         {
             for (ulong seed = 0; seed < 300; seed++)

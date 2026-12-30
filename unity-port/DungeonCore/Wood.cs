@@ -47,6 +47,19 @@ namespace DungeonCore
             : Mark < Wood.PlaceCount + Wood.WaterScenes + Wood.StoneScenes ? EventKind.HeavyChest
             : Mark < Wood.ShrineMark ? EventKind.StrangeMeal
             : EventKind.Shrine;
+
+        /// <summary>
+        /// The one event that can be drawn here, so what happens always fits what stands on the map (2026-12-30 Koudai-san:
+        /// a spring was found at a tower), or null where none can: a statue, a tower, a grave, and the 古い祠 once it was entered.
+        /// </summary>
+        public EventKind? Drawn => Mark switch
+        {
+            1 or 15 or 16 or 18 => EventKind.Spring,      // the two wells, the fountain, the pond
+            5 or 11 or 19 => EventKind.HeavyChest,        // the split rock, the cart, the cave
+            3 or 7 or 13 => EventKind.StrangeMeal,        // the stump, the ring and the log, all with mushrooms
+            Wood.ShrineMark => null,
+            _ => Scene,
+        };
     }
 
     /// <summary>A path between two places, from the one nearer the entry.</summary>
@@ -63,6 +76,9 @@ namespace DungeonCore
 
         /// <summary>The landmarks that keep their part: the gate of the entry and the boss's.</summary>
         public const int EntryMark = 0, BossMark = 20;
+
+        /// <summary>墓標, on the place of a trace: someone died there, and it holds no event of its own.</summary>
+        public const int GraveMark = 9;
 
         /// <summary>The scenes' marks follow the landmarks': water, then rocks and logs, then grass and ferns, then the shrine.</summary>
         public const int WaterScenes = 5, StoneScenes = 3, GrassScenes = 2, ShrineMark = PlaceCount + WaterScenes + StoneScenes + GrassScenes, MarkCount = ShrineMark + 1;
@@ -182,7 +198,10 @@ namespace DungeonCore
             var ends = order.Where(c => Degree(c) == 1 && rows[c] < BossRow).ToList();
             if (ends.Count(c => rows[c] >= 2) < MinDeadEnds || ends.Count > MaxDeadEnds) return null;
 
+            int trace = order.IndexOf(ends.Last());
             List<int> marks = Shuffled(Enumerable.Range(1, PlaceCount - 2), rng);
+            int grave = marks.IndexOf(GraveMark);
+            (marks[grave], marks[trace - 1]) = (marks[trace - 1], marks[grave]);
             float Off() => rng.NextInt(-100, 101) / 100f;
             var places = new List<WildPlace>();
             for (int id = 0; id < order.Count; id++)
@@ -195,7 +214,6 @@ namespace DungeonCore
             for (int a = 0; a < order.Count; a++)
                 for (int b = a + 1; b < order.Count; b++)
                     if (links.Contains((order[a], order[b]))) paths.Add(new WildPath(a, b));
-            int trace = order.IndexOf(ends.Last());
             SetScenes(places, paths, trace, rng);
             return new Wood(seed, places, paths, trace);
         }
