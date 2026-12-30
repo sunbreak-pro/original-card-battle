@@ -421,6 +421,11 @@ namespace Trial.Bridge
             return new JournalPage(page.Id, page.Tab, page.Title, rows.ToList(), page.Disclosure);
         }
 
+        /// <summary>The pages of every enemy a journal knows (開示度 ≥ 1), in roster order.</summary>
+        public static IReadOnlyList<JournalPage> Known(Func<string, int> levelOf, IReadOnlyDictionary<string, IReadOnlyList<string>> moves) =>
+            Enemies.All.Where(def => Has(def.Id) && levelOf(def.Id) >= 1)
+                .Select(def => Page(def.Id, Math.Min(JournalPage.MaxDisclosure, levelOf(def.Id)), moves)).ToList();
+
         public static string MoveLabel(string name) => "技　" + name;
 
         public const string UnseenMovesLabel = "まだ見ていない技";

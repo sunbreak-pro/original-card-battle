@@ -106,8 +106,8 @@ namespace Exploration
         /// <summary>What a 古い祠 gives for one offer, under its button.</summary>
         public static string ShrineNote(ChestContents gift) => gift.Cards > 0 ? "カードを 1 枚選べる" : FoundPages(gift.Pages);
 
-        /// <summary>竜脂 beside a path a 倒木 shut.</summary>
-        public const string LogBurns = "倒木が燃えて、道がまた通れる";
+        /// <summary>竜脂 beside a path a 倒木 shut. An item slot on the map holds 11 characters a line.</summary>
+        public const string LogBurns = "倒木を燃やして通る";
 
         /// <summary>On a 休息 node while a 薬草 is carried.</summary>
         public static string RestHerbLine(string name, int percent) => $"{name}をここで使うと、HP が最大の {percent}% 戻る";

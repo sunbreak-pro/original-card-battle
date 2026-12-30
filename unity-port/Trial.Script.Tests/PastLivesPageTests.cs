@@ -231,6 +231,17 @@ namespace Trial.Script.Tests
         }
 
         [Test]
+        public void BetweenTwoLives_TheEnemiesTheJournalKnows_HaveTheirPages()
+        {
+            LifeStart s = Inheritance.StartLife(Inheritance.CarryingOver(Inheritance.NewLineage(7UL)), 1UL);
+            var journal = new InheritanceCore.Journal(disclosure: new Dictionary<string, int> { ["shadow_hound"] = 1, ["polearm_warped"] = 0 });
+            Lineage l = Inheritance.RecordDeath(s.Lineage, null, new LifePlace(1, 1, null, RunPhase.Fallen), Deck, journal);
+
+            JournalBook book = JournalBookOf.BookOf(new JournalCtx { Mode = JournalCtx.Explore, Lineage = l });
+            Assert.That(book.Pages.Where(p => p.Tab == JournalTab.Enemy).Select(p => (p.Title, p.Disclosure)), Is.EqualTo(new[] { ("瘴牙の走竜", 1) }));
+        }
+
+        [Test]
         public void NoEventMet_NoPage() => Assert.That(JournalBookOf.EventsPage(System.Array.Empty<EventNote>()), Is.Null);
     }
 }

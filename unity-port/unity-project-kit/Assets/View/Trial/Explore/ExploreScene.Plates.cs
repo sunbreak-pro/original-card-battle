@@ -565,6 +565,8 @@ namespace Trial.Explore
             ExplorePlateKit.Kbd(tile, (i + 1).ToString(CultureInfo.InvariantCulture), 2f + 20f, 2f + 22f);
             float cx = 2f + 64f, cy = 2f + 20f, cw = tileW - 4f - 64f - 24f;
             TextStyle strong = ExplorePlateKit.Style(ExplorePlateKit.ChoiceTileStrongCss, ExploreStyle.Ink);
+            // 「早駆けの丸薬を差し出す」 is wider than the tile at 32 px: a long label shrinks to its one line before it wraps
+            while (strong.Size > 24f && TextMeasure.Width(b.Label, strong) + ExplorePlateKit.Slack > cw) strong = strong.WithSize(strong.Size - 1f);
             ExplorePlateKit.TxtCap(tile, b.Label, strong, cx, cy, cw, out _, out float sh, "strong");
             // the note's span is there even without a note (an empty flex item: 0 tall, it still takes the gap)
             float y = cy + sh + 10f;
