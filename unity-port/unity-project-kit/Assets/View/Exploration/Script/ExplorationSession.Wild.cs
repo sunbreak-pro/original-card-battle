@@ -52,6 +52,7 @@ namespace Exploration
         {
             if (!ExplorationReducer.CanTeleport(State, nodeId)) return false;
             if (IsKnown(nodeId)) return true;
+            if (State.Map.Node(nodeId).Kind == NodeKind.Boss) return false; // two cells off as the crow flies can be six steps of the wood
             WildPlace here = State.Map.Wood.Place(State.CurrentNodeId), there = State.Map.Wood.Place(nodeId);
             return System.Math.Abs(here.CellX - there.CellX) + System.Math.Abs(here.CellY - there.CellY) <= StoneReach;
         }

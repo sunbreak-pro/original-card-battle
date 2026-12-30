@@ -30,7 +30,7 @@ namespace DungeonCore
     }
 
     /// <summary>
-    /// One place of a wood. It stands in its own cell of the <see cref="Wood.Columns"/> × <see cref="Wood.Rows"/> lattice,
+    /// One place of a wood. It stands in its own cell of the <see cref="WoodPlan.Columns"/> × <see cref="WoodPlan.Rows"/> lattice,
     /// off the cell's middle by a share (−1〜1) of what the screen allows, so the places never lie on lines
     /// (2026-12-29 Koudai-san). <paramref name="Row"/> is how many days from the entry it is, and a
     /// <paramref name="DeadEnd"/> has one path. <paramref name="Mark"/> is the landmark that stands on it.
@@ -42,9 +42,9 @@ namespace DungeonCore
         /// map from the first day, with nothing to tell that a place is there (2026-12-29 Koudai-san).
         /// </summary>
         public EventKind? Scene =>
-            Mark < Wood.PlaceCount ? null
-            : Mark < Wood.PlaceCount + Wood.WaterScenes ? EventKind.Spring
-            : Mark < Wood.PlaceCount + Wood.WaterScenes + Wood.StoneScenes ? EventKind.HeavyChest
+            Mark < Wood.LandmarkCount ? null
+            : Mark < Wood.LandmarkCount + Wood.WaterScenes ? EventKind.Spring
+            : Mark < Wood.LandmarkCount + Wood.WaterScenes + Wood.StoneScenes ? EventKind.HeavyChest
             : Mark < Wood.ShrineMark ? EventKind.StrangeMeal
             : EventKind.Shrine;
 
@@ -62,17 +62,40 @@ namespace DungeonCore
         };
     }
 
+    /// <summary>
+    /// How large a layer's wood is: its lattice, its places, how many days off the boss stands, and up to how many scenes of
+    /// each event it holds. What a mark is (<see cref="WildPlace.Drawn"/>) is the same on every layer, so a layer changes the
+    /// pictures and their names, not the rules (2026-12-30 Koudai-san: the deeper the layer, the smaller its map).
+    /// </summary>
+    public sealed record WoodPlan(int Columns, int Rows, int PlaceCount, int BossRow, int Water, int Stones, int Grass)
+    {
+        public static readonly WoodPlan First = new WoodPlan(7, 5, 24, 6, 3, 3, 2);
+
+        /// <summary>The plan of a layer whose map is a wood, or null for a layer that keeps MapGenerator's.</summary>
+        public static WoodPlan? Of(int layer) => layer == 1 ? First : null;
+
+        internal int EntryX => Columns / 2;
+
+        internal int EntryY => Rows / 2;
+
+        internal int MaxDeadEnds => Math.Max(4, PlaceCount / 4);
+
+        internal WildQuarter QuarterOf(int x, int y) =>
+            x <= 1 ? WildQuarter.West : x >= Columns - 2 ? WildQuarter.East : y >= Rows - 2 ? WildQuarter.South : WildQuarter.Middle;
+    }
+
     /// <summary>A path between two places, from the one nearer the entry.</summary>
     public sealed record WildPath(int From, int To);
 
     /// <summary>
     /// A layer's places and paths, grown from a seed (2026-12-29 Koudai-san): the entry stands in the middle with a path to
-    /// each of the four ways, and the boss <see cref="BossRow"/> days off in a place of its own. The same seed grows the same
+    /// each of the four ways, and the boss <see cref="WoodPlan.BossRow"/> days off in a place of its own. The same seed grows the same
     /// wood; who keeps the seed says how long a wood stands (<see cref="WoodRecord"/>).
     /// </summary>
     public sealed class Wood
     {
-        public const int Columns = 7, Rows = 5, PlaceCount = 21, BossRow = 6;
+        /// <summary>The marks that are landmarks, the entry's and the boss's among them; the scenes' marks come after.</summary>
+        public const int LandmarkCount = 21;
 
         /// <summary>The landmarks that keep their part: the gate of the entry and the boss's.</summary>
         public const int EntryMark = 0, BossMark = 20;
@@ -81,31 +104,27 @@ namespace DungeonCore
         public const int GraveMark = 9;
 
         /// <summary>The scenes' marks follow the landmarks': water, then rocks and logs, then grass and ferns, then the shrine.</summary>
-        public const int WaterScenes = 5, StoneScenes = 3, GrassScenes = 2, ShrineMark = PlaceCount + WaterScenes + StoneScenes + GrassScenes, MarkCount = ShrineMark + 1;
-
-        /// <summary>A wood holds up to this many scenes of each event, so its water never makes it a safe one.</summary>
-        private const int WaterPerWood = 3, StonesPerWood = 3, GrassPerWood = 2;
+        public const int WaterScenes = 5, StoneScenes = 3, GrassScenes = 2, ShrineMark = LandmarkCount + WaterScenes + StoneScenes + GrassScenes, MarkCount = ShrineMark + 1;
 
         /// <summary>Every wood has room for at least this many scenes.</summary>
         private const int SureScenes = 5;
 
-        private const int EntryX = 3, EntryY = 2;
-
-        /// <summary>However a life cuts across to the scenes, the boss is at least this many steps off.</summary>
-        private const int FewestSteps = BossRow - 1;
+        /// <summary>However a life cuts across to the scenes, the boss is at most this many steps nearer.</summary>
+        private const int StepsSaved = 1;
 
         /// <summary>One in this many neighbouring cells with no path between them gets one, so a walk can go round.</summary>
         private const int LoopOneIn = 5;
 
-        private const int MinDeadEnds = 2, MaxDeadEnds = 5, MaxTries = 4000;
+        private const int MinDeadEnds = 2, MaxTries = 4000;
 
         private static readonly (int X, int Y)[] Steps = { (0, -1), (1, 0), (0, 1), (-1, 0) };
 
         private readonly Dictionary<int, WildPlace> _byId;
 
-        private Wood(ulong seed, IReadOnlyList<WildPlace> places, IReadOnlyList<WildPath> paths, int tracePlace)
+        private Wood(ulong seed, WoodPlan plan, IReadOnlyList<WildPlace> places, IReadOnlyList<WildPath> paths, int tracePlace)
         {
             Seed = seed;
+            Plan = plan;
             Places = places;
             Paths = paths;
             TracePlace = tracePlace;
@@ -113,6 +132,8 @@ namespace DungeonCore
         }
 
         public ulong Seed { get; }
+
+        public WoodPlan Plan { get; }
 
         /// <summary>By id: the entry is 0, the boss's the last, and a farther row has a higher id.</summary>
         public IReadOnlyList<WildPlace> Places { get; }
@@ -155,22 +176,24 @@ namespace DungeonCore
             return (WildWay)way;
         }
 
-        public static Wood Grow(ulong seed)
+        public static Wood Grow(ulong seed) => Grow(WoodPlan.First, seed);
+
+        public static Wood Grow(WoodPlan plan, ulong seed)
         {
             // the seeds of lives that follow each other lie a whole number of the stream's steps apart, so without this mixing
             // the tries of one life run into the next one's and both settle on the same wood
             var rng = new SeededRng(new SeededRng(seed).NextUInt64());
             for (int attempt = 0; attempt < MaxTries; attempt++)
             {
-                Wood? wood = TryGrow(seed, rng);
+                Wood? wood = TryGrow(plan, seed, rng);
                 if (wood != null) return wood;
             }
             throw new InvalidOperationException($"seed {seed} grew no wood");
         }
 
-        private static Wood? TryGrow(ulong seed, IRng rng)
+        private static Wood? TryGrow(WoodPlan plan, ulong seed, IRng rng)
         {
-            var entry = (EntryX, EntryY);
+            var entry = (X: plan.EntryX, Y: plan.EntryY);
             var cells = new List<(int X, int Y)> { entry };
             var links = new HashSet<((int, int), (int, int))>();
             void Link((int X, int Y) a, (int X, int Y) b)
@@ -181,18 +204,18 @@ namespace DungeonCore
 
             foreach (var step in Steps)
             {
-                var next = (EntryX + step.X, EntryY + step.Y);
+                var next = (entry.X + step.X, entry.Y + step.Y);
                 cells.Add(next);
                 Link(entry, next);
             }
-            while (cells.Count < PlaceCount)
+            while (cells.Count < plan.PlaceCount)
             {
                 // the later half grows on more often, which draws the long arms the boss needs
                 int half = cells.Count / 2;
                 var from = cells[rng.NextInt(0, 3) == 0 ? rng.NextInt(1, cells.Count) : rng.NextInt(Math.Max(1, half), cells.Count)];
                 var step = Steps[rng.NextInt(0, Steps.Length)];
                 var to = (X: from.X + step.X, Y: from.Y + step.Y);
-                if (to.X < 0 || to.X >= Columns || to.Y < 0 || to.Y >= Rows || cells.Contains(to)) continue;
+                if (to.X < 0 || to.X >= plan.Columns || to.Y < 0 || to.Y >= plan.Rows || cells.Contains(to)) continue;
                 cells.Add(to);
                 Link(from, to);
             }
@@ -218,15 +241,17 @@ namespace DungeonCore
                     open.Enqueue(b);
                 }
             }
-            if (rows.Values.Max() != BossRow || rows.Values.Count(r => r == BossRow) != 1) return null;
+            if (rows.Values.Max() != plan.BossRow || rows.Values.Count(r => r == plan.BossRow) != 1) return null;
 
             int Degree((int X, int Y) c) => Steps.Count(s => links.Contains((c, (c.X + s.X, c.Y + s.Y))));
             var order = cells.OrderBy(c => rows[c]).ThenBy(c => c.X).ThenBy(c => c.Y).ToList();
-            var ends = order.Where(c => Degree(c) == 1 && rows[c] < BossRow).ToList();
-            if (ends.Count(c => rows[c] >= 2) < MinDeadEnds || ends.Count > MaxDeadEnds) return null;
+            var ends = order.Where(c => Degree(c) == 1 && rows[c] < plan.BossRow).ToList();
+            if (ends.Count(c => rows[c] >= 2) < MinDeadEnds || ends.Count > plan.MaxDeadEnds) return null;
 
             int trace = order.IndexOf(ends.Last());
-            List<int> marks = Shuffled(Enumerable.Range(1, PlaceCount - 2), rng);
+            List<int> marks = Shuffled(Enumerable.Range(1, LandmarkCount - 2), rng);
+            // more places than landmarks: some come twice until the scenes take their places (Spread), the grave never
+            while (marks.Count < order.Count - 2) marks.AddRange(Shuffled(Enumerable.Range(1, LandmarkCount - 2).Where(m => m != GraveMark), rng));
             int grave = marks.IndexOf(GraveMark);
             (marks[grave], marks[trace - 1]) = (marks[trace - 1], marks[grave]);
             float Off() => rng.NextInt(-100, 101) / 100f;
@@ -235,30 +260,31 @@ namespace DungeonCore
             {
                 var c = order[id];
                 int mark = id == 0 ? EntryMark : id == order.Count - 1 ? BossMark : marks[id - 1];
-                places.Add(new WildPlace(id, rows[c], QuarterOf(c.X, c.Y), ends.Contains(c), c.X, c.Y, Off(), Off(), mark));
+                places.Add(new WildPlace(id, rows[c], plan.QuarterOf(c.X, c.Y), ends.Contains(c), c.X, c.Y, Off(), Off(), mark));
             }
             var paths = new List<WildPath>();
             for (int a = 0; a < order.Count; a++)
                 for (int b = a + 1; b < order.Count; b++)
                     if (links.Contains((order[a], order[b]))) paths.Add(new WildPath(a, b));
-            SetScenes(places, paths, trace, rng);
-            if (StepsToBoss(places, paths) < FewestSteps) return null;
-            return new Wood(seed, places, paths, trace);
+            SetScenes(plan, places, paths, trace, rng);
+            Spread(places, marks);
+            if (StepsToBoss(places, paths) < plan.BossRow - StepsSaved) return null;
+            return new Wood(seed, plan, places, paths, trace);
         }
 
         /// <summary>
         /// Puts the scenes on places no path joins to each other, so a walk meets other things between two of them. One
         /// stands next to the entry: the first choice of a way has something to walk to.
         /// </summary>
-        private static void SetScenes(List<WildPlace> places, List<WildPath> paths, int trace, IRng rng)
+        private static void SetScenes(WoodPlan plan, List<WildPlace> places, List<WildPath> paths, int trace, IRng rng)
         {
             var scenes = Shuffled(
-                Shuffled(Enumerable.Range(PlaceCount, WaterScenes), rng).Take(WaterPerWood)
-                    .Concat(Shuffled(Enumerable.Range(PlaceCount + WaterScenes, StoneScenes), rng).Take(StonesPerWood))
-                    .Concat(Shuffled(Enumerable.Range(PlaceCount + WaterScenes + StoneScenes, GrassScenes), rng).Take(GrassPerWood)), rng);
+                Shuffled(Enumerable.Range(LandmarkCount, WaterScenes), rng).Take(plan.Water)
+                    .Concat(Shuffled(Enumerable.Range(LandmarkCount + WaterScenes, StoneScenes), rng).Take(plan.Stones))
+                    .Concat(Shuffled(Enumerable.Range(LandmarkCount + WaterScenes + StoneScenes, GrassScenes), rng).Take(plan.Grass)), rng);
             // among the first, so every wood has its shrine: the later scenes may find no place left
-            scenes.Insert(rng.NextInt(0, SureScenes), ShrineMark);
-            List<int> free = Shuffled(Enumerable.Range(1, PlaceCount - 2).Where(id => id != trace), rng);
+            scenes.Insert(rng.NextInt(0, Math.Min(SureScenes, scenes.Count + 1)), ShrineMark);
+            List<int> free = Shuffled(Enumerable.Range(1, places.Count - 2).Where(id => id != trace), rng);
             int first = free.First(id => places[id].Row == 1);
             free.RemoveAll(id => places[id].Row == 1);
             free.Insert(0, first);
@@ -270,6 +296,15 @@ namespace DungeonCore
                 places[id] = places[id] with { Mark = scenes[taken.Count] };
                 taken.Add(id);
             }
+        }
+
+        /// <summary>A landmark that stands twice gives way to one the scenes left unused, while there is one.</summary>
+        private static void Spread(List<WildPlace> places, IReadOnlyList<int> marks)
+        {
+            var standing = new HashSet<int>();
+            var unused = new Queue<int>(marks.Distinct().Where(m => places.All(p => p.Mark != m)));
+            for (int id = 0; id < places.Count; id++)
+                if (!standing.Add(places[id].Mark) && unused.Count > 0) places[id] = places[id] with { Mark = unused.Dequeue() };
         }
 
         private static int StepsToBoss(List<WildPlace> places, List<WildPath> paths)
@@ -295,9 +330,6 @@ namespace DungeonCore
             }
             return list;
         }
-
-        private static WildQuarter QuarterOf(int x, int y) =>
-            x <= 1 ? WildQuarter.West : x >= Columns - 2 ? WildQuarter.East : y >= Rows - 2 ? WildQuarter.South : WildQuarter.Middle;
     }
 
     /// <summary>What a place held when it was last entered.</summary>

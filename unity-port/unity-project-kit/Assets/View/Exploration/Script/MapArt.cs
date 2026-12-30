@@ -26,20 +26,20 @@ namespace Exploration
         /// A path over the trees: not drawn where the player cannot go yet, a line of ink with clean paper round it where
         /// they walked, and amber dots with dark rims where they can go now.
         /// </summary>
-        public const string PathFar = "stroke: transparent; stroke-width: 3.5;", PathWalked = "stroke: #2a1c10; stroke-width: 3.5; stroke-dasharray: none;",
-            PathLit = "stroke: #e8a84c; stroke-width: 7; stroke-dasharray: 1 19;";
+        public const string PathFar = "stroke: transparent; stroke-width: 2.6;", PathWalked = "stroke: #2a1c10; stroke-width: 2.6; stroke-dasharray: none;",
+            PathLit = "stroke: #e8a84c; stroke-width: 5; stroke-dasharray: 1 13;";
 
         /// <summary>What lies under a path: the clean paper, or the dots' dark rims.</summary>
-        public const string PathFarUnder = "stroke: transparent; stroke-width: 9;", PathWalkedUnder = "stroke: rgba(230,220,194,.9); stroke-width: 9; stroke-dasharray: none;",
-            PathLitUnder = "stroke: #1c140c; stroke-width: 11; stroke-dasharray: 1 19;";
+        public const string PathFarUnder = "stroke: transparent; stroke-width: 6.5;", PathWalkedUnder = "stroke: rgba(230,220,194,.9); stroke-width: 6.5; stroke-dasharray: none;",
+            PathLitUnder = "stroke: #1c140c; stroke-width: 8; stroke-dasharray: 1 13;";
 
         /// <summary>A path between two places on the map that this walk has not taken: a thin broken line.</summary>
-        public const string PathKnown = "stroke: rgba(42,28,16,.6); stroke-width: 2.5; stroke-dasharray: 7 7;",
-            PathKnownUnder = "stroke: rgba(230,220,194,.9); stroke-width: 7; stroke-dasharray: none;";
+        public const string PathKnown = "stroke: rgba(42,28,16,.6); stroke-width: 2; stroke-dasharray: 5 5;",
+            PathKnownUnder = "stroke: rgba(230,220,194,.9); stroke-width: 5; stroke-dasharray: none;";
 
         /// <summary>A branch the player may stray along, drawn while the card of the place they aim at is up: ink, for amber is only where they can go.</summary>
-        public const string Branch = "stroke: #2a1c10; stroke-width: 4; stroke-dasharray: 1 10; stroke-linecap: round; fill: none;",
-            BranchUnder = "stroke: rgba(230,220,194,.9); stroke-width: 10; stroke-linecap: round; fill: none;";
+        public const string Branch = "stroke: #2a1c10; stroke-width: 3; stroke-dasharray: 1 7; stroke-linecap: round; fill: none;",
+            BranchUnder = "stroke: rgba(230,220,194,.9); stroke-width: 7; stroke-linecap: round; fill: none;";
 
         private const string Root = "ExploreMap/journal-";
 
@@ -66,8 +66,11 @@ namespace Exploration
 
         public int Layer { get; }
 
-        /// <summary>The open page with the wood painted on it, over the whole stage. No landmark stands in it.</summary>
+        /// <summary>The wood's trees alone, over the whole stage and past the page's edge: the near view enlarges them (MapCamera). No landmark stands in them.</summary>
         public string Ground => Root + Layer + "/ground";
+
+        /// <summary>The open page round the trees, with a clear window where they show: it lies still over the map.</summary>
+        public string Frame => Root + Layer + "/frame";
 
         /// <summary>A landmark or a scene (WildPlace.Mark) in full ink.</summary>
         public string Mark(int mark) => Root + Layer + "/mark-" + mark.ToString("00", CultureInfo.InvariantCulture);
@@ -97,6 +100,7 @@ namespace Exploration
         public IEnumerable<string> All()
         {
             yield return Ground;
+            yield return Frame;
             yield return Select;
             yield return Cairn;
             foreach (WildWay way in Enum.GetValues(typeof(WildWay))) yield return Way(way);
@@ -179,7 +183,7 @@ namespace Exploration
         /// own room, the room under the player or one the player can go to next; the carried items only when those rooms
         /// leave no other place. The sheet ends at <paramref name="panelBottom"/> (it gives way when the items take more lines).
         /// </summary>
-        public static List<CardObstacle> Obstacles(ExplorationScreen screen, int own, float panelBottom)
+        public static List<CardObstacle> Obstacles(ExplorationScreen screen, int own, float panelBottom, MapView view)
         {
             var list = new List<CardObstacle>();
             foreach (NodePanel n in screen.Nodes)
@@ -187,14 +191,17 @@ namespace Exploration
                 if (!n.Seen && !n.Way.HasValue) continue;
                 float cost = n.Id == own || n.Standing == NodeStanding.Current || n.Standing == NodeStanding.Reachable ? KeepClear
                     : n.Standing == NodeStanding.Revisit ? WalkBackCost : OtherRoomCost;
-                list.Add(new CardObstacle(MapLayout.AreaCentreX + MapLayout.OffsetX(n.SpotX), MapLayout.AreaCentreY + MapLayout.OffsetY(n.SpotY),
-                    screen.Strata.Width(n.Kind), screen.Strata.Height(n.Kind), cost));
+                MapPoint at = view.ToStage(MapLayout.AreaCentreX + MapLayout.OffsetX(n.SpotX), MapLayout.AreaCentreY + MapLayout.OffsetY(n.SpotY));
+                list.Add(new CardObstacle(at.X, at.Y, screen.Strata.Width(n.Kind) * view.Scale, screen.Strata.Height(n.Kind) * view.Scale, cost));
             }
             // the branches of a place that may be strayed from are read together with its card
             NodePanel aimed = own < 0 ? null : screen.Node(own);
             if (aimed != null)
                 foreach (Tunnel t in aimed.Branches)
-                    list.Add(Between(Math.Min(t.Start.X, t.End.X), Math.Min(t.Start.Y, t.End.Y), Math.Max(t.Start.X, t.End.X), Math.Max(t.Start.Y, t.End.Y), KeepClear));
+                {
+                    MapPoint a = view.ToStage(t.Start.X, t.Start.Y), b = view.ToStage(t.End.X, t.End.Y);
+                    list.Add(Between(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.X, b.X), Math.Max(a.Y, b.Y), KeepClear));
+                }
             float right = StageW - CardEdge, bottom = StrataLayout.StageBottom;
             list.Add(Between(StrataLayout.DetailLeft, PanelTop, right, panelBottom, PanelCost));
             list.Add(Between(StrataLayout.DetailLeft, panelBottom, right, bottom, CarriedCost));

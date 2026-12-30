@@ -10,6 +10,8 @@ namespace Exploration
 {
     public static class WildLook
     {
+        // Every size here is in the whole view's px; the near view draws them MapCamera.NearScale times as large.
+
         /// <summary>The lattice of a wood on the stage (px): the first cell's middle, the cells' steps, and how far a place may stand off its cell's middle.</summary>
         private const float CellX0 = 100f, CellY0 = 204f, CellW = 190f, CellH = 160f, OffX = 34f, OffY = 26f;
 
@@ -25,43 +27,43 @@ namespace Exploration
         private const float Bend = 0.12f, BendBack = 0.8f;
 
         /// <summary>A chamber's height when the pictures are missing and the places are drawn in the layer's colours.</summary>
-        public const float RoomH = 64f;
+        public const float RoomH = 56f;
 
         /// <summary>How far over a place's centre the walker stands: clear of the landmark's top.</summary>
-        public const float WalkerUp = 66f;
+        public const float WalkerUp = 50f;
 
         /// <summary>The landmark's foot under the place's centre; the boss's gate is taller.</summary>
-        public static float FootDown(NodeKind kind) => kind == NodeKind.Boss ? 34f : 24f;
+        public static float FootDown(NodeKind kind) => kind == NodeKind.Boss ? 23f : 16f;
 
         /// <summary>The side of the pointer's target round a landmark.</summary>
-        public static float Target(NodeKind kind) => kind == NodeKind.Boss ? 100f : 80f;
+        public static float Target(NodeKind kind) => kind == NodeKind.Boss ? 72f : 58f;
 
         /// <summary>A landmark's picture is a square of this side, its foot at (PictureFootX, PictureFootY).</summary>
-        public const float PictureSide = 144f, PictureFootX = 72f, PictureFootY = 122f;
+        public const float PictureSide = 96f, PictureFootX = 48f, PictureFootY = 81f;
 
         /// <summary>The sign over a landmark the player can go to: its box, and its top from the landmark's foot. The landmark itself keeps its size (2026-12-29 Koudai-san).</summary>
-        public const float SelectW = 32f, SelectH = 28f, SelectUp = 102f;
+        public const float SelectW = 25f, SelectH = 22f, SelectUp = 72f;
 
         /// <summary>A landmark the player walked is half as dark as the one they stand on or can go to.</summary>
         public const float InkWalked = 0.5f;
 
         /// <summary>The mark of what a walked place held: a disc at the landmark's lower right, from its foot.</summary>
-        public const float BadgeX = 24f, BadgeUp = 18f, BadgeSide = 34f, BadgeIcon = 22f;
+        public const float BadgeX = 16f, BadgeUp = 12f, BadgeSide = 24f, BadgeIcon = 16f;
 
         /// <summary>The cairn of a place an earlier walk entered: its box, from the landmark's foot. It stands where the badge would.</summary>
-        public const float CairnX = 26f, CairnUp = 24f, CairnW = 40f, CairnH = 33f;
+        public const float CairnX = 18f, CairnUp = 16f, CairnW = 28f, CairnH = 23f;
 
         /// <summary>
         /// The arrow toward a place not seen yet: its side, its target's side, and its middle from the middle of the place
         /// the player stands on (above the walker, under the landmark's foot, or beside it).
         /// </summary>
-        public const float WaySide = 58f, WayTarget = 72f, WayUp = 128f, WayDown = 86f, WayAcross = 104f, WayLevel = -6f;
+        public const float WaySide = 42f, WayTarget = 52f, WayUp = 90f, WayDown = 60f, WayAcross = 74f, WayLevel = -4f;
 
         /// <summary>The arrow's word (「北」): its size, and its middle from the arrow's, beside an upright arrow and over a level one.</summary>
-        public const float WayWordSize = 24f, WayWordAside = 42f, WayWordOver = -42f;
+        public const float WayWordSize = 18f, WayWordAside = 30f, WayWordOver = -30f;
 
         /// <summary>What lies on a shut path: its box, and how far over the lower place's middle it lies on an upright path.</summary>
-        public const float BlockW = 84f, BlockH = 60f, BlockUp = 116f, BlockLevel = 20f;
+        public const float BlockW = 60f, BlockH = 43f, BlockUp = 78f, BlockLevel = 14f;
 
         public static MapPoint PlaceAt(WildPlace place) =>
             new MapPoint(CellX0 + CellW * place.CellX + OffX * place.OffX, CellY0 + CellH * place.CellY + OffY * place.OffY);
@@ -92,7 +94,7 @@ namespace Exploration
         }
 
         /// <summary>How far from the foot of the place the player stands on a branch begins, and its length.</summary>
-        private const float BranchFrom = 34f, BranchLength = 92f;
+        private const float BranchFrom = 24f, BranchLength = 72f;
 
         /// <summary>
         /// A short branch off toward a place the player may stray to. It points at the cell, not the place, and stops short,
@@ -122,7 +124,7 @@ namespace Exploration
         private static MapPoint FootOf(WildPlace place)
         {
             MapPoint at = PlaceAt(place);
-            return new MapPoint(at.X, at.Y + FootDown(place.Row == Wood.BossRow ? NodeKind.Boss : NodeKind.Unknown));
+            return new MapPoint(at.X, at.Y + FootDown(place.Mark == Wood.BossMark ? NodeKind.Boss : NodeKind.Unknown));
         }
 
         /// <summary>The path from a place to the next one, from foot to foot.</summary>
@@ -186,6 +188,9 @@ namespace Exploration
         public const string SignHeading = "この先の様子", WalkHeading = "ここまでの道";
 
         public const string Hint = "矢印の方角か、印の付いた場所へ進めます。通った所へは日数を使わずに移れます。";
+
+        /// <summary>The button (and the Z key) that changes the view, by the view it leads to.</summary>
+        public const string SeeWhole = "全体を見る", SeeNear = "近くを見る";
 
         public const string DoorHint = "休める場所が見つかりました。休むか、訓練するかを選んでください。";
 

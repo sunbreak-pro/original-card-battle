@@ -49,17 +49,17 @@ namespace Trial.Bridge.Tests
         [Test]
         public void AStepTheNewMapDoesNotLink_IsLeftOut_AndTheLifeResumesWhereItStoodBefore()
         {
-            // The same save with its step aimed at node 10, the boss of the map drawn then. On a map of 7〜9 rows node 10
-            // lies three rows or more below the entry: the session refuses the step and the replay goes on without it.
+            // The same save with its step aimed at node 15, which lies three rows or more from the entry
+            // of the wood the seed grows now: the session refuses the step and the replay goes on without it.
             LifeStartData start = LifeStartData.FromJson(Json.Parse(StartBefore));
-            LifeLog log = LifeLog.FromJson(Json.Parse(LogBefore.Replace("[\"S\",\"Step\",[3,", "[\"S\",\"Step\",[10,")));
+            LifeLog log = LifeLog.FromJson(Json.Parse(LogBefore.Replace("[\"S\",\"Step\",[3,", "[\"S\",\"Step\",[15,")));
 
             LiveLife live = null;
             Assert.DoesNotThrow(() => live = Life.BeginLife(start, log), "the save loads");
             ExplorationState state = live.Raw.Session.State;
             Assert.Multiple(() =>
             {
-                Assert.That(state.Map.Node(10).Row, Is.GreaterThanOrEqualTo(3));
+                Assert.That(state.Map.Node(15).Row, Is.GreaterThanOrEqualTo(3));
                 Assert.That(live.Log.Count, Is.EqualTo(log.Count), "every call replays; the refused step changes nothing");
                 Assert.That(state.Phase, Is.EqualTo(RunPhase.Exploring));
                 Assert.That(state.CurrentNodeId, Is.EqualTo(state.Map.EntryId), "the life stands where the fight left it");
