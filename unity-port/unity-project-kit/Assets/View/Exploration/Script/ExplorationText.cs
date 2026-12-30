@@ -56,6 +56,9 @@ namespace Exploration
 
         public const string JournalButton = "手記（J）";
 
+        /// <summary>The battle band's button for reading the map.</summary>
+        public const string MapButton = "地図（M）";
+
         public const string CardsButton = "所持カード（C）";
 
         /// <summary>The gear of 設定・セーブ, in words until the design lane draws the icon.</summary>

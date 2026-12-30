@@ -2,7 +2,7 @@
 // exploration's band made common to the base, 「支度の卓」, the exploration and the battle, lowered from its 96 px to 80
 // (Koudai-san, 2026-11-29: the band could stand lower), after the design canvas's 「共通ヘッダー」 (docs/mockups/2026-11-28-common-header/header.dc.html): on the left the place, a rule, the
 // calendar, HP and stamina packed one after another; on the right the buttons (the battle's speed and a separator,
-// the owned cards with the deck's count, the journal, the settings).
+// the owned cards with the deck's count, the battle's map, the journal, the settings).
 //
 // It lives here, engine-free, so the four screens read the same constants and `dotnet test` holds them
 // (Trial.Bridge.Tests/HeaderBandTests): the band is as tall as the exploration map's top (StrataLayout.StageTop), every
@@ -222,6 +222,12 @@ namespace Trial.Bridge
         public const float ButtonH = 64f, ButtonMinW = 76f, ButtonPadTop = 6f, ButtonPadX = 12f, ButtonPadBottom = 4f, ButtonBorder = 1f,
             ButtonLitBorder = 2f, ButtonIcon = 28f, ButtonIconGap = 4f, ButtonLabelLine = 20f, ButtonGap = 8f;
 
+        /// <summary>Every button, left to right.</summary>
+        public static readonly IReadOnlyList<HeaderButtonKind> Buttons = new[]
+        {
+            HeaderButtonKind.Speed, HeaderButtonKind.OwnedCards, HeaderButtonKind.Map, HeaderButtonKind.Journal, HeaderButtonKind.Settings,
+        };
+
         /// <summary>The buttons stand centred in the content box.</summary>
         public const float ButtonY = (InnerH - ButtonH) / 2f;
 
@@ -242,11 +248,11 @@ namespace Trial.Bridge
 
         /// <summary>
         /// The buttons right-aligned to the band's padding, 8 apart: the speed and the separator, the owned cards, the
-        /// journal, the settings. A button whose width is 0 does not stand, and the rest close up. The separator goes with
+        /// map, the journal, the settings. A button whose width is 0 does not stand, and the rest close up. The separator goes with
         /// the speed: it parts the battle's own switch from the buttons every screen shares, so without the owned cards
-        /// (the battle, #1074) it stands between the speed and the journal.
+        /// (the battle, #1074) it stands between the speed and the map.
         /// </summary>
-        public static HeaderButtonRow ButtonRow(float speedW, float ownedCardsW, float journalW, float settingsW, float inset = 0f)
+        public static HeaderButtonRow ButtonRow(float speedW, float ownedCardsW, float mapW, float journalW, float settingsW, float inset = 0f)
         {
             var kinds = new List<HeaderButtonKind>();
             var widths = new List<float>();
@@ -258,7 +264,7 @@ namespace Trial.Bridge
             }
             foreach ((HeaderButtonKind kind, float w) in new[]
             {
-                (HeaderButtonKind.OwnedCards, ownedCardsW), (HeaderButtonKind.Journal, journalW), (HeaderButtonKind.Settings, settingsW),
+                (HeaderButtonKind.OwnedCards, ownedCardsW), (HeaderButtonKind.Map, mapW), (HeaderButtonKind.Journal, journalW), (HeaderButtonKind.Settings, settingsW),
             })
             {
                 if (w <= 0f) continue;
@@ -327,13 +333,14 @@ namespace Trial.Bridge
         public const string FrozenNote = "暦は止まっている";
 
         public const string OwnedCardsWord = "所持カード";
+        public const string MapWord = "地図";
         public const string JournalWord = "手記";
         public const string SettingsWord = "設定";
         public const string SpeedWord = "速さ";
 
         /// <summary>
         /// What each button's bubble says on a screen: what it opens and its key, as the exploration's band named them. J and
-        /// Esc open the journal and the settings on all four screens; C opens the owned cards on the exploration only (the
+        /// Esc open the journal and the settings on all four screens, and M the map in battle; C opens the owned cards on the exploration only (the
         /// base, the table and the battle have no C key), so elsewhere the bubble names no key.
         /// </summary>
         public static string TipOf(HeaderScreen screen, HeaderButtonKind kind)
@@ -343,6 +350,7 @@ namespace Trial.Bridge
                 case HeaderButtonKind.Speed: return BattleSpeed.Tooltip;
                 case HeaderButtonKind.OwnedCards:
                     return screen == HeaderScreen.Explore ? global::Exploration.ExplorationText.CardsButton : OwnedCardsWord;
+                case HeaderButtonKind.Map: return global::Exploration.ExplorationText.MapButton;
                 case HeaderButtonKind.Journal: return global::Exploration.ExplorationText.JournalButton;
                 case HeaderButtonKind.Settings: return global::Exploration.ExplorationText.SettingsButton;
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
@@ -356,6 +364,7 @@ namespace Trial.Bridge
             {
                 case HeaderButtonKind.Speed: return string.IsNullOrEmpty(speedText) ? SpeedWord : speedText;
                 case HeaderButtonKind.OwnedCards: return OwnedCardsWord;
+                case HeaderButtonKind.Map: return MapWord;
                 case HeaderButtonKind.Journal: return JournalWord;
                 case HeaderButtonKind.Settings: return SettingsWord;
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
@@ -369,6 +378,7 @@ namespace Trial.Bridge
             {
                 case HeaderButtonKind.Speed: return HeaderStop.Speed;
                 case HeaderButtonKind.OwnedCards: return HeaderStop.OwnedCards;
+                case HeaderButtonKind.Map: return HeaderStop.Map;
                 case HeaderButtonKind.Journal: return HeaderStop.Journal;
                 case HeaderButtonKind.Settings: return HeaderStop.Settings;
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
@@ -383,6 +393,7 @@ namespace Trial.Bridge
                 case HeaderStop.Back: return BackWord;
                 case HeaderStop.Speed: return SpeedWord;
                 case HeaderStop.OwnedCards: return OwnedCardsWord;
+                case HeaderStop.Map: return MapWord;
                 case HeaderStop.Journal: return JournalWord;
                 case HeaderStop.Settings: return SettingsWord;
                 default: throw new ArgumentOutOfRangeException(nameof(stop), stop, "No such header stop.");
@@ -413,6 +424,39 @@ namespace Trial.Bridge
 
         private static string N(int n) => n.ToString(CultureInfo.InvariantCulture);
 
+        // ---- the painted icons -------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The band's own pictures (Koudai-san, 2026-12-30), drawn as one set with the battle's (BattleIcons) and as they:
+        /// 192 × 192 with room round the shape for its dark edge, in colour, so nothing tints them. Where one is missing the
+        /// band draws the line icon below.
+        /// </summary>
+        public static class Pictures
+        {
+            /// <summary>The folder under Resources.</summary>
+            public const string Prefix = "HeaderIcon/";
+
+            public const string Calendar = "calendar", CalendarStill = "calendar-grey", Hp = "hp", Stamina = "stamina";
+
+            public static readonly IReadOnlyList<string> Ids = Buttons.Select(Of)
+                .Concat(new[] { Of(HeaderPlaceArt.Base), Of(HeaderPlaceArt.Layer), Calendar, CalendarStill, Hp, Stamina }).ToArray();
+
+            public static string Of(HeaderButtonKind kind)
+            {
+                switch (kind)
+                {
+                    case HeaderButtonKind.Speed: return "speed";
+                    case HeaderButtonKind.OwnedCards: return "cards";
+                    case HeaderButtonKind.Map: return "map";
+                    case HeaderButtonKind.Journal: return "journal";
+                    case HeaderButtonKind.Settings: return "settings";
+                    default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
+                }
+            }
+
+            public static string Of(HeaderPlaceArt art) => art == HeaderPlaceArt.Base ? "base" : "layer";
+        }
+
         // ---- the line icons (the canvas's, 24 × 24, stroked 2.2 round; the heart is filled) ------------------------
 
         public static class Icons
@@ -431,6 +475,9 @@ namespace Trial.Bridge
             /// <summary>The owned cards: a card (the canvas's rect 7,4 11 × 15, corners 1.6) and the one behind it.</summary>
             public const string OwnedCards = "M8.6 4h7.8a1.6 1.6 0 0 1 1.6 1.6v11.8a1.6 1.6 0 0 1-1.6 1.6H8.6A1.6 1.6 0 0 1 7 17.4V5.6A1.6 1.6 0 0 1 8.6 4zM5 8v11a1.6 1.6 0 0 0 1.6 1.6H14";
 
+            /// <summary>The map: a sheet folded in three.</summary>
+            public const string Map = "M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14";
+
             public const string Journal = "M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13";
 
             /// <summary>The settings: the canvas's circle (r 3) and its eight spokes.</summary>
@@ -445,6 +492,7 @@ namespace Trial.Bridge
                 {
                     case HeaderButtonKind.Speed: return Speed;
                     case HeaderButtonKind.OwnedCards: return OwnedCards;
+                    case HeaderButtonKind.Map: return Map;
                     case HeaderButtonKind.Journal: return Journal;
                     case HeaderButtonKind.Settings: return Settings;
                     default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");

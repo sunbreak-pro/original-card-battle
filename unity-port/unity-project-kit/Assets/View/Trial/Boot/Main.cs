@@ -781,6 +781,7 @@ namespace Trial.Boot
                 },
                 // Esc and the gear open 設定・セーブ in a fight too, with 「保存して閉じる」: a fight is saved move by move
                 // (tier1 R1-16, #462), so つづきから comes back to the same moment (settings.js 'battle').
+                OnMap = OpenMapInBattle,
                 SettingsInBattle = true,
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.Battle),
                 OnSettingsChange = next =>
@@ -795,6 +796,37 @@ namespace Trial.Boot
                 // the encounter holds it and its 段 can be read before Return writes them.
                 RaisedOnWin = () => RaisedCards.OfLastFight(raw),
             };
+        }
+
+        /// <summary>
+        /// The layer's map over the battle, only to read. The battle holds still behind it as behind the settings, and goes on
+        /// when it closes (CloseOverlay's refresh), also when it could not be opened.
+        /// </summary>
+        private void OpenMapInBattle(HeaderContent band, float buttonsInset)
+        {
+            CloseOverlay(refresh: false);
+            RectTransform host = _stage.Layer("ocbg-scene ocbg-overlay-host", 500);
+            SceneNotices(false);
+            try
+            {
+                _overlay = ExploreScene.MountReading(host, new ExploreSceneCtx
+                {
+                    Stage = _stage,
+                    Audio = _audio,
+                    Settings = _settings,
+                    Expedition = Live.Expedition,
+                    Reading = new ExploreReading { Header = HeaderContent.ForMapInBattle(band), ButtonsInset = buttonsInset, OnClose = () => CloseOverlay() },
+                });
+                _overlayHost = host;
+                _audio?.Play("uiClick");
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                RemoveLayer(host);
+                SceneNotices(true);
+                _scene?.Refresh();
+            }
         }
 
         // js: app/main.js:472

@@ -63,6 +63,11 @@ namespace Trial.Battle
         public Func<string, int> DisclosureOf;
         /// <summary>ctx.openJournal(host, opts) → the journal mounted into host (the battle's over layer); its Destroy is the JS destroy().</summary>
         public Func<RectTransform, BattleJournalOpts, IOverlay> OpenJournal;
+        /// <summary>
+        /// Opens the layer's map, to read, over the battle, given the header band as it stands and how far its buttons' row is
+        /// set in (the app calls Refresh when it closes); null: the battle has no map.
+        /// </summary>
+        public Action<HeaderContent, float> OnMap;
         /// <summary>ctx.settingsInBattle: the gear and Esc's last step open the settings in a fight (the game passes true).</summary>
         public bool SettingsInBattle;
         /// <summary>ctx.onSettings(): open the app's settings over the battle (it calls Refresh when it closes).</summary>
@@ -213,6 +218,7 @@ namespace Trial.Battle
                 OnEndTurn = () => { if (PlayerCore != null) PlayerCore.RequestEndTurn(queue: true, press: true); },
                 OnSpeed = () => { if (PlayerCore != null) PlayerCore.CycleSpeed(); },
                 OnJournal = () => Overlays.ToggleJournal(),
+                OnMap = ctx.OnMap == null ? (Action)null : () => Overlays.OpenMap(),
                 OnSettings = () => Overlays.OpenSettings(),
                 // battle-visual-v1 §4.1 (review 19): no gear, unless the app asks for one (ctx.settingsInBattle).
                 SettingsInBattle = BattleOverlays.SettingsInBattleOf(ctx),

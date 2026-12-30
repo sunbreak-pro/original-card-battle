@@ -132,6 +132,13 @@ namespace Trial.Explore
         private void DrawCarried()
         {
             if (Screen == null || !Carried) return;
+            if (Reading)
+            {
+                // what is carried changed hands in the fight: its own row shows it, and the sheet takes the room
+                UiNode.Of(Carried).Visible = false;
+                UiNode.Of(Detail).H = ExploreStyle.CarriedY + ExploreStyle.CarriedH - ExploreStyle.DetailY;
+                return;
+            }
             bool trial = Session.Trial;
             string key = CarriedKeyOf(trial);
             if (key == CarriedKey)

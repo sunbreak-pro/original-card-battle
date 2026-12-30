@@ -42,7 +42,7 @@ namespace Trial.Explore
         /// </summary>
         private void DrawSheetAndCard(NodePanel node, bool hovering)
         {
-            bool open = Plate == null && !Busy && Screen.MapIsLive;
+            bool open = Plate == null && !Busy && Readable;
             DepthCell cell = null;
             if (open && DepthHovered > 0)
                 foreach (DepthCell c in Screen.Depths)
