@@ -305,7 +305,7 @@ namespace Exploration.Tests
         [TestCase(1, 4, "南西")]
         public void TheSignNamesTheWayOfTheBoss(int x, int y, string way)
         {
-            Wood wood = Enumerable.Range(0, 5000).Select(i => Wood.Grow((ulong)i)).First(w => w.Places[Wood.PlaceCount - 1].CellX == x && w.Places[Wood.PlaceCount - 1].CellY == y);
+            Wood wood = Enumerable.Range(0, 5000).Select(i => Wood.Grow((ulong)i)).First(w => w.Places[WoodPlan.First.PlaceCount - 1].CellX == x && w.Places[WoodPlan.First.PlaceCount - 1].CellY == y);
             Assert.That(WildText.BossSign(wood).Text, Does.Contain("見て" + way + "のほう"));
         }
 

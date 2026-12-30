@@ -34,20 +34,40 @@ public class WildMapTests
         Assert.That(woods, Is.Unique);
     }
 
+    // a small deep layer, layer 1's, and a wood with more places than there are landmarks
+    [TestCase(5, 3, 11, 4, 1, 1, 1)]
+    [TestCase(5, 5, 15, 5, 2, 2, 1)]
+    [TestCase(7, 5, 21, 6, 3, 3, 2)]
+    [TestCase(9, 7, 33, 8, 4, 3, 2)]
+    public void ALayersPlanSizesItsWood(int columns, int rows, int places, int bossRow, int water, int stones, int grass)
+    {
+        var plan = new WoodPlan(columns, rows, places, bossRow, water, stones, grass);
+        for (ulong seed = 1; seed <= 60; seed++)
+        {
+            Wood wood = Wood.Grow(plan, seed);
+            Assert.That(wood.Places, Has.Count.EqualTo(places));
+            Assert.That(wood.Places.Select(p => (p.CellX, p.CellY)), Is.Unique);
+            Assert.That(wood.Places.All(p => p.CellX >= 0 && p.CellX < columns && p.CellY >= 0 && p.CellY < rows), Is.True);
+            Assert.That(wood.Places[places - 1], Has.Property("Row").EqualTo(bossRow).And.Property("Mark").EqualTo(Wood.BossMark));
+            Assert.That(wood.Places.Count(p => p.Mark == Wood.GraveMark), Is.EqualTo(1));
+            Assert.That(wood.Places.Count(p => p.Scene == EventKind.Spring), Is.LessThanOrEqualTo(water));
+        }
+    }
+
     [Test]
     public void EveryWoodOpensFourWaysAndHidesOneBossSixDaysOff()
     {
         foreach (Wood wood in Woods())
         {
-            Assert.That(wood.Places.Select(p => p.Id), Is.EqualTo(Enumerable.Range(0, Wood.PlaceCount)));
+            Assert.That(wood.Places.Select(p => p.Id), Is.EqualTo(Enumerable.Range(0, WoodPlan.First.PlaceCount)));
             Assert.That(wood.Places.Select(p => (p.CellX, p.CellY)), Is.Unique);
             Assert.That(wood.Places.Select(p => p.Mark), Is.Unique);
             Assert.That(wood.Places.Select(p => p.Mark), Has.All.InRange(0, Wood.MarkCount - 1));
-            Assert.That(wood.Places.Where(p => p.Row == Wood.BossRow).Select(p => (p.Id, p.Mark)), Is.EqualTo(new[] { (Wood.PlaceCount - 1, Wood.BossMark) }));
+            Assert.That(wood.Places.Where(p => p.Row == WoodPlan.First.BossRow).Select(p => (p.Id, p.Mark)), Is.EqualTo(new[] { (WoodPlan.First.PlaceCount - 1, Wood.BossMark) }));
             Assert.That(wood.Paths.Where(p => p.From == 0).Select(p => wood.WayTo(0, p.To)), Is.EquivalentTo(System.Enum.GetValues<WildWay>()));
             foreach (WildPath p in wood.Paths) Assert.That(wood.Place(p.To).Row, Is.EqualTo(wood.Place(p.From).Row + 1));
             foreach (WildPlace p in wood.Places)
-                Assert.That(p.Id < Wood.PlaceCount - 1 && wood.Paths.Count(e => e.From == p.Id || e.To == p.Id) == 1, Is.EqualTo(p.DeadEnd));
+                Assert.That(p.Id < WoodPlan.First.PlaceCount - 1 && wood.Paths.Count(e => e.From == p.Id || e.To == p.Id) == 1, Is.EqualTo(p.DeadEnd));
             Assert.That(wood.Places.Count(p => p.DeadEnd), Is.InRange(2, 5));
             Assert.That(wood.Place(wood.TracePlace).DeadEnd, Is.True);
             Assert.That(wood.Place(wood.TracePlace).Mark, Is.EqualTo(Wood.GraveMark));
@@ -64,7 +84,7 @@ public class WildMapTests
             Assert.That(scenes.Count, Is.InRange(5, 9), $"seed {wood.Seed}");
             Assert.That(scenes.Count(p => p.Row == 1), Is.EqualTo(1));
             Assert.That(scenes.Count(p => p.Scene == EventKind.Shrine), Is.EqualTo(1), $"seed {wood.Seed}");
-            Assert.That(scenes.Select(p => p.Id), Has.None.EqualTo(0).And.None.EqualTo(Wood.PlaceCount - 1).And.None.EqualTo(wood.TracePlace));
+            Assert.That(scenes.Select(p => p.Id), Has.None.EqualTo(0).And.None.EqualTo(WoodPlan.First.PlaceCount - 1).And.None.EqualTo(wood.TracePlace));
             Assert.That(wood.Paths.Any(p => wood.Place(p.From).Scene != null && wood.Place(p.To).Scene != null), Is.False);
             var fresh = new WoodRecord(wood.Seed);
             foreach (WildPlace p in scenes)
@@ -106,7 +126,7 @@ public class WildMapTests
         Assert.That(map.Nodes.Where(n => n.Kind != NodeKind.Unknown).Select(n => n.Kind),
             Is.EquivalentTo(new[] { NodeKind.Battle, NodeKind.Boss, NodeKind.Trace }));
         Assert.That(map.Node(map.Wood!.TracePlace).Kind, Is.EqualTo(NodeKind.Trace));
-        Assert.That(map.ShortestPathCost, Is.EqualTo(Wood.BossRow + 1), "the entry takes a day too");
+        Assert.That(map.ShortestPathCost, Is.EqualTo(WoodPlan.First.BossRow + 1), "the entry takes a day too");
     }
 
     [Test]
@@ -129,7 +149,7 @@ public class WildMapTests
                     map = map.Shut(new WildShut(path, WildBlock.Log));
                     Assert.That(map.Neighbours(path.From), Has.No.Member(path.To));
                 }
-                Assert.That(Reached(map, at), Is.SupersetOf(new[] { Wood.PlaceCount - 1, map.Wood!.TracePlace }), $"seed {seed}");
+                Assert.That(Reached(map, at), Is.SupersetOf(new[] { WoodPlan.First.PlaceCount - 1, map.Wood!.TracePlace }), $"seed {seed}");
                 var next = map.Neighbours(at);
                 entered.Add(next[rng.NextInt(0, next.Count)]);
             }
@@ -199,7 +219,7 @@ public class WildMapTests
                 int at = open.Dequeue();
                 foreach (int next in map.Reach(at)) if (steps.TryAdd(next, steps[at] + 1)) open.Enqueue(next);
             }
-            Assert.That(steps[Wood.PlaceCount - 1], Is.InRange(5, 6), $"seed {wood.Seed}");
+            Assert.That(steps[WoodPlan.First.PlaceCount - 1], Is.InRange(5, 6), $"seed {wood.Seed}");
         }
     }
 
@@ -211,19 +231,19 @@ public class WildMapTests
         {
             LayerMap map = WildMap.Of(1, seed, trace: true);
             Wood wood = map.Wood!;
-            foreach (WildPlace here in wood.Places.Where(p => p.Id != 0 && p.Id != Wood.PlaceCount - 1 && p.Id != wood.TracePlace))
+            foreach (WildPlace here in wood.Places.Where(p => p.Id != 0 && p.Id != WoodPlan.First.PlaceCount - 1 && p.Id != wood.TracePlace))
             {
-                if (Way(map, 0, here.Id).Any(id => id == Wood.PlaceCount - 1 || id == wood.TracePlace)) continue;
+                if (Way(map, 0, here.Id).Any(id => id == WoodPlan.First.PlaceCount - 1 || id == wood.TracePlace)) continue;
                 ExplorationState state = StandingOn(map, here.Id);
                 foreach (int to in state.ReachableUnresolved())
                 {
                     WildDrift drift = WildRules.Drift(state, to, false);
                     Assert.That(WildRules.Drift(state, to, true), Is.EqualTo(WildDrift.None), "never twice running");
-                    if (to == Wood.PlaceCount - 1) Assert.That(drift, Is.EqualTo(WildDrift.None));
+                    if (to == WoodPlan.First.PlaceCount - 1) Assert.That(drift, Is.EqualTo(WildDrift.None));
                     if (drift.Aside.Count == 0) continue;
                     drifts++;
                     Assert.That(drift.Percent, Is.InRange(5, 40));
-                    Assert.That(drift.Aside, Has.None.EqualTo(to).And.None.EqualTo(Wood.PlaceCount - 1).And.None.EqualTo(wood.TracePlace));
+                    Assert.That(drift.Aside, Has.None.EqualTo(to).And.None.EqualTo(WoodPlan.First.PlaceCount - 1).And.None.EqualTo(wood.TracePlace));
                     foreach (int id in drift.Aside)
                     {
                         WildPlace p = wood.Place(id), goal = wood.Place(to);

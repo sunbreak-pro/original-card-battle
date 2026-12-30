@@ -122,7 +122,7 @@ namespace Exploration
         private static MapPoint FootOf(WildPlace place)
         {
             MapPoint at = PlaceAt(place);
-            return new MapPoint(at.X, at.Y + FootDown(place.Row == Wood.BossRow ? NodeKind.Boss : NodeKind.Unknown));
+            return new MapPoint(at.X, at.Y + FootDown(place.Mark == Wood.BossMark ? NodeKind.Boss : NodeKind.Unknown));
         }
 
         /// <summary>The path from a place to the next one, from foot to foot.</summary>
