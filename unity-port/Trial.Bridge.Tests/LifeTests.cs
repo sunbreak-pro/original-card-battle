@@ -22,7 +22,7 @@ namespace Trial.Bridge.Tests
         // ================================================================== life.test.mjs
 
         // js: test/app/life.test.mjs:89
-        [TestCase(2UL)]
+        [TestCase(8UL)]
         public void LivesDie_LaterLivesFindTheTraces_TakeThem_AndEveryLifeReplaysExactly(ulong lineageSeed)
         {
             Lineage lineage = Inheritance.NewLineage(lineageSeed);
