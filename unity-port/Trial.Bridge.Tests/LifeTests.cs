@@ -22,7 +22,7 @@ namespace Trial.Bridge.Tests
         // ================================================================== life.test.mjs
 
         // js: test/app/life.test.mjs:89
-        [TestCase(2UL)]
+        [TestCase(8UL)]
         public void LivesDie_LaterLivesFindTheTraces_TakeThem_AndEveryLifeReplaysExactly(ulong lineageSeed)
         {
             Lineage lineage = Inheritance.NewLineage(lineageSeed);
@@ -371,7 +371,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheExpiredEndCard_OffersTheButtonThatEndsTheLife_AndTheLifeEndStartsANewLineageOnTheFirstDay()
         {
-            LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(2));
+            LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(3));
             Expedition raw = Life.LifeSetup(Life.MakeStart(ls, Plain(ls)), new CalendarState(3)).Expedition;
             ExplorationState end = Walk(Recorder.RecordExpedition(raw), (open, st) => open[0]);
             Assert.That(end.Phase, Is.EqualTo(RunPhase.Expired), "three days run out on layer one");

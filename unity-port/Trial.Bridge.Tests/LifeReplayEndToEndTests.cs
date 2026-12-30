@@ -358,10 +358,10 @@ namespace Trial.Bridge.Tests
         }
 
         // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive; a change to one of
-        // them can ask for other seeds. With the pick after a win, 27 of the 100 lineages from 1000 play the story: in the
+        // them can ask for other seeds. 15 of the 150 lineages from 1000 play the story: in the
         // rest, life 2 falls or misses the trace.
         [TestCase(1002UL)]
-        [TestCase(1098UL)]
+        [TestCase(1012UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
             var app = new App(Inheritance.NewLineage(lineageSeed));
