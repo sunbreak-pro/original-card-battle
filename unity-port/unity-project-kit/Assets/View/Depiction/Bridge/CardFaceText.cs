@@ -27,7 +27,7 @@ namespace Depiction.Bridge
             if (face == null) throw new ArgumentNullException(nameof(face));
             if (def == null) throw new ArgumentNullException(nameof(def));
             face.PrintedCost = def.Cost;
-            face.Values = Values(def.Face, def.Attributes);
+            face.Values = Values(def.Face, def.Attributes, AimsAtAll(def));
             face.Lasting = def.Face.Stance != null && def.Attribute.HasFlag(BattleAttribute.Stance);
             face.TextLines = face.Lasting ? LastingLines(def.Face) : TextLines(def.Face, def.Attributes, AimsAtAll(def));
             face.ConditionText = ConditionText(def);
@@ -45,17 +45,18 @@ namespace Depiction.Bridge
         /// push or pull, the Guard, the heal, the draw. Only the first two are printed as columns;
         /// <see cref="TextLines"/> writes the rest.
         /// </summary>
-        public static List<CardValue> Values(Face face, BattleAttribute attributes)
+        public static List<CardValue> Values(Face face, BattleAttribute attributes, bool everyone = false)
         {
-            List<CardValue> all = AllValues(face, attributes);
+            List<CardValue> all = AllValues(face, attributes, everyone);
             return all.Count > MaxValues ? all.GetRange(0, MaxValues) : all;
         }
 
-        private static List<CardValue> AllValues(Face face, BattleAttribute attributes)
+        private static List<CardValue> AllValues(Face face, BattleAttribute attributes, bool everyone = false)
         {
             var values = new List<CardValue>();
             if (face.Stance != null && attributes.HasFlag(BattleAttribute.Stance)) return values;
-            if (attributes.HasFlag(BattleAttribute.Attack)) values.Add(Value(CardValueKind.Power, CoreText.FacePower(face).ToString(), "威力", "敵に ", " ダメージ"));
+            if (attributes.HasFlag(BattleAttribute.Attack)) values.Add(Value(CardValueKind.Power, CoreText.FacePower(face).ToString(), "威力",
+                everyone ? AllFoes + "に " : "敵に ", everyone ? " ダメージ与える" : " ダメージ"));
             if (face.Move > 0) values.Add(Value(CardValueKind.Close, face.Move.ToString(), "詰める", "", " マス詰める"));
             else if (face.Move < 0) values.Add(Value(CardValueKind.Back, (-face.Move).ToString(), "離れる", "", " マス離れる"));
             if (face.Push > 0) values.Add(Value(CardValueKind.Push, face.Push.ToString(), "押す", "敵を ", " マス押す"));
@@ -71,7 +72,7 @@ namespace Depiction.Bridge
             return new CardValue { Kind = kind, Number = number, Word = word, Before = before, After = after };
         }
 
-        private const string AllFoes = "届く敵すべて";
+        private const string AllFoes = "敵全体";
 
         /// <summary>§6.1: whom the card is played on, short enough to stand beside its reach.</summary>
         public static string TargetWord(CardDef def) => !Directed(def) ? "自分" : AimsAtAll(def) ? "敵すべて" : "敵 1 体";
@@ -84,14 +85,12 @@ namespace Depiction.Bridge
         /// <summary>
         /// The rows under the values: the statuses first (「敵に 鈍足 2・疲労 2」, 「自分に 強化 2」),
         /// then what has no column (崩し, スタミナ, and any value past the second). At most three rows.
-        /// A card that hits every enemy in reach says so first, on its status row when it has one: nothing else on the
-        /// face tells it from a card aimed at one.
+        /// A card that hits every enemy in reach says so on its blow (<see cref="Values"/>) and on its status row.
         /// </summary>
         public static List<string> TextLines(Face face, BattleAttribute attributes, bool everyone = false)
         {
             var lines = new List<string>();
             lines.AddRange(StatusRows(face, onSelf: false, head: everyone ? AllFoes + "に " : "敵に "));
-            if (everyone && lines.Count == 0) lines.Add(AllFoes + "に当たる");
             lines.AddRange(StatusRows(face, onSelf: true, head: "自分に "));
             if (face.Break > 0) lines.Add("崩し " + face.Break);
             if (face.StaminaGain > 0) lines.Add("スタミナ +" + face.StaminaGain);
@@ -129,7 +128,7 @@ namespace Depiction.Bridge
 
         /// <summary>
         /// The conditional effect as one sentence, in the wording of swordsman_cards_v4 §1.2 ("敵の予兆が攻撃なら、
-        /// 威力 +6。その場合、次のターンの回復が 1 減る"). "" for a card without one. Two effects are two sentences.
+        /// 威力 +6。その場合、次のターンのスタミナ回復が 1 減る"). "" for a card without one. Two effects are two sentences.
         /// </summary>
         public static string ConditionText(CardDef def)
         {
@@ -157,9 +156,9 @@ namespace Depiction.Bridge
             {
                 case TraitEffect.PowerBonus: return "威力 +" + trait.Amount;
                 case TraitEffect.GuardBonus: return "Guard +" + trait.Amount;
-                case TraitEffect.NextTurnRecovery: return "次のターンの回復 +" + trait.Amount;
+                case TraitEffect.NextTurnRecovery: return "次のターンのスタミナ回復 +" + trait.Amount;
                 case TraitEffect.HeavyBlow:
-                    return "威力 +" + Constants.HeavyBlowPower + "。その場合、次のターンの回復が " + Constants.HeavyBlowRecoveryPenalty + " 減る";
+                    return "威力 +" + Constants.HeavyBlowPower + "。その場合、次のターンのスタミナ回復が " + Constants.HeavyBlowRecoveryPenalty + " 減る";
                 case TraitEffect.StaminaGain: return "スタミナ +" + trait.Amount;
                 case TraitEffect.Draw: return "ドロー +" + trait.Amount;
                 case TraitEffect.Status: return trait.Grant == null ? "" : GrantText(trait.Grant);
@@ -210,9 +209,9 @@ namespace Depiction.Bridge
                         ? "その場で Guard +" + trait.Amount + "（1 回だけ）"
                         : "この札の Guard " + def.Face.Guard + " → " + (def.Face.Guard + trait.Amount);
                 case TraitEffect.NextTurnRecovery:
-                    return "次ターンの回復 " + Constants.StaminaRecovery + " → " + (Constants.StaminaRecovery + trait.Amount);
+                    return "次ターンのスタミナ回復 " + Constants.StaminaRecovery + " → " + (Constants.StaminaRecovery + trait.Amount);
                 case TraitEffect.HeavyBlow:
-                    return "威力 " + power + " → " + (power + Constants.HeavyBlowPower) + "。ただし次ターンの回復 "
+                    return "威力 " + power + " → " + (power + Constants.HeavyBlowPower) + "。ただし次ターンのスタミナ回復 "
                         + Constants.StaminaRecovery + " → " + (Constants.StaminaRecovery - Constants.HeavyBlowRecoveryPenalty);
                 case TraitEffect.StaminaGain: return "スタミナ +" + trait.Amount;
                 case TraitEffect.Draw: return "さらに " + trait.Amount + " 枚引く";
@@ -261,7 +260,7 @@ namespace Depiction.Bridge
             {
                 sentences.Add("スタンス。置いたあと、戦闘のあいだ効き続ける（永続）：" + CoreText.StanceText(def.Face.Stance) + "。");
             }
-            string described = CoreText.Describe(def.Face, def.Attributes);
+            string described = CoreText.Describe(def.Face, def.Attributes, AimsAtAll(def));
             if (def.Face.Stance != null)
             {
                 // The stance clause is the sentence above; Describe's own 構え: clause would repeat it.

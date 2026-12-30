@@ -193,8 +193,8 @@ namespace BattleCore.Tests
         [Test]
         public void Shadowstitch_CostsThreeHpAMove_OnACardAndOnTheFreeStep()
         {
-            var s = WithPlayer(Opened(Idle, 6, Constants.StartGap, CardCatalog.Footwork), (StatusKind.Shadowstitch, 1));
-            var walked = TurnLoop.PlayCard(s, InHand(s, "footwork"), NoShuffle);
+            var s = WithPlayer(Opened(Idle, 6, Constants.StartGap, CardCatalog.SlideStep), (StatusKind.Shadowstitch, 1));
+            var walked = TurnLoop.PlayCard(s, InHand(s, "slide_step"), NoShuffle);
 
             var swift = s with { Player = s.Player with { FreeStep = true } };
             var stepped = TurnLoop.TakeFreeStep(swift, -1);

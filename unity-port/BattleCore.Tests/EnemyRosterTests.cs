@@ -58,6 +58,7 @@ namespace BattleCore.Tests
         {
             // roster §0 (v4.4, #204): HP, max stamina and recovery by rank; §1.3: elites and bosses act twice.
             // 蔓冠の大鹿 is lighter than its rank on purpose (§17.1), and TheCrownedStag_IsLighterThanABoss reads it.
+            // 瘴牙の走竜 is below its rank's 60 (§2.2): HP 56 is decided.
             // A host's HP counts its parasite's (§1.9): both have to go to 0.
             var ofRank = Enemies.All.Where(e => e.Rank == rank && e != Enemies.VineCrownStag).ToList();
             Assert.Multiple(() =>
@@ -65,7 +66,7 @@ namespace BattleCore.Tests
                 Assert.That(ofRank, Has.Count.EqualTo(count));
                 foreach (var enemy in ofRank)
                 {
-                    Assert.That(enemy.MaxHp + (enemy.Parasite?.MaxHp ?? 0), Is.InRange(hpMin, hpMax), enemy.Id);
+                    Assert.That(enemy.MaxHp + (enemy.Parasite?.MaxHp ?? 0), Is.InRange(enemy == Enemies.ShadowHound ? 56 : hpMin, hpMax), enemy.Id);
                     Assert.That(enemy.MaxStamina, Is.EqualTo(stamina), enemy.Id);
                     Assert.That(enemy.Recovery, Is.EqualTo(recovery), enemy.Id);
                     Assert.That(enemy.ActionsPerPhase, Is.EqualTo(actions), enemy.Id);

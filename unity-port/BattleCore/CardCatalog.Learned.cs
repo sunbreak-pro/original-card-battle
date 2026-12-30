@@ -143,12 +143,12 @@ namespace BattleCore
             SelfHas(StatusKind.Focus, TraitEffect.PowerBonus, 3),
             Description: "溜めた力で踏み込み、下から斬り上げる");
 
-        /// <summary>#63. Dashes forward two and regains a stamina point. A starter card (§2.1), so it carries no trait (#1038).</summary>
+        /// <summary>#63. Dashes forward two, and gives nothing back since v4.21. A starter card (§2.1), so it carries no trait (#1038).</summary>
         public static readonly CardDef DashIn = new CardDef(
             "dash_in", "駆け込み", BattleAttribute.None, 1,
-            new Face(Move: 2, StaminaGain: 1),
+            new Face(Move: 2),
             Targets: TargetKind.Self,
-            Description: "遠くから駆けて視野を広げる");
+            Description: "遠くから一気に駆け寄る");
 
         // ---- Exploration: 三層 ----
 

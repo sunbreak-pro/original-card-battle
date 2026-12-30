@@ -175,7 +175,7 @@ namespace BattleCore
         }
 
         // ---- v4.4 (#258): attributes are four, movement is an effect ----
-        // The six cards of movement only (足運び 後ろ跳び 摺り足 間合い切り 跳び退り 駆け込み) declare
+        // The five cards of movement only (後ろ跳び 摺り足 間合い切り 跳び退り 駆け込み) declare
         // no face: BattleAttribute.None. AttributeRule.Fold counts them as 防御 when they carry a Guard
         // (後ろ跳び 摺り足, and 間合い切り since v4.5) and as スキル otherwise. Declaring nothing keeps
         // 集中's column step where it was. The other cards that used to declare the move flag now

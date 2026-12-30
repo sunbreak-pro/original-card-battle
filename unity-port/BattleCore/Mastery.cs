@@ -342,6 +342,10 @@ namespace BattleCore
                     {
                         mastered = def with { Face = GrowCompanion(def.Face, rank) };
                     }
+                    else if (OnlyDraws(def.Face))
+                    {
+                        mastered = def with { Face = def.Face with { Draw = def.Face.Draw + MovementExtraByRank[rank] } };
+                    }
                     else
                     {
                         for (int i = 0; i < rank; i++) mastered = ExtendOnce(mastered);
@@ -377,15 +381,25 @@ namespace BattleCore
         /// </summary>
         public static readonly IReadOnlyList<int> MovementExtraByRank = new[] { 0, 0, 1, 1 };
 
+        /// <summary>§3.2: the Guard 伸び gives, by step, to a movement-centred card that only moves: up to the 4 the others start with.</summary>
+        public static readonly IReadOnlyList<int> BareMoveGuardByRank = new[] { 0, 2, 4, 4 };
+
+        /// <summary>A face that draws and does nothing else (足運び). A draw has no column scale (§5), so 伸び adds the draw itself.</summary>
+        private static bool OnlyDraws(Face face) =>
+            face.Draw > 0 && face.Power == 0 && face.Guard == 0 && face.Heal == 0 && face.StaminaGain == 0
+            && face.StatusList.Count == 0 && face.Stance == null && !AttributeRule.HasMovement(face);
+
         /// <summary>
         /// 伸び on a movement-centred card (§3.2, #504). 集中 does not grow such a card's small Guard
         /// and a draw or a stamina point has no column scale (§5), so the face does not move a column:
         /// only the extra beside the move grows, by <see cref="MovementGuardByRank"/> and
-        /// <see cref="MovementExtraByRank"/>. The move, the column, the cost and the trait stay.
+        /// <see cref="MovementExtraByRank"/>. The move, the column, the cost and the trait stay. A bare move (駆け込み
+        /// since v4.21) has no extra to grow, so it gains a small Guard (<see cref="BareMoveGuardByRank"/>).
         /// </summary>
         private static Face GrowCompanion(Face face, int rank) => face with
         {
-            Guard = face.Guard > 0 ? face.Guard + MovementGuardByRank[rank] : face.Guard,
+            Guard = face.Guard > 0 ? face.Guard + MovementGuardByRank[rank]
+                : face.Draw == 0 && face.StaminaGain == 0 ? BareMoveGuardByRank[rank] : 0,
             Draw = face.Draw > 0 ? face.Draw + MovementExtraByRank[rank] : face.Draw,
             StaminaGain = face.StaminaGain > 0 ? face.StaminaGain + MovementExtraByRank[rank] : face.StaminaGain,
         };

@@ -126,16 +126,16 @@ namespace Depiction.Bridge.Tests
         }
 
         // swordsman_cards_v4 v4.18: the cards that hit every enemy in reach (#86〜#88) say so, and carry one stripe per enemy.
-        [TestCase("mow_down", "届く敵すべてに当たる")]
-        [TestCase("blood_gale", "届く敵すべてに 出血 1")]
-        [TestCase("wash_back", "届く敵すべてに当たる")]
+        [TestCase("mow_down", "敵全体に 5 ダメージ与える")]
+        [TestCase("blood_gale", "敵全体に 出血 1")]
+        [TestCase("wash_back", "敵全体に 7 ダメージ与える")]
         public void ACardThatHitsEveryEnemy_SaysSo_AndStripesEachItReaches(string id, string line)
         {
             CardDef def = CardCatalog.All.Single(d => d.Id == id);
             CardFace face = CoreText.FaceOf(def);
             Assert.That(face.Affects, Is.EqualTo(UnitSide.Enemy));
             Assert.That(face.Aim, Is.EqualTo(CardAim.Self), "released above the throw line: no one enemy is aimed at");
-            Assert.That(string.Join("\n", face.TextLines), Does.Contain(line));
+            Assert.That(string.Join("\n", CardTextFit.FaceRows(face)), Does.Contain(line));
 
             var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { def }, 1), 8, StartGap: 0,
                 MoreEnemies: new[] { RulePolearm.Def, RulePolearm.Def });
