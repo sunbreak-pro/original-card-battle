@@ -83,6 +83,9 @@ namespace Depiction.Tests
         [TestCase("mushroom_folk", 0f, 775f, 930f, 890f)]
         [TestCase("forest_slime", 0f, 745f, 882f, 850f)]
         [TestCase("sprout_stag_bud", 0f, 700f, 640f, 834f)]
+        [TestCase("snare_bloom", 690f, 900f, 960f, 1020f)]
+        [TestCase("twig_imp", 200f, 1000f, 390f, 1084f)]
+        [TestCase("twig_imp_b", 390f, 1030f, 470f, 1080f)]
         [TestCase("vine_crown_stag", 300f, 1320f, 1160f, 1656f)]
         public void ABeastsFeet_StayOnTheFloorLine(string id, float x0, float y0, float x1, float y1)
         {

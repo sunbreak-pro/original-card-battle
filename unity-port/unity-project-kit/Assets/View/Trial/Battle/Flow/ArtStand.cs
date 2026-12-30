@@ -72,6 +72,14 @@ namespace Trial.Battle
             ["sprout_stag_bud"] = new ArtMarks(3f, 770f, 320f, 640f, 834f),
             // It floats: the feet line lies under the picture
             ["vine_crown_stag_sprout"] = new ArtMarks(3f, 854f, 357f, 714f, 790f),
+            // The foot of its stem; the near leaves and the vine on the ground reach under the feet line
+            ["snare_bloom"] = new ArtMarks(2f, 1007f, 740f, 1106f, 1075f),
+            // It flies: the feet line lies far under its legs
+            ["great_moth"] = new ArtMarks(5f, 1242f, 560f, 1112f, 1060f),
+            // The middle of the two feet, the tail left out
+            ["twig_imp"] = new ArtMarks(5f, 1063f, 220f, 777f, 1084f),
+            // The foot it stands on is right of its middle
+            ["twig_imp_b"] = new ArtMarks(4f, 1069f, 360f, 619f, 1080f),
             ["swordsman"] = new ArtMarks(418f, 1434f, 524f, 1152f, 1536f),
         };
 
@@ -110,6 +118,24 @@ namespace Trial.Battle
             ["vine_crown_stag_sprout"] = new ArtBody
             {
                 Width = 500f, Left = 48f, Right = 711f, Omen = new StagePoint(357f, 3f), Chest = new StagePoint(354f, 372f), Head = new StagePoint(354f, 250f),
+            },
+            // It leans on the hero's side: hits land on the flower
+            ["snare_bloom"] = new ArtBody
+            {
+                Width = 560f, Left = 5f, Right = 1101f, Omen = new StagePoint(690f, 5f), Chest = new StagePoint(640f, 300f), Head = new StagePoint(600f, 220f),
+            },
+            // Over the head, in the gap between the wings
+            ["great_moth"] = new ArtBody
+            {
+                Width = 560f, Left = 6f, Right = 1107f, Omen = new StagePoint(470f, 60f), Chest = new StagePoint(460f, 720f), Head = new StagePoint(394f, 680f),
+            },
+            ["twig_imp"] = new ArtBody
+            {
+                Width = 460f, Left = 5f, Right = 773f, Omen = new StagePoint(240f, 5f), Chest = new StagePoint(250f, 620f), Head = new StagePoint(200f, 240f),
+            },
+            ["twig_imp_b"] = new ArtBody
+            {
+                Width = 460f, Left = 5f, Right = 614f, Omen = new StagePoint(260f, 4f), Chest = new StagePoint(290f, 560f), Head = new StagePoint(190f, 210f),
             },
         };
 

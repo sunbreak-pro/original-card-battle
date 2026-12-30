@@ -1040,8 +1040,9 @@ namespace Trial.Battle
                 f.Size = e.Size;
                 // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on L.FeetY. The height is the
                 // picture's, so the silhouette that stands in for a missing one keeps the height its cells give.
-                Dress(f, FieldArt.SilhouetteOf(UnitSide.Enemy, e.U.ArtId, e.Size), FieldArt.PictureIdOf(UnitSide.Enemy, e.U.ArtId),
-                    _camera.EnemyHeight(e.U.ArtId, e.Size, FigureArtShelf.IdleOf(e.U.ArtId)), "");
+                string picture = PictureOf(list, e);
+                Dress(f, FieldArt.SilhouetteOf(UnitSide.Enemy, e.U.ArtId, e.Size), FieldArt.PictureIdOf(UnitSide.Enemy, picture),
+                    _camera.EnemyHeight(picture, e.Size, FigureArtShelf.IdleOf(picture)), "");
                 // Unity: the JS has no parasites (battle_core_v4 §7.5). One comes up on its own cell, not where its host lay.
                 bool rises = f.Down && !e.U.Down;
                 SetDown(UnitSide.Enemy, e.U.Down, e.Unit);
@@ -1057,6 +1058,16 @@ namespace Trial.Battle
             if (first) SetStanceGlow(UnitSide.Player, StanceGlow.IsOn(frame.Player));
             SetEnemyTurnShade(frame.EnemyTurn);
             Render();
+        }
+
+        /// <summary>The picture `e` wears among `list` (FigureTwin); the fallen are counted, so nobody changes pictures. The first one's while the second is not on the shelf.</summary>
+        private static string PictureOf(List<FrameEnemy> list, FrameEnemy e)
+        {
+            int nth = 0;
+            foreach (FrameEnemy other in list)
+                if (other.Unit < e.Unit && other.U.ArtId == e.U.ArtId) nth++;
+            string picture = FigureTwin.Of(e.U.ArtId, nth);
+            return FigureArtShelf.IdleOf(picture) ? picture : e.U.ArtId;
         }
 
         /// <summary>Set once, as the battle opens: a parasite that rises later, or an enemy that falls, does not move the camera.</summary>
