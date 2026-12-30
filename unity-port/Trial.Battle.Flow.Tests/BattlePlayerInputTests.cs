@@ -196,10 +196,10 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(rig.Hand.Returns.Last(), Is.EqualTo((face.Id, false)));
         }
 
-        // ---- the drawer / journal refusals (review 16 / 17 / 21) -----------------------------------------
+        // ---- the journal's refusal (review 16 / 17 / 21) -----------------------------------------
 
         [Test]
-        public void ThePileListAndTheJournal_SayWhyACardIsNotTaken_AndTheLineGoesWithThem()
+        public void TheJournal_SaysWhyACardIsNotTaken_AndTheLineGoesWithIt()
         {
             Rig rig = ToFirstWait();
             bool drawer = true;
@@ -208,20 +208,16 @@ namespace Trial.Battle.Flow.Tests
             rig.Player.SetJournalCheck(() => journal);
             rig.Player.RefreshPlayable();
             Assert.That(rig.Hand.Guide, Is.EqualTo(""), "the guide is quiet while the list is open (review 21)");
-            rig.Input(() => rig.Player.RefuseWhileDrawer());
-            Assert.That(rig.Hand.Refusals.Last(), Is.EqualTo(BattlePlayer.DrawerGuide));
-            Assert.That(rig.Audio.Plays.Last().Name, Is.EqualTo("refusal"));
             drawer = false;
-            rig.Player.OverlaysChanged(drawer, journal);
-            Assert.That(rig.Hand.RefusalsHidden, Is.EqualTo(1), "the line that asked to close the list goes with it");
             journal = true;
             rig.Player.RefreshPlayable();
             Assert.That(rig.Hand.Guide, Is.EqualTo(BattlePlayer.JournalGuide));
             rig.Input(() => rig.Player.RefuseWhileJournal());
             Assert.That(rig.Hand.Refusals.Last(), Is.EqualTo(BattlePlayer.JournalGuide));
+            Assert.That(rig.Audio.Plays.Last().Name, Is.EqualTo("refusal"));
             journal = false;
-            rig.Player.OverlaysChanged(drawer, journal);
-            Assert.That(rig.Hand.RefusalsHidden, Is.EqualTo(2));
+            rig.Player.OverlaysChanged(journal);
+            Assert.That(rig.Hand.RefusalsHidden, Is.EqualTo(1), "the line that asked to close the journal goes with it");
             rig.Player.RefreshPlayable();
             Assert.That(rig.Hand.Guide, Is.EqualTo(rig.Source.GuideText));
         }

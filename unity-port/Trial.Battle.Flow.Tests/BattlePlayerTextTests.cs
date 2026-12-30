@@ -48,7 +48,6 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(BattlePlayer.FreeStepGuide, Is.EqualTo("俊敏で 1 マス動けます。矢印か「留まる」を選んでください（← / → と Enter）"));
             Assert.That(BattlePlayer.FreeStepRefusal, Is.EqualTo("先に、動く先の矢印か「留まる」を選んでください"));
             Assert.That(BattlePlayer.FreeStepStuck, Is.EqualTo("動けず"));
-            Assert.That(BattlePlayer.DrawerGuide, Is.EqualTo("一覧を閉じるとプレイできます（Esc）"));
             Assert.That(BattlePlayer.JournalGuide, Is.EqualTo("手記を閉じるとプレイできます（Esc）"));
             Assert.That(BattlePlayer.WrongZoneOnEnemy("突き"), Is.EqualTo("「突き」は敵の上で離すと出せます"));
             Assert.That(BattlePlayer.WallTitle, Is.EqualTo("壁に当たる"));

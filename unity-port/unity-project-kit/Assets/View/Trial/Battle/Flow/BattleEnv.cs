@@ -514,13 +514,9 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:691
         public Func<UnitSide, StageBox?> StanceSlot { get; set; }
 
-        /// <summary>geom.coversPointer(pt): an open pile drawer covers `pt` (the hand then does not hover through it).</summary>
+        /// <summary>geom.coversPointer(pt): an open pile list covers `pt` (the hand then does not hover through it).</summary>
         // js: scenes/battle/hud.js:692
         public Func<StagePoint, bool> CoversPointer { get; set; }
-
-        /// <summary>geom.drawerRight(): the pile list drawer's right edge as it slides (0 closed).</summary>
-        // js: scenes/battle/hud.js:694
-        public Func<float> DrawerRight { get; set; }
 
         // ---- hand (hand.js:1223) ----
 

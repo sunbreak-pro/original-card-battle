@@ -1148,7 +1148,7 @@ namespace Trial.Battle
     /// OmenBadgeView, StanceListView, StaminaTagView, PilesView, PileListView, BottomRightViews, the end-turn plate, Banner,
     /// ShowResult. The trial draws the corner, the speed and the journal button in the shared header band instead
     /// (Trial.Header's HeaderBar, #1074), where the old screen has CornerInfoView and BattleSpeedButton. Fills env.Geom.PileMiddle / OmenBox / OmenShown / OmenBoxes /
-    /// EndTurnBox / StatusBox / StatusBoxes / StanceBox / StanceSlot / CoversPointer / DrawerRight. Plays 'uiClick' for its buttons.
+    /// EndTurnBox / StatusBox / StatusBoxes / StanceBox / StanceSlot / CoversPointer. Plays 'uiClick' for its buttons.
     /// </summary>
     public interface IHud
     {

@@ -52,9 +52,6 @@ namespace Trial.Battle
             // js: scenes/battle/BattleScene.js:210
             env.Geom.JournalCovers = p => _journal != null && global::Trial.Script.JournalBookOf.BookCovers(p.X, p.Y);
             env.Geom.JournalOpen = () => _journal != null;
-            // The pile list does not hold the turn: as in Unity (DepictionPlayer.UpdateEndTurn never looks at it), the plate
-            // and X end the turn with the list open, and the list stays open and follows the new piles. Only the cards wait
-            // for it to close (§3.5, syncPause).
             // js: scenes/battle/BattleScene.js:268
             _s.PlayerCore.SetOverlayCheck(OverlayUp);
             _s.PlayerCore.SetDrawerCheck(() => _s.HudView.DrawerOpen());
@@ -62,40 +59,29 @@ namespace Trial.Battle
         }
 
         // js: scenes/battle/BattleScene.js:192
-        internal bool OverlayUp() => _journal != null || _settingsOpen;
+        internal bool OverlayUp() => _journal != null || _settingsOpen || _s.HudView != null && _s.HudView.DrawerOpen();
 
         /// <summary>pause(on)'s half: settingsOpen = on.</summary>
         // js: scenes/battle/BattleScene.js:527
         internal void SetSettingsOpen(bool on) => _settingsOpen = on;
 
         /// <summary>
-        /// syncPause(): the scene clock holds while an overlay is up; behind the journal or the pile list the cards can still be
-        /// hovered (not taken), the settings' modal holds all. A card pressed or picked by its digit with the pile list or the
-        /// journal open says why nothing happens (onTry → the refusal line); a refusal line that asked to close one goes with it.
+        /// syncPause(): the scene clock holds while an overlay is up; behind the journal the cards can still be hovered (not
+        /// taken), the settings' modal and the pile list hold all. In the JS the pile list is a drawer that leaves the battle
+        /// running; here it lies over the whole screen. A card pressed or picked by its digit with the journal open says why
+        /// nothing happens (onTry → the refusal line); a refusal line that asked to close it goes with it.
         /// </summary>
         // js: scenes/battle/BattleScene.js:193
         internal void SyncPause()
         {
             BattleSceneHandle s = _s;
-            s.Env.Clock.SetPaused(OverlayUp());
-            bool drawer = s.HudView.DrawerOpen();
-            Action onTry = _journal != null && !_settingsOpen ? (Action)(() => s.PlayerCore.RefuseWhileJournal())
-                : drawer && !OverlayUp() ? (Action)(() => s.PlayerCore.RefuseWhileDrawer()) : null;
-            s.HandView.SetBlocked(OverlayUp() || drawer, !_settingsOpen && (_journal != null || drawer), onTry);
-            s.PlayerCore.OverlaysChanged(drawer, _journal != null);
+            bool up = OverlayUp();
+            s.Env.Clock.SetPaused(up);
+            bool journalOnly = _journal != null && !_settingsOpen && !s.HudView.DrawerOpen();
+            s.HandView.SetBlocked(up, journalOnly, journalOnly ? (Action)(() => s.PlayerCore.RefuseWhileJournal()) : null);
+            s.PlayerCore.OverlaysChanged(_journal != null);
             s.PlayerCore.RefreshPlayable();
             s.Input?.UpdateFF();
-        }
-
-        /// <summary>
-        /// updateShift(): battle_ui_ux_v2 §2.3 — the figures slide 15 % right while the pile list (left) is open. The JS also
-        /// slides them left for the journal's drawer; the open book lies over the middle, so nothing moves for it (#1094).
-        /// </summary>
-        // js: scenes/battle/BattleScene.js:217
-        internal void UpdateShift()
-        {
-            if (_s.Destroyed) return;
-            _s.FieldModule.SetShift(_s.HudView.DrawerOpen() ? 1 : 0);
         }
 
         /// <summary>

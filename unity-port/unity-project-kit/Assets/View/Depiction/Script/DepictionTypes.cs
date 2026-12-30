@@ -641,6 +641,21 @@ namespace Depiction
         public int InPile;
         public int InDeck;
 
+        private Func<CardFace> _face;
+
+        /// <summary>How to write the card's face. A call and not the face: a frame whose list nobody opens writes none.</summary>
+        public PileCard WithFace(Func<CardFace> face)
+        {
+            _face = face;
+            return this;
+        }
+
+        /// <summary>The card's face with nothing at stake, or null when the source keeps none.</summary>
+        public CardFace Face() => _face?.Invoke();
+
+        /// <summary>What stands under the card's face in the list: "2 枚", or "2 枚（全 3 枚）" while others of its kind are elsewhere.</summary>
+        public string CountText => InPile + " 枚" + (InDeck > InPile ? "（全 " + InDeck + " 枚）" : "");
+
         /// <summary>"突き 2 / 3".</summary>
         public string RowText => Name + " " + InPile + " / " + InDeck;
     }

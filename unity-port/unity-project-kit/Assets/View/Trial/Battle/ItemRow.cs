@@ -1,4 +1,4 @@
-// The consumables' slots over the stamina tag (battle-visual-v1 §4.7.1, battle_core_v4 §9.2). A Unity addition: the JS uses no
+// The consumables' slots over the end-turn plate (battle-visual-v1 §4.7.1, battle_core_v4 §9.2). A Unity addition: the JS uses no
 // item in battle. A slot is the item's picture alone; a hover opens its name and effect, a click uses it, and a move's click
 // opens an arrow for each way that is open. What a slot says and whether it can be used is Depiction.Bridge.ItemSlots'.
 using System;
@@ -14,6 +14,8 @@ namespace Trial.Battle
     public sealed class HudItemRow : IHudItems
     {
         private const string SlotCss = "position: absolute; box-sizing: border-box; background: var(--panel); border: var(--stroke-rule) solid var(--steel); border-radius: var(--radius-panel);";
+        /// <summary>In the painted frame the altar's hollow is the ground; the thin edge stays, so an empty slot still reads as a place.</summary>
+        private const string InStoneCss = "background: transparent;";
         private const string LitCss = "border-color: var(--amber);";
         private const string ArrowCss = "position: absolute; box-sizing: border-box; background: var(--panel-solid); border: var(--stroke-rule) solid var(--amber); border-radius: var(--radius-panel);";
         private const float Dim = 0.45f, Empty = 0.35f, ArrowIcon = 26f;
@@ -47,9 +49,11 @@ namespace Trial.Battle
             for (int i = 0; i < _slots.Length; i++) _slots[i] = MakeSlot(i);
         }
 
+        private string SlotRule(bool lit) => SlotCss + (_env.Frame != null ? InStoneCss : "") + (lit ? LitCss : "");
+
         private Slot MakeSlot(int index)
         {
-            RectTransform el = Ocb.El(_root, "ocbg-battle-item", SlotCss);
+            RectTransform el = Ocb.El(_root, "ocbg-battle-item", SlotRule(false));
             UiNode.Of(el).Place(ItemPlace.Left(index), ItemPlace.Y, ItemPlace.Size, ItemPlace.Size);
             UiNode.Of(el).PointerEvents = PointerEvents.Auto;
             UiNode.Of(el).Opacity = Empty;
@@ -151,7 +155,7 @@ namespace Trial.Battle
             {
                 Slot s = _slots[i];
                 bool lit = s.Item != null && s.Item.Usable && (_hover == i || _open == i);
-                if (s.Box) s.Box.SetCss(SlotCss + (lit ? LitCss : ""));
+                if (s.Box) s.Box.SetCss(SlotRule(lit));
             }
         }
 
@@ -165,7 +169,7 @@ namespace Trial.Battle
             var rows = new List<string> { HudDetailTip.Esc(item.Line) };
             if (item.Why.Length > 0) rows.Add(HudDetailTip.Esc(item.Why));
             float foot = (_open >= 0 ? ItemPlace.ArrowTop : ItemPlace.Y) - ItemPlace.TipGap;
-            _tip.Show(tip.Finish(rows), n => UiNode.Of(n).Place(ItemPlace.X, foot - UiNode.Of(n).H), _owner);
+            _tip.Show(tip.Finish(rows), n => UiNode.Of(n).Place(ItemPlace.TipX, foot - UiNode.Of(n).H), _owner);
         }
 
         public void Destroy()

@@ -118,15 +118,14 @@ namespace Trial.Explore
         /// <summary>explore.css:287-289 .ocbg-explore-result-main, its h3, the cards row.</summary>
         private const string ResMainCss = "display: flex; flex-direction: column; gap: 18px;";
         private const string ResMainH3Css = "margin: 0; font: 700 26px/34px var(--font-display); letter-spacing: .06em;";
-        private const string ResCardsCss = "display: flex; justify-content: center; gap: 32px; padding: 18px 0 44px;";
+        private const string ResCardsCss = "display: flex; justify-content: center; gap: 32px; padding: 34px 0 44px;";
 
-        /// <summary>explore.css:290-297 a card of the pick: its deal, its frame, its key.</summary>
+        /// <summary>explore.css:290-297 a card of the pick: its deal, its growth, its key.</summary>
         private const string ResPickCss = "position: relative; width: 216px; height: 304px; animation: ocbg-explore-deal 460ms cubic-bezier(.22,.61,.36,1) both; transition: transform 120ms cubic-bezier(.4,0,.2,1);";
-        private const string ResPickChosenCss = "transform: translateY(-10px);";
-        private const string ResPickFrameCss = "position: absolute; left: -10px; top: -10px; opacity: 0; transition: opacity 140ms; pointer-events: none;";
-        private const string ResPickFrameChosenCss = "opacity: 1;";
+        /// <summary>Departs from the JS, which frames the chosen card in amber: the card itself grows, upwards from its lower edge, so its key stays clear.</summary>
+        private const string ResPickCardCss = "transform: scale(1); transition: transform 140ms cubic-bezier(.22,.61,.36,1);";
+        private const string ResPickCardChosenCss = "transform: scale(1.15);";
         private const string ResPickKeyCss = "position: absolute; left: 50%; bottom: -38px; transform: translateX(-50%);";
-        private const string ResPickKeyChosenCss = "border-color: var(--amber);";
 
         /// <summary>explore.css:298 .ocbg-explore-cardstub.</summary>
         private const string ResCardStubCss = "width: 216px; height: 304px; display: flex; align-items: center; justify-content: center; background: var(--card); color: var(--ink); border-radius: var(--radius-panel); font: 700 22px/28px var(--font-display);";
@@ -198,8 +197,8 @@ namespace Trial.Explore
         /// <summary>The cards' widths (ExploreScene.js:1083, 1644, 1808, 1962, 2065).</summary>
         private const float ResWide = 1180f, ResCompact = 840f, ResEventCompact = 760f, ResTraceW = 1100f, ResTraceH = 760f, ResTrainW = 1060f, ResTrainH = 780f;
 
-        /// <summary>The design system's card (OCB.Card) and the pick's frame (TargetFrame 236 × 324, hook 24, width 3).</summary>
-        private const float ResCardW = 216f, ResCardH = 304f, ResFrameW = 236f, ResFrameH = 324f;
+        /// <summary>The design system's card (OCB.Card), and the cards row's padding over it.</summary>
+        private const float ResCardW = 216f, ResCardH = 304f, ResCardsTop = 34f;
 
         /// <summary>
         /// The double-click time a dblclick needs (Windows' GetDoubleClickTime default, which Chrome uses; the battle's
@@ -1483,7 +1482,7 @@ namespace Trial.Explore
         }
 
         /// <summary>
-        /// .ocbg-explore-result-main: the h3, the cards row (padding 18 0 44, centred, gap 32) and the note a card that
+        /// .ocbg-explore-result-main: the h3, the cards row (padding 34 0 44, centred, gap 32: room for the chosen card's growth) and the note a card that
         /// would not fit the deck leaves (margin-top −10). Returns its height.
         /// </summary>
         private float ResMain(RectTransform main, float width, string h3, IReadOnlyList<string> ids, bool pickable, BattleCore.MasteryBook book,
@@ -1494,14 +1493,14 @@ namespace Trial.Explore
             TMP_Text t = Label.Make(main, h3 ?? "", h3s, 0f, 0f, width, null, "h3");
             float y = ResCssHeight(t, h3s, false) + 18f;
             RectTransform row = Ui.Div(main, "ocbg-explore-result-cards");
-            float rowH = 18f + ResCardH + 44f;
+            float rowH = ResCardsTop + ResCardH + 44f;
             UiNode.Of(row).Place(0f, y, width, rowH);
             int n = ids.Count;
             float total = n * ResCardW + Math.Max(0, n - 1) * 32f;
             float x = (width - total) / 2f;
             for (int i = 0; i < n; i++)
             {
-                picks.Add(ResPick(row, ids[i], i, pickable, book, x, 18f, select, learn));
+                picks.Add(ResPick(row, ids[i], i, pickable, book, x, ResCardsTop, select, learn));
                 x += ResCardW + 32f;
             }
             y += rowH;
@@ -1517,7 +1516,7 @@ namespace Trial.Explore
         }
 
         /// <summary>
-        /// A card of the pick (.ocbg-explore-pick): the card face, the TargetFrame (shown when chosen, 140 ms), the key under
+        /// A card of the pick (.ocbg-explore-pick): the card face (it grows when chosen, 140 ms), the key under
         /// it, dealt in (ocbg-explore-deal 460 ms, delay dur(120 + i·110)). Click selects, double-click learns.
         /// The stylesheet lifts a hovered or chosen card (translateY(−10)), but the deal's `both` fill keeps `transform:
         /// none` over that rule (a CSS animation wins over the cascade), so the JS cards never lift (reference shots 702,
@@ -1527,18 +1526,16 @@ namespace Trial.Explore
         {
             RectTransform wrap = Ui.Div(row, "ocbg-explore-pick" + (pickable ? " is-pickable" : " is-learned"));
             UiNode.Of(wrap).Place(x, y, ResCardW, ResCardH);
-            ResCardFace(wrap, id, book);
-            RectTransform frameEl = Ui.Div(wrap, "ocbg-explore-pick-frame");
-            UiNode frameNode = UiNode.Of(frameEl);
-            frameNode.Place(-10f, -10f, ResFrameW, ResFrameH);
-            frameNode.PointerEvents = PointerEvents.None;
-            Ocb.TargetFrame(frameEl, ResFrameW, ResFrameH, new OcbFrameOpts { Hook = 24f, Width = 3f });
-            CssStates frame = CssStates.Of(frameEl).Base(ResPickFrameCss).State(".is-chosen", ResPickFrameChosenCss);
-            frame.Apply(instant: true);
-            BoxGraphic key = null;
+            // The deal's animation holds the wrap's transform, so the growth is on a box of its own inside it.
+            RectTransform cardEl = Ui.Div(wrap, "ocbg-explore-pick-card");
+            UiNode.Of(cardEl).Place(0f, 0f, ResCardW, ResCardH);
+            UiNode.Of(cardEl).SetOrigin(0.5f, 1f);
+            ResCardFace(cardEl, id, book);
+            CssStates card = CssStates.Of(cardEl).Base(ResPickCardCss).State(".is-chosen", ResPickCardChosenCss);
+            card.Apply(instant: true);
             if (pickable)
             {
-                key = ResPickKey(wrap, (i + 1).ToString(CultureInfo.InvariantCulture));
+                ResPickKey(wrap, (i + 1).ToString(CultureInfo.InvariantCulture));
                 ClickArea area = ClickArea.On(wrap);
                 // The browser's click count (UIEvent.detail): it grows while each click comes within the system's
                 // double-click time of the one before (uGUI's own clickCount allows only 0.3 s).
@@ -1559,27 +1556,27 @@ namespace Trial.Explore
                 };
             }
             CssAnimator.Play(wrap, ResDealAnim(Dur(120 + i * 110)));
-            return new ResultsPick { Wrap = wrap, Frame = frame, Key = key };
+            return new ResultsPick { Wrap = wrap, Card = card };
         }
 
         /// <summary>The deal's `animation` with its delay (ExploreScene.js:1116: wrap.style.animationDelay).</summary>
         private static string ResDealAnim(float delayMs) =>
             "ocbg-explore-deal 460ms " + delayMs.ToString("0.###", CultureInfo.InvariantCulture) + "ms cubic-bezier(.22,.61,.36,1) both";
 
-        /// <summary>The pick's chosen card: its frame shows and its key turns amber (the card's .is-chosen).</summary>
+        /// <summary>The pick's chosen card grows over its neighbours.</summary>
         private static void ResSetChosen(List<ResultsPick> picks, int i)
         {
             for (int k = 0; k < picks.Count; k++)
             {
                 ResultsPick p = picks[k];
                 bool on = k == i;
-                if (p.Frame) p.Frame.SetState(".is-chosen", on);
-                if (p.Key) p.Key.SetCss(ExploreStyle.KbdCss + (on ? ResPickKeyChosenCss : ""));
+                if (p.Card) p.Card.SetState(".is-chosen", on);
+                if (on) p.Wrap.SetAsLastSibling();
             }
         }
 
         /// <summary>The pick's kbd (explore.css:11, :295): centred 38 under the card. A click on it is a click on its card.</summary>
-        private static BoxGraphic ResPickKey(RectTransform wrap, string key)
+        private static void ResPickKey(RectTransform wrap, string key)
         {
             TextStyle s = TextStyle.FromCss(ExploreStyle.KbdCss);
             s.Align = TextAlign.Center;
@@ -1588,7 +1585,6 @@ namespace Trial.Explore
             BoxGraphic box = BoxGraphic.Make(wrap, ExploreStyle.KbdCss, (ResCardW - kw) / 2f, ResCardH + 38f - 24f, kw, 24f, "ocbg-explore-pick-key");
             Label.Make(box.rectTransform, key, s, 1f, 1f + (22f - s.LineHeightPx) / 2f, kw - 2f, s.LineHeightPx, "key");
             box.raycastTarget = true;
-            return box;
         }
 
         /// <summary>
@@ -1962,12 +1958,11 @@ namespace Trial.Explore
             public Func<RectTransform, float, RectTransform> Build;
         }
 
-        /// <summary>A card of the pick: its wrapper, its frame's states and its key.</summary>
+        /// <summary>A card of the pick: its wrapper and its card's states.</summary>
         private sealed class ResultsPick
         {
             public RectTransform Wrap;
-            public CssStates Frame;
-            public BoxGraphic Key;
+            public CssStates Card;
         }
 
         /// <summary>The plate's content width: its width less the 1px border and the padding 44 on each side.</summary>

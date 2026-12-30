@@ -202,19 +202,6 @@ namespace Trial.Battle
             }
         }
 
-        // js: scenes/battle/hand-card.js:35
-        private static string KindInk(CardKind kind)
-        {
-            switch (kind)
-            {
-                case CardKind.Attack: return "var(--phosphor)";
-                case CardKind.Guard: return "var(--guard)";
-                case CardKind.Skill: return "var(--amber)";
-                case CardKind.Stance: return "var(--hp-text)";
-                default: return "var(--ink)";
-            }
-        }
-
         /// <summary>VisualArt.KindIcon: sword, shield, flag; a skill (and a move) the star.</summary>
         // js: scenes/battle/hand-card.js:37
         private static string KindIcon(CardKind kind)
@@ -468,7 +455,6 @@ namespace Trial.Battle
             st.Card = card;
             card.ArtPart(face.ArtId, KindIcon(face.Kind));
             CostPart(st, face);
-            card.AttrIconPart(KindIcon(face.Kind), InkOf(KindInk(face.Kind)));
             InfoPart(card, face);
             TextFit nameFit = CardTextFit.Name(face.Name ?? "", NameSize, MinFont, NameBoxW, NameBoxH, Fonts().Name);
             TextMeshProUGUI name = card.NamePart(nameFit.Text, nameFit.Size != NameSize ? nameFit.Size : (float?)null);

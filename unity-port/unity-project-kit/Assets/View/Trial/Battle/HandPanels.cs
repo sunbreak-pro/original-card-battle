@@ -71,9 +71,6 @@ namespace Trial.Battle
         /// </summary>
         private const float GuideFadeMs = 120f; // js: scenes/battle/hand-panels.js:32
 
-        /// <summary>Review 19: the guide line keeps this far inside an open drawer's edge.</summary>
-        private const float GuideClear = 16f; // js: scenes/battle/hand-panels.js:34
-
         /// <summary>
         /// Review fix (a two-line hover line over a card under a number panel covered the panel's bottom edge): the line keeps
         /// PanelGap off every number panel (env.Geom.StatusBoxes) where it can (ClearOfPanels).
@@ -140,7 +137,6 @@ namespace Trial.Battle
         private string _guideText = "";
         private float _guideAlpha = 1f;
         private bool _guideAway;
-        private float _guideW = -1f;
 
         // the refusal line (RefusalLineView): real ms it has left to stand (it counts only while it shows), its alpha, its
         // width, what to call at its end
@@ -328,32 +324,9 @@ namespace Trial.Battle
             if (_guideShown == text || !_guideSpan) return;
             _guideShown = text;
             Label.SetText(_guideSpan, text);
-            _guideW = -1f;
             // display: flex; align-items: center; justify-content: center — the span in the middle of the 1920 × 28 line
             RectTransform rt = _guideSpan.rectTransform;
             Ui.Place(rt, (L.W - rt.rect.width) / 2f, (L.Guide.H - rt.rect.height) / 2f);
-        }
-
-        /// <summary>
-        /// Review 19 (with the pile list open while 俊敏's choice waited, the guide's first character stood under the drawer):
-        /// the line keeps GuideClear right of the pile list's open drawer, moving off its centre only as far as that needs.
-        /// </summary>
-        // js: scenes/battle/hand-panels.js:189
-        private void PlaceGuide()
-        {
-            if (!_guide) return;
-            UiNode node = UiNode.Of(_guide);
-            float left = _env?.Geom.DrawerRight != null ? _env.Geom.DrawerRight() : 0f;
-            if (!(left > 0f))
-            {
-                if (node.PropTranslateX != 0f) node.PropTranslateX = 0f;
-                return;
-            }
-            // guideSpan.offsetWidth: the layout width rounded to a whole px
-            if (_guideW < 0f) _guideW = _guideSpan ? (float)Math.Round(_guideSpan.rectTransform.rect.width, MidpointRounding.AwayFromZero) : 0f;
-            float dx = Math.Max(0f, left + GuideClear - (L.W / 2f - _guideW / 2f));
-            float t = Math.Abs(dx) > 0.5f ? Fixed1(dx) : 0f;
-            if (node.PropTranslateX != t) node.PropTranslateX = t;
         }
 
         // ---- the hover panels ------------------------------------------------------------------------------------
@@ -379,7 +352,7 @@ namespace Trial.Battle
             ShowGuideText();
         }
 
-        /// <summary>stepGuide(dtScene, away) — per frame: the guide fades out (120 ms of dt) while `away`, and back after; it keeps 16 px inside an open drawer.</summary>
+        /// <summary>stepGuide(dtScene, away) — per frame: the guide fades out (120 ms of dt) while `away`, and back after.</summary>
         // js: scenes/battle/hand-panels.js:213
         public void StepGuide(float dtScene, bool away)
         {
@@ -388,7 +361,6 @@ namespace Trial.Battle
             float step = GuideFadeMs > 0f ? dtScene / GuideFadeMs : 1f;
             _guideAlpha = target > _guideAlpha ? Math.Min(target, _guideAlpha + step) : Math.Max(target, _guideAlpha - step);
             if (_guide) UiNode.Of(_guide).Opacity = (float)Math.Round(_guideAlpha, 3, MidpointRounding.AwayFromZero);
-            PlaceGuide();
         }
 
         /// <summary>panelsUp: a hovered card's panels or the detail are up (the guide steps aside for them).</summary>

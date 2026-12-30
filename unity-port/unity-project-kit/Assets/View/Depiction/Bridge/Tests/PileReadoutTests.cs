@@ -101,6 +101,7 @@ namespace Depiction.Bridge.Tests
                 Assert.That(piles.DrawCards.Sum(c => c.InPile), Is.EqualTo(piles.Draw), "every card of the draw pile is on a row");
                 Assert.That(piles.DrawCards.Select(c => c.Name), Is.Unique, "one row per kind");
                 Assert.That(piles.DrawCards.All(c => c.InDeck == 4), Is.True, "4 of each kind in the deck, the hand's included");
+                Assert.That(piles.DrawCards.Select(c => c.Face().Name), Is.EqualTo(piles.DrawCards.Select(c => c.Name)), "each row can show its card");
                 Assert.That(piles.DiscardCards, Is.Empty);
                 Assert.That(piles.ExileCards, Is.Empty);
                 // The rows follow the catalogue, not the pile: the order of the draw pile stays hidden.

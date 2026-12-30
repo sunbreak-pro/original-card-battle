@@ -414,16 +414,45 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
-        public void TheItemRow_StandsOverTheStaminaTag_LeftOfTheFloor()
+        public void TheItemRow_FillsTheHollowOverTheEndTurnPlate()
         {
             const int slots = 3;
-            Assert.That(ItemPlace.Y + ItemPlace.Size, Is.LessThanOrEqualTo(L.Stamina.Y - 20f), "the tag's second row of dots grows it 20 px");
-            Assert.That(ItemPlace.Left(slots - 1) + ItemPlace.Size, Is.LessThan(FloorSpec.Left));
+            float right = L.EndTurn.X + L.EndTurn.W;
+            Assert.That(ItemPlace.Left(0), Is.EqualTo(L.EndTurn.X));
+            Assert.That(ItemPlace.Left(slots - 1) + ItemPlace.Size, Is.EqualTo(right));
+            Assert.That(ItemPlace.Y + ItemPlace.Size, Is.LessThan(L.EndTurn.Y - 20f), "clear of the plate's own hollow");
+            Assert.That(ItemPlace.TipX + ItemPlace.TipW, Is.EqualTo(right));
             for (int i = 0; i < slots; i++)
             {
-                Assert.That(ItemPlace.ArrowLeft(i, -1), Is.GreaterThanOrEqualTo(ItemPlace.X));
-                Assert.That(ItemPlace.ArrowLeft(i, 1) + ItemPlace.ArrowW, Is.LessThan(FloorSpec.Left));
+                Assert.That(ItemPlace.ArrowLeft(i, -1), Is.GreaterThan(ItemPlace.FollowUpRight));
+                Assert.That(ItemPlace.ArrowLeft(i, 1) + ItemPlace.ArrowW, Is.LessThanOrEqualTo(right));
             }
+        }
+
+        // ---- the pile list ------------------------------------------------------------------------------------
+
+        [TestCase(1)]
+        [TestCase(7)]
+        [TestCase(12)]
+        [TestCase(20)]
+        public void ThePileList_StandsInTheMiddle_AndNoCardLiesOnAnother(int cards)
+        {
+            var at = Enumerable.Range(0, cards).Select(i => PileListLayout.CardAt(i, cards)).ToList();
+            float left = at.Min(p => p.X), right = at.Max(p => p.X) + PileListLayout.CardW;
+            Assert.That((left + right) / 2f, Is.EqualTo(L.W / 2f).Within(0.01f));
+            Assert.That(left, Is.GreaterThan(PileListLayout.Pad));
+            for (int i = 0; i < cards; i++)
+                for (int k = i + 1; k < cards; k++)
+                    Assert.That(Math.Abs(at[i].X - at[k].X) >= PileListLayout.CardW + 2f * BattleFrameArt.CardOutset
+                        || Math.Abs(at[i].Y - at[k].Y) >= PileListLayout.CellH + BattleFrameArt.CardOutset, Is.True, i + " / " + k);
+            Assert.That(at.Max(p => p.Y) + PileListLayout.CellH + PileListLayout.Pad,
+                Is.LessThanOrEqualTo(Math.Max(PileListLayout.GridBottom - PileListLayout.GridTop, PileListLayout.ContentH(cards)) + 0.01f));
+        }
+
+        [Test]
+        public void ThePileList_ShowsTwoRowsWithoutScrolling()
+        {
+            Assert.That(PileListLayout.ContentH(2 * PileListLayout.Columns), Is.LessThanOrEqualTo(PileListLayout.GridBottom - PileListLayout.GridTop));
         }
 
         // ---- the chain's opening (§2.5 / §5.18) -------------------------------------------------------------

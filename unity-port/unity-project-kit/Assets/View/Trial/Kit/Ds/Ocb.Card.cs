@@ -118,7 +118,6 @@ namespace Trial.Kit
         public TextMeshProUGUI CostLabel { get; internal set; }
         /// <summary>The 「▼n」 tag (null when the cost is not down).</summary>
         public OcbElement DownTag { get; internal set; }
-        public PathGraphic AttrIcon { get; internal set; }
         public OcbElement InfoEl { get; internal set; }
         public TextMeshProUGUI NameLabel { get; internal set; }
         public OcbElement DescEl { get; internal set; }
@@ -266,19 +265,6 @@ namespace Trial.Kit
             CostEl = cost;
             SetPart("cost", cost.Root);
             return cost;
-        }
-
-        // js: vendor/ds/bundle.js:207
-        /// <summary>The attribute's icon on a dark disc ringed in its colour, beside the cost circle and as tall (the JS: 24 px, no disc).</summary>
-        public PathGraphic AttrIconPart(string icon, Rgba color)
-        {
-            RectTransform disc = Ocb.El(Root, "ocb-attr-disc", "border-radius: 50%; border: 2px solid var(--attr); background: rgba(0,0,0,.7);", Vars);
-            UiNode.Of(disc).Place(CardArt.AttrDiscX, CardArt.AttrDiscY, CardArt.AttrDisc, CardArt.AttrDisc);
-            AttrIcon = Ocb.Icon(Root, icon, CardArt.AttrIcon, color);
-            float inset = (CardArt.AttrDisc - CardArt.AttrIcon) * 0.5f;
-            Ui.Place(AttrIcon.rectTransform, CardArt.AttrDiscX + inset, CardArt.AttrDiscY + inset);
-            SetPart("attr-icon", AttrIcon);
-            return AttrIcon;
         }
 
         /// <summary>
@@ -520,7 +506,6 @@ namespace Trial.Kit
             bool down = st.CostDown || cost < def.Cost;
             card.CostPart(cost.ToString(CultureInfo.InvariantCulture), down,
                 down ? "▼" + (def.Cost - cost).ToString(CultureInfo.InvariantCulture) : null);
-            card.AttrIconPart(a.Icon, a.Ink);
             string target = !string.IsNullOrEmpty(def.Target) ? def.Target : def.ReachSelf ? "自分" : "敵 1 体";
             card.InfoPart(def.ReachSelf ? null : ReachText(def.ReachMin, def.ReachMax), target, a.Name);
             card.NamePart(def.Name);

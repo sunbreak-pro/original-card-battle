@@ -73,7 +73,7 @@ namespace Trial.Battle.Flow.Tests
         {
             // docs/BATTLE_SCENE.md §2.4 and every env.geom.x = … of field.js / hud.js / hand.js / BattleScene.js
             "figure", "receiver", "receivers", "freeStepBoxes", "cellBox", "pileMiddle", "omenBox", "omenShown", "omenBoxes",
-            "endTurnBox", "statusBox", "statusBoxes", "stanceBox", "stanceSlot", "coversPointer", "drawerRight", "handCard",
+            "endTurnBox", "statusBox", "statusBoxes", "stanceBox", "stanceSlot", "coversPointer", "handCard",
             "journalCovers", "journalEdge",
         };
 

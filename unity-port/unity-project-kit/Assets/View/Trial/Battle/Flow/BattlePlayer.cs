@@ -200,9 +200,6 @@ namespace Trial.Battle
         /// <summary>scene text (§5.7 順 9): the grey word for a step that moved no cell with no line of its own.</summary>
         public const string FreeStepStuck = "動けず"; // js: scenes/battle/player.js:67
 
-        /// <summary>scene text (§3.5, review 16): the refusal line for a card pressed while the pile list is open.</summary>
-        public const string DrawerGuide = "一覧を閉じるとプレイできます（Esc）"; // js: scenes/battle/player.js:73
-
         /// <summary>scene text (§2.4 / §3.5, review 17): the guide and the refusal line while the journal is open.</summary>
         public const string JournalGuide = "手記を閉じるとプレイできます（Esc）"; // js: scenes/battle/player.js:79
 
@@ -3229,20 +3226,6 @@ namespace Trial.Battle
         // js: scenes/battle/player.js:2264
         public void SetJournalCheck(Func<bool> fn) => _journalOpen = fn ?? (() => false);
 
-        /// <summary>A card was pressed while the pile list is open: the reason on the refusal line (俊敏's choice's while that waits).</summary>
-        // js: scenes/battle/player.js:2269
-        public void RefuseWhileDrawer()
-        {
-            if (!_alive || _state != BattlePlayerState.Idle) return;
-            if (_freeStep != null)
-            {
-                RefuseWhileChoosing();
-                return;
-            }
-            Sfx("refusal");
-            ShowCauseRefusal("drawer", DrawerGuide);
-        }
-
         /// <summary>A card was pressed while the journal is open (review 17): the reason on the refusal line.</summary>
         // js: scenes/battle/player.js:2276
         public void RefuseWhileJournal()
@@ -3252,11 +3235,10 @@ namespace Trial.Battle
             ShowCauseRefusal("journal", JournalGuide);
         }
 
-        /// <summary>The scene's overlays changed (review 21): a refusal line that asked to close one goes as soon as it is closed.</summary>
+        /// <summary>The scene's overlays changed (review 21): a refusal line that asked to close the journal goes as soon as it is closed.</summary>
         // js: scenes/battle/player.js:2285
-        public void OverlaysChanged(bool drawer, bool journal)
+        public void OverlaysChanged(bool journal)
         {
-            if (!drawer) ClearRefusal("drawer");
             if (!journal) ClearRefusal("journal");
         }
 

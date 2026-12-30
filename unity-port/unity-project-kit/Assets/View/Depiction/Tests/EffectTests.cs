@@ -401,6 +401,7 @@ namespace Depiction.Tests
                 new PileCard { Name = "岩の構え", InPile = 1, InDeck = 1 },
             };
             Assert.That(PileList.BodyText(rows), Is.EqualTo("突き 2 / 3\n岩の構え 1 / 1"));
+            Assert.That(rows.Select(r => r.CountText), Is.EqualTo(new[] { "2 枚（全 3 枚）", "1 枚" }));
             Assert.That(PileList.BodyText(new List<PileCard>()), Is.EqualTo(PileList.Empty));
             Assert.That(new[] { PileKind.Draw, PileKind.Discard, PileKind.Exile }.Select(PileList.TabLabel), Is.EqualTo(new[] { "山札", "捨札", "除外" }));
             Assert.That(PileList.WidthShare, Is.EqualTo(0.30f), "the journal drawer's mirror: the left 30%");

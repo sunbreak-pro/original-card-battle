@@ -1,7 +1,7 @@
 // The card face with its own picture (battle-visual-v1 §6.1, #1039 / #1023): the picture across the top, the name on its
 // lower edge, a row with the reach, the target and the attribute, then the text with the numbers in it. Pure C#: which card
 // has a picture, and where the parts stand (px from the face's top left). In the hand only the top 184 px show at rest, so
-// the text's first line (the blow's damage) stands there. On the picture stand the cost, the attribute's icon and the name only.
+// the text's first line (the blow's damage) stands there. On the picture stand the cost and the name only.
 using System;
 using System.Collections.Generic;
 
@@ -21,9 +21,6 @@ namespace Trial.Geometry
         public const float ShadeTop = 76f;
 
         public const float NameTop = 103f;
-
-        /// <summary>The attribute's icon and the disc behind it, as tall as the cost circle beside it.</summary>
-        public const float AttrDiscX = 72f, AttrDiscY = 11f, AttrDisc = 44f, AttrIcon = 32f;
 
         /// <summary>The row under the picture: the reach and the target from the left, the attribute's word at the right end.</summary>
         public const float InfoTop = ArtH + 2f, InfoH = 25f, InfoLeft = 14f, InfoRight = 12f, InfoGap = 12f;

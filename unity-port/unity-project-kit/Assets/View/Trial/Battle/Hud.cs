@@ -11,10 +11,10 @@
 // HeaderBand.
 //
 // Parts: HeaderBar (Trial.Header), HudStatusPanel (Status.cs), HudOmenBadge (Omen.cs), HudStanceLists (Stances.cs),
-// HudStaminaTag (Stamina.cs), HudPiles (Piles.cs), HudPlayed / HudEndTurn (Bottom.cs), HudResultCard / HudChainBanner /
+// HudStaminaTag (Stamina.cs), HudPiles (Piles.cs), HudFollowUp / HudEndTurn (Bottom.cs), HudResultCard / HudChainBanner /
 // HudLossInk / HudChrome.PlayBanner (Chrome.cs), HudUtil / HudTip.
 // Fills env.Geom.PileMiddle / OmenBox / OmenShown / OmenBoxes / EndTurnBox / StatusBox / StatusBoxes / StanceBox /
-// StanceSlot / CoversPointer / DrawerRight. Plays 'uiClick' for its buttons.
+// StanceSlot / CoversPointer. Plays 'uiClick' for its buttons.
 //
 // It computes no rule. Every number and word comes from the frame and the cues the player hands over and from the ported
 // texts; every box from the ported layout scripts (StatusPanelLayout, StanceList, BattleCamera, HeaderBand) or
@@ -77,11 +77,6 @@ namespace Trial.Battle
         /// </summary>
         private const float BadgeSlideMax = 75f; // js: scenes/battle/hud.js:51
         private const float BadgeSlideMs = 200f; // js: scenes/battle/hud.js:52
-        /// <summary>
-        /// DRAWER_CLEAR — review fix (the pile list's drawer covered the left 36 px of the hero's panel): while the drawer is
-        /// open, the panels keep this far right of its edge (DS README 余白 24).
-        /// </summary>
-        private const float DrawerClear = 24f; // js: scenes/battle/hud.js:57
         /// <summary>FALLEN_GAP / FALLEN_SLIDE — a fallen enemy's grey panel keeps this far off its neighbours, sliding at most this far.</summary>
         private const float FallenGap = 4f; // js: scenes/battle/hud.js:90
         private const float FallenSlide = 24f; // js: scenes/battle/hud.js:91
@@ -224,7 +219,7 @@ namespace Trial.Battle
         private readonly Dictionary<int, EnemyView> _enemies = new Dictionary<int, EnemyView>();
         private readonly List<EnemyView> _order = new List<EnemyView>();
         private readonly HudPiles _piles;
-        private readonly HudPlayed _played;
+        private readonly HudFollowUp _followUp;
         private readonly HudEndTurn _endTurn;
         private readonly HeaderBar _header;
         private readonly HudPlayerPanel _playerFacade;
@@ -333,10 +328,9 @@ namespace Trial.Battle
                     _env.Audio.Play("uiClick");
                     _piles.Toggle(kind);
                 },
-                // The list opened or closed (battle_ui_ux_v2 §2.4: the figures slide right while it is open).
                 OnDrawer = open => _opts.OnDrawer?.Invoke(open),
             });
-            _played = HudPlayed.Create(env);
+            _followUp = new HudFollowUp(env);
             _endTurn = HudEndTurn.Create(env, () => _opts.OnEndTurn?.Invoke());
             _result = HudResultCard.Create(env);
             _lossInk = HudLossInk.Create(env);
@@ -619,7 +613,7 @@ namespace Trial.Battle
             _stances.Bind(f, first);
             _lastFrame = f;
             _piles.Bind(f);
-            _played.Bind(f.Played, !first);
+            _followUp.Bind(f.Played, !first);
             _endTurn.SetEnemyTurn(f.EnemyTurn);
             if (first) _snapNext = true;
         }
@@ -702,10 +696,9 @@ namespace Trial.Battle
             foreach (FollowRow r in rows) r.V.Status.SetWidth(r.W);
             _player.SetWidth(StatusPanelLayout.PlayerWidth);
 
-            // The pile list's drawer (left) covers its share of the screen: the row and the badges keep DRAWER_CLEAR right of it.
-            float lo = Math.Max(StatusPanelLayout.EdgeInset, _piles.Open ? _piles.DrawerRight() + DrawerClear : 0f);
+            float lo = StatusPanelLayout.EdgeInset;
             float hi = L.W - StatusPanelLayout.EdgeInset;
-            float badgeLo = Math.Max(Edge, _piles.Open ? _piles.DrawerRight() + DrawerClear : 0f);
+            float badgeLo = Edge;
             float badgeHi = L.W - Edge;
 
             // StatusPanelLayout.Place for one enemy; the same rule spread over the row for several.
@@ -830,9 +823,6 @@ namespace Trial.Battle
                     spread.Add(HudUtil.Clamp(r.OmenX - HudOmenBadge.BadgeW / 2f, badgeLo, badgeHi - HudOmenBadge.BadgeW));
             }
             float slideShare = (float)(1.0 - Math.Exp(-3.0 * speed * _dtReal / BadgeSlideMs));
-            // Review 19: with the pile list open the row has less room; its badges may slide twice as far
-            // apart, so none covers its neighbour.
-            float slideMax = _piles.Open ? BadgeSlideMax * 2f : BadgeSlideMax;
             float liftShare = (float)(1.0 - Math.Exp(-3.0 * speed * _dtReal / OmenLiftMs));
             for (int i = 0; i < badgeRows.Count; i++)
             {
@@ -841,7 +831,7 @@ namespace Trial.Battle
                 // KeepX's own shift at the screen's (or an open drawer's) edge, and the row's slide apart (at most 75 px) from there.
                 float edgeFree = HudUtil.Clamp(home, badgeLo, badgeHi - HudOmenBadge.BadgeW) - home;
                 float baseLeft = home + edgeFree;
-                float off = (_multi ? HudUtil.Clamp(spread[i], baseLeft - slideMax, baseLeft + slideMax) : spread[i]) - baseLeft;
+                float off = (_multi ? HudUtil.Clamp(spread[i], baseLeft - BadgeSlideMax, baseLeft + BadgeSlideMax) : spread[i]) - baseLeft;
                 EnemyView v = r.V;
                 v.BadgeOff = snap || v.BadgeOff == null || Math.Abs(off - v.BadgeOff.Value) < 0.25f
                     ? off
@@ -1340,7 +1330,7 @@ namespace Trial.Battle
             _stamina.Destroy();
             _items.Destroy();
             _player.Destroy();
-            _played.Destroy();
+            _followUp.Destroy();
             _endTurn.Destroy();
             _header.Destroy();
             _result.Destroy();
@@ -1398,8 +1388,6 @@ namespace Trial.Battle
             // The slot at the end of `side`'s stance list (y 470, where a stance just put down goes; §5.11 順 1), or null when hidden.
             g.StanceSlot = side => StanceSlotBox(side);
             g.CoversPointer = pt => _piles.Covers(pt);
-            // The pile list drawer's right edge (stage px) as it slides in; 0 while closed (the guide line keeps right of it).
-            g.DrawerRight = () => _piles.DrawerRight();
         }
 
         // ---- the omen flight's copy of the badge (face.cloneNode(true)) ----------------------------------------------------

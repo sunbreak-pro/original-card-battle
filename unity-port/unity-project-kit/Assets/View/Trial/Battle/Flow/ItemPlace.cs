@@ -14,19 +14,24 @@ namespace Trial.Battle
 
     public static class ItemPlace
     {
-        /// <summary>Over the stamina tag, whose top is y 826 with two rows of dots. The floor starts at x 300, the hand at x 292.</summary>
-        public const float X = 32f, Y = 756f, Size = 64f, Gap = 8f, Picture = 52f;
+        /// <summary>Over the end-turn plate, as wide as it, in the hollow of the altar's right half (BattleFrameArt.AltarRight).</summary>
+        public const float X = L.EndTurn.X, Y = 876f, Size = 64f, Gap = 16f, Picture = 52f;
+
+        /// <summary>The right edge of the 追撃 badge: left of the slots and clear of the hollow's edge.</summary>
+        public const float FollowUpRight = X - 16f, FollowUpTop = Y + (Size - Depiction.PlayedLayout.Size) / 2f;
 
         public const float ArrowW = 44f, ArrowH = 36f, ArrowGap = 6f;
 
-        public const float TipW = 320f, TipGap = 10f;
+        /// <summary>The tip ends at the slots' right edge.</summary>
+        public const float TipW = 320f, TipGap = 10f, TipX = L.EndTurn.X + L.EndTurn.W - TipW;
 
         public static float Left(int index) => X + index * (Size + Gap);
 
         /// <summary>The arrow over slot <paramref name="index"/>: back on the left, forward on the right, inside the screen's edge.</summary>
         public static float ArrowLeft(int index, int dir)
         {
-            float pair = Math.Max(X, Left(index) + Size / 2f - (ArrowW + ArrowGap / 2f));
+            const float pairW = 2f * ArrowW + ArrowGap;
+            float pair = Math.Min(L.EndTurn.X + L.EndTurn.W - pairW, Left(index) + (Size - pairW) / 2f);
             return dir < 0 ? pair : pair + ArrowW + ArrowGap;
         }
 
