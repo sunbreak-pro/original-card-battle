@@ -17,7 +17,8 @@ namespace Depiction
             // Layer 1's enemies, from the highest painted point (the spear's tip, the fin, the antlers) to the soles: the sizes
             // Koudai-san set by hand or left as shown (2026-12-29). The trial draws them this tall under each one's own camera
             // on layer 1 (Trial.Battle.BattleCamera).
-            ["polearm_warped"] = 531f,
+            // Its horns at 1.2 of the hero (240 px in its fight), a little taller as Koudai-san asked (2026-12-30); the spear reaches over them.
+            ["polearm_warped"] = 348f,
             ["shadow_hound"] = 215f,
             ["sprout_stag"] = 272f,
             ["vine_crown_stag"] = 644f,
