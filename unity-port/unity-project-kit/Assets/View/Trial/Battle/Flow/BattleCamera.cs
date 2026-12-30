@@ -15,6 +15,9 @@ namespace Trial.Battle
         /// <summary>A cell is this share of the hero's height.</summary>
         public const float CellOfHero = 0.85f;
 
+        /// <summary>Against several enemies, who stand on neighbouring cells: room for a beast's head behind the one before it.</summary>
+        public const float CellOfHeroInGroup = 1f;
+
         /// <summary>The line's longest, centred on the screen: 180 px stay free on both sides for a figure wider than its cell.</summary>
         public const float MaxLine = 1560f;
 
@@ -24,12 +27,13 @@ namespace Trial.Battle
         // Deeper layers are seen from further off, so the hero is smaller in them.
         private static readonly float[] LayerNear = { 1.20f, 1.15f, 1.10f, 1.10f, 1.05f, 1f, 1f };
 
-        // By the art id of the enemy; one not listed is seen as its layer is. The parasites that rise are not listed: the
-        // camera is set as the battle opens.
+        // By the art id of the enemy; one not listed is seen as its layer is. A parasite has its host's: it rises in the host's
+        // fight, and the camera is set as the battle opens.
         private static readonly Dictionary<string, float> FightNear = new Dictionary<string, float>(StringComparer.Ordinal)
         {
             ["shadow_hound"] = 0.90f,
             ["sprout_stag"] = 0.92f,
+            ["sprout_stag_bud"] = 0.92f,
             ["mushroom_folk"] = 1.08f,
             ["forest_slime"] = 1.08f,
         };
@@ -45,27 +49,33 @@ namespace Trial.Battle
         public float Left { get; }
         public float Right => Left + Cells * CellWidth;
 
-        private readonly float _enemyScale;
+        private readonly bool _boss;
 
-        private BattleCamera(float near, float filedNear, int cells)
+        private BattleCamera(float near, bool boss, bool group, int cells)
         {
             Near = near;
             Cells = Math.Max(1, cells);
             HeroHeight = HeroAtWhole * near;
-            CellWidth = Math.Min((float)Math.Round(HeroHeight * CellOfHero), MaxLine / Cells);
+            CellWidth = Math.Min((float)Math.Round(HeroHeight * (group ? CellOfHeroInGroup : CellOfHero)), MaxLine / Cells);
             Left = (L.W - Cells * CellWidth) / 2f;
-            _enemyScale = near / filedNear;
+            _boss = boss;
         }
 
         /// <summary>The camera of a battle on `layer` against the enemies wearing `artIds`: of several, the one that wants most room sets it.</summary>
         public static BattleCamera For(int layer, bool boss, IEnumerable<string> artIds, int cells)
         {
-            if (boss) return new BattleCamera(1f, 1f, cells);
             float fight = float.PositiveInfinity;
-            foreach (string id in artIds ?? Array.Empty<string>()) fight = Math.Min(fight, FightNear.TryGetValue(id ?? "", out float n) ? n : 1f);
+            int enemies = 0;
+            foreach (string id in artIds ?? Array.Empty<string>())
+            {
+                fight = Math.Min(fight, FightNearOf(id));
+                enemies++;
+            }
             if (float.IsPositiveInfinity(fight)) fight = 1f;
-            return new BattleCamera(NearOf(layer, fight), NearOf(HeightsLayer, fight), cells);
+            return new BattleCamera(boss ? 1f : NearOf(layer, fight), boss, enemies > 1, cells);
         }
+
+        private static float FightNearOf(string artId) => FightNear.TryGetValue(artId ?? "", out float n) ? n : 1f;
 
         // Under 1 the backdrop would not reach the screen's edges.
         private static float NearOf(int layer, float fight) =>
@@ -75,7 +85,8 @@ namespace Trial.Battle
         public float EnemyHeight(string artId, int size, bool pictured)
         {
             float own = pictured ? FigureHeights.Of(artId) : 0f;
-            return own > 0f ? own * _enemyScale : FigureFrame.HeightFor(size) * HeroHeight / HeroOfSilhouettes;
+            // Its height was chosen beside the hero of its own fight, so beside others it keeps that proportion to the hero.
+            return own > 0f ? own * (_boss ? 1f : Near / NearOf(HeightsLayer, FightNearOf(artId))) : FigureFrame.HeightFor(size) * HeroHeight / HeroOfSilhouettes;
         }
 
         /// <summary>A figure stands in the middle of the cells it takes.</summary>
