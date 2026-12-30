@@ -587,7 +587,7 @@ namespace Trial.Battle
             Side s = SideOf(side);
             int n = Math.Max(1, StanceList.Frames(s.RowsCount));
             float top = TopOf(n - 1);
-            return new StageBox(StanceList.LeftOf(side), top, StanceList.Width, StanceList.SlotTop + StanceList.RowHeight - top);
+            return new StageBox(StanceList.LeftOf(side), top, StanceList.Width, TopOf(0) + StanceList.RowHeight - top);
         }
 
         /// <summary>Moves `side`'s list to its high place or back (a short fade in at the new place, on real time).</summary>
@@ -652,7 +652,7 @@ namespace Trial.Battle
             if (s.High) return new StageBox(StanceList.LeftOf(side), HighTop, StanceList.Width, StanceList.RowHeight);
             int n = Math.Max(1, s.Frames.Count);
             float top = TopOf(n - 1);
-            return new StageBox(StanceList.LeftOf(side), top, StanceList.Width, StanceList.SlotTop + StanceList.RowHeight - top);
+            return new StageBox(StanceList.LeftOf(side), top, StanceList.Width, TopOf(0) + StanceList.RowHeight - top);
         }
 
         /// <summary>slotOf(side) (§5.11 順 1): the frame a stance just put down goes to — the slot, or the high place's one frame; null when hidden.</summary>
