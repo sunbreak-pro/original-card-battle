@@ -24,6 +24,8 @@ namespace Trial.Explore
         private void StartReading()
         {
             BoxGraphic.On(Root).raycastTarget = true; // no press falls through to the battle
+            // A battle opened without the press on the entry leaves the session waiting for it: the map would offer 「戦闘を始める」.
+            Session.StartEntryBattle();
             EndLifeBtn.Click += CloseReading;
             PopKeys = KeysWithFocus(OnReadingKey);
             HintOverride = ExploreText.ReadingHint;

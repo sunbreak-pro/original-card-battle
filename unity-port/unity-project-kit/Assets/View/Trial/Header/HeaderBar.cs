@@ -385,7 +385,9 @@ namespace Trial.Header
                 Label.SetColor(_days, frozen ? DsTokens.Steel : DsTokens.Ink);
                 _calendarIcon.Show(frozen ? HeaderBand.Pictures.CalendarStill : HeaderBand.Pictures.Calendar, HeaderBand.Icons.Hourglass, frozen ? DsTokens.Steel : DsTokens.Ink);
             }
+            Label.SetText(_daysLead, days.Lead);
             Label.SetText(_days, days.Number);
+            Label.SetText(_daysTail, days.Tail);
             Label.SetText(_note, note);
             float leadW = Ocb.TextWidth(days.Lead, _wordsS), daysW = Ocb.TextWidth(days.Number, _daysS), tailW = Ocb.TextWidth(days.Tail, _wordsS);
             float noteW = note.Length > 0 ? Ocb.TextWidth(note, _noteS) : 0f;
