@@ -36,6 +36,7 @@ namespace DungeonCore
 
         internal static IReadOnlyDictionary<int, IReadOnlyList<int>> EdgesOf(Wood wood, WoodRecord record) =>
             wood.Places.ToDictionary(p => p.Id,
-                p => (IReadOnlyList<int>)wood.Paths.Where(e => e.From == p.Id && !record.IsShut(e)).Select(e => e.To).ToList());
+                p => (IReadOnlyList<int>)wood.Paths.Where(e => e.From == p.Id && !record.IsShut(e)).Select(e => e.To)
+                    .Concat(record.Trodden.Where(e => e.From == p.Id).Select(e => e.To)).ToList());
     }
 }

@@ -154,8 +154,8 @@ namespace Trial.Bridge
         /// <summary>The heading row of the shelf (品の棚 and what to do with it).</summary>
         public static readonly TableBox ShelfHead = new TableBox(Shelf.X + 1f + ShelfPadX, Shelf.Y + 1f + ShelfPadY, Shelf.W - 2f - 2f * ShelfPadX, 32f);
 
-        /// <summary>One thing on the shelf: the socket (62) for its art and its name under it in two lines at most.</summary>
-        public const float ItemW = 68f, SocketSize = 62f, ItemNameGap = 6f, ItemNameLine = 20f, ItemNameLines = 2f;
+        /// <summary>One thing on the shelf: the socket for its art and its name under it in two lines at most.</summary>
+        public const float ItemW = 58f, SocketSize = 56f, ItemNameGap = 6f, ItemNameLine = 20f, ItemNameLines = 2f;
 
         public const float ItemH = SocketSize + ItemNameGap + ItemNameLine * ItemNameLines;
 
@@ -251,7 +251,7 @@ namespace Trial.Bridge
         public const float ReaderPadX = 16f, ReaderPadY = 14f;
 
         /// <summary>The painted picture (its dark edge inside) in the shelf's socket, in a full slot and in the reading panel.</summary>
-        public const float ShelfPicture = 50f, SlotPicture = 40f, ReaderPicture = 64f;
+        public const float ShelfPicture = 46f, SlotPicture = 40f, ReaderPicture = 64f;
 
         /// <summary>A thing's lines in the reading panel: beside the picture its name (34) and effect (30), under it the note.</summary>
         public const float ReaderNameLine = 34f, ReaderEffectLine = 30f, ReaderPictureGap = 14f, ReaderNoteGap = 8f;
@@ -393,7 +393,7 @@ namespace Trial.Bridge
         /// </summary>
         public const string StarterPreset = "最初期の束";
 
-        /// <summary>「左の 8 つが道具（探索の 4 つ、戦闘の 4 つ）、右の 5 つが消耗品です。押すと荷に入ります。」 from the catalogue.</summary>
+        /// <summary>「左の 9 つが道具（探索の 5 つ、戦闘の 4 つ）、右の 9 つが消耗品です。押すと荷に入ります。」 from the catalogue.</summary>
         public static string ShelfLead
         {
             get
@@ -444,6 +444,8 @@ namespace Trial.Bridge
             ["ryushi"] = "M6 11h12l-1.5 9h-9zM5 8h14v3H5zM12 2c1.6 2 1.6 3.4 0 4.4c-1.6-1-1.6-2.4 0-4.4z",
             ["haidama"] = "M18 14a6 6 0 1 1-12 0a6 6 0 1 1 12 0zM12 8V5l3-2M8 14h3M13 17h2",
             ["kazakiribane"] = "M4 20 9 15M9 15c-1-6 3-11 11-12c0 8-5 13-11 12zM9 15l7-8",
+            ["ryukotsu_no_rashin"] = "M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0zM15.5 8.5 13 13l-4.500 2.500L11 11zM12 4V2",
+            ["mejirushi_no_himo"] = "M17 8a5 3 0 1 1-10 0a5 3 0 1 1 10 0zM7 8v7c0 1.700 2.200 3 5 3s5-1.300 5-3V8M7 11.500c0 1.700 2.200 3 5 3s5-1.300 5-3M16 17l3 4M14 18l1 4",
         };
 
         /// <summary>The line art of a tool or consumable (a 24 × 24 path), or null for an id without one.</summary>

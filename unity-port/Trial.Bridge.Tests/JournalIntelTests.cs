@@ -390,6 +390,8 @@ namespace Trial.Bridge.Tests
             if (ExplorationReducer.CanInterlude(st)) { s.Act(ScreenAction.GoToInterlude); return true; }
             // a king down with the others standing: no way down from the king's room, the life ends alive (#888)
             if (st.Phase == RunPhase.LayerCleared && st.Profile.IsKingLayer) { s.Act(ScreenAction.AskEndLife); s.Act(ScreenAction.ConfirmEndLife); return true; }
+            // the place just reached turned out to be a 休息, which waits at its door for the choice
+            if (s.DoorNode >= 0) { Assert.That(s.Step(s.DoorNode), Is.True); return true; }
             List<MapNode> open = st.Map.Nodes.Where(n => ExplorationReducer.CanStep(st, n.Id)).ToList();
             List<MapNode> fresh = open.Where(n => !st.HasResolved(n.Id)).ToList();
             MapNode node = pick(fresh.Count > 0 ? fresh : open);
@@ -467,7 +469,7 @@ namespace Trial.Bridge.Tests
             List<DeckRow> rows = deck.Take(deck.Count - 3)
                 .Concat(new[] { new DeckRow("obs-1", "observe"), new DeckRow("obs-2", "observe"), new DeckRow("obs-3", "observe") }).ToList();
             int saves = 0;
-            foreach (ulong seed in new ulong[] { 78, 90, 77, 83, 84, 88, 94, 60, 62, 63, 73, 99, 100, 101, 102, 103, 104 })
+            foreach (ulong seed in new ulong[] { 78, 90, 77, 83, 84, 88, 94, 60, 62, 63, 73, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108 })
             {
                 LifeStartData start = StartData(seed, rows);
                 Expedition raw = Life.LifeSetup(Clone(start)).Expedition;

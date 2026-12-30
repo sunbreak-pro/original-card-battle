@@ -178,6 +178,8 @@ namespace Trial.Bridge.Tests
                     s.Act(ScreenAction.ConfirmEndLife);
                     continue;
                 }
+                // the place just reached turned out to be a 休息, which waits at its door for the choice
+                if (s.DoorNode >= 0) { Assert.That(s.Step(s.DoorNode), Is.True); continue; }
                 List<MapNode> open = st.Map.Nodes.Where(n => ExplorationReducer.CanStep(st, n.Id)).ToList();
                 Assert.That(open.Count, Is.GreaterThan(0), "no open node");
                 List<MapNode> fresh = open.Where(n => !st.HasResolved(n.Id)).ToList();

@@ -37,6 +37,10 @@ namespace Exploration
         public const string PathKnown = "stroke: rgba(42,28,16,.6); stroke-width: 2.5; stroke-dasharray: 7 7;",
             PathKnownUnder = "stroke: rgba(230,220,194,.9); stroke-width: 7; stroke-dasharray: none;";
 
+        /// <summary>A branch the player may stray along, drawn while the card of the place they aim at is up: ink, for amber is only where they can go.</summary>
+        public const string Branch = "stroke: #2a1c10; stroke-width: 4; stroke-dasharray: 1 10; stroke-linecap: round; fill: none;",
+            BranchUnder = "stroke: rgba(230,220,194,.9); stroke-width: 10; stroke-linecap: round; fill: none;";
+
         private const string Root = "ExploreMap/journal-";
 
         /// <summary>The layers whose map is painted.</summary>
@@ -186,6 +190,11 @@ namespace Exploration
                 list.Add(new CardObstacle(MapLayout.AreaCentreX + MapLayout.OffsetX(n.SpotX), MapLayout.AreaCentreY + MapLayout.OffsetY(n.SpotY),
                     screen.Strata.Width(n.Kind), screen.Strata.Height(n.Kind), cost));
             }
+            // the branches of a place that may be strayed from are read together with its card
+            NodePanel aimed = own < 0 ? null : screen.Node(own);
+            if (aimed != null)
+                foreach (Tunnel t in aimed.Branches)
+                    list.Add(Between(Math.Min(t.Start.X, t.End.X), Math.Min(t.Start.Y, t.End.Y), Math.Max(t.Start.X, t.End.X), Math.Max(t.Start.Y, t.End.Y), KeepClear));
             float right = StageW - CardEdge, bottom = StrataLayout.StageBottom;
             list.Add(Between(StrataLayout.DetailLeft, PanelTop, right, panelBottom, PanelCost));
             list.Add(Between(StrataLayout.DetailLeft, panelBottom, right, bottom, CarriedCost));

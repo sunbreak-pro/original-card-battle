@@ -91,13 +91,45 @@ namespace Exploration
             return new MapPoint(lower.X, lower.Y - BlockUp);
         }
 
+        /// <summary>How far from the foot of the place the player stands on a branch begins, and its length.</summary>
+        private const float BranchFrom = 34f, BranchLength = 92f;
+
+        /// <summary>
+        /// A short branch off toward a place the player may stray to. It points at the cell, not the place, and stops short,
+        /// so it tells that the way forks and not where it ends.
+        /// </summary>
+        public static Tunnel Branch(Wood wood, int from, int to)
+        {
+            WildPlace here = wood.Place(from), there = wood.Place(to);
+            MapPoint foot = FootOf(here);
+            float dx = (there.CellX - here.CellX) * CellW, dy = (there.CellY - here.CellY) * CellH;
+            float len = (float)Math.Sqrt(dx * dx + dy * dy);
+            MapPoint Along(float d) => new MapPoint(foot.X + dx / len * d, foot.Y + dy / len * d);
+            MapPoint a = Along(BranchFrom), b = Along(BranchFrom + BranchLength);
+            return new Tunnel(a, a, Along(BranchFrom + BranchLength / 3f), Along(BranchFrom + BranchLength * 2f / 3f), b, b);
+        }
+
+        /// <summary>The walk of a stray: it sets out the way the player chose, and bends off to where it ends.</summary>
+        public static Tunnel StrayPath(Wood wood, Stray stray)
+        {
+            WildPlace start = wood.Place(stray.From), end = wood.Place(stray.Landed);
+            MapPoint a = FootOf(start), b = FootOf(end), meant = FootOf(wood.Place(stray.Meant));
+            var c1 = new MapPoint(a.X + (meant.X - a.X) * 0.7f, a.Y + (meant.Y - a.Y) * 0.7f);
+            var c2 = new MapPoint((meant.X + b.X) / 2f, (meant.Y + b.Y) / 2f);
+            return new Tunnel(PlaceAt(start), a, c1, c2, b, PlaceAt(end));
+        }
+
+        private static MapPoint FootOf(WildPlace place)
+        {
+            MapPoint at = PlaceAt(place);
+            return new MapPoint(at.X, at.Y + FootDown(place.Row == Wood.BossRow ? NodeKind.Boss : NodeKind.Unknown));
+        }
+
         /// <summary>The path from a place to the next one, from foot to foot.</summary>
         public static Tunnel Path(Wood wood, int from, int to)
         {
             WildPlace start = wood.Place(from), end = wood.Place(to);
-            MapPoint p = PlaceAt(start), q = PlaceAt(end);
-            var a = new MapPoint(p.X, p.Y + FootDown(start.Row == Wood.BossRow ? NodeKind.Boss : NodeKind.Unknown));
-            var b = new MapPoint(q.X, q.Y + FootDown(end.Row == Wood.BossRow ? NodeKind.Boss : NodeKind.Unknown));
+            MapPoint p = PlaceAt(start), q = PlaceAt(end), a = FootOf(start), b = FootOf(end);
             float dx = b.X - a.X, dy = b.Y - a.Y, s = (from + to) % 2 == 1 ? Bend : -Bend;
             var c1 = new MapPoint(a.X + dx * 0.3f - dy * s, a.Y + dy * 0.3f + dx * s);
             var c2 = new MapPoint(a.X + dx * 0.7f + dy * s * BendBack, a.Y + dy * 0.7f - dx * s * BendBack);
@@ -165,8 +197,45 @@ namespace Exploration
         /// <summary>The way toward a place not seen yet.</summary>
         public const string WayNote = "まだ行ったことのない道。着くまで、何があるかは分からない";
 
-        /// <summary>A scene of the wood next to the player, and one farther off. Neither tells that something is hidden in it.</summary>
-        public const string SceneWayNote = "道が続いている。近くまで行ける", SceneFarNote = "森の中に見える景色";
+        /// <summary>
+        /// A scene of the wood a path leads to, one near enough to walk straight to, and one farther off. None tells that
+        /// something is hidden in it.
+        /// </summary>
+        public const string SceneWayNote = "道が続いている。近くまで行ける", SceneCutNote = "道はないが、木の間を抜けて行ける",
+            SceneFarNote = "森の中に見える景色。もう少し近づくと、直接行ける";
+
+        /// <summary>From this many percent on a step strays easily; under <see cref="RareDrift"/> hardly.</summary>
+        public const int LikelyDrift = 35;
+
+        private const int RareDrift = 20;
+
+        /// <summary>What a place's card says of straying on the way there, with the reason that weighs most.</summary>
+        public static string DriftLine(WildDrift drift, bool open, bool compass)
+        {
+            string how = drift.Percent >= LikelyDrift ? "道をそれやすい" : drift.Percent < RareDrift ? "道をそれにくい" : "道をそれることがある";
+            string why = drift.Percent < RareDrift ? (compass ? "竜骨の羅針が向きを示している" : open ? "木がまばらで、見通しがよい" : "行き先が見えている")
+                : drift.Pulled ? "近くの景色に気を取られる" : "木が深く、先が見えない";
+            return how + "。" + why;
+        }
+
+        public static readonly SignRow LikelySign = new SignRow("ここからは、道をそれやすい", "近くの景色に気を取られる");
+
+        public static SignRow MarkedSign(int steps) => new SignRow($"あと {steps} 回、道をそれない", "目印の紐を結びながら進んでいる");
+
+        /// <summary>What a stray came of, so that the player can see why they are not where they meant to be.</summary>
+        public static SignRow StraySign(Wood wood, Stray stray) => new SignRow(
+            StrayLine(wood, stray),
+            stray.Pulled ? $"「{MarkName(WildLook.MarkOf(wood.Place(stray.Landed)))}」に引き寄せられた" : "木が深く、まっすぐ進めなかった");
+
+        public static string StrayLine(Wood wood, Stray stray) =>
+            $"{Toward(wood, stray.From, stray.Meant)}へ進むつもりが、{Toward(wood, stray.From, stray.Landed)}へそれた";
+
+        /// <summary>The way from one place to another, as one of the eight.</summary>
+        public static string Toward(Wood wood, int from, int to)
+        {
+            WildPlace a = wood.Place(from), b = wood.Place(to);
+            return (b.CellY < a.CellY ? "北" : b.CellY > a.CellY ? "南" : "") + (b.CellX > a.CellX ? "東" : b.CellX < a.CellX ? "西" : "");
+        }
 
         /// <summary>The way into the boss's place, which can be felt from next door.</summary>
         public const string BossWayNote = "すぐ先に、大きな気配がある";

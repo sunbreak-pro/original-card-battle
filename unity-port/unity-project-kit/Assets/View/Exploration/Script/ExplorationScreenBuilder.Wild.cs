@@ -17,8 +17,26 @@ namespace Exploration
             if (node.Id == session.DoorNode) return WildText.DoorNote;
             if (standing != NodeStanding.Far && standing != NodeStanding.Reachable) return null;
             if (!session.IsSeen(node.Id)) return node.Kind == NodeKind.Boss ? WildText.BossWayNote : WildText.WayNote;
-            if (session.IsScene(node.Id)) return standing == NodeStanding.Reachable ? WildText.SceneWayNote : WildText.SceneFarNote;
+            if (session.IsScene(node.Id)) return standing != NodeStanding.Reachable ? WildText.SceneFarNote
+                : session.State.Map.Neighbours(session.State.CurrentNodeId).Contains(node.Id) ? WildText.SceneWayNote : WildText.SceneCutNote;
             return session.IsRemembered(node.Id) ? WildText.RememberedNote(session.State.Map.Record.KindAt(node.Id).Value) : null;
+        }
+
+        private static string DriftLine(ExplorationState state, WildDrift drift) =>
+            WildText.DriftLine(drift, state.Map.Wood.Place(state.CurrentNodeId).Quarter == WildQuarter.Middle, state.Loadout.StrayCut > 0);
+
+        /// <summary>What to say of straying before anything else: the stray the player just took, or that one is likely from here.</summary>
+        private static IEnumerable<SignRow> StraySigns(ExplorationSession session)
+        {
+            ExplorationState state = session.State;
+            if (session.Strayed is Stray stray)
+            {
+                yield return WildText.StraySign(state.Map.Wood, stray);
+                yield break;
+            }
+            if (state.SureSteps > 0) yield return WildText.MarkedSign(state.SureSteps);
+            else if (state.Phase == RunPhase.Exploring && state.ReachableUnresolved().Any(id => session.DriftTo(id).Percent >= WildText.LikelyDrift))
+                yield return WildText.LikelySign;
         }
 
         private static string PlaceName(ExplorationState state, int nodeId) => WildText.MarkName(WildLook.MarkOf(state.Map.Wood.Place(nodeId)));

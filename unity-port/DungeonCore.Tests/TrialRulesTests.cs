@@ -70,7 +70,7 @@ namespace DungeonCore.Tests
             Assert.That(lo.InterludeBonus, Is.EqualTo(0));
             Assert.That(lo.ChoosesSurvey, Is.False);
             var ex = Assert.Throws<ArgumentException>(() => new RunLoadout(new[] { Pill }, null, 3, trial: true));
-            Assert.That(ex!.Message, Does.StartWith("a trial tool is one of the eight tools of tools_and_consumables_v4.md §2"));
+            Assert.That(ex!.Message, Does.StartWith("a trial tool is one of the tools of tools_and_consumables_v4.md §2"));
         }
 
         [Test]

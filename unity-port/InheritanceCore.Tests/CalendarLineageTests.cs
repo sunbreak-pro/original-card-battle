@@ -229,7 +229,7 @@ namespace InheritanceCore.Tests
         public void TheWoodStaysWithALifeThatCameBack_AndIsGoneWithOneThatFell()
         {
             var wood = new WoodRecord(18446744073709551615UL, new[] { new WildSeen(4, NodeKind.Rest), new WildSeen(1, NodeKind.Battle) },
-                new[] { new WildShut(Wood.Grow(18446744073709551615UL).Paths[5], WildBlock.Log) });
+                new[] { new WildShut(Wood.Grow(18446744073709551615UL).Paths[5], WildBlock.Log) }, new[] { new WildPath(1, 4) });
             foreach (bool carryOver in new[] { false, true })
             {
                 Lineage lineage = Inheritance.NewLineage(5UL, carryOver);
@@ -240,7 +240,7 @@ namespace InheritanceCore.Tests
                 lineage = End(lineage, RunPhase.Survived, wood);
                 Assert.That(lineage.Player.Wood, Is.SameAs(wood));
                 WoodRecord read = Inheritance.Deserialize(Inheritance.Serialize(lineage)).Player.Wood!;
-                Assert.That((read.Seed, read.Seen, read.Shut), Is.EqualTo((wood.Seed, wood.Seen, wood.Shut)));
+                Assert.That((read.Seed, read.Seen, read.Shut, read.Trodden), Is.EqualTo((wood.Seed, wood.Seen, wood.Shut, wood.Trodden)));
                 Assert.That(Inheritance.NoteCarving(lineage).Player.Wood, Is.SameAs(wood));
                 Assert.That(End(lineage, RunPhase.Fallen, wood).Player.Wood, Is.Null);
             }
@@ -248,10 +248,15 @@ namespace InheritanceCore.Tests
 
         [TestCase("{\"Seed\":\"5\",\"Seen\":[{\"NodeId\":21,\"Kind\":\"Rest\"}],\"Shut\":[]}")]
         [TestCase("{\"Seed\":\"5\",\"Seen\":[{\"NodeId\":2,\"Kind\":\"9\"}],\"Shut\":[]}")]
-        [TestCase("{\"Seed\":\"5\",\"Seen\":[],\"Shut\":[{\"From\":0,\"To\":20,\"Block\":\"Log\"}]}")]
+        [TestCase("{\"Seed\":\"5\",\"Seen\":[],\"Shut\":[{\"From\":0,\"To\":20,\"Block\":\"Log\"}],\"Trodden\":[]}")]
+        [TestCase("{\"Seed\":\"5\",\"Seen\":[],\"Shut\":[],\"Trodden\":[{\"From\":4,\"To\":1}]}")]
         [TestCase("{\"Seed\":5,\"Seen\":[],\"Shut\":[]}")]
         [TestCase("{\"Seed\":\"5\"}")]
         public void AWoodThatDoesNotFitItsSeedIsRefused(string json) =>
             Assert.That(() => PlayerKnowledge.WoodFromJson(Json.Parse(json)), Throws.InstanceOf<Exception>());
+
+        [Test]
+        public void AWoodFromBeforeAnyoneCouldStray_IsGrownAnew() =>
+            Assert.That(PlayerKnowledge.WoodFromJson(Json.Parse("{\"Seed\":\"5\",\"Seen\":[{\"NodeId\":2,\"Kind\":\"Rest\"}],\"Shut\":[{\"From\":0,\"To\":20,\"Block\":\"Log\"}]}")), Is.Null);
     }
 }

@@ -27,6 +27,14 @@ public class WildMapTests
     }
 
     [Test]
+    public void LivesThatFollowEachOtherWalkDifferentWoods()
+    {
+        var woods = Enumerable.Range(0, 300).Select(life => Wood.Grow(unchecked((ulong)life * SeededRng.Gamma + 1)))
+            .Select(w => string.Join(",", w.Places.Select(p => (p.CellX, p.CellY, p.Mark)))).ToList();
+        Assert.That(woods, Is.Unique);
+    }
+
+    [Test]
     public void EveryWoodOpensFourWaysAndHidesOneBossSixDaysOff()
     {
         foreach (Wood wood in Woods())
@@ -128,6 +136,148 @@ public class WildMapTests
             Assert.That(WildMap.Of(1, seed + 1, map.Record).Record!.Shut, Is.EqualTo(map.Record!.Shut), "the next walk finds them shut");
         }
         Assert.That(fell, Is.GreaterThan(400));
+    }
+
+    private static ExplorationState StandingOn(LayerMap map, int id, RunLoadout? loadout = null)
+    {
+        ExplorationState state = ExplorationReducer.Enter(Lair.Of(1), map, loadout ?? new RunLoadout(), 50, 50, 10, CalendarState.Fresh);
+        foreach (int next in Way(map, 0, id)) state = ExplorationReducer.Step(state.With(map: state.Map.Reveal(next, NodeKind.Event)), next);
+        return state;
+    }
+
+    private static IEnumerable<int> Way(LayerMap map, int from, int to)
+    {
+        var back = new Dictionary<int, int> { [to] = to };
+        var open = new Queue<int>(back.Keys);
+        while (open.Count > 0)
+        {
+            int at = open.Dequeue();
+            foreach (int n in map.Neighbours(at)) if (back.TryAdd(n, at)) open.Enqueue(n);
+        }
+        for (int at = from; at != to;) yield return at = back[at];
+    }
+
+    [Test]
+    public void ASceneNearByIsWalkedStraightTo_AndTheWayStays()
+    {
+        int walked = 0;
+        foreach (Wood wood in Woods(120))
+        {
+            LayerMap map = WildMap.Of(1, wood.Seed);
+            foreach (WildPlace from in wood.Places)
+                foreach (int to in wood.CutsFrom(from.Id))
+                {
+                    WildPlace scene = wood.Place(to);
+                    Assert.That(scene.Scene, Is.Not.Null);
+                    Assert.That(System.Math.Max(System.Math.Abs(from.CellX - scene.CellX), System.Math.Abs(from.CellY - scene.CellY)), Is.LessThanOrEqualTo(2));
+                    Assert.That(wood.Paths, Has.No.Member(Wood.PathOf(from.Id, to)), "a path is the way where there is one, shut or not");
+                    LayerMap trodden = map.Tread(from.Id, to);
+                    Assert.That(trodden.Neighbours(to), Has.Member(from.Id), "the way back");
+                    Assert.That(WildMap.Of(1, 9, trodden.Record).Neighbours(from.Id), Has.Member(to), "the next walk finds it");
+                    walked++;
+                }
+            int cut = wood.CutsFrom(0).DefaultIfEmpty(-1).First();
+            if (cut < 0) continue;
+            ExplorationState state = ExplorationReducer.Enter(Lair.Of(1), map, new RunLoadout(), 50, 50, 10, CalendarState.Fresh);
+            ExplorationState there = ExplorationReducer.Step(state.With(map: map.Reveal(cut, NodeKind.Event)), cut);
+            Assert.That(there.DaysLeft, Is.EqualTo(state.DaysLeft - 1), "one day, as by a path");
+            Assert.That(there.Map.Neighbours(0), Has.Member(cut));
+        }
+        Assert.That(walked, Is.GreaterThan(500));
+    }
+
+    [Test]
+    public void NoWayAcrossBringsTheBossNearerThanFiveSteps()
+    {
+        foreach (Wood wood in Woods())
+        {
+            LayerMap map = WildMap.Of(1, wood.Seed);
+            var steps = new Dictionary<int, int> { [0] = 0 };
+            var open = new Queue<int>(steps.Keys);
+            while (open.Count > 0)
+            {
+                int at = open.Dequeue();
+                foreach (int next in map.Reach(at)) if (steps.TryAdd(next, steps[at] + 1)) open.Enqueue(next);
+            }
+            Assert.That(steps[Wood.PlaceCount - 1], Is.InRange(5, 6), $"seed {wood.Seed}");
+        }
+    }
+
+    [Test]
+    public void AStrayEndsBesideTheWayMeant_NeverAtTheBossOrATrace_NorAcrossAShutPath()
+    {
+        int drifts = 0;
+        for (ulong seed = 0; seed < 60; seed++)
+        {
+            LayerMap map = WildMap.Of(1, seed, trace: true);
+            Wood wood = map.Wood!;
+            foreach (WildPlace here in wood.Places.Where(p => p.Id != 0 && p.Id != Wood.PlaceCount - 1 && p.Id != wood.TracePlace))
+            {
+                if (Way(map, 0, here.Id).Any(id => id == Wood.PlaceCount - 1 || id == wood.TracePlace)) continue;
+                ExplorationState state = StandingOn(map, here.Id);
+                foreach (int to in state.ReachableUnresolved())
+                {
+                    WildDrift drift = WildRules.Drift(state, to, false);
+                    Assert.That(WildRules.Drift(state, to, true), Is.EqualTo(WildDrift.None), "never twice running");
+                    if (to == Wood.PlaceCount - 1) Assert.That(drift, Is.EqualTo(WildDrift.None));
+                    if (drift.Aside.Count == 0) continue;
+                    drifts++;
+                    Assert.That(drift.Percent, Is.InRange(5, 40));
+                    Assert.That(drift.Aside, Has.None.EqualTo(to).And.None.EqualTo(Wood.PlaceCount - 1).And.None.EqualTo(wood.TracePlace));
+                    foreach (int id in drift.Aside)
+                    {
+                        WildPlace p = wood.Place(id), goal = wood.Place(to);
+                        Assert.That(state.HasResolved(id), Is.False);
+                        Assert.That(System.Math.Max(System.Math.Abs(p.CellX - here.CellX), System.Math.Abs(p.CellY - here.CellY)), Is.EqualTo(1));
+                        Assert.That((p.CellX - here.CellX) * (goal.CellX - here.CellX) + (p.CellY - here.CellY) * (goal.CellY - here.CellY), Is.Positive, "never back the other way");
+                    }
+                    int? landed = WildRules.DrawStray(drift, wood, new SeededRng(seed));
+                    if (landed != null) Assert.That(drift.Aside, Has.Member(landed.Value));
+                    WildPath aside = Wood.PathOf(here.Id, drift.Aside[0]);
+                    if (wood.Paths.Contains(aside))
+                        Assert.That(WildRules.Drift(state.With(map: state.Map.Shut(new WildShut(aside, WildBlock.Rocks))), to, false).Aside, Has.No.Member(drift.Aside[0]));
+                }
+            }
+        }
+        Assert.That(drifts, Is.GreaterThan(300));
+    }
+
+    [Test]
+    public void TheCompassHalvesTheStrays_AndTheCordStopsThemForThreePlaces()
+    {
+        var compass = new RunLoadout(new[] { new ReliefItem("ryukotsu_no_rashin", ReliefKind.Compass, 50) }, new[] { new ReliefItem("mejirushi_no_himo", ReliefKind.Marker, 3) }, 3, trial: true);
+        for (ulong seed = 0; ; seed++)
+        {
+            LayerMap map = WildMap.Of(1, seed);
+            int at = map.Neighbours(0)[0];
+            ExplorationState bare = StandingOn(map, at), carried = StandingOn(map, at, compass);
+            int to = bare.ReachableUnresolved().FirstOrDefault(id => WildRules.Drift(bare, id, false).Percent > 0, -1);
+            if (to < 0) continue;
+            Assert.That(WildRules.Drift(carried, to, false).Percent, Is.EqualTo(WildRules.Drift(bare, to, false).Percent / 2));
+            ExplorationState marked = ExplorationReducer.UseConsumable(carried, 0);
+            Assert.That((marked.SureSteps, marked.DaysLeft), Is.EqualTo((3, carried.DaysLeft)));
+            Assert.That(WildRules.Drift(marked, to, false), Is.EqualTo(WildDrift.None));
+            ExplorationState on = ExplorationReducer.Step(marked.With(map: marked.Map.Reveal(to, NodeKind.Event)), to);
+            Assert.That(on.SureSteps, Is.EqualTo(2));
+            Assert.That(ExplorationReducer.Step(on, at).SureSteps, Is.EqualTo(2), "a place walked before spends none");
+            return;
+        }
+    }
+
+    [Test]
+    public void TheCordHasNoUseWhereNobodyStrays()
+    {
+        LayerProfile second = Lair.Of(2);
+        ExplorationState state = ExplorationReducer.Enter(second, MapGenerator.Generate(second.MapSpec, 4), new RunLoadout(null, new[] { new ReliefItem("mejirushi_no_himo", ReliefKind.Marker, 3) }), 50, 50, 10, CalendarState.Fresh);
+        Assert.That(ExplorationReducer.CanUseConsumable(state, 0), Is.False);
+        Assert.That(() => ExplorationReducer.UseConsumable(state, 0), Throws.InstanceOf<ExplorationRuleException>());
+    }
+
+    [Test]
+    public void WhoLostTheWayMeetsFewerFights()
+    {
+        WildPlace place = Place(row: 4);
+        Assert.That(WildRules.KindWeights(1, place, None, 0, strayed: true)[NodeKind.Battle], Is.LessThan(WildRules.KindWeights(1, place, None)[NodeKind.Battle]).And.Positive);
     }
 
     private static HashSet<int> Reached(LayerMap map, int from)

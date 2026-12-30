@@ -403,11 +403,7 @@ namespace Trial.Explore
                 ExploreEdgeView rec;
                 if (strata)
                 {
-                    // a tunnel runs from the upper chamber's floor down to the lower one's ceiling
-                    NodePanel up = na.Row <= nb.Row ? na : nb, down = ReferenceEquals(up, na) ? nb : na;
-                    Vector2 pu = NodePos(up), pd = NodePos(down);
-                    Tunnel t = e.Path ?? StrataSize.TunnelBetween(new MapPoint(pu.x, pu.y), up.Kind, new MapPoint(pd.x, pd.y), down.Kind);
-                    rec = ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours, Pictures != null);
+                    rec = MakeTunnel(e, na, nb);
                 }
                 else
                 {
@@ -470,6 +466,15 @@ namespace Trial.Explore
             }
         }
 
+        /// <summary>The edge of a strata map: a wood's own path, or a tunnel from the upper chamber's floor down to the lower one's ceiling.</summary>
+        private ExploreEdgeView MakeTunnel(EdgeLine e, NodePanel na, NodePanel nb)
+        {
+            NodePanel up = na.Row <= nb.Row ? na : nb, down = ReferenceEquals(up, na) ? nb : na;
+            Vector2 pu = NodePos(up), pd = NodePos(down);
+            Tunnel t = e.Path ?? StrataSize.TunnelBetween(new MapPoint(pu.x, pu.y), up.Kind, new MapPoint(pd.x, pd.y), down.Kind);
+            return ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours, Pictures != null);
+        }
+
         /// <summary>One node of the map on screen, with its pointer handlers.</summary>
         private ExploreNodeView AddNode(NodePanel n, bool interlude)
         {
@@ -522,10 +527,17 @@ namespace Trial.Explore
             }
             foreach (EdgeLine edge in scr.Edges)
             {
-                if (!byKey.TryGetValue(EdgeKey(edge.From, edge.To), out ExploreEdgeView rec) || !rec.Alive) continue;
                 NodePanel a = scr.Node(edge.From);
                 NodePanel b = scr.Node(edge.To);
                 if (a == null || b == null) continue;
+                if (!byKey.TryGetValue(EdgeKey(edge.From, edge.To), out ExploreEdgeView rec))
+                {
+                    // a wood gains ways after it was built: across to a scene, or where the player strayed
+                    if (edge.Path == null || ShownLook != MapLook.Strata) continue;
+                    rec = MakeTunnel(edge, a, b);
+                    EdgeEls.Add(rec);
+                }
+                if (!rec.Alive) continue;
                 rec.SetShown(edge.Shown);
                 bool lit = edge.Lit && scr.MapIsLive && !Busy && !scr.Aiming;
                 rec.SetClass(lit ? ExploreEdgeView.ClsLit : Walked(a.Standing) && Walked(b.Standing) ? ExploreEdgeView.ClsWalked
@@ -666,12 +678,13 @@ namespace Trial.Explore
             ExplorationScreen before = Screen;
             bool jump = opt.Jump; // trial: 標の石's jump (ExplorationSession.Jump)
             if (!(jump ? Session.Jump(node.Id, opt.Choice) : Session.Step(node.Id, opt.Choice))) return;
-            if (Session.DoorNode == node.Id)
+            if (Session.DoorNode >= 0)
             {
                 // the place turned out to be a 休息: the player stands at its door until its card is answered
                 Sfx("uiClick");
-                Pinned = node.Id;
+                Pinned = Session.DoorNode;
                 Render();
+                if (Session.Strayed != null) StrayBanner();
                 return;
             }
             if (Session.HasPendingStep)
@@ -694,16 +707,19 @@ namespace Trial.Explore
             }
             // The step is in the session already: save it now, so a reload during the walk keeps it (tier1 R1-16).
             Persist();
+            NodePanel aimed = node;
+            bool fresh = aimed.Standing == NodeStanding.Reachable || jump;
+            // a wood may have led the step elsewhere than the player aimed
+            if (Session.State.CurrentNodeId != aimed.Id) node = Screen.Node(Session.State.CurrentNodeId) ?? aimed;
             // what the place holds may have been drawn by the step itself (a wood): the panel before it says 未知
             NodeKind kind = Session.State.Map.Node(node.Id).Kind;
             NodePanel fromNode = (before != null ? before.Node(before.CurrentNodeId) : null) ?? node;
             StepOption opt = null;
-            foreach (StepOption o in node.Options)
+            foreach (StepOption o in aimed.Options)
                 if (o.Choice == choice && o.Jump == jump) { opt = o; break; }
             if (opt == null)
-                foreach (StepOption o in node.Options)
+                foreach (StepOption o in aimed.Options)
                     if (o.Choice == choice) { opt = o; break; }
-            bool fresh = node.Standing == NodeStanding.Reachable || jump;
             StepForecast fc = opt?.Forecast;
             if (fresh && kind == NodeKind.Carving)
             {
@@ -734,7 +750,8 @@ namespace Trial.Explore
             catch (Exception) { /* optional */ }
             Hovered = -1;
             if (jump) Sfx("consumableUse");
-            await (jump ? Leap(fromNode, node) : Walk(fromNode, node));
+            Stray stray = fresh && !jump && Session.Strayed?.Landed == node.Id ? Session.Strayed : null;
+            await (jump ? Leap(fromNode, node) : stray != null ? WalkTunnel(WildLook.StrayPath(Session.State.Map.Wood, stray), true) : Walk(fromNode, node));
             if (kind != node.Kind)
             {
                 Screen = Session.Screen();
@@ -749,6 +766,11 @@ namespace Trial.Explore
                 });
             }
             Busy = false;
+            if (stray != null && !ReferenceEquals(aimed, node))
+            {
+                StrayBanner();
+                await Delay(Dur(StrayReadMs)); // read before a fight's own banner takes the place
+            }
             // A trace opens its card on arrival; walked back onto with its legacy still undecided (a reload left it
             // open), it opens again — the choice is made at the place of death (concept-v3 §8.3, R-08 / R-11). Never when
             // the step itself ended the life (the calendar running out on arrival, §6.4): the heir takes nothing, and the
@@ -764,6 +786,11 @@ namespace Trial.Explore
             Render();
             Proceed().Forget();
         }
+
+        private const float StrayReadMs = 1200f;
+
+        /// <summary>Says once that the step ended elsewhere than meant; the sheet keeps the line with its reason (WildText.StraySign).</summary>
+        private void StrayBanner() => NoteBanner(ExploreText.StrayKicker, WildText.StrayLine(Session.State.Map.Wood, Session.Strayed));
 
         // js: scenes/explore/ExploreScene.js:1306
         /// <summary>
@@ -795,7 +822,7 @@ namespace Trial.Explore
         {
             // on a strata map the walker goes through the tunnel between the two chambers, when there is one
             ExploreEdgeView tunnel = TunnelBetween(fromNode, toNode);
-            if (tunnel != null) return WalkTunnel(tunnel.Tunnel, fromNode.Row < toNode.Row);
+            if (tunnel != null) return WalkTunnel(tunnel.Tunnel, tunnel.Edge.Path != null ? tunnel.Edge.From == fromNode.Id : fromNode.Row < toNode.Row);
             var done = new PromiseSource();
             Vector2 a = NodePos(fromNode);
             Vector2 b = NodePos(toNode);

@@ -443,6 +443,7 @@ namespace Exploration
             AimingSlot = None;
             PendingJumpSlot = None;
             int marks = State.TrainingMarks;
+            Strayed = null;
             Reveal(nodeId); // a jump lands inside: a 休息 found that way is taken as rest
             State = ExplorationReducer.Teleport(State, slot, nodeId, choice);
             if (Trial && State.TrainingMarks > marks) TrainingWaiting = true; // the training card opens
