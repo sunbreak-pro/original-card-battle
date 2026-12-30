@@ -92,6 +92,9 @@ namespace Depiction.Bridge
         /// </summary>
         public List<string> MoreEnemyIds;
 
+        /// <summary>The share of its max HP every enemy comes with, in percent (<see cref="EnemyDef.WithHpPercent"/>).</summary>
+        public int EnemyHpPercent = 100;
+
         /// <summary>The player's HP maximum (PLAYER_MAX_HP until the exploration carries another).</summary>
         public int PlayerMaxHp = Constants.PlayerMaxHp;
 
@@ -136,12 +139,12 @@ namespace Depiction.Bridge
 
         public BattleSetup BuildSetup()
         {
-            EnemyDef enemy = EnemyById(EnemyId, nameof(BattleLaunch));
+            EnemyDef enemy = EnemyById(EnemyId, nameof(BattleLaunch)).WithHpPercent(EnemyHpPercent);
             List<EnemyDef> more = null;
             if (MoreEnemyIds != null && MoreEnemyIds.Count > 0)
             {
                 more = new List<EnemyDef>();
-                foreach (string id in MoreEnemyIds) more.Add(EnemyById(id, nameof(BattleLaunch)));
+                foreach (string id in MoreEnemyIds) more.Add(EnemyById(id, nameof(BattleLaunch)).WithHpPercent(EnemyHpPercent));
             }
 
             if (StartGap < 0) throw new ArgumentOutOfRangeException(nameof(StartGap), StartGap, "0 or more.");

@@ -46,6 +46,7 @@ public class EncounterTableTests
             var pools = new (string Name, IReadOnlyList<Encounter> Pool)[]
             {
                 ("normal", table.Normal),
+                ("group", table.Groups),
                 ("elite", table.Elite),
                 ("boss", table.Boss),
             };

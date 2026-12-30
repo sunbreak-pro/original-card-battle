@@ -1322,6 +1322,30 @@ namespace BattleCore.Tests
         // ---- §4 stance ----
 
         [Test]
+        public void APlayedStance_TakesItsCopiesOutOfThePiles_AndTheOneLeftInTheHandGoesWithTheTurn()
+        {
+            // §4 (v4.9): 「使った構えと同じ名前の札は、山札と捨札からも除外する」.
+            CardInstance Copy(string id) => new CardInstance(id, CardCatalog.WaterStance);
+            var s = Opened(1, Idle, CardCatalog.WaterStance, CardCatalog.WaterStance, CardCatalog.Brace);
+            s = s with { DrawPile = s.DrawPile.Append(Copy("draw-copy")).ToList(), DiscardPile = s.DiscardPile.Append(Copy("discard-copy")).ToList() };
+            int cards = s.Hand.Count + s.DrawPile.Count + s.DiscardPile.Count;
+
+            var played = Play(s, "water_stance");
+            var end = End(played.State);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(played.State.DrawPile.Concat(played.State.DiscardPile).Any(c => c.Def.Id == "water_stance"), Is.False);
+                Assert.That(played.State.Hand.Count(c => c.Def.Id == "water_stance"), Is.EqualTo(1), "the copy in the hand can still be played this turn");
+                Assert.That(played.State.Exiled, Has.Count.EqualTo(3));
+                Assert.That(end.State.Exiled, Has.Count.EqualTo(4));
+                Assert.That(end.State.DiscardPile.Select(c => c.Def.Id), Has.None.EqualTo("water_stance"));
+                Assert.That(end.State.Hand.Count + end.State.DrawPile.Count + end.State.DiscardPile.Count + end.State.Exiled.Count, Is.EqualTo(cards));
+                Assert.That(played.State.Player.Stamina, Is.EqualTo(s.Player.Stamina - CardCatalog.WaterStance.Cost));
+            });
+        }
+
+        [Test]
         public void AStanceFace_JoinsTheList_ASecondJoinsToo_AndBothCardsAreExiled()
         {
             // §4 (v4.4): a stance joins the list of permanent effects and nothing ends; a stance card goes to the exile pile, never the discard pile.
@@ -1361,10 +1385,10 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void TheSameStanceTwice_WorksTwice_AndOnlyThePlayedCopyLeavesTheDeck()
+        public void TheSameStanceTwice_WorksTwice_AndNoCopyComesBack()
         {
-            // §4 (v4.4): stacking. Two turn-start guard stances give Guard +3 twice at the next turn start. A copy that
-            // was not played stays where it was — the exile takes the one instance, not the kind.
+            // §4 (v4.4): stacking. Two turn-start guard stances give Guard +3 twice at the next turn start. A copy left
+            // in the hand is exiled as the turn ends, so a played stance is never drawn again.
             var s = Opened(1, Idle, Fixtures.TurnGuardStance, Fixtures.TurnGuardStance, Fixtures.TurnGuardStance);
 
             var first = Play(s, "turn_guard_stance");
@@ -1379,7 +1403,8 @@ namespace BattleCore.Tests
                 Assert.That(first.State.Exiled.Select(c => c.InstanceId), Is.EqualTo(new[] { "turn_guard_stance-0" }));
                 Assert.That(second.State.Player.StanceList.Select(e => e.Source), Is.EqualTo(new[] { "turn_guard_stance", "turn_guard_stance" }));
                 Assert.That(second.State.Exiled, Has.Count.EqualTo(2));
-                Assert.That(end.State.DiscardPile.Any(c => c.Def.Id == "turn_guard_stance"), Is.True, "the unplayed third copy is discarded like any card");
+                Assert.That(end.State.DiscardPile.Any(c => c.Def.Id == "turn_guard_stance"), Is.False);
+                Assert.That(end.State.Exiled, Has.Count.EqualTo(3), "the unplayed third copy goes too");
                 Assert.That(next.Events.OfType<StanceFired>().Count(), Is.EqualTo(2));
                 Assert.That(next.Events.OfType<GuardGained>().Select(g => g.Amount), Is.EqualTo(new[] { 3, 3 }));
                 Assert.That(next.State.Player.Guard, Is.EqualTo(6), "two entries, two times the effect");

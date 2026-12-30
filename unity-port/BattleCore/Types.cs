@@ -856,6 +856,13 @@ namespace BattleCore
         /// <summary>Whether this enemy acts on its omens one phase late (§7.5): every ghost does.</summary>
         public bool DelaysOmen => Lineage == EnemyLineage.Ghost;
 
+        /// <summary>This enemy with its max HP, and its parasite's, at a percentage: enemies that stand side by side are lighter (encounters_and_rewards_v4 §2.2).</summary>
+        public EnemyDef WithHpPercent(int percent)
+        {
+            if (percent < 1 || percent > 100) throw new ArgumentOutOfRangeException(nameof(percent), percent, "1..100");
+            return percent == 100 ? this : this with { MaxHp = Math.Max(1, (MaxHp * percent + 50) / 100), Parasite = Parasite?.WithHpPercent(percent) };
+        }
+
         public IReadOnlyList<string> Branch(GapBand band) => band switch
         {
             GapBand.Zero => BranchAtGapZero,

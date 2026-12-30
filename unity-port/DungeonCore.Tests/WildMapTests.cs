@@ -177,6 +177,19 @@ public class WildMapTests
     }
 
     [Test]
+    public void ANormalFight_HoldsSeveralEnemies_AboutFourTimesInTen_FromTheFirstPlaceOn()
+    {
+        int several = 0;
+        const int draws = 4000;
+        var rng = new SeededRng(7);
+        for (int i = 0; i < draws; i++)
+            if (WildRules.DrawEncounter(NodeKind.Battle, 1, Place(row: 1), None, rng)!.EnemyIds.Count() > 1) several++;
+        // six pairs at 11 beside five enemies at 20
+        Assert.That(100.0 * several / draws, Is.EqualTo(100.0 * 66 / 166).Within(2.5));
+        Assert.That(LayerEncounters.Of(1).Normal.All(e => e.EnemyIds.Count() == 1), Is.True, "the entry draws from here: one enemy");
+    }
+
+    [Test]
     public void WhatWasBeatenAndEatenMovesTheEnemies()
     {
         WildPlace place = Place();

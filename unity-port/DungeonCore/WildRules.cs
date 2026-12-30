@@ -52,6 +52,9 @@ namespace DungeonCore
 
         public const int EnemyBase = 20;
 
+        /// <summary>The weight of a fight with several enemies against one enemy's alone, in percent.</summary>
+        public const int GroupPercent = 55;
+
         private static readonly NodeKind[] Kinds = { NodeKind.Battle, NodeKind.Elite, NodeKind.Rest, NodeKind.Survey, NodeKind.Event };
 
         /// <summary>
@@ -174,12 +177,25 @@ namespace DungeonCore
             return record.KindAt(place.Id) == null ? place.Scene : null;
         }
 
-        /// <summary>A normal fight by <see cref="EnemyWeight"/>; the elite and the boss are the layer's own draw.</summary>
+        /// <summary>
+        /// The weight of a normal fight: its enemy's, and for several at once the mean of theirs at <see cref="GroupPercent"/>,
+        /// so about four normal fights in ten hold more than one enemy.
+        /// </summary>
+        public static int FightWeight(Encounter fight, WildPlace place, IReadOnlyList<WildStep> path)
+        {
+            if (fight == null) throw new ArgumentNullException(nameof(fight));
+            var ids = fight.EnemyIds.ToList();
+            int each = ids.Sum(id => EnemyWeight(id, place, path)) / ids.Count;
+            return ids.Count == 1 ? each : Math.Max(1, each * GroupPercent / 100);
+        }
+
+        /// <summary>A normal fight by <see cref="FightWeight"/>; the elite and the boss are the layer's own draw.</summary>
         public static Encounter? DrawEncounter(NodeKind kind, int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng)
         {
             if (kind != NodeKind.Battle) return LayerEncounters.Pick(kind, layer, rng);
-            var pool = LayerEncounters.Of(layer).Normal;
-            return pool[Draw(pool.Select(e => EnemyWeight(e.EnemyIds.First(), place, path)).ToList(), rng)];
+            var table = LayerEncounters.Of(layer);
+            var pool = table.Normal.Concat(table.Groups).ToList();
+            return pool[Draw(pool.Select(e => FightWeight(e, place, path)).ToList(), rng)];
         }
 
         /// <summary>
