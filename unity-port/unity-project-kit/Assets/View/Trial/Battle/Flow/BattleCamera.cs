@@ -41,13 +41,7 @@ namespace Trial.Battle
         /// <summary>The layer whose camera the heights on FigureHeights were chosen under.</summary>
         private const int HeightsLayer = 1;
 
-        /// <summary>The furthest a camera draws back: where the wide art is shown whole.</summary>
-        public const float Furthest = 1f / global::Backdrop.BackdropArt.WideReach;
-
-        /// <summary>A cell seen from further off than the whole backdrop is no narrower than this, which the number panels need (8 cells on the old 1320 px band).</summary>
-        public const float NarrowestCell = 165f;
-
-        /// <summary>1 shows the whole backdrop; 1.2 shows the part 1/1.2 as wide; under 1 more than it, from the wide art.</summary>
+        /// <summary>1 shows the whole backdrop; 1.2 shows the part 1/1.2 as wide.</summary>
         public float Near { get; }
         public int Cells { get; }
         public float HeroHeight { get; }
@@ -55,21 +49,16 @@ namespace Trial.Battle
         public float Left { get; }
         public float Right => Left + Cells * CellWidth;
 
-        private readonly bool _boss, _group;
+        private readonly bool _boss;
 
-        /// <summary>The nearness the enemies are drawn at: the fight's own, also once At moved the rest.</summary>
-        private readonly float _enemiesNear;
-
-        private BattleCamera(float near, float enemiesNear, bool boss, bool group, int cells)
+        private BattleCamera(float near, bool boss, bool group, int cells)
         {
             Near = near;
             Cells = Math.Max(1, cells);
             HeroHeight = HeroAtWhole * near;
-            CellWidth = Math.Min(Math.Max(NarrowestCell, (float)Math.Round(HeroHeight * (group ? CellOfHeroInGroup : CellOfHero))), MaxLine / Cells);
+            CellWidth = Math.Min((float)Math.Round(HeroHeight * (group ? CellOfHeroInGroup : CellOfHero)), MaxLine / Cells);
             Left = (L.W - Cells * CellWidth) / 2f;
-            _enemiesNear = enemiesNear;
             _boss = boss;
-            _group = group;
         }
 
         /// <summary>The camera of a battle on `layer` against the enemies wearing `artIds`: of several, the one that wants most room sets it.</summary>
@@ -83,23 +72,12 @@ namespace Trial.Battle
                 enemies++;
             }
             if (float.IsPositiveInfinity(fight)) fight = 1f;
-            float near = boss ? 1f : NearOf(layer, fight);
-            return new BattleCamera(near, near, boss, enemies > 1, cells);
+            return new BattleCamera(boss ? 1f : NearOf(layer, fight), boss, enemies > 1, cells);
         }
 
         private static float FightNearOf(string artId) => FightNear.TryGetValue(artId ?? "", out float n) ? n : 1f;
 
-        /// <summary>
-        /// This camera drawn back to `near`, or brought to it, its enemies as tall on the screen as before: only the hero and the
-        /// backdrop change size beside them.
-        /// </summary>
-        public BattleCamera At(float near)
-        {
-            near = Math.Max(Furthest, near);
-            return new BattleCamera(near, _enemiesNear, _boss, _group, Cells);
-        }
-
-        // Under 1 the layer's own art would not reach the screen's edges; a fight that wants it goes through At.
+        // Under 1 the backdrop would not reach the screen's edges.
         private static float NearOf(int layer, float fight) =>
             Math.Max(1f, LayerNear[Math.Max(1, Math.Min(LayerNear.Length, layer)) - 1] * fight);
 
@@ -108,7 +86,7 @@ namespace Trial.Battle
         {
             float own = pictured ? FigureHeights.Of(artId) : 0f;
             // Its height was chosen beside the hero of its own fight, so beside others it keeps that proportion to the hero.
-            return own > 0f ? own * (_boss ? 1f : _enemiesNear / NearOf(HeightsLayer, FightNearOf(artId))) : FigureFrame.HeightFor(size) * HeroHeight / HeroOfSilhouettes;
+            return own > 0f ? own * (_boss ? 1f : Near / NearOf(HeightsLayer, FightNearOf(artId))) : FigureFrame.HeightFor(size) * HeroHeight / HeroOfSilhouettes;
         }
 
         /// <summary>A figure stands in the middle of the cells it takes.</summary>

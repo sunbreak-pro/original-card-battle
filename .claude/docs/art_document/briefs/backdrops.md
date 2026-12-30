@@ -4,7 +4,6 @@
 - **ワークフロー**: `enemy-zimage` から背景抜きを外したもの。steps 8、cfg 1、`res_multistep` / `simple`、shift 3
 - **大きさ**: 2304×960。地平線が上から 70〜80% に来るので、横長に描いてから仕上げで 1920×1080 に合わせます。景色は y 80〜710 に収め、足もとより下は平らな地面にします
 - **仕上げ**: `python .claude/skills/visual-production-pipeline/scripts/finish_backdrop.py <絵のフォルダ> .claude/docs/art_document/finish/backdrops.json <出力先>`
-- **大きい絵**: 戦闘でカメラが寄ってもぼやけないように、仕上げた 1920×1080 の絵を 2880×1620 へ拡大します。構図・色・足の線の位置（y 750 の 1.5 倍で y 1125）は変わりません。`python .claude/skills/visual-production-pipeline/scripts/enlarge_backdrop.py <仕上げた絵のフォルダ> <重みのファイル> <出力先> <名前>`。重みの入手先はスクリプトの冒頭にあります。Unity の `.meta` は `maxTextureSize` を 4096 にします
 
 ## 書き方で分かったこと
 

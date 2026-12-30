@@ -60,9 +60,6 @@ namespace Trial.Battle
         public bool autoPlay;
         [Tooltip("Mounts the next battle (seed + 1) when one finishes.")]
         public bool restartOnFinish;
-        [Tooltip("How near the battle is seen: 1 = the whole backdrop, under 1 = drawn back over the wide art (Resources/Backdrops/layer-n-wide). 0 = the fight's own. Read when a battle is mounted.")]
-        [Range(0f, 1.4f)]
-        public float near;
 
         private TrialStage _stage;
         private bool _ownStage;
@@ -151,7 +148,6 @@ namespace Trial.Battle
                     ? new BattleAuto { Choose = (s, played) => new BattleAutoPick(s is ITrialSource t ? t.AutoCardId ?? "" : s.SuggestedCardId ?? "") }
                     : null,
             };
-            FieldView.DevNear = near;
             _scene = BattleScene.MountBattleScene(_host, ctx);
             Debug.Log("[BattleDevBoot] " + enemyId + (moreEnemyIds != null && moreEnemyIds.Length > 0 ? " + " + string.Join(", ", moreEnemyIds) : "")
                 + " / seed " + _seedInUse + " / " + fieldCells + " cells / layer " + layer);
@@ -186,8 +182,6 @@ namespace Trial.Battle
         {
             BattleSceneHandle s = _scene;
             _scene = null;
-            // Domain reload is off: left set, it would move the camera of the next real battle.
-            FieldView.DevNear = 0f;
             if (s != null) s.Destroy();
         }
 

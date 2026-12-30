@@ -67,19 +67,6 @@ namespace Backdrop
         public static string BossResourcePath(int layer) => HasSlot(layer) ? ResourcePath(layer) + "-boss" : null;
 
         /// <summary>
-        /// How much further than the layer's art its wide art reaches each way: twice as wide and as tall, painted on around
-        /// the same picture, with the middle across and the feet line at the same shares (2026-12-30 Koudai-san, #89).
-        /// </summary>
-        public const float WideReach = 2f;
-
-        /// <summary>
-        /// The Resources path of the wide art a battle seen from further off than the whole picture is laid with, or null for a
-        /// layer without a slot. Its own file, so that the battles that need no more than the layer's art never load it.
-        /// </summary>
-        public static string WideResourcePath(int layer, bool boss) =>
-            HasSlot(layer) ? (boss ? BossResourcePath(layer) : ResourcePath(layer)) + "-wide" : null;
-
-        /// <summary>
         /// Whether the code-drawn far view (BackdropScenery) is drawn: only while the layer has no art. The art is one opaque
         /// picture of the far view and the ground, so drawing both would stack two far views.
         /// </summary>

@@ -105,8 +105,6 @@ namespace Trial.Battle
         private readonly List<SpeckSet> _specks = new List<SpeckSet>();
         private RawImage _art;
         private Rect _wholeArt;
-        private RawImage _wideArt;
-        private string _widePath;
         private float _hazeShare = 1f;
         private bool _drawnStill;
         private Action _off;
@@ -207,37 +205,13 @@ namespace Trial.Battle
 
         /// <summary>
         /// Lays the art as a camera `near` times nearer sees it (BattleCamera). The sky, the hazes and the specks drawn in code
-        /// stay: they are light and air, with nothing in them to measure a distance by. Under 1 the wide art takes the art's
-        /// place, loaded here and let go with the backdrop; false when the fight has none, and nothing is laid.
+        /// stay: they are light and air, with nothing in them to measure a distance by.
         /// </summary>
-        public bool SetNear(float near)
+        public void SetNear(float near)
         {
-            if (near < 1f)
-            {
-                if (!_wideArt && !LayWideArt()) return false;
-                ArtCrop w = BackdropArt.Nearer(ArtCrop.Whole, near * BackdropArt.WideReach, L.FeetY / L.H);
-                _wideArt.uvRect = new Rect(w.X, w.Y, w.W, w.H);
-            }
-            if (_wideArt) _wideArt.enabled = near < 1f;
-            if (!_art) return true;
-            _art.enabled = !(near < 1f);
+            if (!_art) return;
             ArtCrop c = BackdropArt.Nearer(new ArtCrop(_wholeArt.x, _wholeArt.y, _wholeArt.width, _wholeArt.height), near, L.FeetY / L.H);
             _art.uvRect = new Rect(c.X, c.Y, c.W, c.H);
-            return true;
-        }
-
-        private bool LayWideArt()
-        {
-            if (!_art || Spec == null) return false;
-            bool boss = _env != null && _env.NodeKind == BattleNodeKind.Boss && ArtImage.Load(BackdropArt.BossResourcePath(Spec.Layer));
-            string path = BackdropArt.WideResourcePath(Spec.Layer, boss);
-            Sprite art = ArtImage.Load(path);
-            if (!art) return false;
-            _wideArt = ArtImage.Lay(_root, art, 0f, 0f, W, H, 0f, 0f, 1f, 1f, "ocbg-battle-art-wide");
-            if (!_wideArt) return false;
-            _wideArt.transform.SetSiblingIndex(_art.transform.GetSiblingIndex() + 1);
-            _widePath = path;
-            return true;
         }
 
         /// <summary>A full-width fill: no anti-aliased fringe (CSS draws a pixel-aligned box edge hard).</summary>
@@ -304,10 +278,6 @@ namespace Trial.Battle
             _off = null;
             if (_root) Ui.Remove(_root);
             _root = null;
-            if (_wideArt) _wideArt.texture = null;   // the removal waits for the frame's end, and a shown texture would be read back in
-            _wideArt = null;
-            ArtImage.Release(_widePath);
-            _widePath = null;
             _hazes.Clear();
             _specks.Clear();
         }
