@@ -59,7 +59,7 @@ namespace DungeonCore
         public const int EnemyBase = 20;
 
         /// <summary>The weight of a fight with several enemies against one enemy's alone, in percent.</summary>
-        public const int GroupPercent = 55;
+        public const int GroupPercent = 40;
 
         private static readonly NodeKind[] Kinds = { NodeKind.Battle, NodeKind.Elite, NodeKind.Rest, NodeKind.Survey, NodeKind.Event };
 

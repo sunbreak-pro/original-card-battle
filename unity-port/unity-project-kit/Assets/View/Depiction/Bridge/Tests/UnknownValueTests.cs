@@ -131,6 +131,8 @@ namespace Depiction.Bridge.Tests
             { StatusKind.Bewildered, ChipKind.Boss },
             { StatusKind.Frost, ChipKind.Boss },
             { StatusKind.Shadowstitch, ChipKind.Boss },
+            { StatusKind.MorningMist, ChipKind.Boss },
+            { StatusKind.LodgedSeed, ChipKind.Boss },
         };
 
         [Test]

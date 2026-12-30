@@ -34,8 +34,8 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheIds_AreOnceEach_AndNameTheirFiles()
         {
-            Assert.That(BattleIcons.Ids.Count, Is.EqualTo(29));
-            Assert.That(BattleIcons.Ids.Distinct().Count(), Is.EqualTo(29));
+            Assert.That(BattleIcons.Ids.Count, Is.EqualTo(31));
+            Assert.That(BattleIcons.Ids.Distinct().Count(), Is.EqualTo(31));
             Assert.That(BattleIcons.PathOf("bleed"), Is.EqualTo("BattleIcon/bleed"));
             Assert.That(BattleIcons.PathOf("bleed", miss: true), Is.EqualTo("BattleIcon/bleed-grey"));
         }

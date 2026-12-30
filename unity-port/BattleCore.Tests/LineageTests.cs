@@ -61,7 +61,7 @@ namespace BattleCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(Enemies.LineageBosses.Select(e => e.Id), Is.EqualTo(new[] { "rotted_world_tree", "wraith_king", "unreturned_hero" }));
-                Assert.That(Enemies.All.Count, Is.EqualTo(17), "the game's own list");
+                Assert.That(Enemies.All.Count, Is.EqualTo(20), "the game's own list");
                 Assert.That(Enemies.All.Intersect(Enemies.LineageBosses), Is.Empty);
                 foreach (var each in Enemies.LineageBosses) Assert.That(Enemies.ById(each.Id), Is.SameAs(each));
 
@@ -83,7 +83,8 @@ namespace BattleCore.Tests
                 Assert.That(Enemies.DistortionRoot.RootCrawlGap, Is.Null, "and its roots do not crawl (handed to main)");
                 Assert.That(Enemies.All.Where(e => e.Lineage != EnemyLineage.Dragon).Select(e => (e.Id, e.Lineage)), Is.EqualTo(new[]
                 {
-                    ("sprout_stag", EnemyLineage.Parasite), ("mushroom_folk", EnemyLineage.Parasite), ("forest_slime", EnemyLineage.Parasite), ("vine_crown_stag", EnemyLineage.Parasite), ("distortion_root", EnemyLineage.Parasite),
+                    ("sprout_stag", EnemyLineage.Parasite), ("mushroom_folk", EnemyLineage.Parasite), ("forest_slime", EnemyLineage.Parasite),
+                    ("snare_bloom", EnemyLineage.Parasite), ("great_moth", EnemyLineage.Parasite), ("twig_imp", EnemyLineage.Parasite), ("vine_crown_stag", EnemyLineage.Parasite), ("distortion_root", EnemyLineage.Parasite),
                 }));
             });
         }
@@ -207,6 +208,49 @@ namespace BattleCore.Tests
                 Assert.That(walked.State.Player.Hp, Is.EqualTo(s.Player.Hp - Statuses.ShadowstitchHpPerMove));
                 Assert.That(stepped.State.Player.Hp, Is.EqualTo(s.Player.Hp - 3));
                 Assert.That(fell.State.Result, Is.EqualTo(GameResult.Lost), "the step itself can take the last HP");
+            });
+        }
+
+        [TestCase(1, 0)]
+        [TestCase(2, 1)]
+        [TestCase(3, 1)]
+        public void MorningMist_HalvesAnAttackFromGapTwoOn_BeforeGuard_AndTheForecastSaysSo(int gap, int halved)
+        {
+            // roster §17.1. A blow of 9 is halved to 5 (rounded up), then loses the Guard of 2.
+            var blow = Fixtures.Card("far_blow", face: new Face(Power: 9, Reach: new Reach(0, 4)));
+            var s = Opened(Idle, 7, gap, blow);
+            s = s.WithEnemy(0, s.Enemy with { Guard = 2, Statuses = StatusSet.Of((StatusKind.MorningMist, 1)) });
+            var hit = TurnLoop.PlayCard(s, InHand(s, "far_blow"), NoShuffle).Events.OfType<DamageDealt>().Single();
+            Assert.That((hit.Raw, hit.Damage), Is.EqualTo(halved == 1 ? (5, 3) : (9, 7)));
+        }
+
+        [TestCase(0, 20, 5)]
+        [TestCase(8, 20, 0)]
+        [TestCase(0, 2, 2)]
+        public void LodgedSeed_HealsTheEnemyThatTakesHp_UnlessGuardTakesTheBlowWhole(int guard, int missing, int healed)
+        {
+            // roster §17.1: +5 a blow, never past the max HP.
+            var bite = Fixtures.EnemyAction("bite", face: new Face(Power: 6));
+            var biter = Fixtures.Enemy("biter", atZero: bite, atOneToTwo: bite, atThreePlus: bite);
+            var s = Opened(biter, 7, 0);
+            s = s with { Player = s.Player with { Guard = guard, Stamina = 0, Statuses = StatusSet.Of((StatusKind.LodgedSeed, 1)) } };
+            s = s.WithEnemy(0, s.Enemy with { Hp = s.Enemy.MaxHp - missing });
+            var end = TurnLoop.EndTurn(s, NoShuffle);
+            Assert.That(end.Events.OfType<StatusHpChanged>().Where(e => e.Kind == StatusKind.LodgedSeed).Sum(e => e.Amount), Is.EqualTo(healed));
+        }
+
+        [Test]
+        public void TheCrownedStag_SowsWhileNoSeedIsLeft_AndMistsEveryOtherPhase()
+        {
+            var stag = Enemies.VineCrownStag;
+            Assert.Multiple(() =>
+            {
+                Assert.That(stag.Actions["seed_sowing"].Face.StatusList.Single(), Is.EqualTo(new StatusGrant(StatusKind.LodgedSeed, 2)));
+                Assert.That(stag.Actions["seed_sowing"].NotWhileFoeHas, Is.EqualTo(StatusKind.LodgedSeed));
+                Assert.That(stag.Actions["morning_mist"].Face.StatusList.Single(), Is.EqualTo(new StatusGrant(StatusKind.MorningMist, 1, OnSelf: true)));
+                Assert.That(stag.Actions["morning_mist"].NotTwiceRunning, Is.True);
+                Assert.That(Statuses.IsOwn(StatusKind.MorningMist), Is.True);
+                Assert.That(Statuses.IsOwn(StatusKind.LodgedSeed), Is.False);
             });
         }
 

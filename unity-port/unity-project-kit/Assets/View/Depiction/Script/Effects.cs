@@ -627,6 +627,18 @@ namespace Depiction
             return next.Kind == CueKind.RangeSwitch && !next.Pushed;
         }
 
+        /// <summary>
+        /// roster §17.1 宿り種: the HP an enemy's attack gives it back is the last cue of its action. The bar
+        /// rises beside the flow, so the action stays inside the 2.0 s (§5.0).
+        /// </summary>
+        private static bool RisesBeside(DepictionEvent ev, Cue cue)
+        {
+            if (ev == null) throw new ArgumentNullException(nameof(ev));
+            if (cue == null) throw new ArgumentNullException(nameof(cue));
+            return ev.Kind == DepictionEventKind.EnemyAction && cue.Kind == CueKind.HpChange && cue.Target == UnitSide.Enemy && cue.Amount > 0
+                && ev.Cues.Count > 1 && ReferenceEquals(ev.Cues[ev.Cues.Count - 1], cue);
+        }
+
         /// <summary>How long the flow is held at one step with these switches: the one wait both the screen and the tests use.</summary>
         public static float WaitMs(EffectStep step, EffectSwitches switches)
         {
@@ -885,7 +897,7 @@ namespace Depiction
                     break;
                 case CueKind.HpChange:
                     // The number rises beside it; the bar is what is waited for (#188).
-                    steps.Add(new EffectStep(EffectId.HpDrain, 1));
+                    steps.Add(new EffectStep(EffectId.HpDrain, 1, RisesBeside(ev, cue) ? 0f : (float?)null));
                     break;
                 case CueKind.Defeat:
                     steps.Add(new EffectStep(EffectId.Defeat, 1));

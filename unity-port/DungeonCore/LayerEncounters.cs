@@ -168,6 +168,9 @@ namespace DungeonCore
         private const string TwinBladeWarped = "twin_blade_warped";   // 燐刃の竜兵, layers 4〜7
         private const string PolearmCrystal = "polearm_crystal";      // 晶槍の竜兵, layers 3〜4
         private const string SproutStag = "sprout_stag";              // 瘴角の芽鹿, layer 1 (§9 puts it on 2 as well)
+        private const string SnareBloom = "snare_bloom";              // 捕り花, layer 1
+        private const string GreatMoth = "great_moth";                // 大きな蛾, layer 1
+        private const string TwigImp = "twig_imp";                    // 枝の小鬼, layer 1, never alone
         private const string MushroomFolk = "mushroom_folk";          // 茸の小人, layer 1
         private const string ForestSlime = "forest_slime";            // 森のスライム, layer 1
 
@@ -218,11 +221,18 @@ namespace DungeonCore
             // Layer 1. §9 has no elite here: the elite is two of the normals side by side. The boss is
             // §17's, which wins over §9's boss column until the three domains are made.
             new LayerEncounterTable(1,
-                Singles(PolearmWarped, ShadowHound, SproutStag, MushroomFolk, ForestSlime),
-                Pairs(standIn: true, EliteGroupHpPercent, (PolearmWarped, ForestSlime), (PolearmWarped, MushroomFolk), (ShadowHound, ForestSlime), (ShadowHound, MushroomFolk)),
+                Singles(PolearmWarped, ShadowHound, SproutStag, MushroomFolk, ForestSlime, SnareBloom, GreatMoth),
+                Pairs(standIn: true, EliteGroupHpPercent, (PolearmWarped, ForestSlime), (PolearmWarped, MushroomFolk), (ShadowHound, ForestSlime), (ShadowHound, MushroomFolk),
+                    (PolearmWarped, SnareBloom), (ShadowHound, GreatMoth)),
                 new[] { Single(VineCrownStag, standIn: false) },
-                Pairs(standIn: false, GroupHpPercent, (PolearmWarped, PolearmWarped), (ShadowHound, ShadowHound), (MushroomFolk, MushroomFolk),
-                    (ForestSlime, ForestSlime), (ShadowHound, SproutStag), (SproutStag, ForestSlime))),
+                // 枝の小鬼 is weak enough to come nearly whole, and lifts the share of the one it stands beside.
+                new[]
+                {
+                    Group(GroupHpPercent, PolearmWarped, PolearmWarped), Group(GroupHpPercent, ShadowHound, ShadowHound), Group(GroupHpPercent, MushroomFolk, MushroomFolk),
+                    Group(GroupHpPercent, ShadowHound, SproutStag), Group(GroupHpPercent, SproutStag, ForestSlime), Group(GroupHpPercent, PolearmWarped, SnareBloom),
+                    Group(GroupHpPercent, ShadowHound, GreatMoth), Group(GroupHpPercent, SproutStag, GreatMoth),
+                    Group(100, TwigImp, TwigImp, TwigImp), Group(60, TwigImp, SproutStag), Group(50, TwigImp, TwigImp, PolearmWarped), Group(80, TwigImp, GreatMoth),
+                }),
 
             // Layer 2. The pair fills the elite slot: 141 HP over two cells, needing 7 cells — the
             // elite field of the layer. The boss is the sturdiest normal (瘴甲 87 HP).
@@ -273,6 +283,9 @@ namespace DungeonCore
         /// <summary>Two enemies on the field at once.</summary>
         private static Encounter Pair(bool standIn, string front, string back) =>
             new Encounter(new[] { new Fight(new[] { front, back }) }, standIn);
+
+        /// <summary>A normal fight of several at once, front first, each at <paramref name="hpPercent"/> of its HP.</summary>
+        private static Encounter Group(int hpPercent, params string[] ids) => new Encounter(new[] { new Fight(ids, hpPercent) }, isStandIn: false);
 
         /// <summary>Two enemies at once, front first, each at <paramref name="hpPercent"/> of its HP.</summary>
         private static Encounter[] Pairs(bool standIn, int hpPercent, params (string Front, string Back)[] pairs) =>

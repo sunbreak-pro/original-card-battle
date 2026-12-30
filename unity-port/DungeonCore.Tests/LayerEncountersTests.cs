@@ -17,6 +17,9 @@ namespace DungeonCore.Tests
             ["sprout_stag"] = (1, 3),
             ["mushroom_folk"] = (1, 1),
             ["forest_slime"] = (1, 1),
+            ["snare_bloom"] = (1, 1),
+            ["great_moth"] = (1, 1),
+            ["twig_imp"] = (1, 1),
             ["armored_warden"] = (4, 5),
             ["pack_alpha"] = (5, 7),
             ["polearm_unyielding"] = (5, 6),
@@ -39,6 +42,9 @@ namespace DungeonCore.Tests
             ["sprout_stag"] = 1,
             ["mushroom_folk"] = 1,
             ["forest_slime"] = 1,
+            ["snare_bloom"] = 1,
+            ["great_moth"] = 1,
+            ["twig_imp"] = 1,
             ["armored_warden"] = 2,
             ["pack_alpha"] = 1,
             ["polearm_unyielding"] = 1,
@@ -54,7 +60,7 @@ namespace DungeonCore.Tests
         // enemy_roster_v4.md §9, one row per layer, one array per column.
         private static readonly string[][] SectionNineNormal =
         {
-            new[] { "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime" },
+            new[] { "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime", "snare_bloom", "great_moth" },
             new[] { "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter" },
             new[] { "rusted_revenant", "crossbow_hunter", "polearm_crystal" },
             new[] { "rusted_revenant", "mist_archer", "twin_blade_warped", "polearm_crystal" },
@@ -68,8 +74,9 @@ namespace DungeonCore.Tests
             new[]
             {
                 "polearm_warped+forest_slime", "polearm_warped+mushroom_folk", "shadow_hound+forest_slime", "shadow_hound+mushroom_folk",
-                "polearm_warped+polearm_warped", "shadow_hound+shadow_hound", "mushroom_folk+mushroom_folk", "forest_slime+forest_slime",
-                "shadow_hound+sprout_stag", "sprout_stag+forest_slime",
+                "polearm_warped+polearm_warped", "shadow_hound+shadow_hound", "mushroom_folk+mushroom_folk",
+                "shadow_hound+sprout_stag", "sprout_stag+forest_slime", "polearm_warped+snare_bloom", "shadow_hound+great_moth", "sprout_stag+great_moth",
+                "twig_imp+twig_imp+twig_imp", "twig_imp+sprout_stag", "twig_imp+twig_imp+polearm_warped", "twig_imp+great_moth",
             },
             new[] { ThePair },
             new[] { ThePair },
@@ -136,7 +143,7 @@ namespace DungeonCore.Tests
             // encounters_and_rewards_v4.md §2.1. "+" = on the field together.
             var expected = new[]
             {
-                ("polearm_warped | shadow_hound | sprout_stag | mushroom_folk | forest_slime", "polearm_warped+forest_slime | polearm_warped+mushroom_folk | shadow_hound+forest_slime | shadow_hound+mushroom_folk", "vine_crown_stag"),
+                ("polearm_warped | shadow_hound | sprout_stag | mushroom_folk | forest_slime | snare_bloom | great_moth", "polearm_warped+forest_slime | polearm_warped+mushroom_folk | shadow_hound+forest_slime | shadow_hound+mushroom_folk | polearm_warped+snare_bloom | shadow_hound+great_moth", "vine_crown_stag"),
                 ("polearm_warped | shadow_hound | rusted_revenant | crossbow_hunter", ThePair, "rusted_revenant"),
                 ("rusted_revenant | crossbow_hunter | polearm_crystal", ThePair, "miasma_priest"),
                 (
@@ -230,14 +237,18 @@ namespace DungeonCore.Tests
         {
             Assert.That(LayerEncounters.All.Where(t => t.Groups.Count > 0).Select(t => t.Layer), Is.EqualTo(new[] { 1 }));
             var table = LayerEncounters.Of(1);
-            Assert.That(Render(table.Groups), Is.EqualTo("polearm_warped+polearm_warped | shadow_hound+shadow_hound | mushroom_folk+mushroom_folk | " +
-                "forest_slime+forest_slime | shadow_hound+sprout_stag | sprout_stag+forest_slime"));
-            Assert.That(table.Groups.Select(e => e.Fights[0].HpPercent), Is.All.EqualTo(LayerEncounters.GroupHpPercent));
+            Assert.That(table.Groups.Select(e => $"{e}@{e.Fights[0].HpPercent}"), Is.EqualTo(new[]
+            {
+                "polearm_warped+polearm_warped@40", "shadow_hound+shadow_hound@40", "mushroom_folk+mushroom_folk@40", "shadow_hound+sprout_stag@40",
+                "sprout_stag+forest_slime@40", "polearm_warped+snare_bloom@40", "shadow_hound+great_moth@40", "sprout_stag+great_moth@40",
+                "twig_imp+twig_imp+twig_imp@100", "twig_imp+sprout_stag@60", "twig_imp+twig_imp+polearm_warped@50", "twig_imp+great_moth@80",
+            }));
+            Assert.That(table.Normal.Any(e => e.EnemyIds.Contains("twig_imp")), Is.False, "枝の小鬼 never comes alone");
             Assert.That(table.Elite.Select(e => e.Fights[0].HpPercent), Is.All.EqualTo(LayerEncounters.EliteGroupHpPercent));
             Assert.That(table.Normal.Select(e => e.Fights[0].HpPercent), Is.All.EqualTo(100));
             foreach (var fight in table.Groups.Select(e => e.Fights[0]))
             {
-                Assert.That(BattleField.CellsFor(1, NodeKind.Battle, fight.EnemyIds.Sum(id => Sizes[id])), Is.EqualTo(7), fight.ToString());
+                Assert.That(BattleField.CellsFor(1, NodeKind.Battle, fight.EnemyIds.Sum(id => Sizes[id])), Is.EqualTo(5 + fight.EnemyIds.Count), fight.ToString());
             }
         }
 
@@ -307,7 +318,7 @@ namespace DungeonCore.Tests
         public void EveryRosterEnemyIsUsedSomewhere()
         {
             var used = LayerEncounters.All
-                .SelectMany(t => CombatKinds.SelectMany(t.PoolFor))
+                .SelectMany(t => CombatKinds.SelectMany(t.PoolFor).Concat(t.Groups))
                 .SelectMany(e => e.EnemyIds)
                 .ToHashSet();
             Assert.That(used, Is.EquivalentTo(RosterLayers.Keys));

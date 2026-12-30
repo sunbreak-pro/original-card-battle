@@ -442,7 +442,7 @@ namespace Trial.Bridge.Tests
         // fight finished at its decision, the explore calls on the session), replayed from its log to the same state.
         // Most lives fall in their first fight, so there is no whole life to replay in them; these three do not.
         [TestCase(19UL)]
-        [TestCase(21UL)]
+        [TestCase(20UL)]
         [TestCase(24UL)]
         public void AWholeLife_ReplaysFromItsLog_ToTheSameState(ulong seed)
         {
