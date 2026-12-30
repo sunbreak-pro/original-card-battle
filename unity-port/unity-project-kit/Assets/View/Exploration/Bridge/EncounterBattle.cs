@@ -38,7 +38,8 @@ namespace Exploration.Bridge
             int seed,
             DeckLimits limits = null,
             IReadOnlyList<BattleItem> items = null,
-            IReadOnlyDictionary<string, IReadOnlyList<string>> moves = null)
+            IReadOnlyDictionary<string, IReadOnlyList<string>> moves = null,
+            EnemyStrength strength = null)
         {
             Encounter = encounter ?? throw new ArgumentNullException(nameof(encounter));
             FieldCells = fieldCells ?? throw new ArgumentNullException(nameof(fieldCells));
@@ -60,7 +61,11 @@ namespace Exploration.Bridge
             Limits = limits;
             Items = items ?? Array.Empty<BattleItem>();
             Moves = moves;
+            Strength = strength ?? EnemyStrength.Plain;
         }
+
+        /// <summary>What the time spent on the layer made of every enemy (LayerClock).</summary>
+        public EnemyStrength Strength { get; }
 
         /// <summary>The floor: 1〜7.</summary>
         public int Layer { get; }
@@ -267,6 +272,8 @@ namespace Exploration.Bridge
                 EnemyId = fight.EnemyIds[0],
                 MoreEnemyIds = fight.EnemyIds.Skip(1).ToList(),
                 EnemyHpPercent = fight.HpPercent,
+                EnemyStrengthPercent = HandIn.Strength.HpPercent,
+                EnemyAttackBonus = HandIn.Strength.Attack,
                 Seed = unchecked(HandIn.Seed + (Index * FightSeedStep)),
                 FieldCells = HandIn.FieldCells[Index],
                 PlayerStartCell = tools.PlayerStartCell,

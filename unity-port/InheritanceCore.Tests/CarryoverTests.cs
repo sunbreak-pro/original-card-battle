@@ -50,6 +50,15 @@ namespace InheritanceCore.Tests
         private static EndOptions Beat(params string[] bosses) => new EndOptions { Proofs = bosses };
 
         [Test]
+        public void AProofExchangedOnTheWay_StaysExchanged()
+        {
+            var opts = Beat("vine_crown_stag");
+            opts.ProofUses = new Dictionary<string, ProofUse> { ["vine_crown_stag"] = ProofUse.MaxStamina };
+            var l = Fall(Carrying(), Book(), opts: opts);
+            Assert.That(l.Carryover!.Proofs.Single().Use, Is.EqualTo(ProofUse.MaxStamina));
+        }
+
+        [Test]
         public void AProof_StaysThroughAFall_IsWonOnce_AndIsExchangedForGood()
         {
             var l = Fall(Carrying(), Book(), opts: Beat("vine_crown_stag"));

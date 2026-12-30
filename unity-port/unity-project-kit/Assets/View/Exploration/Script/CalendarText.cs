@@ -102,10 +102,10 @@ namespace Exploration
         /// The next layer as the interlude previews it (§6.5): its title, its node count and the days a straight run
         /// through it takes. The numbers are the map's: layers 1〜6 draw 7〜9 rows per map, not one size per layer (#1049).
         /// </summary>
-        public static string LayerPreview(LayerProfile profile, LayerMap map, bool clueTaken)
+        public static string LayerPreview(LayerProfile profile, LayerMap map, bool clueTaken, bool timed = false)
         {
             if (map == null) throw new ArgumentNullException(nameof(map));
-            return $"{LayerTitle(profile, clueTaken)}: ノード {map.NodeCount}、真っ直ぐ抜けると {map.ShortestPathCost} 日";
+            return $"{LayerTitle(profile, clueTaken)}: ノード {map.NodeCount}、真っ直ぐ抜けると {map.ShortestPathCost} {(timed ? "か所" : "日")}";
         }
 
         /// <summary>The layer-two interlude's lead over the three ways down (§6.5).</summary>

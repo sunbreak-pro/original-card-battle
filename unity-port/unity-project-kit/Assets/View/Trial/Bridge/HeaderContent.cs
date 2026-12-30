@@ -123,7 +123,19 @@ namespace Trial.Bridge
         /// <summary>A king is down and the days do not run: the number turns steel and <see cref="Note"/> shows beside it.</summary>
         public bool Frozen;
 
-        /// <summary>The short note beside the days while <see cref="Frozen"/>.</summary>
+        /// <summary>The time spent on the layer, shown in place of the days (dungeon_exploration_v4.md §3.5); null for the days.</summary>
+        public DungeonCore.LayerClock Clock { get; private set; }
+
+        /// <summary>The band's calendar on a screen of the exploration: its layer's time, or the days of a life by the calendar.</summary>
+        public static HeaderCalendar Of(global::Exploration.ExplorationScreen screen) => screen.Clock != null
+            ? new HeaderCalendar { Clock = screen.Clock, Note = global::Exploration.ClockText.Left(screen.Clock) }
+            : Of(screen.DaysLeft, screen.CalendarFrozen, screen.CalendarNote);
+
+        /// <summary>「2 日目の夜」 or 「残り 87 日」.</summary>
+        public HeaderFigure Figure => Clock == null ? HeaderBand.DaysFigure(DaysLeft)
+            : new HeaderFigure("", 0f, Clock.Day.ToString(System.Globalization.CultureInfo.InvariantCulture), HeaderBand.DaysMargin, global::Exploration.ClockText.Tail(Clock));
+
+        /// <summary>The short note beside the days while <see cref="Frozen"/>, or how long the day or the night still lasts.</summary>
         public string Note = "";
 
         /// <summary>The calendar; a frozen one without a note of its own takes <see cref="HeaderBand.FrozenNote"/>.</summary>
@@ -135,17 +147,19 @@ namespace Trial.Bridge
         };
 
         /// <summary>What shows beside the days: the note while frozen, else "".</summary>
-        public string ShownNote => Frozen ? Note ?? "" : "";
+        public string ShownNote => Frozen || Clock != null ? Note ?? "" : "";
 
         /// <summary>
         /// The same days with <see cref="HeaderBand.FrozenNote"/> beside them. The battle's band takes it: with the turn
         /// tags and the speed it has no room for CalendarText.Note's 「竜王が戻るまで 41 日。暦は止まっている」, which
         /// runs under the buttons on the longest layer title (#1074).
         /// </summary>
-        public HeaderCalendar Shortened() => Of(DaysLeft, Frozen);
+        public HeaderCalendar Shortened() => Clock != null
+            ? new HeaderCalendar { Clock = Clock, Note = global::Exploration.ClockText.ShortLeft(Clock) }
+            : Of(DaysLeft, Frozen);
 
         /// <summary>The same days without a note, where not even the short one fits: the days' steel still says they stand still.</summary>
-        public HeaderCalendar WithoutNote() => new HeaderCalendar { DaysLeft = DaysLeft, Frozen = Frozen };
+        public HeaderCalendar WithoutNote() => new HeaderCalendar { DaysLeft = DaysLeft, Frozen = Frozen, Clock = Clock };
     }
 
     /// <summary>
@@ -231,7 +245,7 @@ namespace Trial.Bridge
         }
 
         /// <summary>The days as the band prints them (only read while <see cref="HasCalendar"/>).</summary>
-        public HeaderFigure Days => HeaderBand.DaysFigure(Calendar?.DaysLeft ?? 0);
+        public HeaderFigure Days => Calendar?.Figure ?? HeaderBand.DaysFigure(0);
 
         public HeaderFigure HpFigure => HeaderBand.OutOf(Hp, MaxHp);
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BattleCore
 {
@@ -869,6 +870,25 @@ namespace BattleCore
         {
             if (percent < 1 || percent > 100) throw new ArgumentOutOfRangeException(nameof(percent), percent, "1..100");
             return percent == 100 ? this : this with { MaxHp = Math.Max(1, (MaxHp * percent + 50) / 100), Parasite = Parasite?.WithHpPercent(percent) };
+        }
+
+        /// <summary>
+        /// This enemy, and its parasite, with its max HP at a percentage and <paramref name="attack"/> more power on each
+        /// attack, on its own actions and on those its switches bring (dungeon_exploration_v4 §3.5: time makes enemies stronger).
+        /// </summary>
+        public EnemyDef Stronger(int hpPercent, int attack)
+        {
+            if (hpPercent < 1) throw new ArgumentOutOfRangeException(nameof(hpPercent), hpPercent, "1 or more");
+            if (attack < 0) throw new ArgumentOutOfRangeException(nameof(attack), attack, "0 or more");
+            if (hpPercent == 100 && attack == 0) return this;
+            EnemyActionDef Hit(EnemyActionDef a) => a.Face.Power > 0 ? a with { Face = a.Face with { Power = a.Face.Power + attack } } : a;
+            return this with
+            {
+                MaxHp = Math.Max(1, (MaxHp * hpPercent + 50) / 100),
+                Actions = Actions.ToDictionary(p => p.Key, p => Hit(p.Value), StringComparer.Ordinal),
+                Switches = Switches?.Select(s => s.Overrides == null ? s : s with { Overrides = s.Overrides.Select(Hit).ToList() }).ToList(),
+                Parasite = Parasite?.Stronger(hpPercent, attack),
+            };
         }
 
         public IReadOnlyList<string> Branch(GapBand band) => band switch

@@ -1584,9 +1584,9 @@ namespace Trial.Explore
             {
                 float rx = x + leftW + ResEitherGap;
                 BoxGraphic.Make(body, ResEitherRuleCss, rx - ResEitherGap / 2f, y, 1f, h - y, "rule");
-                Label.Make(body, ExploreText.PickNew, h3, rx, y, rightW, null, "h3");
+                Label.Make(body, Expedition.OfferComesRaised ? ExploreText.PickNewAtNight : ExploreText.PickNew, h3, rx, y, rightW, null, "h3");
                 for (int i = 0; i < offer.Count; i++)
-                    picks.Add(ResPick(body, offer[i], raises.Count + i, true, book, rx + i * (ResCardW + ResEitherCardGap), cardsY, select, take));
+                    picks.Add(ResPick(body, offer[i], raises.Count + i, true, Expedition.MasteryOfOffer(offer[i]), rx + i * (ResCardW + ResEitherCardGap), cardsY, select, take));
             }
             UiNode.Of(body).Place(0f, 0f, innerW, h);
             return new ResultsBlock { El = body, H = h };

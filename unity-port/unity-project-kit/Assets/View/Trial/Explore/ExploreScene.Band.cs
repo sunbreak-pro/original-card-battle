@@ -73,7 +73,7 @@ namespace Trial.Explore
         /// the deck each battle is shuffled from, counted in copies as the table counts it, so the count goes on from where the table left it.
         /// </summary>
         private HeaderContent HeaderOf(ExplorationScreen s) => HeaderContent.ForExplore(s.LayerTitle,
-            HeaderCalendar.Of(s.DaysLeft, s.CalendarFrozen, s.CalendarNote), s.Hp, s.MaxHp, s.Stamina, s.MaxStamina,
+            HeaderCalendar.Of(s), s.Hp, s.MaxHp, s.Stamina, s.MaxStamina,
             Expedition.Deck.Count, s.CanOpenCards, s.CanOpenSettings);
 
         // js: scenes/explore/ExploreScene.js:752
@@ -98,7 +98,7 @@ namespace Trial.Explore
         }
 
         private static bool SameCalendar(HeaderCalendar a, HeaderCalendar b) =>
-            ReferenceEquals(a, b) || a != null && b != null && a.DaysLeft == b.DaysLeft && a.Frozen == b.Frozen && a.ShownNote == b.ShownNote;
+            ReferenceEquals(a, b) || a != null && b != null && a.Figure.Text == b.Figure.Text && a.Frozen == b.Frozen && a.ShownNote == b.ShownNote;
 
         // js: scenes/explore/ExploreScene.js:903
         /// <summary>

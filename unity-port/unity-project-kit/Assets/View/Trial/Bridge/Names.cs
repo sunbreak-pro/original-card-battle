@@ -116,6 +116,7 @@ namespace Trial.Bridge
                 EnemyName = EnemyName,
                 Owned = expedition?.Owned.Where(id => !initial.Contains(id)).OrderBy(id => id, StringComparer.Ordinal).ToList(),
                 Proofs = expedition?.ProofsWon.ToList(),
+                ProofUses = expedition?.ProofUses,
             };
             if (state != null && state.Phase == RunPhase.Completed) opts.RootCards = RootCards();
             return opts;

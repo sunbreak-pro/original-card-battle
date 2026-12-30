@@ -26,7 +26,9 @@ namespace DungeonCore
             if (!CanTeleport(state, nodeId))
                 throw new ExplorationRuleException($"no jump to node {nodeId}");
             var loadout = state.Loadout.Spend(index, out _);
-            return Resolve(state.With(loadout: loadout), nodeId, choice);
+            state = state.With(loadout: loadout);
+            if (BossComes(state, nodeId)) nodeId = state.Map.BossId;
+            return Resolve(AfterMove(state, nodeId), nodeId, choice);
         }
 
         /// <summary>
@@ -119,7 +121,15 @@ namespace DungeonCore
         /// <summary>Trial extension: HP a 泉 on this state's layer gives back, before the maximum clamps it.</summary>
         // js: core/dungeon/ExplorationReducer.js:202
         public static int SpringHeal(ExplorationState state) =>
-            Share(state.MaxHp, LayerEvents.SpringPercent(state.Profile.Layer));
+            Share(state.MaxHp, SpringPercent(state));
+
+        /// <summary>The share of the HP maximum a 泉 found now gives back: the layer's, and more as days pass (LayerClock).</summary>
+        public static int SpringPercent(ExplorationState state) =>
+            LayerEvents.SpringPercent(state.Profile.Layer) + (state.Clock?.SpringBonus ?? 0);
+
+        /// <summary>What a 重い宝箱 opened now holds.</summary>
+        public static ChestContents ChestContents(ExplorationState state) =>
+            state.Clock?.Richer(LayerEvents.ChestContents(state.Profile.Layer)) ?? LayerEvents.ChestContents(state.Profile.Layer);
 
         /// <summary>Trial extension: HP a 特殊な食事 takes, before the floor of 1.</summary>
         // js: core/dungeon/ExplorationReducer.js:205

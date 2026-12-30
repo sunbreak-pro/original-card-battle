@@ -172,6 +172,18 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
+        public void ALayersTime_StandsWhereTheDaysStood_AndABattleShortensIt()
+        {
+            HeaderCalendar map = HeaderCalendar.Of(new global::Exploration.ExplorationScreen { Clock = new DungeonCore.LayerClock(2) });
+            Assert.That(map.Figure.Text, Does.Contain("1").And.Contain("日目の昼"));
+            Assert.That(map.ShownNote, Is.EqualTo("夜まであと 2 回"));
+            HeaderCalendar battle = map.Shortened();
+            Assert.That(battle.ShownNote, Is.EqualTo("あと 2 回"));
+            Assert.That(battle.Figure.Text, Is.EqualTo(map.Figure.Text));
+            Assert.That(map.WithoutNote().Figure.Text, Is.EqualTo(map.Figure.Text));
+        }
+
+        [Test]
         public void TheBattle_TakesTheShortNote_WhileTheCalendarStandsStill()
         {
             HeaderCalendar frozen = HeaderCalendar.Of(41, true, "竜王が戻るまで 12 日。暦は止まっている");

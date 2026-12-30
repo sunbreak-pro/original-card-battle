@@ -376,7 +376,7 @@ namespace Trial.Header
         /// <summary>The calendar's runs laid out in its group (the days steel while frozen, the note beside them). Its width.</summary>
         private float LayoutCalendar(HeaderCalendar calendar)
         {
-            HeaderFigure days = HeaderBand.DaysFigure(calendar.DaysLeft);
+            HeaderFigure days = calendar.Figure;
             string note = calendar.ShownNote;
             bool frozen = calendar.Frozen;
             if (_shownFrozen != frozen)

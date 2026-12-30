@@ -284,6 +284,9 @@ namespace Trial.Bridge
         /// </summary>
         public bool PicksGrowth { get; set; }
 
+        /// <summary>The life was begun under a time limit on each layer in place of the calendar's days (RunStart.DayAndNight). Written only when set.</summary>
+        public bool DayAndNight { get; set; }
+
         /// <summary>The bosses' 証 the explorer sets out with (BossProofs), or null: none. Written only when set.</summary>
         public List<BossProof> Proofs { get; set; }
 
@@ -326,6 +329,7 @@ namespace Trial.Bridge
             if (Wood != null) o["wood"] = PlayerKnowledge.WoodToJson(Wood);
             if (Owned != null) o["owned"] = new List<object>(Owned);
             if (PicksGrowth) o["picksGrowth"] = true;
+            if (DayAndNight) o["dayAndNight"] = true;
             if (Proofs != null && Proofs.Count > 0)
                 o["proofs"] = Proofs.Select(p => (object)new JsonObject { ["boss"] = p.BossId, ["use"] = p.Use?.ToString() }).ToList();
             return o;
@@ -379,6 +383,7 @@ namespace Trial.Bridge
                 s.Mastery = DroppedCards.Mastery(s.Mastery);
             }
             s.PicksGrowth = JsonNumber.Truthy(o["picksGrowth"]);
+            s.DayAndNight = JsonNumber.Truthy(o["dayAndNight"]);
             object proofs = o["proofs"];
             if (proofs != null)
             {

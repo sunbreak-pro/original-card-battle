@@ -132,8 +132,8 @@ namespace Trial.Bridge.Tests
         [Test]
         public void EveryEffectLine_PrintsTheAmount_AndIsNoTwoItems()
         {
-            // These three say what they do without a number: the amount is a plain 1.
-            var wordsOnly = new[] { ItemEffect.EntryDayFree, ItemEffect.ChooseSurveyTarget, ItemEffect.RefillStamina };
+            // These four say what they do without a number: the amount is a plain 1.
+            var wordsOnly = new[] { ItemEffect.EntryDayFree, ItemEffect.ShortHandover, ItemEffect.ChooseSurveyTarget, ItemEffect.RefillStamina };
             foreach (ItemDef item in ItemCatalogue.All.Where(i => !wordsOnly.Contains(i.Effect)))
                 Assert.That(item.EffectLine, Does.Contain(item.Amount.ToString(CultureInfo.InvariantCulture)), item.Id);
             Assert.That(ItemCatalogue.All.Select(i => i.EffectLine), Is.Unique);

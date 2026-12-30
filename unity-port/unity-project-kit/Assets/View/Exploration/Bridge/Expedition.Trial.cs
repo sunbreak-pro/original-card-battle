@@ -94,6 +94,7 @@ namespace Exploration.Bridge
                 }
             }
             for (int i = 0; i < contents.Consumables; i++) consumables.Add(BattleRewards.DrawConsumable(layer, rng));
+            OfferComesRaised = false;
             if (cards.Count > 0) _offer = cards.ToList();
             if (Trial) _pages += contents.Pages;
             else KeepChestOutsideTrial(layer, consumables, contents.Pages, rng);
@@ -183,9 +184,15 @@ namespace Exploration.Bridge
             if (!Trial || !battle.Won) return null;
             string boss = battle.Fought.SelectMany(f => f.Fight.EnemyIds)
                 .FirstOrDefault(id => BossProofs.Leaves(id) && !_startProofs.Contains(id) && !_proofsWon.Contains(id));
-            if (boss != null) _proofsWon.Add(boss);
+            if (boss == null) return null;
+            _proofsWon.Add(boss);
+            Session.OfferProof(new ProofOffer(boss, BossProofs.NameOf(boss), BossProofs.MaxHpGain, BossProofs.MaxStaminaGain));
             return boss;
         }
+
+        /// <summary>What this life exchanged its 証 for on the way, by the boss's id.</summary>
+        public IReadOnlyDictionary<string, ProofUse> ProofUses => Session.ProofsTaken.ToDictionary(
+            p => p.Key, p => p.Value == ProofOffer.MaxHpArg ? ProofUse.MaxHp : ProofUse.MaxStamina);
 
         /// <summary>A won encounter's growth is picked (RunStart.PicksGrowth).</summary>
         public bool PicksGrowth => Session.PicksGrowth;
@@ -211,6 +218,9 @@ namespace Exploration.Bridge
         /// <summary>The mastery book as <see cref="Raise"/> of this card would leave it, for the card's face at its next 段.</summary>
         public MasteryBook MasteryAfterRaise(string cardId) => Mastery.CanRaise(cardId) ? Mastery.Raise(cardId).Book : Mastery;
 
+        /// <summary>The mastery book a card on offer is shown by: one 段 up when it was won by night.</summary>
+        public MasteryBook MasteryOfOffer(string cardId) => OfferComesRaised ? MasteryAfterRaise(cardId) : Mastery;
+
         /// <summary>
         /// Picks a card of <see cref="Raises"/>: it goes up one 段, and the new cards on offer are given up. False when it
         /// is not among them.
@@ -227,6 +237,9 @@ namespace Exploration.Bridge
         }
 
         private const ulong GrowthSalt = 0x2545F4914F6CDD1DUL;
+
+        /// <summary>The cards on offer were won by night, so the one learned comes one 段 up (dungeon_exploration_v4.md §3.5).</summary>
+        public bool OfferComesRaised { get; private set; }
 
         /// <summary>Lays out a won encounter's pick: the cards that may go up, and new cards when its reward dealt none.</summary>
         private void LayGrowth(BattleHandIn handIn, IReadOnlyList<MasteryPlay> plays)
@@ -416,6 +429,7 @@ namespace Exploration.Bridge
             DeepestBefore = start.DeepestBefore,
             MovesTire = start.MovesTire,
             PicksGrowth = start.PicksGrowth,
+            DayAndNight = start.DayAndNight,
         };
 
         /// <summary>The enemies of the fights fought, each once, in the order the journal is written (js: the 開示度 Map's order).</summary>

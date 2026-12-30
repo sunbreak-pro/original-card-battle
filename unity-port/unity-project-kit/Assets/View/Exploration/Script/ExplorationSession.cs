@@ -51,6 +51,9 @@ namespace Exploration
         /// </summary>
         public bool PicksGrowth { get; set; }
 
+        /// <summary>Each layer has day and night and a time limit, and the calendar's days stand still (DungeonCore.LayerClock).</summary>
+        public bool DayAndNight { get; set; }
+
         /// <summary>The traces earlier lives left and nobody collected (#106). Empty for a first life; a save (#109) hands its own in.</summary>
         public TraceLedger Traces { get; set; } = TraceLedger.Empty;
 
@@ -252,7 +255,14 @@ namespace Exploration
 
         internal bool CoversMap => OpenOverlay == Overlay.Cards || OpenOverlay == Overlay.Settings;
 
-        public bool CanEndLife => !State.IsOver && IsIdle;
+        public bool CanEndLife => !State.IsOver && IsIdle && CanLeave;
+
+        /// <summary>
+        /// Whether the life may be closed alive where it stands. Under a layer's time limit nobody turns back
+        /// (2026-12-30 Koudai-san), so only where no layer lies below; a run by the calendar may at any time.
+        /// </summary>
+        internal bool CanLeave => State.Clock == null
+            || (State.Phase == RunPhase.LayerCleared || State.Phase == RunPhase.Interlude) && !NeedsRegion && NextLayer() == null;
 
         public bool CanUseConsumables => !State.IsOver && IsIdle;
 
@@ -446,6 +456,9 @@ namespace Exploration
                 case ScreenAction.ChooseSurvey:
                     return ActTrial(action, arg);
 
+                case ScreenAction.ExchangeProof:
+                    return ExchangeProof(arg);
+
                 case ScreenAction.ChooseRegion:
                     if (!IsIdle || !NeedsRegion || !RegionOf(arg, out DungeonCore.Region region)) return false;
                     Region = region;
@@ -463,7 +476,7 @@ namespace Exploration
                     else
                     {
                         // The hand-over to the next life takes its days from the shared calendar (seven_layers_v4.md §2.1).
-                        _calendar = State.Calendar.Handover(State.Phase, State.Loadout.ShortHandover);
+                        _calendar = State.Clock != null ? State.Calendar : State.Calendar.Handover(State.Phase, State.Loadout.ShortHandover);
                     }
                     Begin(RunSeed + 1UL);
                     return true;
@@ -478,6 +491,32 @@ namespace Exploration
         /// <c>Act(ScreenAction.ChooseRegion, (int)Region.Dragon)</c>.
         /// </summary>
         public bool Act(ScreenAction action, int arg) => Act(action, arg.ToString(CultureInfo.InvariantCulture));
+
+        /// <summary>The 証 waiting to be exchanged at the rest after its boss, or null.</summary>
+        public ProofOffer Proof { get; private set; }
+
+        /// <summary>The 証 exchanged in this life: the boss's id and the argument chosen (<see cref="ProofOffer"/>).</summary>
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> ProofsTaken => _proofsTaken;
+
+        private readonly System.Collections.Generic.Dictionary<string, string> _proofsTaken = new System.Collections.Generic.Dictionary<string, string>();
+
+        /// <summary>Under a layer's time limit nobody comes back alive, so a 証 is exchanged where it was won; by the calendar it waits for the base.</summary>
+        public void OfferProof(ProofOffer proof)
+        {
+            if (State.Clock != null) Proof = proof;
+        }
+
+        private bool ExchangeProof(string arg)
+        {
+            if (!IsIdle || Proof == null || State.Phase != RunPhase.Interlude) return false;
+            if (arg == ProofOffer.MaxHpArg) State = ExplorationReducer.Strengthen(State, Proof.MaxHp, 0);
+            else if (arg == ProofOffer.MaxStaminaArg) State = ExplorationReducer.Strengthen(State, 0, Proof.MaxStamina);
+            else return false;
+            _proofsTaken[Proof.BossId] = arg;
+            Proof = null;
+            InterludeState = State;
+            return true;
+        }
 
         /// <summary>
         /// ChooseRegion's argument: (int)Region as an invariant-culture integer, or the region's token (「dragon」).
@@ -601,6 +640,8 @@ namespace Exploration
             ClearWalk();
             _shutNow.Clear();
             Wood = null;
+            Proof = null;
+            _proofsTaken.Clear();
             PendingBattleNode = None;
             PendingEncounter = null;
             _entryHeld = false;
@@ -626,7 +667,8 @@ namespace Exploration
                 0,
                 Trial,
                 _start.MovesTire,
-                _start.BaseMaxStamina);
+                _start.BaseMaxStamina,
+                _start.DayAndNight);
 
             // The entry node is resolved on arrival, and it is always a battle (dungeon_exploration_v4.md §4.1).
             Arrived(State.CurrentNodeId);
@@ -651,6 +693,14 @@ namespace Exploration
 
         private void Apply(int nodeId, RestChoice choice, bool confirmed = false)
         {
+            if (ExplorationReducer.BossComes(State, nodeId))
+            {
+                Strayed = null;
+                DoorNode = None;
+                State = ExplorationReducer.Step(State, nodeId, choice);
+                Arrived(State.CurrentNodeId);
+                return;
+            }
             // a confirmed step is the calendar's last: there is no rest left to choose
             if (DoorNode == None) nodeId = WhereItLeads(nodeId);
             if (!confirmed && StopsAtDoor(nodeId)) return;

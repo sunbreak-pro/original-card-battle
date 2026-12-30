@@ -247,6 +247,7 @@ namespace Trial.Bridge
             return new LifeStartData
             {
                 PicksGrowth = true,
+                DayAndNight = true,
                 V = LifeStartData.Version,
                 Generation = lifeStart.Life.Generation,
                 Name = lifeStart.Life.Name,
@@ -379,6 +380,7 @@ namespace Trial.Bridge
                 DeepestBefore = deepestBefore,
                 MovesTire = start.PicksGrowth,
                 PicksGrowth = start.PicksGrowth,
+                DayAndNight = start.DayAndNight,
             };
             // The journal the heir set out with (INHERITANCE.md R-13: a survivor's whole journal): its 開示度 go to the
             // Expedition's journal, its rare pages to the Expedition's page count (ExpeditionOptions.StartPages).
@@ -454,7 +456,7 @@ namespace Trial.Bridge
         public static CalendarState HandoverCalendar(ExplorationState final)
         {
             if (final == null) throw new ArgumentNullException(nameof(final));
-            return final.Calendar.Handover(final.Phase, final.Loadout.ShortHandover);
+            return final.Clock != null ? final.Calendar : final.Calendar.Handover(final.Phase, final.Loadout.ShortHandover);
         }
 
         /// <summary>

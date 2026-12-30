@@ -226,7 +226,7 @@ namespace InheritanceCore.Tests
         }
 
         [Test]
-        public void TheWoodStaysWithALifeThatCameBack_AndIsGoneWithOneThatFell()
+        public void TheWoodStays_WhenItsBossWasBeaten_AndIsGoneWithALifeThatFellThere()
         {
             var wood = new WoodRecord(18446744073709551615UL, new[] { new WildSeen(4, NodeKind.Rest), new WildSeen(1, NodeKind.Battle) },
                 new[] { new WildShut(Wood.Grow(18446744073709551615UL).Paths[5], WildBlock.Log) }, new[] { new WildPath(1, 4) });
@@ -234,8 +234,8 @@ namespace InheritanceCore.Tests
             {
                 Lineage lineage = Inheritance.NewLineage(5UL, carryOver);
                 Assert.That(Json.Stringify(lineage.Player.ToJson()), Does.Not.Contain("Wood"));
-                Lineage End(Lineage of, RunPhase phase, WoodRecord? found) => Inheritance.RecordEnd(Inheritance.StartLife(of).Lineage, null,
-                    new LifePlace(1, 4, NodeKind.Battle, phase), null, new Journal(wood: found));
+                Lineage End(Lineage of, RunPhase phase, WoodRecord? found, int layer = 1) => Inheritance.RecordEnd(Inheritance.StartLife(of).Lineage, null,
+                    new LifePlace(layer, 4, NodeKind.Battle, phase), null, new Journal(wood: found));
 
                 lineage = End(lineage, RunPhase.Survived, wood);
                 Assert.That(lineage.Player.Wood, Is.SameAs(wood));
@@ -243,6 +243,7 @@ namespace InheritanceCore.Tests
                 Assert.That((read.Seed, read.Seen, read.Shut, read.Trodden), Is.EqualTo((wood.Seed, wood.Seen, wood.Shut, wood.Trodden)));
                 Assert.That(Inheritance.NoteCarving(lineage).Player.Wood, Is.SameAs(wood));
                 Assert.That(End(lineage, RunPhase.Fallen, wood).Player.Wood, Is.Null);
+                Assert.That(End(lineage, RunPhase.Fallen, wood, layer: 2).Player.Wood, Is.SameAs(wood));
             }
         }
 

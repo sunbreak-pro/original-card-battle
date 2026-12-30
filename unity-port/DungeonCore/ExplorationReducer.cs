@@ -31,8 +31,21 @@ namespace DungeonCore
         /// <summary>薬草 used on a 休息 node gives back this much more of the maximum (tools_and_consumables_v4.md §3.2).</summary>
         public const int RestHerbPercent = 15;
 
+        /// <summary>眠る: HP back by this share when a 休息 is taken by night, which lasts until morning (dungeon_exploration_v4.md §3.5).</summary>
+        public const int SleepHpPercent = 30;
+
+        /// <summary>The share of the HP maximum a 休息 taken now gives back: by the clock none by day, more by night.</summary>
+        public static int RestPercent(ExplorationState state)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            return state.Clock == null ? RestHpPercent : state.Clock.IsNight ? SleepHpPercent : 0;
+        }
+
         /// <summary>HP a 休息 gives back at this maximum, before the maximum clamps it. The screen prints this.</summary>
         public static int RestHeal(int maxHp) => Share(maxHp, RestHpPercent);
+
+        /// <summary>HP a 休息 taken now gives back, before the maximum clamps it.</summary>
+        public static int RestHeal(ExplorationState state) => Share(state.MaxHp, RestPercent(state));
 
         /// <summary>HP 階層間の休憩 gives back at this maximum, before the maximum clamps it.</summary>
         public static int InterludeHeal(int maxHp) => Share(maxHp, InterludeHpPercent);
@@ -55,8 +68,9 @@ namespace DungeonCore
             int tempMaxStaminaMod = 0,
             bool trial = false,
             bool movesTire = false,
-            int baseMaxStamina = StaminaRules.BaseMaxStamina) =>
-            EnterLayer(profile, map, loadout, hp, maxHp, stamina, calendar, tempMaxStaminaMod, trial, nextStepFree: false, movesTire, baseMaxStamina);
+            int baseMaxStamina = StaminaRules.BaseMaxStamina,
+            bool dayAndNight = false) =>
+            EnterLayer(profile, map, loadout, hp, maxHp, stamina, calendar, tempMaxStaminaMod, trial, nextStepFree: false, movesTire, baseMaxStamina, dayAndNight);
 
         private static ExplorationState EnterLayer(
             LayerProfile profile,
@@ -70,7 +84,8 @@ namespace DungeonCore
             bool trial,
             bool nextStepFree,
             bool movesTire,
-            int baseMaxStamina)
+            int baseMaxStamina,
+            bool dayAndNight)
         {
             if (profile == null) throw new ArgumentNullException(nameof(profile));
             if (map == null) throw new ArgumentNullException(nameof(map));
@@ -95,7 +110,8 @@ namespace DungeonCore
                 trial,
                 nextStepFree,
                 movesTire,
-                baseMaxStamina);
+                baseMaxStamina,
+                clock: dayAndNight ? LayerClock.Start(loadout.EntryDayFree) : null);
 
             return Resolve(fresh, map.EntryId, RestChoice.Rest);
         }
@@ -103,15 +119,52 @@ namespace DungeonCore
         /// <summary>
         /// Moves to a neighbouring node. Stepping back over a node that is already resolved is
         /// free; entering a new one costs one day. Where moves tire (ExplorationState.MovesTire) either takes stamina,
-        /// and a move is never refused for want of it.
+        /// and a move is never refused for want of it. Under a <see cref="LayerClock"/> every move takes its time, and the
+        /// one that uses it up ends at the boss, wherever it was meant to go (<see cref="BossComes"/>).
         /// </summary>
         public static ExplorationState Step(ExplorationState state, int nodeId, RestChoice choice = RestChoice.Rest)
         {
             if (!CanStep(state, nodeId)) throw new ExplorationRuleException(WhyNoStep(state, nodeId));
             if (state.MovesTire) state = state.With(stamina: Math.Max(0, state.Stamina - StaminaRules.MoveCost));
+            if (BossComes(state, nodeId)) return Resolve(AfterMove(state, nodeId), state.Map.BossId, RestChoice.Rest);
+            state = AfterMove(state, nodeId);
             state = state.With(map: state.Map.Tread(state.CurrentNodeId, nodeId));
             if (state.HasResolved(nodeId)) return state.With(currentNodeId: nodeId);
             return Resolve(state, nodeId, choice);
+        }
+
+        /// <summary>Whether a move to this node uses up the layer's time, so that it ends in the boss's fight.</summary>
+        public static bool BossComes(ExplorationState state, int nodeId)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            return AfterMove(state, nodeId).Clock is { IsOver: true };
+        }
+
+        /// <summary>
+        /// The time a move takes. 早駆けの丸薬 spares it for the next new node, and 帰り道の糸 on every way back over nodes
+        /// already resolved (tools_and_consumables_v4.md §2.4, §3).
+        /// </summary>
+        private static ExplorationState AfterMove(ExplorationState state, int nodeId)
+        {
+            if (state.Clock == null) return state;
+            bool spared = state.HasResolved(nodeId) ? state.Loadout.ShortHandover : state.NextStepFree;
+            return spared ? state : state.With(clock: state.Clock.Tick());
+        }
+
+        /// <summary>A lasting gain of maximum HP and stamina taken on the way, each full at once.</summary>
+        public static ExplorationState Strengthen(ExplorationState state, int maxHp, int maxStamina)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            if (maxHp < 0 || maxStamina < 0) throw new ArgumentOutOfRangeException(nameof(maxHp));
+            var grown = state.With(hp: state.Hp + maxHp, maxHp: state.MaxHp + maxHp, baseMaxStamina: state.BaseMaxStamina + maxStamina);
+            return grown.With(stamina: Math.Min(grown.MaxStamina, state.Stamina + maxStamina));
+        }
+
+        /// <summary>What time has made of the enemies on a node (<see cref="LayerClock.StrengthOf"/>).</summary>
+        public static EnemyStrength StrengthOn(ExplorationState state, int nodeId)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            return state.Clock?.StrengthOf(state.Map.Node(nodeId).Kind, nodeId == state.Map.EntryId) ?? EnemyStrength.Plain;
         }
 
         /// <summary>
@@ -263,7 +316,8 @@ namespace DungeonCore
                 state.Trial,
                 state.NextStepFree,
                 state.MovesTire,
-                state.BaseMaxStamina);
+                state.BaseMaxStamina,
+                state.Clock != null);
         }
 
         /// <summary>
@@ -329,9 +383,10 @@ namespace DungeonCore
 
             // 日読みの砂 covers a layer's entry node; 早駆けの丸薬 covers the next new node that would cost a day, so
             // an entry node the tool already pays for leaves the pill for the node after it.
-            bool entryFree = nodeId == state.Map.EntryId && state.Loadout.EntryDayFree;
+            LayerClock? clock = state.Clock;
+            bool entryFree = nodeId == state.Map.EntryId && (state.Loadout.EntryDayFree || clock != null);
             bool hasteSpent = !entryFree && state.NextStepFree;
-            var calendar = entryFree || hasteSpent ? state.Calendar : state.Calendar.Advance(1);
+            var calendar = entryFree || hasteSpent || clock != null ? state.Calendar : state.Calendar.Advance(1);
 
             int temp = state.TempMaxStaminaMod;
             int hp = state.Hp;
@@ -339,10 +394,12 @@ namespace DungeonCore
 
             if (node.Kind == NodeKind.Rest)
             {
+                if (clock is { IsNight: true }) choice = RestChoice.Rest;
                 if (choice == RestChoice.Rest)
                 {
-                    hp = Math.Min(state.MaxHp, hp + RestHeal(state.MaxHp));
+                    hp = Math.Min(state.MaxHp, hp + RestHeal(state));
                     temp = Clamp(temp + RestMaxStaminaBonus);
+                    if (clock is { IsNight: true }) clock = clock.ToMorning();
                 }
                 else
                 {
@@ -374,7 +431,8 @@ namespace DungeonCore
                 trainingMarks: marks,
                 phase: phase,
                 nextStepFree: state.NextStepFree && !hasteSpent,
-                sureSteps: Math.Max(0, state.SureSteps - 1));
+                sureSteps: Math.Max(0, state.SureSteps - 1),
+                clock: clock);
         }
 
         /// <summary>

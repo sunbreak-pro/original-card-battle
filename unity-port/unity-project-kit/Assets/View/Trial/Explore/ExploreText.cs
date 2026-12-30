@@ -71,6 +71,7 @@ namespace Trial.Explore
         // the pick after a won fight (battle_core_v4 §3.2 「勝ったあとの二択」)
         public const string PickRaise = "使った札を 1 段上げる";
         public const string PickNew = "新しい札をもらう";
+        public const string PickNewAtNight = "新しい札をもらう（夜: 1 段上）";
         public const string PickEither = "どちらか 1 枚だけを選ぶ";
         public const string RaiseButton = "この札を上げる";
         public const string SkipButton = "受け取らない";
