@@ -646,13 +646,14 @@ namespace Trial.Battle
             foreach (Fig f in _foeList)
                 if (!f.Down) _standing.Add(f);
             bool several = _standing.Count > 1;
-            // a stable sort, as Array.prototype.sort
+            // Farthest first, so it is drawn in front. A unity change (battle-visual-v1 §4.14): the JS puts the nearest in front, but
+            // the pictures all face the hero, and a beast's head reaches a cell ahead of its feet, behind the back of the one before it.
             for (int i = 1; i < _standing.Count; i++)
             {
                 Fig cur = _standing[i];
                 float key = Math.Abs(cur.X - _hero.X);
                 int j = i - 1;
-                while (j >= 0 && Math.Abs(_standing[j].X - _hero.X) > key)
+                while (j >= 0 && Math.Abs(_standing[j].X - _hero.X) < key)
                 {
                     _standing[j + 1] = _standing[j];
                     j--;
@@ -660,7 +661,7 @@ namespace Trial.Battle
                 _standing[j + 1] = cur;
             }
             // Review fix (a back enemy's lunge merged with the front enemy's body): the enemy acting now stands in front of the
-            // others until it is home again; the rest keep the nearest-first order behind it.
+            // others until it is home again; the rest keep their order behind it.
             Fig acting = null;
             if (several)
                 foreach (Fig f in _standing)
