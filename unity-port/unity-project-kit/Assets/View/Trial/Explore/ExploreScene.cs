@@ -305,6 +305,7 @@ namespace Trial.Explore
                 StepOption entry = live && Screen.AwaitsEntryBattle ? Screen.Node(Screen.CurrentNodeId)?.Options.FirstOrDefault() : null;
                 if (entry != null && (node == null || node.Options.Count == 0)) Key(entry.Label, ExploreText.KeyEnter);
                 if (live && Screen.Aiming) Key(ExploreText.StopAim, "Esc");
+                if (live && IsWood(Screen)) Key(Near ? WildText.SeeWhole : WildText.SeeNear, "Z");
                 if (Screen != null && Plate == null && !Busy && Session.State.Phase == RunPhase.Interlude && Screen.Card.Buttons.Count > 0 &&
                     Screen.Card.Buttons[0].Action != ScreenAction.ChooseRegion)
                     Key(Screen.Card.Buttons[0].Label, ExploreText.KeyEnter);
@@ -554,6 +555,11 @@ namespace Trial.Explore
                 return true;
             }
             if (!Screen.MapIsLive) return false;
+            if (k == "z" && IsWood(Screen))
+            {
+                if (!e.Repeat) SetNear(!Near);
+                return true;
+            }
             switch (k)
             {
                 case "ArrowLeft": MoveSelection(-1, 0); return true;

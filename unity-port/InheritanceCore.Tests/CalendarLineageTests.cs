@@ -246,7 +246,7 @@ namespace InheritanceCore.Tests
             }
         }
 
-        [TestCase("{\"Seed\":\"5\",\"Seen\":[{\"NodeId\":21,\"Kind\":\"Rest\"}],\"Shut\":[]}")]
+        [TestCase("{\"Seed\":\"5\",\"Seen\":[{\"NodeId\":24,\"Kind\":\"Rest\"}],\"Shut\":[]}")]
         [TestCase("{\"Seed\":\"5\",\"Seen\":[{\"NodeId\":2,\"Kind\":\"9\"}],\"Shut\":[]}")]
         [TestCase("{\"Seed\":\"5\",\"Seen\":[],\"Shut\":[{\"From\":0,\"To\":20,\"Block\":\"Log\"}],\"Trodden\":[]}")]
         [TestCase("{\"Seed\":\"5\",\"Seen\":[],\"Shut\":[],\"Trodden\":[{\"From\":4,\"To\":1}]}")]

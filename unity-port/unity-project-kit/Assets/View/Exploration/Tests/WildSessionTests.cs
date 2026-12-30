@@ -58,7 +58,7 @@ namespace Exploration.Tests
             return s;
         }
 
-        private static IEnumerable<ExplorationSession> Walked(int seeds)
+        internal static IEnumerable<ExplorationSession> Walked(int seeds)
         {
             for (ulong seed = 1; seed <= (ulong)seeds; seed++)
             {
@@ -416,6 +416,21 @@ namespace Exploration.Tests
             Assert.That(s.UseConsumable(0), Is.True);
             Assert.That(s.Jump(near[near.Length - 1].Id), Is.True);
             Assert.That(s.IsSeen(near[near.Length - 1].Id), Is.True);
+        }
+
+        [Test]
+        public void AStoneNeverFindsTheBossUnseen()
+        {
+            int near = 0;
+            for (ulong seed = 1; seed <= 40; seed++)
+            {
+                ExplorationSession s = Enter(seed);
+                int boss = s.State.Map.Nodes.Count - 1;
+                WildPlace a = s.State.Map.Wood.Place(0), b = s.State.Map.Wood.Place(boss);
+                if (Math.Abs(a.CellX - b.CellX) + Math.Abs(a.CellY - b.CellY) <= 2) near++;
+                Assert.That(s.CanLand(boss), Is.False);
+            }
+            Assert.That(near, Is.Positive);
         }
 
         [Test]

@@ -69,7 +69,7 @@ namespace DungeonCore
     /// </summary>
     public sealed record WoodPlan(int Columns, int Rows, int PlaceCount, int BossRow, int Water, int Stones, int Grass)
     {
-        public static readonly WoodPlan First = new WoodPlan(7, 5, 21, 6, 3, 3, 2);
+        public static readonly WoodPlan First = new WoodPlan(7, 5, 24, 6, 3, 3, 2);
 
         /// <summary>The plan of a layer whose map is a wood, or null for a layer that keeps MapGenerator's.</summary>
         public static WoodPlan? Of(int layer) => layer == 1 ? First : null;
@@ -250,7 +250,7 @@ namespace DungeonCore
 
             int trace = order.IndexOf(ends.Last());
             List<int> marks = Shuffled(Enumerable.Range(1, LandmarkCount - 2), rng);
-            // a wood with more places than landmarks has some of them twice, but one grave
+            // more places than landmarks: some come twice until the scenes take their places (Spread), the grave never
             while (marks.Count < order.Count - 2) marks.AddRange(Shuffled(Enumerable.Range(1, LandmarkCount - 2).Where(m => m != GraveMark), rng));
             int grave = marks.IndexOf(GraveMark);
             (marks[grave], marks[trace - 1]) = (marks[trace - 1], marks[grave]);
@@ -267,6 +267,7 @@ namespace DungeonCore
                 for (int b = a + 1; b < order.Count; b++)
                     if (links.Contains((order[a], order[b]))) paths.Add(new WildPath(a, b));
             SetScenes(plan, places, paths, trace, rng);
+            Spread(places, marks);
             if (StepsToBoss(places, paths) < plan.BossRow - StepsSaved) return null;
             return new Wood(seed, plan, places, paths, trace);
         }
@@ -295,6 +296,15 @@ namespace DungeonCore
                 places[id] = places[id] with { Mark = scenes[taken.Count] };
                 taken.Add(id);
             }
+        }
+
+        /// <summary>A landmark that stands twice gives way to one the scenes left unused, while there is one.</summary>
+        private static void Spread(List<WildPlace> places, IReadOnlyList<int> marks)
+        {
+            var standing = new HashSet<int>();
+            var unused = new Queue<int>(marks.Distinct().Where(m => places.All(p => p.Mark != m)));
+            for (int id = 0; id < places.Count; id++)
+                if (!standing.Add(places[id].Mark) && unused.Count > 0) places[id] = places[id] with { Mark = unused.Dequeue() };
         }
 
         private static int StepsToBoss(List<WildPlace> places, List<WildPath> paths)

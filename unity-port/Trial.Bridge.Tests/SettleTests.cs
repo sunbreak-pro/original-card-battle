@@ -232,7 +232,7 @@ namespace Trial.Bridge.Tests
             // Three short lives that each meet an encounter of several fights. A change of the woods, the cards or
             // layer 1's enemies moves this list.
             int chains = 0;
-            foreach (int seed in new[] { 36, 42, 53 })
+            foreach (int seed in new[] { 32, 37, 41 })
             {
                 NewLifeResult life = NewLife(seed);
                 var saves = new List<LifeLog>();

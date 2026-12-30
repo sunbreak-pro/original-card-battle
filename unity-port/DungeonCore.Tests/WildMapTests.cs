@@ -68,7 +68,7 @@ public class WildMapTests
             foreach (WildPath p in wood.Paths) Assert.That(wood.Place(p.To).Row, Is.EqualTo(wood.Place(p.From).Row + 1));
             foreach (WildPlace p in wood.Places)
                 Assert.That(p.Id < WoodPlan.First.PlaceCount - 1 && wood.Paths.Count(e => e.From == p.Id || e.To == p.Id) == 1, Is.EqualTo(p.DeadEnd));
-            Assert.That(wood.Places.Count(p => p.DeadEnd), Is.InRange(2, 5));
+            Assert.That(wood.Places.Count(p => p.DeadEnd), Is.InRange(2, 6));
             Assert.That(wood.Place(wood.TracePlace).DeadEnd, Is.True);
             Assert.That(wood.Place(wood.TracePlace).Mark, Is.EqualTo(Wood.GraveMark));
         }
@@ -390,13 +390,15 @@ public class WildMapTests
     [Test]
     public void ARestFoundBeforeIsOnTheMap_ButNeverOverTheEntryTheBossOrATrace()
     {
-        int end = Wood.Grow(5).TracePlace;
-        var record = new WoodRecord(5, new[] { 0, 8, end, 20 }.Select(id => new WildSeen(id, NodeKind.Rest)).Append(new WildSeen(9, NodeKind.Battle)));
+        int end = Wood.Grow(5).TracePlace, boss = WoodPlan.First.PlaceCount - 1;
+        int[] others = Enumerable.Range(1, boss - 1).Where(id => id != end).ToArray();
+        int rest = others[4], fight = others[5];
+        var record = new WoodRecord(5, new[] { 0, rest, end, boss }.Select(id => new WildSeen(id, NodeKind.Rest)).Append(new WildSeen(fight, NodeKind.Battle)));
         LayerMap map = WildMap.Of(1, 77, record, trace: true);
-        Assert.That(map.Nodes.Where(n => n.Kind == NodeKind.Rest).Select(n => n.Id), Is.EqualTo(new[] { 8 }));
+        Assert.That(map.Nodes.Where(n => n.Kind == NodeKind.Rest).Select(n => n.Id), Is.EqualTo(new[] { rest }));
         Assert.That(map.Node(end).Kind, Is.EqualTo(NodeKind.Trace));
         Assert.That(WildMap.Of(1, 77, record).Node(end).Kind, Is.EqualTo(NodeKind.Rest));
-        Assert.That(map.Node(9).Kind, Is.EqualTo(NodeKind.Unknown), "what waits elsewhere is drawn anew");
+        Assert.That(map.Node(fight).Kind, Is.EqualTo(NodeKind.Unknown), "what waits elsewhere is drawn anew");
         Assert.That(map.Wood!.Places, Is.EqualTo(Wood.Grow(5).Places), "the record's wood, not the life's seed");
         Assert.That(map.Seed, Is.EqualTo(77));
     }

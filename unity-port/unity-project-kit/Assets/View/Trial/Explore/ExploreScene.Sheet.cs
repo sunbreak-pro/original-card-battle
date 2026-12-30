@@ -182,7 +182,8 @@ namespace Trial.Explore
                 foreach (string warning in opt.Forecast.Warnings) y += CardText("！ " + warning, CardLineCss, pad, y, cw);
             }
             Vector2 p = SpotPos(node);
-            FinishCard(y + pad, p.x, p.y, FaceWOf(node), 2f * HalfHOf(node), node.Id, buttons);
+            MapPoint at = View.ToStage(p.x, p.y);
+            FinishCard(y + pad, at.X, at.Y, FaceWOf(node) * View.Scale, 2f * HalfHOf(node) * View.Scale, node.Id, buttons);
         }
 
         /// <summary>The card of a layer of the depth column: its name and what is known of it, or that nobody reached it.</summary>
@@ -218,7 +219,7 @@ namespace Trial.Explore
             box.transform.SetAsFirstSibling();
             box.raycastTarget = buttons;
             UiNode panel = UiNode.Of(Detail);
-            MapPoint at = MapSheet.CardAt(x, y, boxW, boxH, MapSheet.CardW, h, MapSheet.Obstacles(Screen, own, panel.Y + panel.H));
+            MapPoint at = MapSheet.CardAt(x, y, boxW, boxH, MapSheet.CardW, h, MapSheet.Obstacles(Screen, own, panel.Y + panel.H, View));
             Ui.Place(RoomCard, at.X, at.Y, MapSheet.CardW, h);
             UiNode node = UiNode.Of(RoomCard);
             node.Z = ExploreStyle.ZCarried;
