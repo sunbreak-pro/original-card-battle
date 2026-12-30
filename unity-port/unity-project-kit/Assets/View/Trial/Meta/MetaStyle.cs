@@ -933,19 +933,21 @@ namespace Trial.Meta
                 _tip = Ui.Div(_layer, "title-tip");
                 UiNode.Of(_tip);
                 _tipBox = BoxGraphic.On(_tip, TipCss);
-                _tipText = Label.Make(_tip, "", MetaStyle.Text(TipCss), 0f, 0f, null, null, "text");
+                _tipText = Label.Make(_tip, "", MetaStyle.Text(TipCss), 0f, 0f, MaxW, 0f, "text");
             }
             _owner = this;
             _tip.gameObject.SetActive(true);
             TextStyle s = Label.StyleOf(_tipText) ?? MetaStyle.Text(TipCss);
             BoxStyle b = _tipBox.Style;
             Insets bw = b.BorderWidths, pad = b.Padding;
-            // the slack keeps a line that fits from breaking in two on its own rounded width
             float tw = Math.Min(MaxW, TextMeasure.WidestLine(text, s, MaxW) + 2f);
             float th = TextMeasure.Height(text, s, tw + 0.01f);
             float w = tw + pad.Horizontal + bw.Horizontal, h = th + pad.Vertical + bw.Vertical;
-            Label.SetText(_tipText, text);
+            // a tip that fits never breaks, whatever its measured width rounds to
+            _tipText.textWrappingMode = tw < MaxW ? TextWrappingModes.NoWrap : TextWrappingModes.Normal;
+            // placed first: SetText lays the text out in the width it finds, which is the last tip's
             Ui.Place(_tipText.rectTransform, bw.Left + pad.Left, bw.Top + pad.Top, tw + 0.01f, th);
+            Label.SetText(_tipText, text);
             Vector2 at = _last != null ? st.ToStage(_last.position) : new Vector2(MetaUtil.W / 2f, MetaUtil.H / 2f);
             float x = Mathf.Clamp(at.x + 12f, 4f, MetaUtil.W - w - 4f);
             float y = at.y + 22f;
