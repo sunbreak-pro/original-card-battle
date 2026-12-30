@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Depiction;
 using NUnit.Framework;
 using Trial.Battle;
@@ -87,11 +88,66 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(both.Near, Is.EqualTo(Fight("shadow_hound").Near));
         }
 
+        [TestCase("shadow_hound", "shadow_hound")]
+        [TestCase("polearm_warped", "shadow_hound")]
+        [TestCase("mushroom_folk", "shadow_hound")]
+        [TestCase("sprout_stag", "forest_slime")]
+        public void BesideAnother_AnEnemyKeepsItsProportionToTheHero(string id, string other)
+        {
+            BattleCamera own = Fight(id), both = BattleCamera.For(1, false, new[] { id, other }, 7);
+            Assert.That(both.EnemyHeight(id, 1, true) / both.HeroHeight, Is.EqualTo(own.EnemyHeight(id, 1, true) / own.HeroHeight).Within(0.001f));
+        }
+
+        [Test]
+        public void AParasite_RisesAtItsFiledHeightInItsHostsFight()
+        {
+            Assert.That(Fight("sprout_stag").EnemyHeight("sprout_stag_bud", 1, true), Is.EqualTo(FigureHeights.Of("sprout_stag_bud")).Within(0.01f));
+            Assert.That(BattleCamera.For(1, true, new[] { "vine_crown_stag" }, 8).EnemyHeight("vine_crown_stag_sprout", 2, true),
+                Is.EqualTo(FigureHeights.Of("vine_crown_stag_sprout")));
+        }
+
+        [TestCase(2, 7)]
+        [TestCase(3, 8)]
+        public void InAGroup_ABeastsHeadIsClearOfTheHeadBeforeIt_AndNoFigureLeavesTheScreen(int enemies, int cells)
+        {
+            string[] ids = { "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime" };
+            foreach (string before in ids)
+                foreach (string id in ids)
+                {
+                    var group = new List<string> { before };
+                    while (group.Count < enemies) group.Add(id);
+                    BattleCamera c = BattleCamera.For(1, false, group, cells);
+                    float h = c.EnemyHeight(id, 1, true), hb = c.EnemyHeight(before, 1, true);
+                    ArtBody body = ArtStand.BodyOf(id), bodyBefore = ArtStand.BodyOf(before);
+                    float left = c.CellWidth + ArtStand.FromFeet(id, h, new StagePoint(body.Left, 0f)).X;
+                    float headBefore = ArtStand.FromFeet(before, hb, bodyBefore.Head.Value).X;
+                    Assert.That(left, Is.GreaterThan(headBefore + 25f), id + " behind " + before);
+                    float right = c.FeetX(cells, 1) + ArtStand.FromFeet(id, h, new StagePoint(body.Right, 0f)).X;
+                    Assert.That(right, Is.LessThanOrEqualTo(L.W + 1f), id + " last of " + enemies);
+                }
+        }
+
         [Test]
         public void WithNoFloorOrNoArtId_ThereIsStillACamera()
         {
             Assert.That(BattleCamera.For(1, false, null, 0).HeroHeight, Is.EqualTo(240f).Within(0.01f));
             Assert.That(BattleCamera.For(0, false, new string[] { null }, 6).Near, Is.EqualTo(1.2f).Within(0.001f));
+        }
+
+        [Test]
+        public void DrawnBack_TheHeroShrinks_TheEnemyDoesNot_AndTheCellsStillHoldANumberPanel()
+        {
+            BattleCamera one = Fight("polearm_warped"), far = one.At(0.6f);
+            Assert.That(far.HeroHeight, Is.EqualTo(120f).Within(0.01f));
+            Assert.That(far.EnemyHeight("polearm_warped", 1, true), Is.EqualTo(one.EnemyHeight("polearm_warped", 1, true)).Within(0.01f));
+            for (int cells = 5; cells <= 8; cells++)
+                Assert.That(Fight("polearm_warped", 1, cells).At(0.6f).CellWidth, Is.EqualTo(FloorSpec.CellWidth(8)).Within(0.01f));
+        }
+
+        [Test]
+        public void ACamera_DrawsBackNoFurtherThanTheWideArtReaches()
+        {
+            Assert.That(Fight("unlisted").At(0.1f).Near, Is.EqualTo(0.5f));
         }
     }
 }

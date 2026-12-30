@@ -646,13 +646,14 @@ namespace Trial.Battle
             foreach (Fig f in _foeList)
                 if (!f.Down) _standing.Add(f);
             bool several = _standing.Count > 1;
-            // a stable sort, as Array.prototype.sort
+            // Farthest first, so it is drawn in front. A unity change (battle-visual-v1 §4.14): the JS puts the nearest in front, but
+            // the pictures all face the hero, and a beast's head reaches a cell ahead of its feet, behind the back of the one before it.
             for (int i = 1; i < _standing.Count; i++)
             {
                 Fig cur = _standing[i];
                 float key = Math.Abs(cur.X - _hero.X);
                 int j = i - 1;
-                while (j >= 0 && Math.Abs(_standing[j].X - _hero.X) > key)
+                while (j >= 0 && Math.Abs(_standing[j].X - _hero.X) < key)
                 {
                     _standing[j + 1] = _standing[j];
                     j--;
@@ -660,7 +661,7 @@ namespace Trial.Battle
                 _standing[j + 1] = cur;
             }
             // Review fix (a back enemy's lunge merged with the front enemy's body): the enemy acting now stands in front of the
-            // others until it is home again; the rest keep the nearest-first order behind it.
+            // others until it is home again; the rest keep their order behind it.
             Fig acting = null;
             if (several)
                 foreach (Fig f in _standing)
@@ -1040,8 +1041,9 @@ namespace Trial.Battle
                 f.Size = e.Size;
                 // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on L.FeetY. The height is the
                 // picture's, so the silhouette that stands in for a missing one keeps the height its cells give.
-                Dress(f, FieldArt.SilhouetteOf(UnitSide.Enemy, e.U.ArtId, e.Size), FieldArt.PictureIdOf(UnitSide.Enemy, e.U.ArtId),
-                    _camera.EnemyHeight(e.U.ArtId, e.Size, FigureArtShelf.IdleOf(e.U.ArtId)), "");
+                string picture = PictureOf(list, e);
+                Dress(f, FieldArt.SilhouetteOf(UnitSide.Enemy, e.U.ArtId, e.Size), FieldArt.PictureIdOf(UnitSide.Enemy, picture),
+                    _camera.EnemyHeight(picture, e.Size, FigureArtShelf.IdleOf(picture)), "");
                 // Unity: the JS has no parasites (battle_core_v4 §7.5). One comes up on its own cell, not where its host lay.
                 bool rises = f.Down && !e.U.Down;
                 SetDown(UnitSide.Enemy, e.U.Down, e.Unit);
@@ -1059,15 +1061,33 @@ namespace Trial.Battle
             Render();
         }
 
+        /// <summary>The picture `e` wears among `list` (FigureTwin); the fallen are counted, so nobody changes pictures. The first one's while the second is not on the shelf.</summary>
+        private static string PictureOf(List<FrameEnemy> list, FrameEnemy e)
+        {
+            int nth = 0;
+            foreach (FrameEnemy other in list)
+                if (other.Unit < e.Unit && other.U.ArtId == e.U.ArtId) nth++;
+            string picture = FigureTwin.Of(e.U.ArtId, nth);
+            return FigureArtShelf.IdleOf(picture) ? picture : e.U.ArtId;
+        }
+
+        /// <summary>The dev boot's nearness, in place of the fight's own; 0 = the fight's.</summary>
+        internal static float DevNear;
+
         /// <summary>Set once, as the battle opens: a parasite that rises later, or an enemy that falls, does not move the camera.</summary>
         private void SetCamera(FloorFrame fl, List<FrameEnemy> enemies)
         {
             var ids = new List<string>();
             foreach (FrameEnemy e in enemies) ids.Add(e.U.ArtId);
             _camera = BattleCamera.For(_layerNo, _env.NodeKind == BattleNodeKind.Boss, ids, fl != null ? fl.Cells : 0);
+            if (DevNear > 0f) _camera = _camera.At(DevNear);
+            if (!_backdrop.SetNear(_camera.Near))
+            {
+                _camera = _camera.At(1f);
+                _backdrop.SetNear(1f);
+            }
             _env.Geom.Camera = _camera;
             _floor.SetCamera(_camera);
-            _backdrop.SetNear(_camera.Near);
         }
 
         /// <summary>The enemies the field draws (standing or not), by unit.</summary>
