@@ -60,6 +60,7 @@ namespace Exploration.Tests
             Assert.That(screen.Card.Kind, Is.EqualTo(CardKind.Battle), "without a battle scene, the stand-in card follows (§6.8)");
             Assert.That(screen.Hint, Is.Empty);
             Assert.That(screen.Nodes.All(n => n.Options.Count == 0), Is.True);
+            Assert.That(screen.Nodes.Any(n => n.Standing == NodeStanding.Reachable && n.Lines.Count > 0), Is.True, "the map read during the battle (battle-visual-v1 §4.12) still shows what lies next door");
 
             Win(s);
             var after = s.Screen();

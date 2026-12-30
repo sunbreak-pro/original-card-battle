@@ -81,6 +81,33 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
+        public void TheMap_StandsInABattleEnteredFromOne()
+        {
+            Assert.That(HeaderContent.ForBattle("第 1 層", 1, 1, 1, Running, 50, 50, 10, 10, BattleSpeedStep.Normal, hasMap: true).Map, Is.EqualTo(HeaderButtonState.Ready));
+            Assert.That(HeaderContent.ForBattle("第 1 層", 1, 1, 1, Running, 50, 50, 10, 10, BattleSpeedStep.Normal).Map, Is.EqualTo(HeaderButtonState.Hidden));
+            Assert.That(HeaderContent.ForExplore("第 1 層", Running, 50, 50, 10, 10, 20, true).Map, Is.EqualTo(HeaderButtonState.Hidden), "the map is that screen");
+        }
+
+        [Test]
+        public void TheMapsBand_CarriesTheBattlesNumbers_AndOnlyClosesTheMap()
+        {
+            HeaderContent battle = HeaderContent.ForBattle("第 1 層　燦光の樹海", 4, 2, 3, Running, 17, 50, 3, 10, BattleSpeedStep.Fast, hasMap: true);
+            HeaderContent c = HeaderContent.ForMapInBattle(battle);
+            Assert.That(c.PlaceName, Is.EqualTo(battle.PlaceName));
+            Assert.That(c.Tags, Is.EqualTo(new[] { "ターン 4", "連戦 2 / 3" }));
+            Assert.That((c.Hp, c.MaxHp, c.Stamina, c.MaxStamina), Is.EqualTo((17, 50, 3, 10)));
+            Assert.That(c.Calendar, Is.SameAs(battle.Calendar));
+            Assert.That(c.SpeedText, Is.EqualTo(battle.SpeedText));
+            Assert.That(c.Map.Lit && c.Map.Pressable, Is.True, "a press on it goes back to the battle");
+            foreach (HeaderButtonKind kind in HeaderBand.Buttons)
+            {
+                Assert.That(c.StateOf(kind).Shown, Is.EqualTo(battle.StateOf(kind).Shown), kind + ": the row keeps its places");
+                if (kind != HeaderButtonKind.Map) Assert.That(c.StateOf(kind).Pressable, Is.False, kind.ToString());
+            }
+            Assert.That(battle.Map, Is.EqualTo(HeaderButtonState.Ready), "the battle's own band is left as it was");
+        }
+
+        [Test]
         public void TheOwnedCardsRule_ByScreen()
         {
             Assert.That(HeaderContent.OwnedCardsState(HeaderScreen.Base, false), Is.EqualTo(HeaderButtonState.Ready));

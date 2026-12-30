@@ -430,7 +430,7 @@ namespace Trial.Explore
                 MapPicture.Lay(GroundLayer, Pictures.Ground, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ground");
                 MapPicture.Lay(FrameLayer, Pictures.Frame, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "frame");
             }
-            Near = true;
+            Near = !Reading;
             FollowWalker(scr, true);
             Trail = null; // went with the edges (textContent = '')
             TrailLine = null;
@@ -555,11 +555,11 @@ namespace Trial.Explore
                     if (found) rec.Appear();
                 }
                 if (rec.Standing != n.Standing) rec.SetStanding(n, NodeIconColor(n));
-                rec.SetLive(scr.MapIsLive && !Busy);
+                rec.SetLive(Readable && !Busy);
                 rec.SetPinned(n.Id == Pinned);
                 // trial: while a 標の石 is aimed, the nodes it can land on are marked
                 rec.SetJump(scr.Aiming && scr.MapIsLive && !Busy && HasJump(n));
-                rec.SetBeckon(n.Beckons);
+                rec.SetBeckon(n.Beckons && !Reading);
                 rec.Commit();
             }
 
@@ -612,7 +612,7 @@ namespace Trial.Explore
 
         private void SetNear(bool near)
         {
-            if (near == Near || Busy || Plate != null || Screen == null || !Screen.MapIsLive || !IsWood(Screen)) return;
+            if (near == Near || Busy || Plate != null || !Readable || !IsWood(Screen)) return;
             Near = near;
             Sfx("uiClick");
             FollowWalker(Screen, false);
@@ -627,7 +627,7 @@ namespace Trial.Explore
         private void FollowWalker(ExplorationScreen scr, bool atOnce)
         {
             bool wood = IsWood(scr);
-            ZoomBtn.Node.Visible = wood && scr.MapIsLive;
+            ZoomBtn.Node.Visible = wood && Readable;
             ZoomBtn.Text = Near ? WildText.SeeWhole : WildText.SeeNear;
             MapView to = MapView.Whole;
             NodePanel here = scr.Node(scr.CurrentNodeId);
@@ -636,7 +636,7 @@ namespace Trial.Explore
                 var keep = new List<MapPoint>();
                 foreach (NodePanel n in scr.Nodes)
                 {
-                    if (n.Options.Count == 0 || !OnMap(n)) continue;
+                    if ((Reading ? n.Standing != NodeStanding.Reachable : n.Options.Count == 0) || !OnMap(n)) continue;
                     Vector2 p = SpotPos(n);
                     keep.Add(new MapPoint(p.x, p.y));
                 }
@@ -713,7 +713,7 @@ namespace Trial.Explore
         // js: scenes/explore/ExploreScene.js:556
         private void OnNodeClick(int id)
         {
-            if (Screen == null || !Screen.MapIsLive || Busy || Plate != null) return;
+            if (!Readable || Busy || Plate != null) return;
             NodePanel node = Screen.Node(id);
             if (node == null) return;
             // the entry whose battle waits starts it on the first press, wherever the selection stood (#1104)

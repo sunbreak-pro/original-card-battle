@@ -47,6 +47,12 @@ namespace Trial.Explore
         /// </summary>
         private void BuildHeader()
         {
+            if (Reading)
+            {
+                TopHeader = HeaderBar.Create(Root, Ctx.Reading.Header, new HeaderActions { OnMap = CloseReading }, buttonsInset: Ctx.Reading.ButtonsInset);
+                UiNode.Of(TopHeader.Root).Z = ExploreStyle.ZBand;
+                return;
+            }
             TopHeader = HeaderBar.Create(Root, HeaderOf(Session.Screen()), new HeaderActions
             {
                 OnOwnedCards = () => OpenOverlay(ExploreOverlayKind.Cards).Forget(),
@@ -74,7 +80,7 @@ namespace Trial.Explore
         /// <summary>drawBand(): the header again from Screen, through the setters of what changed.</summary>
         private void DrawHeader()
         {
-            if (Screen == null || TopHeader == null || !TopHeader.Root) return;
+            if (Reading || Screen == null || TopHeader == null || !TopHeader.Root) return;
             HeaderContent want = HeaderOf(Screen), shown = TopHeader.Content;
             if (want.PlaceName != shown.PlaceName || want.PlaceArt != shown.PlaceArt) TopHeader.SetPlace(want.PlaceName, want.PlaceArt);
             if (!SameCalendar(want.Calendar, shown.Calendar)) TopHeader.SetCalendar(want.Calendar);

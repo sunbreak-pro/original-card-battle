@@ -178,6 +178,11 @@ namespace Trial.Explore
         public const string KeyToggle = "付ける・外す";
         public const string KeyScroll = "一覧を見る";
         public const string KeyItems = "消耗品";
+        public const string KeyBack = "戻る";
+
+        // the map read during a battle
+        public const string BackToBattle = "戦闘に戻る";
+        public const string ReadingHint = "戦闘の途中です。地図は見るだけで、進めません。";
 
         private static string N(int n) => n.ToString(CultureInfo.InvariantCulture);
     }

@@ -26,6 +26,20 @@ namespace Trial.Explore
         public const string Settings = "settings";
     }
 
+    /// <summary>
+    /// The map opened from a battle, only to read (Koudai-san, 2026-12-30): it can be looked over, brought near and closed;
+    /// nothing on it steps, spends, saves or opens another screen.
+    /// </summary>
+    public sealed class ExploreReading
+    {
+        /// <summary>The band to show (HeaderContent.ForMapInBattle), and how far its buttons' row is set in, as the battle's is.</summary>
+        public HeaderContent Header { get; set; }
+
+        public float ButtonsInset { get; set; }
+
+        public Action OnClose { get; set; }
+    }
+
     /// <summary>ctx.onOverlay's info: { book, page, screen } (ExploreScene.js:2202).</summary>
     public sealed class ExploreOverlayInfo
     {
@@ -135,6 +149,9 @@ namespace Trial.Explore
 
         /// <summary>ctx.onPersist(): the app saves the life (save by replay).</summary>
         public Action OnPersist { get; set; }
+
+        /// <summary>Set: the map is only read, over a battle.</summary>
+        public ExploreReading Reading { get; set; }
 
         /// <summary>ctx.onCarving(): a fresh 彫刻 was read; the lineage keeps it.</summary>
         public Action OnCarving { get; set; }

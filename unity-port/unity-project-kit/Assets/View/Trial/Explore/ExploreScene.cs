@@ -70,6 +70,12 @@ namespace Trial.Explore
             // ---- DOM (ExploreScene.js:249-323) ----
             BuildDom();
 
+            if (Reading)
+            {
+                StartReading();
+                return;
+            }
+
             // ---- input (ExploreScene.js:2269-2324) ----
             EndLifeBtn.Click += EndLifeClick;
             PopKeys = KeysWithFocus(OnSceneKey);
@@ -126,7 +132,7 @@ namespace Trial.Explore
             UiNode.Of(Carried).Z = ExploreStyle.ZCarried;
 
             // js: scenes/explore/ExploreScene.js:276
-            EndLifeBtn = OcbgButton.Make(Root, ExplorationText.EndLifeButton, false, false, "ocbg-explore-endlife");
+            EndLifeBtn = OcbgButton.Make(Root, Reading ? ExploreText.BackToBattle : ExplorationText.EndLifeButton, false, false, "ocbg-explore-endlife");
             EndLifeBtn.States.State(".ocbg-explore-endlife", ExploreStyle.EndLifeCss, true);
             EndLifeBtn.States.Apply(instant: true);
             EndLifeBtn.SetBox(ExploreStyle.EndLifeX, ExploreStyle.EndLifeY, ExploreStyle.EndLifeW, ExploreStyle.EndLifeH);
@@ -285,13 +291,13 @@ namespace Trial.Explore
             }
             else if (focused != null)
             {
-                bool live = Screen != null && Screen.MapIsLive && !Busy && Plate == null;
+                bool live = Readable && !Busy && Plate == null;
                 if (live) Key(ExploreText.KeySelect, "←→↑↓");
                 if (live && Screen.Aiming) Key(ExploreText.StopAim, "Esc");
             }
             else
             {
-                bool live = Screen != null && Screen.MapIsLive && !Busy && Plate == null;
+                bool live = Readable && !Busy && Plate == null;
                 if (live) Key(ExploreText.KeySelect, "←→↑↓");
                 if (live && node != null)
                 {
@@ -310,6 +316,7 @@ namespace Trial.Explore
                     Screen.Card.Buttons[0].Action != ScreenAction.ChooseRegion)
                     Key(Screen.Card.Buttons[0].Label, ExploreText.KeyEnter);
             }
+            if (Reading) Key(ExploreText.KeyBack, "M");
             if (Screen != null && Screen.Consumables.Any(c => c.CanUse) && (Plate == null || Plate.Kind == ExploreStyle.PlateScreen))
                 Key(ExploreText.KeyItems, "1–3");
 
@@ -461,6 +468,11 @@ namespace Trial.Explore
             DrawCarried(); // first: it may take height from the detail panel (FitCarried)
             DrawDetail();
             DrawHint();
+            if (Reading)
+            {
+                FirstRender = false;
+                return;
+            }
             EndLifeBtn.Node.Visible = Screen.ShowsEndLife;
             SyncEndLife();
 

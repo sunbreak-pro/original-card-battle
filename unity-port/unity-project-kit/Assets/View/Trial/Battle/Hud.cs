@@ -285,10 +285,11 @@ namespace Trial.Battle
             _header = HeaderBar.Create(env.Layer.Hud,
                 HeaderContent.ForBattle(string.IsNullOrEmpty(h.LayerTitle) ? HudChrome.LayerWord(env.LayerNo) : h.LayerTitle,
                     0, _opts.ChainIndex, _opts.ChainTotal, h.Calendar, 0, 0, 0, 0, SpeedStepNow(),
-                    canOpenSettings: _opts.SettingsInBattle),
+                    canOpenSettings: _opts.SettingsInBattle, hasMap: _opts.OnMap != null),
                 new HeaderActions
                 {
                     OnSpeed = () => _opts.OnSpeed?.Invoke(),
+                    OnMap = () => _opts.OnMap?.Invoke(),
                     OnJournal = () => _opts.OnJournal?.Invoke(),
                     OnSettings = () =>
                     {
@@ -296,7 +297,7 @@ namespace Trial.Battle
                         _opts.OnSettings?.Invoke();
                     },
                 },
-                tipLayer: env.Layer.Over, blockPointer: false, onFrame: env.Frame != null);
+                tipLayer: env.Layer.Over, blockPointer: false, onFrame: env.Frame != null, buttonsInset: HeaderButtonsInset);
             foreach (RectTransform rt in _header.PointerTargets) BattleHitTag.Mark(rt);
 
             // ---- the parts, bottom → top inside their layers ----
@@ -361,6 +362,11 @@ namespace Trial.Battle
 
         // ---- the header band ---------------------------------------------------------------------------------------
 
+        /// <summary>What the band shows now (the map over the battle carries it on).</summary>
+        internal HeaderContent Header => _header.Content;
+
+        internal float HeaderButtonsInset => _env.Frame != null ? HeaderBand.FrameButtonsInset : 0f;
+
         private BattleSpeedStep SpeedStepNow() => BattleClock.StepOfSpeed(_env.Settings.Speed);
 
         /// <summary>The turn (the frame's) and the fight of a run of fights: the app's, else the frame's, as the JS corner read them.</summary>
@@ -389,12 +395,13 @@ namespace Trial.Battle
                 _journalLit ? HeaderButtonState.On : _ended ? HeaderButtonState.Off : HeaderButtonState.Ready);
 
         /// <summary>
-        /// The speed and the settings as the battle allows them, off once it is over. They stay standing, dimmed, so the
+        /// The speed, the map and the settings as the battle allows them, off once it is over. They stay standing, dimmed, so the
         /// buttons beside them keep their places under the result card.
         /// </summary>
         private void ShowSwitches()
         {
             _header.SetButton(HeaderButtonKind.Speed, _switchesOn ? HeaderButtonState.Ready : HeaderButtonState.Off);
+            if (_opts.OnMap != null) _header.SetButton(HeaderButtonKind.Map, _switchesOn ? HeaderButtonState.Ready : HeaderButtonState.Off);
             _header.SetButton(HeaderButtonKind.Settings,
                 _switchesOn && _opts.SettingsInBattle ? HeaderButtonState.Ready : HeaderButtonState.Off);
         }

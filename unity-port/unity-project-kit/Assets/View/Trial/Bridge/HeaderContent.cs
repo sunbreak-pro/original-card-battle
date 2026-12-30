@@ -43,6 +43,9 @@ namespace Trial.Bridge
         /// <summary>The owned cards, with the deck's count on its corner.</summary>
         OwnedCards,
 
+        /// <summary>The layer's map, to read during a battle (only in battle).</summary>
+        Map,
+
         Journal,
 
         Settings,
@@ -61,6 +64,8 @@ namespace Trial.Bridge
 
         OwnedCards,
 
+        Map,
+
         Journal,
 
         Settings,
@@ -69,11 +74,12 @@ namespace Trial.Bridge
     /// <summary>Whether a button stands, takes a press, and is lit (the screen it opens is the one showing).</summary>
     public readonly struct HeaderButtonState : IEquatable<HeaderButtonState>
     {
-        public HeaderButtonState(bool shown, bool enabled, bool lit)
+        public HeaderButtonState(bool shown, bool enabled, bool lit, bool closes = false)
         {
             Shown = shown;
             Enabled = enabled;
             Lit = lit;
+            Closes = closes;
         }
 
         public bool Shown { get; }
@@ -81,10 +87,13 @@ namespace Trial.Bridge
         /// <summary>False: drawn at <see cref="HeaderBand.DisabledOpacity"/> and takes no press.</summary>
         public bool Enabled { get; }
 
-        /// <summary>The wick's 2 px frame; a lit button takes no press, as its screen is already open.</summary>
+        /// <summary>The wick's 2 px frame; a lit button takes no press, as its screen is already open, unless it <see cref="Closes"/>.</summary>
         public bool Lit { get; }
 
-        public bool Pressable => Shown && Enabled && !Lit;
+        /// <summary>A press on the lit button closes what it opened.</summary>
+        public bool Closes { get; }
+
+        public bool Pressable => Shown && Enabled && (!Lit || Closes);
 
         public static HeaderButtonState Hidden => new HeaderButtonState(false, false, false);
 
@@ -94,11 +103,14 @@ namespace Trial.Bridge
 
         public static HeaderButtonState On => new HeaderButtonState(true, true, true);
 
-        public bool Equals(HeaderButtonState o) => Shown == o.Shown && Enabled == o.Enabled && Lit == o.Lit;
+        /// <summary>Lit, and a press closes it.</summary>
+        public static HeaderButtonState Open => new HeaderButtonState(true, true, true, true);
+
+        public bool Equals(HeaderButtonState o) => Shown == o.Shown && Enabled == o.Enabled && Lit == o.Lit && Closes == o.Closes;
 
         public override bool Equals(object obj) => obj is HeaderButtonState o && Equals(o);
 
-        public override int GetHashCode() => (Shown ? 1 : 0) | (Enabled ? 2 : 0) | (Lit ? 4 : 0);
+        public override int GetHashCode() => (Shown ? 1 : 0) | (Enabled ? 2 : 0) | (Lit ? 4 : 0) | (Closes ? 8 : 0);
 
         public override string ToString() => !Shown ? "hidden" : Lit ? "lit" : Enabled ? "ready" : "off";
     }
@@ -131,6 +143,9 @@ namespace Trial.Bridge
         /// runs under the buttons on the longest layer title (#1074).
         /// </summary>
         public HeaderCalendar Shortened() => Of(DaysLeft, Frozen);
+
+        /// <summary>The same days without a note, where not even the short one fits: the days' steel still says they stand still.</summary>
+        public HeaderCalendar WithoutNote() => new HeaderCalendar { DaysLeft = DaysLeft, Frozen = Frozen };
     }
 
     /// <summary>
@@ -187,7 +202,7 @@ namespace Trial.Bridge
         /// <summary>The speed button's word (only in battle), from <see cref="HeaderBand.SpeedLabel"/>.</summary>
         public string SpeedText = "";
 
-        public HeaderButtonState Speed, OwnedCards, Journal, Settings;
+        public HeaderButtonState Speed, OwnedCards, Map, Journal, Settings;
 
         public HeaderButtonState StateOf(HeaderButtonKind kind)
         {
@@ -195,6 +210,7 @@ namespace Trial.Bridge
             {
                 case HeaderButtonKind.Speed: return Speed;
                 case HeaderButtonKind.OwnedCards: return OwnedCards;
+                case HeaderButtonKind.Map: return Map;
                 case HeaderButtonKind.Journal: return Journal;
                 case HeaderButtonKind.Settings: return Settings;
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
@@ -207,6 +223,7 @@ namespace Trial.Bridge
             {
                 case HeaderButtonKind.Speed: Speed = state; break;
                 case HeaderButtonKind.OwnedCards: OwnedCards = state; break;
+                case HeaderButtonKind.Map: Map = state; break;
                 case HeaderButtonKind.Journal: Journal = state; break;
                 case HeaderButtonKind.Settings: Settings = state; break;
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
@@ -248,18 +265,35 @@ namespace Trial.Bridge
         /// <summary>
         /// The battle: the layer's title with the turn (and the fight of a run of fights from the second fight count up),
         /// the speed on the left of the buttons. The owned cards do not stand, nor their count (Koudai-san, 2026-11-28,
-        /// #1074): the speed, the journal and the settings close up. The settings take a press only where the battle allows
-        /// them. A frozen calendar always takes the short note (<see cref="HeaderCalendar.Shortened"/>).
+        /// #1074); the map does (Koudai-san, 2026-12-30), where the battle was entered from one. The settings take a press
+        /// only where the battle allows them. A frozen calendar always takes the short note (<see cref="HeaderCalendar.Shortened"/>).
         /// </summary>
         public static HeaderContent ForBattle(string layerTitle, int turn, int fightIndex, int fightCount, HeaderCalendar calendar,
-            int hp, int maxHp, int stamina, int maxStamina, BattleSpeedStep speed, bool canOpenSettings = true)
+            int hp, int maxHp, int stamina, int maxStamina, BattleSpeedStep speed, bool canOpenSettings = true, bool hasMap = false)
         {
             HeaderContent c = Body(HeaderScreen.Battle, layerTitle, HeaderPlaceArt.Layer, calendar?.Shortened(), hp, maxHp, stamina, maxStamina, 0);
             c.Tags = HeaderBand.BattleTags(turn, fightIndex, fightCount);
             c.Speed = HeaderButtonState.Ready;
             c.SpeedText = HeaderBand.SpeedLabel(speed);
             c.OwnedCards = OwnedCardsState(HeaderScreen.Battle, true);
+            c.Map = hasMap ? HeaderButtonState.Ready : HeaderButtonState.Hidden;
             c.Settings = canOpenSettings ? HeaderButtonState.Ready : HeaderButtonState.Off;
+            return c;
+        }
+
+        /// <summary>
+        /// The band over the map opened from a battle: the battle's own as it stands (the exploration's HP and stamina are
+        /// from before the fight), with the map's button lit to close it and the others dimmed in their places.
+        /// </summary>
+        public static HeaderContent ForMapInBattle(HeaderContent battle)
+        {
+            if (battle == null) throw new ArgumentNullException(nameof(battle));
+            HeaderContent c = Body(HeaderScreen.Battle, battle.PlaceName, battle.PlaceArt, battle.Calendar, battle.Hp, battle.MaxHp, battle.Stamina, battle.MaxStamina, 0);
+            c.Tags = battle.Tags;
+            c.SpeedText = battle.SpeedText;
+            foreach (HeaderButtonKind kind in HeaderBand.Buttons)
+                c.SetState(kind, battle.StateOf(kind).Shown ? HeaderButtonState.Off : HeaderButtonState.Hidden);
+            c.Map = HeaderButtonState.Open;
             return c;
         }
 
@@ -305,6 +339,7 @@ namespace Trial.Bridge
                 DeckCount = deckCount,
                 Speed = HeaderButtonState.Hidden,
                 OwnedCards = HeaderButtonState.Ready,
+                Map = HeaderButtonState.Hidden,
                 Journal = HeaderButtonState.Ready,
                 Settings = HeaderButtonState.Ready,
             };
