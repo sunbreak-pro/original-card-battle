@@ -42,6 +42,7 @@ public class WildMapTests
                 Assert.That(p.Id < Wood.PlaceCount - 1 && wood.Paths.Count(e => e.From == p.Id || e.To == p.Id) == 1, Is.EqualTo(p.DeadEnd));
             Assert.That(wood.Places.Count(p => p.DeadEnd), Is.InRange(2, 5));
             Assert.That(wood.Place(wood.TracePlace).DeadEnd, Is.True);
+            Assert.That(wood.Place(wood.TracePlace).Mark, Is.EqualTo(Wood.GraveMark));
         }
     }
 
@@ -62,6 +63,7 @@ public class WildMapTests
             {
                 met.Add(p.Scene!.Value);
                 Assert.That(WildRules.HiddenEvent(p, fresh), Is.EqualTo(p.Scene));
+                Assert.That(p.Drawn, Is.EqualTo(p.Scene == EventKind.Shrine ? null : p.Scene), "a scene never holds another's event");
                 Assert.That(WildRules.HiddenEvent(p, fresh.With(new WildSeen(p.Id, NodeKind.Event))), Is.Null);
             }
         }
@@ -152,17 +154,17 @@ public class WildMapTests
     public void ARunOfFightsMakesFightsRarerAndARunOfQuietMakesThemCommoner()
     {
         WildPlace place = Place();
-        int start = WildRules.KindWeights(place, None)[NodeKind.Battle];
-        Assert.That(WildRules.KindWeights(place, new[] { Fight(0), Fight(1), Fight(4) })[NodeKind.Battle], Is.LessThan(start));
-        Assert.That(WildRules.KindWeights(place, new[] { Fight(0), Met(1, EventKind.Spring) })[NodeKind.Battle], Is.GreaterThan(start));
+        int start = WildRules.KindWeights(1, place, None)[NodeKind.Battle];
+        Assert.That(WildRules.KindWeights(1, place, new[] { Fight(0), Fight(1), Fight(4) })[NodeKind.Battle], Is.LessThan(start));
+        Assert.That(WildRules.KindWeights(1, place, new[] { Fight(0), Met(1, EventKind.Spring) })[NodeKind.Battle], Is.GreaterThan(start));
     }
 
     [Test]
     public void TheOrderOfTheSameStepsMatters()
     {
         WildPlace place = Place();
-        var quietLast = WildRules.KindWeights(place, new[] { Fight(0), Fight(1), Met(4, EventKind.Spring) });
-        var fightLast = WildRules.KindWeights(place, new[] { Met(1, EventKind.Spring), Fight(0), Fight(4) });
+        var quietLast = WildRules.KindWeights(1, place, new[] { Fight(0), Fight(1), Met(4, EventKind.Spring) });
+        var fightLast = WildRules.KindWeights(1, place, new[] { Met(1, EventKind.Spring), Fight(0), Fight(4) });
         Assert.That(quietLast[NodeKind.Battle], Is.GreaterThan(fightLast[NodeKind.Battle]));
     }
 
@@ -170,8 +172,8 @@ public class WildMapTests
     public void OnlyAnOpenedChestCallsElites()
     {
         WildPlace place = Place();
-        int refused = WildRules.KindWeights(place, new[] { Met(2, EventKind.HeavyChest, false) })[NodeKind.Elite];
-        Assert.That(WildRules.KindWeights(place, new[] { Met(2, EventKind.HeavyChest) })[NodeKind.Elite], Is.GreaterThan(refused));
+        int refused = WildRules.KindWeights(1, place, new[] { Met(2, EventKind.HeavyChest, false) })[NodeKind.Elite];
+        Assert.That(WildRules.KindWeights(1, place, new[] { Met(2, EventKind.HeavyChest) })[NodeKind.Elite], Is.GreaterThan(refused));
     }
 
     [Test]
@@ -193,17 +195,18 @@ public class WildMapTests
                 for (int first = 0; first < 6; first++)
                 {
                     var path = Enumerable.Range(0, length).Select(i => steps[(first + i) % 6]).ToList();
-                    var kinds = WildRules.KindWeights(place, path);
+                    var kinds = WildRules.KindWeights(1, place, path);
                     Assert.That(kinds.Values, Has.All.GreaterThanOrEqualTo(0));
                     Assert.That(kinds[NodeKind.Battle], Is.Positive);
-                    Assert.That(WildRules.EventWeights(1, place, path).Values.Sum(), Is.Positive);
+                    Assert.That(kinds[NodeKind.Event] > 0, Is.EqualTo(place.Drawn != null));
+                    if (place.Drawn != null) Assert.That(kinds[NodeKind.Rest], Is.Zero);
                 }
     }
 
     [Test]
     public void TheEntrysNeighboursHoldNoElite()
     {
-        Assert.That(WildRules.KindWeights(Place(row: 1), new[] { Fight(0) })[NodeKind.Elite], Is.Zero);
+        Assert.That(WildRules.KindWeights(1, Place(row: 1), new[] { Fight(0) })[NodeKind.Elite], Is.Zero);
     }
 
     [Test]
@@ -231,7 +234,7 @@ public class WildMapTests
     [Test]
     public void AWoodThatHoldsItsRestsHidesNoMore()
     {
-        Assert.That(WildRules.KindWeights(Place(row: 4), new WildStep[0], WildRules.RestCap)[NodeKind.Rest], Is.Zero);
-        Assert.That(WildRules.KindWeights(Place(row: 4), new WildStep[0], WildRules.RestCap - 1)[NodeKind.Rest], Is.Positive);
+        Assert.That(WildRules.KindWeights(1, Place(row: 4), new WildStep[0], WildRules.RestCap)[NodeKind.Rest], Is.Zero);
+        Assert.That(WildRules.KindWeights(1, Place(row: 4), new WildStep[0], WildRules.RestCap - 1)[NodeKind.Rest], Is.Positive);
     }
 }

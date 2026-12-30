@@ -126,7 +126,7 @@ namespace DungeonContent
         /// What using the consumable inside a battle does (battle_core_v4.md §9.2), for the battle screen's slots; null
         /// when it acts on the map only.
         /// </summary>
-        public static string ToBattleLine(this ItemEffect effect, int amount) => effect switch
+        public static string? ToBattleLine(this ItemEffect effect, int amount) => effect switch
         {
             ItemEffect.HealHp => $"HP が最大の {amount}% 回復",
             ItemEffect.RefillStamina => $"スタミナ +{StaminaInBattle}",

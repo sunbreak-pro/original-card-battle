@@ -38,7 +38,7 @@ namespace DungeonContent
         public string EffectLine => Effect.ToLine(Amount);
 
         /// <summary>What it does when used inside a battle, or null for an item of the map (<see cref="ItemEffects.ToBattleLine"/>).</summary>
-        public string BattleLine => Effect.ToBattleLine(Amount);
+        public string? BattleLine => Effect.ToBattleLine(Amount);
 
         public EffectSide Side => Effect.Side();
 
