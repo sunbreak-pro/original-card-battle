@@ -295,10 +295,10 @@ namespace Exploration.Tests
             journal.Follow(session);
             MapNode elite = session.State.Map.Nodes.First(n => n.Kind == NodeKind.Elite);
 
-            // Layer 1's elite slot is the one chain 錆槍 → 森のスライム (encounters_and_rewards_v4.md §2).
-            NodeIntel chain = journal.ForNode(elite, 1, false);
-            Assert.That(chain.EnemyName, Is.EqualTo("錆槍の竜兵 → ？"));
-            Assert.That(chain.Disclosure, Is.Zero);
+            // Layer 1's elite slot is one of four pairs (encounters_and_rewards_v4.md §2.1); this node draws 錆槍 first.
+            NodeIntel first = journal.ForNode(elite, 1, false);
+            Assert.That(first.EnemyName, Is.EqualTo("錆槍の竜兵 + ？"));
+            Assert.That(first.Disclosure, Is.Zero);
 
             // Layer 2's elite slot is the one pair 錆槍 + 灰弩, so any elite node draws it.
             levels["crossbow_hunter"] = 2;
