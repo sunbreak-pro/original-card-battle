@@ -601,6 +601,7 @@ namespace Trial.Explore
         {
             bool held = Plate != null && Plate.Kind != ExploreStyle.PlateScreen;
             foreach (ExSlotView v in CarriedSlots) v.SetHeld(held);
+            if (Carried && !Reading) UiNode.Of(Carried).Visible = Plate == null || !Plate.HidesCarried;
         }
 
         // js: scenes/explore/ExploreScene.js:1385

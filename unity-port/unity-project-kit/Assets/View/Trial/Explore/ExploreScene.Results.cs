@@ -413,7 +413,7 @@ namespace Trial.Explore
             IReadOnlyList<string> showCards = offer.Count > 0 ? offer : bk.Learned;
             bool either = raises.Count > 0;
             bool compact = showCards.Count == 0 && !either;
-            float w = either ? ResEitherW(raises.Count, offer.Count) : compact ? ResCompact : ResWide;
+            float w = either ? ResEitherW(raises.Count, offer.Count, Expedition.OfferComesRaised) : compact ? ResCompact : ResWide;
             RectTransform el = OpenPlate(new PlateOpts
             {
                 Cls = "is-washi is-result" + (compact ? " is-compact" : ""),
@@ -421,6 +421,7 @@ namespace Trial.Explore
                 X = either ? (ExploreStyle.StageW - w) / 2f : (float?)null, // wider than the map's half: centred on the screen
                 Ht = null,
                 Kind = ExploreStyle.PlateResult,
+                HidesCarried = either,
                 Keys = Keys,
                 Legend = count > 0
                     ? new[] { LegendEntry.Of("←→", ExploreText.KeySelect), LegendEntry.Of(ExploreText.KeyEnter, either ? ExploreText.KeyTake : ExploreText.LearnButton), LegendEntry.Of("Esc", ExploreText.SkipButton) }
@@ -1545,11 +1546,20 @@ namespace Trial.Explore
 
         private const float ResEitherGap = 72f, ResEitherCardGap = 24f, ResEitherNameH = 48f;
 
-        private static float ResGroupW(int cards) => cards * ResCardW + Math.Max(0, cards - 1) * ResEitherCardGap;
+        /// <summary>The room over the cards of the two groups: the chosen one grows upward by 15 % of its height, under the 段 written above it.</summary>
+        private const float ResEitherCardsTop = 52f;
+
+        private static float ResCardsW(int cards) => cards * ResCardW + Math.Max(0, cards - 1) * ResEitherCardGap;
+
+        /// <summary>A group is as wide as its cards, or as its heading when that is wider: the heading stays on one line.</summary>
+        private static float ResGroupW(int cards, string heading) => Math.Max(ResCardsW(cards),
+            (float)Math.Ceiling(TextMeasure.Width(heading, ResFont(ResMainH3Css, ExploreStyle.WashiInk))) + 2f);
+
+        private static string ResOfferHeading(bool raised) => raised ? ExploreText.PickNewAtNight : ExploreText.PickNew;
 
         /// <summary>The plate that holds both sides of the pick in one row; never narrower than the result without cards.</summary>
-        private static float ResEitherW(int raises, int offer) => Math.Max(ResCompact,
-            ResGroupW(raises) + (offer > 0 ? ResEitherGap + ResGroupW(offer) : 0f) + 2f * ResBorder + ResPadL + ResPadR);
+        private static float ResEitherW(int raises, int offer, bool raised) => Math.Max(ResCompact,
+            ResGroupW(raises, ExploreText.PickRaise) + (offer > 0 ? ResEitherGap + ResGroupW(offer, ResOfferHeading(raised)) : 0f) + 2f * ResBorder + ResPadL + ResPadR);
 
         /// <summary>
         /// 「勝ったあとの二択」 (battle-visual-v1 §5.8): the cards that may go up on the left, each at the face its next 段 gives
@@ -1566,15 +1576,16 @@ namespace Trial.Explore
             name.WhiteSpace = WhiteSpace.NoWrap;
             if (offer.Count > 0) Label.Make(body, ExploreText.PickEither, lead, 0f, 0f, innerW, null, "lead");
             float y = offer.Count > 0 ? lead.LineHeightPx + 10f : 0f;
-            float cardsY = y + h3.LineHeightPx + 12f + ResEitherNameH + ResCardsTop;
+            float cardsY = y + h3.LineHeightPx + 12f + ResEitherNameH + ResEitherCardsTop;
             float h = cardsY + ResCardH + 44f;
-            float leftW = ResGroupW(raises.Count), rightW = ResGroupW(offer.Count);
+            string offerHeading = ResOfferHeading(Expedition.OfferComesRaised);
+            float leftW = ResGroupW(raises.Count, ExploreText.PickRaise), rightW = ResGroupW(offer.Count, offerHeading);
             float x = (innerW - leftW - (offer.Count > 0 ? ResEitherGap + rightW : 0f)) / 2f;
             Label.Make(body, ExploreText.PickRaise, h3, x, y, leftW, null, "h3");
             for (int i = 0; i < raises.Count; i++)
             {
                 BattleCore.RankUp up = raises[i];
-                float cx = x + i * (ResCardW + ResEitherCardGap);
+                float cx = x + (leftW - ResCardsW(raises.Count)) / 2f + i * (ResCardW + ResEitherCardGap);
                 string now = MasteryView.NameAtRank(book, up.CardId, up.From);
                 Label.Make(body, now, name, cx, y + h3.LineHeightPx + 12f, ResCardW, null, "now");
                 Label.Make(body, ExploreText.RankUpSteps(up.From, up.To), name, cx, y + h3.LineHeightPx + 12f + name.LineHeightPx, ResCardW, null, "steps");
@@ -1584,9 +1595,10 @@ namespace Trial.Explore
             {
                 float rx = x + leftW + ResEitherGap;
                 BoxGraphic.Make(body, ResEitherRuleCss, rx - ResEitherGap / 2f, y, 1f, h - y, "rule");
-                Label.Make(body, Expedition.OfferComesRaised ? ExploreText.PickNewAtNight : ExploreText.PickNew, h3, rx, y, rightW, null, "h3");
+                Label.Make(body, offerHeading, h3, rx, y, rightW, null, "h3");
+                float ox = rx + (rightW - ResCardsW(offer.Count)) / 2f;
                 for (int i = 0; i < offer.Count; i++)
-                    picks.Add(ResPick(body, offer[i], raises.Count + i, true, Expedition.MasteryOfOffer(offer[i]), rx + i * (ResCardW + ResEitherCardGap), cardsY, select, take));
+                    picks.Add(ResPick(body, offer[i], raises.Count + i, true, Expedition.MasteryOfOffer(offer[i]), ox + i * (ResCardW + ResEitherCardGap), cardsY, select, take));
             }
             UiNode.Of(body).Place(0f, 0f, innerW, h);
             return new ResultsBlock { El = body, H = h };

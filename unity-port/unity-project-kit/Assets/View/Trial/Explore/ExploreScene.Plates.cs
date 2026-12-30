@@ -90,6 +90,7 @@ namespace Trial.Explore
                 El = el,
                 Dim = dim,
                 Kind = o.Kind,
+                HidesCarried = o.HidesCarried,
                 Legend = o.Legend,
                 Pop = o.Keys != null ? KeysWithFocus(o.Keys) : null,
             };

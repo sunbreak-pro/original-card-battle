@@ -570,6 +570,8 @@ namespace Trial.Explore
         public Func<KeyEvent, bool> Keys;
         /// <summary>ExploreStyle.PlateScreen / PlateChoice / PlateResult / PlateTrace / PlateTrain.</summary>
         public string Kind;
+        /// <summary>Wide enough to reach the carried items, which are drawn above the cards: they go away while it is up.</summary>
+        public bool HidesCarried;
         public float? X;
         public float? Y;
         /// <summary>The card's keys in the key legend, or null.</summary>
@@ -582,6 +584,7 @@ namespace Trial.Explore
         public RectTransform El;
         public RectTransform Dim;
         public string Kind;
+        public bool HidesCarried;
         public IReadOnlyList<LegendEntry> Legend;
         /// <summary>Pops the plate's keys (null when it has none).</summary>
         public Action Pop;
