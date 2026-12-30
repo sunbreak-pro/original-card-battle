@@ -143,8 +143,8 @@ namespace DungeonCore
         public bool Trial { get; }
 
         /// <summary>
-        /// Every move on the map takes StaminaRules.MoveCost, walking back included, and StaminaRules.FieldRecovery comes
-        /// with a won encounter instead of a new node (dungeon_exploration_v4.md §4.3). False is the C# before the rule.
+        /// Every move on the map takes StaminaRules.MoveCost, walking back included, and StaminaRules.WinRecovery comes
+        /// with a won encounter instead of a new node (dungeon_exploration_v4.md §3.4). False is the C# before the rule.
         /// </summary>
         public bool MovesTire { get; }
 

@@ -270,8 +270,8 @@ namespace DungeonCore
         /// Hands a battle's result back to the run. HP and stamina carry across battles
         /// (concept-v3.md §7.1); the battle's own max-stamina swings do not (battle_core_v4.md §6.2). Winning the
         /// king room's boss fight brings the region's king down (CalendarState.KingDown). Wiring this to the battle
-        /// core itself is #99. Where moves tire, the breath a new node gave (StaminaRules.FieldRecovery) comes
-        /// with the win instead (dungeon_exploration_v4.md §4.3).
+        /// core itself is #99. Where moves tire, a win gives stamina back (StaminaRules.WinRecovery) in place
+        /// of the breath a new node gave (dungeon_exploration_v4.md §3.4).
         /// </summary>
         public static ExplorationState ReportBattle(ExplorationState state, int hpAfter, int staminaAfter)
         {
@@ -280,7 +280,7 @@ namespace DungeonCore
             int hp = Math.Max(0, Math.Min(state.MaxHp, hpAfter));
             int stamina = Math.Max(0, Math.Min(state.MaxStamina, staminaAfter));
             if (hp == 0) return state.With(hp: hp, stamina: stamina, phase: RunPhase.Fallen);
-            if (state.MovesTire) stamina = Math.Min(state.MaxStamina, stamina + StaminaRules.FieldRecovery);
+            if (state.MovesTire) stamina = Math.Min(state.MaxStamina, stamina + StaminaRules.WinRecovery);
 
             if (!IsKingFight(state)) return state.With(hp: hp, stamina: stamina);
 

@@ -414,7 +414,7 @@ namespace DungeonCore.Tests
             state = ExplorationReducer.Step(state, entry);
             Assert.That((state.Stamina, state.Hp), Is.EqualTo((0, 40)));
 
-            Assert.That(ExplorationReducer.ReportBattle(state, 30, 0).Stamina, Is.EqualTo(StaminaRules.FieldRecovery));
+            Assert.That(ExplorationReducer.ReportBattle(state, 30, 0).Stamina, Is.EqualTo(StaminaRules.WinRecovery));
             Assert.That(ExplorationReducer.ReportBattle(state, 30, 9).Stamina, Is.EqualTo(state.MaxStamina));
             Assert.That(ExplorationReducer.ReportBattle(state, 0, 4).Stamina, Is.EqualTo(4), "a fall gives nothing");
 
