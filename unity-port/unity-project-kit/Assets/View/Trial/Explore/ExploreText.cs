@@ -158,6 +158,8 @@ namespace Trial.Explore
         public const string EventKicker = "イベント";
         public const string SurveyKicker = "情報収集";
 
+        public const string StrayKicker = "道をそれた";
+
         // js: scenes/explore/text.js:94
         public static string ToolNote(string name, string side, string note) => name + "（" + side + "）: " + note;
 

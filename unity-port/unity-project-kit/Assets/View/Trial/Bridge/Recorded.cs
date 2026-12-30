@@ -446,6 +446,8 @@ namespace Trial.Bridge
 
         public bool Surveyed => Raw.Surveyed;
         public int DoorNode => Raw.DoorNode;
+        public Stray Strayed => Raw.Strayed;
+        public WildDrift DriftTo(int nodeId) => Raw.DriftTo(nodeId);
         public WoodRecord Wood => Raw.Wood;
         public IReadOnlyList<PathShut> ShutNow => Raw.ShutNow;
         public bool IsSeen(int nodeId) => Raw.IsSeen(nodeId);

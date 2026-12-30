@@ -91,6 +91,9 @@ namespace DungeonCore
 
         private const int EntryX = 3, EntryY = 2;
 
+        /// <summary>However a life cuts across to the scenes, the boss is at least this many steps off.</summary>
+        private const int FewestSteps = BossRow - 1;
+
         /// <summary>One in this many neighbouring cells with no path between them gets one, so a walk can go round.</summary>
         private const int LoopOneIn = 5;
 
@@ -120,6 +123,28 @@ namespace DungeonCore
         public int TracePlace { get; }
 
         public WildPlace Place(int id) => _byId[id];
+
+        private readonly Dictionary<int, IReadOnlyList<int>> _cuts = new Dictionary<int, IReadOnlyList<int>>();
+
+        /// <summary>
+        /// The scenes near enough to walk straight to with no path (2026-12-30 Koudai-san): in one of the eight cells round
+        /// the place, or two cells off with an empty one between. A path that joins the two, shut or not, is the way instead.
+        /// </summary>
+        public IReadOnlyList<int> CutsFrom(int id) =>
+            _cuts.TryGetValue(id, out var known) ? known : _cuts[id] = CutsOf(Places, Paths, Place(id));
+
+        private static IReadOnlyList<int> CutsOf(IReadOnlyList<WildPlace> places, IReadOnlyList<WildPath> paths, WildPlace from) =>
+            places.Where(p => p.Scene != null && p.Id != from.Id && !paths.Contains(PathOf(from.Id, p.Id)) && Near(places, from, p)).Select(p => p.Id).ToList();
+
+        private static bool Near(IReadOnlyList<WildPlace> places, WildPlace a, WildPlace b)
+        {
+            int dx = b.CellX - a.CellX, dy = b.CellY - a.CellY;
+            if (Math.Abs(dx) <= 1 && Math.Abs(dy) <= 1) return true;
+            return Math.Abs(dx) + Math.Abs(dy) == 2 && !places.Any(p => p.CellX == a.CellX + dx / 2 && p.CellY == a.CellY + dy / 2);
+        }
+
+        /// <summary>The link between two places, from the lower id: the paths' own order, for a path trodden between any two.</summary>
+        public static WildPath PathOf(int a, int b) => new WildPath(Math.Min(a, b), Math.Max(a, b));
 
         /// <summary>Which way a neighbouring place lies.</summary>
         public WildWay WayTo(int from, int to)
@@ -215,6 +240,7 @@ namespace DungeonCore
                 for (int b = a + 1; b < order.Count; b++)
                     if (links.Contains((order[a], order[b]))) paths.Add(new WildPath(a, b));
             SetScenes(places, paths, trace, rng);
+            if (StepsToBoss(places, paths) < FewestSteps) return null;
             return new Wood(seed, places, paths, trace);
         }
 
@@ -242,6 +268,19 @@ namespace DungeonCore
                 places[id] = places[id] with { Mark = scenes[taken.Count] };
                 taken.Add(id);
             }
+        }
+
+        private static int StepsToBoss(List<WildPlace> places, List<WildPath> paths)
+        {
+            var steps = new Dictionary<int, int> { [0] = 0 };
+            var open = new Queue<int>(steps.Keys);
+            while (open.Count > 0)
+            {
+                int at = open.Dequeue();
+                foreach (int next in paths.Where(p => p.From == at).Select(p => p.To).Concat(paths.Where(p => p.To == at).Select(p => p.From)).Concat(CutsOf(places, paths, places[at])))
+                    if (steps.TryAdd(next, steps[at] + 1)) open.Enqueue(next);
+            }
+            return steps[places.Count - 1];
         }
 
         private static List<int> Shuffled(IEnumerable<int> of, IRng rng)
@@ -277,16 +316,17 @@ namespace DungeonCore
 
     /// <summary>
     /// What is known of a wood, kept from one walk to the next (2026-12-29 Koudai-san): the seed it grows from, the places
-    /// entered and the paths an event shut. A life that comes back walks the same wood with this in hand; a death leaves
+    /// entered, the paths an event shut, and the ways trodden where no path was. A life that comes back walks the same wood with this in hand; a death leaves
     /// none, and the next life enters a new wood.
     /// </summary>
     public sealed class WoodRecord
     {
-        public WoodRecord(ulong seed, IEnumerable<WildSeen>? seen = null, IEnumerable<WildShut>? shut = null)
+        public WoodRecord(ulong seed, IEnumerable<WildSeen>? seen = null, IEnumerable<WildShut>? shut = null, IEnumerable<WildPath>? trodden = null)
         {
             Seed = seed;
             Seen = (seen ?? Array.Empty<WildSeen>()).GroupBy(s => s.NodeId).Select(g => g.Last()).OrderBy(s => s.NodeId).ToList();
             Shut = (shut ?? Array.Empty<WildShut>()).GroupBy(s => s.Path).Select(g => g.First()).OrderBy(s => s.Path.From).ThenBy(s => s.Path.To).ToList();
+            Trodden = (trodden ?? Array.Empty<WildPath>()).Distinct().OrderBy(p => p.From).ThenBy(p => p.To).ToList();
         }
 
         public ulong Seed { get; }
@@ -295,14 +335,19 @@ namespace DungeonCore
 
         public IReadOnlyList<WildShut> Shut { get; }
 
+        /// <summary>The ways the life made itself: cutting across to a scene, or straying. They can be walked back.</summary>
+        public IReadOnlyList<WildPath> Trodden { get; }
+
         public bool IsShut(WildPath path) => Shut.Any(s => s.Path == path);
 
         public NodeKind? KindAt(int nodeId) => Seen.FirstOrDefault(s => s.NodeId == nodeId)?.Kind;
 
-        public WoodRecord Without(WildPath path) => new WoodRecord(Seed, Seen, Shut.Where(s => s.Path != path));
+        public WoodRecord Without(WildPath path) => new WoodRecord(Seed, Seen, Shut.Where(s => s.Path != path), Trodden);
 
-        public WoodRecord With(WildSeen seen) => new WoodRecord(Seed, Seen.Append(seen), Shut);
+        public WoodRecord With(WildSeen seen) => new WoodRecord(Seed, Seen.Append(seen), Shut, Trodden);
 
-        public WoodRecord With(WildShut shut) => new WoodRecord(Seed, Seen, Shut.Append(shut));
+        public WoodRecord With(WildShut shut) => new WoodRecord(Seed, Seen, Shut.Append(shut), Trodden);
+
+        public WoodRecord With(WildPath trodden) => new WoodRecord(Seed, Seen, Shut, Trodden.Append(trodden));
     }
 }

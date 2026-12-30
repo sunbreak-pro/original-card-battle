@@ -356,10 +356,10 @@ namespace Trial.Bridge.Tests
         }
 
         // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive; a change to one of
-        // them can ask for other seeds. With layer 1's wood (#1085), only 1025, 1031 and 1098 of the 81 lineages
-        // tried play the story: in the rest, life 2 falls or misses the trace.
-        [TestCase(1025UL)]
-        [TestCase(1098UL)]
+        // them can ask for other seeds. With layer 1's wood (#1085), only 6 of the 480 lineages
+        // tried (1020 to 1499) play the story: in the rest, life 2 falls or misses the trace.
+        [TestCase(1100UL)]
+        [TestCase(1247UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
             var app = new App(Inheritance.NewLineage(lineageSeed));

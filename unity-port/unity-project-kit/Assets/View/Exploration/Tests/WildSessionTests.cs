@@ -67,7 +67,7 @@ namespace Exploration.Tests
                 {
                     int id = Onward(s);
                     Assert.That(s.Step(id), Is.True, $"seed {seed} place {id}");
-                    if (s.DoorNode == id) Assert.That(s.Step(id), Is.True);
+                    if (s.DoorNode >= 0) Assert.That(s.Step(s.DoorNode), Is.True);
                     Clear(s);
                     yield return s;
                 }
@@ -133,7 +133,7 @@ namespace Exploration.Tests
                     if (s.HasPendingEvent || s.HasPendingBattle) Clear(s);
                     int next = TowardOf(s.State.Map, s.State.CurrentNodeId, shrine);
                     Assert.That(s.Step(next), Is.True);
-                    if (s.DoorNode == next) s.Step(next);
+                    if (s.DoorNode >= 0) s.Step(s.DoorNode);
                     if (s.HasPendingBattle) Clear(s);
                 }
                 string id = seed % 2 == 0 ? "haidama" : "koi_hoshiniku";
@@ -182,7 +182,9 @@ namespace Exploration.Tests
                 ExplorationScreen screen = s.Screen();
                 int[] scenes = s.State.Map.Wood.Places.Where(p => p.Scene != null).Select(p => p.Id).ToArray();
                 Assert.That(screen.Nodes.Where(n => n.Seen).Select(n => n.Id), Is.EqualTo(new[] { 0 }.Concat(scenes)));
-                NodePanel near = screen.Nodes.Single(n => n.Seen && n.Standing == NodeStanding.Reachable);
+                NodePanel near = screen.Nodes.Single(n => n.Seen && n.Standing == NodeStanding.Reachable && s.State.Map.Neighbours(0).Contains(n.Id));
+                foreach (NodePanel cut in screen.Nodes.Where(n => n.Seen && n.Standing == NodeStanding.Reachable && n != near))
+                    Assert.That((scenes.Contains(cut.Id), cut.Beckons, cut.Note), Is.EqualTo((true, true, WildText.SceneCutNote)));
                 WildWay toScene = s.State.Map.Wood.WayTo(0, near.Id);
                 Assert.That(near.Beckons && near.Options.Count == 1, Is.True);
                 Assert.That(near.KindLabel, Does.StartWith(WildText.WayName(toScene) + "の").And.EndWith("へ"));
@@ -195,7 +197,8 @@ namespace Exploration.Tests
                 Assert.That(ways.Select(n => n.Way.Value), Is.EquivalentTo(Enum.GetValues(typeof(WildWay)).Cast<WildWay>().Where(w => w != toScene)));
                 Assert.That(ways.All(n => n.Beckons && n.Options.Count > 0), Is.True);
                 Assert.That(ways.Select(n => n.KindLabel), Has.All.Matches<string>(t => t.Length == 2 && t[1] == 'へ'));
-                Assert.That(screen.Edges.Where(e => e.Shown).Select(e => e.To), Is.EqualTo(new[] { near.Id }), "only the path to the scene next door");
+                Assert.That(screen.Edges.Where(e => e.Shown).Select(e => e.To), Is.EquivalentTo(s.State.Map.Reach(0).Where(scenes.Contains)), "only the ways to the scenes near by");
+                Assert.That(screen.Nodes.All(n => n.Branches.Count == 0), Is.True, "nobody strays out of the gate");
                 Assert.That(screen.Blocks, Is.Empty);
                 Assert.That(screen.ShowsDepths, Is.False);
                 Assert.That(screen.Art, Is.Not.Null);
@@ -317,7 +320,7 @@ namespace Exploration.Tests
                 Assert.That(s.State.Map.Record.Shut.Count, Is.EqualTo(s.ShutNow.Count));
                 if (s.ShutNow.Count == 0) continue;
                 ExplorationScreen screen = s.Screen();
-                Assert.That(screen.Signs[0].Text, Does.Contain("ふさがれた"));
+                Assert.That(screen.Signs.Take(2).Any(x => x.Text.Contains("ふさがれた")), Is.True);
                 Assert.That(screen.Blocks.Count, Is.EqualTo(s.ShutNow.Count));
                 foreach (BlockPanel b in screen.Blocks)
                 {
@@ -435,6 +438,49 @@ namespace Exploration.Tests
                     Assert.That(panel.Note, Is.EqualTo(WildText.RememberedNote(seen.Kind)));
                 }
             }
+        }
+
+        [Test]
+        public void AStrayIsToldBeforeAndAfter_AndCanBeWalkedBack()
+        {
+            int steps = 0, strays = 0, pulled = 0;
+            for (ulong seed = 1; seed <= 200; seed++)
+            {
+                ExplorationSession s = Enter(seed);
+                for (int n = 0; n < 6; n++)
+                {
+                    int from = s.State.CurrentNodeId, days = s.State.DaysLeft, id = Onward(s);
+                    if (s.State.HasResolved(id)) break;
+                    NodePanel aimed = s.Screen().Node(id);
+                    WildDrift drift = s.DriftTo(id);
+                    Assert.That(aimed.Branches.Count, Is.EqualTo(drift.Aside.Count));
+                    Assert.That(aimed.Lines.Count(l => l.Contains("道をそれ")), Is.EqualTo(drift.Aside.Count > 0 ? 1 : 0));
+                    Assert.That(string.Concat(aimed.Lines).Any(char.IsDigit), Is.False);
+                    Assert.That(s.Step(id), Is.True);
+                    if (s.DoorNode >= 0) s.Step(s.DoorNode);
+                    steps++;
+                    Assert.That(s.State.DaysLeft, Is.EqualTo(days - 1), "straying costs no more than the step");
+                    if (s.Strayed == null)
+                    {
+                        Assert.That(s.State.CurrentNodeId, Is.EqualTo(id));
+                        Clear(s);
+                        continue;
+                    }
+                    strays++;
+                    if (s.Strayed.Pulled) pulled++;
+                    Assert.That((s.Strayed.From, s.Strayed.Meant, s.Strayed.Landed), Is.EqualTo((from, id, s.State.CurrentNodeId)));
+                    Assert.That(drift.Aside, Has.Member(s.State.CurrentNodeId));
+                    Clear(s);
+                    if (s.State.IsOver) break;
+                    ExplorationScreen screen = s.Screen();
+                    Assert.That(screen.Signs[0].Text, Does.Contain("へ進むつもりが、"));
+                    Assert.That(screen.Node(from).Options.Count, Is.EqualTo(1), "the way back");
+                    Assert.That(screen.Nodes.All(p => p.Branches.Count == 0), Is.True, "never twice running");
+                }
+            }
+            TestContext.Out.WriteLine($"{strays} strays ({pulled} drawn by a scene) in {steps} steps");
+            Assert.That(strays / (double)steps, Is.InRange(0.06, 0.25));
+            Assert.That(pulled, Is.InRange(1, strays - 1));
         }
 
         [Test]

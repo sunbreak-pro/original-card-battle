@@ -73,6 +73,7 @@ namespace Exploration
                 ItemEffect.MaxStamina => ReliefItem.MaxStamina(item.Id, item.Amount),
                 ItemEffect.RefillStamina => ReliefItem.RefillStamina(item.Id),
                 ItemEffect.Teleport => ReliefItem.Teleport(item.Id),
+                ItemEffect.MarkTrail => new ReliefItem(item.Id, ReliefKind.Marker, item.Amount),
                 ItemEffect.Empower or ItemEffect.DauntAll or ItemEffect.Stride => new ReliefItem(item.Id, ReliefKind.Battle, item.Amount),
                 _ => throw new ArgumentOutOfRangeException(nameof(id), id, $"the exploration core has no slot effect for {item.Effect}"),
             };
@@ -633,6 +634,7 @@ namespace Exploration
         private void Apply(int nodeId, RestChoice choice, bool confirmed = false)
         {
             // a confirmed step is the calendar's last: there is no rest left to choose
+            if (DoorNode == None) nodeId = WhereItLeads(nodeId);
             if (!confirmed && StopsAtDoor(nodeId)) return;
             Reveal(nodeId);
             DoorNode = None;

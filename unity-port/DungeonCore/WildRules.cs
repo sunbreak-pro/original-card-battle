@@ -29,6 +29,12 @@ namespace DungeonCore
         WaterNear,
     }
 
+    /// <summary>How likely a step strays, the places it can end at instead, and whether a scene among them draws the walker.</summary>
+    public sealed record WildDrift(int Percent, IReadOnlyList<int> Aside, bool Pulled)
+    {
+        public static readonly WildDrift None = new WildDrift(0, Array.Empty<int>(), false);
+    }
+
     /// <summary>
     /// What a place of a wood holds, drawn as the player enters (dungeon_exploration_v4.md §3.4). The weights move with the places entered
     /// before it and their order; the numbers are a first proposal, not measured in play.
@@ -77,10 +83,11 @@ namespace DungeonCore
 
         /// <summary>
         /// The weight of each kind for a place about to be entered. Every weight is 0 or more, and 戦闘 is never 0. An event
-        /// needs a landmark that fits one, and a rest one that does not.
+        /// needs a landmark that fits one, and a rest one that does not. <paramref name="strayed"/> lowers the fights: who
+        /// lost the way more often finds something.
         /// <paramref name="restsKnown"/> counts the rests on the map, walked or not.
         /// </summary>
-        public static IReadOnlyDictionary<NodeKind, int> KindWeights(int layer, WildPlace place, IReadOnlyList<WildStep> path, int restsKnown = 0)
+        public static IReadOnlyDictionary<NodeKind, int> KindWeights(int layer, WildPlace place, IReadOnlyList<WildStep> path, int restsKnown = 0, bool strayed = false)
         {
             if (place == null) throw new ArgumentNullException(nameof(place));
             if (path == null) throw new ArgumentNullException(nameof(path));
@@ -96,6 +103,7 @@ namespace DungeonCore
             battle += 10 * quiet;
             elite += 3 * quiet;
             if (Took(path, EventKind.HeavyChest)) elite += 10;
+            if (strayed) battle = Math.Max(FewestFights, battle - StrayCalm);
             if (place.DeadEnd)
             {
                 elite += 10;
@@ -157,9 +165,9 @@ namespace DungeonCore
         }
 
         /// <summary>What waits in a place entered now. The boss, the entry, a trace and a rest found on an earlier walk are not drawn.</summary>
-        public static NodeKind DrawKind(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng, int restsKnown = 0)
+        public static NodeKind DrawKind(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng, int restsKnown = 0, bool strayed = false)
         {
-            var weights = KindWeights(layer, place, path, restsKnown);
+            var weights = KindWeights(layer, place, path, restsKnown, strayed);
             return Kinds[Draw(Kinds.Select(k => weights[k]).ToList(), rng)];
         }
 
@@ -207,6 +215,51 @@ namespace DungeonCore
             if (map == null) throw new ArgumentNullException(nameof(map));
             if (item.Id != DragonFat || map.Record == null) return null;
             return map.Record.Shut.FirstOrDefault(s => s.Block == WildBlock.Log && (s.Path.From == at || s.Path.To == at))?.Path;
+        }
+
+        private const int StrayBase = 25, StrayClear = 10, StrayInSight = 10, StrayPull = 15;
+
+        private const int StrayCalm = 20, FewestFights = 5;
+
+        /// <summary>A scene off to the side draws a stray this many times as often as another place does.</summary>
+        private const int SceneDraws = 3;
+
+        /// <summary>
+        /// How a step toward <paramref name="toward"/> can go wrong (2026-12-30 Koudai-san). It never does out of the entry's
+        /// gate, toward the boss or a place known from an earlier walk, right after a stray, or while 目印の紐 lasts; and only
+        /// where a place not entered yet lies half a turn to the side. The boss and the trace's place are never strayed into.
+        /// </summary>
+        public static WildDrift Drift(ExplorationState state, int toward, bool justStrayed)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            LayerMap map = state.Map;
+            if (map.Wood == null || map.Record == null || state.HasResolved(toward) || state.CurrentNodeId == map.EntryId || toward == map.BossId
+                || map.Record.KindAt(toward) != null || justStrayed || state.SureSteps > 0) return WildDrift.None;
+            WildPlace here = map.Wood.Place(state.CurrentNodeId), goal = map.Wood.Place(toward);
+            int dx = Math.Sign(goal.CellX - here.CellX), dy = Math.Sign(goal.CellY - here.CellY);
+            var aside = map.Wood.Places.Where(p => p.Id != toward && p.Id != map.BossId && !state.HasResolved(p.Id)
+                && map.Node(p.Id).Kind != NodeKind.Trace && !map.Record.IsShut(Wood.PathOf(here.Id, p.Id))
+                && IsHalfTurn(dx, dy, p.CellX - here.CellX, p.CellY - here.CellY)).Select(p => p.Id).ToList();
+            if (aside.Count == 0) return WildDrift.None;
+            bool pull = aside.Any(id => map.Wood.Place(id).Scene != null && map.Record.KindAt(id) == null);
+            int percent = StrayBase - (here.Quarter == WildQuarter.Middle ? StrayClear : 0) - (goal.Scene != null ? StrayInSight : 0) + (pull ? StrayPull : 0);
+            return new WildDrift(percent * (100 - state.Loadout.StrayCut) / 100, aside, pull);
+        }
+
+        /// <summary>Whether (x, y) is the next cell 45° to either side of the way (dx, dy).</summary>
+        private static bool IsHalfTurn(int dx, int dy, int x, int y) =>
+            Math.Abs(x) <= 1 && Math.Abs(y) <= 1 && (dx != 0 && dy != 0
+                ? x == dx && y == 0 || x == 0 && y == dy
+                : dx == 0 ? y == dy && x != 0 : x == dx && y != 0);
+
+        /// <summary>Where the step ends instead, or null when it goes as meant.</summary>
+        public static int? DrawStray(WildDrift drift, Wood wood, IRng rng)
+        {
+            if (drift == null) throw new ArgumentNullException(nameof(drift));
+            if (wood == null) throw new ArgumentNullException(nameof(wood));
+            if (rng == null) throw new ArgumentNullException(nameof(rng));
+            if (drift.Aside.Count == 0 || rng.NextInt(0, 100) >= drift.Percent) return null;
+            return drift.Aside[Draw(drift.Aside.Select(id => wood.Place(id).Scene != null ? SceneDraws : 1).ToList(), rng)];
         }
 
         private static bool Reaches(LayerMap map, int from, IEnumerable<int> targets)

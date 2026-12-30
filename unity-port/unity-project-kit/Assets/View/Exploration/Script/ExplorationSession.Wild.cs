@@ -92,7 +92,36 @@ namespace Exploration
             _wildEvents.Clear();
             _shutNow.Clear();
             DoorNode = None;
+            Strayed = null;
         }
+
+        /// <summary>The stray the player's last new place came of, until the next new place; null when it was reached as meant.</summary>
+        public Stray Strayed { get; private set; }
+
+        /// <summary>How a step to a place could go wrong now (WildRules.Drift). A stone's jump never strays.</summary>
+        public WildDrift DriftTo(int nodeId) => IsAiming || DoorNode != None ? WildDrift.None : WildRules.Drift(State, nodeId, Strayed != null);
+
+        /// <summary>
+        /// Where a step toward <paramref name="nodeId"/> ends. The draw hangs on where the player stands, where they aim and
+        /// how many places came before, so the same walk strays the same way and a reload does not undo it.
+        /// </summary>
+        private int WhereItLeads(int nodeId)
+        {
+            if (!State.Map.IsWild || State.HasResolved(nodeId)) return nodeId;
+            int from = State.CurrentNodeId;
+            WildDrift drift = DriftTo(nodeId);
+            var rng = new SeededRng(unchecked(WildRules.Seed(LayerSeed(RunSeed, State.Profile.Layer), from * State.Map.NodeCount + nodeId, _walk.Count) + StraySalt));
+            int? landed = WildRules.DrawStray(drift, State.Map.Wood, rng);
+            Strayed = null;
+            if (landed == null) return nodeId;
+            Strayed = new Stray(from, nodeId, landed.Value, State.Map.Wood.Place(landed.Value).Scene != null);
+            // trodden now, so that the player can go on from the door of a 休息 found this way
+            State = State.With(map: State.Map.Tread(from, landed.Value));
+            Wood = State.Map.Record;
+            return landed.Value;
+        }
+
+        private const ulong StraySalt = 0x57A7UL;
 
         private void Remember(int nodeId)
         {
@@ -135,7 +164,7 @@ namespace Exploration
             IReadOnlyList<WildStep> walk = Walk;
             IRng rng = WildRng(nodeId);
             EventKind? hidden = WildRules.HiddenEvent(place, State.Map.Record);
-            NodeKind kind = hidden != null ? NodeKind.Event : WildRules.DrawKind(State.Profile.Layer, place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest));
+            NodeKind kind = hidden != null ? NodeKind.Event : WildRules.DrawKind(State.Profile.Layer, place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest), Strayed?.Landed == nodeId);
             if (kind == NodeKind.Event) _wildEvents[nodeId] = hidden ?? place.Drawn.Value;
             else if (kind.IsCombat()) _met[nodeId] = WildRules.DrawEncounter(kind, State.Profile.Layer, place, walk, rng);
             State = State.With(map: State.Map.Reveal(nodeId, kind));
@@ -152,6 +181,9 @@ namespace Exploration
             return true;
         }
     }
+
+    /// <summary>A step that ended elsewhere than meant, and whether a scene drew the walker there.</summary>
+    public sealed record Stray(int From, int Meant, int Landed, bool Pulled);
 
     /// <summary>A path that fell shut on this walk: the way it led, whether it left the place the player stood on, and what lies on it.</summary>
     public sealed record PathShut(WildWay Way, bool FromHere, WildBlock Block, WildPath Path);

@@ -5,10 +5,10 @@ namespace DungeonContent.Tests
     public class ItemCatalogueTests
     {
         [Test]
-        public void ThereAreSixToEightTools()
+        public void ThereAreNineTools()
         {
-            // Issue #100 asks for a first pass of six to eight.
-            Assert.That(ItemCatalogue.Tools.Count, Is.InRange(6, 8));
+            // the eight of Issue #100's first pass and 竜骨の羅針 (2026-12-30 Koudai-san: an item against straying)
+            Assert.That(ItemCatalogue.Tools.Count, Is.EqualTo(9));
         }
 
         [Test]

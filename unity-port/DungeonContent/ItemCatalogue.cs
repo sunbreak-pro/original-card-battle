@@ -46,7 +46,7 @@ namespace DungeonContent
     }
 
     /// <summary>
-    /// The first pass at what an explorer can carry (Issue #100). Eight tools and eight
+    /// The first pass at what an explorer can carry (Issue #100). Nine tools and nine
     /// consumables, chosen so that every effect is one the 80% build can already honour.
     ///
     /// The slots are shared between exploration and battle on purpose (concept-v3.md §14):
@@ -59,7 +59,7 @@ namespace DungeonContent
     public static class ItemCatalogue
     {
         /// <summary>
-        /// ツール. Kept for the whole life. Four lean on exploration, four on battle.
+        /// ツール. Kept for the whole life. Five lean on exploration, four on battle.
         /// </summary>
         public static IReadOnlyList<ItemDef> Tools { get; } = new[]
         {
@@ -94,6 +94,10 @@ namespace DungeonContent
             new ItemDef("ryugo_no_fu", "竜語の符", "りゅうごのふ",
                 ItemEffect.BluntBossState, 1,
                 "ボス専用の状態が 1 スタック低く乗る"),
+
+            new ItemDef("ryukotsu_no_rashin", "竜骨の羅針", "りゅうこつのらしん",
+                ItemEffect.SteadyPace, 50,
+                "針が竜の骨の眠る方を指し続ける。手探りの森で、選んだ方角から道をそれにくくなる"),
         };
 
         /// <summary>
@@ -133,6 +137,10 @@ namespace DungeonContent
             new ItemDef("kazakiribane", "風切り羽", "かざきりばね",
                 ItemEffect.Stride, 2,
                 "戦闘中だけ使え、前か後ろへ 2 マス動く。スタミナは減らない"),
+
+            new ItemDef("mejirushi_no_himo", "目印の紐", "めじるしのひも",
+                ItemEffect.MarkTrail, 3,
+                "枝に結びながら進む紐。手探りの森で、次の 3 回は道をそれない"),
         };
 
         public static IEnumerable<ItemDef> All => Tools.Concat(Consumables);

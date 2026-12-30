@@ -53,6 +53,9 @@ namespace Trial.Geometry
             { "ryushi", "M6 11h12l-1.5 9h-9zM5 8h14v3H5zM12 2c1.6 2 1.6 3.4 0 4.4c-1.6-1-1.6-2.4 0-4.4z" },
             { "haidama", "M18 14a6 6 0 11-12 0a6 6 0 0112 0zM12 8V5l3-2M8 14h3M13 17h2" },
             { "kazakiribane", "M4 20L9 15M9 15c-1-6 3-11 11-12c0 8-5 13-11 12zM9 15l7-8" },
+            // against straying in a wood (dungeon_exploration_v4.md §3.4)
+            { "ryukotsu_no_rashin", "M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0zM15.5 8.5 13 13l-4.500 2.500L11 11zM12 4V2" },
+            { "mejirushi_no_himo", "M17 8a5 3 0 1 1-10 0a5 3 0 1 1 10 0zM7 8v7c0 1.700 2.200 3 5 3s5-1.300 5-3V8M7 11.500c0 1.700 2.200 3 5 3s5-1.300 5-3M16 17l3 4M14 18l1 4" },
         };
 
         // js: scenes/explore/icons.js:41 FILLED

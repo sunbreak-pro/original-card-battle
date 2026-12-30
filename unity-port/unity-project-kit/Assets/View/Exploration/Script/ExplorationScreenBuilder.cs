@@ -58,7 +58,7 @@ namespace Exploration
                 Strata = !strata ? null : wild ? StrataLayout.Wild : StrataLayout.ForRows(state.Map.RowCount),
                 Palette = strata ? StrataPalette.For(state.Profile.BackdropLayer) : null,
                 Kinds = strata ? KindRow.For(nodes) : null,
-                Signs = wild ? WildText.Signs(session.Walk.Where(s => !Waits(session, s) && !Lost(session, s)).ToList(), session.ShutNow, state.Map.Wood, state.Map.Nodes.Any(n => n.Kind == NodeKind.Boss && session.IsSeen(n.Id))) : null,
+                Signs = wild ? StraySigns(session).Concat(WildText.Signs(session.Walk.Where(s => !Waits(session, s) && !Lost(session, s)).ToList(), session.ShutNow, state.Map.Wood, state.Map.Nodes.Any(n => n.Kind == NodeKind.Boss && session.IsSeen(n.Id)))).ToList() : null,
                 Blocks = Blocks(session),
                 Walk = WalkRows(session),
                 Art = strata && wild ? MapArt.ForLayer(state.Profile.BackdropLayer) : null,
@@ -118,6 +118,8 @@ namespace Exploration
                 var lines = standing == NodeStanding.Far || !session.IsSeen(node.Id) && standing != NodeStanding.Reachable ? new string[0] : ContentLines(session, node);
                 // Trial extension (js: ExplorationScreenBuilder.js:692): while a 標の石 is aimed, the nodes it can land
                 // on take its jump instead.
+                WildDrift drift = mapLive && !entryWait && standing == NodeStanding.Reachable ? session.DriftTo(node.Id) : WildDrift.None;
+                if (drift.Aside.Count > 0) lines = lines.Concat(new[] { DriftLine(state, drift) }).ToList();
                 var jumps = mapLive && session.IsAiming ? JumpOptions(session, node, session.AimingSlot, standing) : null;
                 bool shut = session.DoorNode != ExplorationSession.None && node.Id != session.DoorNode;
                 var options = entryWait ? EntryOptions(state, node) : shut ? new StepOption[0]
@@ -130,7 +132,7 @@ namespace Exploration
                 MapPoint? at = place == null ? (MapPoint?)null : WildLook.PlaceAt(place);
                 MapPoint? spot = way.HasValue ? WildLook.WayAt(map.Wood.Place(state.CurrentNodeId), way.Value) : at;
                 string label = way.HasValue ? WildText.WayName(way.Value) + "へ"
-                    : standing == NodeStanding.Reachable && session.IsScene(node.Id) ? $"{WildText.WayName(map.Wood.WayTo(state.CurrentNodeId, node.Id))}の{PlaceName(state, node.Id)}へ"
+                    : standing == NodeStanding.Reachable && session.IsScene(node.Id) ? $"{WildText.Toward(map.Wood, state.CurrentNodeId, node.Id)}の{PlaceName(state, node.Id)}へ"
                     : node.Kind == NodeKind.Unknown ? PlaceName(state, node.Id) : ExplorationText.KindLabel(node.Kind);
                 nodes.Add(new NodePanel(node)
                 {
@@ -140,6 +142,7 @@ namespace Exploration
                     SpotY = spot.HasValue ? MapLayout.FractionY(spot.Value.Y) : map.RowCount == 1 ? 0.5f : 1f - (float)node.Row / (map.RowCount - 1),
                     Seen = seen,
                     Way = way,
+                    Branches = drift.Aside.Select(id => WildLook.Branch(map.Wood, state.CurrentNodeId, id)).ToList(),
                     Remembered = session.IsRemembered(node.Id),
                     Mark = place?.Mark ?? -1,
                     Glyph = ExplorationText.Glyph(node.Kind),
@@ -194,7 +197,7 @@ namespace Exploration
             return cells;
         }
 
-        /// <summary>Every link of the map; none is lit while the entry's battle waits on the press (#1104), as no step can be taken yet.</summary>
+        /// <summary>Every link of the map, and from where the player stands the ways across to the scenes near by; none is lit while the entry's battle waits on the press (#1104), as no step can be taken yet.</summary>
         private static List<EdgeLine> Edges(ExplorationSession session, IReadOnlyList<NodePanel> nodes, bool entryWait)
         {
             var state = session.State;
@@ -207,6 +210,16 @@ namespace Exploration
                     edges.Add(new EdgeLine(node.Id, to, !entryWait && Open(node.Id, to) && Lit(state, nodes, node.Id, to),
                         state.Map.IsWild ? WildLook.Path(state.Map.Wood, node.Id, to) : null,
                         EdgeShown(session, node.Id, to)));
+                }
+            }
+            if (state.Map.IsWild)
+            {
+                int here = state.CurrentNodeId;
+                foreach (int to in state.Map.Reach(here).Except(state.Map.Neighbours(here)))
+                {
+                    WildPath cut = Wood.PathOf(here, to);
+                    edges.Add(new EdgeLine(cut.From, cut.To, !entryWait && Open(here, to) && Lit(state, nodes, here, to),
+                        WildLook.Path(state.Map.Wood, cut.From, cut.To), !entryWait && Open(here, to)));
                 }
             }
             return edges;

@@ -57,7 +57,11 @@ namespace Trial.Explore
             ClearCard();
             DrawSheet();
             if (cell != null) DrawLayerCard(cell);
-            else if (room) DrawRoomCard(node, hovering);
+            else if (room)
+            {
+                DrawRoomCard(node, hovering);
+                DrawBranches(node);
+            }
         }
 
         /// <summary>The card goes (its buttons went with ClearDetail's focus list).</summary>
@@ -65,6 +69,19 @@ namespace Trial.Explore
         {
             if (RoomCard) Ui.Remove(RoomCard);
             RoomCard = null;
+            if (BranchLines) Ui.Remove(BranchLines);
+            BranchLines = null;
+        }
+
+        /// <summary>The branches a step toward the place could stray along, while its card is up (the painted map only).</summary>
+        private PathGraphic BranchLines;
+
+        private void DrawBranches(NodePanel node)
+        {
+            if (Pictures == null || node.Branches.Count == 0) return;
+            BranchLines = PathGraphic.Make(EdgesLayer, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-branches");
+            foreach (Tunnel t in node.Branches) BranchLines.Add(ExploreEdgeView.LineLayer(ExploreEdgeView.Curve(t, false), MapArt.BranchUnder));
+            foreach (Tunnel t in node.Branches) BranchLines.Add(ExploreEdgeView.LineLayer(ExploreEdgeView.Curve(t, false), MapArt.Branch));
         }
 
         /// <summary>The sheet: a row for each kind on the map (its icon, its name and what waits there).</summary>

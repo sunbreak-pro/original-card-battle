@@ -203,7 +203,7 @@ public static class Program
         while (open.Count > 0)
         {
             int at = open.Dequeue();
-            var next = map.Neighbours(at).Where(n => !from.ContainsKey(n)).OrderBy(Off).ThenBy(n => n).ToList();
+            var next = map.Reach(at).Where(n => !from.ContainsKey(n)).OrderBy(Off).ThenBy(n => n).ToList();
             int fresh = next.FirstOrDefault(n => !s.State.HasResolved(n), -1);
             if (fresh >= 0)
             {

@@ -101,9 +101,10 @@ namespace InheritanceCore
             {
                 ["From"] = s.Path.From, ["To"] = s.Path.To, ["Block"] = s.Block.ToString(),
             }).ToList(),
+            ["Trodden"] = wood.Trodden.Select(p => (object?)new JsonObject { ["From"] = p.From, ["To"] = p.To }).ToList(),
         };
 
-        /// <summary>The wood of a save, or null when the key is absent. A record that does not fit the wood its seed grows is refused.</summary>
+        /// <summary>The wood of a save, or null when the key is absent or its rules are older. A record that does not fit the wood its seed grows is refused.</summary>
         public static WoodRecord? WoodFromJson(object? json)
         {
             if (Js.IsNullish(json)) return null;
@@ -111,14 +112,20 @@ namespace InheritanceCore
                 throw new InheritanceRuleException("the seed of a wood must be a whole number in a string");
             Wood wood = DungeonCore.Wood.Grow(seed);
             int last = wood.Places.Count - 1;
+            // a save from before anyone could stray: its seed may grow another wood now, so the next life walks a new one
+            bool old = Js.IsNullish(Js.Get(json, "Trodden"));
             var record = new WoodRecord(seed,
                 WoodList(json, "Seen").Select(s => new WildSeen(Js.RequireInt(Js.Get(s, "NodeId"), "a place of a wood", 0, last), WoodName<NodeKind>(s, "Kind"))),
-                WoodList(json, "Shut").Select(s => new WildShut(
-                    new WildPath(Js.RequireInt(Js.Get(s, "From"), "a shut path's start", 0, last), Js.RequireInt(Js.Get(s, "To"), "a shut path's end", 0, last)),
-                    WoodName<WildBlock>(s, "Block"))));
+                WoodList(json, "Shut").Select(s => new WildShut(WoodPath(s, last), WoodName<WildBlock>(s, "Block"))),
+                old ? null : WoodList(json, "Trodden").Select(p => WoodPath(p, last)));
+            if (old) return null;
             if (record.Shut.Any(s => !wood.Paths.Contains(s.Path))) throw new InheritanceRuleException("a shut path is not one of the wood's");
+            if (record.Trodden.Any(p => p.From >= p.To)) throw new InheritanceRuleException("a trodden way runs from the lower place to the higher");
             return record;
         }
+
+        private static WildPath WoodPath(object? json, int last) =>
+            new WildPath(Js.RequireInt(Js.Get(json, "From"), "a path's start", 0, last), Js.RequireInt(Js.Get(json, "To"), "a path's end", 0, last));
 
         private static List<object?> WoodList(object? json, string key) =>
             Js.Get(json, key) as List<object?> ?? throw new InheritanceRuleException($"a wood's {key} must be a list");

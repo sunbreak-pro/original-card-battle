@@ -68,7 +68,8 @@ namespace DungeonCore
             RunLoadout loadout,
             RunPhase phase,
             bool trial = false,
-            bool nextStepFree = false)
+            bool nextStepFree = false,
+            int sureSteps = 0)
         {
             Profile = profile ?? throw new ArgumentNullException(nameof(profile));
             Map = map ?? throw new ArgumentNullException(nameof(map));
@@ -84,6 +85,7 @@ namespace DungeonCore
             Phase = phase;
             Trial = trial;
             NextStepFree = nextStepFree;
+            SureSteps = sureSteps;
         }
 
         public LayerProfile Profile { get; }
@@ -103,6 +105,9 @@ namespace DungeonCore
 
         /// <summary>早駆けの丸薬 was taken: the next new node costs no day (tools_and_consumables_v4.md §3).</summary>
         public bool NextStepFree { get; }
+
+        /// <summary>目印の紐 was used: this many new places are entered without straying (dungeon_exploration_v4.md §3.4).</summary>
+        public int SureSteps { get; }
 
         /// <summary>The region of the layer the life stands in: Common on layers 1 and 2.</summary>
         public Region Region => Profile.Region;
@@ -147,7 +152,7 @@ namespace DungeonCore
 
         /// <summary>Nodes the player could still spend a day on from where they stand.</summary>
         public IReadOnlyList<int> ReachableUnresolved() =>
-            Map.Neighbours(CurrentNodeId).Where(id => !HasResolved(id)).ToList();
+            Map.Reach(CurrentNodeId).Where(id => !HasResolved(id)).ToList();
 
         public ExplorationState With(
             LayerProfile? profile = null,
@@ -163,7 +168,8 @@ namespace DungeonCore
             RunLoadout? loadout = null,
             RunPhase? phase = null,
             bool? trial = null,
-            bool? nextStepFree = null) =>
+            bool? nextStepFree = null,
+            int? sureSteps = null) =>
             new ExplorationState(
                 profile ?? Profile,
                 map ?? Map,
@@ -178,6 +184,7 @@ namespace DungeonCore
                 loadout ?? Loadout,
                 phase ?? Phase,
                 trial ?? Trial,
-                nextStepFree ?? NextStepFree);
+                nextStepFree ?? NextStepFree,
+                sureSteps ?? SureSteps);
     }
 }

@@ -52,6 +52,7 @@ namespace Exploration
         {
             var lines = new List<string>();
             if (after.NextStepFree && !before.NextStepFree) lines.Add(ExplorationText.HasteEffect);
+            if (after.SureSteps > before.SureSteps) lines.Add(ExplorationText.MarkerEffect(after.SureSteps));
             if (after.MaxStamina != before.MaxStamina) lines.Add(ExplorationText.MaxStaminaChange(before.MaxStamina, after.MaxStamina));
             if (after.Stamina != before.Stamina) lines.Add(ExplorationText.StaminaChange(before.Stamina, after.Stamina));
             if (after.Hp != before.Hp) lines.Add(ExplorationText.HpChange(before.Hp, after.Hp));
@@ -159,6 +160,10 @@ namespace Exploration
                 else if (item.Kind == ReliefKind.Battle && !ExplorationReducer.CanUseConsumable(state, i))
                 {
                     reason = ExplorationText.InBattleOnly;
+                }
+                else if (item.Kind == ReliefKind.Marker && !state.Map.IsWild)
+                {
+                    reason = ExplorationText.MarkerElsewhere;
                 }
                 else if (session.CanUseConsumables)
                 {

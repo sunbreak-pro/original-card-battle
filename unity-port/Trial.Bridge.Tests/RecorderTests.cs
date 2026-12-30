@@ -127,7 +127,7 @@ namespace Trial.Bridge.Tests
                 "C.Slice",            // statics
                 "S.CanUseConsumable", // #651: the C# slot's read (trial screens read CanUseSlot)
                 "S.EncounterOf",      // the journal intel's read of the fight a wood drew
-                "S.IsSeen", "S.IsRemembered", "S.CanLand", "S.IsKnown", "S.IsScene", // what the screen builder asks of a wood (trial screens read NodePanel)
+                "S.IsSeen", "S.IsRemembered", "S.CanLand", "S.IsKnown", "S.IsScene", "S.DriftTo", // what the screen builder asks of a wood (trial screens read NodePanel)
                 "S.HasSurveyed",      // #107: LifeJournal's read of the session (trial screens read Surveyed)
                 "E.RankUpsByFight", "E.RankUpsOfLastFight", // #910: the win result card reads the 段 before Return writes them
                 "S.NextLayer",        // #888: the layer below on the life's route (TryDescend's read)
