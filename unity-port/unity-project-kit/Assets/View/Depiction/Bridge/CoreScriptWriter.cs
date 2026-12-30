@@ -62,7 +62,6 @@ namespace Depiction.Bridge
         private bool _traitLit;
         /// <summary>The power the trait of the card or action in play added to each blow, and that trait (#455); 0 and null when none did.</summary>
         private int _traitPower;
-        private Trait _traitOfPower;
 
         /// <summary>The core event read just before the one being read is a trait's judgement (#588).</summary>
         private bool _afterTraits;
@@ -106,6 +105,14 @@ namespace Depiction.Bridge
         /// journal has read of that enemy. Null, or an enemy past its end, reads <see cref="Disclosure"/>.
         /// </summary>
         public IReadOnlyList<int> Disclosures { get; set; }
+
+        /// <summary>
+        /// The enemies' actions seen so far, read on through the battle; null for a battle whose journal keeps levels only
+        /// (every one but the trial's). An action seen shows whole from its next omen on, in this battle too.
+        /// </summary>
+        internal MoveSight Sight { get; set; }
+
+        private bool Knows(EnemyTrack track, Omen omen) => Sight != null && omen != null && Sight.Knows(track.Def.Id, omen.ActionId);
 
         /// <summary>#589: how far the journal has read enemy <paramref name="unit"/>.</summary>
         private int DisclosureOf(int unit)
@@ -259,6 +266,7 @@ namespace Depiction.Bridge
                     // event and the same place in it.
                     if (opened.Kind == DepictionEventKind.NextOmen) FlushHeldReserve(current, opened.Unit);
                 }
+                Sight?.Read(e);
                 if (current == null) continue; // TurnLoop.Start's first omen: folded into Opening, not played.
                 Apply(e, current);
                 _afterTraits = e is TraitEvaluated;

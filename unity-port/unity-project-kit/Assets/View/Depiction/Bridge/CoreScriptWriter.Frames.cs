@@ -57,7 +57,7 @@ namespace Depiction.Bridge
                 var enemy = new EnemyFrame
                 {
                     Unit = unit,
-                    Omen = WithPlan(k, track.OmenVisible ? OmenFrameOf(after, k) : new OmenFrame { Visible = false }),
+                    Omen = WithPlan(after, k, track.OmenVisible ? OmenFrameOf(after, k) : new OmenFrame { Visible = false }),
                     // Where it stands and its own N.
                     Cell = track.Model.Cell,
                     Size = Math.Max(1, track.Model.Size),
@@ -91,7 +91,7 @@ namespace Depiction.Bridge
             {
                 OmenFrame omen = frame.Enemies[k].Omen;
                 if (omen.Visible) omen.Hit = HitMark(k, frame.Enemies[k].AimCells);
-                OmenDisclosure.Apply(omen, DisclosureOf(k));
+                OmenDisclosure.Apply(omen, DisclosureOf(k), Knows(_tracks[k], _tracks[k].Omen), Knows(_tracks[k], _tracks[k].Plan));
             }
             bool waiting = _playerActs && after.Result == GameResult.Ongoing;
             // battle-visual-v1 §4.9 (#455): the attributes the player has played this turn, as the core
@@ -255,7 +255,23 @@ namespace Depiction.Bridge
                 track.OmenPreview = TurnLoop.PreviewOmen(after, unit);
                 track.OmenPreviewFor = track.Omen;
             }
-            return CoreText.OmenOf(track.Omen, track.Def, Equals(track.OmenPreviewFor, track.Omen) ? track.OmenPreview : null);
+            OmenPreview preview = Equals(track.OmenPreviewFor, track.Omen) ? track.OmenPreview : null;
+            OmenFrame frame = CoreText.OmenOf(track.Omen, track.Def, preview);
+            if (track.Omen == null) return frame;
+            frame.ActionId = track.Omen.ActionId;
+            EnemyActionDef action = ActionNow(after, unit, track.Omen.ActionId);
+            frame.DetailTitle = action != null ? action.Name : frame.KindLabel;
+            frame.DetailLines = OmenText.Lines(action, preview);
+            return frame;
+        }
+
+        /// <summary>The action as the enemy holds it now, its switch's override first; null for a rest.</summary>
+        private EnemyActionDef ActionNow(BattleState after, int unit, string actionId)
+        {
+            EnemyDef def = _tracks[unit].Def;
+            if (!def.Actions.ContainsKey(actionId)) return null;
+            string active = after.Enemies.Count > unit ? after.Enemies[unit].ActiveSwitch : null;
+            return EnemyAi.ActionOf(def, actionId, EnemyAi.SwitchById(def, active));
         }
 
         /// <summary>
@@ -263,7 +279,7 @@ namespace Depiction.Bridge
         /// cells, and for attack and guard the face number (#349). The second action's predicted value
         /// comes after this (#242). It outlives the spent first omen. Per enemy.
         /// </summary>
-        private OmenFrame WithPlan(int unit, OmenFrame frame)
+        private OmenFrame WithPlan(BattleState after, int unit, OmenFrame frame)
         {
             EnemyTrack track = _tracks[unit];
             if (!track.PlanVisible || track.Plan == null) return frame;
@@ -275,6 +291,9 @@ namespace Depiction.Bridge
             frame.PlanKindLabel = CoreText.OmenKindWord(kind);
             frame.PlanValueText = CoreText.OmenValueOf(kind, planned, null);
             frame.PlanStatuses = CoreText.OmenStatusesOf(kind, planned);
+            EnemyActionDef now = ActionNow(after, unit, track.Plan.ActionId);
+            frame.PlanDetailTitle = now != null ? now.Name : frame.PlanKindLabel;
+            frame.PlanDetailLines = OmenText.Lines(now, null);
             frame.PlanSideGlyph = track.Plan.Label.Reach != null ? track.Plan.Label.Reach.ToText() : "";
             frame.PlanChanged = track.PlanChanged;
             return frame;

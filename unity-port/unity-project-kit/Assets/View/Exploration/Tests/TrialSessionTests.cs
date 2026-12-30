@@ -855,6 +855,33 @@ namespace Exploration.Tests
         }
 
         [Test]
+        public void 重い宝箱_TakesACarriedConsumableInPlaceOfItsCost()
+        {
+            var (seed, node) = SeedWithEvent(EventKind.HeavyChest);
+            var s = Trial(seed);
+            Win(s, 50, 9);
+            ClearChoices(s);
+            WalkTo(s, n => n.Id == node);
+            while (s.State.Loadout.Consumables.Count < 2) s.TakeConsumable(TrialItems.Consumable("ryushi"));
+            var carried = s.State.Loadout.Consumables;
+            int slot = carried.ToList().FindIndex(c => c.Id == "ryushi");
+            var before = s.State;
+
+            var offers = s.Screen().Card.Buttons.Where(b => b.Action == ScreenAction.OfferItem).ToList();
+            Assert.That(offers.Select(b => b.Label), Is.EqualTo(carried.Select(c => c.Id).Distinct().Select(id => ExplorationText.ItemName(id) + "を差し出す")));
+            Assert.That(offers.Single(b => b.Label == "竜脂を差し出す").Note, Is.EqualTo("最大スタミナは減らない"));
+            Assert.That(s.Act(ScreenAction.OfferItem, "3"), Is.False, "no such slot");
+            Assert.That(s.Act(ScreenAction.OfferItem, slot.ToString()), Is.True);
+
+            Assert.That((s.State.MaxStamina, s.State.Stamina), Is.EqualTo((before.MaxStamina, before.Stamina)));
+            Assert.That(s.State.Loadout.Consumables.Count(c => c.Id == "ryushi"), Is.EqualTo(carried.Count(c => c.Id == "ryushi") - 1));
+            var last = s.Events[s.Events.Count - 1];
+            Assert.That(last.Accepted, Is.True);
+            Assert.That(last.Cards.Count, Is.EqualTo(3), "the chest opens as when its cost is paid");
+            Assert.That(last.Record[0], Is.EqualTo("竜脂を差し出した"));
+        }
+
+        [Test]
         public void 重い宝箱_WithoutAKeeper_GivesItsCostOnly()
         {
             var (seed, node) = SeedWithEvent(EventKind.HeavyChest);

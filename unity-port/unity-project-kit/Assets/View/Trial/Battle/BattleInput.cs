@@ -221,6 +221,7 @@ namespace Trial.Battle
             {
                 // The pile list (finish() closes it; a list opened since) closes before Esc moves past the result.
                 if (k == "Escape" && HudView.DrawerOpen()) { HudView.CloseDrawer(); return true; }
+                if (HudView.DrawerOpen()) return true;
                 // Only a fresh press moves the result on: a key held to fast-forward the last blow repeats (review fix).
                 bool mine = k == "Enter" || k == " " || k == "Escape";
                 if (mine && !e.Repeat) Player.SkipResult();
@@ -241,6 +242,7 @@ namespace Trial.Battle
                 _escToSettings = true;
                 return true;
             }
+            if (HudView.DrawerOpen()) return true; // the pile list lies over all the other keys work on
             if (k == "j" || k == "J") { if (!e.Repeat) _s.Overlays.ToggleJournal(); return true; }
             if (_s.Overlays.Journal != null) return false; // the journal has the keys while it is open
             // battle_ui_ux_v2 §3.8: while 俊敏's choice waits, ← / → move its focus and Enter chooses (a held arrow repeats).

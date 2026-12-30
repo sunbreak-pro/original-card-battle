@@ -75,13 +75,16 @@ namespace Depiction
         }
 
         /// <summary>
-        /// The rows over the conditional effect: <see cref="DescriptionRows"/>, but for a card whose columns say it all the
-        /// Description only repeats them, so the room goes to the conditional effect.
+        /// The rows over the conditional effect: one for each value ("敵に 15 ダメージ"), then <see cref="CardFace.TextLines"/>.
+        /// A face without values prints its <see cref="DescriptionRows"/>.
         /// </summary>
         public static List<string> FaceRows(CardFace face)
         {
-            bool repeats = face.Values.Count > 0 && face.TextLines.Count == 0 && !string.IsNullOrEmpty(face.ConditionText);
-            return repeats ? new List<string>() : DescriptionRows(face);
+            if (face.Values.Count == 0) return DescriptionRows(face);
+            var rows = new List<string>();
+            foreach (CardValue value in face.Values) rows.Add(value.Row);
+            rows.AddRange(face.TextLines);
+            return rows;
         }
 
         /// <summary>
@@ -95,8 +98,29 @@ namespace Depiction
             var all = new List<string>(rows);
             if (!string.IsNullOrEmpty(face.ConditionText)) all.Add(face.ConditionText);
             TextFit fit = Description(all, maxSize, minSize, width, height, measure);
+            if (!ValuesKeepTheirLines(face, rows, fit.Size, width, measure))
+            {
+                for (int size = fit.Size - 1; size >= minSize; size--)
+                {
+                    if (!ValuesKeepTheirLines(face, rows, size, width, measure)) continue;
+                    string wrapped = string.Join("\n", Wrap(all, size, width, measure));
+                    measure(wrapped, size, out _, out float h);
+                    if (h <= height) fit = new TextFit(wrapped, size, true);
+                    break;
+                }
+            }
             conditionLine = Wrap(rows, fit.Size, width, measure).Count;
             return fit;
+        }
+
+        // The View colours line i as value i, so a value's row that wraps would shift every line under it.
+        private static bool ValuesKeepTheirLines(CardFace face, List<string> rows, int size, float width, TextMeasure measure)
+        {
+            for (int i = 0; i < face.Values.Count; i++)
+            {
+                if (WidthOf(rows[i], size, measure) > width) return false;
+            }
+            return true;
         }
 
         /// <summary>

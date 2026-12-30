@@ -105,7 +105,7 @@ namespace BattleCore
         /// </summary>
         public static readonly IReadOnlyList<MasteryProfile> All = new[]
         {
-            // §2: the initial thirty-two.
+            // §2: the initial thirty.
             Extend(CardCatalog.KesaCut, "深袈裟", "重ね袈裟", "断ち袈裟"),
             Extend(CardCatalog.Overhead, "天上段", "雷落とし", "天墜"),
             Extend(CardCatalog.WristCut, "鋭い小手", "小手砕き", "腕断ち"),
@@ -113,7 +113,6 @@ namespace BattleCore
             ReadingPath(CardCatalog.FlatStrike, "峰返し", "峰崩し", "峰砕き"),
             Extend(CardCatalog.Pierce, "芯崩し", "軸砕き", "崩落"),
             Extend(CardCatalog.ThrowBlade, "飛刃", "双飛刃", "流星刃"),
-            Extend(CardCatalog.ReachThrust, "長伸び突き", "遠当て突き", "千里突き"),
             ResourcePath(CardCatalog.Brace, "調息", "静息", "息一つ"),
             Extend(CardCatalog.IronBlock, "鋼の受け", "鉄城の受け", "不壊の受け"),
             Extend(CardCatalog.LowGuard, "沈みの構え", "地の構え", "根張りの構え"),
@@ -137,12 +136,11 @@ namespace BattleCore
             Extend(CardCatalog.BodyCheck, "重い体当たり", "肩砕き", "山当たり"),
             Extend(CardCatalog.StoneThrow, "礫打ち", "連礫", "礫の雨"),
             Lighten(CardCatalog.GuardThrust, "速い柄当て", "柄打ち", "柄砕き"),
-            Lighten(CardCatalog.StepInGuard, "進み受け", "速進み受け", "流れ進み"),
             Lighten(CardCatalog.StepOutGuard, "退き受け", "速退き受け", "流れ退き"),
             ResourcePath(CardCatalog.IronWall, "鉄城の構え", "金城の構え", "不落の構え"),
             Lighten(CardCatalog.TwistAway, "速翻し", "翻しの舞", "翻天"),
 
-            // §3: the fifteen learned cards that rename.
+            // §3: the twenty learned cards that rename.
             CountPath(CardCatalog.ShieldPush, "盾突き", "盾崩し", "城盾"),
             Extend(CardCatalog.LeapBack, "鋭い跳び退り", "翻り退り", "風退り"),
             Lighten(CardCatalog.RisingCut, "昇り斬り", "逆巻き斬り", "天昇"),
@@ -161,6 +159,11 @@ namespace BattleCore
             ReadingPath(CardCatalog.AnchorStance, "重錨の構え", "大錨の構え", "不動錨の構え"),
             Extend(CardCatalog.VitalThrust, "急所穿ち", "一点穿ち", "必中突き"),
             Extend(CardCatalog.EvadeCut, "躱し返し", "紙一重斬り", "残影斬り"),
+            Extend(CardCatalog.MowDown, "大薙ぎ倒し", "総崩し", "根こそぎ"),
+            Extend(CardCatalog.BloodGale, "深血風", "血嵐", "紅嵐"),
+            Lighten(CardCatalog.WashBack, "速い押し流し", "引き潮", "大波"),
+            Extend(CardCatalog.ThrustAway, "突き放し", "跳ね飛ばし", "吹き飛ばし"),
+            Extend(CardCatalog.KickAway, "強蹴り", "蹴り抜き", "蹴り砕き"),
         };
 
         public static MasteryProfile? Find(string cardId) => Find(All, cardId);
@@ -339,6 +342,10 @@ namespace BattleCore
                     {
                         mastered = def with { Face = GrowCompanion(def.Face, rank) };
                     }
+                    else if (OnlyDraws(def.Face))
+                    {
+                        mastered = def with { Face = def.Face with { Draw = def.Face.Draw + MovementExtraByRank[rank] } };
+                    }
                     else
                     {
                         for (int i = 0; i < rank; i++) mastered = ExtendOnce(mastered);
@@ -374,15 +381,25 @@ namespace BattleCore
         /// </summary>
         public static readonly IReadOnlyList<int> MovementExtraByRank = new[] { 0, 0, 1, 1 };
 
+        /// <summary>§3.2: the Guard 伸び gives, by step, to a movement-centred card that only moves: up to the 4 the others start with.</summary>
+        public static readonly IReadOnlyList<int> BareMoveGuardByRank = new[] { 0, 2, 4, 4 };
+
+        /// <summary>A face that draws and does nothing else (足運び). A draw has no column scale (§5), so 伸び adds the draw itself.</summary>
+        private static bool OnlyDraws(Face face) =>
+            face.Draw > 0 && face.Power == 0 && face.Guard == 0 && face.Heal == 0 && face.StaminaGain == 0
+            && face.StatusList.Count == 0 && face.Stance == null && !AttributeRule.HasMovement(face);
+
         /// <summary>
         /// 伸び on a movement-centred card (§3.2, #504). 集中 does not grow such a card's small Guard
         /// and a draw or a stamina point has no column scale (§5), so the face does not move a column:
         /// only the extra beside the move grows, by <see cref="MovementGuardByRank"/> and
-        /// <see cref="MovementExtraByRank"/>. The move, the column, the cost and the trait stay.
+        /// <see cref="MovementExtraByRank"/>. The move, the column, the cost and the trait stay. A bare move (駆け込み
+        /// since v4.21) has no extra to grow, so it gains a small Guard (<see cref="BareMoveGuardByRank"/>).
         /// </summary>
         private static Face GrowCompanion(Face face, int rank) => face with
         {
-            Guard = face.Guard > 0 ? face.Guard + MovementGuardByRank[rank] : face.Guard,
+            Guard = face.Guard > 0 ? face.Guard + MovementGuardByRank[rank]
+                : face.Draw == 0 && face.StaminaGain == 0 ? BareMoveGuardByRank[rank] : 0,
             Draw = face.Draw > 0 ? face.Draw + MovementExtraByRank[rank] : face.Draw,
             StaminaGain = face.StaminaGain > 0 ? face.StaminaGain + MovementExtraByRank[rank] : face.StaminaGain,
         };

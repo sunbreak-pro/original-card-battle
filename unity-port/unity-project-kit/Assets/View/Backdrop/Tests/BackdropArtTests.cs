@@ -109,5 +109,19 @@ namespace Backdrop.Tests
         {
             Assert.That(new[] { c.X, c.Y, c.W, c.H }, Is.EqualTo(new[] { x, y, w, h }).Within(1e-6f));
         }
+
+        [Test]
+        public void ANearerCamera_ShowsLess_AndTheGroundUnderTheFeetStaysWhereItWas()
+        {
+            const float feet = 750f / 1080f;
+            ArtCrop c = BackdropArt.Nearer(ArtCrop.Whole, 1.25f, feet);
+            Assert.That(c.W, Is.EqualTo(0.8f).Within(1e-4f));
+            Assert.That(c.X + c.W / 2f, Is.EqualTo(0.5f).Within(1e-4f));
+            Assert.That(c.Y + c.H * (1f - feet), Is.EqualTo(1f - feet).Within(1e-4f), "v runs from the bottom");
+            Assert.That(c.Y, Is.GreaterThanOrEqualTo(0f));
+            Assert.That(c.Y + c.H, Is.LessThanOrEqualTo(1f));
+            ArtCrop same = BackdropArt.Nearer(ArtCrop.Whole, 1f, feet);
+            Assert.That(same.W, Is.EqualTo(1f));
+        }
     }
 }

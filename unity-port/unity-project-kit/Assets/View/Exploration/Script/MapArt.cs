@@ -1,9 +1,10 @@
-// The first layer's map as a page of the journal (battle-visual-v1 §2.5): which pictures it takes from Resources, how
-// large a room's drawing and its frame are, the inks of the paths and the frames, the sheet that says what each kind of
-// room is, and where the small card beside a room opens. The pictures are optional: a view that does not find them all
-// draws the chambers and tunnels in the layer's colours (StrataPalette) as before. Every number the view draws is here.
+// The first layer's map as a page of the journal (battle-visual-v1 §2.5): which pictures it takes from Resources, the inks
+// of its paths, the sheet that says what each kind of room is, and
+// where the small card beside a room opens. The pictures are optional: a view that does not find them all draws the
+// chambers and tunnels in the layer's colours (StrataPalette). Every number the view draws is here or in WildLook.
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using DungeonCore;
 
@@ -12,45 +13,36 @@ namespace Exploration
     /// <summary>The pictures of one layer's map.</summary>
     public sealed class MapArt
     {
-        /// <summary>
-        /// A room's frame is a circle this much wider than a chamber is high: the widest that keeps the walker on the
-        /// boss off the room above it on a map of nine rows.
-        /// </summary>
-        public const float RoundScale = 1.15f;
-
-        /// <summary>The frame inside the drawing's square: the disc of clean paper fades out round it.</summary>
-        public const float FrameShare = 0.84f;
-
-        /// <summary>
-        /// The disc of clean paper under a drawing: it keeps the path and the page's own ink off the drawing. Solid to 88 %
-        /// of its radius, so the frame lies on it, then clear.
-        /// </summary>
+        /// <summary>The disc of clean paper under a room's drawing in the sheet: solid to 88 % of its radius, then clear.</summary>
         public const string DiscCss = "border-radius: 50%; background: radial-gradient(closest-side, #c8ba9c 88%, rgba(200,186,156,0));";
 
         /// <summary>The page's ink for the words that lie on the paper.</summary>
         public const string Ink = "#2a1c10";
 
-        /// <summary>The dark line on both sides of an amber frame, without which amber does not stand out on paper.</summary>
+        /// <summary>The dark line round amber, without which amber does not stand out on paper.</summary>
         public const string Edge = "#1c140c";
-        public const float EdgeWidth = 2.5f;
 
-        /// <summary>The frame of a room walked back to, and of one walked and left.</summary>
-        public const string RevisitFrame = "rgba(42,28,16,.7)", ResolvedFrame = "rgba(42,28,16,.35)";
+        /// <summary>
+        /// A path over the trees: not drawn where the player cannot go yet, a line of ink with clean paper round it where
+        /// they walked, and amber dots with dark rims where they can go now.
+        /// </summary>
+        public const string PathFar = "stroke: transparent; stroke-width: 3.5;", PathWalked = "stroke: #2a1c10; stroke-width: 3.5; stroke-dasharray: none;",
+            PathLit = "stroke: #e8a84c; stroke-width: 7; stroke-dasharray: 1 19;";
 
-        /// <summary>The boss's double frame on paper (the boss colour of the dark panels, darkened to read here).</summary>
-        public const string BossFrame = "#7a3a9c";
+        /// <summary>What lies under a path: the clean paper, or the dots' dark rims.</summary>
+        public const string PathFarUnder = "stroke: transparent; stroke-width: 9;", PathWalkedUnder = "stroke: rgba(230,220,194,.9); stroke-width: 9; stroke-dasharray: none;",
+            PathLitUnder = "stroke: #1c140c; stroke-width: 11; stroke-dasharray: 1 19;";
 
-        /// <summary>A path of ink: not walked (dashed), walked (a full line), open from where the player stands (dashed, red).</summary>
-        public const string PathFar = "stroke: rgba(74,56,38,.62); stroke-width: 3; stroke-dasharray: 12 8;",
-            PathWalked = "stroke: #4a3826; stroke-width: 3.5; stroke-dasharray: none;",
-            PathLit = "stroke: #7a2f14; stroke-width: 5; stroke-dasharray: 14 8;";
+        /// <summary>A path between two places on the map that this walk has not taken: a thin broken line.</summary>
+        public const string PathKnown = "stroke: rgba(42,28,16,.6); stroke-width: 2.5; stroke-dasharray: 7 7;",
+            PathKnownUnder = "stroke: rgba(230,220,194,.9); stroke-width: 7; stroke-dasharray: none;";
 
         private const string Root = "ExploreMap/journal-";
 
         /// <summary>The layers whose map is painted.</summary>
         private static readonly int[] Painted = { 1 };
 
-        /// <summary>How many pictures a kind has, so a map full of fights does not repeat one picture.</summary>
+        /// <summary>How many pictures a kind has, so a map full of fights does not repeat one picture. 未知 has none (HasRoom).</summary>
         private static readonly IReadOnlyDictionary<NodeKind, int> Variants = new Dictionary<NodeKind, int>
         {
             [NodeKind.Battle] = 4,
@@ -70,8 +62,26 @@ namespace Exploration
 
         public int Layer { get; }
 
-        /// <summary>The open page the map is drawn on, over the whole stage.</summary>
+        /// <summary>The open page with the wood painted on it, over the whole stage. No landmark stands in it.</summary>
         public string Ground => Root + Layer + "/ground";
+
+        /// <summary>A landmark or a scene (WildPlace.Mark) in full ink.</summary>
+        public string Mark(int mark) => Root + Layer + "/mark-" + mark.ToString("00", CultureInfo.InvariantCulture);
+
+        /// <summary>The same landmark, pale: it lies under the full ink, in the same frame.</summary>
+        public string Pale(int mark) => Root + Layer + "/pale-" + mark.ToString("00", CultureInfo.InvariantCulture);
+
+        /// <summary>The sign over a landmark the player can go to.</summary>
+        public string Select => Root + Layer + "/select";
+
+        /// <summary>The arrow toward a place not seen yet.</summary>
+        public string Way(WildWay way) => Root + Layer + "/way-" + way.ToString().ToLowerInvariant();
+
+        /// <summary>The cairn on a place an earlier walk entered.</summary>
+        public string Cairn => Root + Layer + "/cairn";
+
+        /// <summary>What lies on a shut path.</summary>
+        public string Block(WildBlock block) => Root + Layer + "/block-" + block.ToString().ToLowerInvariant();
 
         public static int VariantsOf(NodeKind kind) => Variants.TryGetValue(kind, out int n) ? n : 1;
 
@@ -83,55 +93,28 @@ namespace Exploration
         public IEnumerable<string> All()
         {
             yield return Ground;
+            yield return Select;
+            yield return Cairn;
+            foreach (WildWay way in Enum.GetValues(typeof(WildWay))) yield return Way(way);
+            foreach (WildBlock block in Enum.GetValues(typeof(WildBlock))) yield return Block(block);
+            for (int mark = 0; mark < Wood.MarkCount; mark++)
+            {
+                yield return Mark(mark);
+                yield return Pale(mark);
+            }
             foreach (KeyValuePair<NodeKind, int> v in Variants)
                 for (int i = 0; i < v.Value; i++)
                     yield return Room(v.Key, i);
         }
 
         /// <summary>
-        /// Which picture each room takes: the kind's pictures in turn, from the top row down, so neighbours of one kind
-        /// differ and the same map looks the same on every visit.
+        /// Which of its kind's pictures a room takes. It follows the place, not the rooms round it: what a place holds is
+        /// drawn while the map is on screen, and the pictures already there must not change with it.
         /// </summary>
-        public static IReadOnlyDictionary<int, int> Assign(IEnumerable<NodePanel> nodes)
-        {
-            var next = new Dictionary<NodeKind, int>();
-            var picked = new Dictionary<int, int>();
-            foreach (NodePanel n in nodes.OrderBy(n => n.Row).ThenBy(n => n.Column))
-            {
-                next.TryGetValue(n.Kind, out int at);
-                picked[n.Id] = at % VariantsOf(n.Kind);
-                next[n.Kind] = at + 1;
-            }
-            return picked;
-        }
+        public static int VariantAt(int nodeId, NodeKind kind) => nodeId % VariantsOf(kind);
 
-        /// <summary>A room's round frame for a chamber <paramref name="chamberH"/> high, and the square of its drawing.</summary>
-        public static float Round(float chamberH) => chamberH * RoundScale;
-        public static float Drawing(float round) => round / FrameShare;
-
-        /// <summary>How strongly a drawing's ink stands on the paper: full where the player is and can go, paler elsewhere.</summary>
-        public static float InkOf(NodeStanding standing)
-        {
-            switch (standing)
-            {
-                case NodeStanding.Current:
-                case NodeStanding.Reachable:
-                    return 1f;
-                case NodeStanding.Revisit:
-                    return 0.85f;
-                case NodeStanding.Resolved:
-                    return 0.5f;
-                default:
-                    return 0.75f;
-            }
-        }
-
-        /// <summary>The kind's mark: a small disc on the frame's lower left, so the drawing stays clear.</summary>
-        public static (float X, float Y, float Size, float Icon) Badge(float round)
-        {
-            float size = Math.Max(26f, round * 0.35f);
-            return (round * 0.12f - size / 2f, round * 0.88f - size / 2f, size, size * 0.68f);
-        }
+        /// <summary>Whether a kind has drawings: a place not entered yet has none.</summary>
+        public static bool HasRoom(NodeKind kind) => Variants.ContainsKey(kind);
     }
 
     /// <summary>One line of the sheet on the map's right: a kind of room this layer has, and what waits in it.</summary>
@@ -197,14 +180,16 @@ namespace Exploration
             var list = new List<CardObstacle>();
             foreach (NodePanel n in screen.Nodes)
             {
+                if (!n.Seen && !n.Way.HasValue) continue;
                 float cost = n.Id == own || n.Standing == NodeStanding.Current || n.Standing == NodeStanding.Reachable ? KeepClear
                     : n.Standing == NodeStanding.Revisit ? WalkBackCost : OtherRoomCost;
-                list.Add(new CardObstacle(MapLayout.AreaCentreX + MapLayout.OffsetX(n.X), MapLayout.AreaCentreY + MapLayout.OffsetY(n.Y),
+                list.Add(new CardObstacle(MapLayout.AreaCentreX + MapLayout.OffsetX(n.SpotX), MapLayout.AreaCentreY + MapLayout.OffsetY(n.SpotY),
                     screen.Strata.Width(n.Kind), screen.Strata.Height(n.Kind), cost));
             }
             float right = StageW - CardEdge, bottom = StrataLayout.StageBottom;
             list.Add(Between(StrataLayout.DetailLeft, PanelTop, right, panelBottom, PanelCost));
             list.Add(Between(StrataLayout.DetailLeft, panelBottom, right, bottom, CarriedCost));
+            if (!screen.ShowsDepths) return list;
             float depthBottom = StrataLayout.DepthMiddle(screen.Depths, screen.Depths.Count) + StrataLayout.DepthCellH / 2f;
             list.Add(Between(StrataLayout.DepthX, StrataLayout.DepthY, StrataLayout.DepthX + StrataLayout.DepthW, depthBottom, DepthCost));
             return list;

@@ -24,4 +24,8 @@
     <ProjectReference Include="..\BattleCore\BattleCore.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\unity-project-kit\Assets\View\Depiction\Bridge\Tests\RulePolearm.cs" Link="RulePolearm.cs" />
+  </ItemGroup>
+
 </Project>

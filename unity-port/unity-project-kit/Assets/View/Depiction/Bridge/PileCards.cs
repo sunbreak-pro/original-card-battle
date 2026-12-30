@@ -34,28 +34,29 @@ namespace Depiction.Bridge
         public static List<PileCard> Rows(IReadOnlyList<CardInstance> pile, IReadOnlyDictionary<string, int> deck)
         {
             var inPile = new Dictionary<string, int>();
-            var firstId = new Dictionary<string, string>();
+            var first = new Dictionary<string, CardDef>();
             foreach (CardInstance card in pile)
             {
                 string name = card.Def.Name;
                 inPile[name] = inPile.TryGetValue(name, out int n) ? n + 1 : 1;
-                if (!firstId.ContainsKey(name)) firstId[name] = card.Def.Id;
+                if (!first.ContainsKey(name)) first[name] = card.Def;
             }
             var names = new List<string>(inPile.Keys);
             names.Sort((a, b) =>
             {
-                int byCatalog = OrderOf(firstId[a]).CompareTo(OrderOf(firstId[b]));
+                int byCatalog = OrderOf(first[a].Id).CompareTo(OrderOf(first[b].Id));
                 return byCatalog != 0 ? byCatalog : string.CompareOrdinal(a, b);
             });
             var rows = new List<PileCard>();
             foreach (string name in names)
             {
+                CardDef def = first[name];
                 rows.Add(new PileCard
                 {
                     Name = name,
                     InPile = inPile[name],
                     InDeck = deck != null && deck.TryGetValue(name, out int all) ? all : inPile[name],
-                });
+                }.WithFace(() => CoreText.FaceOf(def)));
             }
             return rows;
         }

@@ -255,6 +255,7 @@ namespace Trial.Bridge
                 SurvivorBonus = lifeStart.SurvivorBonus,
                 TraceLayers = lifeStart.TraceLayers.ToList(),
                 CarvingKnown = lifeStart.CarvingKnown,
+                Wood = lifeStart.Lineage.Player.Wood,
                 // The journal the heir carries (INHERITANCE.md R-13): a survivor's whole journal, its memo turned into
                 // that survivor's 走り書き so the heir starts on a sheet of their own (Inheritance.HeirJournal).
                 Journal = Inheritance.HeirJournal(lifeStart.Journal, lifeStart.JournalFrom).ToJson(),
@@ -354,6 +355,8 @@ namespace Trial.Bridge
             bool carvingKnown = start.CarvingKnown;
             LayerMap MapFor(LayerProfile profile, ulong seed)
             {
+                if (WildMap.Has(profile.Layer))
+                    return WildMap.Of(profile.Layer, seed, start.Wood, !life.TraceTaken && traceLayers.Contains(profile.Layer));
                 LayerMapSpec spec = profile.MapSpec;
                 if (carvingKnown && spec.Quotas.ContainsKey(NodeKind.Carving)) spec = spec.With(NodeKind.Carving, 0);
                 if (!life.TraceTaken && traceLayers.Contains(profile.Layer)) spec = spec.With(NodeKind.Trace, 1);
@@ -386,6 +389,7 @@ namespace Trial.Bridge
                 // The carry-over (#1025): the 段 and the kinds earlier lives grew; none for a life of the generations.
                 StartMastery = start.Mastery,
                 StartOwned = start.Owned,
+                StartMoves = Inheritance.JournalFromJson(start.Journal).Moves,
             };
             var expedition = new Expedition(runStart, DeckFromData(c.Deck), c.BattleToolIds, intel, journal, options);
             intel.Bind(expedition);

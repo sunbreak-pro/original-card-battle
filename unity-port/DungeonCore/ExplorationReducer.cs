@@ -28,6 +28,9 @@ namespace DungeonCore
         /// <summary>休息 also lifts max stamina (concept-v3.md §7). Clamped with the other temporaries.</summary>
         public const int RestMaxStaminaBonus = 2;
 
+        /// <summary>薬草 used on a 休息 node gives back this much more of the maximum (tools_and_consumables_v4.md §3.2).</summary>
+        public const int RestHerbPercent = 15;
+
         /// <summary>HP a 休息 gives back at this maximum, before the maximum clamps it. The screen prints this.</summary>
         public static int RestHeal(int maxHp) => Share(maxHp, RestHpPercent);
 
@@ -136,26 +139,52 @@ namespace DungeonCore
             if (index >= 0 && index < carried.Count && carried[index].Kind == ReliefKind.Teleport)
                 throw new ExplorationRuleException("a jump needs a node to jump to, and none is picked yet");
 
+            WildPath? log = index >= 0 && index < carried.Count ? WildRules.LogToBurn(state.Map, state.CurrentNodeId, carried[index]) : null;
+            if (log == null && index >= 0 && index < carried.Count && carried[index].Kind == ReliefKind.Battle)
+                throw new ExplorationRuleException("this consumable does nothing here outside battle");
+
             var loadout = state.Loadout.Spend(index, out ReliefItem used);
+            if (log != null) return state.With(loadout: loadout, map: state.Map.Open(log));
             return used.Kind switch
             {
                 ReliefKind.Haste => state.With(loadout: loadout, nextStepFree: true),
-                ReliefKind.HealHp => state.With(loadout: loadout, hp: Math.Min(state.MaxHp, state.Hp + Share(state.MaxHp, used.Amount))),
+                ReliefKind.HealHp => state.With(loadout: loadout, hp: Math.Min(state.MaxHp, state.Hp + Share(state.MaxHp, HealPercent(state, used)))),
                 ReliefKind.MaxStamina => state.With(loadout: loadout, tempMaxStaminaMod: Clamp(state.TempMaxStaminaMod + used.Amount)),
                 ReliefKind.RefillStamina => state.With(loadout: loadout, stamina: state.MaxStamina),
                 _ => state.With(loadout: loadout),
             };
         }
 
+        /// <summary>The share of the HP maximum a 薬草 gives back where the player stands: more on a 休息 node, taken as rest or as training.</summary>
+        public static int HealPercent(ExplorationState state, ReliefItem item)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            return item.Amount + (state.Map.Node(state.CurrentNodeId).Kind == NodeKind.Rest ? RestHerbPercent : 0);
+        }
+
         /// <summary>
         /// Whether <see cref="UseConsumable"/> takes this slot: the run goes on, the slot holds an
-        /// item, and the item is not a jump waiting for a node to jump to.
+        /// item, and the item is neither a jump waiting for a node to jump to nor one used in battle only — save 竜脂 beside
+        /// a path a 倒木 shut (WildRules.LogToBurn).
         /// </summary>
         public static bool CanUseConsumable(ExplorationState state, int index)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             var carried = state.Loadout.Consumables;
-            return !state.IsOver && index >= 0 && index < carried.Count && carried[index].Kind != ReliefKind.Teleport;
+            return !state.IsOver && index >= 0 && index < carried.Count
+                && (carried[index].Kind is not (ReliefKind.Teleport or ReliefKind.Battle) || WildRules.LogToBurn(state.Map, state.CurrentNodeId, carried[index]) != null);
+        }
+
+        /// <summary>
+        /// The consumables a battle used up leave their slots (battle_core_v4.md §9.2). <paramref name="indexes"/> are in
+        /// the order of use, each counted among what was left then. It holds for a run the battle ended, too.
+        /// </summary>
+        public static ExplorationState SpendInBattle(ExplorationState state, System.Collections.Generic.IEnumerable<int> indexes)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            var loadout = state.Loadout;
+            foreach (int index in indexes) loadout = loadout.Spend(index, out _);
+            return state.With(loadout: loadout);
         }
 
         /// <summary>

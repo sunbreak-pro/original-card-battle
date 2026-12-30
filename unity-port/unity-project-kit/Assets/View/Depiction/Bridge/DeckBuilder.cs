@@ -327,7 +327,7 @@ namespace Depiction.Bridge
                 def.Name,
                 "コスト " + def.Cost + "　" + AttributeWords(def.Attribute)
                     + (aims ? "　届く間合い " + def.Face.ReachOrDefault.ToText() : "　自分向き"),
-                CoreText.Describe(def.Face, def.Attributes),
+                CoreText.Describe(def.Face, def.Attributes, CardFaceText.AimsAtAll(def)),
             };
             string condition = CardFaceText.ConditionText(def);
             if (condition.Length > 0) lines.Add(condition + "。");

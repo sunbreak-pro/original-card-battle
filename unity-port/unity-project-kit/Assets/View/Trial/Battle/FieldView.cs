@@ -52,8 +52,8 @@ namespace Trial.Battle
         private const float Edge = 24f;
 
         /// <summary>
-        /// battle_ui_ux_v2 §2.3 / §2.4: while the journal drawer (right 30 %) is open the figures slide 15 % of the screen to
-        /// the left, and while the pile list (left) is open 15 % to the right, over 220 ms (out); both open, they stay. The
+        /// battle_ui_ux_v2 §2.3 / §2.4: while the pile list (left) is open the figures slide 15 % of the screen to the
+        /// right, over 220 ms (out); the JS's journal drawer slid them left, the book does not (#1094). The
         /// floor slides with them (the figures stand on its cells), and so does everything placed from the figures (panels,
         /// badges, hooks, receivers, effects) through env.Geom. Review 19 / 21: at least 15 %, and as much more as brings
         /// every standing figure's art DRAWER_KEEP inside what the drawer leaves; never so far that a figure's art leaves
@@ -62,7 +62,7 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:57
         private const float ArenaShiftShare = 0.15f;
         private const float ArenaShiftMs = 220f;
-        /// <summary>battle_ui_ux_v2 §2.4: either drawer takes 30 % of the screen; a figure the slide brings out of it keeps this far inside.</summary>
+        /// <summary>battle_ui_ux_v2 §2.4: the drawer takes 30 % of the screen; a figure the slide brings out of it keeps this far inside.</summary>
         // js: scenes/battle/field.js:60
         private const float DrawerShare = 0.3f;
         private const float DrawerKeep = 12f;
@@ -273,6 +273,8 @@ namespace Trial.Battle
         private int _sizeEnemy = 1;
         private bool _multi;
         private DepictionFrame _lastFrame;
+        private readonly int _layerNo;
+        private BattleCamera _camera;
 
         private readonly List<Fig> _standing = new List<Fig>();
         private readonly List<Fig> _all = new List<Fig>();
@@ -285,6 +287,7 @@ namespace Trial.Battle
             // js: scenes/battle/field.js:114 (opts.layer || env.layerNo || 1)
             int layerNo = _opts.Layer != 0 ? _opts.Layer : env.LayerNo;
             // js: scenes/battle/field.js:117-124
+            _layerNo = layerNo;
             _backdrop = BattleBackdrop.Create(env, layerNo);
             _floor = FieldFloor.Create(env, _backdrop.Tile);
             _fx = FieldFx.Create(env);
@@ -601,7 +604,11 @@ namespace Trial.Battle
             // DefeatShape's fade is the body's (and its stance light's); the foot light fades with it, unless a fall among
             // standing enemies keeps it for its own 300 ms after (battle_ui_ux_v2 §5.15 順 5, fadeFoot).
             float alpha = f.Alpha >= 1f ? 1f : R3(f.Alpha);
-            if (SetStyle(f, Drawn.Alpha, alpha)) f.BodyNode.Opacity = alpha;
+            if (SetStyle(f, Drawn.Alpha, alpha))
+            {
+                f.BodyNode.Opacity = alpha;
+                if (f.Rig != null) f.Rig.Fading = f.Kneeling && alpha < 1f;
+            }
             float footA = (f.FootKeep ? 1f : f.Alpha) * f.FootA;
             if (f.Foot)
             {
@@ -825,7 +832,7 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// Where figure `f` stands on `cell`: its feet in the middle of its cells (FloorSpec.FeetX; battle_ui_ux_v2 §2.1).
+        /// Where figure `f` stands on `cell`: its feet in the middle of its cells (BattleCamera.FeetX; battle_ui_ux_v2 §2.1).
         /// Review 19: a silhouette wider than its cell is no longer moved in off the stance lists; its art may reach behind the
         /// stance list's frame, which is drawn over it. f.Nudge stays 0 (dev/battle-read.js reads it).
         /// </summary>
@@ -999,7 +1006,7 @@ namespace Trial.Battle
         // ---- the api: frame ---------------------------------------------------------------------------------------
 
         /// <summary>
-        /// ApplyFrame's field half: art and Down, heights (FigureFrame.HeightFor(size); a figure's own on FigureHeights), the floor (FloorView.Bind), the player
+        /// ApplyFrame's field half: art and Down, heights and cells (BattleCamera), the floor (FloorView.Bind), the player
         /// on its cells at once, the enemy's HOME on its cells (moved there now only when first), the stance lights snapped
         /// when first, the enemy-turn shade.
         /// </summary>
@@ -1009,6 +1016,8 @@ namespace Trial.Battle
             if (frame == null) return;
             FloorFrame fl = frame.Floor;
             _lastFrame = frame;
+            List<FrameEnemy> list = EnemiesOf(frame, fl);
+            if (first || _camera == null) SetCamera(fl, list);
             _floor.Bind(fl, new FloorBindOpts { Enemies = frame.Enemies, Unread = UnreadOf(frame) });
             _sizePlayer = fl != null ? Math.Max(1, fl.PlayerSize != 0 ? fl.PlayerSize : 1) : 1;
             _sizeEnemy = fl != null ? Math.Max(1, fl.EnemySize != 0 ? fl.EnemySize : 1) : 1;
@@ -1016,13 +1025,12 @@ namespace Trial.Battle
             string playerArt = frame.Player != null ? frame.Player.ArtId : null;
             string playerPicture = FieldArt.PictureIdOf(UnitSide.Player, playerArt);
             Dress(p, FieldArt.SilhouetteOf(UnitSide.Player, playerArt, _sizePlayer), playerPicture,
-                FigureFrame.HeightOf(playerPicture, _sizePlayer), "");
+                _camera.HeroHeight, "");
             SetDown(UnitSide.Player, frame.Player != null && frame.Player.Down);
             // ApplyFloor: the player stands on its cells now; each enemy's home is its cells (the next return or snap moves it).
             p.HomeX = fl != null && _floor.Shown ? StandX(p, fl.PlayerCell, _sizePlayer) : NoFloorXPlayer;
             p.T[(int)Ch.Pos]++;
             p.X = p.HomeX;
-            List<FrameEnemy> list = EnemiesOf(frame, fl);
             _multi = list.Count > 1;
             int focus = FocusOf(frame);
             _focus = focus >= 0 ? focus : list[0].Unit;
@@ -1033,7 +1041,7 @@ namespace Trial.Battle
                 // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on L.FeetY. The height is the
                 // picture's, so the silhouette that stands in for a missing one keeps the height its cells give.
                 Dress(f, FieldArt.SilhouetteOf(UnitSide.Enemy, e.U.ArtId, e.Size), FieldArt.PictureIdOf(UnitSide.Enemy, e.U.ArtId),
-                    FigureArtShelf.IdleOf(e.U.ArtId) ? FigureFrame.HeightOf(e.U.ArtId, e.Size) : FigureFrame.HeightFor(e.Size), "");
+                    _camera.EnemyHeight(e.U.ArtId, e.Size, FigureArtShelf.IdleOf(e.U.ArtId)), "");
                 // Unity: the JS has no parasites (battle_core_v4 §7.5). One comes up on its own cell, not where its host lay.
                 bool rises = f.Down && !e.U.Down;
                 SetDown(UnitSide.Enemy, e.U.Down, e.Unit);
@@ -1049,6 +1057,17 @@ namespace Trial.Battle
             if (first) SetStanceGlow(UnitSide.Player, StanceGlow.IsOn(frame.Player));
             SetEnemyTurnShade(frame.EnemyTurn);
             Render();
+        }
+
+        /// <summary>Set once, as the battle opens: a parasite that rises later, or an enemy that falls, does not move the camera.</summary>
+        private void SetCamera(FloorFrame fl, List<FrameEnemy> enemies)
+        {
+            var ids = new List<string>();
+            foreach (FrameEnemy e in enemies) ids.Add(e.U.ArtId);
+            _camera = BattleCamera.For(_layerNo, _env.NodeKind == BattleNodeKind.Boss, ids, fl != null ? fl.Cells : 0);
+            _env.Geom.Camera = _camera;
+            _floor.SetCamera(_camera);
+            _backdrop.SetNear(_camera.Near);
         }
 
         /// <summary>The enemies the field draws (standing or not), by unit.</summary>
@@ -1110,8 +1129,8 @@ namespace Trial.Battle
         public void ShowLine(bool on) => _floor.ShowLine(on);
 
         /// <summary>
-        /// battle_ui_ux_v2 §2.4: the arena slides `dir` × 15 % of the screen (−1 left for the journal, +1 right for the pile
-        /// list, 0 back) over 220 ms (out), on real time so it runs while the journal holds the scene.
+        /// battle_ui_ux_v2 §2.4: the arena slides `dir` × 15 % of the screen (+1 right for the pile list, 0 back; the
+        /// JS's −1 was the journal's, which moves nothing now: #1094) over 220 ms (out), on real time.
         /// </summary>
         // js: scenes/battle/field.js:598
         public void SetShift(int dir)
@@ -1206,7 +1225,7 @@ namespace Trial.Battle
             if (f == null) return;
             if (f.Falling && pose != FigurePose.Down) return;
             f.Pose = pose;
-            f.Rig?.Pose(pose, _env.Fx.Ms(EffectId.AttackLunge), f.X);
+            f.Rig?.Pose(pose, BattlePacing.BladeMeetsMs(_env.Fx.Switches), f.X);
         }
 
         /// <summary>FigureView.SetDown: gone (hidden whole) or standing, at rest either way.</summary>
@@ -1286,7 +1305,10 @@ namespace Trial.Battle
 
         // ---- the api: beats ---------------------------------------------------------------------------------------
 
-        /// <summary>Lunge: Act pose, `px` toward the other side (ease out). The player's home is unchanged.</summary>
+        /// <summary>
+        /// Lunge: Act pose, `px` toward the other side. It gathers speed (ease in, the JS eases out), so the figure is at its
+        /// fastest as the blow comes. The player's home is unchanged.
+        /// </summary>
         // js: scenes/battle/field.js:706
         public Promise Lunge(UnitSide side, float px, float ms, int unit = -1)
         {
@@ -1297,7 +1319,7 @@ namespace Trial.Battle
             // An enemy's step in stops short of an ally standing in its way, as its motion does (RoomToward).
             float to = from + (side == UnitSide.Player ? px : Math.Min(px, RoomToward(f, Toward(side)))) * Toward(side);
             if (side != UnitSide.Player) f.Acting = true;
-            return Own(f, Ch.Pos, ms, Ease.Out, t => { f.X = Lerp(from, to, t); });
+            return Own(f, Ch.Pos, ms, Ease.In, t => { f.X = Lerp(from, to, t); });
         }
 
         /// <summary>ReturnHome: back to its home (inout), then standing.</summary>
@@ -1364,6 +1386,8 @@ namespace Trial.Battle
             }));
         }
 
+        public void Freeze(UnitSide side, float ms, int unit = -1) => FigOf(side, unit)?.Rig?.Freeze(ms);
+
         /// <summary>
         /// Recoil: the struck figure leans away from the blow (7°, 12° when strong) and shakes (UiTween.Shake: 10 px, 20 when
         /// strong, 3 round trips) in its Hit pose.
@@ -1372,7 +1396,7 @@ namespace Trial.Battle
         public Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1)
         {
             Fig f = FigOf(side, unit);
-            if (f == null) return Promise.Resolved();
+            if (f == null || f.Falling) return Promise.Resolved();
             float lean = (strong ? 12f : 7f) * (side == UnitSide.Player ? -1f : 1f);
             float amp = strong ? 20f : 10f;
             SetPose(side, FigurePose.Hit, f.Unit);
@@ -1615,7 +1639,7 @@ namespace Trial.Battle
         // ---- the api: fx (DepictionFx) ----------------------------------------------------------------------------
 
         /// <summary>
-        /// DepictionFx.Strike across `side`'s chest: the player's blow in ink, the enemy's in its violet. Review 19: the shape
+        /// DepictionFx.Strike across `side`'s chest: the player's blow in amber (the JS drew it in ink), the enemy's in its violet. Review 19: the shape
         /// reaches no further than BLOW_CLEAR short of any other standing figure but its striker (BlowRoomOf), and past the
         /// struck body only a little (fx.js BLOW_PAST).
         /// </summary>
@@ -1635,7 +1659,7 @@ namespace Trial.Battle
             }
             return _fx.Strike(f != null ? ChestOf(f) : NoPoint, new FxStrikeArgs
             {
-                ColorName = o.ByPlayer ? "ink" : "violet",
+                ColorName = o.ByPlayer ? "amber" : "violet",
                 Tier = o.Intensity,
                 TowardLeft = !o.ByPlayer,
                 System = o.System,
@@ -1679,7 +1703,7 @@ namespace Trial.Battle
                 : Flash(other.Side, FxRole.White, ms, other.Side == UnitSide.Player ? -1 : other.Unit);
             Promise ripple = _fx.Strike(ChestOf(f), new FxStrikeArgs
             {
-                ColorName = "ink", Tier = 2, TowardLeft = d > 0, System = StrikeSystem.Strike, Ms = Math.Max(ms, 200f),
+                ColorName = "ink", Tier = 2, TowardLeft = d > 0, System = StrikeSystem.Strike, Ms = Math.Max(ms, 200f), Landed = true,
             });
             // Promise.all([lit, ripple]).then(() => {}): the same microtask hop as the JS.
             return Promise.All(lit, ripple).Then(() => { });

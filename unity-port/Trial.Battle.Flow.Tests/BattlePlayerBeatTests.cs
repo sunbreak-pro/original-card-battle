@@ -232,6 +232,30 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
+        public void ABlowThroughGuard_BreaksTheShieldAndTakesTheHpAtOnce_AndTheBodyGivesAfterTheFreeze()
+        {
+            var script = new DepictionScript { Opening = Frame() };
+            script.Events.Add(TurnStart(1, Frame()));
+            script.Events.Add(EnemyAction(2, "突き", Frame(41),
+                new Cue { Kind = CueKind.EnemyWindup, Target = UnitSide.Enemy, System = StrikeSystem.Thrust },
+                new Cue { Kind = CueKind.Slash, Target = UnitSide.Player, Source = UnitSide.Enemy, Amount = 12, System = StrikeSystem.Thrust },
+                new Cue { Kind = CueKind.GuardBlock, Target = UnitSide.Player, Amount = 3, GuardAfter = 0 },
+                new Cue { Kind = CueKind.Hit, Target = UnitSide.Player, Amount = 9, HpAfter = 41 }));
+            Rig rig = Scripted(script);
+            float hpDropsAt = -1f;
+            Assert.That(rig.RunUntil(() =>
+            {
+                if (hpDropsAt < 0f && rig.Hud.Status(UnitSide.Player).Hp == 41) hpDropsAt = rig.Env.Clock.Now;
+                return rig.Player.State == BattlePlayerState.Over;
+            }, 60_000f), Is.True);
+            Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));
+            float At(string what) => rig.Field.Blows.Single(b => b.What == what).At;
+            Assert.That(At("break"), Is.EqualTo(At("freeze")), "the shield breaks as the blow lands");
+            Assert.That(hpDropsAt, Is.EqualTo(At("break")).Within(1f), "and the HP drops with it");
+            Assert.That(At("recoil") - At("freeze"), Is.InRange(BattlePacing.HitFreezeMs, BattlePacing.HitFreezeMs + 40f));
+        }
+
+        [Test]
         public void AnHpChange_FloatsTheTypographicMinus_WhileTheLogKeepsTheJsAsciiSign()
         {
             var script = new DepictionScript { Opening = Frame() };

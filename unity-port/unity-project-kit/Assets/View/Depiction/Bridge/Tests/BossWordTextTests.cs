@@ -15,12 +15,12 @@ namespace Depiction.Bridge.Tests
 
         /// <summary>
         /// A real fight against 瘴気の祭司: from 2 cells away it opens with 縛りの言葉 (roster §4.1), so the
-        /// player's next turn starts bound with a hand of 足運び only.
+        /// player's next turn starts bound with a hand of 駆け込み only.
         /// </summary>
         private static CoreBattleSource BoundOnTurnTwo()
         {
             var deck = new List<CardInstance>();
-            for (int i = 0; i < Constants.DeckMin; i++) deck.Add(new CardInstance("footwork-" + i, CardCatalog.Footwork));
+            for (int i = 0; i < Constants.DeckMin; i++) deck.Add(new CardInstance("dash_in-" + i, CardCatalog.DashIn));
             var source = new CoreBattleSource(new BattleSetup(Enemies.MiasmaPriest, deck, 8, StartGap: 2), 335);
 
             source.AdvanceAuto();
@@ -35,16 +35,16 @@ namespace Depiction.Bridge.Tests
         public void ABoundPlayer_HoldingAMovementCard_IsRefusedForBinding_NotForNotWaiting()
         {
             CoreBattleSource source = BoundOnTurnTwo();
-            CardFace footwork = source.Frame.Hand.First();
+            CardFace dash = source.Frame.Hand.First();
 
             Assert.Multiple(() =>
             {
                 Assert.That(source.WaitingForPlayer, Is.True);
-                Assert.That(source.Inspect(footwork.Id), Is.EqualTo(PlayVerdict.Bound));
-                Assert.That(source.TryPlay(footwork.Id, DepictionText.RequiredZone(footwork.Aim), out DepictionEvent played), Is.EqualTo(PlayVerdict.Bound));
+                Assert.That(source.Inspect(dash.Id), Is.EqualTo(PlayVerdict.Bound));
+                Assert.That(source.TryPlay(dash.Id, DepictionText.RequiredZone(dash.Aim), out DepictionEvent played), Is.EqualTo(PlayVerdict.Bound));
                 Assert.That(played, Is.Null);
-                Assert.That(source.RefusalText(footwork.Id, PlayVerdict.Bound), Is.EqualTo("「" + footwork.Name + "」は移動が中心の札です。呪縛が付いている間は出せません"));
-                Assert.That(source.PreviewFor(footwork.Id), Is.EqualTo(""), "a refused card shows no number");
+                Assert.That(source.RefusalText(dash.Id, PlayVerdict.Bound), Is.EqualTo("「" + dash.Name + "」は移動が中心の札です。呪縛が付いている間は出せません"));
+                Assert.That(source.PreviewFor(dash.Id), Is.EqualTo(""), "a refused card shows no number");
                 Assert.That(source.GuideText, Does.Contain("出せる札がありません"));
             });
         }
@@ -63,7 +63,7 @@ namespace Depiction.Bridge.Tests
         public void AMoveStoppedByBinding_FiresALineNamingIt_OverThePlayer()
         {
             DepictionEvent ev = Written(
-                new CardPlayed(Actor.Player, new CardInstance("step_in_guard-0", CardCatalog.StepInGuard), 0),
+                new CardPlayed(Actor.Player, new CardInstance("step_out_guard-0", CardCatalog.StepOutGuard), 0),
                 new MoveBlocked(Actor.Player, StatusKind.Binding));
 
             Assert.That(ev.Cues.Where(c => c.Kind == CueKind.TraitFire).Select(c => (c.Target, c.Text)),
@@ -109,9 +109,9 @@ namespace Depiction.Bridge.Tests
             BattleState bound = begun.State with
             {
                 Player = begun.State.Player with { Statuses = StatusSet.Of((StatusKind.Binding, 1)) },
-                Hand = begun.State.Hand.Concat(new[] { new CardInstance("step_in_guard-x", CardCatalog.StepInGuard) }).ToList(),
+                Hand = begun.State.Hand.Concat(new[] { new CardInstance("step_out_guard-x", CardCatalog.StepOutGuard) }).ToList(),
             };
-            StepResult step = TurnLoop.PlayCard(bound, "step_in_guard-x", NoShuffle);
+            StepResult step = TurnLoop.PlayCard(bound, "step_out_guard-x", NoShuffle);
             Assume.That(step.Events.OfType<MoveBlocked>().Any(), Is.True);
             DepictionEvent ev = writer.Write(step.Events, step.State).Single(e => e.Kind == DepictionEventKind.PlayCard);
 

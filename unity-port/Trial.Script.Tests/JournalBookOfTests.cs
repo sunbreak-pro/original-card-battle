@@ -5,6 +5,7 @@ using Exploration;
 using Exploration.Bridge;
 using Journal;
 using NUnit.Framework;
+using Trial.Bridge;
 
 namespace Trial.Script.Tests
 {
@@ -273,35 +274,58 @@ namespace Trial.Script.Tests
             Assert.That(JournalBookOf.BookOf(new JournalCtx { Pages = Array.Empty<JournalPage>() }).Context, Is.EqualTo(JournalContext.Exploration));
         }
 
-        // ------------------------------------------------------------------ the drawer's width (#1089)
+        // ------------------------------------------------------------------ the open book (#1094)
 
         [Test]
-        public void TheDrawer_InBattle_KeepsTheJs576_AndItsLeftEdgeAt1344()
+        public void TheBook_StandsCentred_UnderTheHeader_InsideTheStage()
         {
-            // the battle's arena, panels and hand clear a drawer edge at 1920 × (1 − 0.3) (BattleScene.JournalShare)
-            JournalBook battle = JournalBookOf.BookOf(new JournalCtx
-            {
-                Mode = JournalCtx.Battle, Pages = Array.Empty<JournalPage>(), EnemyIds = new[] { "shadow_hound" }, DisclosureOf = _ => 1,
-            });
-            Assert.That(JournalBookOf.DrawerWidthOf(battle.Context), Is.EqualTo(576));
-            Assert.That(JournalBookOf.DrawerLeftOf(battle.Context), Is.EqualTo(1344));
-            Assert.That(JournalBookOf.DrawerWidthOf(JournalContext.Battle), Is.EqualTo((int)Math.Round(JournalBookOf.StageW * 0.3)), "30 % of the stage");
-
-            var handedIn = new JournalBook(new[] { JournalTerms.Page() }, JournalContext.Battle);
-            Assert.That(JournalBookOf.DrawerWidthOf(JournalBookOf.BookOf(new JournalCtx { Book = handedIn }).Context), Is.EqualTo(576),
-                "a battle's book handed in without a mode");
+            Assert.That(JournalBookOf.BookX * 2 + JournalBookOf.BookW, Is.EqualTo(JournalBookOf.StageW));
+            Assert.That(JournalBookOf.BookY, Is.GreaterThanOrEqualTo((int)HeaderBand.H), "the header band stays uncovered");
+            Assert.That(JournalBookOf.BookY + JournalBookOf.BookH, Is.LessThanOrEqualTo(1080));
         }
 
         [Test]
-        public void TheDrawer_OutsideBattle_TakesTheRightHalf()
+        public void TheTwoPages_AreMirrored_AndNeitherReachesTheFold()
+        {
+            int leftEnd = JournalBookOf.LeftContentX + JournalBookOf.PageContentW;
+            Assert.That(JournalBookOf.FoldX - leftEnd, Is.EqualTo(JournalBookOf.RightContentX - JournalBookOf.FoldX));
+            Assert.That(JournalBookOf.BookW - (JournalBookOf.RightContentX + JournalBookOf.PageContentW), Is.EqualTo(JournalBookOf.LeftContentX));
+            Assert.That(JournalBookOf.PageContentW, Is.GreaterThan(519), "no narrower than the battle's drawer was");
+        }
+
+        [TestCase(960f, 500f, true)]
+        [TestCase(200f, 112f, true)]
+        [TestCase(199f, 500f, false)]
+        [TestCase(1720f, 500f, false)]
+        [TestCase(960f, 40f, false)]
+        [TestCase(960f, 1060f, false)]
+        public void TheBookCovers_ItsOwnBoxOnly(float x, float y, bool covered) =>
+            Assert.That(JournalBookOf.BookCovers(x, y), Is.EqualTo(covered));
+
+        [Test]
+        public void TheLeftPage_ListsTheOpenTabsPages_ButNotABattlesEnemies()
         {
             JournalBook explore = JournalBookOf.BookOf(new JournalCtx { Mode = JournalCtx.Explore, Expedition = LifeWith(4) });
-            Assert.That(JournalBookOf.DrawerWidthOf(explore.Context), Is.EqualTo(960));
-            Assert.That(JournalBookOf.DrawerLeftOf(explore.Context), Is.EqualTo(960));
+            foreach (JournalPage page in explore.Pages)
+                Assert.That(JournalBookOf.ListedPages(explore, page).Select(p => p.Id),
+                    Is.EqualTo(explore.Pages.Where(p => p.Tab == page.Tab).Select(p => p.Id)), page.Id);
 
-            JournalBook camp = JournalBookOf.BookOf(new JournalCtx { Pages = Array.Empty<JournalPage>() });
-            Assert.That(JournalBookOf.DrawerWidthOf(camp.Context), Is.EqualTo(JournalBookOf.StageW / 2), "no mode: the camp's and the hall's");
-            Assert.That(JournalBookOf.DrawerWidthOf(JournalContext.Exploration), Is.EqualTo(JournalBookOf.DrawerW));
+            JournalBook battle = JournalBookOf.BookOf(new JournalCtx
+            {
+                Mode = JournalCtx.Battle, Pages = Array.Empty<JournalPage>(), EnemyIds = new[] { "shadow_hound", "polearm_warped" }, DisclosureOf = _ => 1,
+            });
+            Assert.That(JournalBookOf.ListedPages(battle, battle.First), Is.Empty, "the tabs are the enemies");
+            Assert.That(JournalBookOf.ListedPages(battle, battle.Find(PlayGuide.BattlePageId)).Count, Is.EqualTo(3));
+            Assert.That(JournalBookOf.ListedPages(battle, null), Is.Empty);
+        }
+
+        [Test]
+        public void AnEnemyPage_NamesItsEnemy_ForThePicture()
+        {
+            var page = new JournalPage(JournalBookOf.EnemyPageId("shadow_hound"), JournalTab.Enemy, "", Array.Empty<JournalRow>());
+            Assert.That(JournalBookOf.EnemyIdOf(page), Is.EqualTo("shadow_hound"));
+            Assert.That(JournalBookOf.EnemyIdOf(JournalTerms.Page()), Is.Null);
+            Assert.That(JournalBookOf.EnemyIdOf(null), Is.Null);
         }
 
         [Test]

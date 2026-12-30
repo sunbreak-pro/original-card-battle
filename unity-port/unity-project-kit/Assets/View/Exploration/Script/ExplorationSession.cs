@@ -73,6 +73,7 @@ namespace Exploration
                 ItemEffect.MaxStamina => ReliefItem.MaxStamina(item.Id, item.Amount),
                 ItemEffect.RefillStamina => ReliefItem.RefillStamina(item.Id),
                 ItemEffect.Teleport => ReliefItem.Teleport(item.Id),
+                ItemEffect.Empower or ItemEffect.DauntAll or ItemEffect.Stride => new ReliefItem(item.Id, ReliefKind.Battle, item.Amount),
                 _ => throw new ArgumentOutOfRangeException(nameof(id), id, $"the exploration core has no slot effect for {item.Effect}"),
             };
         }
@@ -80,7 +81,7 @@ namespace Exploration
 
     public sealed partial class ExplorationSession
     {
-        private const int None = -1;
+        internal const int None = -1;
 
         private readonly RunStart _start;
 
@@ -257,6 +258,7 @@ namespace Exploration
             if (!MapIsLive) return false;
             if (IsAiming) return false; // Trial extension: a 標の石 being aimed takes Jump, not a step
             if (!ExplorationReducer.CanStep(State, nodeId)) return false;
+            if (DoorNode != None && nodeId != DoorNode) return false;
 
             bool fresh = !State.HasResolved(nodeId);
             if (fresh && ExplorationReducer.Step(State, nodeId, choice).Phase == RunPhase.Expired)
@@ -302,6 +304,7 @@ namespace Exploration
             }
 
             State = ExplorationReducer.UseConsumable(State, index);
+            KeepOpened();
             return true;
         }
 
@@ -405,7 +408,7 @@ namespace Exploration
                     int node = PendingStepNode;
                     PendingStepNode = None;
                     if (PendingJumpSlot != None) ApplyJump(PendingJumpSlot, node, PendingStepChoice);
-                    else Apply(node, PendingStepChoice);
+                    else Apply(node, PendingStepChoice, confirmed: true);
                     return true;
 
                 case ScreenAction.Cancel:
@@ -420,6 +423,7 @@ namespace Exploration
                 // ---- Trial extension (js: ExplorationSession.js:388-426) ----
                 case ScreenAction.AcceptEvent:
                 case ScreenAction.DeclineEvent:
+                case ScreenAction.OfferItem:
                 case ScreenAction.TakeFound:
                 case ScreenAction.LeaveFound:
                 case ScreenAction.ChooseSurvey:
@@ -478,13 +482,15 @@ namespace Exploration
 
         /// <summary>
         /// The battle on the pending node is over (#99): HP and current stamina come back through the
-        /// core's ReportBattle, and HP 0 is a fall. The stand-in card's two buttons come here as well.
+        /// core's ReportBattle, and HP 0 is a fall. The consumables the fights used leave their slots. The stand-in card's two buttons come here as well.
         /// False when no battle waits.
         /// </summary>
-        public bool ReportBattle(int hpAfter, int staminaAfter)
+        public bool ReportBattle(int hpAfter, int staminaAfter, System.Collections.Generic.IEnumerable<int> spentSlots = null)
         {
             if (!HasPendingBattle) return false;
+            if (spentSlots != null) State = ExplorationReducer.SpendInBattle(State, spentSlots);
             State = ExplorationReducer.ReportBattle(State, hpAfter, staminaAfter);
+            if (!State.IsOver && State.Map.Node(PendingBattleNode).Kind == NodeKind.Elite) ShutPath(PendingBattleNode, WildBlock.Log);
             PendingBattleNode = None;
             PendingEncounter = null;
             _entryHeld = false; // a battle reported without the press (an unattended fight) leaves no hold for a later node
@@ -575,6 +581,9 @@ namespace Exploration
             CarvingTaken = CarvingKnownAt(seed); // Trial extension: false in the C# (and outside trial)
             Surveyed = false;
             _surveyedLayers.Clear();
+            ClearWalk();
+            _shutNow.Clear();
+            Wood = null;
             PendingBattleNode = None;
             PendingEncounter = null;
             _entryHeld = false;
@@ -610,6 +619,7 @@ namespace Exploration
         {
             State = below;
             Surveyed = false;
+            ClearWalk();
             DescendedTrial(); // Trial extension: the survey's target, the aim and the training wait are per layer
             Arrived(State.CurrentNodeId);
             HoldEntryBattle();
@@ -620,8 +630,12 @@ namespace Exploration
         // press to give, so outside trial the battle starts at once, as it did.
         private void HoldEntryBattle() => _entryHeld = Trial && HasPendingBattle;
 
-        private void Apply(int nodeId, RestChoice choice)
+        private void Apply(int nodeId, RestChoice choice, bool confirmed = false)
         {
+            // a confirmed step is the calendar's last: there is no rest left to choose
+            if (!confirmed && StopsAtDoor(nodeId)) return;
+            Reveal(nodeId);
+            DoorNode = None;
             bool fresh = !State.HasResolved(nodeId);
             int marks = State.TrainingMarks;
             State = ExplorationReducer.Step(State, nodeId, choice);
@@ -648,6 +662,8 @@ namespace Exploration
         private void Arrived(int nodeId)
         {
             var kind = State.Map.Node(nodeId).Kind;
+            _walk.Add(nodeId);
+            Remember(nodeId);
             if (kind == NodeKind.Carving) CarvingTaken = true;
             if (kind == NodeKind.Survey)
             {
@@ -660,8 +676,8 @@ namespace Exploration
             if (kind.IsCombat() && State.Phase != RunPhase.Expired)
             {
                 PendingBattleNode = nodeId;
-                int layer = State.Profile.Layer;
-                PendingEncounter = LayerEncounters.Pick(kind, layer, new SeededRng(EncounterSeed(RunSeed, layer, nodeId)));
+                PendingEncounter = EncounterOf(State.Map.Node(nodeId));
+                _met[nodeId] = PendingEncounter;
             }
             ArrivedTrial(nodeId, kind); // Trial extension: events, 写しの帳 and the layer's survey target
             // Trial extension (js: app/intel.js:67): an intel that wants every resolved node is told last.

@@ -337,7 +337,7 @@ namespace InheritanceCore
                 RequireInt(s.Generation, "scribble generation", 1),
                 s.Name ?? "undefined",
                 s.Text ?? "undefined")).ToList();
-            return new Journal(disclosure, pages, journal.Memo, scribbles);
+            return new Journal(disclosure, pages, journal.Memo, scribbles, moves: KeptMoves(journal.Moves), events: journal.Events);
         }
 
         /// <summary>
@@ -357,8 +357,16 @@ namespace InheritanceCore
             var pages = a.Pages.Concat(b.Pages.Where(p => !ids.Contains(p.Id)));
             var scribbles = a.Scribbles.Concat(b.Scribbles.Where(
                 s => !a.Scribbles.Any(t => t.Generation == s.Generation && t.Text == s.Text)));
-            return new Journal(sorted, pages, a.Memo, scribbles);
+            return new Journal(sorted, pages, a.Memo, scribbles, moves: KeptMoves(a.Moves.Concat(b.Moves)),
+                events: b.Events.Concat(a.Events).OrderBy(e => e.Generation == 0 ? int.MaxValue : e.Generation));
         }
+
+        /// <summary>The enemies' actions as a journal keeps them: enemies in ordinal order, each action once, first seen first.</summary>
+        private static IEnumerable<KeyValuePair<string, IReadOnlyList<string>>> KeptMoves(IEnumerable<KeyValuePair<string, IReadOnlyList<string>>> moves) =>
+            moves.GroupBy(p => p.Key, p => p.Value, StringComparer.Ordinal)
+                .OrderBy(g => g.Key, StringComparer.Ordinal)
+                .Select(g => new KeyValuePair<string, IReadOnlyList<string>>(g.Key, g.SelectMany(ids => ids).Distinct(StringComparer.Ordinal).ToList()))
+                .Where(p => p.Value.Count > 0);
 
         /// <summary>
         /// The journal a new heir carries into the life: StartLife's Journal (a survivor's whole journal, R-13) with
@@ -378,7 +386,7 @@ namespace InheritanceCore
             var scribbles = j.Scribbles.Any(s => s.Generation == generation && s.Text == j.Memo)
                 ? j.Scribbles
                 : j.Scribbles.Concat(new[] { new Scribble(generation, name, j.Memo) });
-            return new Journal(j.Disclosure, j.Pages, "", scribbles);
+            return new Journal(j.Disclosure, j.Pages, "", scribbles, moves: j.Moves, events: j.Events);
         }
 
         // -----------------------------------------------------------------------------------------
@@ -749,7 +757,8 @@ namespace InheritanceCore
             bool bonus = survivor != null && survivor.BonusLivesLeft > 0;
             bool passes = survivor != null && survivor.Journal != null && survivor.Generation == generation - 1;
             var journal = carried != null
-                ? new Journal(carried.Journal.Disclosure, carried.Journal.Pages, null, carried.Journal.Scribbles)
+                ? new Journal(carried.Journal.Disclosure, carried.Journal.Pages, null, carried.Journal.Scribbles, moves: carried.Journal.Moves,
+                    events: carried.Journal.Events)
                 : passes ? NormalizeJournal(survivor!.Journal) : EmptyJournal();
             Survivor? nextSurvivor = carried != null ? lineage.Survivor : null;
             if (survivor != null)
@@ -890,10 +899,11 @@ namespace InheritanceCore
         };
 
         // js: core/inheritance/Inheritance.js:718
-        private static PlayerKnowledge PlayerAfter(Lineage lineage, Journal? journal, bool rootDefeated = false)
+        private static PlayerKnowledge PlayerAfter(Lineage lineage, Journal? journal, bool alive, bool rootDefeated = false)
         {
             bool carving = lineage.Player.CarvingTaken || (journal?.CarvingTaken ?? false);
-            return lineage.Player.With(carvingTaken: carving, rootDefeated: rootDefeated ? true : (bool?)null);
+            return lineage.Player.With(carvingTaken: carving, rootDefeated: rootDefeated ? true : (bool?)null)
+                .WithWood(alive ? journal?.Wood ?? lineage.Player.Wood : null);
         }
 
         /// <summary>
@@ -934,7 +944,7 @@ namespace InheritanceCore
                 null,
                 lineage.Traces.Concat(new[] { trace }),
                 lineage.Survivor,
-                PlayerAfter(lineage, journal),
+                PlayerAfter(lineage, journal, alive: false),
                 lineage.Calendar);
         }
 
@@ -998,7 +1008,7 @@ namespace InheritanceCore
                 null,
                 traces,
                 survivor,
-                PlayerAfter(lineage, journal, rootDefeated: cleared),
+                PlayerAfter(lineage, journal, alive: true, rootDefeated: cleared),
                 lineage.Calendar);
         }
 
@@ -1034,6 +1044,8 @@ namespace InheritanceCore
                     .Select(c => c.CardId!));
             }
             var book = MergeJournal(journal, carried.Journal);
+            book = new Journal(book.Disclosure, book.Pages, book.Memo, book.Scribbles, moves: book.Moves,
+                events: book.Events.Select(e => e.Generation == 0 ? e.Of(current.Generation) : e));
 
             var closed = current.Closed(where.Ending, where.Layer, where.NodeId, where.NodeKind, null);
             return new Lineage(
@@ -1043,7 +1055,7 @@ namespace InheritanceCore
                 null,
                 lineage.Traces,
                 lineage.Survivor,
-                PlayerAfter(lineage, journal, rootDefeated: cleared),
+                PlayerAfter(lineage, journal, alive, rootDefeated: cleared),
                 lineage.Calendar,
                 new Carryover(cards, owned, book));
         }

@@ -52,6 +52,12 @@ namespace Depiction.Bridge
         /// </summary>
         public List<int> Disclosures;
 
+        /// <summary>
+        /// The enemies' actions the journal holds, by enemy id, for a journal that writes them one by one (the trial's).
+        /// Null: the levels alone decide what an omen shows.
+        /// </summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> Moves;
+
         /// <summary>battle_ui_ux_v2 §7: 開示度 2, everything the omen has.</summary>
         public const int DefaultDisclosure = OmenDisclosure.Full;
 
@@ -109,6 +115,9 @@ namespace Depiction.Bridge
         public int FirstHitGuard;
         public int BossWordWard;
 
+        /// <summary>battle_core_v4 §9.2: the consumables carried in, one per slot. Null is none.</summary>
+        public IReadOnlyList<BattleItem> Items;
+
         /// <summary>Which battle of a back-to-back encounter this is, for the header (1 of 1 for a lone battle).</summary>
         public int ChainIndex = 1;
         public int ChainTotal = 1;
@@ -150,7 +159,10 @@ namespace Depiction.Bridge
             if (PlayerStartCell < 1) throw new ArgumentOutOfRangeException(nameof(PlayerStartCell), PlayerStartCell, "cell 1 or further right.");
             return new BattleSetup(enemy, BuildDeck(), FieldCells, StartGap, PlayerStartCell, PlayerMaxHp, MaxStamina, more,
                 PlayerStartHp: StartHp, PlayerStartStamina: StartStamina,
-                PlayerStartStaminaBonus: StartStaminaBonus, FirstHitGuard: FirstHitGuard, BossWordWard: BossWordWard);
+                PlayerStartStaminaBonus: StartStaminaBonus, FirstHitGuard: FirstHitGuard, BossWordWard: BossWordWard)
+            {
+                Items = Items ?? Array.Empty<BattleItem>(),
+            };
         }
 
         /// <summary>
@@ -186,7 +198,7 @@ namespace Depiction.Bridge
                     perEnemy.Add(OmenDisclosure.Clamp(level));
                 }
             }
-            return new CoreBattleSource(BuildSetup(), Seed, AutoPlay, StopAfterTurns, ChainIndex, ChainTotal, OmenDisclosure.Clamp(Disclosure), perEnemy);
+            return new CoreBattleSource(BuildSetup(), Seed, AutoPlay, StopAfterTurns, ChainIndex, ChainTotal, OmenDisclosure.Clamp(Disclosure), perEnemy, Moves);
         }
 
         private static void CheckDisclosure(int level, string name)

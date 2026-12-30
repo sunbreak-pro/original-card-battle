@@ -196,10 +196,10 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(rig.Hand.Returns.Last(), Is.EqualTo((face.Id, false)));
         }
 
-        // ---- the drawer / journal refusals (review 16 / 17 / 21) -----------------------------------------
+        // ---- the journal's refusal (review 16 / 17 / 21) -----------------------------------------
 
         [Test]
-        public void ThePileListAndTheJournal_SayWhyACardIsNotTaken_AndTheLineGoesWithThem()
+        public void TheJournal_SaysWhyACardIsNotTaken_AndTheLineGoesWithIt()
         {
             Rig rig = ToFirstWait();
             bool drawer = true;
@@ -208,20 +208,16 @@ namespace Trial.Battle.Flow.Tests
             rig.Player.SetJournalCheck(() => journal);
             rig.Player.RefreshPlayable();
             Assert.That(rig.Hand.Guide, Is.EqualTo(""), "the guide is quiet while the list is open (review 21)");
-            rig.Input(() => rig.Player.RefuseWhileDrawer());
-            Assert.That(rig.Hand.Refusals.Last(), Is.EqualTo(BattlePlayer.DrawerGuide));
-            Assert.That(rig.Audio.Plays.Last().Name, Is.EqualTo("refusal"));
             drawer = false;
-            rig.Player.OverlaysChanged(drawer, journal);
-            Assert.That(rig.Hand.RefusalsHidden, Is.EqualTo(1), "the line that asked to close the list goes with it");
             journal = true;
             rig.Player.RefreshPlayable();
             Assert.That(rig.Hand.Guide, Is.EqualTo(BattlePlayer.JournalGuide));
             rig.Input(() => rig.Player.RefuseWhileJournal());
             Assert.That(rig.Hand.Refusals.Last(), Is.EqualTo(BattlePlayer.JournalGuide));
+            Assert.That(rig.Audio.Plays.Last().Name, Is.EqualTo("refusal"));
             journal = false;
-            rig.Player.OverlaysChanged(drawer, journal);
-            Assert.That(rig.Hand.RefusalsHidden, Is.EqualTo(2));
+            rig.Player.OverlaysChanged(journal);
+            Assert.That(rig.Hand.RefusalsHidden, Is.EqualTo(1), "the line that asked to close the journal goes with it");
             rig.Player.RefreshPlayable();
             Assert.That(rig.Hand.Guide, Is.EqualTo(rig.Source.GuideText));
         }
@@ -369,7 +365,7 @@ namespace Trial.Battle.Flow.Tests
 
         private static Rig ToResult()
         {
-            var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed), GreedyAuto.Make());
+            var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed, playerMaxHp: BattlePlayerFlowTests.SturdyHp), GreedyAuto.Make());
             rig.Start();
             Assert.That(rig.RunUntil(() => rig.Hud.ResultUpAt >= 0), Is.True, "the result card rose");
             Assert.That(rig.Hud.ResultOutcome, Is.EqualTo(BattleOutcome.Won));
@@ -457,7 +453,7 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(info.Bars.Select(b => b.Label), Is.EqualTo(new[] { "攻撃", "防御", "スキル", "スタンス" }));
             Assert.That(info.Bars.Select(b => b.Color), Is.EqualTo(new[] { "var(--violet)", "var(--guard)", "var(--amber)", "var(--crimson)" }));
             Assert.That(info.Bars.Sum(b => b.Value), Is.EqualTo(0), "no card was played");
-            Assert.That(info.Stats, Is.EqualTo(new[] { "特性の発動 0 回", rig.Source.Frame.Corner.Turn + " ターン戦った" }));
+            Assert.That(info.Stats, Is.EqualTo(new[] { "条件の効果 0 回", rig.Source.Frame.Corner.Turn + " ターン戦った" }));
             Assert.That(info.Button, Is.EqualTo("手記へ"));
             rig.Run(20_000);
             Assert.That(rig.Finished, Is.EqualTo(0), "a loss waits for 「手記へ」");
@@ -515,6 +511,28 @@ namespace Trial.Battle.Flow.Tests
             Assume.That(rig.Player.State, Is.EqualTo(BattlePlayerState.Idle));
             Assert.That(rig.Input(() => rig.Player.RequestEndTurn()), Is.True);
             Assert.That(rig.Player.RestingUnit, Is.EqualTo(-1), "the turn's end gives the N back to the nearest enemy");
+        }
+
+        [Test]
+        public void ACardThatHitsEveryEnemy_LightsItsReach_AndTagsEachEnemyWithItsOwnLoss()
+        {
+            var kinds = new[] { CardCatalog.MowDown, CardCatalog.BloodGale, CardCatalog.WashBack, CardCatalog.KesaCut,
+                CardCatalog.ShieldPush, CardCatalog.Brace, CardCatalog.Feint };
+            var rig = new Rig(Rig.Launch(Enemies.PolearmWarped.Id, 1, 7, new[] { Enemies.PolearmWarped.Id }, deck: Cards.BuildDeck(kinds, 3).ToList(), startGap: 0));
+            rig.Start();
+            Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Idle), Is.True);
+            CardFace sweep = rig.Source.Frame.Hand.First(f => f.Aim == CardAim.Self && f.Affects == UnitSide.Enemy);
+
+            rig.Input(() => rig.Player.HandCallbacks.OnHover(sweep));
+            Assert.That((rig.Field.LineOn, rig.Field.ReachOn), Is.EqualTo((true, true)), "it lights the cells it reaches, as an enemy-aimed card does");
+            for (int unit = 0; unit < 2; unit++)
+            {
+                Assert.That(sweep.HpLossFor(unit), Is.GreaterThan(0));
+                Assert.That(rig.Player.HandCallbacks.Preview(sweep.Id, unit), Is.EqualTo(sweep.HpLossFor(unit).ToString()), "enemy " + unit);
+            }
+
+            rig.Input(() => rig.Player.HandCallbacks.OnRelease(sweep.Id, DropZone.AboveThrowLine, -1));
+            Assert.That(rig.Player.AcceptedPlays, Is.EqualTo(1));
         }
 
         // ---- speed, halt ----------------------------------------------------------------------------------

@@ -5,6 +5,7 @@
 using System;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -24,7 +25,7 @@ namespace Depiction.Bridge.Tests
         /// </summary>
         private static (BattleState State, DepictionFrame Frame) Begin(int gap, Func<BattleState, BattleState> place)
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: gap);
             BattleState state = place(TurnLoop.Start(setup, NoShuffle).State);
             var writer = new CoreScriptWriter(setup.Enemy);
             writer.Opening(state);
@@ -122,6 +123,26 @@ namespace Depiction.Bridge.Tests
 
             Assert.That(brace.HpLossOn, Is.Empty);
             Assert.That(brace.HpLossFor(0), Is.EqualTo(0));
+        }
+
+        // swordsman_cards_v4 v4.18: the cards that hit every enemy in reach (#86〜#88) say so, and carry one stripe per enemy.
+        [TestCase("mow_down", "敵全体に 5 ダメージ与える")]
+        [TestCase("blood_gale", "敵全体に 出血 1")]
+        [TestCase("wash_back", "敵全体に 7 ダメージ与える")]
+        public void ACardThatHitsEveryEnemy_SaysSo_AndStripesEachItReaches(string id, string line)
+        {
+            CardDef def = CardCatalog.All.Single(d => d.Id == id);
+            CardFace face = CoreText.FaceOf(def);
+            Assert.That(face.Affects, Is.EqualTo(UnitSide.Enemy));
+            Assert.That(face.Aim, Is.EqualTo(CardAim.Self), "released above the throw line: no one enemy is aimed at");
+            Assert.That(string.Join("\n", CardTextFit.FaceRows(face)), Does.Contain(line));
+
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { def }, 1), 8, StartGap: 0,
+                MoreEnemies: new[] { RulePolearm.Def, RulePolearm.Def });
+            BattleState state = TurnLoop.BeginPlayerTurn(TurnLoop.Start(setup, NoShuffle).State, NoShuffle).State;
+            state = state.WithEnemy(1, state.Enemies[1].Body with { Guard = 3 }).WithEnemy(2, state.Enemies[2].Body with { Cell = 8 });
+
+            Assert.That(CardFaceText.HpLoss(state, InHand(state, id)), Is.EqualTo(new[] { def.Face.Power, def.Face.Power - 3, 0 }), "the third is out of reach");
         }
     }
 }

@@ -442,6 +442,9 @@ namespace Trial.Battle
     /// </summary>
     public sealed class BattleGeom
     {
+        /// <summary>How near the battle is seen, set by the field as the battle opens (a unity addition); null before.</summary>
+        public BattleCamera Camera { get; set; }
+
         // ---- field (field.js:1014-1061) ----
 
         /// <summary>
@@ -511,13 +514,9 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:691
         public Func<UnitSide, StageBox?> StanceSlot { get; set; }
 
-        /// <summary>geom.coversPointer(pt): an open pile drawer covers `pt` (the hand then does not hover through it).</summary>
+        /// <summary>geom.coversPointer(pt): an open pile list covers `pt` (the hand then does not hover through it).</summary>
         // js: scenes/battle/hud.js:692
         public Func<StagePoint, bool> CoversPointer { get; set; }
-
-        /// <summary>geom.drawerRight(): the pile list drawer's right edge as it slides (0 closed).</summary>
-        // js: scenes/battle/hud.js:694
-        public Func<float> DrawerRight { get; set; }
 
         // ---- hand (hand.js:1223) ----
 
@@ -530,13 +529,13 @@ namespace Trial.Battle
 
         // ---- scene (BattleScene.js:210-212) ----
 
-        /// <summary>geom.journalCovers(pt): the journal's drawer (the right 30 %) covers `pt` while it is open.</summary>
+        /// <summary>geom.journalCovers(pt): the journal's book covers `pt` while it is open.</summary>
         // js: scenes/battle/BattleScene.js:210
         public Func<StagePoint, bool> JournalCovers { get; set; }
 
-        /// <summary>geom.journalEdge(): the journal drawer's left edge (1344) while it is open, else null.</summary>
+        /// <summary>The journal is open. (The JS hands its drawer's left edge, which the open book does not have: #1094.)</summary>
         // js: scenes/battle/BattleScene.js:212
-        public Func<float?> JournalEdge { get; set; }
+        public Func<bool> JournalOpen { get; set; }
     }
 
     // ---- env ---------------------------------------------------------------------------------------

@@ -263,6 +263,9 @@ namespace Trial.Meta
         /// <summary>js: EnemyPages.Page(id, 開示度) (Trial.Bridge.EnemyPages.Page).</summary>
         public Func<string, int, global::Journal.JournalPage> EnemyPage;
 
+        /// <summary>An enemy's standing picture by its id, for the left page; null, or no picture: the page goes without.</summary>
+        public Func<string, UnityEngine.Sprite> EnemyPicture;
+
         /// <summary>The page to open on (book.Find); null: the first that opens here.</summary>
         public string PageId;
 

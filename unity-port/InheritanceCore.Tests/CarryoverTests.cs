@@ -413,5 +413,42 @@ namespace InheritanceCore.Tests
             whole["Carryover"] = 5;
             Assert.Throws<InheritanceRuleException>(() => Inheritance.FromJson(whole));
         }
+
+        // ---- the enemies' actions ---------------------------------------------------------------------------
+
+        private static Journal WithMoves(params (string Enemy, string[] Moves)[] moves) => new Journal(
+            moves: moves.Select(m => new KeyValuePair<string, IReadOnlyList<string>>(m.Enemy, m.Moves)));
+
+        [Test]
+        public void MovesSeen_StayThroughAFall_AndTheSave()
+        {
+            Lineage fallen = Fall(Carrying(), Book(), WithMoves(("sabiyari", new[] { "thrust", "sweep" })));
+            Journal next = Inheritance.StartLife(Inheritance.Deserialize(Inheritance.Serialize(fallen)), 7).Journal;
+            Assert.That(next.Moves["sabiyari"], Is.EqualTo(new[] { "thrust", "sweep" }));
+        }
+
+        [Test]
+        public void AJournalWithoutMoves_WritesTheSameKeysAsBefore()
+        {
+            Assert.That(LifeJournal().ToJson().ContainsKey("Moves"), Is.False);
+            Assert.That(WithMoves(("a", new[] { "x" })).ToJson().ContainsKey("Moves"), Is.True);
+        }
+
+        // ---- the events met ----------------------------------------------------------------------------------
+
+        [Test]
+        public void EventsMet_AddUpOverTheLives_EachUnderItsOwn_AndTheSaveKeepsThem()
+        {
+            Journal Met(string text) => new Journal(events: new[] { new EventNote(0, 1, "泉", true, text) });
+            Lineage l = Fall(Carrying(), Book(), Met("HP 30 → 40"));
+            l = Return(l, Book(), Met("HP 20 → 30"));
+            Assert.That(l.Carryover!.Journal.Events.Select(e => (e.Generation, e.Text)),
+                Is.EqualTo(new[] { (1, "HP 30 → 40"), (2, "HP 20 → 30") }));
+            string saved = Inheritance.Serialize(l);
+            Lineage back = Inheritance.Deserialize(saved);
+            Assert.That(Inheritance.Serialize(back), Is.EqualTo(saved));
+            Assert.That(back.Carryover!.Journal.Events, Has.Count.EqualTo(2));
+            Assert.That(LifeJournal().ToJson().ContainsKey("Events"), Is.False);
+        }
     }
 }

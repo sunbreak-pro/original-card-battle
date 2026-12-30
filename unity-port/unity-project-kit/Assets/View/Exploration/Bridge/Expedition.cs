@@ -106,6 +106,7 @@ namespace Exploration.Bridge
             InheritedPages = _startPages;
             // Trial extension (#1025): what the explorer carries in from earlier lives.
             _startMastery = options?.StartMastery?.Where(c => c != null).ToList() ?? new List<CardMastery>();
+            _startMoves = options?.StartMoves;
             _startOwned = options?.StartOwned?.Where(id => !string.IsNullOrEmpty(id)).ToList() ?? new List<string>();
             BeginLife();
         }
@@ -288,7 +289,8 @@ namespace Exploration.Bridge
             return new BattleHandIn(
                 layer, kind, encounter, cells,
                 state.Hp, state.MaxHp, state.Stamina, state.MaxStamina,
-                disclosure, Mastery.MasteredDeck(_deck), Tools, seed, _limits); // Trial extension: the life's limits
+                disclosure, Mastery.MasteredDeck(_deck), Tools, seed, _limits, // Trial extension: the life's limits, the items, the moves seen
+                BattleItems.Of(state.Loadout), Trial ? Moves : null);
         }
 
         /// <summary>Starts the battle of the node that waits on one. Null when none waits.</summary>
@@ -360,6 +362,7 @@ namespace Exploration.Bridge
             var plays = new List<MasteryPlay>();
             var disclosure = new Dictionary<string, int>(StringComparer.Ordinal);
             var observed = new List<string>();
+            IReadOnlyList<LearnedMoves> written = Trial ? WriteMoves(battle) : null; // Trial extension: before the levels, which read it
             foreach (FoughtBattle fought in battle.Fought)
             {
                 MasteryResult result = Mastery.AfterBattle(fought.State);
@@ -370,12 +373,13 @@ namespace Exploration.Bridge
                 foreach (string id in fought.Fight.EnemyIds)
                 {
                     int before = DisclosureOf(id);
-                    int after = Math.Max(before, fought.Observed ? ObservedDisclosure : FoughtDisclosure);
+                    int after = Math.Max(before, (Trial ? KnowsAllMoves(id) : fought.Observed) ? ObservedDisclosure : FoughtDisclosure);
                     _journal[id] = after;
                     disclosure[id] = after;
                     if (fought.Observed && before < ObservedDisclosure && !observed.Contains(id)) observed.Add(id);
                 }
             }
+            if (Trial) OpenPagesOfMoves();
 
             BattleHandIn handIn = battle.HandIn;
             UniqueCardReward reward = battle.Won
@@ -413,7 +417,7 @@ namespace Exploration.Bridge
                 _pages += pagesRead.Count;
             }
 
-            Session.ReportBattle(battle.HpAfter, battle.StaminaAfter);
+            Session.ReportBattle(battle.HpAfter, battle.StaminaAfter, battle.Fought.SelectMany(f => BattleItems.SpentIn(f.History)));
             // Trial extension (js: Expedition.js:250): the battle's consumables go into the slots, or wait on a
             // swap the session asks for (encounters_and_rewards_v4.md §4.3, tools_and_consumables_v4.md §3).
             if (Trial) Session.Receive(rest.Consumables);
@@ -433,7 +437,7 @@ namespace Exploration.Bridge
                 battle.Won, battle.HpAfter, battle.StaminaAfter, MasteryTally.Of(plays), ranks,
                 disclosure, observed, reward.Learned, reward.Offered, brought, pagesRead, pagesTurned);
             // Trial extension (js: Expedition.js:258): the result card waits on the player until CloseResult.
-            if (Trial) KeepResult(battle, back, disclosure, was, pileSpent, benched);
+            if (Trial) KeepResult(battle, back, disclosure, was, pileSpent, benched, written);
             return back;
         }
 

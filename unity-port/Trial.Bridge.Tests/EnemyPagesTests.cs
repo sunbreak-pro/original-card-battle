@@ -146,7 +146,7 @@ namespace Trial.Bridge.Tests
             JournalPage page0 = EnemyPages.Page("polearm_warped", 0);
             Assert.That(page0.Rows.Select(r => r.Label), Is.EqualTo(new[] { "名前", "HP 最大", "得意な間合い", "間合い 0", "間合い 1〜2", "間合い 3 以上", "弱点", "特殊行動" }));
             Assert.That(page0.Rows.Select(r => r.NeedsDisclosure), Is.EqualTo(new[] { 0, 0, 1, 1, 1, 1, 2, 2 }));
-            Assert.That(page0.Rows.Select(page0.TextOf), Is.EqualTo(new[] { "錆槍の竜兵", "60", "？", "？", "？", "？", "？", "？" }));
+            Assert.That(page0.Rows.Select(page0.TextOf), Is.EqualTo(new[] { "錆槍の竜兵", "66", "？", "？", "？", "？", "？", "？" }));
             Assert.That(page0.DisclosureLabel, Is.EqualTo(""), "no 「開示度」 beside a page at 0 (JournalPage)");
 
             JournalPage page1 = EnemyPages.Page("polearm_warped", 1);
@@ -154,11 +154,11 @@ namespace Trial.Bridge.Tests
             Assert.That(page1.Body, Is.EqualTo(string.Join("\n\n", new[]
             {
                 "名前\n錆槍の竜兵",
-                "HP 最大\n60",
+                "HP 最大\n66",
                 "得意な間合い\n1〜2",
-                "間合い 0\n柄尻で 2 マス押し返す。Guard が無いと重い。後ろが端なら壁にも当たる",
-                "間合い 1〜2\n払い斬り。2 マス空いていると +3",
-                "間合い 3 以上\n踏み込んで 1 マス寄ってくる",
+                "間合い 0\n柄尻で 1 マス押し返す。1 マス下がっても届く。Guard が無いと重い。後ろが端なら壁にも当たる",
+                "間合い 1〜2\n払い斬り。間合い 3 まで届き、1 マス下がっても当たる",
+                "間合い 3 以上\n踏み込んで突いてくる。間合い 4 まで届く",
                 "弱点\n？",
                 "特殊行動\n？",
             })));
@@ -166,7 +166,7 @@ namespace Trial.Bridge.Tests
             JournalPage page2 = EnemyPages.Page("polearm_warped", 2);
             Assert.That(page2.DisclosureLabel, Is.EqualTo("開示度 2 / 2"));
             Assert.That(page2.Rows.All(r => !page2.IsHidden(r)), Is.True, "every row reads at 2");
-            Assert.That(page2.TextOf(page2.Rows[6]), Is.EqualTo("隣へ入れば払い斬りは届かないが、1 ターンで押し返される。押し込みの予兆が出たターンに鈍足を付けると、押し返しが 1 マスに減る。Guard を残して受けてもよい"));
+            Assert.That(page2.TextOf(page2.Rows[6]), Is.EqualTo("払い斬りは隣に届かないので、予兆を見て隣へ入る。踏み込み突きは間合い 1 以下に届かない。押し込みは 2 マス離れれば避けられ、鈍足を付けると押し返されない。Guard を残して受けてもよい"));
             Assert.That(page2.TextOf(page2.Rows[7]), Is.EqualTo("なし"));
 
             Assert.Throws<ArgumentOutOfRangeException>(() => EnemyPages.Page("polearm_warped", 3), "JournalPage refuses 開示度 past 2");
@@ -298,6 +298,7 @@ namespace Trial.Bridge.Tests
             string J(object v) => InheritanceCore.Json.Stringify(v);
             // The browser trial never got layer 1's two hosts, 茸の小人 or 森のスライム, so there is no JS page to compare theirs with
             // (J2 reads them against the roster).
+            // 錆槍の竜兵 and 瘴牙の走竜 were retuned after the trial (roster v5.9), so their lines in the file are the C# ones.
             var ids = EnemyPages.Ids.Where(id => Enemies.ById(id).Parasite == null && id != "mushroom_folk" && id != "forest_slime").ToList();
             var lines = new List<string> { "ids|" + J(ids.Cast<object>().ToList()) };
             foreach (string id in ids)
@@ -331,6 +332,34 @@ namespace Trial.Bridge.Tests
             Assert.That(EnemyPages.TendencyLine("polearm_warped", true), Is.EqualTo("傾向（錆槍の竜兵）: 得意な間合い 1〜2"));
             Assert.That(EnemyPages.PageId("x"), Is.EqualTo("enemy-x"));
             Assert.That(EnemyPages.NameOf("abyss_angler"), Is.EqualTo("獄竜 ガルド"));
+        }
+
+        // ------------------------------------------------------------------ the actions, one by one
+
+        [Test]
+        public void ThePage_NamesTheActionsSeen_AndOnlyCountsTheRest()
+        {
+            EnemyDef def = Enemies.All.First(d => d.Actions.Count >= 3);
+            EnemyActionDef seen = def.Actions.Values.First();
+            var moves = new Dictionary<string, IReadOnlyList<string>> { [def.Id] = new[] { seen.Id } };
+            JournalPage page = EnemyPages.Page(def.Id, 1, moves);
+            Assert.That(page.Rows.Count(r => r.Label == EnemyPages.MoveLabel(seen.Name)), Is.EqualTo(1));
+            Assert.That(page.Rows.Last().Label, Is.EqualTo(EnemyPages.UnseenMovesLabel));
+            Assert.That(page.Rows.Last().Text, Is.EqualTo(EnemyPages.UnseenMoves(def.Actions.Count - 1)));
+            foreach (EnemyActionDef other in def.Actions.Values.Where(a => a.Name != seen.Name))
+                Assert.That(page.Rows.Any(r => r.Label == EnemyPages.MoveLabel(other.Name)), Is.False, other.Name);
+        }
+
+        [Test]
+        public void AnEnemyReadWhole_ShowsEveryAction()
+        {
+            foreach (EnemyDef def in Enemies.All)
+            {
+                JournalPage page = EnemyPages.Page(def.Id, 2, null);
+                foreach (EnemyActionDef a in def.Actions.Values)
+                    Assert.That(page.Rows.Any(r => r.Label == EnemyPages.MoveLabel(a.Name) && !string.IsNullOrEmpty(r.Text)), Is.True, def.Id + "/" + a.Id);
+                Assert.That(page.Rows.Any(r => r.Label == EnemyPages.UnseenMovesLabel), Is.False);
+            }
         }
     }
 }

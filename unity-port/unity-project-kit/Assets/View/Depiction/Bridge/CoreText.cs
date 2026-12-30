@@ -90,6 +90,7 @@ namespace Depiction.Bridge
             CardDef def = card.Def;
             CardKind kind = KindOf(def.Attribute);
             bool single = def.Targets == TargetKind.One;
+            bool all = CardFaceText.AimsAtAll(def);
             var face = new CardFace
             {
                 Id = card.InstanceId,
@@ -99,9 +100,9 @@ namespace Depiction.Bridge
                 Cost = preview != null ? preview.Cost : def.Cost,
                 Kind = kind,
                 Aim = single ? CardAim.Single : CardAim.Self,
-                Affects = single ? (UnitSide?)null : UnitSide.Player,
-                TypeLabel = KindWord(kind) + (single ? "・敵単体" : "・自分"),
-                Description = Describe(def.Face, def.Attributes),
+                Affects = single ? (UnitSide?)null : all ? UnitSide.Enemy : UnitSide.Player,
+                TypeLabel = KindWord(kind) + (single ? "・敵単体" : all ? "・敵全体" : "・自分"),
+                Description = Describe(def.Face, def.Attributes, CardFaceText.AimsAtAll(def)),
                 ValueText = ValueOf(def.Face, def.Attributes),
                 TraitLit = def.Trait != null && preview != null && preview.TraitHolds,
                 // §2.4: the reach is printed on the card; the core's CanPlay (OutOfReach) is what
@@ -153,10 +154,10 @@ namespace Depiction.Bridge
         /// One short sentence per face, in resolution order. §5: a status on the opponent reads
         /// 「<語> を n 付与する」, one on the one playing 「自分に <語> を n 付与する」.
         /// </summary>
-        public static string Describe(Face face, BattleAttribute attributes)
+        public static string Describe(Face face, BattleAttribute attributes, bool everyone = false)
         {
             var sentences = new List<string>();
-            if (attributes.HasFlag(BattleAttribute.Attack)) sentences.Add("敵に " + face.Power + " ダメージ。");
+            if (attributes.HasFlag(BattleAttribute.Attack)) sentences.Add((everyone ? "敵全体に " : "敵に ") + face.Power + (everyone ? " ダメージ与える。" : " ダメージ。"));
             if (face.Break > 0) sentences.Add("崩し " + face.Break + "。");
             if (face.Move > 0) sentences.Add("前へ " + face.Move + " 動く。");
             else if (face.Move < 0) sentences.Add("後ろへ " + (-face.Move) + " 動く。");
@@ -272,8 +273,8 @@ namespace Depiction.Bridge
         {
             var parts = new List<string>();
             if (guard > 0) parts.Add("Guard +" + guard);
-            if (recovery > 0) parts.Add("回復 +" + recovery);
-            if (nextRecovery > 0) parts.Add("次の回復 +" + nextRecovery);
+            if (recovery > 0) parts.Add("スタミナ回復 +" + recovery);
+            if (nextRecovery > 0) parts.Add("次のスタミナ回復 +" + nextRecovery);
             return string.Join("、", parts);
         }
 
@@ -294,43 +295,23 @@ namespace Depiction.Bridge
             return face.Power * System.Math.Max(1, face.Hits);
         }
 
-        /// <summary>The line of a fired trait: condition, then effect ("間合い0 +5", "残4 Guard+3"). #1040 takes it off the screen.</summary>
-        public static string TraitLine(Trait trait)
-        {
-            if (trait == null) return "";
-            string effect = EffectWord(trait);
-            string condition = ConditionWord(trait);
-            return condition.Length == 0 ? effect : condition + " " + effect;
-        }
-
-        /// <summary>The condition half of <see cref="TraitLine"/> ("間合い0", "残4", "予兆攻撃"): the short form of CardFaceText's table (#575).</summary>
-        public static string ConditionWord(Trait trait)
-        {
-            if (trait == null) throw new System.ArgumentNullException(nameof(trait));
-            return CardFaceText.ConditionWords.Of(trait.Condition).Short(trait);
-        }
-
         /// <summary>
-        /// battle_ui_ux_v2 §5.0 脇ラベル (#455): what rode on one blow, in the order 特性 → 状態 — the
-        /// power a trait added with its condition's word ("+5 間合い"), then the multiplying status
+        /// battle_ui_ux_v2 §5.0 脇ラベル (#455): what rode on one blow, in the order 条件の効果 → 状態 — the
+        /// power a conditional effect added ("+5", its condition is not named: #1040), then the multiplying status
         /// ("×1.5 脆化"). Empty when neither rode on it.
         /// </summary>
-        public static string HitLabel(int traitPower, Trait trait, StatusKind? multiplier) =>
-            HitLabel(traitPower, trait, multiplier, null, null);
+        public static string HitLabel(int traitPower, StatusKind? multiplier) =>
+            HitLabel(traitPower, multiplier, null, null);
 
         /// <summary>
-        /// <see cref="HitLabel(int, Trait, StatusKind?)"/>, then the Multiplier stances that rode on the
+        /// <see cref="HitLabel(int, StatusKind?)"/>, then the Multiplier stances that rode on the
         /// blow in their own slot (#951): the attacker's ×n on its power and the target's ×n on what it
         /// takes, each with the stance's name ("×3 背水の陣", "×2 背水の陣"). A null pair adds nothing.
         /// </summary>
-        public static string HitLabel(int traitPower, Trait trait, StatusKind? multiplier,
+        public static string HitLabel(int traitPower, StatusKind? multiplier,
             (int Times, string Name)? powerStance, (int Times, string Name)? takenStance)
         {
-            string label = "";
-            if (traitPower > 0 && trait != null)
-            {
-                label = "+" + traitPower + " " + CardFaceText.ConditionWords.Of(trait.Condition).Term;
-            }
+            string label = traitPower > 0 ? "+" + traitPower : "";
             if (multiplier.HasValue)
             {
                 double mult = multiplier.Value == StatusKind.Fragile ? Constants.FragileMult : Constants.EmpowerMult;
@@ -349,26 +330,48 @@ namespace Depiction.Bridge
             return label.Length == 0 ? part : label + " " + part;
         }
 
-        /// <summary>The effect half of <see cref="TraitLine"/> ("+5", "Guard+3", "重撃").</summary>
-        public static string EffectWord(Trait trait)
+        /// <summary>
+        /// A conditional effect that fired, as the battle says it once (#1040): what it did, in the wording of the
+        /// card's sentence (<see cref="CardFaceText.Effect"/>) cut to a few words. The condition is not said again.
+        /// </summary>
+        public static string FiredText(Trait trait)
         {
+            if (trait == null) throw new System.ArgumentNullException(nameof(trait));
             switch (trait.Effect)
             {
-                case TraitEffect.PowerBonus: return "+" + trait.Amount;
-                case TraitEffect.GuardBonus: return "Guard+" + trait.Amount;
-                case TraitEffect.NextTurnRecovery: return "回復+" + trait.Amount;
-                case TraitEffect.HeavyBlow: return "重撃";
-                case TraitEffect.StaminaGain: return "スタミナ+" + trait.Amount;
-                case TraitEffect.Draw: return "ドロー+" + trait.Amount;
+                case TraitEffect.PowerBonus: return "威力 +" + trait.Amount;
+                case TraitEffect.GuardBonus: return "Guard +" + trait.Amount;
+                case TraitEffect.NextTurnRecovery: return "次のスタミナ回復 +" + trait.Amount;
+                case TraitEffect.HeavyBlow: return "威力 +" + Constants.HeavyBlowPower;
+                case TraitEffect.StaminaGain: return "スタミナ +" + trait.Amount;
+                case TraitEffect.Draw: return "ドロー +" + trait.Amount;
                 case TraitEffect.Status:
-                    return trait.Grant == null ? "" : (trait.Grant.OnSelf ? "自分" : "") + trait.Grant.Kind.ToLabel() + "+" + trait.Grant.Stacks;
-                case TraitEffect.CostDown: return "コスト-" + trait.Amount;
-                case TraitEffect.Convert: return "転換";
-                case TraitEffect.FollowUp: return "追撃";
-                case TraitEffect.BreakBonus: return "崩し+" + trait.Amount;
-                default: throw new System.ArgumentOutOfRangeException(nameof(trait), trait.Effect, "No lamp word for the trait effect " + trait.Effect);
+                    return trait.Grant == null ? "" : (trait.Grant.OnSelf ? "自分に " : "") + trait.Grant.Kind.ToLabel() + " +" + trait.Grant.Stacks;
+                case TraitEffect.CostDown: return "コスト −" + trait.Amount;
+                case TraitEffect.Convert: return "Guard を威力に";
+                case TraitEffect.FollowUp: return "次の攻撃 +" + Constants.FollowUpPower;
+                case TraitEffect.BreakBonus: return "崩し +" + trait.Amount;
+                default: throw new System.ArgumentOutOfRangeException(nameof(trait), trait.Effect, "No words for the fired effect " + trait.Effect);
             }
         }
+
+        /// <summary>The number a fired effect adds to, and the label that number carries (#1040).</summary>
+        public static FiredEffect FiredEffectOf(Trait trait)
+        {
+            if (trait == null) throw new System.ArgumentNullException(nameof(trait));
+            switch (trait.Effect)
+            {
+                case TraitEffect.PowerBonus: return Fired(FiredNumber.Hp, "+" + trait.Amount);
+                case TraitEffect.HeavyBlow: return Fired(FiredNumber.Hp, "+" + Constants.HeavyBlowPower);
+                case TraitEffect.Convert: return Fired(FiredNumber.Hp, "Guard の分");
+                case TraitEffect.BreakBonus: return Fired(FiredNumber.Hp, FiredText(trait));
+                case TraitEffect.GuardBonus: return Fired(FiredNumber.Guard, "+" + trait.Amount);
+                // The rest shows in a beat of its own (a pip, a card, a status) or on a later number.
+                default: return Fired(FiredNumber.None, "");
+            }
+        }
+
+        private static FiredEffect Fired(FiredNumber number, string side) => new FiredEffect { Number = number, Side = side };
 
         // ---- the boss words that stop a move (#335) -------------------------------------------
 

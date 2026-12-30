@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -154,7 +155,7 @@ namespace Depiction.Bridge.Tests
             // #76: the four actions read apart with the placeholder art alone — sweep across, thrust in,
             // shove with its weight, raise the haft — and the step the 3+ branch needs is a fifth.
             var systems = new[] { "sweep", "reach_thrust", "shove", "guard_up", "step_forward" }
-                .Select(id => CoreText.SystemOf(Enemies.PolearmWarped.Actions[id])).ToArray();
+                .Select(id => CoreText.SystemOf(RulePolearm.Def.Actions[id])).ToArray();
             Assert.That(systems, Is.EqualTo(new[]
             {
                 StrikeSystem.Sweep, StrikeSystem.Thrust, StrikeSystem.Strike, StrikeSystem.Shield, StrikeSystem.Step,
@@ -172,7 +173,7 @@ namespace Depiction.Bridge.Tests
             var events = new List<BattleEvent>
             {
                 new GuardCleared(Actor.Enemy, 0),
-                new ActionExecuted(Actor.Enemy, Enemies.PolearmWarped.Actions["shove"], 0),
+                new ActionExecuted(Actor.Enemy, RulePolearm.Def.Actions["shove"], 0),
                 new DamageDealt(Actor.Enemy, Actor.Player, 8, 0, 8, 0, 42),
             };
             List<Cue> cues = writer.Write(events, state).SelectMany(ev => ev.Cues).ToList();
@@ -401,7 +402,7 @@ namespace Depiction.Bridge.Tests
                 deck.AddRange(Cards.BuildDeck(new[] { CardCatalog.Brace }, 1).Select(c => new CardInstance("filler-0", c.Def)));
                 for (int i = 1; i < 4; i++) deck.Add(new CardInstance("filler-" + i, CardCatalog.Brace));
 
-                var setup = new BattleSetup(Enemies.PolearmWarped, deck, BattleSetup.SliceFieldCells, StartGap: gap);
+                var setup = new BattleSetup(RulePolearm.Def, deck, BattleSetup.SliceFieldCells, StartGap: gap);
                 BattleState state = TurnLoop.Start(setup, new FixedRng(0.9999999)).State;
                 state = TurnLoop.BeginPlayerTurn(state, new FixedRng(0.9999999)).State;
                 state = state.WithEnemy(state.Enemy with { Guard = enemyGuard });
@@ -431,7 +432,7 @@ namespace Depiction.Bridge.Tests
             foreach (int playerGuard in new[] { 0, 2, 40 })
             foreach (int enemyStamina in new[] { 10, 1 })
             {
-                var setup = new BattleSetup(Enemies.PolearmWarped, PrototypeDeck.Build(), BattleSetup.SliceFieldCells, StartGap: gap);
+                var setup = new BattleSetup(RulePolearm.Def, PrototypeDeck.Build(), BattleSetup.SliceFieldCells, StartGap: gap);
                 BattleState state = TurnLoop.Start(setup, new FixedRng(0.9999999)).State;
                 state = state.WithEnemy(state.Enemy with { Stamina = enemyStamina, NextTurnRecoveryBonus = enemyStamina == 1 ? -2 : 0 });
                 // Re-decide the omen for the drained enemy, so that every action of the tree is reached.

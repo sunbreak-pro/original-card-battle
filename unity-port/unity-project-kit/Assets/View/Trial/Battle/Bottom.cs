@@ -1,19 +1,14 @@
-// The lower right of the battle screen (BottomRightViews, DepictionPlayer's end-turn plate; docs/BATTLE_SCENE.md §6c,
-// battle-views §3.6): the played attributes (four 40×40 frames, count badges, the last-played underline, the 追撃 badge),
-// and the end-turn plate (ターン終了, 40 % on the enemy's turn and at the end, Pop / Flash / Refuse). In layer.hud. The
-// plate is `.ocbg-battle-endturn` (BattleHitTag.EndTurn: it counts as the arena while the flow runs). Port of
+// The lower right of the battle screen (DepictionPlayer's end-turn plate; docs/BATTLE_SCENE.md §6c, battle-views §3.6): the
+// 追撃 badge and the end-turn plate (ターン終了, 40 % on the enemy's turn and at the end, Pop / Flash / Refuse). In layer.hud.
+// The plate is `.ocbg-battle-endturn` (BattleHitTag.EndTurn: it counts as the arena while the flow runs). Port of
 // scenes/battle/hud/bottom.js.
 //
-// - Played attributes: four 40×40 frames 6 px apart, 24 px in from the right at y 896, for 攻撃・防御・スキル・スタンス. An
-//   attribute played this turn lights its icon in the attribute's colour and carries a 20 px count badge; one not played is
-//   steel at 55 %. The attribute of the card played last is underlined. While a 追撃 waits, a fifth frame left of them reads
-//   "+5" in phosphor (it pops in 150 ms and fades in 150 ms).
+// - The attributes played this turn (four 40×40 frames in the JS) are not drawn: the item slots stand there (ItemRow.cs).
 // - The 構えの予告 (x 1560, y 984 in the JS) is not drawn (#1079).
 // - The end-turn plate at x 1672, y 976, 224×72: amber 2 px frame over amber 16 %, its label at 24 px; 40 % while the enemy
 //   has the turn (EnemyTurnShadeLayout.EndTurnAlpha).
 // The CSS strings are hud.css's (and the DS's Ocb.*Css) verbatim, composed in cascade order.
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using Depiction;
 using TMPro;
@@ -31,16 +26,12 @@ namespace Trial.Battle
         public const string EndTurnLabel = "ターン終了";
     }
 
-    /// <summary>createPlayed(env) → { bind(played, animate), destroy }.</summary>
-    // js: scenes/battle/hud/bottom.js:27
-    public sealed class HudPlayed
+    /// <summary>
+    /// The 追撃 badge: "+5" in phosphor left of the item slots while a 追撃 waits. The JS stands it at the end of a row of the
+    /// attributes played this turn (createPlayed, bottom.js:27); that row is gone here (battle-visual-v1 §4.9).
+    /// </summary>
+    public sealed class HudFollowUp
     {
-        /// <summary>.ocbg-battle-attr.ocb-attr (hud.css:127).</summary>
-        private const string AttrHudCss = "position: absolute; box-sizing: border-box;";
-        /// <summary>.ocbg-battle-attr .ocb-count (hud.css:129).</summary>
-        private const string CountHudCss = "box-sizing: border-box; font-weight: 700; color: var(--ink);";
-        /// <summary>.ocbg-battle-attr-last (hud.css:130).</summary>
-        private const string LastCss = "position: absolute; left: 4px; right: 4px; bottom: -7px; height: 2px;";
         /// <summary>.ocbg-battle-followup (hud.css:131) on the DS .ocb-panel.</summary>
         private const string FollowCss =
             "position: absolute; box-sizing: border-box; min-width: 40px; height: 40px; padding: 0 6px; display: flex; align-items: center; "
@@ -48,79 +39,26 @@ namespace Trial.Battle
         /// <summary>.ocbg-battle-followup b (hud.css:132).</summary>
         private const string FollowBCss = "font: 700 24px/1 var(--font-mono); color: var(--phosphor); white-space: nowrap;";
 
-        private sealed class Slot
-        {
-            public CardKind Kind;
-            public HudKindLook Look;
-            public RectTransform El;
-            public RectTransform IconBox;
-            public RectTransform Badge;
-            public TextMeshProUGUI BadgeText;
-            public RectTransform Underline;
-            /// <summary>lit: null before the first bind.</summary>
-            public bool? Lit;
-        }
-
         private readonly BattleViewEnv _env;
-        private readonly List<Slot> _slots = new List<Slot>();
         private readonly RectTransform _follow;
         private readonly TextMeshProUGUI _followText;
         private int _followShown;
         private int _followToken;
-        private bool _shownAll;
 
-        // js: scenes/battle/hud/bottom.js:27
-        private HudPlayed(BattleViewEnv env)
+        public HudFollowUp(BattleViewEnv env)
         {
             _env = env;
-            RectTransform hud = env.Layer.Hud;
-            for (int i = 0; i < PlayedLayout.Order.Length; i++)
-            {
-                CardKind kind = PlayedLayout.Order[i];
-                HudKindLook look = HudUtil.KindLook[kind];
-                string css = SlotRule(false);
-                RectTransform el = Ocb.El(hud, "ocb-panel ocb-attr ocbg-battle-attr", css);
-                UiNode node = UiNode.Of(el);
-                node.Place(PlayedLayout.LeftOf(i), PlayedLayout.Top);
-                BoxStyle bs = Ocb.BoxOf(css);
-                Insets bw = bs.BorderWidths;
-                float cw = node.W - bw.Horizontal, ch = node.H - bw.Vertical;
-                // the icon's box (display: flex) centred in the frame (justify-content / align-items: center)
-                RectTransform iconBox = Ui.Div(el, "ocbg-battle-attr-icon");
-                UiNode.Of(iconBox).Place(bw.Left + (cw - PlayedLayout.IconSize) * 0.5f, bw.Top + (ch - PlayedLayout.IconSize) * 0.5f,
-                    PlayedLayout.IconSize, PlayedLayout.IconSize);
-                // the count badge: position absolute, right −8, top −8 of the frame's padding box; its border in the attribute's frame colour
-                string badgeCss = Ocb.AttrCountCss + CountHudCss + "border-color: " + look.Frame + ";";
-                RectTransform badge = Ocb.El(el, "ocb-count ocbg-battle-attr-count", badgeCss);
-                UiNode bn = UiNode.Of(badge);
-                Insets cb = Ocb.BoxOf(badgeCss).BorderWidths;
-                bn.Place(node.W - bw.Right + 8f - bn.W, bw.Top - 8f);
-                TextStyle bts = Ocb.TextOf(badgeCss);
-                TextMeshProUGUI badgeText = Ocb.Text(badge, "", bts, cb.Left, cb.Top, bn.W - cb.Horizontal, bts.LineHeightPx, TextAlign.Center, "text");
-                // the last-played underline: left 4, right 4, bottom −7 of the padding box, 2 tall, in the frame colour
-                RectTransform underline = Ocb.El(el, "ocbg-battle-attr-last", LastCss + "background: " + look.Frame + ";");
-                UiNode.Of(underline).Place(bw.Left + 4f, node.H - bw.Bottom + 7f - 2f, cw - 8f, 2f);
-                _slots.Add(new Slot
-                {
-                    Kind = kind, Look = look, El = el, IconBox = iconBox, Badge = badge, BadgeText = badgeText, Underline = underline,
-                });
-            }
             string followCss = Ocb.PanelCss + FollowCss;
-            _follow = Ocb.El(hud, "ocb-panel ocbg-battle-followup", followCss);
+            _follow = Ocb.El(env.Layer.Hud, "ocb-panel ocbg-battle-followup", followCss);
             _followText = Ocb.Text(_follow, "", Ocb.TextOf(followCss + FollowBCss), "b");
             UiNode fnode = UiNode.Of(_follow);
-            // It hangs from its right edge, so a wider number grows away from the row (PlayedLayout.FollowUpRight).
+            // It hangs from its right edge, so a wider number grows away from the slots.
             fnode.SetOrigin(1f, 0f);   // transform-origin: 100% 0
             LayoutFollow();
             fnode.Visible = false;
         }
 
-        private static string SlotCss(bool on) => Ocb.PanelCss + Ocb.AttrCss + AttrHudCss + (on ? Ocb.AttrOnCss : "");
-
-        /// <summary>The slot as it stands here: set into the painted frame it has no box of its own.</summary>
-        private string SlotRule(bool on) => SlotCss(on) + (_env.Frame != null ? BattleFrame.BareCss : "");
-
-        /// <summary>The badge's box: right edge at FollowUpRight, top 896, min 40 wide, its number centred.</summary>
+        /// <summary>The badge's box: right edge at FollowUpRight, min 40 wide, its number centred.</summary>
         private void LayoutFollow()
         {
             string followCss = Ocb.PanelCss + FollowCss;
@@ -129,13 +67,9 @@ namespace Trial.Battle
             TextStyle ts = Ocb.TextOf(followCss + FollowBCss);
             float tw = Ocb.TextWidth(Label.StateOf(_followText).Text ?? "", ts);
             float w = Math.Max(40f, tw + pad.Horizontal + bw.Horizontal), h = 40f;
-            UiNode.Of(_follow).Place(PlayedLayout.FollowUpRight - w, PlayedLayout.Top, w, h);
+            UiNode.Of(_follow).Place(ItemPlace.FollowUpRight - w, ItemPlace.FollowUpTop, w, h);
             Ocb.Flow(_follow, followCss, null, w, h);
         }
-
-        /// <summary>createPlayed(env): the four frames at PlayedLayout and the follow-up badge, in layer.hud.</summary>
-        // js: scenes/battle/hud/bottom.js:27
-        public static HudPlayed Create(BattleViewEnv env) => new HudPlayed(env);
 
         // js: scenes/battle/hud/bottom.js:53
         private void BindFollowUp(int n, bool animate)
@@ -171,37 +105,12 @@ namespace Trial.Battle
                 }).Forget();
         }
 
-        /// <summary>bind(played, animate) = PlayedAttributesView.Bind; `animate` false on a battle's opening frame.</summary>
-        // js: scenes/battle/hud/bottom.js:73
-        public void Bind(PlayedFrame played, bool animate)
-        {
-            _shownAll = played != null && played.Shown;
-            foreach (Slot s in _slots) if (s.El) UiNode.Of(s.El).Visible = _shownAll;
-            BindFollowUp(_shownAll ? played.FollowUp : 0, animate);
-            if (!_shownAll) return;
-            foreach (Slot s in _slots)
-            {
-                if (!s.El) continue;
-                int count = played.CountOf(s.Kind);
-                bool lit = count > 0;
-                if (s.Lit != lit)
-                {
-                    s.Lit = lit;
-                    Ui.Clear(s.IconBox);
-                    Ocb.Icon(s.IconBox, s.Look.Icon, PlayedLayout.IconSize, lit ? s.Look.InkRgba : DsTokens.Steel);
-                    // .is-on: opacity 1 (else --opacity-unplayed)
-                    Ocb.Restyle(s.El, SlotRule(lit), null, true);
-                }
-                UiNode.Of(s.Badge).Visible = lit;
-                Label.SetText(s.BadgeText, count.ToString(CultureInfo.InvariantCulture));
-                UiNode.Of(s.Underline).Visible = lit && played.Last.HasValue && played.Last.Value == s.Kind;
-            }
-        }
+        /// <summary>`animate` false on a battle's opening frame.</summary>
+        public void Bind(PlayedFrame played, bool animate) =>
+            BindFollowUp(played != null && played.Shown ? played.FollowUp : 0, animate);
 
-        // js: scenes/battle/hud/bottom.js:92
         public void Destroy()
         {
-            foreach (Slot s in _slots) if (s.El) Ui.Remove(s.El);
             if (_follow) Ui.Remove(_follow);
         }
     }

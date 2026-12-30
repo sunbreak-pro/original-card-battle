@@ -128,7 +128,7 @@ namespace Trial.Battle
 
     /// <summary>
     /// Unity (#820): a held blow's power before the enemy's Guard (the source's PreviewFor) and that Guard (the frame's). The tag
-    /// shows only what gets past (battle_ui_ux_v2 §3.2), so without these a fired 重撃 that the Guard swallows reads as the printed
+    /// shows only what gets past (battle_ui_ux_v2 §3.2), so without these a fired 「威力 +6」 that the Guard swallows reads as the printed
     /// value going through untouched.
     /// </summary>
     public sealed class GuardSplit
@@ -159,7 +159,7 @@ namespace Trial.Battle
     public sealed class ReleaseOpts
     {
         /// <summary>o.traitWord: a trait the card fires — its lamp swells 1.4× and this condition word leaves with the card ('' for none).</summary>
-        public string TraitWord = "";
+        public string FiredText = "";
     }
 
     /// <summary>hand.release's answer: { done, vanishedAt, face, keep }.</summary>
@@ -512,7 +512,7 @@ namespace Trial.Battle
         public bool Struck;
         /// <summary>plain: text only, no icon (a word, never read as a number).</summary>
         public bool Plain;
-        /// <summary>side: a 16 px label after the number (「+5 間合い」, 「壁」, 「×1.5 脆化」); '' none.</summary>
+        /// <summary>side: a 16 px label after the number (「+5」, 「壁」, 「×1.5 脆化」); '' none.</summary>
         public string Side = "";
         /// <summary>track(): the x of the figure it rides with now (null: stays).</summary>
         public Func<float?> Track;
@@ -677,6 +677,12 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:733
         Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1);
 
+        /// <summary>
+        /// The striker's own motion stands still for `ms` as its blow lands; a figure whose picture does not move has none. Not
+        /// in the JS (BattlePacing.HitFreezeMs).
+        /// </summary>
+        void Freeze(UnitSide side, float ms, int unit = -1);
+
         /// <summary>recoil(side, strong, ms, unit) = Recoil: Hit pose, leans away 7° (12° strong), shakes 10 px (20) ×3.</summary>
         // js: scenes/battle/field.js:763
         Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1);
@@ -827,6 +833,8 @@ namespace Trial.Battle
         public Action<bool> OnDrawer;
         /// <summary>onOmenHover(unit): the pointer over enemy `unit`'s badge (several enemies); −1 when it leaves.</summary>
         public Action<int> OnOmenHover;
+        /// <summary>A consumable's slot was clicked (or an arrow over a move's): the slot, and the way (+1 forward, −1 back).</summary>
+        public Action<int, int> OnItem;
     }
 
     /// <summary>One enemy figure the panels and badges follow (hud.follow's o.units row).</summary>
@@ -1140,7 +1148,7 @@ namespace Trial.Battle
     /// OmenBadgeView, StanceListView, StaminaTagView, PilesView, PileListView, BottomRightViews, the end-turn plate, Banner,
     /// ShowResult. The trial draws the corner, the speed and the journal button in the shared header band instead
     /// (Trial.Header's HeaderBar, #1074), where the old screen has CornerInfoView and BattleSpeedButton. Fills env.Geom.PileMiddle / OmenBox / OmenShown / OmenBoxes /
-    /// EndTurnBox / StatusBox / StatusBoxes / StanceBox / StanceSlot / CoversPointer / DrawerRight. Plays 'uiClick' for its buttons.
+    /// EndTurnBox / StatusBox / StatusBoxes / StanceBox / StanceSlot / CoversPointer. Plays 'uiClick' for its buttons.
     /// </summary>
     public interface IHud
     {
@@ -1179,6 +1187,9 @@ namespace Trial.Battle
         /// <summary>stamina: { showCost, glowReserve }.</summary>
         // js: scenes/battle/hud.js:575
         IHudStamina Stamina { get; }
+
+        /// <summary>Unity addition (battle_core_v4 §9.2): the consumables' slots.</summary>
+        IHudItems Items { get; }
 
         /// <summary>setEnemyTurn(on): ShowEnemyTurn's plate half — the end-turn plate at EnemyTurnShadeLayout.EndTurnAlpha (0.4).</summary>
         // js: scenes/battle/hud.js:580

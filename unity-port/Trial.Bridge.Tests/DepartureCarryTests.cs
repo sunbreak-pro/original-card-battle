@@ -61,7 +61,7 @@ namespace Trial.Bridge.Tests
                 new List<CardEntry> { new CardEntry("side_sweep", 1) }, InheritanceCore.Journal.WithPageCount(0));
             LifeStart s2 = Inheritance.StartLife(l);
             return Inheritance.RecordSurvival(s2.Lineage, null, new LifePlace(4, 9, NodeKind.Rest, RunPhase.Survived),
-                new List<CardEntry> { new CardEntry("reach_thrust", 1) }, InheritanceCore.Journal.WithPageCount(0));
+                new List<CardEntry> { new CardEntry("throw_blade", 1) }, InheritanceCore.Journal.WithPageCount(0));
         }
 
         /// <summary>A survivor's 出立 as the screen builds it: 45 cards, 4 tools (the 4th the bonus's), a consumable (js: limits.test.mjs:426, less its talent since #1045).</summary>

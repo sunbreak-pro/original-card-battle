@@ -22,7 +22,7 @@ namespace Journal
         /// <summary>条件出現: something that appears only when its condition holds. No entry yet (§2.2).</summary>
         ConditionalAppearance,
 
-        /// <summary>イベント: 泉 / 重い宝箱 / 特殊な食事 (encounters_and_rewards_v4.md §5).</summary>
+        /// <summary>イベント: 泉 / 重い宝箱 / 特殊な食事, and layer 1's 古い祠 (encounters_and_rewards_v4.md §5).</summary>
         Event,
     }
 
@@ -84,6 +84,8 @@ namespace Journal
             Spring(1, 20, 50),
             HeavyChest(1, "カード 1 枚と消耗品 1 個", 20),
             StrangeMeal(1, 30),
+            new DungeonEntry(EventId(1, "old_shrine"), DungeonEntryKind.Event, 1, "古い祠",
+                "消耗品を 1 つ供えると、カード 1 枚か頁 1 枚をもらえる", "森ごとに 1 つある。カードになるのは、戦闘で使える品を供えたとき"),
             Spring(2, 25, 40),
             HeavyChest(2, "カード 1 枚と頁 1 枚", 30),
             StrangeMeal(2, 30),

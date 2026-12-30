@@ -39,7 +39,7 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void EnemyGuard6_ThornShotWithItsHeavyBlowLit_IsRaw14_SoEightGetsThrough()
+        public void EnemyGuard6_ThornShotWithItsHeavyBlowLit_IsRaw10_SoFourGetsThrough()
         {
             // 棘の一射's 重撃 fires under 死力 (v4.13, #999): the player plays it with 2 stamina left.
             var state = Start(CardCatalog.ThornShot, gap: 1, enemyGuard: 6);
@@ -49,14 +49,14 @@ namespace BattleCore.Tests
 
             var preview = TurnLoop.Preview(state, id)!;
             Assert.That(preview.TraitHolds, Is.True);
-            Assert.That(preview.RawPower, Is.EqualTo(14), "the printed 8 plus 重撃's 6");
-            Assert.That(preview.Damage, Is.EqualTo(8));
+            Assert.That(preview.RawPower, Is.EqualTo(10), "the printed 4 plus 重撃's 6");
+            Assert.That(preview.Damage, Is.EqualTo(4));
 
             var blow = TurnLoop.PlayCard(state, id, NoRng).Events.OfType<DamageDealt>().Single();
-            Assert.That(blow.Raw, Is.EqualTo(14));
+            Assert.That(blow.Raw, Is.EqualTo(10));
             Assert.That(blow.Absorbed, Is.EqualTo(6));
-            Assert.That(blow.Damage, Is.EqualTo(8));
-            Assert.That(blow.TargetHpAfter, Is.EqualTo(hp - 8));
+            Assert.That(blow.Damage, Is.EqualTo(4));
+            Assert.That(blow.TargetHpAfter, Is.EqualTo(hp - 4));
             Assert.That(blow.TargetGuardAfter, Is.EqualTo(0));
         }
     }

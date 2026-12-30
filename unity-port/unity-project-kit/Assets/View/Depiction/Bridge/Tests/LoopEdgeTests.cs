@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -30,7 +31,7 @@ namespace Depiction.Bridge.Tests
         public void ATurnWithNothingToPlay_EndsAndTheBattleGoesOn()
         {
             // Twenty 突き (cost 3, reach 0〜1) at the opening gap of 3: nothing reaches.
-            var source = new CoreBattleSource(new BattleSetup(Enemies.PolearmWarped, Copies(CardCatalog.SideSweep, 20), 6), 1, suggestCards: true);
+            var source = new CoreBattleSource(new BattleSetup(RulePolearm.Def, Copies(CardCatalog.SideSweep, 20), 6), 1, suggestCards: true);
             ToThePlayer(source);
 
             Assert.Multiple(() =>
@@ -54,7 +55,7 @@ namespace Depiction.Bridge.Tests
         {
             // 20 cards, 5 a turn: the fifth turn start finds the draw pile empty and reshuffles.
             var deck = Copies(CardCatalog.Brace, 20);
-            var source = new CoreBattleSource(new BattleSetup(Enemies.PolearmWarped, deck, 6), 2, suggestCards: false);
+            var source = new CoreBattleSource(new BattleSetup(RulePolearm.Def, deck, 6), 2, suggestCards: false);
             int reshuffles = 0;
             for (int turn = 1; turn <= 6 && !source.Finished; turn++)
             {
@@ -73,10 +74,10 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void AHandThatReachesNobody_NeverStopsTheBattle()
         {
-            // A deck of nothing but 伸び突き (reach 1〜2) against 瘴牙の走竜, starting adjacent: its gap-0 branch bites and never steps away,
+            // A deck of nothing but 影踏み (reach 1〜2) against 瘴牙の走竜, starting adjacent: its gap-0 branch bites and never steps away,
             // so the whole hand reaches nobody every turn, and the battle must still run to its end. (投げ刃 reaches 0〜3 since
             // v4.5, #352, so it no longer serves.)
-            var source = new CoreBattleSource(new BattleSetup(Enemies.ShadowHound, Copies(CardCatalog.ReachThrust, 20), 6, StartGap: 0), 4, suggestCards: true);
+            var source = new CoreBattleSource(new BattleSetup(Enemies.ShadowHound, Copies(CardCatalog.ShadowLunge, 20), 6, StartGap: 0), 4, suggestCards: true);
             int turnsWithNothing = 0;
             int guard = 0;
             while (!source.Finished && guard++ < 3000)
@@ -105,7 +106,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void NoStaminaLeft_TheTurnStillEnds_AndRecoveryComesBack()
         {
-            var source = new CoreBattleSource(new BattleSetup(Enemies.PolearmWarped, PrototypeDeck.Build(), 6, PlayerStartStamina: 0), 5, suggestCards: true);
+            var source = new CoreBattleSource(new BattleSetup(RulePolearm.Def, PrototypeDeck.Build(), 6, PlayerStartStamina: 0), 5, suggestCards: true);
             ToThePlayer(source);
             // Turn 1 recovers 3 from 0: the leftmost payable cards spend it, then nothing is payable.
             while (source.SuggestedCardId.Length > 0)

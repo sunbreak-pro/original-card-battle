@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -15,14 +16,14 @@ namespace Depiction.Bridge.Tests
 
         private static readonly CardDef[] Hand =
         {
-            CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ReachThrust, CardCatalog.BackLeap,
+            CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ShadowLunge, CardCatalog.BackLeap,
         };
 
         private static (CoreScriptWriter Writer, BattleState Start, DepictionFrame Opening) Opened()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 2), BattleSetup.SliceFieldCells, StartGap: 2);
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 2), BattleSetup.SliceFieldCells, StartGap: 2);
             BattleState start = TurnLoop.Start(setup, NoShuffle).State;
-            var writer = new CoreScriptWriter(Enemies.PolearmWarped);
+            var writer = new CoreScriptWriter(RulePolearm.Def);
             return (writer, start, writer.Opening(start));
         }
 

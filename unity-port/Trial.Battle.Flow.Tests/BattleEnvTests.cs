@@ -116,7 +116,7 @@ namespace Trial.Battle.Flow.Tests
             var env = new BattleEnv();
             Assert.That(env.Geom.Figure?.Invoke(UnitSide.Player, -1), Is.Null);
             Assert.That(env.Geom.OmenBoxes?.Invoke() ?? Array.Empty<StageBox>(), Is.Empty, "JS `geom.omenBoxes ? … : []`");
-            Assert.That(env.Geom.JournalEdge?.Invoke(), Is.Null);
+            Assert.That(env.Geom.JournalOpen, Is.Null);
             env.Geom.PileMiddle = kind => new StagePoint(kind == PileKind.Draw ? 64f : 150f, 990f);
             Assert.That(env.Geom.PileMiddle(PileKind.Draw).X, Is.EqualTo(64f));
             env.Geom.Figure = (side, unit) => new FigureGeom { X = side == UnitSide.Player ? 400f : 1200f, Unit = unit };
@@ -314,7 +314,7 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(new HudOpts().ChainTotal, Is.EqualTo(1));
             Assert.That(new FollowArgs().Units, Is.Empty);
             Assert.That(new ResultInfo().Lines, Is.Empty);
-            Assert.That(new ReleaseOpts().TraitWord, Is.EqualTo(""));
+            Assert.That(new ReleaseOpts().FiredText, Is.EqualTo(""));
             Assert.That(new FigureGeom().Unit, Is.EqualTo(-1));
             Assert.That(new BattlePointer().IsMouse, Is.True);
         }

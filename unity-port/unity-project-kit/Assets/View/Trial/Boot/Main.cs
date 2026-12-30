@@ -335,7 +335,9 @@ namespace Trial.Boot
             },
             // journal.js imports EnemyPages itself; Trial.Script cannot, so the drawer is handed it.
             HasEnemyPage = EnemyPages.Has,
-            EnemyPage = EnemyPages.Page,
+            EnemyPage = (id, level) => EnemyPages.Page(id, level, Live?.Raw.Moves),
+            // The shelf is Trial.Battle's, which Trial.Meta does not reference.
+            EnemyPicture = FigureArtShelf.IdleOf,
         });
 
         // ------------------------------------------------------------------ main.js:121-210 the save
@@ -451,7 +453,7 @@ namespace Trial.Boot
             {
                 // The question comes over the title as it stands (title.js asks first with ctx.unreadable), and
                 // 「やめる」 leaves it there with the stored text untouched.
-                Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.NewOverUnreadable(Unreadable.Kept, Unreadable.Error))).Then(ok => { if (ok) Fresh(); });
+                Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.NewOverUnreadable(Unreadable.Kept))).Then(ok => { if (ok) Fresh(); });
             }
             else Fresh();
         }
@@ -585,7 +587,7 @@ namespace Trial.Boot
                 Live = null;
                 bool kept = Saves.KeepBrokenSave(_store);
                 ToTitle();
-                Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.CannotResume(kept, e))).Then(ok =>
+                Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.CannotResume(kept))).Then(ok =>
                 {
                     if (!ok || Save == null || !ReferenceEquals(Save.Life, l)) return;
                     if (l != null && l.Before != null)
@@ -761,6 +763,7 @@ namespace Trial.Boot
                 OpenJournal = (host, opts) =>
                 {
                     MetaJournalCtx ctx = JournalCtx("battle");
+                    ctx.EnemyPage = (id, level) => EnemyPages.Page(id, level, battle.Raw.MovesDuring(fight.Source.History));
                     if (opts != null)
                     {
                         ctx.EnemyIds = opts.EnemyIds;
@@ -800,7 +803,7 @@ namespace Trial.Boot
             Debug.LogError("battle failed: " + err);
             if (Live != null) Live.Log.ReplaceAll(LifeLog.TrimUnfinished(Live.Log));
             Persist();
-            Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.BattleFailed(err))).Then(ok =>
+            Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.BattleFailed())).Then(ok =>
             {
                 _failing = false;
                 if (ok) ResumeLife();
