@@ -317,6 +317,7 @@ namespace Trial.Bridge
         public IReadOnlyList<string> Offer => Raw.Offer;
         public IReadOnlyList<bool> OfferFits => Raw.OfferFits;
         public IReadOnlyList<string> ProofsWon => Raw.ProofsWon;
+        public IReadOnlyDictionary<string, ProofUse> ProofUses => Raw.ProofUses;
         public bool PicksGrowth => Raw.PicksGrowth;
 
         public bool OfferComesRaised => Raw.OfferComesRaised;
@@ -442,6 +443,8 @@ namespace Trial.Bridge
         public ExplorationState State => Raw.State;
         public bool Trial => Raw.Trial;
         public bool PicksGrowth => Raw.PicksGrowth;
+        public ProofOffer Proof => Raw.Proof;
+        public IReadOnlyDictionary<string, string> ProofsTaken => Raw.ProofsTaken;
         public int Life => Raw.Life;
         public ulong RunSeed => Raw.RunSeed;
         public IEnemyIntel Intel => Raw.Intel;
