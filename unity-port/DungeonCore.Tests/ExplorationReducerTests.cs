@@ -393,6 +393,27 @@ namespace DungeonCore.Tests
         }
 
         [Test]
+        public void WhereMovesTire_EveryMoveTakesStamina_NoneIsRefusedAtZero_AndAWinGivesItBack()
+        {
+            LayerProfile profile = Lair.Of(1, Region.Dragon), below = Lair.Of(2, Region.Dragon);
+            var state = ExplorationReducer.Enter(profile, profile.Map(11UL), RunLoadout.Empty, 40, PlayerMaxHp, 1, CalendarState.Fresh, movesTire: true);
+            Assert.That(state.Stamina, Is.EqualTo(1), "arriving is no move");
+            int entry = state.CurrentNodeId;
+            state = ExplorationReducer.Step(state, state.ReachableUnresolved().First(id => state.Map.Node(id).Kind != NodeKind.Rest));
+            Assert.That(state.Stamina, Is.Zero);
+            Assert.That(ExplorationReducer.CanStep(state, entry), Is.True);
+            state = ExplorationReducer.Step(state, entry);
+            Assert.That((state.Stamina, state.Hp), Is.EqualTo((0, 40)));
+
+            Assert.That(ExplorationReducer.ReportBattle(state, 30, 0).Stamina, Is.EqualTo(StaminaRules.FieldRecovery));
+            Assert.That(ExplorationReducer.ReportBattle(state, 30, 9).Stamina, Is.EqualTo(state.MaxStamina));
+            Assert.That(ExplorationReducer.ReportBattle(state, 0, 4).Stamina, Is.EqualTo(4), "a fall gives nothing");
+
+            var next = ExplorationReducer.Descend(ExplorationReducer.Interlude(state.With(phase: RunPhase.LayerCleared)), below, below.Map(3UL));
+            Assert.That(next.MovesTire, Is.True, "the rule goes down with the run");
+        }
+
+        [Test]
         public void TakingTheRestInTheKingRoomArrivesWithMoreStamina()
         {
             // 休息's +2 is a 一時変化 and carries into the king's battle.

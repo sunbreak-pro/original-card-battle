@@ -24,6 +24,7 @@ namespace Trial.Bridge.Tests
             DepartureChoice choice = surviveAt.HasValue ? Departure(ls) : Plain(ls);
             if (surviveAt.HasValue) choice.Deck = StrongDeck();
             LifeStartData start = Clone(Life.MakeStart(ls, choice));
+            if (surviveAt.HasValue) Seasoned(start);
             Expedition raw = Life.LifeSetup(start).Expedition;
             ExplorationState end = Walk(Recorder.RecordExpedition(raw),
                 (open, st) => surviveAt.HasValue ? open[open.Count - 1] : open[0], new WalkOptions { SurviveAt = surviveAt });
@@ -69,7 +70,8 @@ namespace Trial.Bridge.Tests
         [Test]
         public void AfterAFall_TheNextLifeStartsWithTheRanksReached_TheKindsAndTheJournal()
         {
-            var first = OneLife(Inheritance.NewLineage(7, carryOver: true));
+            // Lineage 8: a walk that wins a fight and raises a card before it falls.
+            var first = OneLife(Inheritance.NewLineage(8, carryOver: true));
             Assert.That(Inheritance.EndingOf(first.End.Phase), Is.Not.EqualTo(LifeEnding.Survived), "the walk goes down until it falls");
             Lineage l = first.Lineage;
             Assert.That(l.Traces, Is.Empty, "no trace under the carry-over");
@@ -130,7 +132,6 @@ namespace Trial.Bridge.Tests
         [Test]
         public void AfterAReturn_TheNextLifeStartsWithEveryTick_AndNoBonus()
         {
-            // Lineage 11: the walker falls on layer 1 in most of the others.
             var first = OneLife(Inheritance.NewLineage(11, carryOver: true), surviveAt: 1);
             Assert.That(first.End.Phase, Is.EqualTo(RunPhase.Survived));
             Lineage l = first.Lineage;

@@ -26,6 +26,22 @@ public enum Route
     Blind,
 }
 
+/// <summary>What a won fight grows (RunStart.PicksGrowth).</summary>
+public enum Growth
+{
+    /// <summary>The rule before the pick: every card played takes its 刻み, and a card is learned when the reward deals one.</summary>
+    Ticks,
+
+    /// <summary>The best card of the fight goes up, every time.</summary>
+    Raise,
+
+    /// <summary>A new card while there is one.</summary>
+    Learn,
+
+    /// <summary>One, then the other.</summary>
+    Turns,
+}
+
 public enum End
 {
     Cleared,
@@ -34,7 +50,7 @@ public enum End
     Stalled,
 }
 
-public sealed record Walked(End End, int Fights, int HpAtBoss, int HpLeft, int Learned);
+public sealed record Walked(End End, int Fights, int HpAtBoss, int HpLeft, int Learned, int Moves, IReadOnlyList<int> StaminaIn, IReadOnlyList<int> HpTaken);
 
 /// <summary>
 /// dotnet run --project LayerRun.Sim -- [--runs N] [--seed N] [--items]: the share of first lives (starter deck, nothing carried)
@@ -53,13 +69,13 @@ public static class Program
     {
         Console.OutputEncoding = Encoding.UTF8;
         int runs = 200, seed = 1;
-        bool packs = args.Contains("--items");
-        args = args.Where(a => a != "--items").ToArray();
+        bool packs = args.Contains("--items"), growth = args.Contains("--growth");
+        args = args.Where(a => a is not ("--items" or "--growth")).ToArray();
         for (int i = 0; i < args.Length; i += 2)
         {
             if (i + 1 >= args.Length || !int.TryParse(args[i + 1], out int value) || value < 1 || args[i] is not ("--runs" or "--seed"))
             {
-                Console.Error.WriteLine("usage: LayerRun.Sim [--runs N] [--seed N] [--items]");
+                Console.Error.WriteLine("usage: LayerRun.Sim [--runs N] [--seed N] [--items | --growth]");
                 return 2;
             }
             if (args[i] == "--runs") runs = value;
@@ -69,6 +85,12 @@ public static class Program
         if (packs)
         {
             WritePacks(runs, seed);
+            return 0;
+        }
+
+        if (growth)
+        {
+            WriteGrowth(runs, seed);
             return 0;
         }
 
@@ -115,39 +137,68 @@ public static class Program
         }
     }
 
+    /// <summary>battle_core_v4.md §3.2's table: what is picked after every win, against the 刻み that raised every card played.</summary>
+    private static void WriteGrowth(int runs, int seed)
+    {
+        Console.Write("| after a win | moves take stamina | policy | cleared % | blind: cleared % | median fights | median moves | median stamina before a fight | median HP a fight takes |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
+        foreach ((Growth growth, bool tire) in new[] { (Growth.Ticks, false), (Growth.Raise, false), (Growth.Ticks, true), (Growth.Raise, true), (Growth.Learn, true), (Growth.Turns, true) })
+        foreach (Positioning policy in new[] { Positioning.Neutral, Positioning.Away })
+        {
+            Walked[] Go(Route route)
+            {
+                var walks = new Walked[runs];
+                Parallel.For(0, runs, i => walks[i] = Walk(unchecked((ulong)(seed * 1_000_003L + i)), route, new GreedyPlayer(policy), null, true, growth, tire));
+                return walks;
+            }
+            string Cleared(Walked[] walks) => Text(100.0 * walks.Count(w => w.End == End.Cleared) / runs);
+            Walked[] known = Go(Route.Fight), blind = Go(Route.Blind);
+            Console.Write($"| {growth} | {(tire ? "yes" : "no")} | {policy} | {Cleared(known)} | {Cleared(blind)} | {Median(blind, w => w.Fights)} | {Median(blind, w => w.Moves)} | " +
+                $"{Text(Criteria.Median(blind.SelectMany(w => w.StaminaIn)))} | {Text(Criteria.Median(blind.SelectMany(w => w.HpTaken)))} |\n");
+        }
+    }
+
     private static string Text(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
     private static string Median(IReadOnlyCollection<Walked> walks, Func<Walked, int> of) =>
         walks.Count == 0 ? "—" : Text(Criteria.Median(walks.Select(of)));
 
-    private static Walked Walk(ulong seed, Route route, GreedyPlayer player, string[] pack = null, bool inBattle = true)
+    private static Walked Walk(ulong seed, Route route, GreedyPlayer player, string[] pack = null, bool inBattle = true, Growth growth = Growth.Turns, bool tire = true)
     {
-        var ex = new Expedition(new RunStart { Seed = seed, Loadout = new RunLoadout(null, (pack ?? Array.Empty<string>()).Select(TrialItems.Consumable).ToList(), RunLoadout.ToolSlots, true), MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed) }, null, null, null, null, new ExpeditionOptions { Trial = true });
+        var ex = new Expedition(new RunStart { Seed = seed, Loadout = new RunLoadout(null, (pack ?? Array.Empty<string>()).Select(TrialItems.Consumable).ToList(), RunLoadout.ToolSlots, true), MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed), MovesTire = tire, PicksGrowth = growth != Growth.Ticks }, null, null, null, null, new ExpeditionOptions { Trial = true });
         ExplorationSession s = ex.Session;
-        int owned = ex.Owned.Count, fights = 0, hpAtBoss = 0;
+        int owned = ex.Owned.Count, fights = 0, hpAtBoss = 0, moves = 0, won = 0;
+        var staminaIn = new List<int>();
+        var hpTaken = new List<int>();
         for (int guard = 0; guard < 500; guard++)
         {
             ExplorationState state = s.State;
-            Walked Done(End end) => new Walked(end, fights, hpAtBoss, state.Hp, ex.Owned.Count - owned);
+            Walked Done(End end) => new Walked(end, fights, hpAtBoss, state.Hp, ex.Owned.Count - owned, moves, staminaIn, hpTaken);
 
             if (s.HasPendingBattle)
             {
                 bool boss = state.Map.Node(s.PendingBattleNode).Kind == NodeKind.Boss;
                 if (boss) hpAtBoss = state.Hp;
+                staminaIn.Add(state.Stamina);
                 EncounterBattle battle = ex.StartEncounter();
                 while (!battle.Over)
                 {
                     fights++;
                     if (!Fight(battle, player, inBattle)) return Done(End.Stalled);
                 }
-                bool won = battle.Won;
                 ex.Return();
+                hpTaken.Add(state.Hp - s.State.Hp);
                 state = s.State;
-                if (!won) return Done(boss ? End.FellToBoss : End.FellBeforeBoss);
+                if (!battle.Won) return Done(boss ? End.FellToBoss : End.FellBeforeBoss);
                 if (boss) return Done(End.Cleared);
                 continue;
             }
-            if (ex.Offer.Count > 0) { ex.Learn(ex.Offer[0]); continue; }
+            if (ex.Raises.Count > 0 && (growth == Growth.Raise || growth == Growth.Turns && won % 2 == 0 || ex.Offer.Count == 0))
+            {
+                ex.Raise(ex.Raises[0].CardId);
+                won++;
+                continue;
+            }
+            if (ex.Offer.Count > 0) { ex.Learn(ex.Offer[0]); won++; continue; }
             if (ex.PendingResult != null) { ex.CloseResult(); continue; }
             if (s.HasPendingStep) { s.Act(ScreenAction.ConfirmStep); continue; }
             if (s.HasPendingEvent) { if (!s.Act(ScreenAction.AcceptEvent)) s.Act(ScreenAction.DeclineEvent); continue; }
@@ -156,6 +207,7 @@ public static class Program
             if (s.TrainingWaiting) { s.PutOffTraining(); continue; }
             if (state.IsOver) return Done(End.FellBeforeBoss);
             if (UseItem(s)) continue;
+            moves++;
             if (!s.Step(s.DoorNode >= 0 ? s.DoorNode : route == Route.Blind ? NextBlind(s) : Next(state.Map, state.CurrentNodeId, route, seed))) throw new InvalidOperationException($"seed {seed}: the step was refused");
         }
         throw new InvalidOperationException($"seed {seed}: the walk did not end");

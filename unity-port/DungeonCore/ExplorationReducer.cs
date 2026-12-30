@@ -53,8 +53,9 @@ namespace DungeonCore
             int stamina,
             CalendarState calendar,
             int tempMaxStaminaMod = 0,
-            bool trial = false) =>
-            EnterLayer(profile, map, loadout, hp, maxHp, stamina, calendar, tempMaxStaminaMod, trial, nextStepFree: false);
+            bool trial = false,
+            bool movesTire = false) =>
+            EnterLayer(profile, map, loadout, hp, maxHp, stamina, calendar, tempMaxStaminaMod, trial, nextStepFree: false, movesTire);
 
         private static ExplorationState EnterLayer(
             LayerProfile profile,
@@ -66,7 +67,8 @@ namespace DungeonCore
             CalendarState calendar,
             int tempMaxStaminaMod,
             bool trial,
-            bool nextStepFree)
+            bool nextStepFree,
+            bool movesTire)
         {
             if (profile == null) throw new ArgumentNullException(nameof(profile));
             if (map == null) throw new ArgumentNullException(nameof(map));
@@ -89,18 +91,21 @@ namespace DungeonCore
                 loadout,
                 RunPhase.Exploring,
                 trial,
-                nextStepFree);
+                nextStepFree,
+                movesTire);
 
             return Resolve(fresh, map.EntryId, RestChoice.Rest);
         }
 
         /// <summary>
         /// Moves to a neighbouring node. Stepping back over a node that is already resolved is
-        /// free; entering a new one costs one day.
+        /// free; entering a new one costs one day. Where moves tire (ExplorationState.MovesTire) either takes stamina,
+        /// and a move is never refused for want of it.
         /// </summary>
         public static ExplorationState Step(ExplorationState state, int nodeId, RestChoice choice = RestChoice.Rest)
         {
             if (!CanStep(state, nodeId)) throw new ExplorationRuleException(WhyNoStep(state, nodeId));
+            if (state.MovesTire) state = state.With(stamina: Math.Max(0, state.Stamina - StaminaRules.MoveCost));
             if (state.HasResolved(nodeId)) return state.With(currentNodeId: nodeId);
             return Resolve(state, nodeId, choice);
         }
@@ -248,14 +253,16 @@ namespace DungeonCore
                 state.Calendar,
                 state.TempMaxStaminaMod,
                 state.Trial,
-                state.NextStepFree);
+                state.NextStepFree,
+                state.MovesTire);
         }
 
         /// <summary>
         /// Hands a battle's result back to the run. HP and stamina carry across battles
         /// (concept-v3.md §7.1); the battle's own max-stamina swings do not (battle_core_v4.md §6.2). Winning the
         /// king room's boss fight brings the region's king down (CalendarState.KingDown). Wiring this to the battle
-        /// core itself is #99.
+        /// core itself is #99. Where moves tire, the breath a new node gave (StaminaRules.FieldRecovery) comes
+        /// with the win instead (dungeon_exploration_v4.md §4.3).
         /// </summary>
         public static ExplorationState ReportBattle(ExplorationState state, int hpAfter, int staminaAfter)
         {
@@ -264,6 +271,7 @@ namespace DungeonCore
             int hp = Math.Max(0, Math.Min(state.MaxHp, hpAfter));
             int stamina = Math.Max(0, Math.Min(state.MaxStamina, staminaAfter));
             if (hp == 0) return state.With(hp: hp, stamina: stamina, phase: RunPhase.Fallen);
+            if (state.MovesTire) stamina = Math.Min(state.MaxStamina, stamina + StaminaRules.FieldRecovery);
 
             if (!IsKingFight(state)) return state.With(hp: hp, stamina: stamina);
 
@@ -337,7 +345,7 @@ namespace DungeonCore
 
             // Stamina recovers by 3 for every new node outside battle, up to the max (concept-v3.md §12-16).
             int maxStamina = StaminaRules.MaxStamina(temp);
-            int stamina = Math.Min(maxStamina, state.Stamina + StaminaRules.FieldRecovery);
+            int stamina = Math.Min(maxStamina, state.Stamina + (state.MovesTire ? 0 : StaminaRules.FieldRecovery));
             if (choice == RestChoice.Rest && node.Kind == NodeKind.Rest) stamina = maxStamina;
 
             // The boss fight is still ahead: a loss turns this into Fallen in ReportBattle. The king's fall waits for

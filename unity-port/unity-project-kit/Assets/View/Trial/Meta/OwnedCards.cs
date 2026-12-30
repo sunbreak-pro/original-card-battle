@@ -442,7 +442,7 @@ namespace Trial.Meta
         {
             const float gap = 24f;
 
-            // 習熟: the step, and the ticks toward the next one against the profile's threshold.
+            // 習熟: the step and what the next one brings. No ticks: a step comes from a pick (RunStart.PicksGrowth).
             RectTransform m = Section(below, "ocbg-meta-mastery", 0f, w);
             float y = SectionTop(m, MetaText.Mastery, w);
             RectTransform rankRow = Ui.Div(m, "ocbg-meta-mastery-rank", 0f, y, w, 0f);
@@ -467,17 +467,14 @@ namespace Trial.Meta
             else if (capped)
             {
                 // One card of a life holds 3 段 (concept-v3 §14 1 つの生の段数; MasteryBook.Rerank stops the rest at 2).
-                // The ticks keep counting but buy no step, so the bar and 次の名 would read as stuck.
+                // 次の名 would read as stuck.
                 string holderId = _book.TopRankHolder;
                 BattleCore.CardDef holder = BattleCore.CardCatalog.All.FirstOrDefault(d => d.Id == holderId);
                 string holderName = holder != null ? Grown(holder).Name : holderId;
                 y += CappedLine(m, MetaText.TopTaken(holderName), y, w) + 10f;
-                y += Block(m, MetaText.TicksSoFar(ticks), MetaStyle.Text(MasteryPCss + TicksPCss), 0f, y, w, "p ocbg-meta-mastery-ticks") + 10f;
             }
             else
             {
-                int need = info != null && info.Need.HasValue ? info.Need.Value : profile.Thresholds[rank];
-                y += NextRow(m, ticks, need, y, w) + 10f;
                 string nextName = profile.NameAt(rank + 1);
                 if (!string.IsNullOrEmpty(nextName)) y += Block(m, MetaText.NextName(nextName), ps, 0f, y, w, "p") + 10f;
             }
@@ -562,31 +559,6 @@ namespace Trial.Meta
             BoxGraphic box = BoxGraphic.Make(parent, CappedCss, 0f, y, w, h, "p ocbg-meta-mastery-capped");
             Label.Make(box.rectTransform, text, s, border + padX, padY, tw, th, "text");
             return h;
-        }
-
-        /// <summary>
-        /// .ocbg-meta-mastery-next at (0, y): 「次の段まで」, the ticks bar (1fr) and 「刻み t / need」, a grid of auto / 1fr /
-        /// auto with gap 12, centred on the row; returns the row's height.
-        /// </summary>
-        private static float NextRow(RectTransform parent, int ticks, int need, float y, float w)
-        {
-            TextStyle spanStyle = MetaStyle.Text(MasteryNextCss);
-            TextStyle bStyle = MetaStyle.Text(MasteryNextCss + MasteryNextBCss);
-            string label = MetaText.NextRank, count = MetaText.TicksLine(ticks, need);
-            float spanW = TextMeasure.Width(label, spanStyle), bW = TextMeasure.Width(count, bStyle);
-            float rowH = Math.Max(spanStyle.LineHeightPx, Math.Max(bStyle.LineHeightPx, 10f));
-            RectTransform row = Ui.Div(parent, "ocbg-meta-mastery-next", 0f, y, w, rowH);
-            UiNode.Of(row);
-            Label.Make(row, label, spanStyle, 0f, (rowH - spanStyle.LineHeightPx) / 2f, null, null, "span");
-            float barX = spanW + 12f, barW = Math.Max(0f, w - spanW - bW - 24f);
-            BoxGraphic bar = BoxGraphic.Make(row, TicksCss, barX, (rowH - 10f) / 2f, barW, 10f, "ocbg-meta-ticks");
-            // i: the padding box's height, min(100, ticks / need) of its width, clipped by the rounded overflow: hidden
-            float pct = Math.Min(100f, 100f * ticks / need);
-            BoxGraphic fill = BoxGraphic.Make(bar.rectTransform, TicksFillCss, 1f, 1f, Math.Max(0f, barW - 2f) * pct / 100f, 8f, "i");
-            List<Vec2> clip = bar.ClipPolygon(paddingBox: true);
-            fill.ClipConvex = clip.Select(p => new Vec2(p.X - 1f, p.Y - 1f)).ToList();
-            Label.Make(row, count, bStyle, w - bW, (rowH - bStyle.LineHeightPx) / 2f, null, null, "b");
-            return rowH;
         }
 
         /// <summary>A lasting row (p: flex, centred, gap 8): ∞ 18 px hp-text and the text; returns its height.</summary>

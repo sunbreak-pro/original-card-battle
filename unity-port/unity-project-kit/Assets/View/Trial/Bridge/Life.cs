@@ -246,6 +246,7 @@ namespace Trial.Bridge
             if (lifeStart == null) throw new ArgumentNullException(nameof(lifeStart));
             return new LifeStartData
             {
+                PicksGrowth = true,
                 V = LifeStartData.Version,
                 Generation = lifeStart.Life.Generation,
                 Name = lifeStart.Life.Name,
@@ -369,6 +370,8 @@ namespace Trial.Bridge
                 MapFor = MapFor,
                 Calendar = calendar ?? CalendarState.Fresh,
                 DeepestBefore = deepestBefore,
+                MovesTire = start.PicksGrowth,
+                PicksGrowth = start.PicksGrowth,
             };
             // The journal the heir set out with (INHERITANCE.md R-13: a survivor's whole journal): its 開示度 go to the
             // Expedition's journal, its rare pages to the Expedition's page count (ExpeditionOptions.StartPages).

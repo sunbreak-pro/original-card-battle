@@ -3,7 +3,7 @@
 // ExplorationSession, the EncounterBattle and each CoreBattleSource in a Proxy that logs every call but the read-only
 // ones; C# has no Proxy, so each gets a facade with one method per state-changing call the game makes:
 //
-//   E  StartEncounter / Return / Abandon / Learn / Train / CloseResult / ShowTaken / CloseTaken / Inherit
+//   E  StartEncounter / Return / Abandon / Learn / Raise / Train / CloseResult / ShowTaken / CloseTaken / Inherit
 //   S  Step / Jump / UseConsumable / Act / Escape / Toggle / OpenTraining / PutOffTraining
 //   B  StartNext / Finish
 //   C  AdvanceAuto / EndTurn / TryPlay / TakeFreeStep / UseItem
@@ -68,13 +68,13 @@ namespace Trial.Bridge
         {
             "Screen", "CanOpen", "DisclosureOf", "HandIn", "PreviewFor", "Inspect", "RefusalText", "HasPlayableCard",
             "toJSON", "equals", "constructor", "NextLaunch", "TryDescend", "MapOf", "SyncLife", "CanUseSlot", "EventAt", "CanTeleport", "TargetFor",
-            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph", "MovesAfter", "MovesDuring",
+            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph", "MovesAfter", "MovesDuring", "MasteryAfterRaise",
         });
 
         /// <summary>The calls the facades log, as "Tag.Method" (app.md §2.4; rules.md §7.2).</summary>
         public static readonly IReadOnlyList<string> Logged = Array.AsReadOnly(new[]
         {
-            "E.StartEncounter", "E.Return", "E.Abandon", "E.Learn", "E.Train", "E.CloseResult", "E.ShowTaken", "E.CloseTaken", "E.Inherit",
+            "E.StartEncounter", "E.Return", "E.Abandon", "E.Learn", "E.Raise", "E.Train", "E.CloseResult", "E.ShowTaken", "E.CloseTaken", "E.Inherit",
             "S.Step", "S.Jump", "S.UseConsumable", "S.Act", "S.Escape", "S.Toggle", "S.OpenTraining", "S.PutOffTraining",
             "B.StartNext", "B.Finish",
             "C.AdvanceAuto", "C.EndTurn", "C.TryPlay", "C.TakeFreeStep", "C.UseItem",
@@ -127,6 +127,7 @@ namespace Trial.Bridge
         {
             if (table == null) throw new ArgumentNullException(nameof(table));
             table.Add("E", "Inherit", (c, a) => c.Expedition.Inherit(TakenOf(a)));
+            table.Add("E", "Raise", (c, a) => c.Expedition.Raise(a.String(0)));
             table.Add("E", "CloseResult", (c, a) => c.Expedition.CloseResult());
             table.Add("E", "ShowTaken", (c, a) => c.Expedition.ShowTaken(ReceiptOf(a)));
             table.Add("E", "CloseTaken", (c, a) => c.Expedition.CloseTaken());
@@ -260,6 +261,13 @@ namespace Trial.Bridge
             return r;
         }
 
+        public bool Raise(string cardId)
+        {
+            bool r = Raw.Raise(cardId);
+            _rec.Logged("E", "Raise", cardId);
+            return r;
+        }
+
         public bool Train(string cardId)
         {
             bool r = Raw.Train(cardId);
@@ -308,6 +316,9 @@ namespace Trial.Bridge
         public Departure Tools => Raw.Tools;
         public IReadOnlyList<string> Offer => Raw.Offer;
         public IReadOnlyList<bool> OfferFits => Raw.OfferFits;
+        public bool PicksGrowth => Raw.PicksGrowth;
+        public IReadOnlyList<RankUp> Raises => Raw.Raises;
+        public MasteryBook MasteryAfterRaise(string cardId) => Raw.MasteryAfterRaise(cardId);
         public IReadOnlyList<string> Consumables => Raw.Consumables;
         public IReadOnlyList<string> WaitingConsumables => Raw.WaitingConsumables;
         public int Pages => Raw.Pages;
@@ -426,6 +437,7 @@ namespace Trial.Bridge
         // through the recorded session). The Keeper is read only here: it is the Expedition's to set.
         public ExplorationState State => Raw.State;
         public bool Trial => Raw.Trial;
+        public bool PicksGrowth => Raw.PicksGrowth;
         public int Life => Raw.Life;
         public ulong RunSeed => Raw.RunSeed;
         public IEnemyIntel Intel => Raw.Intel;

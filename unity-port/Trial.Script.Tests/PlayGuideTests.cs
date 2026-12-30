@@ -108,18 +108,21 @@ namespace Trial.Script.Tests
         }
 
         [Test]
-        public void ANewNode_CostsOneDay_AndGivesBackStamina_WalkingBackCostsNone()
+        public void ANewNode_CostsOneDay_WalkingBackCostsNone_BothTakeStamina_AWinGivesItBack()
         {
             const int maxHp = 50;
             LayerProfile profile = Lair.Of(1, Region.Dragon);
-            ExplorationState entered = ExplorationReducer.Enter(profile, profile.Map(11UL), RunLoadout.Empty, maxHp, maxHp, 2, CalendarState.Fresh);
+            ExplorationState entered = ExplorationReducer.Enter(profile, profile.Map(11UL), RunLoadout.Empty, maxHp, maxHp, 5, CalendarState.Fresh, movesTire: true);
             int entry = entered.CurrentNodeId;
             int next = entered.ReachableUnresolved().First();
             ExplorationState stepped = ExplorationReducer.Step(entered, next, RestChoice.Train);
             Assert.That(stepped.DaysLeft, Is.EqualTo(entered.DaysLeft - 1), "a new node: 1 day");
-            Assert.That(stepped.Stamina, Is.EqualTo(entered.Stamina + StaminaRules.FieldRecovery));
-            Assert.That(Row(PlayGuide.CarryPageId, "回復する手段"), Does.Contain($"新しいノードに入るたびに、スタミナが {StaminaRules.FieldRecovery} 戻る"));
-            Assert.That(ExplorationReducer.Step(stepped, entry).DaysLeft, Is.EqualTo(stepped.DaysLeft), "walking back: no day");
+            Assert.That(stepped.Stamina, Is.EqualTo(entered.Stamina - StaminaRules.MoveCost));
+            ExplorationState back = ExplorationReducer.Step(stepped, entry);
+            Assert.That((back.DaysLeft, back.Stamina), Is.EqualTo((stepped.DaysLeft, stepped.Stamina - StaminaRules.MoveCost)), "walking back: no day");
+            Assert.That(Row(PlayGuide.CarryPageId, "探索で減るもの"), Does.Contain($"1 回移動するたびに、スタミナが {StaminaRules.MoveCost} 減る。通ったノードへ戻るときも減る"));
+            Assert.That(ExplorationReducer.ReportBattle(back, maxHp, 2).Stamina, Is.EqualTo(2 + StaminaRules.FieldRecovery));
+            Assert.That(Row(PlayGuide.CarryPageId, "回復する手段"), Does.Contain($"戦闘に勝つたびに、スタミナが {StaminaRules.FieldRecovery} 戻る"));
         }
 
         [Test]
@@ -155,9 +158,9 @@ namespace Trial.Script.Tests
         // ------------------------------------------------------------------ 札の成長: the numbers against Mastery
 
         [Test]
-        public void TheTicks_AndTheSteps_AreTheCores()
+        public void ThePickAfterAWin_AndTheSteps_AreTheCores()
         {
-            string ticks = Row(PlayGuide.GrowthPageId, "刻み");
+            string ticks = Row(PlayGuide.GrowthPageId, "勝ったあとの二択");
             Assert.That(ticks, Does.Contain($"出したあともスタミナが {Constants.ReserveThreshold} 以上残っている（出す前が {Constants.DesperateThreshold} 以下のときも数える）"));
             Assert.That(Mastery.Answer(OmenKind.Attack), Is.EqualTo(BattleAttribute.Guard));
             Assert.That(Mastery.Answer(OmenKind.Guard), Is.EqualTo(BattleAttribute.Skill));
@@ -167,11 +170,8 @@ namespace Trial.Script.Tests
                 "four conditions, one tick each");
             Assert.That(ticks.Split('\n').Count(l => l.StartsWith("・", StringComparison.Ordinal)), Is.EqualTo(4));
 
-            string steps = Row(PlayGuide.GrowthPageId, "段");
-            Assert.That(steps, Does.Contain($"刻みが {string.Join("・", Constants.MasteryThresholds)} に届くと"));
-            Assert.That(steps, Does.Contain($"（一部の札は {string.Join("・", Constants.MasteryThresholdsReform)}）"));
-            Assert.That(Constants.MasteryThresholds.Count, Is.EqualTo(Mastery.TopRank));
-            Assert.That(steps, Does.Contain($"選んだ 1 枚に刻みを {Constants.TrainingTicks} 足せる"));
+            Assert.That(ticks, Does.Contain($"うまく使えた {Expedition.RaiseChoices} 種まで"));
+            Assert.That(Row(PlayGuide.GrowthPageId, "訓練"), Does.Contain("選んだ 1 枚を 1 段上げられる"));
 
             string up = Row(PlayGuide.GrowthPageId, "段が上がると");
             Assert.That(up, Does.Contain($"{Mastery.TopRank} 段目まで上がれるのは {Constants.MasteryTopRankCards} 枚だけ"));

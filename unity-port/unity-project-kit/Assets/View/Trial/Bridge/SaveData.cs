@@ -277,6 +277,12 @@ namespace Trial.Bridge
         /// <summary>The card kinds the explorer carries in under the carry-over (#1025), or null: none.</summary>
         public List<string> Owned { get; set; }
 
+        /// <summary>
+        /// The life was begun under the pick after a win and moves that tire (RunStart.PicksGrowth / MovesTire). A life
+        /// begun before keeps the rules its log was recorded on. Written only when set.
+        /// </summary>
+        public bool PicksGrowth { get; set; }
+
         /// <summary>The seed as the number the cores take (JS BigInt(start.seed)). Throws <see cref="SaveFormatException"/> when it is not a decimal u64.</summary>
         public ulong SeedValue
         {
@@ -315,6 +321,7 @@ namespace Trial.Bridge
             }
             if (Wood != null) o["wood"] = PlayerKnowledge.WoodToJson(Wood);
             if (Owned != null) o["owned"] = new List<object>(Owned);
+            if (PicksGrowth) o["picksGrowth"] = true;
             return o;
         }
 
@@ -365,6 +372,7 @@ namespace Trial.Bridge
                 }
                 s.Mastery = DroppedCards.Mastery(s.Mastery);
             }
+            s.PicksGrowth = JsonNumber.Truthy(o["picksGrowth"]);
             if (o["owned"] != null) s.Owned = DroppedCards.Kinds(ChoiceData.Strings(o["owned"], "owned"));
             return s;
         }

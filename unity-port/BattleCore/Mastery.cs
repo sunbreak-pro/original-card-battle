@@ -546,6 +546,28 @@ namespace BattleCore
             return Rerank(ticks);
         }
 
+        /// <summary>
+        /// Whether <see cref="Raise"/> takes this card: it grows, is below step 3, and step 3 is not another card's
+        /// already (<see cref="Constants.MasteryTopRankCards"/>).
+        /// </summary>
+        public bool CanRaise(string cardId)
+        {
+            int rank = RankOf(cardId);
+            return ProfileOf(cardId) != null && rank < Mastery.TopRank && (rank < Mastery.TopRank - 1 || TopRankHolder == null);
+        }
+
+        /// <summary>
+        /// One whole step for one card (battle_core_v4 §3.2 「勝ったあとの二択」). Its ticks go up to the step's threshold, so
+        /// a book raised this way reads the same as one that earned the ticks.
+        /// </summary>
+        public MasteryResult Raise(string cardId)
+        {
+            if (!CanRaise(cardId)) throw new InvalidOperationException($"{cardId} has no step left to take");
+            var ticks = TickTable();
+            ticks[cardId] = Math.Max(TicksOf(cardId), ProfileOf(cardId)!.Thresholds[RankOf(cardId)]);
+            return Rerank(ticks);
+        }
+
         /// <summary>The card as this life has grown it. A card with no profile or at step 0 is returned as it is.</summary>
         public CardDef Mastered(CardDef def)
         {

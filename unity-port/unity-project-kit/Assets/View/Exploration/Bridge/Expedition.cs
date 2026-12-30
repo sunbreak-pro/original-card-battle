@@ -330,7 +330,7 @@ namespace Exploration.Bridge
         /// </summary>
         public IReadOnlyList<IReadOnlyList<RankUp>> RankUpsByFight()
         {
-            if (Battle == null) return Array.Empty<IReadOnlyList<RankUp>>();
+            if (Battle == null || PicksGrowth) return Array.Empty<IReadOnlyList<RankUp>>();
             var byFight = new List<IReadOnlyList<RankUp>>();
             MasteryBook book = Mastery;
             foreach (FoughtBattle fought in Battle.Fought)
@@ -365,9 +365,12 @@ namespace Exploration.Bridge
             IReadOnlyList<LearnedMoves> written = Trial ? WriteMoves(battle) : null; // Trial extension: before the levels, which read it
             foreach (FoughtBattle fought in battle.Fought)
             {
-                MasteryResult result = Mastery.AfterBattle(fought.State);
-                Mastery = result.Book;
-                ranks.AddRange(result.RankUps);
+                if (!PicksGrowth)
+                {
+                    MasteryResult result = Mastery.AfterBattle(fought.State);
+                    Mastery = result.Book;
+                    ranks.AddRange(result.RankUps);
+                }
                 plays.AddRange(fought.State.History.MasteryPlays);
 
                 foreach (string id in fought.Fight.EnemyIds)
@@ -397,6 +400,7 @@ namespace Exploration.Bridge
             // Trial extension: the pile was spent when the roll wanted a card and none was dealt (§4.3).
             bool pileSpent = Trial && battle.Won && rest.CardChoices.Count == 0 && PileWanted(handIn, reward);
             _offer = (reward.Offered.Count > 0 ? reward.Offered : rest.CardChoices).ToList();
+            if (PicksGrowth && battle.Won) LayGrowth(handIn, plays);
             _consumables.AddRange(rest.Consumables);
 
             var pagesRead = new List<string>();
@@ -479,6 +483,7 @@ namespace Exploration.Bridge
             if (cardId == null || !_offer.Contains(cardId)) return false;
             Take(cardId);
             _offer.Clear();
+            _raises.Clear();
             if (Trial) LearnedOnResult();
             DealTurnedPages();
             return true;
@@ -515,8 +520,9 @@ namespace Exploration.Bridge
         {
             SyncLife();
             if (cardId == null || !_owned.Contains(cardId)) return false;
+            if (PicksGrowth && !Mastery.CanRaise(cardId)) return false;
             if (!Session.SpendTrainingMark()) return false;
-            Mastery = Mastery.Train(cardId).Book;
+            Mastery = (PicksGrowth ? Mastery.Raise(cardId) : Mastery.Train(cardId)).Book;
             return true;
         }
 
@@ -583,6 +589,7 @@ namespace Exploration.Bridge
             _journal.Clear();
             foreach (var pair in _startJournal) _journal[pair.Key] = pair.Value;
             _offer = new List<string>();
+            _raises.Clear();
             _consumables.Clear();
             _waiting.Clear();
             _inheritedPages.Clear();

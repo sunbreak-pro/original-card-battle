@@ -50,7 +50,7 @@ namespace Exploration
                 HpLabel = $"HP {state.Hp} / {state.MaxHp}",
                 StaminaLabel = $"スタミナ {state.Stamina} / {state.MaxStamina}",
                 MaxStaminaLabel = MaxStaminaLabel(state),
-                MarksLabel = $"訓練の刻み {state.TrainingMarks}",
+                MarksLabel = session.PicksGrowth ? $"訓練 残り {state.TrainingMarks} 回" : $"訓練の刻み {state.TrainingMarks}",
                 Nodes = nodes,
                 Edges = Edges(session, nodes, entryWait),
                 Layout = MapLayout.ForRows(state.Map.RowCount),
@@ -335,7 +335,7 @@ namespace Exploration
                     int gain = session.Trial ? System.Math.Min(share, System.Math.Max(0, state.MaxHp - state.Hp)) : share;
                     lines.Add($"休む: HP +{gain}（最大の {ExplorationReducer.RestHpPercent}%{(gain < share ? ExplorationText.CappedMark : "")}）・" +
                               $"スタミナ全回復・最大スタミナ +{ExplorationReducer.RestMaxStaminaBonus}");
-                    lines.Add("訓練する: 選んだ 1 枚に習熟の刻み 1");
+                    lines.Add(session.PicksGrowth ? "訓練する: 選んだ 1 枚の習熟が 1 段上がる" : "訓練する: 選んだ 1 枚に習熟の刻み 1");
                     lines.Add("どちらか 1 つだけを選ぶ");
                     var herb = state.Loadout.Consumables.FirstOrDefault(c => c.Kind == ReliefKind.HealHp);
                     if (herb != null)

@@ -161,7 +161,64 @@ namespace Exploration.Bridge
             _result = null;
             _eventsClosed = Session.Events.Count;
             _offer.Clear();
+            _raises.Clear();
             return true;
+        }
+
+        /// <summary>A won encounter's growth is picked (RunStart.PicksGrowth).</summary>
+        public bool PicksGrowth => Session.PicksGrowth;
+
+        /// <summary>How many of the cards a fight was won with may be picked to go up.</summary>
+        public const int RaiseChoices = 3;
+
+        private readonly List<string> _raises = new List<string>();
+
+        /// <summary>
+        /// The 段 a pick may give after a won encounter instead of a card of <see cref="Offer"/>: the cards that met the
+        /// most 習熟の文脈 in it, the best first. Empty when no pick waits, and always without PicksGrowth.
+        /// </summary>
+        public IReadOnlyList<RankUp> Raises
+        {
+            get
+            {
+                SyncLife();
+                return _raises.Select(id => new RankUp(id, Mastery.RankOf(id), Mastery.RankOf(id) + 1)).ToList();
+            }
+        }
+
+        /// <summary>The mastery book as <see cref="Raise"/> of this card would leave it, for the card's face at its next 段.</summary>
+        public MasteryBook MasteryAfterRaise(string cardId) => Mastery.CanRaise(cardId) ? Mastery.Raise(cardId).Book : Mastery;
+
+        /// <summary>
+        /// Picks a card of <see cref="Raises"/>: it goes up one 段, and the new cards on offer are given up. False when it
+        /// is not among them.
+        /// </summary>
+        public bool Raise(string cardId)
+        {
+            SyncLife();
+            if (cardId == null || !_raises.Contains(cardId)) return false;
+            Mastery = Mastery.Raise(cardId).Book;
+            _raises.Clear();
+            _offer.Clear();
+            LearnedOnResult();
+            return true;
+        }
+
+        private const ulong GrowthSalt = 0x2545F4914F6CDD1DUL;
+
+        /// <summary>Lays out a won encounter's pick: the cards that may go up, and new cards when its reward dealt none.</summary>
+        private void LayGrowth(BattleHandIn handIn, IReadOnlyList<MasteryPlay> plays)
+        {
+            _raises.Clear();
+            _raises.AddRange(plays
+                .GroupBy(p => p.CardId, StringComparer.Ordinal)
+                .Where(g => Mastery.CanRaise(g.Key) && _deck.Any(c => c.Def.Id == g.Key))
+                .OrderByDescending(g => g.Sum(p => p.Ticks)).ThenByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+                .Take(RaiseChoices)
+                .Select(g => g.Key));
+            if (_offer.Count > 0) return;
+            ulong seed = RewardSeed(Session.RunSeed, handIn.Layer, Session.PendingBattleNode) ^ GrowthSalt;
+            _offer = CardPile.Deal(handIn.Layer, _owned, new DungeonCore.SeededRng(seed)).ToList();
         }
 
         /// <summary>
@@ -334,6 +391,8 @@ namespace Exploration.Bridge
             CarvingKnown = start.CarvingKnown,
             MapFor = start.MapFor,
             DeepestBefore = start.DeepestBefore,
+            MovesTire = start.MovesTire,
+            PicksGrowth = start.PicksGrowth,
         };
 
         /// <summary>The enemies of the fights fought, each once, in the order the journal is written (js: the 開示度 Map's order).</summary>

@@ -31,6 +31,12 @@ namespace DungeonCore
         /// <summary>Stamina recovered outside battle, once per new node (concept-v3.md §12-16).</summary>
         public const int FieldRecovery = 3;
 
+        /// <summary>
+        /// Stamina one move on the map takes in a run whose moves tire (ExplorationState.MovesTire,
+        /// dungeon_exploration_v4.md §4.3), down to 0. There <see cref="FieldRecovery"/> comes with a won encounter, not with a new node.
+        /// </summary>
+        public const int MoveCost = 1;
+
         /// <summary>max = clamp(10 + clamp(temp, −4..+10), 3..20).</summary>
         public static int MaxStamina(int tempModifierSum)
         {

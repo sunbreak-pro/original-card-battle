@@ -188,14 +188,14 @@ namespace Trial.Bridge
         // ------------------------------------------------------------------ the life's log
 
         /// <summary>
-        /// A logged call's arguments with its card ids read through the table: E.Learn and E.Train name a card, and
+        /// A logged call's arguments with its card ids read through the table: E.Learn, E.Raise and E.Train name a card, and
         /// E.Inherit carries the take's cards (TakenLegacy.ToJson), which Expedition.Inherit looks up in the catalog.
         /// Other calls name cards by instance id only, which <see cref="Deck"/> keeps.
         /// </summary>
         public static List<object> CallArgs(string tag, string method, List<object> args)
         {
             if (tag != "E" || args == null || args.Count == 0) return args;
-            if ((method == "Learn" || method == "Train") && args[0] is string id && IsDropped(id))
+            if ((method == "Learn" || method == "Raise" || method == "Train") && args[0] is string id && IsDropped(id))
             {
                 var copy = new List<object>(args);
                 copy[0] = SuccessorOf(id);

@@ -435,6 +435,27 @@ namespace BattleCore.Tests
         // ---- 習熟訓練 ----
 
         [Test]
+        public void Raise_GivesOneWholeStep_UpToTheTop_WhichOneCardHolds()
+        {
+            string first = MasteryProfiles.All[0].CardId, second = MasteryProfiles.All[1].CardId;
+            var book = MasteryBook.Begin();
+            for (int rank = 1; rank <= Mastery.TopRank; rank++)
+            {
+                Assert.That(book.CanRaise(first), Is.True);
+                MasteryResult up = book.Raise(first);
+                Assert.That(up.RankUps, Is.EqualTo(new[] { new RankUp(first, rank - 1, rank) }));
+                book = up.Book;
+                Assert.That(book.TicksOf(first), Is.EqualTo(book.ProfileOf(first)!.Thresholds[rank - 1]));
+            }
+            Assert.That(book.CanRaise(first), Is.False, "the top");
+            book = book.Raise(second).Book.Raise(second).Book;
+            Assert.That(book.CanRaise(second), Is.False, "another card holds step 3");
+            Assert.That(() => book.Raise(second), Throws.InvalidOperationException);
+            string flat = CardCatalog.All.First(c => book.ProfileOf(c.Id) == null).Id;
+            Assert.That(book.CanRaise(flat), Is.False, "a card that never grows");
+        }
+
+        [Test]
         public void Training_GivesTheNamedCardOneTick_AndIsJudgedAtOnce()
         {
             var book = MasteryBook.Begin(new[] { Profile("lance", MasteryKind.Extend) }).AfterBattle(Tally(("lance", 2))).Book;

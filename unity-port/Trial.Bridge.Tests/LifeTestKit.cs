@@ -136,8 +136,8 @@ namespace Trial.Bridge.Tests
                         }
                     }
                     ex.Return();
-                    if (ex.Offer.Count > 0) ex.Learn(ex.Offer[0]);
-                    else if (opts.Screens && ex.PendingResult != null) ex.CloseResult();
+                    if (Grow(ex)) continue;
+                    if (opts.Screens && ex.PendingResult != null) ex.CloseResult();
                     continue;
                 }
                 if (s.HasPendingStep) { s.Act(ScreenAction.ConfirmStep); continue; }
@@ -147,7 +147,7 @@ namespace Trial.Bridge.Tests
                 if (opts.Screens)
                 {
                     // The explore scene's own cards: a chest's pick, a result card, the training card.
-                    if (ex.Offer.Count > 0) { ex.Learn(ex.Offer[0]); continue; }
+                    if (Grow(ex)) continue;
                     if (ex.PendingResult != null) { ex.CloseResult(); continue; }
                     if (ex.PendingTaken != null) { ex.CloseTaken(); continue; }
                     if (s.TrainingWaiting) { s.PutOffTraining(); continue; }
@@ -188,6 +188,14 @@ namespace Trial.Bridge.Tests
                 if (node.Kind == NodeKind.Trace && !st.HasResolved(node.Id)) opts.OnTrace?.Invoke(st.Profile.Layer);
                 Assert.That(s.Step(node.Id), Is.True, "step refused");
             }
+        }
+
+        /// <summary>The pick after a win or at a chest: a card up a 段 and a new card by turns. False when nothing waits.</summary>
+        public static bool Grow(RecordedExpedition ex)
+        {
+            int Made(string method) => ex.Log.Count(e => e.Tag == "E" && e.Method == method);
+            if (ex.Raises.Count > 0 && (ex.Offer.Count == 0 || Made("Raise") <= Made("Learn"))) return ex.Raise(ex.Raises[0].CardId);
+            return ex.Offer.Count > 0 && ex.Learn(ex.Offer[0]);
         }
 
         /// <summary>The first step of the shortest way over resolved nodes to the nearest unresolved one, or null.</summary>
@@ -254,6 +262,19 @@ namespace Trial.Bridge.Tests
             CardCatalog.GaleThrust, CardCatalog.GuardThrust, CardCatalog.CrescentCut, CardCatalog.RisingCut, CardCatalog.BloodGale,
             CardCatalog.Pierce, CardCatalog.BoarRush, CardCatalog.StoneThrow, CardCatalog.GuardWalk, CardCatalog.MowDown,
         }, 2);
+
+        /// <summary>
+        /// The start with every card of its deck that grows at 段 2, as earlier lives would have raised them. Since a win
+        /// raises one card only, a walker of a first life does not come back from layer 1 even with <see cref="StrongDeck"/>.
+        /// </summary>
+        public static LifeStartData Seasoned(LifeStartData start)
+        {
+            MasteryBook book = MasteryBook.Begin();
+            foreach (string id in start.Choice.Deck.Select(r => r.DefId).Distinct(StringComparer.Ordinal).Where(id => MasteryBook.Begin().CanRaise(id)))
+                book = book.Raise(id).Book.Raise(id).Book;
+            start.Mastery = book.Records.Values.ToList();
+            return start;
+        }
 
         /// <summary>survivor.test.mjs departure: the prototype deck, nothing carried.</summary>
         public static DepartureChoice Plain(LifeStart lifeStart) => new DepartureChoice

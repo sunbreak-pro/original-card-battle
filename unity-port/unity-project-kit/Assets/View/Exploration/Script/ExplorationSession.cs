@@ -38,6 +38,16 @@ namespace Exploration
 
         public RunLoadout Loadout { get; set; } = RunLoadout.Empty;
 
+        /// <summary>Every move on the map takes stamina, and it comes back with a win, not a new node (ExplorationState.MovesTire).</summary>
+        public bool MovesTire { get; set; }
+
+        /// <summary>
+        /// A won encounter grows the deck by one thing the player picks (battle_core_v4.md §3.2 「勝ったあとの二択」): a card
+        /// it was won with goes up one 段, or a new card is learned. No 段 comes of itself, and a 習熟訓練 gives a whole
+        /// 段. Read in trial mode only; false keeps the ticks.
+        /// </summary>
+        public bool PicksGrowth { get; set; }
+
         /// <summary>The traces earlier lives left and nobody collected (#106). Empty for a first life; a save (#109) hands its own in.</summary>
         public TraceLedger Traces { get; set; } = TraceLedger.Empty;
 
@@ -89,6 +99,9 @@ namespace Exploration
         private readonly System.Collections.Generic.HashSet<int> _surveyedLayers = new System.Collections.Generic.HashSet<int>();
 
         /// <summary>An イベント node resolves on arrival: trial mode, or RunStart.ResolvesEvents (#718).</summary>
+        /// <summary>段 come only from a pick (<see cref="RunStart.PicksGrowth"/>).</summary>
+        public bool PicksGrowth => Trial && _start.PicksGrowth;
+
         internal bool ResolvesEvents => Trial || _start.ResolvesEvents;
 
         /// <summary>
@@ -607,7 +620,8 @@ namespace Exploration
                 _start.Stamina,
                 _calendar,
                 0,
-                Trial);
+                Trial,
+                _start.MovesTire);
 
             // The entry node is resolved on arrival, and it is always a battle (dungeon_exploration_v4.md §4.1).
             Arrived(State.CurrentNodeId);

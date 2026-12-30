@@ -68,7 +68,8 @@ namespace DungeonCore
             RunLoadout loadout,
             RunPhase phase,
             bool trial = false,
-            bool nextStepFree = false)
+            bool nextStepFree = false,
+            bool movesTire = false)
         {
             Profile = profile ?? throw new ArgumentNullException(nameof(profile));
             Map = map ?? throw new ArgumentNullException(nameof(map));
@@ -84,6 +85,7 @@ namespace DungeonCore
             Phase = phase;
             Trial = trial;
             NextStepFree = nextStepFree;
+            MovesTire = movesTire;
         }
 
         public LayerProfile Profile { get; }
@@ -134,6 +136,12 @@ namespace DungeonCore
         public bool Trial { get; }
 
         /// <summary>
+        /// Every move on the map takes StaminaRules.MoveCost, walking back included, and StaminaRules.FieldRecovery comes
+        /// with a won encounter instead of a new node (dungeon_exploration_v4.md §4.3). False is the C# before the rule.
+        /// </summary>
+        public bool MovesTire { get; }
+
+        /// <summary>
         /// The max stamina the next battle starts from. A battle's own swings of the maximum are applied on top of
         /// this inside the battle and never written back (battle_core_v4.md §6.2).
         /// </summary>
@@ -178,6 +186,7 @@ namespace DungeonCore
                 loadout ?? Loadout,
                 phase ?? Phase,
                 trial ?? Trial,
-                nextStepFree ?? NextStepFree);
+                nextStepFree ?? NextStepFree,
+                MovesTire);
     }
 }

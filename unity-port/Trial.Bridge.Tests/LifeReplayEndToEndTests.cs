@@ -147,13 +147,14 @@ namespace Trial.Bridge.Tests
         }
 
         /// <summary>出立 (main.js onSetOut + beginLife): the lineage moves to the life in progress, the life is saved before it begins.</summary>
-        private static void SetOut(App app, LifeStart ls, DepartureChoice choice)
+        private static void SetOut(App app, LifeStart ls, DepartureChoice choice, bool seasoned = false)
         {
             object before = Inheritance.ToJson(app.Lineage);
             app.Lineage = ls.Lineage;
             app.Keeper.Save.Life = LifeSave.Departing(before);
             if (choice.DeckSave != null) app.Keeper.Save.DeckSave = choice.DeckSave;
             LifeStartData start = Life.MakeStart(ls, choice);
+            if (seasoned) Seasoned(start);
             app.LifeNo++;
             app.Live = Life.BeginLife(start, new LifeLog(), "", null, app.Lineage, app.OnCall);
             app.Keeper.Live = app.Live;
@@ -265,15 +266,14 @@ namespace Trial.Bridge.Tests
                     RunEncounter(app, play);
                     ex.Return();
                     app.Persist("戦闘から戻った");
-                    if (ex.Offer.Count > 0) ex.Learn(ex.Offer[0]);
-                    else if (ex.PendingResult != null) ex.CloseResult();
+                    if (!Grow(ex) && ex.PendingResult != null) ex.CloseResult();
                     continue;
                 }
                 if (s.HasPendingStep) { s.Act(ScreenAction.ConfirmStep); continue; }
                 if (s.HasPendingEvent) { if (!s.Act(ScreenAction.AcceptEvent) && !s.Act(ScreenAction.OfferItem, "0")) s.Act(ScreenAction.DeclineEvent); continue; }
                 if (s.HasPendingFound) { if (!s.Act(ScreenAction.TakeFound, "0")) s.Act(ScreenAction.LeaveFound); continue; }
                 if (s.HasPendingSurvey) { s.Act(ScreenAction.ChooseSurvey, s.SurveyChoices[0]); continue; }
-                if (ex.Offer.Count > 0) { ex.Learn(ex.Offer[0]); continue; }
+                if (Grow(ex)) continue;
                 if (ex.PendingResult != null) { ex.CloseResult(); continue; }
                 if (s.TrainingWaiting)
                 {
@@ -356,9 +356,9 @@ namespace Trial.Bridge.Tests
         }
 
         // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive; a change to one of
-        // them can ask for other seeds. With layer 1's wood (#1085), only 1025, 1031 and 1098 of the 81 lineages
-        // tried play the story: in the rest, life 2 falls or misses the trace.
-        [TestCase(1025UL)]
+        // them can ask for other seeds. With the pick after a win, 27 of the 100 lineages from 1000 play the story: in the
+        // rest, life 2 falls or misses the trace.
+        [TestCase(1002UL)]
         [TestCase(1098UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
@@ -378,7 +378,7 @@ namespace Trial.Bridge.Tests
             Assert.That(ls2.TraceLayers, Does.Contain(traceLayer));
             DepartureChoice choice2 = Departure(ls2, 2);
             choice2.Deck = StrongDeck();
-            SetOut(app, ls2, choice2);
+            SetOut(app, ls2, choice2, seasoned: true);
             Expedition raw2 = app.Live.Raw;
             ExplorationState end2 = WalkLife(app, Play.Leftmost, surviveAt: traceLayer, memoAt: "二代目のメモ", useItems: true);
             Assert.That(raw2.InheritedTraceId, Is.Not.Null, "life 2 took the trace");
