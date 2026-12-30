@@ -68,6 +68,10 @@ namespace Trial.Battle
         /// set in (the app calls Refresh when it closes); null: the battle has no map.
         /// </summary>
         public Action<HeaderContent, float> OnMap;
+        /// <summary>Opens the owned cards, to read, over the battle (the app calls Refresh when it closes); null: the battle has none.</summary>
+        public Action OnCards;
+        /// <summary>The deck's count on the owned cards' button.</summary>
+        public int DeckCount;
         /// <summary>ctx.settingsInBattle: the gear and Esc's last step open the settings in a fight (the game passes true).</summary>
         public bool SettingsInBattle;
         /// <summary>ctx.onSettings(): open the app's settings over the battle (it calls Refresh when it closes).</summary>
@@ -219,6 +223,7 @@ namespace Trial.Battle
                 OnSpeed = () => { if (PlayerCore != null) PlayerCore.CycleSpeed(); },
                 OnJournal = () => Overlays.ToggleJournal(),
                 OnMap = ctx.OnMap == null ? (Action)null : () => Overlays.OpenMap(),
+                OnCards = ctx.OnCards == null ? (Action)null : () => Overlays.OpenCards(),
                 OnSettings = () => Overlays.OpenSettings(),
                 // battle-visual-v1 §4.1 (review 19): no gear, unless the app asks for one (ctx.settingsInBattle).
                 SettingsInBattle = BattleOverlays.SettingsInBattleOf(ctx),
@@ -234,6 +239,7 @@ namespace Trial.Battle
             {
                 LayerTitle = ctx.LayerTitle ?? "",
                 Calendar = ctx.CalendarDaysLeft.HasValue ? HeaderCalendar.Of(ctx.CalendarDaysLeft.Value, ctx.CalendarFrozen) : null,
+                DeckCount = ctx.DeckCount,
             });
             // js: scenes/battle/BattleScene.js:173
             HandView = Hand.Create(env, new HandOpts

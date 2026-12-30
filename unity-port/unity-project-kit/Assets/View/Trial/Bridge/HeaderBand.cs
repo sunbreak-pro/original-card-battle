@@ -213,6 +213,16 @@ namespace Trial.Bridge
         public static bool Fits(HeaderLeftRow row, float buttonsLeft) =>
             row != null && row.Right <= buttonsLeft - ButtonsClearance;
 
+        /// <summary>
+        /// The place's name without its bracketed region (「第 7 層　爛れた世界樹の間（寄生の領域）」), for a row that does not
+        /// fit even without a frozen calendar's note: with every button standing, the battle's two tags leave the longest title no room.
+        /// </summary>
+        public static string ShortPlace(string name)
+        {
+            int at = name == null ? -1 : name.IndexOf('（');
+            return at > 0 && name.EndsWith("）", StringComparison.Ordinal) ? name.Substring(0, at) : name ?? "";
+        }
+
         // ---- the buttons ------------------------------------------------------------------------------------------
 
         /// <summary>
@@ -231,7 +241,7 @@ namespace Trial.Bridge
         /// <summary>The buttons stand centred in the content box.</summary>
         public const float ButtonY = (InnerH - ButtonH) / 2f;
 
-        /// <summary>A disabled button (the battle's owned cards, the exploration's while a card waits).</summary>
+        /// <summary>A disabled button (the exploration's owned cards while a card waits, the battle's once it is over).</summary>
         public const float DisabledOpacity = 0.4f;
 
         public static float ButtonW(float labelW) => Math.Max(ButtonMinW, Math.Max(ButtonIcon, labelW) + 2f * (ButtonPadX + ButtonBorder));
@@ -249,8 +259,7 @@ namespace Trial.Bridge
         /// <summary>
         /// The buttons right-aligned to the band's padding, 8 apart: the speed and the separator, the owned cards, the
         /// map, the journal, the settings. A button whose width is 0 does not stand, and the rest close up. The separator goes with
-        /// the speed: it parts the battle's own switch from the buttons every screen shares, so without the owned cards
-        /// (the battle, #1074) it stands between the speed and the map.
+        /// the speed: it parts the battle's own switch from the buttons that open something to read.
         /// </summary>
         public static HeaderButtonRow ButtonRow(float speedW, float ownedCardsW, float mapW, float journalW, float settingsW, float inset = 0f)
         {
@@ -295,10 +304,11 @@ namespace Trial.Bridge
         /// </summary>
         public const float BadgeOutRight = 6f, BadgeOutTop = 6f, BadgeMinW = 30f, BadgeH = 24f, BadgePadX = 6f;
 
-        public static TableBox BadgeBox(TableBox button, float textW)
+        /// <param name="lift">How far the band stands above the screen's top (<see cref="FrameLift"/>): the pill stops at the screen's edge.</param>
+        public static TableBox BadgeBox(TableBox button, float textW, float lift = 0f)
         {
             float w = Math.Max(BadgeMinW, textW + 2f * BadgePadX);
-            return new TableBox(button.Right + BadgeOutRight - w, button.Y - BadgeOutTop, w, BadgeH);
+            return new TableBox(button.Right + BadgeOutRight - w, Math.Max(lift, button.Y - BadgeOutTop), w, BadgeH);
         }
 
         // ---- a button's bubble ------------------------------------------------------------------------------------
@@ -340,8 +350,8 @@ namespace Trial.Bridge
 
         /// <summary>
         /// What each button's bubble says on a screen: what it opens and its key, as the exploration's band named them. J and
-        /// Esc open the journal and the settings on all four screens, and M the map in battle; C opens the owned cards on the exploration only (the
-        /// base, the table and the battle have no C key), so elsewhere the bubble names no key.
+        /// Esc open the journal and the settings on all four screens, and M the map in battle; C opens the owned cards on the exploration and in
+        /// battle (the base and the table have no C key), so elsewhere the bubble names no key.
         /// </summary>
         public static string TipOf(HeaderScreen screen, HeaderButtonKind kind)
         {
@@ -349,7 +359,7 @@ namespace Trial.Bridge
             {
                 case HeaderButtonKind.Speed: return BattleSpeed.Tooltip;
                 case HeaderButtonKind.OwnedCards:
-                    return screen == HeaderScreen.Explore ? global::Exploration.ExplorationText.CardsButton : OwnedCardsWord;
+                    return screen == HeaderScreen.Explore || screen == HeaderScreen.Battle ? global::Exploration.ExplorationText.CardsButton : OwnedCardsWord;
                 case HeaderButtonKind.Map: return global::Exploration.ExplorationText.MapButton;
                 case HeaderButtonKind.Journal: return global::Exploration.ExplorationText.JournalButton;
                 case HeaderButtonKind.Settings: return global::Exploration.ExplorationText.SettingsButton;
@@ -511,10 +521,10 @@ namespace Trial.Bridge
         public static class Css
         {
             public const string Band = "background: var(--panel); border-bottom: 1px solid var(--rule); box-shadow: 0 6px 18px rgba(16,20,29,.6);";
-            /// <summary>On the battle's painted lintel (battle-visual-v1 §4.13) the band is only a shade under its texts: open in the middle, where the picture shows. Its foot fades out over the iron rail (y 58–73) in rows of 3 px, side by side: shades laid over one another add up their rounding into stripes.</summary>
+            /// <summary>On the battle's painted lintel (battle-visual-v1 §4.13) the band is only a shade under its texts: open in the middle, where the picture shows, and whole again before the speed (x 1345). Its foot fades out over the iron rail (y 58–73) in rows of 3 px, side by side: shades laid over one another add up their rounding into stripes.</summary>
             public static readonly string BandOnFrame = "background: " + string.Join(", ",
                 new (int Y, int H, float Of)[] { (0, 64, 1f), (64, 3, .83f), (67, 3, .67f), (70, 3, .5f), (73, 3, .33f), (76, 3, .17f) }.Select(r =>
-                    "linear-gradient(90deg, " + Shade(.66f * r.Of) + " 0%, " + Shade(.66f * r.Of) + " 40%, " + Shade(0f) + " 60%, " + Shade(0f) + " 72%, " + Shade(.6f * r.Of) + " 83%) 0 " + r.Y + "px / 100% " + r.H + "px no-repeat")) + ";";
+                    "linear-gradient(90deg, " + Shade(.66f * r.Of) + " 0%, " + Shade(.66f * r.Of) + " 40%, " + Shade(0f) + " 58%, " + Shade(0f) + " 60%, " + Shade(.6f * r.Of) + " 70%) 0 " + r.Y + "px / 100% " + r.H + "px no-repeat")) + ";";
 
             private static string Shade(float alpha) => "rgba(11,13,20," + alpha.ToString("0.###", CultureInfo.InvariantCulture) + ")";
 

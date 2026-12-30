@@ -782,6 +782,8 @@ namespace Trial.Boot
                 // Esc and the gear open 設定・セーブ in a fight too, with 「保存して閉じる」: a fight is saved move by move
                 // (tier1 R1-16, #462), so つづきから comes back to the same moment (settings.js 'battle').
                 OnMap = OpenMapInBattle,
+                OnCards = () => OpenOverlay(ExploreOverlayKind.Cards),
+                DeckCount = raw.Deck.Count,
                 SettingsInBattle = true,
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.Battle),
                 OnSettingsChange = next =>
