@@ -123,5 +123,22 @@ namespace Backdrop.Tests
             ArtCrop same = BackdropArt.Nearer(ArtCrop.Whole, 1f, feet);
             Assert.That(same.W, Is.EqualTo(1f));
         }
+
+        [Test]
+        public void TheWideArt_HasItsOwnFile_ForLayersWithASlot()
+        {
+            Assert.That(BackdropArt.WideResourcePath(1, false), Is.EqualTo("Backdrops/layer-1-wide"));
+            Assert.That(BackdropArt.WideResourcePath(4, true), Is.EqualTo("Backdrops/layer-4-boss-wide"));
+            Assert.That(BackdropArt.WideResourcePath(0, false), Is.Null);
+        }
+
+        [Test]
+        public void TheWideArt_ShowsTheLayersArtAtOne_AndAllOfItAtItsFurthest()
+        {
+            const float feet = 750f / 1080f;
+            // the layer's art was laid at x 960, y 750 (top-left) of the 3840 × 2160 wide art
+            AssertCrop(BackdropArt.Nearer(ArtCrop.Whole, BackdropArt.WideReach, feet), 0.25f, 1f - (750f + 1080f) / 2160f, 0.5f, 0.5f);
+            AssertCrop(BackdropArt.Nearer(ArtCrop.Whole, 0.5f * BackdropArt.WideReach, feet), 0f, 0f, 1f, 1f);
+        }
     }
 }
