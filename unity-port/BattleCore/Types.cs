@@ -524,6 +524,9 @@ namespace BattleCore
     {
         public Reach ReachOrDefault => Reach ?? Reach.Default;
 
+        /// <summary>command_battle_v1 §3: the blow goes past Guard and leaves it standing. No card sets it.</summary>
+        public bool Pierces { get; init; }
+
         public IReadOnlyList<StatusGrant> StatusList => Statuses ?? Array.Empty<StatusGrant>();
 
         /// <summary>Whether any status of this face lands on the opponent (and so reads the reach).</summary>
@@ -937,6 +940,17 @@ namespace BattleCore
         bool FreeStep = false,
         int LastMove = 0)
     {
+        // command_battle_v1 §3: three marks only the command battle sets. 0 / false leaves every card rule as it was.
+
+        /// <summary>Damage the player gives back to the next enemy whose attack lands, once; gone at the player's next turn start.</summary>
+        public int Riposte { get; init; }
+
+        /// <summary>Taken off each attack of an enemy's next phase (its first blow), after the multiplier; gone when the phase ends.</summary>
+        public int Dulled { get; init; }
+
+        /// <summary>An enemy's next action does not happen. An enemy of two actions still takes its second.</summary>
+        public bool Stalled { get; init; }
+
         /// <summary>The permanent effects held, oldest first; empty for none.</summary>
         public IReadOnlyList<StanceEntry> StanceList => Stances ?? Array.Empty<StanceEntry>();
 

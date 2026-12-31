@@ -33,6 +33,8 @@
   <Project Path="Trial.Script.Tests/Trial.Script.Tests.csproj" />
   <Project Path="Trial.Battle.Flow/Trial.Battle.Flow.csproj" />
   <Project Path="Trial.Battle.Flow.Tests/Trial.Battle.Flow.Tests.csproj" />
+  <Project Path="CommandCore/CommandCore.csproj" />
+  <Project Path="CommandCore.Tests/CommandCore.Tests.csproj" />
   <Project Path="InheritanceCore/InheritanceCore.csproj" />
   <Project Path="InheritanceCore.Tests/InheritanceCore.Tests.csproj" />
 </Solution>

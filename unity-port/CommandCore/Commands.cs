@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace CommandCore
+{
+    /// <summary>command_battle_v1 §2: the three kinds. A fight holds up to <see cref="CommandRules.SlotsPerKind"/> of each.</summary>
+    public enum CommandKind
+    {
+        Attack,
+        Skill,
+        Guard,
+    }
+
+    /// <summary>What a technique's 光る条件 reads, from before the technique is used.</summary>
+    public enum LitWhen
+    {
+        Never,
+
+        /// <summary>The technique before this one moved the player.</summary>
+        JustMoved,
+
+        /// <summary>The target shows no attack.</summary>
+        FoeNotAttacking,
+
+        /// <summary>The target shows a move.</summary>
+        FoeMoving,
+
+        /// <summary>The target holds Guard.</summary>
+        FoeGuarded,
+
+        /// <summary>Some enemy's shown attack reaches the player where they stand.</summary>
+        UnderAttack,
+
+        GapIs,
+        GapAtLeast,
+
+        /// <summary>The player's Guard is at least the threshold.</summary>
+        GuardAtLeast,
+
+        /// <summary>At least the threshold of enemies stand inside the technique's own reach.</summary>
+        FoesInReach,
+
+        FoesStanding,
+    }
+
+    /// <summary>What a blow does to an enemy it lands on, besides damage. Shared by techniques and chains.</summary>
+    public sealed record BlowEffects(
+        bool Pierces = false,
+        bool CracksGuard = false,
+        int Push = 0,
+        int Dulls = 0,
+        bool Slows = false,
+        bool Stalls = false)
+    {
+        public static readonly BlowEffects None = new BlowEffects();
+    }
+
+    /// <summary>What a technique gives on top while its 光る条件 holds.</summary>
+    public sealed record LitBonus(int Power = 0, int Guard = 0, int Focus = 0, int Riposte = 0, int Dulls = 0)
+    {
+        public static readonly LitBonus None = new LitBonus();
+    }
+
+    /// <summary>
+    /// command_battle_v1 §2: one technique. It costs 1 stamina. Reach null is a technique aimed at nobody.
+    /// Dash is taken before the blow, and only when there is a gap; Move after it (+ 前へ, − 後ろへ).
+    /// ChainId is set on a technique learned from a chain: it is the chain's last blow alone, and grows nothing by 段.
+    /// </summary>
+    public sealed record CommandDef(string Id, string Name, CommandKind Kind)
+    {
+        public int Power { get; init; }
+        public int ReachMin { get; init; }
+        public int? ReachMax { get; init; }
+        public bool HitsAll { get; init; }
+        public int Dash { get; init; }
+        public int Move { get; init; }
+
+        /// <summary>Null for a technique with no Guard of its own: 段 then adds none.</summary>
+        public int? Guard { get; init; }
+
+        /// <summary>Added to the next technique with a blow.</summary>
+        public int Focus { get; init; }
+
+        public int Riposte { get; init; }
+
+        /// <summary>A skill or guard's 次の攻撃を −n, on the target or on every enemy standing.</summary>
+        public int Dulls { get; init; }
+        public bool DullsAll { get; init; }
+        public int NextRecovery { get; init; }
+        public BlowEffects Blow { get; init; } = BlowEffects.None;
+        public LitWhen LitWhen { get; init; }
+        public int LitThreshold { get; init; }
+        public LitBonus Lit { get; init; } = LitBonus.None;
+        public string? ChainId { get; init; }
+
+        public bool InReach(int gap) => ReachMax == null || (gap >= ReachMin && gap <= ReachMax.Value);
+    }
+
+    /// <summary>
+    /// command_battle_v1 §4: a 派生技. Parts are technique ids, or chain ids for a chain set off by chains.
+    /// Its blow comes at no cost once the last part is done, and lands up to gap Far.
+    /// Stays: the last technique's step back is not taken. GuardedBonus: more power on a target that held Guard before the last technique.
+    /// </summary>
+    public sealed record ChainDef(string Id, string Name, IReadOnlyList<string> Parts, int Power, int Far)
+    {
+        public bool HitsAll { get; init; }
+        public int Guard { get; init; }
+        public bool Stays { get; init; }
+        public int GuardedBonus { get; init; }
+        public BlowEffects Blow { get; init; } = BlowEffects.None;
+    }
+
+    public enum CommandStance
+    {
+        None,
+        Water,
+        IronWall,
+        Shifting,
+    }
+
+    public static class CommandRules
+    {
+        public const int MaxStamina = 6;
+
+        /// <summary>Stamina on turn 1, its recovery included.</summary>
+        public const int FirstTurnStamina = 4;
+        public const int CommandCost = 1;
+        public const int SlotsPerKind = 3;
+        public const int RankMax = 3;
+        public const int RankAdd = 2;
+
+        /// <summary>command_battle_v1 §6: a chain set off this many times can be learned at a rest or the base.</summary>
+        public const int UsesToLearn = 3;
+
+        public const int WaterGap = 2;
+        public const int WaterRecovery = 1;
+        public const int IronWallGuard = 4;
+        public const int ShiftingPower = 3;
+
+        /// <summary>The kinds that hold more techniques than a fight takes; empty when the choice is allowed.</summary>
+        public static IReadOnlyList<CommandKind> OverfullKinds(IEnumerable<string> commandIds)
+        {
+            if (commandIds == null) throw new ArgumentNullException(nameof(commandIds));
+            return commandIds.Distinct(StringComparer.Ordinal).Select(CommandCatalog.Get).GroupBy(c => c.Kind)
+                .Where(g => g.Count() > SlotsPerKind).Select(g => g.Key).OrderBy(k => (int)k).ToList();
+        }
+    }
+}

@@ -277,6 +277,7 @@ namespace BattleCore
                     int raw = Combat.ComputeRawPower(
                         face.Power + r.Focus.Power - r.Intimidate, r.Outcome.PowerBonus + stanceBonus,
                         blow == 0 ? followUp : 0, conversion, mult, powerTimes);
+                    if (blow == 0) raw = Math.Max(0, raw - self.Dulled);
 
                     // #826 背水の陣 受けるダメージ ×2: on the attacker's raw, before Guard.
                     var takenEntry = MultiplierEntry(state, foeSide, foe, taken: true);
@@ -286,7 +287,8 @@ namespace BattleCore
                         events.Add(new StanceFired(foeSide, takenEntry.Source, StanceHook.Multiplier) { Unit = r.EventUnit(foe) });
                     }
                     if (Statuses.MistHides(other.Statuses, state.GapTo(actor == Actor.Enemy ? unit : foe))) raw = Half(raw);
-                    var (damage, guardAfter, absorbed) = Combat.ApplyGuard(raw, other.Guard);
+                    var (damage, guardAfter, absorbed) = Combat.ApplyGuard(raw, face.Pierces ? 0 : other.Guard);
+                    if (face.Pierces) guardAfter = other.Guard;
                     other = other with { Guard = guardAfter, Hp = Math.Max(0, other.Hp - damage) };
                     state = Set(state, foeSide, foe, other);
                     events.Add(new DamageDealt(actor, foeSide, raw, absorbed, damage, other.Guard, other.Hp)

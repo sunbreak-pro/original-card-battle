@@ -1,0 +1,80 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BattleCore;
+
+namespace CommandCore
+{
+    /// <summary>A technique or chain finished this turn: its id and the first and last technique of the turn it covers, from 1.</summary>
+    public sealed record Finished(string Id, int From, int To);
+
+    /// <summary>
+    /// A command battle: BattleCore's battle (enemies, omens, line, statuses) and what the turn of
+    /// techniques remembers. <see cref="CommandLoop"/> moves it forward. Everything from Pending on is this turn's.
+    /// </summary>
+    public sealed record CommandBattle(BattleState Core, IReadOnlyList<string> Commands, CommandStance Stance)
+    {
+        /// <summary>段 by technique id, 0〜<see cref="CommandRules.RankMax"/>.</summary>
+        public IReadOnlyDictionary<string, int> Ranks { get; init; } = new Dictionary<string, int>();
+
+        /// <summary>集中: added to the next technique with a blow. Stays from turn to turn.</summary>
+        public int Focus { get; init; }
+
+        /// <summary>The techniques since the last chain, which the next chain is matched on.</summary>
+        public IReadOnlyList<string> Pending { get; init; } = Array.Empty<string>();
+        public IReadOnlyList<Finished> Done { get; init; } = Array.Empty<Finished>();
+
+        /// <summary>The chains set off this turn; each comes once a turn.</summary>
+        public IReadOnlyList<string> SpentChains { get; init; } = Array.Empty<string>();
+        public string? Last { get; init; }
+        public int UsedThisTurn { get; init; }
+        public bool GuardedThisTurn { get; init; }
+        public bool JustMoved { get; init; }
+
+        /// <summary>変幻の構え: the player moved and the next blow is stronger.</summary>
+        public bool Shifted { get; init; }
+
+        public int RankOf(string id) => Ranks.TryGetValue(id, out int rank) ? rank : 0;
+    }
+
+    public enum CommandRefusal
+    {
+        None,
+        BattleOver,
+        NotPlayerTurn,
+        NotCarried,
+        NotEnoughStamina,
+
+        /// <summary>command_battle_v1 §3: not twice in a row within a turn.</summary>
+        JustUsed,
+        NoSuchTarget,
+        OutOfReach,
+
+        /// <summary>呪縛: the technique only moves.</summary>
+        Bound,
+    }
+
+    /// <summary>
+    /// What a technique would do now. Chain is the last chain it would set off, null for none; the screen
+    /// may name it only once the player has found it (command_battle_v1 §5).
+    /// </summary>
+    public sealed record CommandLook(bool Lit, int Power, int Guard, int Focus, int Riposte, int Dulls, ChainDef? Chain);
+
+    /// <summary>The player used a technique. The core's events for it follow.</summary>
+    public sealed record CommandUsed(CommandDef Command, bool Lit) : BattleEvent(Actor.Player);
+
+    /// <summary>A chain was completed by techniques From〜To of this turn. Its blow follows, unless the battle is over or nobody stands in reach.</summary>
+    public sealed record ChainSetOff(ChainDef Chain, int From, int To) : BattleEvent(Actor.Player);
+
+    /// <summary>The enemy's Guard was broken before the blow.</summary>
+    public sealed record GuardCracked(int Lost) : BattleEvent(Actor.Enemy);
+
+    public sealed record FocusGained(int FocusAfter) : BattleEvent(Actor.Player);
+
+    public sealed record RiposteSet(int Amount) : BattleEvent(Actor.Player);
+
+    /// <summary>次の攻撃を −n: Amount is what the enemy (Unit) holds now.</summary>
+    public sealed record AttackDulled(int Amount) : BattleEvent(Actor.Enemy);
+
+    public sealed record CommandStep(CommandBattle State, IReadOnlyList<BattleEvent> Events);
+}

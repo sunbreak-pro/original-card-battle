@@ -260,7 +260,7 @@ namespace BattleCore
 
             var action = EnemyAi.ActionToExecute(
                 enemy.Def, enemy.Omen, copy.Enemies[unit].Body.Stamina, EnemyAi.SwitchById(enemy.Def, enemy.ActiveSwitch));
-            if (action == null) return new OmenPreview(0, 0, Lands: false, Rests: true);
+            if (action == null || enemy.Body.Stalled) return new OmenPreview(0, 0, Lands: false, Rests: true);
             if (!EnemyAi.IsOpponentDirected(action.Attributes, action.Face, action.Targets))
             {
                 return new OmenPreview(0, 0, Lands: false, Rests: false);

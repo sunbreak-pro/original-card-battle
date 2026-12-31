@@ -42,6 +42,7 @@ in the Unity Editor at the same quality; it becomes the base form of the game.
 | `Trial.Audio.Synth` | `$KV/Audio/Synth` | free | WebAudio subset, presets, ambience → PCM | `Trial.Audio.Synth.Tests` |
 | `Trial.Audio` | `$KV/Audio` | Unity | clip cache, sfx player, ambience host, master bus | — |
 | `InheritanceCore` | `unity-port/InheritanceCore` (→ `Assets/InheritanceCore`) | free | lineage rules (port of Inheritance.js) | `InheritanceCore.Tests` |
+| `CommandCore` | `unity-port/CommandCore` (→ `Assets/CommandCore`) | free | the command battle's rules on top of `BattleCore` (`command_battle_v1.md`); no screen uses it yet | `CommandCore.Tests` |
 | `Trial.Bridge` | `$KV/Bridge` | free | app seam: life setup, names, journal intel, enemy pages, save data, JSON, replay recorder, departure carry, the departure table's layout, the base's way down and the departure pack | `Trial.Bridge.Tests` |
 | `Trial.Script` | `$KV/Script` | free | screen-side pure helpers: scene texts, line builders, timelines, the first-use glyph queue (`GlyphWarm`, `GlyphSources`) | `Trial.Script.Tests` |
 | `Trial.Battle.Flow` | `$KV/Battle/Flow` | free | port of player.js, battle clock, layout constants, env, module contracts | `Trial.Battle.Flow.Tests` |

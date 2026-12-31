@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The command battle (command_battle_v1.md): the techniques, the chains and the turn around them, on top of
+         BattleCore's enemies. Engine-free like InheritanceCore; copied flat into Assets/CommandCore. -->
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BattleCore\BattleCore.csproj" />
+  </ItemGroup>
+
+</Project>
