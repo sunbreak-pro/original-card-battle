@@ -92,7 +92,7 @@ namespace BattleCore
         private static bool LeavesRoomForParasites(BattleState state, int frontCell)
         {
             int needed = 0;
-            foreach (var enemy in state.Enemies) if (enemy.EmergePending) needed += enemy.Def.Parasite!.Size;
+            foreach (var enemy in state.Enemies) if (enemy.EmergePending) needed += enemy.Def.Parasite!.Size * enemy.Def.ParasiteCount;
             if (needed == 0) return true;
             int free = 0;
             for (int cell = frontCell + 1; cell <= state.FieldCells; cell++) if (IsFree(state, -1, cell, 1)) free++;

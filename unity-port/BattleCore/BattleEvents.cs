@@ -303,7 +303,8 @@ namespace BattleCore
 
     /// <summary>
     /// The parasite came out of the fallen host on Cell, at full HP, with no status, Guard or stance of
-    /// the host's. It shows its omen at once and acts from the next enemy phase. Unit stays the host's.
+    /// the host's. It shows its omen at once and acts from the next enemy phase. Unit stays the host's; of a host
+    /// that lets out several (<see cref="EnemyDef.ParasiteCount"/>), each one more is a new enemy after the last.
     /// </summary>
     public sealed record ParasiteEmerged(Actor Actor, string HostId, string ParasiteId, int Cell, int HpAfter, int MaxHp) : BattleEvent(Actor);
 

@@ -867,10 +867,11 @@ namespace BattleCore
         EnemyLineage Lineage = EnemyLineage.Dragon,
         EnemyDef? Parasite = null,
         IReadOnlyList<int>? LeapPlan = null,
-        int? RootCrawlGap = null)
+        int? RootCrawlGap = null,
+        int ParasiteCount = 1)
     {
         // #962 (battle_core_v4 §7.5): Parasite is the body that comes out where the host falls, null
-        // for an enemy that simply falls. LeapPlan is a ghost's leap plan, the gaps it leaps to in
+        // for an enemy that simply falls, and ParasiteCount how many of it do. LeapPlan is a ghost's leap plan, the gaps it leaps to in
         // turn. RootCrawlGap is the gap at or below which 根の這い takes 1 off the player's recovery,
         // null for none.
 
@@ -1127,6 +1128,8 @@ namespace BattleCore
             enemies[unit] = value;
             return this with { Enemies = enemies };
         }
+
+        public BattleState WithOneMore(EnemyUnit value) => this with { Enemies = new List<EnemyUnit>(Enemies) { value } };
     }
 
     public static class EnumTokens

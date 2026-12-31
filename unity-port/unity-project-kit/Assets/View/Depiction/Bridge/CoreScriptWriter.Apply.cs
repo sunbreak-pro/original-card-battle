@@ -182,6 +182,7 @@ namespace Depiction.Bridge
         private void ApplyParasiteEmerged(ParasiteEmerged emerged)
         {
             EnemyDef parasite = Enemies.ById(emerged.ParasiteId);
+            if (emerged.Unit == _tracks.Count) _tracks.Add(new EnemyTrack(parasite));
             _tracks[emerged.Unit].Become(parasite, new CombatantState(
                 emerged.HpAfter, emerged.MaxHp, parasite.MaxStamina, parasite.MaxStamina,
                 Guard: 0, Cell: emerged.Cell, Size: parasite.Size, StatusSet.Empty));
