@@ -191,7 +191,7 @@ namespace Depiction.Tests
             });
             Assert.That(turned, Is.EqualTo(354f).Within(2f));
             List<AuraDot> behind = new List<AuraDot>(), front = new List<AuraDot>();
-            p.Foe.Orbit.Fill(p[whirl], 0f, 1f, behind, front);
+            p.Foe.Orbit.Fill(p[whirl], 0f, 1f, false, behind, front);
             Assert.That(behind.Count + front.Count, Is.EqualTo(p.Foe.Orbit.Count));
             Assert.That(behind.Count, Is.GreaterThan(2));
             Assert.That(front.Count, Is.GreaterThan(2));
@@ -228,6 +228,26 @@ namespace Depiction.Tests
         private static float Distance(float ax, float ay, float bx, float by) => (float)Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
 
         [Test]
+        public void TheSproutsLeaves_AreItsOwnPicture_WhereThereIsOne()
+        {
+            FoeActs foe = EnemyActs.Of("vine_crown_stag_sprout");
+            List<AuraDot> behind = new List<AuraDot>(), front = new List<AuraDot>(), plain = new List<AuraDot>(), painted = new List<AuraDot>();
+            foe.Orbit.Fill(0f, 0f, 1f, true, behind, front);
+            behind.AddRange(front);
+            var sparks = new ActSparks();
+            sparks.Follow(foe.Hit, 10f, (p, ride) => p, default);
+            sparks.Follow(foe.Hit, 30f, (p, ride) => p, default);
+            sparks.Step(60f);
+            sparks.Fill(plain, painted);
+            Assert.That(painted.Count, Is.GreaterThan(0));
+            Assert.That(plain, Is.Empty);
+            behind.AddRange(painted);
+            foreach (AuraDot d in behind) Assert.That(d.Shape, Is.InRange(0, foe.Orbit.Painted - 1));
+            sparks.Fill(plain);
+            Assert.That(plain[0].Shape, Is.EqualTo((int)ActFxKind.Leaf), "without the picture");
+        }
+
+        [Test]
         public void TheSpearsButt_StaysOnTheGround_WhileItSways_AndComesDownOnceALoop()
         {
             FoeActs foe = EnemyActs.Of("polearm_warped");
@@ -259,7 +279,7 @@ namespace Depiction.Tests
 
         // The angles of both arms are worked out beforehand from where the hands hold the spear; neither hand may slip off it.
         [Test]
-        public void TheSoldiersTwoHands_StayOnTheShaft_WhileItThrusts()
+        public void TheSoldiersTwoHands_StayOnTheShaft_WhileItStrikes()
         {
             FoeActs foe = EnemyActs.Of("polearm_warped");
             SwaySpec spec = FigureSway.Of("polearm_warped");
@@ -282,7 +302,7 @@ namespace Depiction.Tests
                 SwayPoint a = On(95f, 180f), b = On(95f, 1478f), hand = grid.Moved(new SwayPoint(95f, 812f), pieces[lead]), other = grid.Moved(new SwayPoint(458f, 1046f), pieces[rear]);
                 float Off(SwayPoint p) => Math.Abs((b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X)) / Distance(a.X, a.Y, b.X, b.Y);
                 Assert.That(Off(hand), Is.LessThan(6f), "lead hand at " + ms);
-                if (ms >= 240f) Assert.That(Off(other), Is.LessThan(12f), "rear hand at " + ms);
+                if (ms >= 220f) Assert.That(Off(other), Is.LessThan(12f), "rear hand at " + ms);
             }
         }
 

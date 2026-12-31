@@ -63,7 +63,7 @@ namespace Depiction
     {
         public readonly string Name;
         public readonly SwayPoint At;
-        /// <summary>The end that stays on the ground while the layer is not turned by its own track.</summary>
+        /// <summary>The end that stays on the ground while the layer is neither turned by its own track nor carried away.</summary>
         public SwayPoint? Foot;
         /// <summary>It tilts as the body under At does.</summary>
         public bool Tilts;
@@ -90,6 +90,8 @@ namespace Depiction
         /// <summary>The ring's height as a share of its width, and its slope in degrees.</summary>
         public float Flat = 1f, Tilt;
         public readonly AuraColor[] Colors;
+        /// <summary>How many leaves the foe's own picture of them holds, side by side (FoeActs.LeavesPart); 0 = it has none.</summary>
+        public int Painted;
 
         public ActOrbit(SwayPoint at, float radius, int count, float size, params int[] colors)
         {
@@ -100,8 +102,8 @@ namespace Depiction
             Colors = ActFx.ColorsOf(colors);
         }
 
-        /// <summary>Adds the leaves of a moment. `turned` and `wider` are the orbit's two channels; each also bobs and flutters on `seconds`.</summary>
-        public void Fill(float turned, float wider, float seconds, List<AuraDot> behind, List<AuraDot> front)
+        /// <summary>Adds the leaves of a moment. `turned` and `wider` are the orbit's two channels; each also bobs and flutters on `seconds`. `painted` = dots of the foe's own picture, by its number of the leaf, not of ActFxShape.</summary>
+        public void Fill(float turned, float wider, float seconds, bool painted, List<AuraDot> behind, List<AuraDot> front)
         {
             double tilt = Tilt * Math.PI / 180.0, ct = Math.Cos(tilt), st = Math.Sin(tilt);
             for (int i = 0; i < Count; i++)
@@ -112,8 +114,10 @@ namespace Depiction
                 double x = Radius * (1.0 + wider) * (0.9 + 0.2 * R(2)), y = x * Flat * s + 68.0 * (R(3) - 0.5) + 9.0 * Math.Sin(seconds * 1.7 + R(4) * 6.3);
                 x *= c;
                 double size = Size * (0.8 + 0.4 * R(5)) * (1.0 + 0.22 * s), turn = Math.Atan2(-Flat * c, s) + tilt + 0.5 * Math.Sin(seconds * 1.3 + R(7) * 6.3);
+                var lit = (byte)Math.Round(255.0 * (0.79 + 0.21 * s));
                 (s < 0.0 ? behind : front).Add(new AuraDot((float)(At.X + x * ct - y * st), (float)(At.Y + x * st + y * ct), (float)size,
-                    (float)(size * (0.72 + 0.28 * Math.Sin(seconds * 2.1 + R(6) * 6.3))), (float)turn, (float)(0.86 + 0.14 * s), Colors[i % Colors.Length], (int)ActFxKind.Leaf));
+                    (float)(size * (0.72 + 0.28 * Math.Sin(seconds * 2.1 + R(6) * 6.3))), (float)turn, painted ? 1f : (float)(0.86 + 0.14 * s),
+                    painted ? new AuraColor(lit, lit, lit) : Colors[i % Colors.Length], painted ? i % Painted : (int)ActFxKind.Leaf));
             }
         }
     }
@@ -140,6 +144,8 @@ namespace Depiction
         /// <summary>Side by side across Box instead of anywhere in it.</summary>
         public bool Even;
         public float Alpha = 1f;
+        /// <summary>As ActOrbit.Painted: it flies as those leaves where their picture is there.</summary>
+        public int Painted;
         public float Direction, Spread, Near, Far;
         /// <summary>How far it has sunk by the end of its life.</summary>
         public float Drop;
@@ -255,6 +261,9 @@ namespace Depiction
 
         /// <summary>The name of the body's own picture among the parts, once the others are cut out of it.</summary>
         public const string BodyPart = "body";
+
+        /// <summary>The picture of the leaves round it, beside the parts; without it ActFxShape's plain leaf is drawn.</summary>
+        public const string LeavesPart = "leaves";
 
         /// <summary>The cut pictures from the back to the front; empty when the figure is drawn from its one standing picture.</summary>
         public string[] PartNames()
@@ -439,7 +448,7 @@ namespace Depiction
                 SwayPoint q = _grid.Moved(new SwayPoint(l.At.X, l.At.Y - 200f), under);
                 a += Math.Atan2(q.X - p.X, p.Y - q.Y);
             }
-            if (l.Foot is SwayPoint foot) a += Math.Atan2(p.X - l.At.X, foot.Y - l.At.Y) * Math.Max(0f, 1f - Math.Abs(v[c]) / 8f);
+            if (l.Foot is SwayPoint foot) a += Math.Atan2(p.X - l.At.X, foot.Y - l.At.Y) * Math.Max(0f, 1f - Math.Abs(v[c]) / 8f) * Math.Max(0f, 1f - Math.Abs(p.X - l.At.X) / 40f);
             float cos = (float)Math.Cos(a), sin = (float)Math.Sin(a);
             for (int i = 0; i < 4; i++)
             {
@@ -714,14 +723,14 @@ namespace Depiction
 
         private static float Pick(Burst b, int i, int j) => (float)FigureAura.Pick(i * 11 + j + b.Salt);
 
-        /// <summary>Adds the dots of this moment, in stage px.</summary>
-        public void Fill(List<AuraDot> into)
+        /// <summary>Adds the dots of this moment, in stage px; those of the foe's own leaves (ActFx.Painted) to `leaves` when it is given.</summary>
+        public void Fill(List<AuraDot> into, List<AuraDot> leaves = null)
         {
             foreach (Burst b in _bursts)
-                for (int i = 0; i < b.Fx.Count; i++) Fill(b, i, into);
+                for (int i = 0; i < b.Fx.Count; i++) Fill(b, i, into, leaves);
         }
 
-        private static void Fill(Burst b, int i, List<AuraDot> into)
+        private static void Fill(Burst b, int i, List<AuraDot> into, List<AuraDot> leaves)
         {
             ActFx f = b.Fx;
             double R(int j) => Pick(b, i, j);
@@ -785,7 +794,9 @@ namespace Depiction
                     break;
             }
             int shape = k == ActFxKind.Wisp ? i % FigureAura.Wisps : (int)k;
-            into.Add(new AuraDot((float)x, (float)y, (float)w, (float)(h * f.Flat), (float)turn, (float)(alpha * f.Alpha), f.Colors[i % f.Colors.Length], shape));
+            bool painted = f.Painted > 0 && leaves != null;
+            (painted ? leaves : into).Add(new AuraDot((float)x, (float)y, (float)w, (float)(h * f.Flat), (float)turn, (float)(alpha * f.Alpha),
+                painted ? new AuraColor(255, 255, 255) : f.Colors[i % f.Colors.Length], painted ? i % f.Painted : shape));
         }
     }
 }

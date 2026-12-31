@@ -12,6 +12,8 @@ namespace Trial.Battle
     public sealed partial class FieldView
     {
         private SoftDots _sparkDots;
+        // The sparks that are a foe's own painted leaves (ActFx.Painted). One kind of enemy has such, so one picture serves the field.
+        private SoftDots _sparkLeaves;
         // Over the backdrop and under every figure: the scene darkens while a boss falls (FoeActs.Night)
         private BoxGraphic _night;
         private const float NightAlpha = 0.62f;
@@ -204,8 +206,16 @@ namespace Trial.Battle
             if (!any && (!_sparkDots || _sparkDots.Dots.Count == 0)) return;
             if (!_sparkDots) _sparkDots = SoftDots.Make(_env.Layer.Fx, 0f, 0f, L.W, L.H, L.W, L.H, "ocbg-battle-sparks");
             _sparkDots.Dots.Clear();
-            foreach (Fig f in _foeList) f.Sparks.Fill(_sparkDots.Dots);
+            if (_sparkLeaves) _sparkLeaves.Dots.Clear();
+            foreach (Fig f in _foeList)
+            {
+                int painted = ActsOf(f)?.Foe.Orbit?.Painted ?? 0;
+                Sprite leaves = painted > 0 && !_sparkLeaves ? FigureArtShelf.LeavesOf(f.ArtId) : null;
+                if (leaves) _sparkLeaves = SoftDots.MakeOf(leaves, painted, _env.Layer.Fx, 0f, 0f, L.W, L.H, L.W, L.H, "ocbg-battle-spark-leaves");
+                f.Sparks.Fill(_sparkDots.Dots, _sparkLeaves ? _sparkLeaves.Dots : null);
+            }
             _sparkDots.Changed();
+            if (_sparkLeaves) _sparkLeaves.Changed();
         }
     }
 }

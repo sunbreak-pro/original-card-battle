@@ -1904,6 +1904,7 @@ namespace Trial.Battle
             _foes.Clear();
             _foeList.Clear();
             if (_sparkDots) Ui.Remove(_sparkDots);
+            if (_sparkLeaves) Ui.Remove(_sparkLeaves);
             if (_night) Ui.Remove(_night);
             if (_shade) Ui.Remove(_shade);
             if (_vignette) Ui.Remove(_vignette);
