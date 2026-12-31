@@ -111,6 +111,7 @@ namespace CommandCore
     /// command_battle_v1 §4: a 派生技. Parts are technique ids, or chain ids for a chain set off by chains.
     /// Its blow comes at no cost once the last part is done, and lands up to gap Far.
     /// Stays: the last technique's step back is not taken. GuardedBonus: more power on a target that held Guard before the last technique.
+    /// Unscaled: 烈火の構え does not multiply its power (§7), or one turn of 烈火流 would nearly always fell the layer's boss.
     /// </summary>
     public sealed record ChainDef(string Id, string Name, IReadOnlyList<string> Parts, int Power, int Far)
     {
@@ -121,6 +122,7 @@ namespace CommandCore
         public int Guard { get; init; }
         public bool Stays { get; init; }
         public int GuardedBonus { get; init; }
+        public bool Unscaled { get; init; }
         public BlowEffects Blow { get; init; } = BlowEffects.None;
     }
 

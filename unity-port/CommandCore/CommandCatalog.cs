@@ -116,6 +116,13 @@ namespace CommandCore
             Chain("g_storm", "黒嵐", 12, 2, "c_whirl", "c_shadow") with { Hits = 4, HitsAll = true },
             Chain("g_heaven", "天地断ち", 16, 3, "c_split", "c_oni"),
             Chain("g_sakuya", "朔夜", 22, 6, "g_eclipse", "shadow", "breath") with { Hits = 5, HitsAll = true, Blow = new BlowEffects(Pierces: true) },
+            Chain("g_ebb", "引き潮", 12, 6, "g_hien", "leap") with { Hits = 3, Guard = 6 },
+            Chain("g_mirror", "明鏡", 22, 7, "g_ebb", "breath", "throw") with { Hits = 4, Blow = new BlowEffects(Stalls: true) },
+            Chain("g_crag", "山崩し", 16, 3, "c_after", "c_toss") with { Blow = new BlowEffects(Dulls: 5) },
+            Chain("g_fudo", "不動", 14, 4, "g_crag", "iron") with { Guard = 12 },
+            Chain("g_kongo", "金剛", 40, 4, "g_fudo", "walk", "kesa") with { Guard = 12, Blow = new BlowEffects(Pierces: true) },
+            Chain("g_blaze", "火走り", 10, 4, "g_heaven", "trip") with { HitsAll = true, Unscaled = true, Blow = new BlowEffects(Dulls: 5) },
+            Chain("g_sun", "日輪", 22, 5, "g_blaze", "focus", "kesa") with { Hits = 3, Unscaled = true },
         };
 
         private static readonly IReadOnlyDictionary<string, ChainDef> ById = All.ToDictionary(c => c.Id, StringComparer.Ordinal);
@@ -150,15 +157,15 @@ namespace CommandCore
                 new[] { "kesa", "rise", "trip", "over", "shadow", "leap", "focus", "breath", "iron", "walk", "yield", "knot" }),
             new LineageDef(
                 "iron", "鋼鉄流", CommandStance.IronWall,
-                new[] { "c_after", "c_hilt", "c_toss", "c_pierce" },
+                new[] { "c_after", "c_hilt", "c_toss", "c_pierce", "g_crag", "g_fudo", "g_kongo" },
                 new[] { "kesa", "pommel", "rise", "thrust", "shadow", "leap", "roar", "focus", "iron", "parry", "deflect", "walk" }),
             new LineageDef(
                 "water", "明水流", CommandStance.Water,
-                new[] { "c_flash", "c_retreat", "g_hien" },
+                new[] { "c_flash", "c_retreat", "g_hien", "g_ebb", "g_mirror" },
                 new[] { "thrust", "throw", "kesa", "rise", "focus", "leap", "shadow", "breath", "iron", "yield", "knot", "parry" }),
             new LineageDef(
                 "moon", "烈火流", CommandStance.Moon,
-                new[] { "c_split", "c_crush", "c_three", "c_oni", "g_fall", "g_heaven" },
+                new[] { "c_split", "c_crush", "c_three", "c_oni", "g_fall", "g_heaven", "g_blaze", "g_sun" },
                 new[] { "trip", "kesa", "over", "pommel", "focus", "roar", "leap", "shadow", "iron", "deflect", "walk", "parry" }),
         };
 

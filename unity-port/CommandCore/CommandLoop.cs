@@ -313,7 +313,7 @@ namespace CommandCore
             {
                 IReadOnlyList<int> CutsOn(int unit)
                 {
-                    bool soft = turn.Battle.Stance == CommandStance.Moon && IsWeakened(turn.Core.Enemies[unit].Body);
+                    bool soft = !chain.Unscaled && turn.Battle.Stance == CommandStance.Moon && IsWeakened(turn.Core.Enemies[unit].Body);
                     int whole = soft ? ((power * CommandRules.MoonChainPercent) + 50) / 100 : power;
                     return Share(whole, ends ? chain.Hits : 1).Select((p, k) => p + (ends && (k > 0 || alone) ? ending!.Buff : 0)).ToList();
                 }
