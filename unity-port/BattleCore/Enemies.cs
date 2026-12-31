@@ -384,13 +384,13 @@ namespace BattleCore
         /// <summary>
         /// roster §2.9: 茸の小人. HP 60, favours gap 2〜3: it throws spores from afar every other phase, toddles in
         /// between throws so that a player who keeps away is not left alone (roster §10-19), and scatters spores at a player
-        /// beside it as it hops back. A 寄生 with no host's body: no second life and no 根の這い.
+        /// beside it as it hops back. It fights by spores and 強化 alone and never strikes with its staff. A 寄生 with no host's body: no second life and no 根の這い.
         /// </summary>
         public static readonly EnemyDef MushroomFolk = Build(
             "mushroom_folk", "茸の小人", EnemyRank.Normal,
             maxHp: 60, maxStamina: 10, recovery: 2, size: 1,
-            branchAtGapZero: new[] { "hop_away", "staff_tap" },
-            branchAtGapOneToTwo: new[] { "spore_smoke", "spore_ball", "cap_down" },
+            branchAtGapZero: new[] { "hop_away", "spore_shower" },
+            branchAtGapOneToTwo: new[] { "spore_smoke", "spore_ball", "spore_cloak" },
             branchAtGapThreePlus: new[] { "spore_ball", "toddle" },
             lineage: EnemyLineage.Parasite,
             actions: new[]
@@ -402,13 +402,13 @@ namespace BattleCore
                     NotTwiceRunning: true),
                 new EnemyActionDef(
                     "spore_smoke", "胞子の煙", BattleAttribute.Skill, 1,
-                    new Face(Reach: new Reach(0, 3), Statuses: new[] { Foe(StatusKind.Fatigue, 2) }),
-                    Description: "間合い 0〜3 に届く。疲労を 2 付与する。疲労が残っているあいだは使わない",
+                    new Face(Reach: new Reach(0, 3), Statuses: new[] { Foe(StatusKind.Fatigue, 2), Foe(StatusKind.Slow, 2) }),
+                    Description: "間合い 0〜3 に届く。疲労を 2、鈍足を 2 付与する。疲労が残っているあいだは使わない",
                     NotWhileFoeHas: StatusKind.Fatigue),
                 new EnemyActionDef(
-                    "staff_tap", "杖で叩く", BattleAttribute.Attack, 1,
-                    new Face(Power: 7),
-                    Description: "間合い 0〜1 に届く"),
+                    "spore_shower", "胞子を浴びせる", BattleAttribute.Attack, 1,
+                    new Face(Power: 7, Reach: new Reach(0, 2), Statuses: new[] { Foe(StatusKind.Fragile, 1) }),
+                    Description: "間合い 0〜2 に届く。脆化を 1 付与する"),
                 new EnemyActionDef(
                     "hop_away", "胞子をまいて跳ねる", BattleAttribute.Attack, 2,
                     new Face(Power: 8, Move: -2),
@@ -420,10 +420,10 @@ namespace BattleCore
                     Targets: TargetKind.Self,
                     Description: "前へ 1、Guard 2"),
                 new EnemyActionDef(
-                    "cap_down", "傘をかぶる", BattleAttribute.Guard, 1,
-                    new Face(Guard: 3),
+                    "spore_cloak", "胞子をまとう", BattleAttribute.Skill, 1,
+                    new Face(Guard: 3, Statuses: new[] { Self(StatusKind.Empower, 1) }),
                     Targets: TargetKind.Self,
-                    Description: "Guard 3"),
+                    Description: "Guard 3。自分に強化を 1 付与する"),
             });
 
         /// <summary>
@@ -1094,10 +1094,11 @@ namespace BattleCore
 
         // ---- §17: the bosses of the seven-layer line made first ----
 
-        /// <summary>roster §17.1's parasite: 散り葉の芽, the leaves and lights that leave the fallen 蔓冠の大鹿. One action a phase.</summary>
+        /// <summary>roster §17.1's parasite: 散り葉の芽, the leaves and lights that leave the fallen 蔓冠の大鹿. Two come out,
+        /// each with half of what the one had until 2026-12-31. One action a phase.</summary>
         public static readonly EnemyDef VineCrownStagSprout = Build(
             "vine_crown_stag_sprout", "散り葉の芽", EnemyRank.Boss,
-            maxHp: 24, maxStamina: 10, recovery: 2, size: 1,
+            maxHp: 12, maxStamina: 10, recovery: 2, size: 1,
             branchAtGapZero: new[] { "leaf_wrap", "leaf_fold" },
             branchAtGapOneToTwo: new[] { "leaf_rush", "seed_shot", "leaf_fold" },
             branchAtGapThreePlus: new[] { "drift", "seed_shot" },
@@ -1106,15 +1107,15 @@ namespace BattleCore
             {
                 new EnemyActionDef(
                     "leaf_wrap", "葉で巻く", BattleAttribute.Attack, 2,
-                    new Face(Power: 5, Statuses: new[] { Foe(StatusKind.Bleed, 1) }),
+                    new Face(Power: 3, Statuses: new[] { Foe(StatusKind.Bleed, 1) }),
                     Description: "間合い 0〜1 に届く。出血を 1 付与する"),
                 new EnemyActionDef(
                     "leaf_rush", "葉の群れ", BattleAttribute.Attack, 2,
-                    new Face(Power: 5, Move: 2, Reach: new Reach(1, 3)),
+                    new Face(Power: 3, Move: 2, Reach: new Reach(1, 3)),
                     Description: "間合い 1〜3 に届く。当ててから前へ 2"),
                 new EnemyActionDef(
                     "seed_shot", "種を飛ばす", BattleAttribute.Attack, 1,
-                    new Face(Power: 4, Reach: new Reach(1, 4)),
+                    new Face(Power: 2, Reach: new Reach(1, 4)),
                     Description: "間合い 1〜4 に届く"),
                 new EnemyActionDef(
                     "drift", "漂い寄る", BattleAttribute.None, 1,
@@ -1129,7 +1130,7 @@ namespace BattleCore
             });
 
         /// <summary>
-        /// roster §17.1: 蔓冠の大鹿, the boss of layer 1 (provisional values). HP 54 (78 until 2026-12-30, to ease the layer) and a parasite of 24,
+        /// roster §17.1: 蔓冠の大鹿, the boss of layer 1 (provisional values). HP 54 (78 until 2026-12-30, to ease the layer) and two parasites of 12,
         /// size 2, favours gap 1〜2. Lighter than §0's boss scale (HP 140〜200, max stamina 14) because it is
         /// met on the first layer, and it reads no trait. Its two words answer each other's distance: 朝霧 halves
         /// what comes from gap 2 or more, 宿り種 heals it on an attack that Guard does not take whole. 蹴り離し answers two turns ended beside it.
@@ -1141,7 +1142,7 @@ namespace BattleCore
             branchAtGapOneToTwo: StagBase.One,
             branchAtGapThreePlus: StagBase.Three,
             actionsPerPhase: Constants.EliteActions,
-            lineage: EnemyLineage.Parasite, parasite: VineCrownStagSprout, rootCrawlGap: 0,
+            lineage: EnemyLineage.Parasite, parasite: VineCrownStagSprout, rootCrawlGap: 0, parasiteCount: 2,
             actions: new[]
             {
                 new EnemyActionDef(
@@ -1844,7 +1845,8 @@ namespace BattleCore
             EnemyLineage lineage = EnemyLineage.Dragon,
             EnemyDef? parasite = null,
             IReadOnlyList<int>? leapPlan = null,
-            int? rootCrawlGap = null)
+            int? rootCrawlGap = null,
+            int parasiteCount = 1)
         {
             if (size < 1 || size > Constants.EnemySizeMax)
             {
@@ -1882,6 +1884,11 @@ namespace BattleCore
             {
                 throw new ArgumentException($"Enemy \"{id}\": a parasite is of size 1, not {parasite.Size}.");
             }
+            // They come out on the host's own cells, so a line always has room for them.
+            if (parasiteCount < 1 || parasiteCount > size)
+            {
+                throw new ArgumentOutOfRangeException(nameof(parasiteCount), parasiteCount, $"Enemy \"{id}\": 1..{size} parasites, one a cell.");
+            }
             if ((leapPlan != null) != (lineage == EnemyLineage.Ghost))
             {
                 throw new ArgumentException($"Enemy \"{id}\": a ghost and only a ghost has a leap plan.");
@@ -1894,7 +1901,7 @@ namespace BattleCore
             return new EnemyDef(
                 id, name, maxHp, maxStamina, recovery, size,
                 branchAtGapZero, branchAtGapOneToTwo, branchAtGapThreePlus, map,
-                rank, actionsPerPhase, switches, lineage, parasite, leapPlan, rootCrawlGap);
+                rank, actionsPerPhase, switches, lineage, parasite, leapPlan, rootCrawlGap, parasiteCount);
         }
 
         private static void CheckCells(string id, EnemyActionDef action)

@@ -1037,6 +1037,7 @@ namespace Trial.Battle
             _focus = focus >= 0 ? focus : list[0].Unit;
             foreach (FrameEnemy e in list)
             {
+                bool joins = !_foes.ContainsKey(e.Unit);
                 Fig f = FoeFig(e.Unit);
                 f.Size = e.Size;
                 // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on L.FeetY. The height is the
@@ -1044,8 +1045,8 @@ namespace Trial.Battle
                 string picture = PictureOf(list, e);
                 Dress(f, FieldArt.SilhouetteOf(UnitSide.Enemy, e.U.ArtId, e.Size), FieldArt.PictureIdOf(UnitSide.Enemy, picture),
                     _camera.EnemyHeight(picture, e.Size, FigureArtShelf.IdleOf(picture)), "");
-                // Unity: the JS has no parasites (battle_core_v4 §7.5). One comes up on its own cell, not where its host lay.
-                bool rises = f.Down && !e.U.Down;
+                // Unity: the JS has no parasites (battle_core_v4 §7.5). One comes up on its own cell, not where its host lay; the second of two is a new figure.
+                bool rises = (joins || f.Down) && !e.U.Down;
                 SetDown(UnitSide.Enemy, e.U.Down, e.Unit);
                 f.HomeX = fl != null && _floor.Shown && e.Cell > 0 ? StandX(f, e.Cell, e.Size) : NoFloorXEnemy;
                 if (first || rises)

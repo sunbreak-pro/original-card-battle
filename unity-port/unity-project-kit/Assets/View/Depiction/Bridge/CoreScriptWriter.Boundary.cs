@@ -85,6 +85,10 @@ namespace Depiction.Bridge
 
                 // battle_core_v4 §7.5: opening the beat writes the host's fall first (Write), so the parasite
                 // comes up only once the host is gone.
+                // One host's parasites come up together.
+                case ParasiteEmerged _ when current != null && current.Kind == DepictionEventKind.Emerge:
+                    return null;
+
                 case ParasiteEmerged emerged:
                     return About(NewEvent(DepictionEventKind.Emerge, CoreText.EmergedTitle(emerged.ParasiteId)), emerged.Unit);
 

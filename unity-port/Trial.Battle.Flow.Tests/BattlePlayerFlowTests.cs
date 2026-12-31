@@ -148,6 +148,7 @@ namespace Trial.Battle.Flow.Tests
             for (int i = 0; i < events.Count; i++)
             {
                 var (ev, call, at) = events[i];
+                bool several = multi || ev.After.Enemies.Count > 1; // 蔓冠の大鹿 lets two out in a one-enemy battle
                 bool auto = call == "AdvanceAuto";
                 float w = 0f;
                 if (auto)
@@ -157,7 +158,7 @@ namespace Trial.Battle.Flow.Tests
                     {
                         if (ev.Kind != DepictionEventKind.Defeat) lastEnemy = null;
                     }
-                    else if (ev.Unit >= 0 && multi)
+                    else if (ev.Unit >= 0 && several)
                     {
                         if (lastEnemy != null && ev.Unit != lastEnemy.Value)
                         {
@@ -169,7 +170,7 @@ namespace Trial.Battle.Flow.Tests
                 }
                 float b = EffectPlan.BlockingMs(ev, switches);
                 foreach (Cue c in ev.Cues)
-                    if (c.Kind == CueKind.Defeat && c.Target == UnitSide.Enemy && multi && ev.After.Enemies.Where((e, k) => !e.Unit.Down && k != c.Unit).Any())
+                    if (c.Kind == CueKind.Defeat && c.Target == UnitSide.Enemy && several && ev.After.Enemies.Where((e, k) => !e.Unit.Down && k != c.Unit).Any())
                         b += L.FallFootMs + L.FallGreyMs;
                 bool continues = prevHeld && auto && Continues(heldTitle, heldUnit, ev);
                 bool held = IsHeld(ev);

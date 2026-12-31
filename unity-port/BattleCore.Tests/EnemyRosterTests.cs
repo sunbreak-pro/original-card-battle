@@ -87,14 +87,15 @@ namespace BattleCore.Tests
         [Test]
         public void TheCrownedStag_IsLighterThanABoss_AndItsParasiteActsOnce()
         {
-            // roster §17.1: HP 54 + 24, under the stand-in it replaced (80) and 大黒蛇 (140); max stamina 12, not 14.
+            // roster §17.1: HP 54 and two of 12, under the stand-in it replaced (80) and 大黒蛇 (140); max stamina 12, not 14.
             var stag = Enemies.VineCrownStag;
             var sprout = stag.Parasite!;
             Assert.Multiple(() =>
             {
                 Assert.That((stag.MaxHp, stag.MaxStamina, stag.Recovery, stag.Size, stag.ActionsPerPhase), Is.EqualTo((54, 12, 3, 2, 2)));
+                Assert.That(stag.ParasiteCount, Is.EqualTo(2));
                 Assert.That((sprout.Id, sprout.MaxHp, sprout.MaxStamina, sprout.Recovery, sprout.Size, sprout.ActionsPerPhase),
-                    Is.EqualTo(("vine_crown_stag_sprout", 24, 10, 2, 1, 1)));
+                    Is.EqualTo(("vine_crown_stag_sprout", 12, 10, 2, 1, 1)));
             });
         }
 
@@ -403,7 +404,7 @@ namespace BattleCore.Tests
             ["twin_blade_warped"] = "twin_slash:A:攻 step_slash:A:攻 retreat_cut:A:攻 cross_guard:G:移",
             ["polearm_crystal"] = "great_thrust:A:攻 crystal_rush:A:攻 recoil_thrust:A:攻 short_jab:A:攻 haft_guard:G:防",
             ["sprout_stag"] = "horn_thrust:A:攻 antler_toss:A:攻 stamp:A:攻 charge_in:A:攻 trot:G:移 lower_head:G:防",
-            ["mushroom_folk"] = "spore_ball:A:攻 spore_smoke:Sk:技 staff_tap:A:攻 hop_away:A:攻 toddle:G:移 cap_down:G:防",
+            ["mushroom_folk"] = "spore_ball:A:攻 spore_smoke:Sk:技 spore_shower:A:攻 hop_away:A:攻 toddle:G:移 spore_cloak:Sk:技",
             ["forest_slime"] = "body_press:A:攻 stretch_lash:A:攻 reel_in:A:攻 close_wound:Sk:移 ooze:G:移 harden:G:防",
             ["snare_bloom"] = "bloom_bite:A:攻 vine_lash:A:攻 vine_pull:A:攻 seed_spit:A:攻 petal_close:G:防",
             ["great_moth"] = "gather_wind:Sk:移 great_gale:A:攻 scale_flit:A:攻 scale_dust:A:攻",
@@ -543,7 +544,7 @@ namespace BattleCore.Tests
             ["twin_blade_warped"] = "twin_slash retreat_cut | step_slash retreat_cut | cross_guard",
             ["polearm_crystal"] = "recoil_thrust short_jab haft_guard | great_thrust short_jab haft_guard | crystal_rush haft_guard",
             ["sprout_stag"] = "antler_toss stamp | horn_thrust lower_head | charge_in trot lower_head",
-            ["mushroom_folk"] = "hop_away staff_tap | spore_smoke spore_ball cap_down | spore_ball toddle",
+            ["mushroom_folk"] = "hop_away spore_shower | spore_smoke spore_ball spore_cloak | spore_ball toddle",
             ["forest_slime"] = "body_press stretch_lash harden | stretch_lash harden | reel_in close_wound ooze",
             ["snare_bloom"] = "bloom_bite vine_lash petal_close | vine_pull vine_lash petal_close | vine_pull seed_spit petal_close",
             ["great_moth"] = "scale_flit scale_dust | gather_wind great_gale | gather_wind great_gale",
@@ -582,7 +583,7 @@ namespace BattleCore.Tests
             ["twin_blade_warped"] = "twin_slash:— step_slash:— retreat_cut:— cross_guard:Reserve/Status/0@4{Parry,1,self}",
             ["polearm_crystal"] = "great_thrust:— crystal_rush:GapAtLeast/PowerBonus/3@3 recoil_thrust:Unguarded/PowerBonus/3 short_jab:— haft_guard:—",
             ["sprout_stag"] = "horn_thrust:— antler_toss:— stamp:— charge_in:— trot:— lower_head:—",
-            ["mushroom_folk"] = "spore_ball:— spore_smoke:— staff_tap:— hop_away:— toddle:— cap_down:—",
+            ["mushroom_folk"] = "spore_ball:— spore_smoke:— spore_shower:— hop_away:— toddle:— spore_cloak:—",
             ["forest_slime"] = "body_press:— stretch_lash:— reel_in:— close_wound:— ooze:— harden:—",
             ["snare_bloom"] = "bloom_bite:— vine_lash:— vine_pull:— seed_spit:— petal_close:—",
             ["great_moth"] = "gather_wind:— great_gale:— scale_flit:— scale_dust:—",

@@ -293,7 +293,9 @@ namespace BattleCore
             events.Add(new TurnEnded(Actor.Player, state.Turn));
 
             // Steps 9-12, enemy by enemy in definition order (§9, §7.4).
-            for (int i = 0; i < state.Enemies.Count; i++)
+            // A parasite that comes out here behind the others waits for the next phase (§7.5).
+            int acting = state.Enemies.Count;
+            for (int i = 0; i < acting; i++)
             {
                 if (!state.Enemies[i].Alive) continue;
                 state = EnemyPhase(state, i, rng, events);
