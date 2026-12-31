@@ -158,7 +158,7 @@ namespace Trial.Bridge.Tests
                 "得意な間合い\n1〜2",
                 "間合い 0\n柄尻で 1 マス押し返す。1 マス下がっても届く。Guard が無いと重い。後ろが端なら壁にも当たる",
                 "間合い 1〜2\n払い斬り。間合い 3 まで届き、1 マス下がっても当たる",
-                "間合い 3 以上\n踏み込んで突いてくる。間合い 4 まで届く",
+                "間合い 3 以上\n踏み込んで槍を振り下ろしてくる。間合い 4 まで届く",
                 "弱点\n？",
                 "特殊行動\n？",
             })));
@@ -166,7 +166,7 @@ namespace Trial.Bridge.Tests
             JournalPage page2 = EnemyPages.Page("polearm_warped", 2);
             Assert.That(page2.DisclosureLabel, Is.EqualTo("開示度 2 / 2"));
             Assert.That(page2.Rows.All(r => !page2.IsHidden(r)), Is.True, "every row reads at 2");
-            Assert.That(page2.TextOf(page2.Rows[6]), Is.EqualTo("払い斬りは隣に届かないので、予兆を見て隣へ入る。踏み込み突きは間合い 1 以下に届かない。押し込みは 2 マス離れれば避けられ、鈍足を付けると押し返されない。Guard を残して受けてもよい"));
+            Assert.That(page2.TextOf(page2.Rows[6]), Is.EqualTo("払い斬りは隣に届かないので、予兆を見て隣へ入る。踏み込み斬り下ろしは間合い 1 以下に届かない。押し込みは 2 マス離れれば避けられ、鈍足を付けると押し返されない。Guard を残して受けてもよい"));
             Assert.That(page2.TextOf(page2.Rows[7]), Is.EqualTo("なし"));
 
             Assert.Throws<ArgumentOutOfRangeException>(() => EnemyPages.Page("polearm_warped", 3), "JournalPage refuses 開示度 past 2");
