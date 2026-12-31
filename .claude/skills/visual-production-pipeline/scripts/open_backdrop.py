@@ -18,8 +18,8 @@ from finish_backdrop import brush, mend, smooth, soften
 W, H = 1920, 1080
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
 LUMA = np.array([0.299, 0.587, 0.114], np.float32)
-SCENE = slice(80, 600)  # the rows the player sees between the header band and the dark earth
-HORIZON = 555  # where the battle's dark earth begins
+SCENE = slice(80, 600)  # the rows the tone is matched over
+HORIZON = 736  # where the battle's dark earth begins (BattleLayout.HorizonY)
 EARTH = np.array([16, 20, 29], np.float32)
 EARTH_AT, EARTH_DARK = [0, 0.16, 0.42, 1], [0.12, 0.40, 0.78, 0.92]  # BackdropArt.cs, the plain layers
 
