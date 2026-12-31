@@ -1,7 +1,6 @@
 // dotnet-only: the scene texts of player.js, byte for byte (the expected strings are the JS functions' own output for the
 // same inputs, evaluated with node on scenes/battle/player.js:65-201), the three core numbers BattlePlayer copies pinned to
-// BattleCore's Constants, and the labels a scripted battle (DepictionRunner) puts on its numbers and in the pile list's log:
-// a fired effect's 「+5」, a multiplier's 「×1.5 強化」, 「Guard −5」 and the HP beside it.
+// BattleCore's Constants, and the labels a scripted battle (DepictionRunner) puts on its numbers and in the pile list's log.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -51,7 +50,6 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(BattlePlayer.JournalGuide, Is.EqualTo("手記を閉じるとプレイできます（Esc）"));
             Assert.That(BattlePlayer.WrongZoneOnEnemy("突き"), Is.EqualTo("「突き」は敵の上で離すと出せます"));
             Assert.That(BattlePlayer.WallTitle, Is.EqualTo("壁に当たる"));
-            Assert.That(BattlePlayer.WallSide, Is.EqualTo("壁"));
             Assert.That(BattlePlayer.PulledWord, Is.EqualTo("引き寄せ"));
             Assert.That(BattlePlayer.Minus, Is.EqualTo("−"));
             Assert.That(BattlePlayer.ContinuePauseMs, Is.EqualTo(80f));
@@ -144,12 +142,12 @@ namespace Trial.Battle.Flow.Tests
         {
             var script = new DepictionScript { Opening = Frame(50, 40) };
             script.Events.Add(new DepictionEvent { Order = 1, Kind = DepictionEventKind.TurnStart, Title = "", After = Frame(50, 40) });
-            // A fired effect of the enemy's action (威力 +5) and the 強化 it spent after its blow (§5.10): 「−12 +5 ×1.5 強化」.
+            // A fired effect of the enemy's action (威力 +5) and the 強化 it spent after its blow (§5.10): the number is the HP alone.
             script.Events.Add(EnemyAction(2, "突き", Frame(38, 40), Fired("威力 +5", FiredNumber.Hp, "+5"), Windup(), Slash(12, 38),
                 new Cue { Kind = CueKind.StatusChange, Target = UnitSide.Enemy, Text = "強化", Amount = -1, StacksAfter = 0 }));
             // An effect that is part of no number of the event leaves the number alone.
             script.Events.Add(EnemyAction(3, "重い一撃", Frame(32, 40), Fired("ドロー +1", FiredNumber.None, ""), Windup(), Slash(6, 32)));
-            // A blow Guard took part of: 「Guard −5」 and the HP number 24 px beside it, on the figure's back.
+            // A blow Guard took part of: the shield, and the HP number alone.
             script.Events.Add(EnemyAction(4, "二連", Frame(25, 40), Windup(),
                 new Cue { Kind = CueKind.Slash, Target = UnitSide.Player, Source = UnitSide.Enemy, Amount = 12, HpAfter = Cue.Unchanged, System = StrikeSystem.Slash, Intensity = 2 },
                 new Cue { Kind = CueKind.GuardBlock, Target = UnitSide.Player, Amount = 5, GuardAfter = 0 },
@@ -159,19 +157,10 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(rig.RunUntil(() => rig.Finished > 0, 60_000f), Is.True);
             Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));
 
-            var numbers = rig.Field.Floats.Where(f => f.Text.StartsWith(BattlePlayer.Minus, StringComparison.Ordinal)).ToList();
-            Assert.That(numbers.Select(f => f.Text), Is.EqualTo(new[] { "−12", "−6", "−7" }));
-            Assert.That(numbers[0].O.Side, Is.EqualTo("+5 ×1.5 強化"));
-            Assert.That(numbers[1].O.Side, Is.EqualTo(""));
-            Assert.That(numbers[2].O.Side, Is.EqualTo(""));
+            var numbers = rig.Field.Floats.ToList();
+            Assert.That(numbers.Select(f => f.Text), Is.EqualTo(new[] { "12", "6", "7" }), "the HP lost alone: no label, and nothing for the 5 Guard took");
+            Assert.That(numbers.Select(f => f.Role), Is.All.EqualTo(FxRole.Omen));
             Assert.That(numbers.All(f => f.Size == BattleLayout.NumberFont(EffectStrength.Uniform)), Is.True);
-            // The HP number of the guarded blow stands beside the tag (anchored to its edge, riding its height).
-            Assert.That(numbers[2].O.Anchor, Is.Not.EqualTo(FloatAnchor.None));
-            Assert.That(numbers[2].O.FollowY, Is.Not.Null);
-            var tag = rig.Field.Floats.Single(f => f.Text.StartsWith("Guard", StringComparison.Ordinal));
-            Assert.That(tag.Text, Is.EqualTo("Guard −5"));
-            Assert.That(tag.Size, Is.EqualTo(L.GuardNumberSize));
-            Assert.That(tag.O.Anchor, Is.EqualTo(FloatAnchor.Left), "the blow came from the enemy's side: the tag's left edge on the chest's right");
             Assert.That(rig.Player.LogLines(), Is.EqualTo(new[]
             {
                 "— ターン 1 —",
@@ -190,7 +179,7 @@ namespace Trial.Battle.Flow.Tests
 
         /// <summary>
         /// §3.14 / §5.7 順 5 (a move that went nowhere leans 40 ms that way, after its stamina) and §5.7 順 7 (the blow on an
-        /// enemy after its own push in the card's event is the wall's: the edge lights, the number says 壁, the log 壁 −n),
+        /// enemy after its own push in the card's event is the wall's: the edge lights, the log 壁 −n),
         /// with 「押し出し」 on the enemy the push moved away.
         /// </summary>
         [Test]
@@ -233,8 +222,8 @@ namespace Trial.Battle.Flow.Tests
             var pushed = rig.Field.Floats.Single(f => f.Text == DepictionText.Pushed);
             Assert.That(pushed.Role, Is.EqualTo(FxRole.Ink2));
             Assert.That(pushed.Size, Is.EqualTo(36f));
-            var hit = rig.Field.Floats.Single(f => f.Text == "−3");
-            Assert.That(hit.O.Side, Is.EqualTo(BattlePlayer.WallSide));
+            var hit = rig.Field.Floats.Single(f => f.Text == "3");
+            Assert.That(hit.Role, Is.EqualTo(FxRole.Omen));
             Assert.That(rig.Player.LogLines(), Is.EqualTo(new[] { "— ターン 1 —", "自分: 踏み込み", "自分: 突き飛ばし", "　敵 壁 −3" }));
             Assert.That(rig.Hand.Released, Is.EqualTo(new[] { "step", "shove" }));
             Assert.That(rig.Audio.Plays.Count(p => p.Name == "hitBlunt" || p.Name == "hitBody"), Is.EqualTo(0), "a blow on an enemy sounds through the released card");

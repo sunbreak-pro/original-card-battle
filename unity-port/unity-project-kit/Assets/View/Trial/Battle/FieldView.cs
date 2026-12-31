@@ -1768,10 +1768,10 @@ namespace Trial.Battle
         /// figure and its number sat under the HP float; the figure's back now shows beside it).
         /// </summary>
         // js: scenes/battle/field.js:982
-        public Promise ShieldBlock(UnitSide side, string amountText, float ms, int unit = -1, bool broken = false)
+        public Promise ShieldBlock(UnitSide side, float ms, int unit = -1, bool broken = false)
         {
             Fig f = FigOf(side, unit);
-            return _fx.ShieldBlock(f != null ? ShieldAt(side, unit) : NoPoint, amountText, ms, broken, side == UnitSide.Enemy);
+            return _fx.ShieldBlock(f != null ? ShieldAt(side, unit) : NoPoint, ms, broken, side == UnitSide.Enemy);
         }
 
         /// <summary>Where the shield of a blocked blow stands (the Guard float rises from it).</summary>

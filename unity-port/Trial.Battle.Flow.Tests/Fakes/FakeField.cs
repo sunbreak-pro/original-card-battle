@@ -244,11 +244,10 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public Promise FloatText(StagePoint at, string text, FxRole role, float fontSize, FloatOpts o = null)
         {
             Floats.Add((text, role, fontSize, o));
-            o?.OnPlaced?.Invoke(new FloatSpan { X0 = at.X - 40, X1 = at.X + 40, Y = at.Y, Rise = o.Rise ?? 43, YNow = () => at.Y });
             return Wait(600);
         }
 
-        public Promise ShieldBlock(UnitSide side, string amountText, float ms, int unit = -1, bool broken = false)
+        public Promise ShieldBlock(UnitSide side, float ms, int unit = -1, bool broken = false)
         {
             Blows.Add((broken ? "break" : "block", side, _env.Clock.Now));
             return Wait(ms);

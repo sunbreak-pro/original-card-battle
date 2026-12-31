@@ -13,7 +13,7 @@
 //
 // Two or more enemies (battle-visual-v1 §4.6 敵の枠: 「敵が 2 体以上なら左端に色見本を置きます」; review fix: only
 // Frame.Enemy's stances were drawn): the enemy list holds every standing enemy's stances, each frame with its own enemy's
-// hatch swatch on the left. Unity draws one enemy, so the order across enemies is the scene's: a stance goes to the slot
+// mark on the left. Unity draws one enemy, so the order across enemies is the scene's: a stance goes to the slot
 // when it is put down (or stacked again, §3.7), and the frames of one enemy keep the order its UnitFrame.Stances gives.
 //
 // uGUI: each frame is the DS port's Ocb.StanceSlot (its BoxGraphic takes the pointer: ClickArea for mouseenter /
@@ -123,7 +123,7 @@ namespace Trial.Battle
 
         // ---- state --------------------------------------------------------------------------------------------------------
 
-        /// <summary>One row of a side's list: { Name, Count, [unitFrame], [angle], [stamp], [order] } (merged rows carry the rest).</summary>
+        /// <summary>One row of a side's list: { Name, Count, [unitFrame], [mark], [stamp], [order] } (merged rows carry the rest).</summary>
         private sealed class Row
         {
             public string Name;
@@ -132,9 +132,9 @@ namespace Trial.Battle
             /// <summary>StanceRow.Effect / Decay (#605, #726): the hover panel's 効き方 and 減り方, which the bridge writes onto the row.</summary>
             public string Effect = "";
             public string Decay = "";
-            /// <summary>`r.angle !== undefined`: a merged row carries its own enemy's swatch angle (null for none).</summary>
-            public bool HasAngle;
-            public float? Angle;
+            /// <summary>`r.mark !== undefined`: a merged row carries its own enemy's mark (null for none).</summary>
+            public bool HasMark;
+            public int? Mark;
             public int Stamp;
             public int Order;
         }
@@ -153,12 +153,12 @@ namespace Trial.Battle
             public string Key;
             public bool High;
             public UnitFrame Unit;
-            /// <summary>s.args = [unit, swatchAngle, merged].</summary>
+            /// <summary>s.args = [unit, sideMark, merged].</summary>
             public bool HasArgs;
             public UnitFrame ArgUnit;
             /// <summary>Which enemy ArgUnit is (its index in DepictionFrame.Enemies, #589); −1 for the player's.</summary>
             public int ArgUnitNo = -1;
-            public float? ArgSwatch;
+            public int? ArgMark;
             public List<Row> ArgMerged;
             public int RowsCount;
             public int? Held;
@@ -379,13 +379,13 @@ namespace Trial.Battle
 
         /// <summary>
         /// The enemy list's rows (several enemies): every standing enemy's stances, oldest first, each with its owner's
-        /// UnitFrame and swatch angle. A stance new to the list, or stacked again, takes a newer stamp (it goes to the slot);
+        /// UnitFrame and mark. A stance new to the list, or stacked again, takes a newer stamp (it goes to the slot);
         /// the rest keep theirs.
         /// </summary>
         // js: scenes/battle/hud/stances.js:119
         private List<Row> MergedRows(DepictionFrame frame, bool first)
         {
-            // Each enemy with its index in DepictionFrame.Enemies (#589's EnemyFrame: its panel, stripe direction, swatch).
+            // Each enemy with its index in DepictionFrame.Enemies (#589's EnemyFrame: its panel, stripe direction, mark).
             var list = new List<(int Unit, EnemyFrame E)>();
             if (frame.Enemies != null && frame.Enemies.Count > 0)
             {
@@ -406,7 +406,7 @@ namespace Trial.Battle
                 UnitFrame u = e?.Unit;
                 if (u == null) continue;
                 int unit = from[k].Unit;
-                float? angle = e.Swatch ? BattleLayout.HatchAngle(e.StripeDirection) : (float?)null;
+                int? mark = e.Swatch ? BattleLayout.EnemyMark(e.StripeDirection) : (int?)null;
                 if (u.Stances == null) continue;
                 foreach (StanceRow r in u.Stances)
                 {
@@ -418,7 +418,7 @@ namespace Trial.Battle
                     else was.Count = r.Count;
                     rows.Add(new Row
                     {
-                        Name = r.Name, Count = r.Count, UnitFrame = u, HasAngle = true, Angle = angle,
+                        Name = r.Name, Count = r.Count, UnitFrame = u, HasMark = true, Mark = mark,
                         Effect = r.Effect, Decay = r.Decay, Stamp = _stamps[id].Value, Order = rows.Count,
                     });
                 }
@@ -431,10 +431,10 @@ namespace Trial.Battle
         }
 
         // js: scenes/battle/hud/stances.js:141
-        private void BindSide(UnitSide side, UnitFrame unit, int unitNo, float? swatchAngle, bool first, List<Row> merged)
+        private void BindSide(UnitSide side, UnitFrame unit, int unitNo, int? sideMark, bool first, List<Row> merged)
         {
             Side s = SideOf(side);
-            // rows: { Name, Count, [unitFrame], [angle] } oldest first; `merged` carries the enemies' own.
+            // rows: { Name, Count, [unitFrame], [mark] } oldest first; `merged` carries the enemies' own.
             List<Row> rows = merged;
             if (rows == null)
             {
@@ -443,20 +443,20 @@ namespace Trial.Battle
                     foreach (StanceRow r in unit.Stances)
                         if (r != null) rows.Add(new Row { Name = r.Name, Count = r.Count, Effect = r.Effect, Decay = r.Decay });
             }
-            float? AngleOf(Row r) => r != null && r.HasAngle ? r.Angle : swatchAngle;
+            int? MarkOf(Row r) => r != null && r.HasMark ? r.Mark : sideMark;
             var key = new System.Text.StringBuilder();
             for (int k = 0; k < rows.Count; k++)
             {
                 if (k > 0) key.Append('|');
-                key.Append(rows[k].Name).Append('×').Append(rows[k].Count.ToString(CultureInfo.InvariantCulture)).Append('#').Append(Str(AngleOf(rows[k])));
+                key.Append(rows[k].Name).Append('×').Append(rows[k].Count.ToString(CultureInfo.InvariantCulture)).Append('#').Append(Str(MarkOf(rows[k])));
             }
-            key.Append('@').Append(Str(swatchAngle));
+            key.Append('@').Append(Str(sideMark));
             if (s.High) key.Append("@high");
             s.Unit = unit;
             s.HasArgs = true;
             s.ArgUnit = unit;
             s.ArgUnitNo = unitNo;
-            s.ArgSwatch = swatchAngle;
+            s.ArgMark = sideMark;
             s.ArgMerged = merged;
             s.RowsCount = rows.Count;
             string keyText = key.ToString();
@@ -498,8 +498,8 @@ namespace Trial.Battle
                     d.Name = row.Name;
                     d.Count = row.Count;
                 }
-                float? angle = row != null ? AngleOf(row) : swatchAngle;
-                if (foe && angle.HasValue && !d.Empty) d.SwatchAngle = angle;
+                int? mark = row != null ? MarkOf(row) : sideMark;
+                if (foe && mark.HasValue && !d.Empty) d.Mark = mark;
                 OcbStanceSlot slot = Ocb.StanceSlot(s.El, d);
                 var view = new FrameView { Slot = slot };
                 // el.classList.add('ocbg-battle-stance'); el.style.position = 'absolute'
@@ -599,7 +599,7 @@ namespace Trial.Battle
             s.High = high;
             _tip?.Hide(s);
             s.Key = null;
-            if (s.HasArgs) BindSide(side, s.ArgUnit, s.ArgUnitNo, s.ArgSwatch, true, s.ArgMerged);
+            if (s.HasArgs) BindSide(side, s.ArgUnit, s.ArgUnitNo, s.ArgMark, true, s.ArgMerged);
             if (!s.El || _env == null) return;
             // On real time, as the drawers' slide that moves the figures (the journal holds the scene clock still).
             UiNode n = UiNode.Of(s.El);
@@ -635,12 +635,12 @@ namespace Trial.Battle
                 return;
             }
             BindSide(UnitSide.Player, frame.Player, -1, null, first, null);
-            // The frame's enemy is the focus enemy's share (#589): its swatch, when the battle draws them.
+            // The frame's enemy is the focus enemy's share (#589): its mark, when the battle draws them.
             int focus = frame.Enemies != null && frame.Enemy != null ? frame.Enemies.FindIndex(e => e != null && e.Unit == frame.Enemy) : -1;
             EnemyFrame share = focus >= 0 ? frame.Enemies[focus] : null;
-            float? swatch = share != null && share.Swatch ? BattleLayout.HatchAngle(share.StripeDirection) : (float?)null;
+            int? mark = share != null && share.Swatch ? BattleLayout.EnemyMark(share.StripeDirection) : (int?)null;
             bool several = frame.Enemies != null && frame.Enemies.Count > 1;
-            BindSide(UnitSide.Enemy, frame.Enemy, focus, swatch, first, several ? MergedRows(frame, first) : null);
+            BindSide(UnitSide.Enemy, frame.Enemy, focus, mark, first, several ? MergedRows(frame, first) : null);
         }
 
         /// <summary>boxOf(side): `side`'s list over every frame it shows (the empty one too), at rest or high; null when hidden.</summary>

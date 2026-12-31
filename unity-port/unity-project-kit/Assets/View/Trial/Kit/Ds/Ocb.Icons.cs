@@ -1,4 +1,4 @@
-// The DS icons, hatch and swatch (vendor/ds/bundle.js:63-148). The icon paths, labels and the FILLED set live in
+// The DS icons, the enemies' marks (vendor/ds/bundle.js:63-148). The icon paths, labels and the FILLED set live in
 // Trial.Geometry's DsIcons (engine-free, parsed by the dotnet tests); the drawing is the kit's PathGraphic (icon) and
 // HatchGraphic (hatch). Every icon here is `.ocb-icon`: flex: none in a flex row (NoShrink).
 using System.Collections.Generic;
@@ -37,38 +37,22 @@ namespace Trial.Kit
             return g;
         }
 
-        // js: vendor/ds/bundle.js:132
-        /// <summary>
-        /// hatch(w, h, angle = 45, gap = 11, color = --reach-red, width = 3): an svg of w × h at (x, y) of parent filled
-        /// with a pattern of `width` px bars every `gap` px rotated by `angle` (0, as `angle || 45`, means 45), phase 0 at
-        /// its top-left.
-        /// </summary>
-        public static HatchGraphic Hatch(RectTransform parent, float x, float y, float w, float h, float angle = 45f, float gap = 11f, Rgba? color = null, float width = 3f) =>
-            HatchGraphic.Bars(parent, x, y, w, h, angle, gap, color ?? DsTokens.ReachRed, width, "hatch");
+        private static readonly string[] EnemyMarks = { "M12 4A8 8 0 1 1 12 20A8 8 0 1 1 12 4Z", "M12 3.5L21 19.5H3Z", "M12 2.5L21.5 12L12 21.5L2.5 12Z" };
 
-        /// <summary>The inline style of the swatch span (bundle.js:143), at a size.</summary>
-        public static string SwatchCss(float size) =>
-            "display: inline-block; width: " + Num(size) + "px; height: " + Num(size) + "px; border: 2px solid var(--reach-red); border-radius: 3px; overflow: hidden; flex: none;";
-
-        // js: vendor/ds/bundle.js:141
         /// <summary>
-        /// swatch(angle, size = 22): a size × size span with a 2px --reach-red border (radius 3, overflow hidden) holding
-        /// hatch(size, size, angle, 6, --reach-red, 2) at its padding box, clipped to the padding box ((size − 4)², inner
-        /// radius 1). At (0, 0) of parent; flex: none.
+        /// The mark of one of several enemies, 0 ● 1 ▲ 2 ◆, in body ink with a dark edge so it reads on the red cells and on the
+        /// bare field alike (battle-visual-v1 §4.2). At (0, 0) of parent; flex: none.
         /// </summary>
-        public static OcbElement Swatch(RectTransform parent, float angle, float size = 22f)
+        public static PathGraphic EnemyMark(RectTransform parent, int mark, float size)
         {
-            if (!(size > 0f || size < 0f)) size = 22f;   // `size || 22`
-            var el = Make<OcbElement>(parent, "ocb-swatch", SwatchCss(size));
-            BoxStyle s = el.Box.Style;
-            Insets bw = s.BorderWidths;
-            // the svg (display: block) starts at the padding box and keeps its own size; overflow: hidden clips it there
-            HatchGraphic hatch = Hatch(el.Root, bw.Left, bw.Top, size, size, angle, 6f, null, 2f);
-            hatch.ClipRect = new RectF(0f, 0f, size - bw.Horizontal, size - bw.Vertical);
-            hatch.ClipRadius = 1f;   // 3px radius − 2px border
-            el.SetPart("hatch", hatch);
-            NoShrink(el.Root);
-            return el;
+            const float edge = 2.5f;
+            string d = EnemyMarks[Mathf.Clamp(mark, 0, EnemyMarks.Length - 1)];
+            PathGraphic g = PathGraphic.Make(parent, 0f, 0f, size, size, "ocb-enemy-mark");
+            g.ViewBox = IconDef.Box24;
+            g.Add(new PathLayer(d).WithStroke(DsTokens.Ground, 2f * edge * 24f / size, Cap.Round, Join.Round));
+            g.AddFill(d, DsTokens.Ink);
+            NoShrink(g);
+            return g;
         }
     }
 }

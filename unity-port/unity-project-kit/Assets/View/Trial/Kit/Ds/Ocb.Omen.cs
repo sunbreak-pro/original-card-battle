@@ -1,6 +1,6 @@
 // The enemy's omen as it stands on the picture (battle-visual-v1 §4.4, #1081): a painted icon and a number in its kind's colour, each with a
 // dark edge of its own, and no panel. The DS's plate (vendor/ds/bundle.js:300-338) had one, and with it a kind word, a hit mark
-// and a corner swatch; what each of those said is now in the shape, the grey struck look and the strip under it. The edged
+// and a corner swatch; what each of those said is now in the shape, the grey struck look and the enemy's mark. The edged
 // pieces are the number panels' too (§4.5).
 using System.Collections.Generic;
 using Trial.Geometry;
@@ -21,6 +21,8 @@ namespace Trial.Kit
         public List<string> StatusWords = new List<string>();
         /// <summary>It will not reach: grey and struck through.</summary>
         public bool Miss;
+        /// <summary>Which of several enemies' it is (Ocb.EnemyMark), first in the row; null draws none.</summary>
+        public int? Mark;
         /// <summary>A white and phosphor light round it: the enemy is acting on it.</summary>
         public bool Lit;
     }
@@ -28,10 +30,7 @@ namespace Trial.Kit
     public static partial class Ocb
     {
         /// <summary>The coming action: icon, number, status icons, the gap between them.</summary>
-        public const float OmenIconPx = 52f, OmenValuePx = 44f, OmenStatusPx = 40f, OmenGapPx = 6f;
-
-        /// <summary>The strip under an omen: the way its enemy's stripes run on the floor.</summary>
-        public const float OmenStripW = 72f, OmenStripH = 12f;
+        public const float OmenIconPx = 52f, OmenValuePx = 44f, OmenStatusPx = 40f, OmenGapPx = 6f, OmenMarkPx = 26f;
 
         private const string OmenRowCss = "display: flex; align-items: center;";
         private static readonly Rgba MissInk = Rgba.Bytes(152, 160, 178), MissLine = Rgba.Bytes(201, 206, 219);
@@ -92,6 +91,7 @@ namespace Trial.Kit
             const float edge = 3f, statusEdge = 2.5f;
             string css = OmenRowCss + "gap: " + Num(OmenGapPx) + "px;";
             OcbElement row = Make<OcbElement>(parent, "ocb-omen", css);
+            if (d.Mark.HasValue) EnemyMark(row.Root, d.Mark.Value, OmenMarkPx);
             if (!string.IsNullOrEmpty(d.Icon)) OmenIconOf(row.Root, d.Icon, OmenIconPx, d.Miss ? MissInk : d.Color, edge, d);
             foreach (string s in d.StatusIcons) OmenIconOf(row.Root, s, OmenStatusPx, d.Miss ? MissInk : DsTokens.Ink, statusEdge, d);
             foreach (string w in d.StatusWords) Text(row.Root, w, EdgedWord(22f, d.Miss ? MissInk : DsTokens.Ink), "word");
@@ -117,18 +117,6 @@ namespace Trial.Kit
             UiNode n = UiNode.Of(line);
             n.Place(-over, (row.H - h) * 0.5f, row.W + 2f * over, h);
             n.SetStyleTransform(rot: -14f);
-        }
-
-        /// <summary>The strip at (0, 0) of parent: red stripes at `angle`, as its enemy's cells on the floor have them.</summary>
-        public static OcbElement OmenStrip(RectTransform parent, float angle)
-        {
-            const float border = 2f;
-            OcbElement el = Make<OcbElement>(parent, "ocb-omen-strip", "width: " + Num(OmenStripW) + "px; height: " + Num(OmenStripH)
-                + "px; border: " + Num(border) + "px solid var(--reach-red); border-radius: 3px; background: rgba(16,20,29,.85); box-shadow: 0 0 0 2px var(--ground);");
-            HatchGraphic hatch = Hatch(el.Root, border, border, OmenStripW - 2f * border, OmenStripH - 2f * border, angle, 6f, null, 2.5f);
-            hatch.ClipRect = new RectF(0f, 0f, OmenStripW - 2f * border, OmenStripH - 2f * border);
-            hatch.ClipRadius = 1f;
-            return el;
         }
     }
 }

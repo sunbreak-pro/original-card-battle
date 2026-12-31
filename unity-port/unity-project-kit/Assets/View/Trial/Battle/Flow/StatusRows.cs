@@ -12,8 +12,8 @@ namespace Trial.Battle
         public const float RowGap = 4f;
         public const float ChipH = Depiction.StatusPanelLayout.ChipHeight, ChipGap = Depiction.StatusPanelLayout.ChipGap;
 
-        /// <summary>The HP row, left to right: the swatch (several enemies), the number, the bar.</summary>
-        public const float Swatch = 16f, PartGap = 7f, BarH = 10f;
+        /// <summary>The HP row, left to right: the mark (several enemies), the number, the bar.</summary>
+        public const float Mark = 18f, PartGap = 7f, BarH = 10f;
 
         /// <summary>The Guard on the bar: a shield and a number as tall as the row lets them be, over the bar's left end (the right end is where a held card's loss is striped).</summary>
         public const float GuardIcon = 22f, GuardNumber = 20f, GuardInset = 5f;
@@ -28,13 +28,13 @@ namespace Trial.Battle
 
         public static float Height(int chipRows) => chipRows > 0 ? ChipTop + chipRows * ChipH + (chipRows - 1) * ChipGap : RowH;
 
-        public static float NumberLeft(bool swatch) => swatch ? Swatch + PartGap : 0f;
+        public static float NumberLeft(bool mark) => mark ? Mark + PartGap : 0f;
 
         /// <summary>The number's slot: as many 24 px digits as the unit's most HP has, so the bar does not move as HP falls.</summary>
         public static float NumberW(int hpMax) => hpMax >= 100 ? 45f : 31f;
 
-        public static float BarLeft(bool swatch, int hpMax) => NumberLeft(swatch) + NumberW(hpMax) + PartGap;
+        public static float BarLeft(bool mark, int hpMax) => NumberLeft(mark) + NumberW(hpMax) + PartGap;
 
-        public static float BarW(float width, bool swatch, int hpMax) => Math.Max(8f, width - EndGap - BarLeft(swatch, hpMax));
+        public static float BarW(float width, bool mark, int hpMax) => Math.Max(8f, width - EndGap - BarLeft(mark, hpMax));
     }
 }

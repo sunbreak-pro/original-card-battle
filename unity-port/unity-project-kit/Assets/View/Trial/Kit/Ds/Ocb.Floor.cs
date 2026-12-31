@@ -1,5 +1,5 @@
 // The floor pieces (vendor/ds/bundle.js:466-502, bundle.css:70-79): FloorTile with its reach light, threat frames
-// and hatches, and the DistanceChip.
+// and the DistanceChip.
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -8,19 +8,6 @@ using UnityEngine;
 
 namespace Trial.Kit
 {
-    /// <summary>One threat on a tile: { angle, boundary } (boundary: the hatch gap is 6 instead of 11).</summary>
-    public struct OcbThreat
-    {
-        public float Angle;
-        public bool Boundary;
-
-        public OcbThreat(float angle, bool boundary = false)
-        {
-            Angle = angle;
-            Boundary = boundary;
-        }
-    }
-
     /// <summary>A built floor tile (el.reach, el.reachLine, el.threatBox, el.setThreat).</summary>
     public sealed class OcbFloorTile : OcbElement
     {
@@ -34,9 +21,6 @@ namespace Trial.Kit
         public OcbElement ThreatFrame { get; internal set; }
         /// <summary>.ocb-tile-move (null when not a move destination).</summary>
         public OcbElement MoveFrame { get; internal set; }
-        /// <summary>One hatch per threat, in order.</summary>
-        public List<HatchGraphic> Hatches { get; } = new List<HatchGraphic>();
-
         private float _clipHidden = -1f;
 
         /// <summary>The reach light and its bar together (floor.js drawReach sets both).</summary>
@@ -50,12 +34,15 @@ namespace Trial.Kit
         }
 
         // js: vendor/ds/bundle.js:477
-        /// <summary>el.setThreat(threats, move): the threat host emptied and filled again.</summary>
-        public void SetThreat(IReadOnlyList<OcbThreat> threats, bool move) => Ocb.SetTileThreat(this, threats, move);
+        /// <summary>
+        /// The threat host emptied and filled again: a red cell when `aimed`, brighter when `dense` (it meets a boundary).
+        /// Departs from the JS, which stripes the cell once per enemy (battle-visual-v1 §4.2).
+        /// </summary>
+        public void SetThreat(bool aimed, bool dense, bool move) => Ocb.SetTileThreat(this, aimed, dense, move);
 
         /// <summary>
         /// clip-path: inset(0 x% 0 0) on the threat host (floor.js's left-to-right wipe): everything in it (frames, their
-        /// shadows, the hatches) is cut to the host's box with `hiddenRight` (0..1) of its width taken off the right.
+        /// shadows) is cut to the host's box with `hiddenRight` (0..1) of its width taken off the right.
         /// </summary>
         public void SetThreatClip(float hiddenRight)
         {
@@ -104,14 +91,15 @@ namespace Trial.Kit
             return el;
         }
 
-        internal static void SetTileThreat(OcbFloorTile el, IReadOnlyList<OcbThreat> threats, bool move)
+        /// <summary>How red an aimed cell is, and one that meets a boundary (battle-visual-v1 §4.2).</summary>
+        public const float ThreatFill = 0.5f, ThreatDense = 0.85f;
+
+        internal static void SetTileThreat(OcbFloorTile el, bool aimed, bool dense, bool move)
         {
             if (!el.Root) return;
             Ui.Clear(el.ThreatBox);
             el.ThreatFrame = null;
             el.MoveFrame = null;
-            el.Hatches.Clear();
-            float w = el.W;
             // inset: -1px of the host (the tile's padding box): the frames cover the tile's border box exactly
             UiNode host = UiNode.Of(el.ThreatBox);
             float hw = host.W, hh = host.H;
@@ -120,20 +108,10 @@ namespace Trial.Kit
                 el.MoveFrame = Make<OcbElement>(el.ThreatBox, "ocb-tile-move", TileMoveCss);
                 el.MoveFrame.Node.Place(-1f, -1f, hw + 2f, hh + 2f);   // inset: -1px
             }
-            if (threats != null && threats.Count > 0)
+            if (aimed)
             {
-                OcbElement box = Make<OcbElement>(el.ThreatBox, "ocb-tile-threat", TileThreatCss);
+                OcbElement box = Make<OcbElement>(el.ThreatBox, "ocb-tile-threat", TileThreatCss + " background: " + CssColor.ToCss(DsTokens.ReachRed.WithAlpha(dense ? ThreatDense : ThreatFill)) + ";");
                 box.Node.Place(-1f, -1f, hw + 2f, hh + 2f);   // inset: -1px
-                Insets bw = box.Box.Style.BorderWidths;
-                float r = Math.Max(0f, DsTokens.RadiusPanel - bw.Top);   // overflow: hidden: the padding box, inner radius 4
-                foreach (OcbThreat t in threats)
-                {
-                    // .ocb-tile-threat svg { position: absolute; inset: 0 }: an svg of the tile's size at the padding box's corner
-                    HatchGraphic hatch = Hatch(box.Root, bw.Left, bw.Top, w, el.H, t.Angle, t.Boundary ? 6f : 11f);
-                    hatch.ClipRect = new RectF(0f, 0f, box.W - bw.Horizontal, box.H - bw.Vertical);
-                    hatch.ClipRadius = r;
-                    el.Hatches.Add(hatch);
-                }
                 el.ThreatFrame = box;
             }
             if (el.ClipHidden >= 0f) ApplyThreatClip(el, el.ClipHidden);
