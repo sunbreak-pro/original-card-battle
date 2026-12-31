@@ -120,7 +120,7 @@ namespace Trial.Explore
                 ht = ExplorePlateKit.MeasureHeight(el);
                 n.H = ht;
             }
-            n.Y = Math.Max(120f, ExplorePlateKit.JsRound(ExploreStyle.MapCenterY - ht / 2f));
+            n.Y = ExplorePlateKit.PlateTop(ht);
         }
 
         // js: scenes/explore/ExploreScene.js:908
@@ -1562,6 +1562,18 @@ namespace Trial.Explore
     internal static class ExplorePlateKit
     {
         // ---- cards over the map (explore.css:218-255) ----
+
+        /// <summary>An auto-height card stays between the header band and the row of the keys.</summary>
+        private const float PlateHighest = Trial.Bridge.HeaderBand.H + 10f, PlateLowest = 990f;
+        public const float PlateRoom = PlateLowest - PlateHighest;
+
+        // js: scenes/explore/ExploreScene.js:886
+        /// <summary>Centred on the map and under 120 as the JS has it; a card that would then run off the screen goes up instead.</summary>
+        public static float PlateTop(float height)
+        {
+            float top = Math.Max(120f, JsRound(ExploreStyle.MapCenterY - height / 2f));
+            return top + height > PlateLowest ? Math.Max(PlateHighest, PlateLowest - height) : top;
+        }
 
         /// <summary>explore.css:219 .ocbg-explore-dim.</summary>
         public const string DimCss = "position: absolute; inset: 0; pointer-events: auto; background: color-mix(in srgb, var(--ground) 64%, transparent); animation: ocbg-explore-fade 260ms ease-out both;";

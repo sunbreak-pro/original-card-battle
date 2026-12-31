@@ -31,15 +31,15 @@ namespace BattleCore.Tests
         // ---- The roster ----
 
         [Test]
-        public void TheRoster_HoldsTwentyThreeEnemies_InRosterOrder()
+        public void TheRoster_HoldsTwentyTwoEnemies_InRosterOrder()
         {
-            // roster §1.8: sixteen normal (§2.1〜§2.16), three elite (§3.1〜§3.3), layer 1's boss (§17.1), three bosses (§4〜§6).
+            // roster §1.8: fifteen normal (§2.1〜§2.15), three elite (§3.1〜§3.3), layer 1's boss (§17.1), three bosses (§4〜§6).
             Assert.Multiple(() =>
             {
                 Assert.That(Enemies.All.Select(e => e.Id), Is.EqualTo(new[]
                 {
                     "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter", "mist_archer", "twin_blade_warped", "polearm_crystal", "sprout_stag", "mushroom_folk", "forest_slime",
-                    "snare_bloom", "great_moth", "twig_imp", "forest_pelter", "forest_piper", "forest_hexer",
+                    "snare_bloom", "great_moth", "twig_imp", "forest_pelter", "forest_piper",
                     "armored_warden", "pack_alpha", "polearm_unyielding",
                     "vine_crown_stag", "miasma_priest", "abyss_angler", "distortion_root",
                 }));
@@ -52,15 +52,15 @@ namespace BattleCore.Tests
             });
         }
 
-        [TestCase(EnemyRank.Normal, 16, 60, 100, 10, 2, 1)]
+        [TestCase(EnemyRank.Normal, 15, 60, 100, 10, 2, 1)]
         [TestCase(EnemyRank.Elite, 3, 110, 120, 12, 3, 2)]
         [TestCase(EnemyRank.Boss, 3, 140, 200, 14, 3, 2)]
         public void EachRank_KeepsToTheRosterScale(EnemyRank rank, int count, int hpMin, int hpMax, int stamina, int recovery, int actions)
         {
             // roster §0 (v4.4, #204): HP, max stamina and recovery by rank; §1.3: elites and bosses act twice.
             // 蔓冠の大鹿 is lighter than its rank on purpose (§17.1), and TheCrownedStag_IsLighterThanABoss reads it.
-            // 瘴牙の走竜 is below its rank's 60 (§2.2): HP 56 is decided. 大きな蛾 is hard to reach and the four of §2.13〜§2.16 only come beside others (§2.12).
-            var light = new Dictionary<string, int> { ["shadow_hound"] = 56, ["great_moth"] = 45, ["twig_imp"] = 22, ["forest_pelter"] = 18, ["forest_piper"] = 28, ["forest_hexer"] = 28 };
+            // 瘴牙の走竜 is below its rank's 60 (§2.2): HP 56 is decided. 大きな蛾 is hard to reach and the three of §2.13〜§2.15 only come beside others (§2.12).
+            var light = new Dictionary<string, int> { ["shadow_hound"] = 56, ["great_moth"] = 45, ["twig_imp"] = 22, ["forest_pelter"] = 18, ["forest_piper"] = 28 };
             // A host's HP counts its parasite's (§1.9): both have to go to 0.
             var ofRank = Enemies.All.Where(e => e.Rank == rank && e != Enemies.VineCrownStag).ToList();
             Assert.Multiple(() =>
@@ -77,24 +77,25 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void TheLargeOnes_AreTheWardenAndTheBosses()
+        public void TheLargeOnes_AreTheHound_TheWardenAndTheBosses()
         {
-            // roster §1.8 / §17.1: size 2 for 鉄壁の門竜 and the four bosses; everyone else 1.
+            // roster §1.8 / §2.2 / §17.1: size 2 for 瘴牙の走竜, 鉄壁の門竜 and the four bosses; everyone else 1.
             Assert.That(Enemies.All.Where(e => e.Size == 2).Select(e => e.Id),
-                Is.EquivalentTo(new[] { "armored_warden", "vine_crown_stag", "miasma_priest", "abyss_angler", "distortion_root" }));
+                Is.EquivalentTo(new[] { "shadow_hound", "armored_warden", "vine_crown_stag", "miasma_priest", "abyss_angler", "distortion_root" }));
         }
 
         [Test]
         public void TheCrownedStag_IsLighterThanABoss_AndItsParasiteActsOnce()
         {
-            // roster §17.1: HP 54 + 24, under the stand-in it replaced (80) and 大黒蛇 (140); max stamina 12, not 14.
+            // roster §17.1: HP 54 and two of 12, under the stand-in it replaced (80) and 大黒蛇 (140); max stamina 12, not 14.
             var stag = Enemies.VineCrownStag;
             var sprout = stag.Parasite!;
             Assert.Multiple(() =>
             {
                 Assert.That((stag.MaxHp, stag.MaxStamina, stag.Recovery, stag.Size, stag.ActionsPerPhase), Is.EqualTo((54, 12, 3, 2, 2)));
+                Assert.That(stag.ParasiteCount, Is.EqualTo(2));
                 Assert.That((sprout.Id, sprout.MaxHp, sprout.MaxStamina, sprout.Recovery, sprout.Size, sprout.ActionsPerPhase),
-                    Is.EqualTo(("vine_crown_stag_sprout", 24, 10, 2, 1, 1)));
+                    Is.EqualTo(("vine_crown_stag_sprout", 12, 10, 2, 1, 1)));
             });
         }
 
@@ -403,14 +404,13 @@ namespace BattleCore.Tests
             ["twin_blade_warped"] = "twin_slash:A:攻 step_slash:A:攻 retreat_cut:A:攻 cross_guard:G:移",
             ["polearm_crystal"] = "great_thrust:A:攻 crystal_rush:A:攻 recoil_thrust:A:攻 short_jab:A:攻 haft_guard:G:防",
             ["sprout_stag"] = "horn_thrust:A:攻 antler_toss:A:攻 stamp:A:攻 charge_in:A:攻 trot:G:移 lower_head:G:防",
-            ["mushroom_folk"] = "spore_ball:A:攻 spore_smoke:Sk:技 staff_tap:A:攻 hop_away:A:攻 toddle:G:移 cap_down:G:防",
+            ["mushroom_folk"] = "spore_ball:A:攻 spore_smoke:Sk:技 spore_shower:A:攻 hop_away:A:攻 toddle:G:移 spore_cloak:Sk:技",
             ["forest_slime"] = "body_press:A:攻 stretch_lash:A:攻 reel_in:A:攻 close_wound:Sk:移 ooze:G:移 harden:G:防",
             ["snare_bloom"] = "bloom_bite:A:攻 vine_lash:A:攻 vine_pull:A:攻 seed_spit:A:攻 petal_close:G:防",
             ["great_moth"] = "gather_wind:Sk:移 great_gale:A:攻 scale_flit:A:攻 scale_dust:A:攻",
             ["twig_imp"] = "twig_poke:A:攻 imp_pounce:A:攻 imp_hop:Sk:移 leaf_hide:G:防",
-            ["forest_pelter"] = "seed_pop:A:攻 seed_lob:A:攻 seed_roll:Sk:移 seed_hop:A:攻 husk_close:G:防",
+            ["forest_pelter"] = "seed_swell:Sk:技 seed_burst:A:攻",
             ["forest_piper"] = "willow_song:Sk:技 willow_veil:G:防 branch_brush:A:攻 willow_drift:G:移",
-            ["forest_hexer"] = "mire_breath:Sk:技 weary_breath:Sk:技 tongue_flick:A:攻 frog_hop:Sk:移",
             ["armored_warden"] = "iron_wall:St:構 helm_splitter:A:攻 push_shield:A:攻 shield_bash:A:攻 advance_guard:G:移 brace:G:防",
             ["pack_alpha"] = "hunt_stance:St:構 rend:A:攻 pounce:A:攻 herd:Sk:技 howl:Sk:技 crouch:G:防",
             ["polearm_unyielding"] = "set_spear:St:構 long_thrust:A:攻 haft_shove:Sk:技 hook_in:Sk:技 plate_guard:G:防 clank_on:G:移",
@@ -544,14 +544,13 @@ namespace BattleCore.Tests
             ["twin_blade_warped"] = "twin_slash retreat_cut | step_slash retreat_cut | cross_guard",
             ["polearm_crystal"] = "recoil_thrust short_jab haft_guard | great_thrust short_jab haft_guard | crystal_rush haft_guard",
             ["sprout_stag"] = "antler_toss stamp | horn_thrust lower_head | charge_in trot lower_head",
-            ["mushroom_folk"] = "hop_away staff_tap | spore_smoke spore_ball cap_down | spore_ball toddle",
+            ["mushroom_folk"] = "hop_away spore_shower | spore_smoke spore_ball spore_cloak | spore_ball toddle",
             ["forest_slime"] = "body_press stretch_lash harden | stretch_lash harden | reel_in close_wound ooze",
             ["snare_bloom"] = "bloom_bite vine_lash petal_close | vine_pull vine_lash petal_close | vine_pull seed_spit petal_close",
             ["great_moth"] = "scale_flit scale_dust | gather_wind great_gale | gather_wind great_gale",
             ["twig_imp"] = "twig_poke leaf_hide | imp_pounce leaf_hide | imp_hop leaf_hide",
-            ["forest_pelter"] = "seed_hop husk_close | seed_pop husk_close | seed_lob seed_roll",
+            ["forest_pelter"] = "seed_swell seed_burst | seed_swell seed_burst | seed_swell seed_burst",
             ["forest_piper"] = "willow_song willow_veil branch_brush | willow_song willow_veil branch_brush | willow_song willow_drift",
-            ["forest_hexer"] = "weary_breath tongue_flick | weary_breath tongue_flick | mire_breath frog_hop",
             ["armored_warden"] = "helm_splitter shield_bash brace | push_shield advance_guard brace | iron_wall advance_guard brace",
             ["pack_alpha"] = "rend herd crouch | pounce crouch howl | hunt_stance pounce howl",
             ["polearm_unyielding"] = "haft_shove plate_guard | long_thrust plate_guard | set_spear hook_in clank_on",
@@ -584,14 +583,13 @@ namespace BattleCore.Tests
             ["twin_blade_warped"] = "twin_slash:— step_slash:— retreat_cut:— cross_guard:Reserve/Status/0@4{Parry,1,self}",
             ["polearm_crystal"] = "great_thrust:— crystal_rush:GapAtLeast/PowerBonus/3@3 recoil_thrust:Unguarded/PowerBonus/3 short_jab:— haft_guard:—",
             ["sprout_stag"] = "horn_thrust:— antler_toss:— stamp:— charge_in:— trot:— lower_head:—",
-            ["mushroom_folk"] = "spore_ball:— spore_smoke:— staff_tap:— hop_away:— toddle:— cap_down:—",
+            ["mushroom_folk"] = "spore_ball:— spore_smoke:— spore_shower:— hop_away:— toddle:— spore_cloak:—",
             ["forest_slime"] = "body_press:— stretch_lash:— reel_in:— close_wound:— ooze:— harden:—",
             ["snare_bloom"] = "bloom_bite:— vine_lash:— vine_pull:— seed_spit:— petal_close:—",
             ["great_moth"] = "gather_wind:— great_gale:— scale_flit:— scale_dust:—",
             ["twig_imp"] = "twig_poke:— imp_pounce:— imp_hop:— leaf_hide:—",
-            ["forest_pelter"] = "seed_pop:— seed_lob:— seed_roll:— seed_hop:— husk_close:—",
+            ["forest_pelter"] = "seed_swell:— seed_burst:—",
             ["forest_piper"] = "willow_song:— willow_veil:— branch_brush:— willow_drift:—",
-            ["forest_hexer"] = "mire_breath:— weary_breath:— tongue_flick:— frog_hop:—",
             ["armored_warden"] = "iron_wall:— helm_splitter:GapAtMost/BreakBonus/1 push_shield:— shield_bash:Combo/PowerBonus/3[Attack] advance_guard:— brace:—",
             ["pack_alpha"] = "hunt_stance:— rend:— pounce:GapAtLeast/PowerBonus/5@2 herd:— howl:— crouch:Reserve/GuardBonus/3@5",
             ["polearm_unyielding"] = "set_spear:— long_thrust:Combo/PowerBonus/3[Skill] haft_shove:— hook_in:— plate_guard:Reserve/GuardBonus/3@5 clank_on:—",

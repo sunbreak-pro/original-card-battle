@@ -293,7 +293,9 @@ namespace BattleCore
             events.Add(new TurnEnded(Actor.Player, state.Turn));
 
             // Steps 9-12, enemy by enemy in definition order (§9, §7.4).
-            for (int i = 0; i < state.Enemies.Count; i++)
+            // A parasite that comes out here behind the others waits for the next phase (§7.5).
+            int acting = state.Enemies.Count;
+            for (int i = 0; i < acting; i++)
             {
                 if (!state.Enemies[i].Alive) continue;
                 state = EnemyPhase(state, i, rng, events);
@@ -390,7 +392,7 @@ namespace BattleCore
         }
 
         /// <summary>
-        /// The acting enemy fell to its own blow's return (見切り): the phase ends there. #962: a host
+        /// The acting enemy fell to its own blow's return (見切り) or its own blast (<see cref="EnemyActionDef.SelfDestruct"/>): the phase ends there. #962: a host
         /// lets its parasite out, which acts from the next phase.
         /// </summary>
         private static BattleState AfterOwnFall(BattleState state, int unit, List<BattleEvent> events)
@@ -401,7 +403,7 @@ namespace BattleCore
 
         /// <summary>
         /// §9 step 10 for one action of an enemy. Fell is true when the enemy went down to its own
-        /// blow's return (見切り): the phase ends there. A stance action is spent (roster §1.2).
+        /// blow's return (見切り) or its own blast: the phase ends there. A stance action is spent (roster §1.2).
         /// </summary>
         private static BattleState Execute(BattleState state, int unit, EnemyActionDef action, IRng rng, List<BattleEvent> events, out bool fell)
         {
@@ -409,6 +411,12 @@ namespace BattleCore
             var context = EnemyContext(state, unit, action);
             var source = ActionSource(action, EnemyAi.FaceAt(action, state.GapTo(unit)));
             state = Resolve(state, new Play(Actor.Enemy, unit, Array.Empty<int>(), source, context) { Receiver = action.ForAlly ? AllyOf(state, unit) : unit }, rng, events);
+            if (action.SelfDestruct && state.Enemies[unit].Alive && !Combat.IsDefeated(state.Player.Hp))
+            {
+                state = state.WithEnemy(unit, state.Enemies[unit].Body with { Hp = 0 });
+                events.Add(new SelfDestructed(Actor.Enemy, action.Id) { Unit = unit });
+                state = OnFall(state, Actor.Enemy, unit, events, out _);
+            }
             fell = !state.Enemies[unit].Alive;
             var taken = new List<string>(state.Enemies[unit].ExecutedActions) { action.Id };
             var thisPhase = new List<string>(state.Enemies[unit].ThisPhaseActions) { action.Id };

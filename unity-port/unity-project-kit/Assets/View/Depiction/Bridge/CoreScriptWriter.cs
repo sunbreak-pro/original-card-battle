@@ -127,10 +127,10 @@ namespace Depiction.Bridge
             _tracks.Add(new EnemyTrack(enemyDef));
         }
 
-        /// <summary>js: CoreScriptWriter.js:223 — one track per enemy of <paramref name="state"/>, track 0 kept; a later enemy's track reads its def off the state.</summary>
+        /// <summary>js: CoreScriptWriter.js:223 — one track per enemy of <paramref name="state"/>, track 0 kept; a later enemy's track reads its def off the state. A parasite that is a further enemy gets its track only as it comes out (ApplyParasiteEmerged), so no frame shows it before.</summary>
         internal void EnsureTracks(BattleState state)
         {
-            for (int k = _tracks.Count; k < state.Enemies.Count; k++) _tracks.Add(new EnemyTrack(state.Enemies[k].Def));
+            for (int k = _tracks.Count; k < state.Enemies.Count && state.Enemies[k].Host == null; k++) _tracks.Add(new EnemyTrack(state.Enemies[k].Def));
         }
 
         /// <summary>
@@ -196,7 +196,7 @@ namespace Depiction.Bridge
             }
             int keep = Math.Max(1, Math.Min(_tracks.Count, state.Enemies.Count));
             if (_tracks.Count > keep) _tracks.RemoveRange(keep, _tracks.Count - keep);
-            EnsureTracks(state);
+            for (int k = _tracks.Count; k < state.Enemies.Count; k++) _tracks.Add(new EnemyTrack(state.Enemies[k].Def));
             for (int k = 0; k < _tracks.Count; k++)
             {
                 EnemyTrack track = _tracks[k];

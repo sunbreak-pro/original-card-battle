@@ -28,11 +28,14 @@ namespace Depiction.Bridge.Tests
             return writer.Write(begin.Events, begin.State)[0].After;
         }
 
+        /// <summary>On one cell, so that the second of two stands one gap behind the first.</summary>
+        private static readonly EnemyDef OneCellHound = Enemies.ShadowHound with { Size = 1 };
+
         /// <summary>Two 瘴牙の走竜 side by side past turn 1's start, the first one <paramref name="gap"/> away.</summary>
         private static BattleState TwoHounds(int gap)
         {
-            var setup = new BattleSetup(Enemies.ShadowHound, Cards.BuildDeck(FiveCards, 1), 8,
-                StartGap: gap, MoreEnemies: new[] { Enemies.ShadowHound });
+            var setup = new BattleSetup(OneCellHound, Cards.BuildDeck(FiveCards, 1), 8,
+                StartGap: gap, MoreEnemies: new[] { OneCellHound });
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             return TurnLoop.BeginPlayerTurn(state, NoShuffle).State;
         }

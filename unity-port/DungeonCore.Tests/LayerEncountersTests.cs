@@ -22,7 +22,6 @@ namespace DungeonCore.Tests
             ["twig_imp"] = (1, 1),
             ["forest_pelter"] = (1, 1),
             ["forest_piper"] = (1, 1),
-            ["forest_hexer"] = (1, 1),
             ["armored_warden"] = (4, 5),
             ["pack_alpha"] = (5, 7),
             ["polearm_unyielding"] = (5, 6),
@@ -50,7 +49,6 @@ namespace DungeonCore.Tests
             ["twig_imp"] = 1,
             ["forest_pelter"] = 1,
             ["forest_piper"] = 1,
-            ["forest_hexer"] = 1,
             ["armored_warden"] = 2,
             ["pack_alpha"] = 1,
             ["polearm_unyielding"] = 1,
@@ -82,8 +80,8 @@ namespace DungeonCore.Tests
                 "polearm_warped+forest_piper", "twig_imp+forest_slime", "shadow_hound+forest_piper",
                 "twig_imp+twig_imp+mushroom_folk", "snare_bloom+forest_piper", "twig_imp+twig_imp+great_moth",
                 "twig_imp+twig_imp+twig_imp", "twig_imp+forest_pelter+forest_pelter", "twig_imp+twig_imp+forest_piper",
-                "twig_imp+forest_pelter+forest_hexer", "polearm_warped+forest_pelter", "shadow_hound+forest_pelter",
-                "shadow_hound+forest_hexer", "forest_slime+forest_hexer", "twig_imp+sprout_stag",
+                "twig_imp+forest_pelter+forest_piper", "polearm_warped+forest_pelter", "shadow_hound+forest_pelter",
+                "forest_slime+forest_pelter", "twig_imp+sprout_stag",
                 "twig_imp+mushroom_folk", "snare_bloom+forest_pelter", "twig_imp+great_moth",
                 "twig_imp+twig_imp+polearm_warped",
             },
@@ -249,8 +247,8 @@ namespace DungeonCore.Tests
             Assert.That(table.Groups.Select(e => $"{e}@{e.Fights[0].HpPercent}"), Is.EqualTo(new[]
             {
                 "twig_imp+twig_imp+twig_imp@100", "twig_imp+forest_pelter+forest_pelter@100", "twig_imp+twig_imp+forest_piper@100",
-                "twig_imp+forest_pelter+forest_hexer@100", "polearm_warped+forest_pelter@70", "polearm_warped+forest_piper@70",
-                "shadow_hound+forest_pelter@70", "shadow_hound+forest_hexer@70", "forest_slime+forest_hexer@70",
+                "twig_imp+forest_pelter+forest_piper@100", "polearm_warped+forest_pelter@70", "polearm_warped+forest_piper@70",
+                "shadow_hound+forest_pelter@70", "shadow_hound+forest_piper@70", "forest_slime+forest_pelter@70",
                 "twig_imp+sprout_stag@70", "twig_imp+mushroom_folk@70", "snare_bloom+forest_pelter@70",
                 "twig_imp+great_moth@70", "twig_imp+twig_imp+polearm_warped@70",
             }));
@@ -268,7 +266,7 @@ namespace DungeonCore.Tests
             // §2.1 (こうだいさん, 2026-12-30): an enemy strong enough alone is never beside another such.
             var table = LayerEncounters.Of(1);
             var strong = table.Normal.SelectMany(e => e.EnemyIds).ToHashSet();
-            Assert.That(strong.Overlaps(new[] { "twig_imp", "forest_pelter", "forest_piper", "forest_hexer" }), Is.False, "the lesser ones never come alone");
+            Assert.That(strong.Overlaps(new[] { "twig_imp", "forest_pelter", "forest_piper" }), Is.False, "the lesser ones never come alone");
             foreach (var encounter in table.Groups) Assert.That(encounter.EnemyIds.Count(strong.Contains), Is.LessThanOrEqualTo(1), encounter.ToString());
             foreach (var encounter in table.Elite) Assert.That(encounter.EnemyIds.Count(strong.Contains), Is.EqualTo(1), encounter.ToString());
         }

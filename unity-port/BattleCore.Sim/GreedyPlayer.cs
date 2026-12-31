@@ -202,7 +202,7 @@ public sealed class GreedyPlayer
                 continue;
             }
             value -= enemy.Body.Hp;
-            if (Lurks(enemy)) value -= HeldBack(enemy.Def.Parasite!);
+            if (Lurks(enemy)) value -= HeldBack(enemy.Def.Parasite!) * enemy.Def.ParasiteCount;
             value += FoeStatusValue(enemy.Body.Statuses);
             value -= EnemyStaminaValue * enemy.Body.Stamina;
         }

@@ -3,7 +3,7 @@
 //
 //   BattleScene.MountBattleScene(host, ctx) → BattleSceneHandle { Destroy, Refresh, Pause }
 //   ctx = BattleSceneCtx { Stage, Audio, Settings, Source, Layer (1..7), NodeKind, Chain { Index, Total }, DisclosureOf,
-//         OpenJournal(host, opts) → IOverlay, SettingsInBattle, OnSettings, OnFinished, OnSettingsChange, OnError, Auto,
+//         OpenJournal(host, opts) → IOverlay, SettingsInBattle, OnSettings, OnFinished, OnError, Auto,
 //         and for the header band Calendar }
 //
 // The scene computes no rule: BattlePlayer plays ctx.Source's frames / events / cues and sends input back to ctx.Source
@@ -37,7 +37,7 @@ namespace Trial.Battle
         public TrialStage Stage;
         /// <summary>ctx.audio (null: silent).</summary>
         public ITrialAudio Audio;
-        /// <summary>ctx.settings: speed and 演出短縮 read live; the speed switch writes Speed (null: the defaults, not kept).</summary>
+        /// <summary>ctx.settings: speed and 演出短縮 read live (null: the defaults).</summary>
         public TrialSettings Settings;
         /// <summary>ctx.layer: the exploration's layer, 1..7.</summary>
         public int Layer = 1;
@@ -71,8 +71,6 @@ namespace Trial.Battle
         public bool SettingsInBattle;
         /// <summary>ctx.onSettings(): open the app's settings over the battle (it calls Refresh when it closes).</summary>
         public Action OnSettings;
-        /// <summary>ctx.onSettingsChange(settings): the speed switch changed Settings.Speed in place (persist it).</summary>
-        public Action<TrialSettings> OnSettingsChange;
         /// <summary>ctx.onError(err): the source threw; the battle stopped (halted).</summary>
         public Action<Exception> OnError;
         /// <summary>ctx.onFinished(): the result has been read; called exactly once.</summary>
@@ -140,15 +138,14 @@ namespace Trial.Battle
         public bool IsDestroyed => Destroyed;
 
         /// <summary>
-        /// refresh(): the app closed an overlay it opened over the battle (main.js closeOverlay) — the scene runs on, and the
-        /// speed switch shows the speed the settings may have changed (演出短縮 is read live by the clock).
+        /// refresh(): the app closed an overlay it opened over the battle (main.js closeOverlay) — the scene runs on.
+        /// What the settings may have changed (the speed, 演出短縮) the clock reads live.
         /// </summary>
         // js: scenes/battle/BattleScene.js:520
         public void Refresh()
         {
             if (Destroyed) return;
             Overlays.SettingsClosed();
-            PlayerCore.ShowSpeed();
             Microtasks.Drain();
         }
 
@@ -204,7 +201,7 @@ namespace Trial.Battle
                 OnFreeStepPick = dir => { if (PlayerCore != null) PlayerCore.PickFreeStep(dir); },
                 OnFreeStepFocus = dir => { if (PlayerCore != null) PlayerCore.FocusFreeStep(dir); },
             });
-            env.Frame?.LayGate(env.Layer.Panels);
+            env.Frame?.LayGate(env.Layer.Backdrop, env.Layer.Panels);
             // js: scenes/battle/BattleScene.js:151
             BattleChain chain = ctx.Chain ?? new BattleChain(1, 1);
             HudView = Hud.Create(env, new HudOpts
@@ -215,7 +212,6 @@ namespace Trial.Battle
                 // The plate, like X, is not lost to a refused card's slide home (it waits for it); a press while the flow runs, or
                 // mashed right after it, does not end the next turn (player.requestEndTurn's mash window).
                 OnEndTurn = () => { if (PlayerCore != null) PlayerCore.RequestEndTurn(queue: true, press: true); },
-                OnSpeed = () => { if (PlayerCore != null) PlayerCore.CycleSpeed(); },
                 OnJournal = () => Overlays.ToggleJournal(),
                 OnMap = ctx.OnMap == null ? (Action)null : () => Overlays.OpenMap(),
                 OnCards = ctx.OnCards == null ? (Action)null : () => Overlays.OpenCards(),
@@ -229,6 +225,7 @@ namespace Trial.Battle
                 },
                 // §2.2.2: hovering an enemy's omen badge keeps only that enemy's aimed cells lit.
                 OnOmenHover = unit => FieldModule.FocusAim(unit),
+                AimIconAt = (x, y) => FieldModule.AimIconAt(x, y),
                 OnItem = (slot, dir) => { if (PlayerCore != null) PlayerCore.UseItem(slot, dir); },
             }, new HudHeader
             {
@@ -332,8 +329,7 @@ namespace Trial.Battle
         {
             if (!host) throw new ArgumentNullException(nameof(host));
             ctx = ctx ?? new BattleSceneCtx();
-            // ctx.settings || {}: without the app's object the scene keeps one of its own (the defaults), which the speed
-            // switch writes and onSettingsChange hands on, as the JS {} does.
+            // ctx.settings || {}: without the app's object the scene keeps one of its own (the defaults).
             IBattleSettings settings = new TrialBattleSettings(ctx.Settings ?? new TrialSettings());
             ITrialAudio audio = ctx.Audio;
             IBattleAudio battleAudio = audio == null ? null : BattleAudio.Of((name, delayMs, mult) => audio.Play(name, delayMs, mult));
@@ -367,7 +363,7 @@ namespace Trial.Battle
             return scene;
         }
 
-        /// <summary>The engine-free ctx the player reads (player.js reads Source, Chain, Auto, OnFinished, OnError, OnSettingsChange).</summary>
+        /// <summary>The engine-free ctx the player reads (player.js reads Source, Chain, Auto, OnFinished, OnError).</summary>
         internal static BattleCtx FlowCtxOf(BattleSceneCtx ctx, BattleViewEnv env)
         {
             ITrialAudio audio = ctx.Audio;
@@ -389,8 +385,6 @@ namespace Trial.Battle
                 Stage = ctx.Stage,
                 SettingsInBattle = ctx.SettingsInBattle,
                 OnSettings = ctx.OnSettings,
-                OnSettingsChange = ctx.OnSettingsChange == null ? null
-                    : (Action<IBattleSettings>)(s => ctx.OnSettingsChange((s as TrialBattleSettings)?.Settings ?? ctx.Settings)),
                 OnError = ctx.OnError,
                 OnFinished = ctx.OnFinished,
                 Auto = ctx.Auto,

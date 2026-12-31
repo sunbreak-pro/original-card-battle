@@ -1,4 +1,4 @@
-// A picture of the first layer's map (MapArt, battle-visual-v1 §2.5): the page over the stage, a landmark, or a room's
+// A picture of a layer's map (MapArt, battle-visual-v1 §2.5): the page over the stage, a landmark, or a room's
 // ink drawing on its disc of clean paper. It takes the CSS filter of its ancestors (the map dims while a fight engages). The texture is ArtImage's (the linear twin under the gamma target). Owned by EX-MAP.
 using System.Collections.Generic;
 using Exploration;
@@ -100,6 +100,11 @@ namespace Trial.Explore
                 if (!ArtImage.Load(path)) return null;
             return new MapPictures(scr.Art);
         }
+
+        public MapInks Inks => _art.Inks;
+
+        /// <summary>Where a landmark's picture lies round its place (MapArt.MarkBox).</summary>
+        public (float X, float Y, float Side) MarkBox(int mark, float footDown) => _art.MarkBox(mark, footDown);
 
         public Sprite Ground { get; }
 

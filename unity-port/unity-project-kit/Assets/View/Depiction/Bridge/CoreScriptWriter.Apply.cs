@@ -159,6 +159,10 @@ namespace Depiction.Bridge
                 case EnemyDefeated fell:
                     QueueFall(fell.Unit);
                     break;
+                // The bar empties with no number: nobody struck it, and the red numbers count blows (battle-visual-v1 §5.5).
+                case SelfDestructed blast:
+                    _tracks[blast.Unit].Model.Hp = 0;
+                    break;
                 // battle_core_v4 §7.5: a host's fall is a fall on screen; its parasite's beat follows.
                 case HostFell host:
                     _tracks[host.Unit].ReserveHeld = null;
@@ -178,6 +182,7 @@ namespace Depiction.Bridge
         private void ApplyParasiteEmerged(ParasiteEmerged emerged)
         {
             EnemyDef parasite = Enemies.ById(emerged.ParasiteId);
+            if (emerged.Unit == _tracks.Count) _tracks.Add(new EnemyTrack(parasite));
             _tracks[emerged.Unit].Become(parasite, new CombatantState(
                 emerged.HpAfter, emerged.MaxHp, parasite.MaxStamina, parasite.MaxStamina,
                 Guard: 0, Cell: emerged.Cell, Size: parasite.Size, StatusSet.Empty));
@@ -305,6 +310,8 @@ namespace Depiction.Bridge
             if (_enemyActed) _tracks[executed.Unit].PlanVisible = false; // the second action of the phase spends the plan
             _enemyActed = true;
             ev.Title = executed.Action.Name;
+            ev.SelfDestruct = executed.Action.SelfDestruct;
+            ev.Fuse = executed.Action.Fuse;
             _strike = CoreText.SystemOf(executed.Action);
             _traitLit = false;
             _traitPower = 0;

@@ -510,7 +510,7 @@ namespace Trial.Explore
                     string text = ExploreText.OfferBenched(Expedition.DeckMax);
                     side.Add(new ResultsSideItem { Full = true, Build = (parent, width) => ResNoteRow(parent, width, text, true, noteStyle) });
                 }
-                blocks.Add(ResCompactSide(el, innerW, side, true));
+                blocks.Add(ResEitherSide(el, innerW, side));
             }
             else
             {
@@ -532,7 +532,8 @@ namespace Trial.Explore
             {
                 buttons = new[] { ResPlateButton(row, ExploreText.BackToMap, true, false, true, () => Finish(false)) };
             }
-            blocks.Add(ResLayButtons(row, innerW, 18f, null, 0f, buttons));
+            TMP_Text lead = either && offer.Count > 0 ? Label.Make(row, ExploreText.PickEither, pStyle, 0f, 0f, null, null, "lead") : null;
+            blocks.Add(ResLayButtons(row, innerW, 18f, lead ? lead.rectTransform : null, lead ? pStyle.LineHeightPx : 0f, buttons));
             ResLayAutoPlate(el, blocks);
             if (count > 0 || showCards.Count > 0) Sfx("rewardReveal", 120);
             return src.Promise;
@@ -1331,6 +1332,31 @@ namespace Trial.Explore
         }
 
         /// <summary>
+        /// The side under the pick: each group goes under the shortest of the columns, three where the plate is wide enough.
+        /// The pick leaves about 170 px for it on the screen, less than the compact grid takes after a boss.
+        /// </summary>
+        private static ResultsBlock ResEitherSide(RectTransform plate, float innerW, List<ResultsSideItem> items)
+        {
+            const float colGap = 40f, gap = 14f, top = 4f;
+            RectTransform side = Ui.Div(plate, "ocbg-explore-result-side");
+            var ends = new float[innerW >= 1000f && items.Count(it => !it.Full) >= 3 ? 3 : 2];
+            float colW = (innerW - (ends.Length - 1) * colGap) / ends.Length;
+            foreach (ResultsSideItem it in items.OrderBy(i => i.Full))
+            {
+                int col = it.Full ? 0 : Array.IndexOf(ends, ends.Min());
+                float end = it.Full ? ends.Max() : ends[col];
+                float y = end > 0f ? end + gap : top;
+                UiNode n = UiNode.Of(it.Build(side, it.Full ? innerW : colW));
+                n.Place(col * (colW + colGap), y);
+                if (it.Full) for (int i = 0; i < ends.Length; i++) ends[i] = y + n.H;
+                else ends[col] = y + n.H;
+            }
+            float h = ends.Max() + 6f;
+            UiNode.Of(side).Place(0f, 0f, innerW, h);
+            return new ResultsBlock { El = side, H = h };
+        }
+
+        /// <summary>
         /// Lays the side's items: a column (gap) or the compact grid (two columns, gap 40, rows gap; a Full item spans
         /// both). Returns the height they take.
         /// </summary>
@@ -1570,12 +1596,11 @@ namespace Trial.Explore
         {
             Rgba ink = ExploreStyle.WashiInk;
             RectTransform body = Ui.Div(plate, "ocbg-explore-result-either");
-            TextStyle lead = ResFont(ResSidePCss, ink), h3 = ResFont(ResMainH3Css, ink);
+            TextStyle h3 = ResFont(ResMainH3Css, ink);
             TextStyle name = ResFont(ResEitherNameCss, ink);
             name.Align = TextAlign.Center;
             name.WhiteSpace = WhiteSpace.NoWrap;
-            if (offer.Count > 0) Label.Make(body, ExploreText.PickEither, lead, 0f, 0f, innerW, null, "lead");
-            float y = offer.Count > 0 ? lead.LineHeightPx + 10f : 0f;
+            const float y = 0f;
             float cardsY = y + h3.LineHeightPx + 12f + ResEitherNameH + ResEitherCardsTop;
             float h = cardsY + ResCardH + 44f;
             string offerHeading = ResOfferHeading(Expedition.OfferComesRaised);
@@ -2062,7 +2087,7 @@ namespace Trial.Explore
         /// margin-top; in a fixed-height plate a growing block takes the free height, else margin-top: auto does. An
         /// auto-height plate takes the height of what it holds.
         /// </summary>
-        private static void ResLayPlate(RectTransform el, List<ResultsBlock> blocks, float? fixedH)
+        private static void ResLayPlate(RectTransform el, List<ResultsBlock> blocks, float? fixedH, float tighten = 0f)
         {
             var live = blocks.Where(b => b != null && b.El).ToList();
             float used = 0f;
@@ -2073,7 +2098,7 @@ namespace Trial.Explore
             bool grows = live.Any(b => b.Grow);
             UiNode plate = UiNode.Of(el);
             float innerW = plate.W - 2f * ResBorder - ResPadL - ResPadR;
-            float y = ResBorder + ResPadT;
+            float y = ResBorder + ResPadT - tighten / 2f;
             for (int i = 0; i < live.Count; i++)
             {
                 ResultsBlock b = live[i];
@@ -2084,17 +2109,22 @@ namespace Trial.Explore
                 UiNode.Of(b.El).Place(ResBorder + ResPadL, y, innerW, b.H);
                 y += b.H;
             }
-            if (!fixedH.HasValue) plate.H = y + ResPadB + ResBorder;
+            if (!fixedH.HasValue) plate.H = y + ResPadB - tighten / 2f + ResBorder;
         }
 
         /// <summary>An auto-height card: laid out, then centred on the map (fitPlate: never under the band).</summary>
         private void ResLayAutoPlate(RectTransform el, List<ResultsBlock> blocks)
         {
             ResLayPlate(el, blocks, null);
-            UiNode plate = UiNode.Of(el);
-            // fitPlate's own rule (ExploreScene.js:886), set here too so the card stands right whatever FitPlate reads
-            plate.Y = Math.Max(120f, (float)Math.Floor(ExploreStyle.MapCenterY - plate.H / 2f + 0.5f));
+            float over = UiNode.Of(el).H - ExplorePlateKit.PlateRoom;
+            if (over > 0f) ResLayPlate(el, blocks, null, Math.Min(over, ResPadB));
             FitPlate(el);
+            // Three beaten enemies with a page and a find each can still be too tall: the whole card is drawn a little smaller.
+            UiNode plate = UiNode.Of(el);
+            if (plate.H <= ExplorePlateKit.PlateRoom) return;
+            float share = ExplorePlateKit.PlateRoom / plate.H;
+            plate.PropScale = share;
+            plate.Y = ExplorePlateKit.PlateTop(plate.H * share) - plate.H * (1f - share) / 2f;
         }
 
         /// <summary>A block of text the width of the plate (h2, the trace's lines, the training's lead).</summary>

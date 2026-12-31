@@ -59,7 +59,7 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
-        public void TrialBattleSettings_ReadsTheAppsSettingsLive_AndTheSpeedWritesThrough()
+        public void TrialBattleSettings_ReadsTheAppsSettingsLive()
         {
             var app = new Trial.Bridge.TrialSettings { Speed = 1.0, ShortFx = false };
             var env = new BattleEnv(new TrialBattleSettings(app));
@@ -68,9 +68,10 @@ namespace Trial.Battle.Flow.Tests
             app.ShortFx = true; // the settings overlay changed 演出短縮 mid-battle
             env.Clock.Step(10f);
             Assert.That(env.Clock.Scale, Is.EqualTo(0.8f * L.ShortScale).Within(1e-2));
-            env.Settings.Speed = BattleClock.SpeedOfStep(BattleSpeedStep.Fast); // player.js cycleSpeed
-            Assert.That(app.Speed, Is.EqualTo(1.5));
-            Assert.That(app.SpeedStep, Is.EqualTo(BattleSpeedStep.Fast));
+            app.ShortFx = false;
+            app.Speed = BattleClock.SpeedOfStep(BattleSpeedStep.Fast);
+            env.Clock.Step(10f);
+            Assert.That(env.Clock.Scale, Is.EqualTo(BattleSpeed.TweenSpeed(BattleSpeedStep.Fast)).Within(1e-6));
         }
 
         [Test]
@@ -309,7 +310,6 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(new StrikeOpts().Unit, Is.EqualTo(-1));
             Assert.That(new StrikeOpts().Source, Is.EqualTo(-1));
             Assert.That(new FloatOpts().Rise, Is.Null, "the fx's own 43");
-            Assert.That(new FloatOpts().Side, Is.EqualTo(""));
             Assert.That(new HudOpts().ChainIndex, Is.EqualTo(1));
             Assert.That(new HudOpts().ChainTotal, Is.EqualTo(1));
             Assert.That(new FollowArgs().Units, Is.Empty);

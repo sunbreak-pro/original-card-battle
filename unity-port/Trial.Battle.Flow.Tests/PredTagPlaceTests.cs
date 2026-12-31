@@ -57,7 +57,7 @@ namespace Trial.Battle.Flow.Tests
         [Test]
         public void TheHighestTag_LeavesItsEnemysOmenRoomUnderTheHeader()
         {
-            float omenFoot = OmenPlace.MinTop + L.Omen.H + OmenPlace.StripRise;
+            float omenFoot = OmenPlace.MinTop + L.Omen.H;
             Assert.That(PredTagPlace.EnemyMinY - Half, Is.EqualTo(omenFoot + L.TagLiftGap));
         }
     }

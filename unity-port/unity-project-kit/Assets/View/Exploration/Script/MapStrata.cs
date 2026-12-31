@@ -27,7 +27,7 @@ namespace Exploration
 
     public static class MapLooks
     {
-        /// <summary>The layers drawn as chambers and tunnels. Layer 1 first, so the feel is tried on one layer (#1050).</summary>
+        /// <summary>The generated maps drawn as chambers and tunnels. A wood (WildMap) always is where its pictures are missing.</summary>
         public static MapLook ForLayer(int layer) => layer == 1 ? MapLook.Strata : MapLook.Plain;
     }
 

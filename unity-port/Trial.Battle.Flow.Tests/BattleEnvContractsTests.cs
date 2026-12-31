@@ -37,11 +37,11 @@ namespace Trial.Battle.Flow.Tests
 
         private static readonly string[] HudJs =
         {
-            // §6c + hud.js api (547-649)
+            // §6c + hud.js api (547-649) but speed and setSpeedVisible (the settings change the speed)
             "applyFrame", "follow", "status", "omen", "syncOmenLook", "omenOf", "enemyUnits", "stamina", "reserveHint",
             "setEnemyTurn", "endTurn", "banner", "resultCard", "resultCardNow", "chainBanner", "lossWordOut", "settleEnd",
-            "settleEndNow", "retireOmens", "liftOmen", "setRestFocus", "setLog", "flyOmenToStances", "lossInk", "speed",
-            "setSpeedVisible", "closePinned", "drawerOpen", "closeDrawer", "destroy",
+            "settleEndNow", "retireOmens", "liftOmen", "setRestFocus", "setLog", "flyOmenToStances", "lossInk",
+            "closePinned", "drawerOpen", "closeDrawer", "destroy",
             // the listeners the scene routes (hud.js:440-460)
             "onPinDown", "onPinContext", "onPointerMove",
         };
@@ -56,8 +56,8 @@ namespace Trial.Battle.Flow.Tests
 
         private static readonly string[] BadgeJs =
         {
-            // hud/omen.js api (154-339) but the hud's own place / show / destroy, and traitWord (#1081)
-            "bind", "setSwatchShown", "setTail", "setBehind", "setMoveDir", "promotePlan", "popIn", "blink", "flare", "reveal",
+            // hud/omen.js api (154-339) but the hud's own place / show / destroy, traitWord (#1081) and setMarkShown (an enemy's face stands on its cells instead)
+            "bind", "setTail", "setBehind", "setMoveDir", "promotePlan", "popIn", "blink", "flare", "reveal",
             "setActing", "fadeOut", "hideNow", "fadeOutAll", "hideAllNow", "strikeSide", "strikeSideNow", "box",
             "visible",
         };

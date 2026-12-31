@@ -1,6 +1,6 @@
 // The field's effects (DepictionFx, docs/BATTLE_SCENE.md §6b, battle-views §2.4): the blows (their shapes are StrikeCut's, not
 // the JS's), the grammar marks (盾 ring, 型 crest + light, 気 sigil), the trait accent, the burst, the floating
-// numbers and words (dressed as the DS FloatNum, placed under the badges and the floats on screen, on runPaced), the
+// numbers and words (placed under the badges and the floats on screen, on runPaced), the
 // shield block (whole or breaking) and the ghosts (a card to its pile, the discard sheet onto the draw pile). Layers fx and
 // float. Port of scenes/battle/field/fx.js.
 //
@@ -8,8 +8,7 @@
 // FlyGhostTo / SlideDiscardOntoDraw) on the scene's clock. Strength comes in as the 1..4 tier the script decided; the shape
 // as the system the script wrote. Every length is the nominal ms (EffectCatalog at ×1.25), run by env.clock, so the battle
 // speed, 演出短縮 and fast-forward stretch it. Looks: the shapes are Unity's (ProceduralArt sprites as CSS); the floating
-// numbers wear the design system's FloatNum (battle-visual-v1 §5.5: a black 80% tag, an icon with every number, HP in the
-// HP ink, Guard in the Guard colour) at the size DepictionFx.NumberFont gives the tier.
+// numbers and words are bare, with a dark edge (battle-visual-v1 §5.5), at the size DepictionFx.NumberFont gives the tier.
 //
 // How the DOM becomes uGUI here:
 // - piece(): a div with a UiNode (its box in stage px, its CSS transform, its opacity); its CSS background, the SVGs inside
@@ -17,7 +16,6 @@
 // - svg(): the SVG elements (ringSvg, the shield) are PathGraphic layers with the same paths, strokes and gradients.
 // - filter: drop-shadow() (no general form in the kit): the kit's stroke / fill shadow of each painted layer, weighted by that
 //   layer's share of the content's alpha.
-// - The float tags are the DS FloatNum rules (Ocb.Float*Css) cascaded with field.css's float rules in specificity order.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -165,31 +163,19 @@ namespace Trial.Battle
 
         // ---- the CSS of the floats (field.css:99-110; the DS rules are Ocb.Float*Css, bundle.css:159-163) ----------------
 
-        /// <summary>field.css:99 <c>.ocbg-battle .ocbg-battle-float.is-word, .ocbg-battle .ocbg-battle-float.is-miss</c></summary>
-        private const string FloatWordCss = "padding: 0 10px;";
-        /// <summary>field.css:105 <c>.ocbg-battle .ocbg-battle-float</c></summary>
-        private const string FloatSceneCss = "position: absolute; z-index: 1; will-change: transform, opacity;";
-        /// <summary>field.css:106 <c>.ocbg-battle .ocbg-battle-float b</c></summary>
-        private const string FloatSceneBCss = "font-family: var(--font-mono); font-weight: 700; white-space: nowrap;";
-        /// <summary>field.css:107 <c>.ocbg-battle .ocbg-battle-float b.is-word</c></summary>
-        private const string FloatSceneBWordCss = "font-family: var(--font-body);";
-        /// <summary>field.css:108 <c>.ocbg-battle .ocbg-battle-float.is-miss b</c></summary>
-        private const string FloatSceneMissBCss = "font-family: var(--font-body); color: var(--ink); text-decoration: line-through 3px var(--miss);";
-        /// <summary>field.css:109 <c>.ocbg-battle .ocbg-battle-float small</c></summary>
-        private const string FloatSceneSmallCss = "white-space: nowrap;";
-        /// <summary>field.css:113 <c>.ocbg-battle .ocbg-battle-float .ocbg-battle-float-side</c></summary>
-        private const string FloatSideCss = "font: 400 16px/1 var(--font-body); color: var(--ink); margin-left: 6px; white-space: nowrap;";
-        /// <summary>field.css:113: the side label's margin-left (a flex item margin).</summary>
-        private const float FloatSideMarginLeft = 6f;
+        /// <summary>field.css:105 <c>.ocbg-battle .ocbg-battle-float</c>, with the DS tag's row and none of its panel (battle-visual-v1 §5.5).</summary>
+        private const string FloatSceneCss = "position: absolute; z-index: 1; will-change: transform, opacity; display: flex; align-items: center;";
+        /// <summary>field.css:108: a miss is struck through in this.</summary>
+        private const string MissToken = "miss";
+        private const float FloatEdge = 3f;
+        /// <summary>HP that comes back: its own green, since a red number is HP lost (battle-visual-v1 §2.1).</summary>
+        private static readonly Rgba HealInk = Rgba.Hex(0x9fe08a);
 
         /// <summary>field.css:91 <c>.ocbg-battle .ocbg-battle-ghost</c></summary>
         private const string GhostCss = "border-radius: var(--radius-panel); background: color-mix(in srgb, var(--ink) 55%, transparent);";
         /// <summary>field.css:94 <c>.ocbg-battle .ocbg-battle-sheet</c></summary>
         private const string SheetCss = "box-sizing: border-box; border-radius: var(--radius-plate); background: var(--card); border: var(--stroke-rule) solid var(--steel);";
 
-        /// <summary>fx.js dress: a cause and its number ("出血 −3", "Guard −2"); JS `\d` is ASCII.</summary>
-        // js: scenes/battle/field/fx.js:508
-        private static readonly Regex CauseAndNumber = new Regex(@"^(.*\S)\s+([+\-−]?[0-9]+)\z", RegexOptions.CultureInvariant);
         /// <summary>fx.js dress: a number alone.</summary>
         // js: scenes/battle/field/fx.js:509
         private static readonly Regex NumberOnly = new Regex(@"^[+\-−]?[0-9]+\z", RegexOptions.CultureInvariant);
@@ -570,85 +556,36 @@ namespace Trial.Battle
         // ---- floating text (DepictionFx.FloatText, dressed as the DS FloatNum) ------------------------
 
         /// <summary>
-        /// What a float says and how it is dressed. A number alone, or a cause and a number ("出血 -3", "Guard −2"), wears an icon
-        /// by its role; anything else is a word on the tag. `plain` keeps the text whole as a word, with no icon: a fired trait's
-        /// line ("間合い2以上 +3") is a cue, not an HP or Guard number. Built in layer.float (appended last).
+        /// A float is its number or its word alone, with a dark edge and no panel, icon or label (battle-visual-v1 §5.5,
+        /// 2026-12-31 Koudai-san; the JS wears the DS FloatNum tag). Red is HP lost, on either side. Built in layer.float (appended last).
         /// </summary>
         // js: scenes/battle/field/fx.js:507
-        private UiNode DressFloat(string text, FxRole role, float fontSize, bool struck, bool plain, string side)
+        private UiNode DressFloat(string text, FxRole role, float fontSize, bool struck, bool plain)
         {
-            Match m = plain ? null : CauseAndNumber.Match(text);
-            if (m != null && !m.Success) m = null;
-            bool numberOnly = !plain && NumberOnly.IsMatch(text);
-            bool isNumber = numberOnly || m != null;
-            string main = numberOnly ? text : m != null ? m.Groups[2].Value : text;
-            string label = !numberOnly && m != null ? m.Groups[1].Value : "";
-            string kind = "word";
-            string ink = "ink";
-            string iconName = null;
-            if (struck || role == FxRole.Whiff)
+            bool number = !plain && !struck && NumberOnly.IsMatch(text);
+            Rgba ink;
+            switch (role)
             {
-                kind = "miss";
+                case FxRole.Guard: ink = Col("guard"); break;
+                case FxRole.Heal: ink = HealInk; break;
+                case FxRole.Warm: ink = Col("amber"); break;
+                case FxRole.Ink2:
+                case FxRole.Whiff: ink = Col("ink-muted"); break;
+                case FxRole.Omen: ink = number ? DsTokens.ReachRed : Col("phosphor"); break;
+                default: ink = Col("ink"); break;
             }
-            else if (isNumber && (role == FxRole.Ink || role == FxRole.Omen || role == FxRole.White))
+            RectTransform rt = Ocb.El(LayerFloat, "ocbg-battle-float" + (number ? "" : " is-word"), FloatSceneCss);
+            TextStyle style = number ? Ocb.EdgedNumber(fontSize, FloatEdge, ink) : Ocb.EdgedWord(fontSize, ink);
+            if (struck)
             {
-                kind = "hp"; ink = "hp-text"; iconName = "heart";
+                style.Decoration = DecorationLine.LineThrough;
+                style.DecorationColor = Col(MissToken);
+                style.DecorationThickness = 3f;
             }
-            else if (isNumber && role == FxRole.Heal)
-            {
-                kind = "hp"; ink = "hp-text"; iconName = "heal";
-            }
-            else if (role == FxRole.Guard)
-            {
-                kind = "guard"; ink = "guard"; iconName = isNumber ? "shield" : null;
-            }
-            else if (role == FxRole.Warm)
-            {
-                ink = "amber";
-            }
-            else if (role == FxRole.Ink2)
-            {
-                ink = "ink-muted";
-            }
-            else if (role == FxRole.Omen)
-            {
-                ink = "phosphor";
-            }
-            // h('div', { class: 'ocb-float ocbg-battle-float is-' + kind })
-            string boxCss = Ocb.FloatCss + (kind == "word" || kind == "miss" ? FloatWordCss : "") + FloatSceneCss;
-            RectTransform rt = Ocb.El(LayerFloat, "ocb-float ocbg-battle-float is-" + kind, boxCss);
-            UiNode el = UiNode.Of(rt);
-            if (iconName != null)
-            {
-                float k = JsRound(fontSize * 0.62f);
-                // opts = iconName === 'shield' ? { fill: 'var(--guard)', fillOpacity: 0.2 } : undefined
-                if (iconName == "shield") Ocb.Icon(rt, iconName, k, Col(ink), Col("guard"), 0.2f);
-                else Ocb.Icon(rt, iconName, k, Col(ink));
-            }
-            bool wordClass = !isNumber && !struck;   // b.classList.add('is-word')
-            // The cascade of the b (specificity, then source order): the DS b, the scene's b, the DS .is-guard / .is-miss b,
-            // the scene's b.is-word and .is-miss b, then the inline font-size / line-height / color.
-            string bCss = Ocb.FloatCss + Ocb.FloatBCss + FloatSceneBCss
-                          + (kind == "guard" ? Ocb.FloatGuardBCss : "")
-                          + (kind == "miss" ? Ocb.FloatMissBCss : "")
-                          + (wordClass ? FloatSceneBWordCss : "")
-                          + (kind == "miss" ? FloatSceneMissBCss : "")
-                          + "font-size: " + Ocb.Num(fontSize) + "px; line-height: " + Ocb.Num(JsRound(fontSize * 1.1f)) + "px; color: " + FieldArt.Tok(ink) + ";";
-            // The text's own order (review fix: "Guard −3" read "−3 Guard"): a cause written before its number stays before it,
-            // as a small word between the icon and the number.
-            if (label.Length > 0)
-                Ocb.Text(rt, label, Ocb.TextOf(Ocb.FloatCss + Ocb.FloatSmallCss + FloatSceneSmallCss), "small ocbg-battle-float-cause");
-            TextMeshProUGUI b = Ocb.Text(rt, main, Ocb.TextOf(bCss), "b" + (wordClass ? " is-word" : ""));
-            // §5.0 「主数字 + 脇ラベル」 (review 19): a side label after the number in 16 px body ink — a fired trait's 「+5 間合い」,
-            // the wall's 「壁」.
-            if (!string.IsNullOrEmpty(side))
-            {
-                TextMeshProUGUI small = Ocb.Text(rt, side, Ocb.TextOf(Ocb.FloatCss + Ocb.FloatSmallCss + FloatSceneSmallCss + FloatSideCss), "small ocbg-battle-float-side");
-                FlexBox.Attrs(small.rectTransform).MarginL = FloatSideMarginLeft;
-            }
-            Ocb.Flow(rt, boxCss);
-            if (kind == "miss") TextDecor.FromStyle(b);   // text-decoration: line-through 3px var(--miss)
-            return el;
+            TextMeshProUGUI b = Ocb.Text(rt, text, style, "b");
+            Ocb.Flow(rt, FloatSceneCss);
+            if (struck) TextDecor.FromStyle(b);
+            return UiNode.Of(rt);
         }
 
         /// <summary>One float on screen: its span across, how far it has run, its pop and alpha, and the box it covers from now on.</summary>
@@ -672,42 +609,22 @@ namespace Trial.Battle
         public Promise FloatText(StagePoint at, string text, FxRole role, float fontSize, FloatOpts o = null)
         {
             if (o == null) o = new FloatOpts();
-            UiNode el = DressFloat(text ?? "", role, fontSize, o.Struck, o.Plain, o.Side ?? "");
-            // o.anchor (scene addition): 'left' / 'right' puts that edge of the tag on at.x (it grows away from it), so a tag
-            // can stand beside something without reaching over it; the middle otherwise.
-            float ax = o.Anchor == FloatAnchor.Left ? 0f : o.Anchor == FloatAnchor.Right ? -1f : -0.5f;
-            if (o.Anchor == FloatAnchor.Left || o.Anchor == FloatAnchor.Right) el.SetOrigin(o.Anchor == FloatAnchor.Left ? 0f : 1f, 0.5f);
+            UiNode el = DressFloat(text ?? "", role, fontSize, o.Struck, o.Plain);
             el.Place(at.X, at.Y);
-            el.SetTransform(0f, 0f, PopScale, PopScale, 0f, ax, -0.5f);   // translate(ax, -50%) scale(1.35)
+            el.SetTransform(0f, 0f, PopScale, PopScale, 0f, -0.5f, -0.5f);   // translate(-50%, -50%) scale(1.35)
             el.Z = 1;   // .ocbg-battle-float { z-index: 1 } (appended last: the newest of the raised)
             _live.Add(el);
             Placed pl = PlaceFloat(el, at, fontSize, o);
             float rise = pl.Rise;
             el.Place(pl.X, pl.Y0);
-            // o.followY (scene addition, review 16): a function giving the middle y of the float it stands beside; it rides at
-            // that height (its own rise is then 0), so a pair that started apart in time still reads side by side.
-            Func<float> followY = o.FollowY;
             var me = new FloatRec { X0 = pl.Sx0, X1 = pl.Sx1, T = 0f, Pop = PopScale, Alpha = 1f };
             me.Swept = () =>
             {
                 float hNow = pl.HalfS * me.Pop;
-                if (followY != null)
-                {
-                    // It rides with the float beside it: from where it is now up to that float's end (its rise at most).
-                    float c = followY();
-                    return (c - hNow - o.FollowRise * (1f - me.T), c + hNow);
-                }
                 float cNow = pl.Y0 - rise * me.T;
                 float cEnd = pl.Y0 - rise;
                 return (Math.Min(cNow - hNow, cEnd - pl.HalfS), Math.Max(cNow + hNow, cEnd + pl.HalfS));
             };
-            // o.onPlaced (scene addition): where it stands, settled — { x0, x1 } its span, y its start, yNow() its middle now
-            // (the HP number lines up beside a "Guard −n" tag and rides with it).
-            if (o.OnPlaced != null)
-            {
-                try { o.OnPlaced(new FloatSpan { X0 = pl.Sx0, X1 = pl.Sx1, Y = pl.Y0, Rise = pl.Rise, YNow = () => pl.Y0 - rise * me.T }); }
-                catch (Exception) { /* geometry only */ }
-            }
             _floats.Add(me);
             void ForgetFloat() => _floats.Remove(me);   // js: forget()
             // o.track (scene addition, review fix): a function giving the x of the figure the float is about; the float rides
@@ -735,9 +652,9 @@ namespace Trial.Battle
                         if (el) el.X = Fix(pl.X + dx, 1);
                     }
                 }
-                float up = followY != null ? pl.Y0 - followY() : rise * t;
+                float up = rise * t;
                 if (!el) return;
-                el.SetTransform(0f, -Fix(up, 1), Fix(pop, 3), Fix(pop, 3), 0f, ax, -0.5f);   // translate(ax, calc(-50% - up px)) scale(pop)
+                el.SetTransform(0f, -Fix(up, 1), Fix(pop, 3), Fix(pop, 3), 0f, -0.5f, -0.5f);   // translate(-50%, calc(-50% - up px)) scale(pop)
                 el.Opacity = alpha;
             }).Then(() => { ForgetFloat(); Drop(el); });
         }
@@ -777,8 +694,7 @@ namespace Trial.Battle
             float wS = ow > 0f ? ow : fontSize;
             float halfS = (oh > 0f ? oh : fontSize * 1.2f) / 2f;
             float halfP = halfS * PopScale;
-            (float, float) SpanAt(float x, float w) =>
-                o.Anchor == FloatAnchor.Left ? (x, x + w) : o.Anchor == FloatAnchor.Right ? (x - w, x) : (x - w / 2f, x + w / 2f);
+            (float, float) SpanAt(float x, float w) => (x - w / 2f, x + w / 2f);
             IReadOnlyList<StageBox> badges = rise0 > 0f && o.Avoid != null ? (o.Avoid() ?? Array.Empty<StageBox>()) : Array.Empty<StageBox>();
             float? lowest = o.Lowest;
             (float Top, float Bottom) PathOf(Placed pl) => (
@@ -908,11 +824,11 @@ namespace Trial.Battle
         /// <remarks>
         /// A shield snaps up in front of the target as Guard takes the blow — pop 240 (1.2 → 0.8 → 1), 80 more, then it fades over
         /// 220 beside the flow. Review 17: a shield of light — a Guard-coloured rim with a soft glow over a faint see-through face,
-        /// so the figure shows through it — with no number of its own (the "Guard −n" tag beside it says how much). `broken`: the
+        /// so the figure shows through it — with no number (battle-visual-v1 §5.5). `broken`: the
         /// blow took the Guard to 0 — a crack runs down it and its halves part as it fades (battle_ui_ux_v2 §5.6 順 1 割れる).
         /// </remarks>
         // js: scenes/battle/field/fx.js:732
-        public Promise ShieldBlock(StagePoint at, string amountText, float ms, bool broken = false, bool towardLeft = false)
+        public Promise ShieldBlock(StagePoint at, float ms, bool broken = false, bool towardLeft = false)
         {
             if (!(ms > 0f)) return Promise.Resolved();
             UiNode el = Piece(LayerFx, "ocbg-battle-shield", at, ShieldW, ShieldH);

@@ -61,7 +61,7 @@ namespace BattleCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(Enemies.LineageBosses.Select(e => e.Id), Is.EqualTo(new[] { "rotted_world_tree", "wraith_king", "unreturned_hero" }));
-                Assert.That(Enemies.All.Count, Is.EqualTo(23), "the game's own list");
+                Assert.That(Enemies.All.Count, Is.EqualTo(22), "the game's own list");
                 Assert.That(Enemies.All.Intersect(Enemies.LineageBosses), Is.Empty);
                 foreach (var each in Enemies.LineageBosses) Assert.That(Enemies.ById(each.Id), Is.SameAs(each));
 
@@ -85,7 +85,7 @@ namespace BattleCore.Tests
                 {
                     ("sprout_stag", EnemyLineage.Parasite), ("mushroom_folk", EnemyLineage.Parasite), ("forest_slime", EnemyLineage.Parasite),
                     ("snare_bloom", EnemyLineage.Parasite), ("great_moth", EnemyLineage.Parasite), ("twig_imp", EnemyLineage.Parasite),
-                    ("forest_pelter", EnemyLineage.Parasite), ("forest_piper", EnemyLineage.Parasite), ("forest_hexer", EnemyLineage.Parasite), ("vine_crown_stag", EnemyLineage.Parasite), ("distortion_root", EnemyLineage.Parasite),
+                    ("forest_pelter", EnemyLineage.Parasite), ("forest_piper", EnemyLineage.Parasite), ("vine_crown_stag", EnemyLineage.Parasite), ("distortion_root", EnemyLineage.Parasite),
                 }));
             });
         }
@@ -314,6 +314,41 @@ namespace BattleCore.Tests
             });
         }
 
+        [Test]
+        public void AStagLetsTwoOut_OnItsOwnCells_AndTheBattleGoesOnUntilBothFall()
+        {
+            var blow = Fixtures.Card("blow", face: new Face(Power: 20, Reach: new Reach(0, 7)));
+            var s = Opened(Enemies.VineCrownStag, 8, Constants.StartGap, blow, blow, blow);
+            s = s.WithEnemy(0, s.Enemy with { Hp = 5, Guard = 0, Statuses = StatusSet.Empty });
+            var hit = TurnLoop.PlayCard(s, InHand(s, "blow"), NoShuffle);
+            var events = hit.Events.ToList();
+            Assert.Multiple(() =>
+            {
+                Assert.That(hit.State.Enemies.Select(e => (e.Def.Id, e.Body.Cell, e.Alive)), Is.EqualTo(new[]
+                {
+                    ("vine_crown_stag_sprout", 6, true), ("vine_crown_stag_sprout", 7, true),
+                }));
+                Assert.That(hit.State.Enemies.Select(e => e.Omen), Has.None.Null);
+                Assert.That(events.OfType<ParasiteEmerged>().Select(e => e.Unit), Is.EqualTo(new[] { 0, 1 }));
+                Assert.That(events.FindLastIndex(e => e is ParasiteEmerged), Is.LessThan(events.FindIndex(e => e is OmenSet)), "both are out before either shows its omen");
+            });
+
+            var one = TurnLoop.PlayCard(hit.State, InHand(hit.State, "blow"), NoShuffle, target: 1);
+            Assert.That(one.State.Result, Is.EqualTo(GameResult.Ongoing));
+            var both = TurnLoop.PlayCard(one.State, InHand(one.State, "blow"), NoShuffle, target: 0);
+            Assert.That(both.State.Result, Is.EqualTo(GameResult.Won));
+        }
+
+        [Test]
+        public void TheSecondParasite_OfAHostThatBledOut_AlsoWaitsForTheNextPhase()
+        {
+            var s = Opened(Enemies.VineCrownStag, 8);
+            s = s.WithEnemy(0, s.Enemy with { Hp = 2, Statuses = StatusSet.Of((StatusKind.Bleed, 1)) });
+            var end = TurnLoop.EndTurn(s, NoShuffle);
+            Assert.That(end.State.Living.Count, Is.EqualTo(2));
+            Assert.That(end.Events.OfType<ActionExecuted>().Where(e => e.Actor == Actor.Enemy), Is.Empty);
+        }
+
         // ---- 寄生: 根の這い ----
 
         private static int RecoveredAt(EnemyDef enemy, int gap, params (StatusKind Kind, int Stacks)[] words)
@@ -508,7 +543,7 @@ namespace BattleCore.Tests
             {
                 Assert.That(strong[strong.Count - 1].State.Result, Is.EqualTo(GameResult.Won), enemy.Id);
                 Assert.That(weak.Count, Is.GreaterThan(10), enemy.Id);
-                Assert.That(events.OfType<ParasiteEmerged>().Count(), Is.EqualTo(enemy.Parasite == null ? 0 : 1), enemy.Id);
+                Assert.That(events.OfType<ParasiteEmerged>().Count(), Is.EqualTo(enemy.Parasite == null ? 0 : enemy.ParasiteCount), enemy.Id);
                 if (enemy.DelaysOmen)
                 {
                     Assert.That(weak.SelectMany(step => step.Events).OfType<CellsMoved>().Any(m => m.Leap), Is.True, enemy.Id + " leaps");
@@ -527,7 +562,8 @@ namespace BattleCore.Tests
             int near = s.Enemy.Cell;
             var felled = TurnLoop.PlayCard(s, InHand(s, "blow"), NoShuffle);
             var parasite = felled.State.Enemies[0];
-            var won = TurnLoop.PlayCard(felled.State, InHand(felled.State, "blow"), NoShuffle);
+            var last = felled.State.Living.Skip(1).Aggregate(felled.State, (s2, k) => s2.WithEnemy(k, s2.Enemies[k].Body with { Hp = 0 }));
+            var won = TurnLoop.PlayCard(last, InHand(last, "blow"), NoShuffle);
             Assert.Multiple(() =>
             {
                 Assert.That(felled.State.Result, Is.EqualTo(GameResult.Ongoing), "the host's fall is not the end");

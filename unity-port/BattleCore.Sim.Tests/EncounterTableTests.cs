@@ -17,7 +17,7 @@ public class EncounterTableTests
     private static readonly Dictionary<string, int> RosterSizes = new()
     {
         ["polearm_warped"] = 1,
-        ["shadow_hound"] = 1,
+        ["shadow_hound"] = 2,
         ["rusted_revenant"] = 1,
         ["crossbow_hunter"] = 1,
         ["mist_archer"] = 1,
@@ -31,7 +31,6 @@ public class EncounterTableTests
         ["twig_imp"] = 1,
         ["forest_pelter"] = 1,
         ["forest_piper"] = 1,
-        ["forest_hexer"] = 1,
         ["armored_warden"] = 2,
         ["pack_alpha"] = 1,
         ["polearm_unyielding"] = 1,

@@ -141,7 +141,6 @@ namespace Trial.Battle
                 DisclosureOf = _ => disclosure,
                 SettingsInBattle = settingsInBattle,
                 OnSettings = settingsInBattle ? (Action)(() => Debug.Log("[BattleDevBoot] settings asked for (no settings screen here)")) : null,
-                OnSettingsChange = s => Debug.Log("[BattleDevBoot] speed ×" + s.Speed),
                 OnError = err => Debug.LogError("[BattleDevBoot] the battle stopped: " + err),
                 OnFinished = OnFinished,
                 Auto = autoPlay

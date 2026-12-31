@@ -1037,6 +1037,7 @@ namespace Trial.Battle
             _focus = focus >= 0 ? focus : list[0].Unit;
             foreach (FrameEnemy e in list)
             {
+                bool joins = !_foes.ContainsKey(e.Unit);
                 Fig f = FoeFig(e.Unit);
                 f.Size = e.Size;
                 // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on L.FeetY. The height is the
@@ -1044,8 +1045,8 @@ namespace Trial.Battle
                 string picture = PictureOf(list, e);
                 Dress(f, FieldArt.SilhouetteOf(UnitSide.Enemy, e.U.ArtId, e.Size), FieldArt.PictureIdOf(UnitSide.Enemy, picture),
                     _camera.EnemyHeight(picture, e.Size, FigureArtShelf.IdleOf(picture)), "");
-                // Unity: the JS has no parasites (battle_core_v4 §7.5). One comes up on its own cell, not where its host lay.
-                bool rises = f.Down && !e.U.Down;
+                // Unity: the JS has no parasites (battle_core_v4 §7.5). One comes up on its own cell, not where its host lay; the second of two is a new figure.
+                bool rises = (joins || f.Down) && !e.U.Down;
                 SetDown(UnitSide.Enemy, e.U.Down, e.Unit);
                 f.HomeX = fl != null && _floor.Shown && e.Cell > 0 ? StandX(f, e.Cell, e.Size) : NoFloorXEnemy;
                 if (first || rises)
@@ -1074,9 +1075,9 @@ namespace Trial.Battle
         /// <summary>Set once, as the battle opens: a parasite that rises later, or an enemy that falls, does not move the camera.</summary>
         private void SetCamera(FloorFrame fl, List<FrameEnemy> enemies)
         {
-            var ids = new List<string>();
-            foreach (FrameEnemy e in enemies) ids.Add(e.U.ArtId);
-            _camera = BattleCamera.For(_layerNo, _env.NodeKind == BattleNodeKind.Boss, ids, fl != null ? fl.Cells : 0);
+            var foes = new List<(string, int)>();
+            foreach (FrameEnemy e in enemies) foes.Add((e.U.ArtId, e.Size));
+            _camera = BattleCamera.For(_layerNo, _env.NodeKind == BattleNodeKind.Boss, foes, fl != null ? fl.Cells : 0);
             _env.Geom.Camera = _camera;
             _floor.SetCamera(_camera);
             _backdrop.SetNear(_camera.Near);
@@ -1134,6 +1135,9 @@ namespace Trial.Battle
         /// <summary>battle_ui_ux_v2 §2.2.2: enemy `unit`'s aimed cells alone stay lit (its omen badge is hovered); −1 for all.</summary>
         // js: scenes/battle/field.js:591
         public void FocusAim(int unit) => _floor.FocusAim(unit);
+
+        /// <summary>The enemy whose face on an aimed cell is under the stage point, with that face's box; null for none.</summary>
+        public (int Unit, StageBox Box)? AimIconAt(float x, float y) => _floor.AimIconAt(x, y);
 
         // js: scenes/battle/field.js:592
         public void HideReach() => _floor.HideReach();
@@ -1768,10 +1772,10 @@ namespace Trial.Battle
         /// figure and its number sat under the HP float; the figure's back now shows beside it).
         /// </summary>
         // js: scenes/battle/field.js:982
-        public Promise ShieldBlock(UnitSide side, string amountText, float ms, int unit = -1, bool broken = false)
+        public Promise ShieldBlock(UnitSide side, float ms, int unit = -1, bool broken = false)
         {
             Fig f = FigOf(side, unit);
-            return _fx.ShieldBlock(f != null ? ShieldAt(side, unit) : NoPoint, amountText, ms, broken, side == UnitSide.Enemy);
+            return _fx.ShieldBlock(f != null ? ShieldAt(side, unit) : NoPoint, ms, broken, side == UnitSide.Enemy);
         }
 
         /// <summary>Where the shield of a blocked blow stands (the Guard float rises from it).</summary>

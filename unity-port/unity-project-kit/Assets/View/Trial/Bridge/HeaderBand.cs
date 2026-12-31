@@ -1,8 +1,7 @@
 // Where everything of the shared header band (#1074) stands, its words, its line icons and its CSS. The band is the
 // exploration's band made common to the base, 「支度の卓」, the exploration and the battle, lowered from its 96 px to 80
 // (Koudai-san, 2026-11-29: the band could stand lower), after the design canvas's 「共通ヘッダー」 (docs/mockups/2026-11-28-common-header/header.dc.html): on the left the place, a rule, the
-// calendar, HP and stamina packed one after another; on the right the buttons (the battle's speed and a separator,
-// the owned cards with the deck's count, the battle's map, the journal, the settings).
+// calendar, HP and stamina packed one after another; on the right the buttons (the owned cards with the deck's count, the battle's map, the journal, the settings).
 //
 // It lives here, engine-free, so the four screens read the same constants and `dotnet test` holds them
 // (Trial.Bridge.Tests/HeaderBandTests): the band is as tall as the exploration map's top (StrataLayout.StageTop), every
@@ -37,9 +36,6 @@ namespace Trial.Bridge
 
         public TableBox Box(HeaderButtonKind kind) =>
             _boxes.TryGetValue(kind, out TableBox b) ? b : throw new ArgumentException("The " + kind + " button does not stand in this row.", nameof(kind));
-
-        /// <summary>The line between the speed and the owned cards (only with the speed).</summary>
-        public TableBox? Separator { get; internal set; }
 
         /// <summary>The left edge of the row (the first button's).</summary>
         public float Left { get; internal set; }
@@ -235,7 +231,7 @@ namespace Trial.Bridge
         /// <summary>Every button, left to right.</summary>
         public static readonly IReadOnlyList<HeaderButtonKind> Buttons = new[]
         {
-            HeaderButtonKind.Speed, HeaderButtonKind.OwnedCards, HeaderButtonKind.Map, HeaderButtonKind.Journal, HeaderButtonKind.Settings,
+            HeaderButtonKind.OwnedCards, HeaderButtonKind.Map, HeaderButtonKind.Journal, HeaderButtonKind.Settings,
         };
 
         /// <summary>The buttons stand centred in the content box.</summary>
@@ -253,24 +249,14 @@ namespace Trial.Bridge
 
         private const float ButtonStackH = ButtonIcon + ButtonIconGap + ButtonLabelLine;
 
-        /// <summary>The line right of the speed: 48 tall, 8 px off each side beyond the buttons' gap.</summary>
-        public const float SeparatorW = 1f, SeparatorH = 48f, SeparatorMargin = 8f;
-
         /// <summary>
-        /// The buttons right-aligned to the band's padding, 8 apart: the speed and the separator, the owned cards, the
-        /// map, the journal, the settings. A button whose width is 0 does not stand, and the rest close up. The separator goes with
-        /// the speed: it parts the battle's own switch from the buttons that open something to read.
+        /// The buttons right-aligned to the band's padding, 8 apart: the owned cards, the map, the journal, the settings. A
+        /// button whose width is 0 does not stand, and the rest close up.
         /// </summary>
-        public static HeaderButtonRow ButtonRow(float speedW, float ownedCardsW, float mapW, float journalW, float settingsW, float inset = 0f)
+        public static HeaderButtonRow ButtonRow(float ownedCardsW, float mapW, float journalW, float settingsW, float inset = 0f)
         {
             var kinds = new List<HeaderButtonKind>();
             var widths = new List<float>();
-            if (speedW > 0f)
-            {
-                kinds.Add(HeaderButtonKind.Speed);
-                widths.Add(speedW);
-                widths.Add(SeparatorMargin + SeparatorW + SeparatorMargin);
-            }
             foreach ((HeaderButtonKind kind, float w) in new[]
             {
                 (HeaderButtonKind.OwnedCards, ownedCardsW), (HeaderButtonKind.Map, mapW), (HeaderButtonKind.Journal, journalW), (HeaderButtonKind.Settings, settingsW),
@@ -282,17 +268,7 @@ namespace Trial.Bridge
             }
             float[] xs = DepartTable.RowTo(StageW - PadX - inset, ButtonGap, widths.ToArray());
             var row = new HeaderButtonRow { Left = xs[0] };
-            int at = 0;
-            foreach (HeaderButtonKind kind in kinds)
-            {
-                row.Add(kind, new TableBox(xs[at], ButtonY, widths[at], ButtonH));
-                at++;
-                if (kind == HeaderButtonKind.Speed)
-                {
-                    row.Separator = new TableBox(xs[at] + SeparatorMargin, (InnerH - SeparatorH) / 2f, SeparatorW, SeparatorH);
-                    at++;
-                }
-            }
+            for (int i = 0; i < kinds.Count; i++) row.Add(kinds[i], new TableBox(xs[i], ButtonY, widths[i], ButtonH));
             return row;
         }
 
@@ -346,7 +322,6 @@ namespace Trial.Bridge
         public const string MapWord = "地図";
         public const string JournalWord = "手記";
         public const string SettingsWord = "設定";
-        public const string SpeedWord = "速さ";
 
         /// <summary>
         /// What each button's bubble says on a screen: what it opens and its key, as the exploration's band named them. J and
@@ -357,7 +332,6 @@ namespace Trial.Bridge
         {
             switch (kind)
             {
-                case HeaderButtonKind.Speed: return BattleSpeed.Tooltip;
                 case HeaderButtonKind.OwnedCards:
                     return screen == HeaderScreen.Explore || screen == HeaderScreen.Battle ? global::Exploration.ExplorationText.CardsButton : OwnedCardsWord;
                 case HeaderButtonKind.Map: return global::Exploration.ExplorationText.MapButton;
@@ -368,11 +342,10 @@ namespace Trial.Bridge
         }
 
         /// <summary>The word under each button's picture.</summary>
-        public static string WordOf(HeaderButtonKind kind, string speedText = null)
+        public static string WordOf(HeaderButtonKind kind)
         {
             switch (kind)
             {
-                case HeaderButtonKind.Speed: return string.IsNullOrEmpty(speedText) ? SpeedWord : speedText;
                 case HeaderButtonKind.OwnedCards: return OwnedCardsWord;
                 case HeaderButtonKind.Map: return MapWord;
                 case HeaderButtonKind.Journal: return JournalWord;
@@ -386,7 +359,6 @@ namespace Trial.Bridge
         {
             switch (kind)
             {
-                case HeaderButtonKind.Speed: return HeaderStop.Speed;
                 case HeaderButtonKind.OwnedCards: return HeaderStop.OwnedCards;
                 case HeaderButtonKind.Map: return HeaderStop.Map;
                 case HeaderButtonKind.Journal: return HeaderStop.Journal;
@@ -395,13 +367,12 @@ namespace Trial.Bridge
             }
         }
 
-        /// <summary>What a key legend calls a Tab stop (the speed by its plain word: its label changes with the step).</summary>
+        /// <summary>What a key legend calls a Tab stop.</summary>
         public static string StopWord(HeaderStop stop)
         {
             switch (stop)
             {
                 case HeaderStop.Back: return BackWord;
-                case HeaderStop.Speed: return SpeedWord;
                 case HeaderStop.OwnedCards: return OwnedCardsWord;
                 case HeaderStop.Map: return MapWord;
                 case HeaderStop.Journal: return JournalWord;
@@ -409,9 +380,6 @@ namespace Trial.Bridge
                 default: throw new ArgumentOutOfRangeException(nameof(stop), stop, "No such header stop.");
             }
         }
-
-        /// <summary>「速さ ×1.25」.</summary>
-        public static string SpeedLabel(BattleSpeedStep step) => SpeedWord + " " + BattleSpeed.Label(step);
 
         /// <summary>「ターン 3」.</summary>
         public static string TurnTag(int turn) => "ターン " + N(turn);
@@ -455,7 +423,6 @@ namespace Trial.Bridge
             {
                 switch (kind)
                 {
-                    case HeaderButtonKind.Speed: return "speed";
                     case HeaderButtonKind.OwnedCards: return "cards";
                     case HeaderButtonKind.Map: return "map";
                     case HeaderButtonKind.Journal: return "journal";
@@ -493,14 +460,10 @@ namespace Trial.Bridge
             /// <summary>The settings: the canvas's circle (r 3) and its eight spokes.</summary>
             public const string Settings = "M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1";
 
-            /// <summary>The speed: two chevrons.</summary>
-            public const string Speed = "M5 6l6 6-6 6M13 6l6 6-6 6";
-
             public static string Of(HeaderButtonKind kind)
             {
                 switch (kind)
                 {
-                    case HeaderButtonKind.Speed: return Speed;
                     case HeaderButtonKind.OwnedCards: return OwnedCards;
                     case HeaderButtonKind.Map: return Map;
                     case HeaderButtonKind.Journal: return Journal;
@@ -521,7 +484,7 @@ namespace Trial.Bridge
         public static class Css
         {
             public const string Band = "background: var(--panel); border-bottom: 1px solid var(--rule); box-shadow: 0 6px 18px rgba(16,20,29,.6);";
-            /// <summary>On the battle's painted lintel (battle-visual-v1 §4.13) the band is only a shade under its texts: open in the middle, where the picture shows, and whole again before the speed (x 1345). Its foot fades out over the iron rail (y 58–73) in rows of 3 px, side by side: shades laid over one another add up their rounding into stripes.</summary>
+            /// <summary>On the battle's painted lintel (battle-visual-v1 §4.13) the band is only a shade under its texts: open in the middle, where the picture shows, and whole again (x 1344) before the first button. Its foot fades out over the iron rail (y 58–73) in rows of 3 px, side by side: shades laid over one another add up their rounding into stripes.</summary>
             public static readonly string BandOnFrame = "background: " + string.Join(", ",
                 new (int Y, int H, float Of)[] { (0, 64, 1f), (64, 3, .83f), (67, 3, .67f), (70, 3, .5f), (73, 3, .33f), (76, 3, .17f) }.Select(r =>
                     "linear-gradient(90deg, " + Shade(.66f * r.Of) + " 0%, " + Shade(.66f * r.Of) + " 40%, " + Shade(0f) + " 58%, " + Shade(0f) + " 60%, " + Shade(.6f * r.Of) + " 70%) 0 " + r.Y + "px / 100% " + r.H + "px no-repeat")) + ";";
@@ -545,7 +508,6 @@ namespace Trial.Bridge
             public const string ButtonHover = "border-color: var(--ink);";
             public const string ButtonLit = "background: #1d2433; border: 2px solid var(--wick);";
             public const string ButtonLabel = "font: 400 16px/20px var(--font-body); white-space: nowrap;";
-            public const string Separator = "background: rgba(157,166,186,.4);";
             public const string Badge = "background: var(--amber); border-radius: 12px;";
             public const string BadgeText = "font: 700 16px/24px var(--font-mono); color: var(--ground); white-space: nowrap;";
             public const string Tip = "background: var(--panel-solid); border: 1px solid var(--steel); border-radius: var(--radius-panel); box-shadow: var(--shadow-tip);";

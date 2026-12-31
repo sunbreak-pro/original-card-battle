@@ -980,6 +980,10 @@ namespace Depiction
         /// end, a free step and a card aimed at nobody or at every enemy in reach.
         /// </summary>
         public int Unit = -1;
+        /// <summary>EnemyAction only (roster §2.14 はじけ種): the enemy blows itself up with this action. Its Defeat event follows, unless the player fell to it.</summary>
+        public bool SelfDestruct;
+        /// <summary>EnemyAction only (roster §2.14): the enemy swells; its next action is the blast.</summary>
+        public bool Fuse;
 
         public bool WaitsForDrag => Kind == DepictionEventKind.PlayCard;
     }

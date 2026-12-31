@@ -65,7 +65,9 @@ namespace Depiction.Bridge
                     See(At(done.Unit).EnemyId, done.Action.Id);
                     break;
                 case ParasiteEmerged emerged:
-                    _units[emerged.Unit] = new Unit { EnemyId = emerged.ParasiteId };
+                    var risen = new Unit { EnemyId = emerged.ParasiteId };
+                    if (emerged.Unit < _units.Count) _units[emerged.Unit] = risen;
+                    else _units.Add(risen);
                     break;
                 case EnemyDefeated fallen:
                     At(fallen.Unit).Omen = At(fallen.Unit).Plan = null;

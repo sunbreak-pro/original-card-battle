@@ -207,8 +207,9 @@ namespace Depiction.Bridge
         /// </summary>
         private BattleState WithHosts(BattleState after)
         {
-            BattleState board = after;
-            for (int k = 0; k < after.Enemies.Count && k < _tracks.Count; k++)
+            // A parasite that is a further enemy has no track until it comes out.
+            BattleState board = after.Enemies.Count <= _tracks.Count ? after : after with { Enemies = after.Enemies.Take(_tracks.Count).ToList() };
+            for (int k = 0; k < board.Enemies.Count; k++)
             {
                 EnemyTrack track = _tracks[k];
                 EnemyUnit unit = after.Enemies[k];

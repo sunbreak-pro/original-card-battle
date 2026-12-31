@@ -616,7 +616,9 @@ namespace BattleCore
         bool NotAtFoeCap = false,
         StatusKind? NotWhileSelfHas = null,
         bool NotTwiceRunning = false,
-        bool ForAlly = false)
+        bool ForAlly = false,
+        bool SelfDestruct = false,
+        bool Fuse = false)
     {
         public int Cost => Columns.CostOf(Column);
 
@@ -642,6 +644,11 @@ namespace BattleCore
         // ForAlly (roster §2.15 柳の巫): the face's Guard and its statuses on oneself go to another enemy
         // (TurnLoop.AllyOf). The tree passes over it with no other enemy standing; one that falls between the omen
         // and the action leaves it without effect.
+        //
+        // SelfDestruct (roster §2.14 はじけ種): once the action has resolved, hit or whiff, the enemy falls
+        // (<see cref="SelfDestructed"/>). An enemy felled before it acts does nothing.
+        //
+        // Fuse: the enemy's next action is its SelfDestruct one. The tree sees to that; the flag only lets the omen say so a turn ahead.
     }
 
     /// <summary>
@@ -863,10 +870,11 @@ namespace BattleCore
         EnemyLineage Lineage = EnemyLineage.Dragon,
         EnemyDef? Parasite = null,
         IReadOnlyList<int>? LeapPlan = null,
-        int? RootCrawlGap = null)
+        int? RootCrawlGap = null,
+        int ParasiteCount = 1)
     {
         // #962 (battle_core_v4 §7.5): Parasite is the body that comes out where the host falls, null
-        // for an enemy that simply falls. LeapPlan is a ghost's leap plan, the gaps it leaps to in
+        // for an enemy that simply falls, and ParasiteCount how many of it do. LeapPlan is a ghost's leap plan, the gaps it leaps to in
         // turn. RootCrawlGap is the gap at or below which 根の這い takes 1 off the player's recovery,
         // null for none.
 
@@ -1134,6 +1142,8 @@ namespace BattleCore
             enemies[unit] = value;
             return this with { Enemies = enemies };
         }
+
+        public BattleState WithOneMore(EnemyUnit value) => this with { Enemies = new List<EnemyUnit>(Enemies) { value } };
     }
 
     public static class EnumTokens

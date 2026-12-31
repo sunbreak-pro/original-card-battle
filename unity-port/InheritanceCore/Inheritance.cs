@@ -899,17 +899,24 @@ namespace InheritanceCore
         };
 
         /// <summary>
-        /// A life that fell below the wood's layer beat its boss, so the wood stays the same for the next descent
-        /// (dungeon_exploration_v4.md §3.4). Only layer 1 has a wood (WoodPlan.Of).
+        /// The woods the next descent finds as they were (dungeon_exploration_v4.md §3.4): those above the layer a life fell on,
+        /// whose bosses it beat, and that layer's too when it came back <paramref name="alive"/>. The ones below, which this
+        /// life did not reach, stay as an earlier one left them.
         /// </summary>
-        private static bool BeatTheWoodsBoss(Place where) => where.Layer > 1;
+        private static WoodRecords WoodsAfter(Lineage lineage, Journal? journal, int fellOn, bool alive)
+        {
+            WoodRecords woods = lineage.Player.Woods;
+            for (int layer = 1; layer <= Lair.LayerCount; layer++)
+                if (journal?.Woods.Of(layer) is WoodRecord walked) woods = woods.With(layer, walked);
+            return alive ? woods : woods.With(fellOn, null);
+        }
 
         // js: core/inheritance/Inheritance.js:718
-        private static PlayerKnowledge PlayerAfter(Lineage lineage, Journal? journal, bool keepsWood, bool rootDefeated = false)
+        private static PlayerKnowledge PlayerAfter(Lineage lineage, Journal? journal, Place where, bool alive = false, bool rootDefeated = false)
         {
             bool carving = lineage.Player.CarvingTaken || (journal?.CarvingTaken ?? false);
             return lineage.Player.With(carvingTaken: carving, rootDefeated: rootDefeated ? true : (bool?)null)
-                .WithWood(keepsWood ? journal?.Wood ?? lineage.Player.Wood : null);
+                .WithWoods(WoodsAfter(lineage, journal, where.Layer, alive));
         }
 
         /// <summary>
@@ -950,7 +957,7 @@ namespace InheritanceCore
                 null,
                 lineage.Traces.Concat(new[] { trace }),
                 lineage.Survivor,
-                PlayerAfter(lineage, journal, keepsWood: BeatTheWoodsBoss(where)),
+                PlayerAfter(lineage, journal, where),
                 lineage.Calendar);
         }
 
@@ -1014,7 +1021,7 @@ namespace InheritanceCore
                 null,
                 traces,
                 survivor,
-                PlayerAfter(lineage, journal, keepsWood: true, rootDefeated: cleared),
+                PlayerAfter(lineage, journal, where, alive: true, rootDefeated: cleared),
                 lineage.Calendar);
         }
 
@@ -1067,7 +1074,7 @@ namespace InheritanceCore
                 null,
                 lineage.Traces,
                 lineage.Survivor,
-                PlayerAfter(lineage, journal, keepsWood: alive || BeatTheWoodsBoss(where), rootDefeated: cleared),
+                PlayerAfter(lineage, journal, where, alive, rootDefeated: cleared),
                 lineage.Calendar,
                 new Carryover(cards, owned, book, proofs));
         }

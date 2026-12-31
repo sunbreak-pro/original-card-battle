@@ -90,7 +90,6 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public int Promotes;
 
         public void Bind(OmenFrame o) { if (o != null) Bound = o; }
-        public void SetSwatchShown(bool on, bool aimed, int stripe = 0) { }
         public void SetTail(float? dx) { }
         public void SetBehind(bool on) { }
         public void SetMoveDir(int dir) { }
@@ -168,9 +167,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public readonly List<(string Title, string Name, float Scale)> ChainBanners = new List<(string, string, float)>();
         public readonly List<string> LossWords = new List<string>();
         public IReadOnlyList<string> Log = Array.Empty<string>();
-        public string SpeedLabel;
-        public int SpeedChevrons;
-        public bool SpeedVisible = true;
+        public bool SwitchesOn = true;
         public bool Drawer;
         public int KeptOmen = -2;
 
@@ -271,13 +268,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
             return _env.Clock.Wait(inkMs + wordMs);
         }
 
-        public void Speed(string label, int chevrons)
-        {
-            SpeedLabel = label;
-            SpeedChevrons = chevrons;
-        }
-
-        public void SetSpeedVisible(bool on) => SpeedVisible = on;
+        public void SetSwitches(bool on) => SwitchesOn = on;
         public bool ClosePinned() => false;
         public bool DrawerOpen() => Drawer;
         public void CloseDrawer() => Drawer = false;

@@ -51,8 +51,12 @@ public sealed record LayerSpec(
         _ => BossCells,
     };
 
-    public LayerFight Fight(NodeFight kind, IReadOnlyList<string> enemyIds) =>
-        new LayerFight(kind, enemyIds.Select(id => Enemies.ById(id).WithHpPercent(kind == NodeFight.Elite ? EliteHpPercent : 100)).ToList(), CellsFor(kind));
+    /// <summary>The line is the node's, or as many cells as the enemies need (seven_layers_v4 §6): 走竜 alone needs 7.</summary>
+    public LayerFight Fight(NodeFight kind, IReadOnlyList<string> enemyIds)
+    {
+        var enemies = enemyIds.Select(id => Enemies.ById(id).WithHpPercent(kind == NodeFight.Elite ? EliteHpPercent : 100)).ToList();
+        return new LayerFight(kind, enemies, Math.Max(CellsFor(kind), Runner.FieldCellsFor(enemies)));
+    }
 
     /// <summary>M1's fights: each normal of the layer alone.</summary>
     public IReadOnlyList<LayerFight> NormalFights => NormalIds.Select(id => Fight(NodeFight.Normal, new[] { id })).ToList();
