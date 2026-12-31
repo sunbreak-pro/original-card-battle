@@ -264,13 +264,6 @@ namespace Trial.Bridge
                 gap1to2: "歌で味方を強める。続けては来ず、間は味方に Guard を付ける。1 体になると枝で払う",
                 gap3Plus: "歌で味方を強める。続けては来ず、間に 1 マス漂い寄る",
                 weakness: "自分ではほとんど戦わない。歌の次のターンは、強められた味方の攻撃が 1.5 倍になるので、その攻撃を間合いで空振りさせるか、Guard を残す。先に倒すと、残りの敵が楽になる。押す / 引くが効く"),
-            ["forest_hexer"] = new EnemyPageEntry(
-                source: "enemy_roster_v4.md §2.16",
-                favoredGap: "1 以上",
-                gap0: "だるい霧で疲労を付ける。続けては来ず、間は舌で打つ",
-                gap1to2: "だるい霧で疲労を付ける。続けては来ず、間は舌で打つ",
-                gap3Plus: "重い霧で鈍足を付ける。続けては来ず、間に 2 マス跳ね寄る",
-                weakness: "1 体ずつの攻撃は軽いが、鈍足と疲労が付いたところを仲間に狙われる。遠いと鈍足、近いと疲労になる。舌は間合い 3 まで届く。先に倒すか、霧の来ない番に動く。押す / 引くが効く"),
             ["armored_warden"] = new EnemyPageEntry(
                 source: "enemy_roster_v4.md §3.1",
                 favoredGap: "0",

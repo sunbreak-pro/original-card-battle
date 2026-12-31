@@ -71,6 +71,18 @@ namespace Exploration.Bridge.Tests
         }
 
         [Test]
+        public void AnEnemySinceRemoved_LeavesTheStartingJournal_AndTheBattleIsStillWritten()
+        {
+            // A save made before 霧吐きの大蛙 was removed names it.
+            string id = Trial(11).HandIn().Encounter.Fights[0].EnemyIds[0];
+            var known = new Dictionary<string, IReadOnlyList<string>> { ["forest_hexer"] = new[] { "mire_breath" } };
+            var ex = new Expedition(new RunStart { Seed = 11 }, PrototypeDeck.Build(), null, null, null,
+                new ExpeditionOptions { Trial = true, StartMoves = known });
+            Fight(ex, GameResult.Won, foe => foe.Actions.Values.Take(1));
+            Assert.That(ex.Moves.Keys, Is.EqualTo(new[] { id }));
+        }
+
+        [Test]
         public void OutsideTheTrial_TheBattleReadsLevelsOnly()
         {
             var ex = new Expedition(new RunStart { Seed = 11 });

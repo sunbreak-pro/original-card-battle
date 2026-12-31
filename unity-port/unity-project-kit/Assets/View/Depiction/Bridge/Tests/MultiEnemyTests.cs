@@ -259,11 +259,11 @@ namespace Depiction.Bridge.Tests
                     }
                 }
             }
-            // The ordered pairs less the 25 of two large enemies; the eighteen one-cell enemies in threes.
-            Assert.That(fitted, Is.EqualTo(23 * 23 - 25 + 18 * 18 * 18));
-            Assert.That(threes, Is.EqualTo(18 * 18 * 18));
+            // The ordered pairs less the 25 of two large enemies; the seventeen one-cell enemies in threes.
+            Assert.That(fitted, Is.EqualTo(22 * 22 - 25 + 17 * 17 * 17));
+            Assert.That(threes, Is.EqualTo(17 * 17 * 17));
             List<string[]> cases = PairsThatFit().Select(c => new[] { (string)c.Arguments[0], (string)c.Arguments[1] }).ToList();
-            Assert.That(cases.Count, Is.EqualTo(23 * 23 - 25), "one case per two-enemy line that fits");
+            Assert.That(cases.Count, Is.EqualTo(22 * 22 - 25), "one case per two-enemy line that fits");
             Assert.That(cases.Sum(c => LinesBeginningWith(c[0], c[1]).Count), Is.EqualTo(fitted), "the cases play every line that fits");
         }
 
@@ -1187,7 +1187,7 @@ namespace Depiction.Bridge.Tests
 
         // ---- the scenarios ----------------------------------------------------------------------
 
-        private static readonly string[] Later = { "mushroom_folk", "forest_slime", "snare_bloom", "great_moth", "twig_imp", "forest_pelter", "forest_piper", "forest_hexer" };
+        private static readonly string[] Later = { "mushroom_folk", "forest_slime", "snare_bloom", "great_moth", "twig_imp", "forest_pelter", "forest_piper" };
 
         /// <summary>js: _singleEnemyRuns.mjs:135 — every one-enemy scenario.</summary>
         public static List<Spec> Scenarios()
