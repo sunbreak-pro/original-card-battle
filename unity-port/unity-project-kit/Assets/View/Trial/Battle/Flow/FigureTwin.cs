@@ -17,5 +17,14 @@ namespace Trial.Battle
         /// <summary>The id of the picture the `nth` enemy (from 0) wearing `artId` in this battle wears: every other one the second.</summary>
         public static string Of(string artId, int nth) =>
             nth % 2 == 1 && artId != null && Second.TryGetValue(artId, out string twin) ? twin : artId;
+
+        /// <summary>The same for enemy `k` of the battle's (their roster ids, the fallen among them).</summary>
+        public static string PictureOf(IReadOnlyList<string> artIds, int k)
+        {
+            int nth = 0;
+            for (int j = 0; j < k; j++)
+                if (artIds[j] == artIds[k]) nth++;
+            return Of(artIds[k], nth);
+        }
     }
 }

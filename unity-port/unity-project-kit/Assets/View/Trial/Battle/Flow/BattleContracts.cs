@@ -805,6 +805,8 @@ namespace Trial.Battle
         public Action<bool> OnDrawer;
         /// <summary>onOmenHover(unit): the pointer over enemy `unit`'s badge (several enemies); −1 when it leaves.</summary>
         public Action<int> OnOmenHover;
+        /// <summary>The enemy whose face on an aimed cell is under a stage point, with that face's box; null for none.</summary>
+        public Func<float, float, (int Unit, StageBox Box)?> AimIconAt;
         /// <summary>A consumable's slot was clicked (or an arrow over a move's): the slot, and the way (+1 forward, −1 back).</summary>
         public Action<int, int> OnItem;
     }
@@ -972,13 +974,6 @@ namespace Trial.Battle
         /// <summary>bind(o) = OmenBadgeView.Bind: the badge as the frame has it (shown when Visible); its second action once the first is spent (PlanVisible without Visible); null ignored.</summary>
         // js: scenes/battle/hud/omen.js:154
         void Bind(OmenFrame o);
-
-        /// <summary>
-        /// setMarkShown(on, aimed) (several enemies): its mark stands left of the omen while `aimed`, the shape of
-        /// `stripe` (its enemy's EnemyFrame.StripeDirection, #589; the JS read it off the omen as OmenFrame.Hatch).
-        /// </summary>
-        // js: scenes/battle/hud/omen.js:169
-        void SetMarkShown(bool on, bool aimed, int stripe = 0);
 
         /// <summary>setTail(dx): its enemy's head stands dx px from its left edge, or null for none; the ▼ is drawn there when that is far off its middle.</summary>
         // js: scenes/battle/hud/omen.js:181

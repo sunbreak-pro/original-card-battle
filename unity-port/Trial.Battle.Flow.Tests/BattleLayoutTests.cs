@@ -143,17 +143,6 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(BattleLayout.NumberFont(EffectStrength.Uniform), Is.EqualTo(48f));
         }
 
-        [TestCase(0, 0, "●")]
-        [TestCase(1, 1, "▲")]
-        [TestCase(2, 2, "◆")]
-        [TestCase(-1, 0, "●")]
-        [TestCase(7, 0, "●")]
-        public void EnemyMark_IsOneShapeForEachEnemyOfAFight(int direction, int mark, string glyph)
-        {
-            Assert.That(BattleLayout.EnemyMark(direction), Is.EqualTo(mark));
-            Assert.That(BattleLayout.EnemyMarkGlyph(direction), Is.EqualTo(glyph));
-        }
-
         [Test]
         public void EnemyNameOf_IsTheRostersName()
         {

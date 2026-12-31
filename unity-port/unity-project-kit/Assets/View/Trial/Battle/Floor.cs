@@ -1,5 +1,5 @@
 // The battle's floor of cells (FloorView, docs/BATTLE_SCENE.md §6b, battle-views §2.2): the tiles (FloorSpec, the layer's
-// tile fill), the reach light, the enemies' aimed cells in red, each enemy's under its own mark (brighter on the boundary), the move
+// tile fill), the reach light, the enemies' aimed cells in red, with several enemies each one's face on them (brighter on the boundary), the move
 // frames (in front of another enemy's red frame), the aim reveal / fade / retire, and the wall edge's flash. In
 // layer.field (it slides with the arena). Port of scenes/battle/field/floor.js.
 //
@@ -17,7 +17,7 @@
 // stands on the ground battle-visual-v1 §2.3 measures it on. The tiles are 20 px tall (L.FloorH), not the JS's 40 (2026-12-29).
 //
 // Departs from the JS (2026-12-31 Koudai-san): an aimed cell is solid red, not striped once per enemy, and with two or three
-// enemies each wears a mark (●▲◆) that stands on every cell it aims at.
+// enemies the face of each stands on every cell it aims at.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -73,8 +73,7 @@ namespace Trial.Battle
         private const float ReachOutMs = 120f;
         /// <summary>The share of its own opacity a plain cell's fill and rule keep while no card is hovered or held (battle-visual-v1 §4.2).</summary>
         private const float LineRest = 0.2f;
-        /// <summary>The enemies' marks on the cells: as tall as the cell and its edge, 6 px apart, over every figure (FieldView's Z).</summary>
-        private const float MarkPx = 24f, MarkGap = 6f;
+        /// <summary>The enemies' faces on the cells stand over every figure (FieldView's Z).</summary>
         private const int MarksZ = 12;
         /// <summary>
         /// AIM_DRAW_MS / AIM_FADE_MS: battle_ui_ux_v2 §5.8 (review 16; Unity redraws the cells with each frame): as an omen is
@@ -121,26 +120,28 @@ namespace Trial.Battle
             public Rgba Rule;
             public bool Threat;
             public int Fade;
-            /// <summary>The marks over the cell, in front of the feet that stand on it; null without one.</summary>
+            /// <summary>The faces over the cell, in front of the feet that stand on it; null without one.</summary>
             public UiNode Marks;
+            public readonly List<(int Unit, RectTransform El)> Icons = new List<(int, RectTransform)>();
         }
 
-        /// <summary>One enemy's aim on a cell. Mark: its shape and its place in the row of marks; -1 while one enemy stands alone.</summary>
+        /// <summary>One enemy's aim on a cell. Unit: -1, and no Face, while one enemy stands alone.</summary>
         private struct Threat
         {
-            public int Mark;
+            public int Unit;
+            public OcbFace Face;
             public bool Boundary;
             public bool Faded;
         }
 
         /// <summary>
-        /// One enemy on the floor (the JS writer's FloorEnemy): enemy `Unit` of the frame's EnemyFrame list (#589), its mark
-        /// (EnemyFrame.StripeDirection), whether it is down, and its shown omen's cells.
+        /// One enemy on the floor (the JS writer's FloorEnemy): enemy `Unit` of the frame's EnemyFrame list (#589), its face,
+        /// whether it is down, and its shown omen's cells.
         /// </summary>
         private sealed class EnemyCells
         {
             public int Unit;
-            public int Mark;
+            public OcbFace Face;
             public bool Down;
             public List<int> AimCells = NoCells;
             public List<int> DenseCells = NoCells;
@@ -152,6 +153,7 @@ namespace Trial.Battle
         {
             var list = new List<EnemyCells>(enemies != null ? enemies.Count : 0);
             if (enemies == null) return list;
+            OcbFace[] faces = EnemyFaces.Of(enemies);
             for (int k = 0; k < enemies.Count; k++)
             {
                 EnemyFrame e = enemies[k];
@@ -159,7 +161,7 @@ namespace Trial.Battle
                 list.Add(new EnemyCells
                 {
                     Unit = k,
-                    Mark = BattleLayout.EnemyMark(e.StripeDirection),
+                    Face = faces[k],
                     Down = e.Unit != null && e.Unit.Down,
                     AimCells = e.AimCells ?? NoCells,
                     DenseCells = e.DenseCells ?? NoCells,
@@ -173,7 +175,7 @@ namespace Trial.Battle
         private sealed class Foe
         {
             public int Unit = -1;
-            public int Mark;
+            public OcbFace Face;
             public List<int> AimCells = NoCells;
             public List<int> DenseCells = NoCells;
             public List<int> MoveCells = NoCells;
@@ -398,8 +400,8 @@ namespace Trial.Battle
             if (n != _cells) Build(n);
             if (n == 0) return;
             var drawn = new List<(TileState T, int Mine)>();
-            // battle-visual-v1 §4.2 (several enemies, #589's DepictionFrame.Enemies): each standing enemy's aimed cells under its
-            // own mark, side by side where two overlap; one enemy's cells need none.
+            // battle-visual-v1 §4.2 (several enemies, #589's DepictionFrame.Enemies): each standing enemy's aimed cells with
+            // its face on them, side by side where two overlap; one enemy's cells need none.
             // Review 19: a one-enemy frame carries its one share too, so the fallen one's cells went with `soloRetired`
             // nowhere and stayed red through its whole fall.
             bool several = enemies.Count > 1;
@@ -419,7 +421,8 @@ namespace Trial.Battle
                     {
                         threats.Add(new Threat
                         {
-                            Mark = several ? e.Mark : -1,
+                            Unit = several ? e.Unit : -1,
+                            Face = several ? e.Face : null,
                             Boundary = (e.DenseCells ?? NoCells).IndexOf(c) >= 0,
                             Faded = faded,
                         });
@@ -517,7 +520,7 @@ namespace Trial.Battle
                     foes.Add(new Foe
                     {
                         Unit = e.Unit,
-                        Mark = e.Mark,
+                        Face = e.Face,
                         AimCells = e.AimCells ?? NoCells,
                         DenseCells = e.DenseCells ?? NoCells,
                         MoveCells = e.MoveCells ?? NoCells,
@@ -545,7 +548,7 @@ namespace Trial.Battle
             return foes;
         }
 
-        /// <summary>t.key: the threats' angles (+d dense, +f faded) joined by ',', then m (+f) for a move destination.</summary>
+        /// <summary>t.key: the threats' enemies (+d dense, +f faded) joined by ',', then m (+f) for a move destination.</summary>
         // js: scenes/battle/field/floor.js:260
         private static string KeyOf(List<Threat> threats, bool moveTo, bool moveFadedFocusing)
         {
@@ -553,38 +556,54 @@ namespace Trial.Battle
             for (int k = 0; k < threats.Count; k++)
             {
                 Threat x = threats[k];
-                parts[k] = x.Mark.ToString(CultureInfo.InvariantCulture) + (x.Boundary ? "d" : "") + (x.Faded ? "f" : "");
+                parts[k] = x.Unit.ToString(CultureInfo.InvariantCulture) + (x.Boundary ? "d" : "") + (x.Faded ? "f" : "");
             }
             return string.Join(",", parts) + (moveTo ? "m" + (moveFadedFocusing ? "f" : "") : "");
         }
 
         /// <summary>
-        /// Who aims at cell `c`: one mark for each, always in the same place of the row (●▲◆), so a mark's column of cells reads
-        /// as one enemy's range (battle-visual-v1 §4.2). They stand in front of the figures, whose feet would hide them.
+        /// Who aims at cell `c`: the face of each (battle-visual-v1 §4.2). They stand in front of the figures, whose feet would
+        /// hide them.
         /// </summary>
-        private void DrawMarks(TileState t, int c, int slots, List<Threat> threats)
+        private void DrawMarks(TileState t, int c, int enemies, List<Threat> threats)
         {
             ClearMarks(t);
-            if (!threats.Exists(x => x.Mark >= 0)) return;
-            float w = _camera.TileWidth, step = MarkPx + MarkGap;
-            RectTransform row = Ui.Div(_root.parent as RectTransform, "ocbg-battle-aim-marks", 0f, 0f, w, L.FloorH);
+            if (!threats.Exists(x => x.Face != null)) return;
+            float w = _camera.TileWidth, size = AimIcons.Size(enemies, w);
+            RectTransform row = Ui.Div(_root.parent as RectTransform, "ocbg-battle-aim-marks", 0f, 0f, w, size);
             t.Marks = UiNode.Of(row);
-            t.Marks.Place(_camera.TileLeft(c), Top);
+            t.Marks.Place(_camera.TileLeft(c), AimIcons.Top(size));
             t.Marks.Z = MarksZ;
-            float left = (w - (slots * step - MarkGap)) / 2f;
-            foreach (Threat x in threats)
+            for (int k = 0; k < threats.Count; k++)
             {
-                if (x.Mark < 0) continue;
-                PathGraphic g = Ocb.EnemyMark(row, x.Mark, MarkPx);
-                Ui.Place(g.rectTransform, left + x.Mark * step, (L.FloorH - MarkPx) / 2f);
-                g.Opacity = x.Faded ? UnfocusedAlpha : 1f;
+                RectTransform el = Ocb.Face(row, threats[k].Face, size, AimIcons.Rim, AimIcons.Edge);
+                Ui.Place(el, AimIcons.Left(k, threats.Count, size, w), 0f);
+                UiNode.Of(el).Opacity = threats[k].Faded ? UnfocusedAlpha : 1f;
+                t.Icons.Add((threats[k].Unit, el));
             }
+        }
+
+        /// <summary>The enemy whose face on a cell is under the stage point, with that face's box; null for none.</summary>
+        public (int Unit, StageBox Box)? AimIconAt(float x, float y)
+        {
+            foreach (TileState t in _tiles)
+            {
+                if (!t.Marks || t.Marks.Opacity <= 0f) continue;
+                foreach ((int unit, RectTransform el) in t.Icons)
+                {
+                    if (!Hit.Contains(el, new Vector2(x, y), AimIcons.Rim)) continue;
+                    RectF b = Hit.StageRect(el);
+                    return (unit, new StageBox(b.X, b.Y, b.W, b.H));
+                }
+            }
+            return null;
         }
 
         private static void ClearMarks(TileState t)
         {
             if (t.Marks) Ui.Remove(t.Marks.Rect);
             t.Marks = null;
+            t.Icons.Clear();
         }
 
         /// <summary>box.style.opacity on a tile's threat host, and its marks with it.</summary>
@@ -734,7 +753,7 @@ namespace Trial.Battle
         private static EnemyCells CopyEnemy(EnemyCells e, List<int> aim, List<int> dense, List<int> move) => new EnemyCells
         {
             Unit = e.Unit,
-            Mark = e.Mark,
+            Face = e.Face,
             Down = e.Down,
             AimCells = aim,
             DenseCells = dense,

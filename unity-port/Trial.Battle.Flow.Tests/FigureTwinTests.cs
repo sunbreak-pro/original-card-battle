@@ -15,6 +15,14 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
+        public void InAList_OnlyTheOnesOfItsKindBeforeItCount()
+        {
+            var ids = new[] { "snare_bloom", "twig_imp", "forest_slime", "twig_imp" };
+            Assert.That(FigureTwin.PictureOf(ids, 1), Is.EqualTo("twig_imp"));
+            Assert.That(FigureTwin.PictureOf(ids, 3), Is.EqualTo("twig_imp_b"));
+        }
+
+        [Test]
         public void AnEnemyPaintedOnce_KeepsItsPicture()
         {
             Assert.That(FigureTwin.Of("forest_slime", 1), Is.EqualTo("forest_slime"));

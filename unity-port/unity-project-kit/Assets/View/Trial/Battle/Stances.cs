@@ -123,7 +123,7 @@ namespace Trial.Battle
 
         // ---- state --------------------------------------------------------------------------------------------------------
 
-        /// <summary>One row of a side's list: { Name, Count, [unitFrame], [mark], [stamp], [order] } (merged rows carry the rest).</summary>
+        /// <summary>One row of a side's list: { Name, Count, [unitFrame], [face], [stamp], [order] } (merged rows carry the rest).</summary>
         private sealed class Row
         {
             public string Name;
@@ -132,9 +132,8 @@ namespace Trial.Battle
             /// <summary>StanceRow.Effect / Decay (#605, #726): the hover panel's 効き方 and 減り方, which the bridge writes onto the row.</summary>
             public string Effect = "";
             public string Decay = "";
-            /// <summary>`r.mark !== undefined`: a merged row carries its own enemy's mark (null for none).</summary>
-            public bool HasMark;
-            public int? Mark;
+            /// <summary>Whose it is, with several enemies; else null.</summary>
+            public OcbFace Face;
             public int Stamp;
             public int Order;
         }
@@ -153,12 +152,11 @@ namespace Trial.Battle
             public string Key;
             public bool High;
             public UnitFrame Unit;
-            /// <summary>s.args = [unit, sideMark, merged].</summary>
+            /// <summary>s.args = [unit, merged].</summary>
             public bool HasArgs;
             public UnitFrame ArgUnit;
             /// <summary>Which enemy ArgUnit is (its index in DepictionFrame.Enemies, #589); −1 for the player's.</summary>
             public int ArgUnitNo = -1;
-            public int? ArgMark;
             public List<Row> ArgMerged;
             public int RowsCount;
             public int? Held;
@@ -211,9 +209,6 @@ namespace Trial.Battle
 
         /// <summary>Number.prototype.toFixed(digits) read back as a number.</summary>
         private static float Fixed(float x, int digits) => (float)Math.Round((double)x, digits, MidpointRounding.AwayFromZero);
-
-        /// <summary>String(x) of a JS number or null ("null").</summary>
-        private static string Str(float? x) => x.HasValue ? Ocb.Num(x.Value) : "null";
 
         /// <summary>Text made safe for TMP rich text (a literal '&lt;' cannot open a tag).</summary>
         private static string Esc(string text) => string.IsNullOrEmpty(text) ? "" : text.Replace("<", "<noparse><</noparse>");
@@ -275,6 +270,7 @@ namespace Trial.Battle
             var rows = new List<string>();
             string bold = BoldOpen();
             float spanGap = SpanGap();
+            if (row?.Face != null) rows.Add(Esc(row.Face.Name));
             if (!string.IsNullOrEmpty(effect)) rows.Add(bold + Esc(EffectHead) + "</font><space=" + Ocb.Num(spanGap) + ">" + Esc(effect));
             if (!string.IsNullOrEmpty(decay)) rows.Add(bold + Esc(DecayHead) + "</font><space=" + Ocb.Num(spanGap) + ">" + Esc(decay));
             // The 永続 family word sat on the lasting chip; the row now carries the text, so the word comes from the same table.
@@ -289,7 +285,7 @@ namespace Trial.Battle
             foreach (Row r in folded)
             {
                 string count = StanceList.CountText(r.Count);
-                rows.Add(Esc(r.Name + (count.Length > 0 ? " " + count : "") + (!string.IsNullOrEmpty(r.Effect) ? "：" + r.Effect : "")));
+                rows.Add(Esc((r.Face != null ? r.Face.Name + "・" : "") + r.Name + (count.Length > 0 ? " " + count : "") + (!string.IsNullOrEmpty(r.Effect) ? "：" + r.Effect : "")));
             }
             return TipNode(over, false, default, null, null, rows);
         }
@@ -379,13 +375,13 @@ namespace Trial.Battle
 
         /// <summary>
         /// The enemy list's rows (several enemies): every standing enemy's stances, oldest first, each with its owner's
-        /// UnitFrame and mark. A stance new to the list, or stacked again, takes a newer stamp (it goes to the slot);
+        /// UnitFrame and face. A stance new to the list, or stacked again, takes a newer stamp (it goes to the slot);
         /// the rest keep theirs.
         /// </summary>
         // js: scenes/battle/hud/stances.js:119
         private List<Row> MergedRows(DepictionFrame frame, bool first)
         {
-            // Each enemy with its index in DepictionFrame.Enemies (#589's EnemyFrame: its panel, stripe direction, mark).
+            // Each enemy with its index in DepictionFrame.Enemies (#589's EnemyFrame: its panel, its face).
             var list = new List<(int Unit, EnemyFrame E)>();
             if (frame.Enemies != null && frame.Enemies.Count > 0)
             {
@@ -395,6 +391,7 @@ namespace Trial.Battle
             {
                 list.Add((0, new EnemyFrame { Unit = frame.Enemy }));
             }
+            OcbFace[] faces = EnemyFaces.Of(frame.Enemies);
             var standing = new List<(int Unit, EnemyFrame E)>();
             foreach (var x in list) if (x.E != null && x.E.Unit != null && !x.E.Unit.Down) standing.Add(x);
             List<(int Unit, EnemyFrame E)> from = standing.Count > 0 ? standing : list; // all fallen (a won battle): the list fades as it stood
@@ -406,7 +403,6 @@ namespace Trial.Battle
                 UnitFrame u = e?.Unit;
                 if (u == null) continue;
                 int unit = from[k].Unit;
-                int? mark = e.Swatch ? BattleLayout.EnemyMark(e.StripeDirection) : (int?)null;
                 if (u.Stances == null) continue;
                 foreach (StanceRow r in u.Stances)
                 {
@@ -418,7 +414,7 @@ namespace Trial.Battle
                     else was.Count = r.Count;
                     rows.Add(new Row
                     {
-                        Name = r.Name, Count = r.Count, UnitFrame = u, HasMark = true, Mark = mark,
+                        Name = r.Name, Count = r.Count, UnitFrame = u, Face = unit < faces.Length ? faces[unit] : null,
                         Effect = r.Effect, Decay = r.Decay, Stamp = _stamps[id].Value, Order = rows.Count,
                     });
                 }
@@ -431,10 +427,10 @@ namespace Trial.Battle
         }
 
         // js: scenes/battle/hud/stances.js:141
-        private void BindSide(UnitSide side, UnitFrame unit, int unitNo, int? sideMark, bool first, List<Row> merged)
+        private void BindSide(UnitSide side, UnitFrame unit, int unitNo, bool first, List<Row> merged)
         {
             Side s = SideOf(side);
-            // rows: { Name, Count, [unitFrame], [mark] } oldest first; `merged` carries the enemies' own.
+            // rows: { Name, Count, [unitFrame], [face] } oldest first; `merged` carries the enemies' own.
             List<Row> rows = merged;
             if (rows == null)
             {
@@ -443,20 +439,17 @@ namespace Trial.Battle
                     foreach (StanceRow r in unit.Stances)
                         if (r != null) rows.Add(new Row { Name = r.Name, Count = r.Count, Effect = r.Effect, Decay = r.Decay });
             }
-            int? MarkOf(Row r) => r != null && r.HasMark ? r.Mark : sideMark;
             var key = new System.Text.StringBuilder();
             for (int k = 0; k < rows.Count; k++)
             {
                 if (k > 0) key.Append('|');
-                key.Append(rows[k].Name).Append('×').Append(rows[k].Count.ToString(CultureInfo.InvariantCulture)).Append('#').Append(Str(MarkOf(rows[k])));
+                key.Append(rows[k].Name).Append('×').Append(rows[k].Count.ToString(CultureInfo.InvariantCulture)).Append('#').Append(rows[k].Face?.Name);
             }
-            key.Append('@').Append(Str(sideMark));
             if (s.High) key.Append("@high");
             s.Unit = unit;
             s.HasArgs = true;
             s.ArgUnit = unit;
             s.ArgUnitNo = unitNo;
-            s.ArgMark = sideMark;
             s.ArgMerged = merged;
             s.RowsCount = rows.Count;
             string keyText = key.ToString();
@@ -498,8 +491,7 @@ namespace Trial.Battle
                     d.Name = row.Name;
                     d.Count = row.Count;
                 }
-                int? mark = row != null ? MarkOf(row) : sideMark;
-                if (foe && mark.HasValue && !d.Empty) d.Mark = mark;
+                if (row != null) d.Face = row.Face;
                 OcbStanceSlot slot = Ocb.StanceSlot(s.El, d);
                 var view = new FrameView { Slot = slot };
                 // el.classList.add('ocbg-battle-stance'); el.style.position = 'absolute'
@@ -599,7 +591,7 @@ namespace Trial.Battle
             s.High = high;
             _tip?.Hide(s);
             s.Key = null;
-            if (s.HasArgs) BindSide(side, s.ArgUnit, s.ArgUnitNo, s.ArgMark, true, s.ArgMerged);
+            if (s.HasArgs) BindSide(side, s.ArgUnit, s.ArgUnitNo, true, s.ArgMerged);
             if (!s.El || _env == null) return;
             // On real time, as the drawers' slide that moves the figures (the journal holds the scene clock still).
             UiNode n = UiNode.Of(s.El);
@@ -634,13 +626,10 @@ namespace Trial.Battle
                 }
                 return;
             }
-            BindSide(UnitSide.Player, frame.Player, -1, null, first, null);
-            // The frame's enemy is the focus enemy's share (#589): its mark, when the battle draws them.
+            BindSide(UnitSide.Player, frame.Player, -1, first, null);
             int focus = frame.Enemies != null && frame.Enemy != null ? frame.Enemies.FindIndex(e => e != null && e.Unit == frame.Enemy) : -1;
-            EnemyFrame share = focus >= 0 ? frame.Enemies[focus] : null;
-            int? mark = share != null && share.Swatch ? BattleLayout.EnemyMark(share.StripeDirection) : (int?)null;
             bool several = frame.Enemies != null && frame.Enemies.Count > 1;
-            BindSide(UnitSide.Enemy, frame.Enemy, focus, mark, first, several ? MergedRows(frame, first) : null);
+            BindSide(UnitSide.Enemy, frame.Enemy, focus, first, several ? MergedRows(frame, first) : null);
         }
 
         /// <summary>boxOf(side): `side`'s list over every frame it shows (the empty one too), at rest or high; null when hidden.</summary>
