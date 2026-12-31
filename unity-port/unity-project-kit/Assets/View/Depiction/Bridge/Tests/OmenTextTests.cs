@@ -44,6 +44,13 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
+        public void TheSeed_SaysTheBlastIsNext_ThenThatItFallsWithIt()
+        {
+            Assert.That(OmenText.Lines(Enemies.ForestPelter.Actions["seed_swell"], null), Is.EqualTo(new[] { "前へ 1 マス動く", OmenText.FuseLine }));
+            Assert.That(OmenText.Lines(Enemies.ForestPelter.Actions["seed_burst"], null), Is.EqualTo(new[] { "間合い 0〜4 に届く攻撃。威力 14", OmenText.SelfDestructLine }));
+        }
+
+        [Test]
         public void ARest_SaysNothingComes()
         {
             Assert.That(OmenText.Lines(null, null), Is.EqualTo(new[] { OmenText.RestLine }));
