@@ -251,7 +251,8 @@ namespace BattleCore
                 // §2.4 hits (#189): each blow meets Guard on its own. §17.6 F6: 追撃 rides the
                 // first blow only and the trait's +n every blow; 強化 rides only the blows 脆化
                 // does not take (§5.1, §19.5 S13).
-                for (int blow = 0; blow < Math.Max(1, face.Hits); blow++)
+                var cuts = face.Cuts?[foe];
+                for (int blow = 0; blow < (cuts?.Count ?? Math.Max(1, face.Hits)); blow++)
                 {
                     if (!r.Stands(state, foe)) break;
                     state = RaiseScale(state, foeSide, events);
@@ -275,7 +276,7 @@ namespace BattleCore
                     }
 
                     int raw = Combat.ComputeRawPower(
-                        face.Power + r.Focus.Power - r.Intimidate, r.Outcome.PowerBonus + stanceBonus,
+                        (cuts?[blow] ?? face.Power) + r.Focus.Power - r.Intimidate, r.Outcome.PowerBonus + stanceBonus,
                         blow == 0 ? followUp : 0, conversion, mult, powerTimes);
                     if (blow == 0) raw = Math.Max(0, raw - self.Dulled);
 

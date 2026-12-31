@@ -14,6 +14,10 @@ public sealed class TurnPlanner(bool knowsChains, int depth = CommandRules.MaxSt
     private const double FoeGuardValue = 0.5;
     private const double UseCost = 0.01;
 
+    // What the stance still holds for the turns to come: 流れ in Guard and power, 受けた力 in power that may find no opening.
+    private const double TideValue = 5;
+    private const double BankValue = 0.7;
+
     private static readonly IReadOnlyList<string> AllChains = ChainCatalog.All.Select(c => c.Id).ToList();
 
     public IReadOnlyList<(string Id, int Target)> Plan(CommandBattle battle)
@@ -57,7 +61,7 @@ public sealed class TurnPlanner(bool knowsChains, int depth = CommandRules.MaxSt
         {
             GameResult.Won => value + core.Player.Hp,
             GameResult.Lost => value,
-            _ => value + battle.Focus - core.Living.Sum(u => FoeGuardValue * core.Enemies[u].Body.Guard),
+            _ => value + battle.Focus + (TideValue * battle.Tide) + (BankValue * battle.Bank) - core.Living.Sum(u => FoeGuardValue * core.Enemies[u].Body.Guard),
         };
     }
 
@@ -67,7 +71,7 @@ public sealed class TurnPlanner(bool knowsChains, int depth = CommandRules.MaxSt
         var foes = b.Core.Enemies.Select(e =>
             $"{e.Def.Id},{e.Body.Hp},{e.Body.Cell},{e.Body.Guard},{e.Body.Dulled},{e.Body.Stalled},{Words(e.Body.Statuses)}");
         string chains = knowsChains ? $"{string.Join('.', b.Pending)}|{string.Join('.', b.Done)}|{string.Join('.', b.SpentChains.Order())}" : "";
-        return $"{p.Hp},{p.Stamina},{p.Cell},{p.Guard},{p.Riposte},{p.NextTurnRecoveryBonus},{Words(p.Statuses)}|{b.Focus},{b.Last},{b.Shifted},{b.GuardedThisTurn},{b.JustMoved}|{string.Join(';', foes)}|{chains}";
+        return $"{p.Hp},{p.Stamina},{p.Cell},{p.Guard},{p.Riposte},{p.NextTurnRecoveryBonus},{Words(p.Statuses)}|{b.Focus},{b.Last},{b.Flow},{b.Bank},{b.Tide},{b.GuardedThisTurn},{b.JustMoved}|{string.Join(';', foes)}|{chains}";
     }
 
     private static string Words(StatusSet set) => string.Join('.', set.Kinds.Select(k => $"{k}{set.Stacks(k)}"));

@@ -29,7 +29,7 @@ namespace CommandCore.Tests
             };
             int guard = row.GetProperty("guard").GetInt32();
             var rng = new SeededRng(1);
-            var battle = Boards.Open(row.GetProperty("omen").GetString()!, row.GetProperty("foes").GetInt32(), row.GetProperty("cell").GetInt32(), seq, stance, ranks, guard);
+            var battle = Boards.Open(row.GetProperty("omen").GetString()!, row.GetProperty("foes").GetInt32(), row.GetProperty("cell").GetInt32(), seq.Concat(row.GetProperty("then").EnumerateArray().Select(e => e.GetString()!)), stance, ranks, guard);
 
             // A push into the edge hurts here (the core's 壁のダメージ) and does nothing in the prototype.
             int wall = 0;
@@ -53,6 +53,7 @@ namespace CommandCore.Tests
                 Assert.That(battle.Core.Player.Cell, Is.EqualTo(row.GetProperty("playerCell").GetInt32()), "cell");
                 Assert.That(battle.Core.Player.Guard, Is.EqualTo(row.GetProperty("playerGuard").GetInt32()), "Guard");
                 Assert.That(battle.Focus, Is.EqualTo(row.GetProperty("focus").GetInt32()), "集中");
+                Assert.That(battle.Flow, Is.EqualTo(row.GetProperty("flow").GetInt32()), "変幻の構え");
                 Assert.That(battle.Core.Player.Riposte, Is.EqualTo(row.GetProperty("riposte").GetInt32()), "返し");
                 Assert.That(battle.Core.Player.Stamina, Is.EqualTo(row.GetProperty("stamina").GetInt32()), "stamina");
             });
@@ -66,7 +67,22 @@ namespace CommandCore.Tests
                 Assert.That(battle.Core.Player.Hp, Is.EqualTo(row.GetProperty("hpAfterTurn").GetInt32()), "HP after the enemy phase");
                 Assert.That(foes.Select(f => f.Hp + wall), Is.EqualTo(Ints(row, "foeHpAfterTurn")), "enemy HP after its phase");
                 Assert.That(foes.Select(f => f.Cell), Is.EqualTo(Ints(row, "foeCellAfterTurn")), "enemy cell after its phase");
+                Assert.That(battle.Bank, Is.EqualTo(row.GetProperty("bank").GetInt32()), "鉄壁の構え");
             });
+
+            battle = CommandLoop.BeginTurn(battle, rng).State;
+            Assert.That(battle.Tide, Is.EqualTo(row.GetProperty("tide").GetInt32()), "水の構え");
+            Assert.That(battle.Core.Player.Guard, Is.EqualTo(row.GetProperty("guardNextTurn").GetInt32()), "Guard of the next turn");
+            battle = battle with { Core = battle.Core with { Player = battle.Core.Player with { Stamina = CommandRules.MaxStamina } } };
+            for (int i = 0; i < foes.Count; i++) battle = battle with { Core = battle.Core.WithEnemy(i, battle.Core.Enemies[i].Body with { Guard = 0 }) }; // the enemy's own 構え
+            foreach (var id in row.GetProperty("then").EnumerateArray().Select(e => e.GetString()!))
+            {
+                var step = CommandLoop.Use(battle, id, rng);
+                wall += step.Events.OfType<WallHit>().Sum(w => w.Damage);
+                battle = step.State;
+            }
+            Assert.That(battle.Core.Enemies.Select(e => e.Body.Hp + wall), Is.EqualTo(Ints(row, "foeHpAtLast")), "enemy HP after the next turn");
+            Assert.That(battle.Bank, Is.EqualTo(row.GetProperty("bankAtLast").GetInt32()), "鉄壁の構え after the next turn");
         }
     }
 }

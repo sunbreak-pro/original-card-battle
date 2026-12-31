@@ -527,6 +527,12 @@ namespace BattleCore
         /// <summary>command_battle_v1 §3: the blow goes past Guard and leaves it standing. No card sets it.</summary>
         public bool Pierces { get; init; }
 
+        /// <summary>
+        /// command_battle_v1 §3.1: the power of each cut, by enemy unit; in place of Power and Hits. Unlike a face of
+        /// several Hits, its statuses land once, after the last cut. No card sets it.
+        /// </summary>
+        public IReadOnlyDictionary<int, IReadOnlyList<int>>? Cuts { get; init; }
+
         public IReadOnlyList<StatusGrant> StatusList => Statuses ?? Array.Empty<StatusGrant>();
 
         /// <summary>Whether any status of this face lands on the opponent (and so reads the reach).</summary>

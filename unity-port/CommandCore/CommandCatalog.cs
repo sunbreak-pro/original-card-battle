@@ -36,6 +36,8 @@ namespace CommandCore
             Guard("parry", "見切り", 4) with { Riposte = 7, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Riposte: 4) },
             Guard("deflect", "弾き", 5) with { Dulls = 3, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Guard: 3) },
             Guard("walk", "受け歩き", 5) with { Move = 1, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 3) },
+            Guard("yield", "退き受け", 5) with { Move = -1, LitWhen = LitWhen.GapAtMost, LitThreshold = 1, Lit = new LitBonus(Guard: 3) },
+            Guard("knot", "結び受け", 3) with { GuardPerUsed = 3, LitWhen = LitWhen.UsedBefore, LitThreshold = 3 },
 
             Skill("focus", "集中") with { Focus = 5, LitWhen = LitWhen.FoeNotAttacking, Lit = new LitBonus(Focus: 3) },
             Skill("shadow", "影踏み") with { Move = 2, Guard = 2, LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Guard: 4) },
@@ -44,7 +46,7 @@ namespace CommandCore
             Skill("breath", "息継ぎ") with { NextRecovery = 1, Guard = 0, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 4) },
         };
 
-        /// <summary>command_battle_v1 §6: a chain of the first tier learned as a technique. It shares the chain's id, so it sets off what the chain would.</summary>
+        /// <summary>command_battle_v1 §6: a chain of §4.1 learned as a technique. It shares the chain's id, so it sets off what the chain would.</summary>
         public static readonly IReadOnlyList<CommandDef> Learned = new[]
         {
             Learn("c_shadow", 0, 2) with { Dash = 1 },
@@ -58,7 +60,6 @@ namespace CommandCore
             Learn("c_whirl", 0, 1),
             Learn("c_three", 0, 1) with { Power = 10, Blow = BlowEffects.None },
             Learn("c_arc", 0, 1) with { LitWhen = LitWhen.FoeGuarded, Lit = new LitBonus(Power: 5) },
-            Learn("c_moon", 0, 1) with { Power = 10 },
             Learn("c_toss", 0, 1) with { Move = -1 },
             Learn("c_pierce", 1, 3),
             Learn("c_oni", 0, 1),
@@ -70,6 +71,7 @@ namespace CommandCore
             return Attack(chain.Id, chain.Name, chain.Power, min, max) with
             {
                 HitsAll = chain.HitsAll,
+                Hits = chain.Hits,
                 Blow = chain.Blow,
                 Guard = chain.Guard > 0 ? chain.Guard : (int?)null,
                 ChainId = chain.Id,
@@ -92,15 +94,15 @@ namespace CommandCore
         /// <summary>In the order they are looked up: where two answer to the same techniques, the first one wins.</summary>
         public static readonly IReadOnlyList<ChainDef> All = new[]
         {
-            Chain("c_shadow", "影斬り", 9, 2, "shadow", "kesa") with { Blow = new BlowEffects(Pierces: true) },
-            Chain("c_swallow", "燕返し", 9, 3, "kesa", "rise"),
+            Chain("c_shadow", "影斬り", 9, 2, "shadow", "kesa") with { Hits = 2, Blow = new BlowEffects(Pierces: true) },
+            Chain("c_swallow", "燕返し", 9, 3, "kesa", "rise") with { Hits = 2 },
             Chain("c_split", "兜割り", 11, 2, "focus", "over") with { Blow = new BlowEffects(CracksGuard: true) },
             Chain("c_crush", "崩し袈裟", 11, 2, "trip", "kesa") with { Blow = new BlowEffects(Dulls: 5) },
             Chain("c_flash", "一閃", 14, 3, "focus", "thrust"),
             Chain("c_after", "後の先", 9, 2, "parry", "kesa") with { Guard = 3 },
             Chain("c_hilt", "返し柄", 10, 2, "iron", "pommel") with { Blow = new BlowEffects(Push: 2, Dulls: 5) },
-            Chain("c_retreat", "退き刃", 8, 6, "leap", "throw") with { Blow = new BlowEffects(Slows: true) },
-            Chain("c_whirl", "旋風", 6, 2, "shadow", "sweep") with { HitsAll = true, Blow = new BlowEffects(Push: 1) },
+            Chain("c_retreat", "退き刃", 8, 6, "leap", "throw") with { Hits = 3, Blow = new BlowEffects(Slows: true) },
+            Chain("c_whirl", "旋風", 6, 2, "shadow", "sweep") with { Hits = 2, HitsAll = true, Blow = new BlowEffects(Push: 1) },
             Chain("c_three", "三段崩し", 18, 3, "trip", "pommel", "over") with { Blow = new BlowEffects(Stalls: true) },
             Chain("c_arc", "弧月", 6, 3, "trip", "rise") with { Stays = true, GuardedBonus = 5 },
             Chain("c_moon", "月落とし", 11, 3, "c_arc", "over") with { Blow = new BlowEffects(Pierces: true) },
@@ -108,12 +110,12 @@ namespace CommandCore
             Chain("c_pierce", "貫き", 8, 3, "walk", "thrust") with { Blow = new BlowEffects(Pierces: true) },
             Chain("c_oni", "鬼断ち", 13, 2, "roar", "over"),
 
-            Chain("g_eclipse", "月蝕", 10, 3, "c_shadow", "c_moon") with { Blow = new BlowEffects(Pierces: true) },
-            Chain("g_hien", "飛燕", 16, 4, "c_swallow", "c_flash") with { Blow = new BlowEffects(Slows: true) },
-            Chain("g_fall", "燕落とし", 14, 3, "c_swallow", "c_split") with { Blow = new BlowEffects(Dulls: 6) },
-            Chain("g_storm", "黒嵐", 12, 2, "c_whirl", "c_shadow") with { HitsAll = true },
+            Chain("g_eclipse", "月蝕", 10, 3, "c_shadow", "c_moon") with { Hits = 2, Blow = new BlowEffects(Pierces: true) },
+            Chain("g_hien", "飛燕", 16, 4, "c_swallow", "c_flash") with { Hits = 3, Blow = new BlowEffects(Slows: true) },
+            Chain("g_fall", "燕落とし", 14, 3, "c_swallow", "c_split") with { Hits = 3, Blow = new BlowEffects(Dulls: 6) },
+            Chain("g_storm", "黒嵐", 12, 2, "c_whirl", "c_shadow") with { Hits = 4, HitsAll = true },
             Chain("g_heaven", "天地断ち", 16, 3, "c_split", "c_oni"),
-            Chain("g_sakuya", "朔夜", 22, 6, "g_eclipse", "shadow") with { HitsAll = true, Blow = new BlowEffects(Pierces: true) },
+            Chain("g_sakuya", "朔夜", 22, 6, "g_eclipse", "shadow", "breath") with { Hits = 5, HitsAll = true, Blow = new BlowEffects(Pierces: true) },
         };
 
         private static readonly IReadOnlyDictionary<string, ChainDef> ById = All.ToDictionary(c => c.Id, StringComparer.Ordinal);
@@ -145,19 +147,19 @@ namespace CommandCore
             new LineageDef(
                 "shadow", "月影流", CommandStance.Shifting,
                 new[] { "c_shadow", "c_swallow", "c_whirl", "c_arc", "c_moon", "g_storm", "g_eclipse", "g_sakuya", "g_hien", "g_fall" },
-                new[] { "kesa", "rise", "trip", "shadow", "leap", "focus", "iron", "walk", "deflect" }),
+                new[] { "kesa", "rise", "trip", "over", "shadow", "leap", "focus", "breath", "iron", "walk", "yield", "knot" }),
             new LineageDef(
                 "iron", "鋼鉄流", CommandStance.IronWall,
                 new[] { "c_after", "c_hilt", "c_toss", "c_pierce" },
-                new[] { "kesa", "pommel", "rise", "shadow", "leap", "roar", "iron", "parry", "deflect" }),
+                new[] { "kesa", "pommel", "rise", "thrust", "shadow", "leap", "roar", "focus", "iron", "parry", "deflect", "walk" }),
             new LineageDef(
                 "water", "明水流", CommandStance.Water,
                 new[] { "c_flash", "c_retreat", "g_hien" },
-                new[] { "over", "thrust", "throw", "focus", "leap", "shadow", "iron", "walk", "parry" }),
+                new[] { "thrust", "throw", "kesa", "rise", "focus", "leap", "shadow", "breath", "iron", "yield", "knot", "parry" }),
             new LineageDef(
                 "moon", "烈火流", CommandStance.Moon,
                 new[] { "c_split", "c_crush", "c_three", "c_oni", "g_fall", "g_heaven" },
-                new[] { "trip", "kesa", "over", "focus", "roar", "leap", "iron", "deflect", "walk" }),
+                new[] { "trip", "kesa", "over", "pommel", "focus", "roar", "leap", "shadow", "iron", "deflect", "walk", "parry" }),
         };
 
         /// <summary>What the stance adds to the chain's blow, set off or used as a learned technique.</summary>

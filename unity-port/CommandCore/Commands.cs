@@ -34,6 +34,7 @@ namespace CommandCore
 
         GapIs,
         GapAtLeast,
+        GapAtMost,
 
         /// <summary>The player's Guard is at least the threshold.</summary>
         GuardAtLeast,
@@ -42,6 +43,9 @@ namespace CommandCore
         FoesInReach,
 
         FoesStanding,
+
+        /// <summary>At least the threshold of techniques were used before it this turn.</summary>
+        UsedBefore,
     }
 
     /// <summary>What a blow does to an enemy it lands on, besides damage. Shared by techniques and chains.</summary>
@@ -70,6 +74,9 @@ namespace CommandCore
     public sealed record CommandDef(string Id, string Name, CommandKind Kind)
     {
         public int Power { get; init; }
+
+        /// <summary>command_battle_v1 §3.1: the cuts the power is shared out among.</summary>
+        public int Hits { get; init; } = 1;
         public int ReachMin { get; init; }
         public int? ReachMax { get; init; }
         public bool HitsAll { get; init; }
@@ -78,6 +85,9 @@ namespace CommandCore
 
         /// <summary>Null for a technique with no Guard of its own: 段 then adds none.</summary>
         public int? Guard { get; init; }
+
+        /// <summary>Guard on top for each technique used before it this turn, up to <see cref="CommandRules.GuardGrowthMax"/> of them.</summary>
+        public int GuardPerUsed { get; init; }
 
         /// <summary>Added to the next technique with a blow.</summary>
         public int Focus { get; init; }
@@ -105,6 +115,9 @@ namespace CommandCore
     public sealed record ChainDef(string Id, string Name, IReadOnlyList<string> Parts, int Power, int Far)
     {
         public bool HitsAll { get; init; }
+
+        /// <summary>command_battle_v1 §3.1: the cuts the power is shared out among.</summary>
+        public int Hits { get; init; } = 1;
         public int Guard { get; init; }
         public bool Stays { get; init; }
         public int GuardedBonus { get; init; }
@@ -134,7 +147,8 @@ namespace CommandCore
         /// <summary>Stamina on turn 1, its recovery included.</summary>
         public const int FirstTurnStamina = 4;
         public const int CommandCost = 1;
-        public const int SlotsPerKind = 3;
+        public const int SlotsPerKind = 4;
+        public const int GuardGrowthMax = 3;
         public const int RankMax = 3;
         public const int RankAdd = 2;
 
@@ -144,10 +158,24 @@ namespace CommandCore
         public const int WaterGap = 2;
         public const int WaterRecovery = 1;
         public const int IronWallGuard = 6;
-        public const int ShiftingPower = 3;
+
+        /// <summary>鉄壁の構え: what the player's Guard took is added to the next blow, up to this.</summary>
+        public const int BankMax = 25;
+
+        /// <summary>変幻の構え: each move adds this to every cut of the next blow, up to FlowMax in a turn.</summary>
+        public const int FlowPower = 4;
+        public const int FlowMax = 8;
+
+        /// <summary>水の構え: a turn begun at WaterGap or more adds one 流れ, any other takes one.</summary>
+        public const int TideMax = 3;
+        public const int TideGuard = 4;
+        public const int TidePower = 4;
 
         /// <summary>烈火の構え: a technique's blow on an enemy whose next attack is weakened or who is slowed.</summary>
         public const int MoonPower = 5;
+
+        /// <summary>烈火の構え: a chain's blow on such an enemy, in percent.</summary>
+        public const int MoonChainPercent = 175;
         public const int LineagePower = 3;
 
         /// <summary>The kinds that hold more techniques than a fight takes; empty when the choice is allowed.</summary>

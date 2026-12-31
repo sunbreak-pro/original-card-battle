@@ -44,6 +44,13 @@ namespace CommandCore.Tests
         }
 
         [Test]
+        public void TheMushroomHitsLessHardThanTheOthers()
+        {
+            int Power(string action) => EnemyScale.Normal.Apply(Enemies.MushroomFolk).Actions[action].Face.Power;
+            Assert.That(new[] { Power("spore_ball"), Power("spore_shower"), Power("hop_away") }, Is.EqualTo(new[] { 16, 10, 12 }));
+        }
+
+        [Test]
         public void EnemiesOfTwoActionsTakeTheStrongScale()
         {
             foreach (var def in Enemies.All.Concat(Enemies.LineageBosses))

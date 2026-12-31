@@ -46,14 +46,32 @@ namespace CommandCore
         public static CommandStep BeginTurn(CommandBattle battle, IRng rng)
         {
             if (battle == null) throw new ArgumentNullException(nameof(battle));
+            bool first = battle.Core.Turn == 0;
             var step = TurnLoop.BeginPlayerTurn(battle.Core, rng);
-            return new CommandStep(battle with { Core = step.State }, step.Events);
+            battle = battle with { Core = step.State };
+            if (battle.Stance != CommandStance.Water || first || step.State.Result != GameResult.Ongoing) return new CommandStep(battle, step.Events);
+
+            var player = step.State.Player;
+            bool away = step.State.GapTo(step.State.Nearest) >= CommandRules.WaterGap;
+            int tide = Math.Clamp(battle.Tide + (away ? 1 : -1), 0, CommandRules.TideMax);
+            var events = new List<BattleEvent>(step.Events);
+            if (tide != battle.Tide) events.Add(new StanceCharged(battle.Stance, tide));
+            int guard = tide * CommandRules.TideGuard;
+            if (guard > 0) events.Add(new GuardGained(Actor.Player, guard, player.Guard + guard));
+            return new CommandStep(battle with { Tide = tide, Core = step.State with { Player = player with { Guard = player.Guard + guard } } }, events);
         }
 
         public static CommandStep EndTurn(CommandBattle battle, IRng rng)
         {
             if (battle == null) throw new ArgumentNullException(nameof(battle));
             var step = TurnLoop.EndTurn(battle.Core, rng);
+            var events = step.Events;
+            int bank = battle.Bank;
+            if (battle.Stance == CommandStance.IronWall)
+            {
+                bank = Math.Min(CommandRules.BankMax, bank + events.OfType<DamageDealt>().Where(d => d.Actor == Actor.Enemy).Sum(d => d.Absorbed));
+                if (bank != battle.Bank) events = new List<BattleEvent>(events) { new StanceCharged(battle.Stance, bank) };
+            }
             return new CommandStep(
                 battle with
                 {
@@ -65,9 +83,10 @@ namespace CommandCore
                     UsedThisTurn = 0,
                     GuardedThisTurn = false,
                     JustMoved = false,
-                    Shifted = false,
+                    Flow = 0,
+                    Bank = bank,
                 },
-                step.Events);
+                events);
         }
 
         public static CommandRefusal CanUse(CommandBattle battle, string commandId, int target = 0)
@@ -99,12 +118,19 @@ namespace CommandCore
             var bonus = lit ? def.Lit : LitBonus.None;
             int grown = battle.RankOf(commandId) * CommandRules.RankAdd;
 
+            var match = def.ChainId == null ? MatchOfCommands(battle, commandId, known) : null;
+            var last = match == null
+                ? LastOfChains(battle, commandId, battle.UsedThisTurn + 1, known)
+                : LastOfChains(battle, match.Id, battle.UsedThisTurn + 2 - match.Parts.Count, known) ?? match;
+
+            int gap = IsStanding(core, target) ? core.GapTo(target) : 0;
+            bool dashes = battle.Stance == CommandStance.Shifting && def.Dash > 0 && gap > 0;
+            int buff = battle.Focus + Math.Min(CommandRules.FlowMax, battle.Flow + (dashes ? CommandRules.FlowPower : 0))
+                + (gap >= CommandRules.WaterGap ? battle.Tide * CommandRules.TidePower : 0);
             int power = 0;
             if (def.Power > 0)
             {
-                bool dashes = def.Dash > 0 && IsStanding(core, target) && core.GapTo(target) > 0;
-                bool shifted = battle.Shifted || (battle.Stance == CommandStance.Shifting && dashes);
-                power = def.Power + grown + battle.Focus + bonus.Power + (shifted ? CommandRules.ShiftingPower : 0)
+                power = def.Power + grown + (buff * CutsOf(def, last)) + battle.Bank + bonus.Power
                     + (battle.Stance == CommandStance.Moon && IsStanding(core, target) && IsWeakened(core.Enemies[target].Body) ? CommandRules.MoonPower : 0)
                     + (def.ChainId != null ? LineageCatalog.PowerFor(battle.Stance, def.ChainId) : 0);
             }
@@ -116,19 +142,23 @@ namespace CommandCore
             else if ((def.Guard ?? 0) + bonus.Guard > 0)
             {
                 bool wall = battle.Stance == CommandStance.IronWall && def.Kind == CommandKind.Guard && !battle.GuardedThisTurn;
-                guard = (def.Guard ?? 0) + bonus.Guard + (def.Guard != null ? grown : 0) + (wall ? CommandRules.IronWallGuard : 0);
+                guard = (def.Guard ?? 0) + bonus.Guard + (def.GuardPerUsed * Math.Min(CommandRules.GuardGrowthMax, battle.UsedThisTurn)) + (def.Guard != null ? grown : 0) + (wall ? CommandRules.IronWallGuard : 0);
             }
-            var match = def.ChainId == null ? MatchOfCommands(battle, commandId, known) : null;
-            var last = match == null
-                ? LastOfChains(battle, commandId, battle.UsedThisTurn + 1, known)
-                : LastOfChains(battle, match.Id, battle.UsedThisTurn + 2 - match.Parts.Count, known) ?? match;
             return new CommandLook(
                 lit, power, guard,
                 Focus: def.Focus > 0 ? def.Focus + grown + bonus.Focus : 0,
                 Riposte: def.Riposte > 0 ? def.Riposte + grown + bonus.Riposte : 0,
                 Dulls: def.Dulls > 0 ? def.Dulls + battle.RankOf(commandId) + bonus.Dulls : 0,
-                last);
+                last,
+                buff);
         }
+
+        /// <summary>A chain that follows takes over the motion, so the technique before it strikes once.</summary>
+        private static int CutsOf(CommandDef def, ChainDef? chain) => chain == null ? def.Hits : 1;
+
+        /// <summary>command_battle_v1 §3.1: the last cut takes what does not divide.</summary>
+        private static IReadOnlyList<int> Share(int power, int hits) =>
+            Enumerable.Range(0, hits).Select(k => k < hits - 1 ? power / hits : power - (power / hits * (hits - 1))).ToList();
 
         public static CommandStep Use(CommandBattle battle, string commandId, IRng rng, int target = 0)
         {
@@ -153,10 +183,10 @@ namespace CommandCore
             if (def.Blow.CracksGuard || (chain?.Blow.CracksGuard ?? false)) turn.Crack(target);
 
             int move = chain != null && chain.Stays && def.Move < 0 ? 0 : def.Move;
-            turn.Strike(def.Id, def.Name, look.Power, def.ReachMin, def.ReachMax ?? 0, def.HitsAll, look.Guard, move, def.Blow, target, cost);
+            turn.Strike(def.Id, def.Name, _ => Share(look.Power, CutsOf(def, look.Chain)), def.Power > 0, def.ReachMin, def.ReachMax ?? 0, def.HitsAll, look.Guard, move, def.Blow, target, cost);
 
             var after = turn.Battle;
-            if (def.Power > 0) after = after with { Focus = 0, Shifted = false };
+            if (def.Power > 0) after = after with { Focus = 0, Flow = 0, Bank = 0 };
             if (look.Focus > 0)
             {
                 after = after with { Focus = look.Focus };
@@ -166,7 +196,7 @@ namespace CommandCore
             {
                 GuardedThisTurn = after.GuardedThisTurn || def.Kind == CommandKind.Guard,
                 JustMoved = def.Move != 0 || dashes,
-                Shifted = after.Shifted || (battle.Stance == CommandStance.Shifting && def.Move != 0),
+                Flow = battle.Stance == CommandStance.Shifting && def.Move != 0 ? Math.Min(CommandRules.FlowMax, after.Flow + CommandRules.FlowPower) : after.Flow,
                 Last = commandId,
                 UsedThisTurn = after.UsedThisTurn + 1,
                 Pending = def.ChainId != null ? new List<string>() : new List<string>(after.Pending) { commandId },
@@ -180,21 +210,28 @@ namespace CommandCore
             if (look.Riposte > 0) turn.Riposte(look.Riposte);
             if (def.NextRecovery > 0) turn.RecoverMoreNextTurn(def.NextRecovery);
 
+            var ending = look.Chain == null ? null : new Ending(look.Chain, look.Buff, Alone: def.Power == 0);
             if (chain == null)
             {
-                SetOffChainsOfChains(turn, commandId, after.UsedThisTurn, target);
+                SetOffChainsOfChains(turn, commandId, after.UsedThisTurn, target, ending);
             }
             else
             {
                 int from = after.UsedThisTurn + 1 - chain.Parts.Count;
                 turn.Battle = turn.Battle with { Pending = Array.Empty<string>() };
-                SetOff(turn, chain, from, target, wasGuarded ? chain.GuardedBonus : 0);
-                SetOffChainsOfChains(turn, chain.Id, from, target);
+                SetOff(turn, chain, from, target, wasGuarded ? chain.GuardedBonus : 0, ending);
+                SetOffChainsOfChains(turn, chain.Id, from, target, ending);
             }
             return new CommandStep(turn.Battle, turn.Events);
         }
 
         // ---- Chains ----
+
+        /// <summary>
+        /// The last chain a technique sets off, whose motion is the one shown: only it cuts more than once, and its cuts carry the
+        /// technique's buff. The first cut does so only when the technique had no blow of its own to carry it (Alone).
+        /// </summary>
+        private sealed record Ending(ChainDef Chain, int Buff, bool Alone);
 
         private static bool MayCome(CommandBattle battle, ChainDef chain, IReadOnlyCollection<string>? known) =>
             !battle.SpentChains.Contains(chain.Id) && (known == null || known.Contains(chain.Id));
@@ -213,16 +250,27 @@ namespace CommandCore
             return best;
         }
 
-        /// <summary>The chain that <paramref name="id"/>, starting at technique <paramref name="from"/> of the turn, completes with the chain right before it.</summary>
+        /// <summary>The chain that <paramref name="id"/>, starting at technique <paramref name="from"/> of the turn, completes with what was finished right before it.</summary>
         private static (ChainDef Chain, int From)? MatchOfChains(CommandBattle battle, string id, int from, IReadOnlyCollection<string>? known)
         {
+            foreach (var chain in ChainCatalog.OfChains)
+            {
+                if (chain.Parts[chain.Parts.Count - 1] != id || !MayCome(battle, chain, known)) continue;
+                int? start = StartOf(battle, chain.Parts, chain.Parts.Count - 1, from);
+                if (start != null) return (chain, start.Value);
+            }
+            return null;
+        }
+
+        /// <summary>Where the first <paramref name="count"/> parts begin when they end right before technique <paramref name="at"/>; null when they were not finished in that order.</summary>
+        private static int? StartOf(CommandBattle battle, IReadOnlyList<string> parts, int count, int at)
+        {
+            if (count == 0) return at;
             foreach (var done in battle.Done)
             {
-                if (done.To != from - 1) continue;
-                foreach (var chain in ChainCatalog.OfChains)
-                {
-                    if (chain.Parts[0] == done.Id && chain.Parts[1] == id && MayCome(battle, chain, known)) return (chain, done.From);
-                }
+                if (done.To != at - 1 || done.Id != parts[count - 1]) continue;
+                int? start = StartOf(battle, parts, count - 1, done.From);
+                if (start != null) return start;
             }
             return null;
         }
@@ -238,7 +286,7 @@ namespace CommandCore
             return last;
         }
 
-        private static void SetOffChainsOfChains(Turn turn, string id, int from, int target)
+        private static void SetOffChainsOfChains(Turn turn, string id, int from, int target, Ending? ending)
         {
             while (true)
             {
@@ -246,12 +294,15 @@ namespace CommandCore
                 turn.Battle = turn.Battle with { Done = new List<Finished>(turn.Battle.Done) { new Finished(id, from, turn.Battle.UsedThisTurn) } };
                 if (next == null) return;
                 (id, from) = (next.Value.Chain.Id, next.Value.From);
-                SetOff(turn, next.Value.Chain, from, target, 0);
+                SetOff(turn, next.Value.Chain, from, target, 0, ending);
             }
         }
 
-        private static void SetOff(Turn turn, ChainDef chain, int from, int target, int bonus)
+        private static void SetOff(Turn turn, ChainDef chain, int from, int target, int bonus, Ending? ending)
         {
+            bool ends = ending?.Chain == chain;
+            bool alone = ends && ending!.Alone;
+            if (alone) turn.Battle = turn.Battle with { Focus = 0, Flow = 0 };
             turn.Battle = turn.Battle with { SpentChains = new List<string>(turn.Battle.SpentChains) { chain.Id } };
             turn.Events.Add(new ChainSetOff(chain, from, turn.Battle.UsedThisTurn) { Unit = target });
             if (turn.Core.Result != GameResult.Ongoing) return;
@@ -260,11 +311,17 @@ namespace CommandCore
             var near = turn.Core.Living.Where(u => turn.Core.GapTo(u) <= chain.Far).OrderBy(u => turn.Core.GapTo(u)).ToList();
             if (near.Count > 0)
             {
-                turn.Strike(chain.Id, chain.Name, power, 0, chain.Far, chain.HitsAll, chain.Guard, 0, chain.Blow, near.Contains(target) ? target : near[0], 0);
+                IReadOnlyList<int> CutsOn(int unit)
+                {
+                    bool soft = turn.Battle.Stance == CommandStance.Moon && IsWeakened(turn.Core.Enemies[unit].Body);
+                    int whole = soft ? ((power * CommandRules.MoonChainPercent) + 50) / 100 : power;
+                    return Share(whole, ends ? chain.Hits : 1).Select((p, k) => p + (ends && (k > 0 || alone) ? ending!.Buff : 0)).ToList();
+                }
+                turn.Strike(chain.Id, chain.Name, CutsOn, true, 0, chain.Far, chain.HitsAll, chain.Guard, 0, chain.Blow, near.Contains(target) ? target : near[0], 0);
             }
             else if (chain.Guard > 0)
             {
-                turn.Strike(chain.Id, chain.Name, 0, 0, 0, false, chain.Guard, 0, BlowEffects.None, target, 0);
+                turn.Strike(chain.Id, chain.Name, _ => Array.Empty<int>(), false, 0, 0, false, chain.Guard, 0, BlowEffects.None, target, 0);
             }
         }
 
@@ -284,6 +341,8 @@ namespace CommandCore
                 LitWhen.UnderAttack => core.Living.Any(u => Shown(core, u).Any(a => IsAttack(a) && a.Face.ReachOrDefault.Contains(core.GapTo(u)))),
                 LitWhen.GapIs => gap == def.LitThreshold,
                 LitWhen.GapAtLeast => gap >= def.LitThreshold,
+                LitWhen.GapAtMost => gap <= def.LitThreshold,
+                LitWhen.UsedBefore => battle.UsedThisTurn >= def.LitThreshold,
                 LitWhen.GuardAtLeast => core.Player.Guard >= def.LitThreshold,
                 LitWhen.FoesInReach => core.Living.Count(u => def.InReach(core.GapTo(u))) >= def.LitThreshold,
                 LitWhen.FoesStanding => core.Living.Count >= def.LitThreshold,
@@ -341,11 +400,10 @@ namespace CommandCore
                 Events.AddRange(step.Events);
             }
 
-            /// <summary>Power 0 is a technique with no blow. The rest of what a blow does goes on the enemies it left standing.</summary>
+            /// <summary>Cuts is the power of each cut on an enemy, read only when it attacks. The rest of what a blow does goes on the enemies it left standing.</summary>
             public void Strike(
-                string id, string name, int power, int min, int max, bool all, int guard, int move, BlowEffects blow, int target, int cost)
+                string id, string name, Func<int, IReadOnlyList<int>> cuts, bool attacks, int min, int max, bool all, int guard, int move, BlowEffects blow, int target, int cost)
             {
-                bool attacks = power > 0;
                 var hit = !attacks ? new List<int>()
                     : all ? Core.Living.Where(u => Core.GapTo(u) >= min && Core.GapTo(u) <= max).ToList()
                     : new List<int> { target };
@@ -354,12 +412,14 @@ namespace CommandCore
                 var attributes = (attacks ? BattleAttribute.Attack : BattleAttribute.None)
                     | (guard > 0 ? BattleAttribute.Guard : BattleAttribute.None);
                 if (attributes == BattleAttribute.None && move == 0) attributes = BattleAttribute.Skill;
+                var cutsOn = hit.ToDictionary(u => u, cuts);
                 var face = new Face(
-                    Power: power, Guard: guard, Move: move, Push: attacks ? blow.Push : 0,
+                    Power: hit.Count > 0 ? cutsOn[hit[0]].Sum() : 0, Guard: guard, Move: move, Push: attacks ? blow.Push : 0,
                     Reach: attacks ? new Reach(min, max) : null,
                     Statuses: attacks && blow.Slows ? new[] { new StatusGrant(StatusKind.Slow, SlowStacks) } : null)
                 {
                     Pierces = blow.Pierces,
+                    Cuts = attacks ? cutsOn : null,
                 };
                 var targets = !attacks ? TargetKind.Self : all ? TargetKind.All : TargetKind.One;
                 Play(new CardDef(id, name, attributes, 1, face, Targets: targets, FixedCost: cost), target);

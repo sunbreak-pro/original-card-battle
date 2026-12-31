@@ -31,8 +31,14 @@ namespace CommandCore
         public bool GuardedThisTurn { get; init; }
         public bool JustMoved { get; init; }
 
-        /// <summary>変幻の構え: the player moved and the next blow is stronger.</summary>
-        public bool Shifted { get; init; }
+        /// <summary>変幻の構え: what the moves of this turn add to each cut of the next blow.</summary>
+        public int Flow { get; init; }
+
+        /// <summary>鉄壁の構え: what Guard took, for the next blow. Stays from turn to turn.</summary>
+        public int Bank { get; init; }
+
+        /// <summary>水の構え: 流れ, 0〜<see cref="CommandRules.TideMax"/>. Stays from turn to turn.</summary>
+        public int Tide { get; init; }
 
         public int RankOf(string id) => Ranks.TryGetValue(id, out int rank) ? rank : 0;
     }
@@ -56,9 +62,10 @@ namespace CommandCore
 
     /// <summary>
     /// What a technique would do now. Chain is the last chain it would set off, null for none; the screen
-    /// may name it only once the player has found it (command_battle_v1 §5).
+    /// may name it only once the player has found it (command_battle_v1 §5). Power is the sum of the technique's own cuts;
+    /// Buff, already in it, is what each cut of the chain's motion gets as well (command_battle_v1 §3.1).
     /// </summary>
-    public sealed record CommandLook(bool Lit, int Power, int Guard, int Focus, int Riposte, int Dulls, ChainDef? Chain);
+    public sealed record CommandLook(bool Lit, int Power, int Guard, int Focus, int Riposte, int Dulls, ChainDef? Chain, int Buff = 0);
 
     /// <summary>The player used a technique. The core's events for it follow.</summary>
     public sealed record CommandUsed(CommandDef Command, bool Lit) : BattleEvent(Actor.Player);
@@ -70,6 +77,9 @@ namespace CommandCore
     public sealed record GuardCracked(int Lost) : BattleEvent(Actor.Enemy);
 
     public sealed record FocusGained(int FocusAfter) : BattleEvent(Actor.Player);
+
+    /// <summary>鉄壁の構え or 水の構え: what the stance holds now.</summary>
+    public sealed record StanceCharged(CommandStance Stance, int Held) : BattleEvent(Actor.Player);
 
     public sealed record RiposteSet(int Amount) : BattleEvent(Actor.Player);
 

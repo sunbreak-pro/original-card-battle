@@ -53,7 +53,7 @@ namespace CommandCore.Tests
                 Assert.That(LineageCatalog.All.Select(l => l.Stance), Is.Unique);
                 foreach (var lineage in LineageCatalog.All)
                 {
-                    Assert.That(lineage.Deck, Has.Count.EqualTo(9), lineage.Id);
+                    Assert.That(lineage.Deck, Has.Count.EqualTo(3 * CommandRules.SlotsPerKind), lineage.Id);
                     Assert.That(CommandRules.OverfullKinds(lineage.Deck), Is.Empty, lineage.Id);
                 }
             });
@@ -71,8 +71,26 @@ namespace CommandCore.Tests
                 Assert.That(
                     CommandLoop.CanUse(battle with { Core = battle.Core with { Player = battle.Core.Player with { Stamina = 0 } } }, "iron"),
                     Is.EqualTo(CommandRefusal.NotEnoughStamina));
-                Assert.That(CommandRules.OverfullKinds(Nine.Append("rise")), Is.EqualTo(new[] { CommandKind.Attack }));
+                Assert.That(CommandRules.OverfullKinds(Nine.Append("rise").Append("sweep")), Is.EqualTo(new[] { CommandKind.Attack }));
             });
+        }
+
+        [Test]
+        public void EachCutOfAChainIsABlowThatCarriesTheBuff()
+        {
+            var rng = new SeededRng(1);
+            var battle = Boards.Open("wait", 1, 1, new[] { "focus", "shadow", "kesa" });
+            foreach (string id in new[] { "focus", "shadow" }) battle = CommandLoop.Use(battle, id, rng).State;
+
+            // 袈裟斬り right after a move 8 + 4, 集中 on an enemy that does not attack 8; 影斬り 9 in two cuts, the second with the 8 again.
+            var blows = CommandLoop.Use(battle, "kesa", rng).Events.OfType<DamageDealt>().Select(d => d.Damage);
+            Assert.That(blows, Is.EqualTo(new[] { 20, 4, 13 }));
+        }
+
+        [Test]
+        public void OnlyChainsOfTechniquesCanBeLearned()
+        {
+            Assert.That(CommandCatalog.Learned.Select(c => c.Id), Is.EquivalentTo(ChainCatalog.OfCommands.Select(c => c.Id)));
         }
 
         [Test]

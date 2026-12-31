@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using BattleCore;
@@ -15,6 +16,9 @@ namespace CommandCore
         public static readonly EnemyScale Normal = new EnemyScale(190, 180, 220);
         public static readonly EnemyScale Strong = new EnemyScale(250, 130, 220);
 
+        /// <summary>Percent of the scaled power: 茸の小人 hit too hard for an enemy that comes beside others. 80 brings it to the prototype's.</summary>
+        private static readonly IReadOnlyDictionary<string, int> PowerShare = new Dictionary<string, int>(StringComparer.Ordinal) { ["mushroom_folk"] = 80 };
+
         /// <summary>Strong for elites, bosses and kings, which act twice a phase.</summary>
         public static EnemyScale For(EnemyRank rank) => rank == EnemyRank.Normal ? Normal : Strong;
 
@@ -26,15 +30,16 @@ namespace CommandCore
         public EnemyDef Apply(EnemyDef def)
         {
             if (def == null) throw new ArgumentNullException(nameof(def));
+            int percent = PowerShare.TryGetValue(def.Id, out int share) ? PowerPercent * share / 100 : PowerPercent;
             return def with
             {
                 MaxHp = Scaled(def.MaxHp, HpPercent),
-                Actions = def.Actions.ToDictionary(a => a.Key, a => Apply(a.Value), StringComparer.Ordinal),
+                Actions = def.Actions.ToDictionary(a => a.Key, a => Apply(a.Value, percent), StringComparer.Ordinal),
                 Switches = def.Switches?.Select(s => s with
                 {
                     // A stage's line is written in the enemy's own HP (「HP が 85 を切ると」).
                     Holds = view => s.Holds(view with { Hp = Unscaled(view.Hp), MaxHp = def.MaxHp }),
-                    Overrides = s.Overrides?.Select(Apply).ToList(),
+                    Overrides = s.Overrides?.Select(a => Apply(a, percent)).ToList(),
                 }).ToList(),
                 Parasite = def.Parasite == null ? null : Apply(def.Parasite),
             };
@@ -46,7 +51,7 @@ namespace CommandCore
             return setup with { Enemy = Apply(setup.Enemy), MoreEnemies = setup.MoreEnemies?.Select(Apply).ToList() };
         }
 
-        private EnemyActionDef Apply(EnemyActionDef action)
+        private EnemyActionDef Apply(EnemyActionDef action, int powerPercent)
         {
             var face = action.Face;
             var stance = face.Stance;
@@ -54,18 +59,18 @@ namespace CommandCore
             {
                 Face = face with
                 {
-                    Power = Scaled(face.Power, PowerPercent),
+                    Power = Scaled(face.Power, powerPercent),
                     Guard = Scaled(face.Guard, GuardPercent),
-                    Stance = stance == null ? null : stance with { Power = Scaled(stance.Power, PowerPercent), Guard = Scaled(stance.Guard, GuardPercent) },
+                    Stance = stance == null ? null : stance with { Power = Scaled(stance.Power, powerPercent), Guard = Scaled(stance.Guard, GuardPercent) },
                 },
                 Trait = action.Trait?.Effect switch
                 {
-                    TraitEffect.PowerBonus => action.Trait with { Amount = Scaled(action.Trait.Amount, PowerPercent) },
+                    TraitEffect.PowerBonus => action.Trait with { Amount = Scaled(action.Trait.Amount, powerPercent) },
                     TraitEffect.GuardBonus => action.Trait with { Amount = Scaled(action.Trait.Amount, GuardPercent) },
                     _ => action.Trait,
                 },
                 Description = PrintedGuard.Replace(
-                    PrintedPower.Replace(action.Description, m => Scaled(int.Parse(m.Value), PowerPercent).ToString()),
+                    PrintedPower.Replace(action.Description, m => Scaled(int.Parse(m.Value), powerPercent).ToString()),
                     m => Scaled(int.Parse(m.Value), GuardPercent).ToString()),
             };
         }
