@@ -310,6 +310,41 @@ namespace Depiction
                     new AuraGlow { At = new SwayPoint(430f, 1068f), Rides = false, Behind = true, Radius = 110f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
                 },
             },
+            // はじけ種: the light in its cleft and the motes that spill from it. Its shadow lies on the floor, under it
+            ["forest_pelter"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(410f, 1235f), Rides = false, Behind = true, Radius = 300f, Flat = 0.15f, Alpha = 0.55f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(410f, 1232f), Rides = false, Behind = true, Radius = 150f, Flat = 0.15f, Alpha = 0.4f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(215f, 405f), Radius = 150f, Alpha = 0.34f, Depth = 0.7f, Turns = 2, Color = new AuraColor(70, 200, 170) },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(200f, 465f), Lit = true, Count = 10, Drift = new SwayPoint(-70f, 150f), Rise = 20f, Sway = 40f, Spread = 180f, Tall = 160f,
+                        SizeFrom = 30f, SizeTo = 44f, Alpha = 0.75f, Colors = new[] { new AuraColor(120, 214, 180), new AuraColor(150, 150, 210) },
+                    },
+                },
+            },
+            // 柳の巫: lit leaves that drift forward, to where its friends stand
+            ["forest_piper"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(749f, 1073f), Rides = false, Behind = true, Radius = 250f, Flat = 0.15f, Alpha = 0.6f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(749f, 1068f), Rides = false, Behind = true, Radius = 130f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(349f, 528f), Lit = true, Count = 16, Drift = new SwayPoint(-150f, -60f), Rise = 60f, Sway = 60f, Spread = 620f, Tall = 420f,
+                        SizeFrom = 24f, SizeTo = 36f, Alpha = 0.75f, Colors = new[] { new AuraColor(168, 220, 140), new AuraColor(120, 210, 180) },
+                    },
+                },
+            },
             // 蔓冠の大鹿: mist off the antlers and low over the hooves, lit buds, fireflies (「多め」, no butterflies: Koudai-san, 2026-12-29).
             // The sample drew the mist in a shader; these wisps stand in for it.
             ["vine_crown_stag"] = new AuraSpec

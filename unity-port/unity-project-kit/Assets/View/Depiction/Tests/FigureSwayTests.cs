@@ -85,11 +85,20 @@ namespace Depiction.Tests
         [TestCase("sprout_stag_bud", 0f, 700f, 640f, 834f)]
         [TestCase("snare_bloom", 690f, 900f, 960f, 1020f)]
         [TestCase("twig_imp", 200f, 1000f, 390f, 1084f)]
+        [TestCase("forest_piper", 620f, 985f, 922f, 1086f)]
         [TestCase("twig_imp_b", 390f, 1030f, 470f, 1080f)]
         [TestCase("vine_crown_stag", 300f, 1320f, 1160f, 1656f)]
         public void ABeastsFeet_StayOnTheFloorLine(string id, float x0, float y0, float x1, float y1)
         {
             Assert.That(Reach(id, x0, y0, x1, y1), Is.LessThan(0.6f));
+        }
+
+        [Test]
+        public void TwoSeedsSideBySide_DoNotRiseTogether()
+        {
+            SwaySpec spec = FigureSway.Of("forest_pelter");
+            float apart = FigureSway.UnitOffsetSeconds * spec.HoverTurns / spec.LoopSeconds % 1f;
+            Assert.That(apart, Is.InRange(0.2f, 0.8f));
         }
 
         [Test]

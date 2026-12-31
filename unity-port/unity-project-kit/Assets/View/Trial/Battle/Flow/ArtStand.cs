@@ -88,6 +88,10 @@ namespace Trial.Battle
             ["twig_imp"] = new ArtMarks(5f, 1063f, 220f, 777f, 1084f),
             // The foot it stands on is right of its middle
             ["twig_imp_b"] = new ArtMarks(4f, 1069f, 360f, 619f, 1080f),
+            // It floats: the feet line lies under its roots
+            ["forest_pelter"] = new ArtMarks(5f, 1286f, 410f, 800f, 1082f),
+            // Between its root and its longest strands, so that they do not hang far over the next cell
+            ["forest_piper"] = new ArtMarks(5f, 1061f, 600f, 926f, 1086f),
             ["swordsman"] = new ArtMarks(418f, 1434f, 524f, 1152f, 1536f),
         };
 
@@ -141,6 +145,14 @@ namespace Trial.Battle
             {
                 Width = 460f, Left = 5f, Right = 773f, Omen = new StagePoint(240f, 5f), Chest = new StagePoint(250f, 620f), Head = new StagePoint(200f, 240f),
             },
+            ["forest_pelter"] = new ArtBody
+            {
+                Width = 640f, Left = 5f, Right = 795f, Omen = new StagePoint(450f, 5f), Chest = new StagePoint(410f, 430f), Head = new StagePoint(390f, 430f),
+            },
+            ["forest_piper"] = new ArtBody
+            {
+                Width = 620f, Left = 4f, Right = 922f, Omen = new StagePoint(490f, 5f), Chest = new StagePoint(650f, 380f), Head = new StagePoint(447f, 125f),
+            },
             ["twig_imp_b"] = new ArtBody
             {
                 Width = 460f, Left = 5f, Right = 614f, Omen = new StagePoint(260f, 4f), Chest = new StagePoint(290f, 560f), Head = new StagePoint(190f, 210f),
@@ -161,6 +173,8 @@ namespace Trial.Battle
             ["great_moth"] = new ArtFace(433f, 642f, 428f),
             ["twig_imp"] = new ArtFace(217f, 217f, 422f),
             ["twig_imp_b"] = new ArtFace(244f, 216f, 421f),
+            ["forest_pelter"] = new ArtFace(390f, 430f, 740f),
+            ["forest_piper"] = new ArtFace(447f, 125f, 360f),
         };
 
         /// <summary>
