@@ -2119,6 +2119,12 @@ namespace Trial.Explore
             float over = UiNode.Of(el).H - ExplorePlateKit.PlateRoom;
             if (over > 0f) ResLayPlate(el, blocks, null, Math.Min(over, ResPadB));
             FitPlate(el);
+            // Three beaten enemies with a page and a find each can still be too tall: the whole card is drawn a little smaller.
+            UiNode plate = UiNode.Of(el);
+            if (plate.H <= ExplorePlateKit.PlateRoom) return;
+            float share = ExplorePlateKit.PlateRoom / plate.H;
+            plate.PropScale = share;
+            plate.Y = ExplorePlateKit.PlateTop(plate.H * share) - plate.H * (1f - share) / 2f;
         }
 
         /// <summary>A block of text the width of the plate (h2, the trace's lines, the training's lead).</summary>

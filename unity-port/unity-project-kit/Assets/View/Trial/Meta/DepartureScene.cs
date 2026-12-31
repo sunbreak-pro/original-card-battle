@@ -192,6 +192,7 @@ namespace Trial.Meta
         private int _page;
         private BattleCore.CardDef _selected;
         private int _randomSeed;
+        private readonly BattleCore.MasteryBook _book;
         private readonly Dictionary<string, CardFace> _faces = new Dictionary<string, CardFace>(StringComparer.Ordinal);
 
         // what the reading panel reads: the thing or the card under the pointer, else the selected card
@@ -238,6 +239,8 @@ namespace Trial.Meta
             _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
             _sound = MetaUtil.SoundOf(ctx);
             _lifeStart = ctx.LifeStart;
+            _book = new BattleCore.MasteryBook(Inheritance.MergeMastery(
+                (IReadOnlyDictionary<string, BattleCore.CardMastery>)null, _lifeStart?.Carryover?.Cards ?? Array.Empty<BattleCore.CardMastery>()));
             // js: scenes/meta/departure.js:109 — the kinds the heir may build from: the router's (or the starter's eleven), plus
             // the preset deck's (Expedition.BeginLife owns its start deck's kinds anyway), so the preset opens whole. The preset
             // is the starter deck since #1038, where the JS's is the prototype deck. The life's limits, the deck and the
@@ -329,12 +332,15 @@ namespace Trial.Meta
         /// <summary>adopt(src): a deck on the owned kinds with the life's limits (WithOwned keeps a deck over the cap).</summary>
         private DeckBuilder Adopt(DeckBuilder src) => src.WithOwned(_owned);
 
+        /// <summary>The card at the 段 earlier lives raised it to: the fight deals it so.</summary>
+        private BattleCore.CardDef Grown(BattleCore.CardDef def) => _book.Mastered(def);
+
         // js: scenes/meta/departure.js:159
         private CardFace FaceFor(BattleCore.CardDef def)
         {
             if (!_faces.TryGetValue(def.Id, out CardFace face))
             {
-                face = MetaCardFace.FaceOf(def);
+                face = MetaCardFace.FaceOf(Grown(def));
                 _faces[def.Id] = face;
             }
             return face;
@@ -788,7 +794,7 @@ namespace Trial.Meta
                 Label.Make(_readerBody, MetaText.PickCardHint, hs, c.X, c.Y + (c.H - hh) / 2f, c.W, hh, "hint");
                 return;
             }
-            List<string> lines = DeckBuilder.ShownDetailOf(def);
+            List<string> lines = DeckBuilder.ShownDetailOf(Grown(def));
             TextStyle name = MetaStyle.Text(TableCss.ReaderName);
             Label.Make(_readerBody, lines[0], name, c.X, c.Y, null, null, "h3");
             float y = c.Y + name.LineHeightPx + 8f;
