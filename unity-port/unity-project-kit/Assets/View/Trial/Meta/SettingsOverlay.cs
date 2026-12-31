@@ -1,7 +1,7 @@
 // Port of scenes/meta/settings.js (設定・セーブ, CAMP_FACILITIES_DESIGN.md §3.5, dungeon_exploration_v4.md §6.2): the
 // battle speed (×1.0 / ×1.25 / ×1.5, BattleSpeed's labels and chevrons), 演出短縮, the volumes and mute (the game's audio,
 // which persists itself), 「保存して閉じる」 and 「閉じる」. An overlay over whatever screen opened it; Esc closes it. The
-// speed is one value shared with the battle screen's switch.
+// speed is changed only here, also during a fight (Koudai-san, 2026-12-31; the JS had a switch on the battle screen too).
 //
 // The look is meta.css's .ocbg-meta-settings rules (meta.css:295-320) copied verbatim below. The panel is a flex column
 // (padding 28 36 24, gap 6) laid out here in stage px as the browser lays it out, then centred: top =
@@ -229,7 +229,7 @@ namespace Trial.Meta
 
             PaintFocus();
 
-            // keep the panel in step with a change made elsewhere (the battle's switch, a mute key)
+            // keep the panel in step with a change made elsewhere (a mute key)
             _unsub = _audio != null ? WatchAudio() : null;
 
             // ---- open ----
