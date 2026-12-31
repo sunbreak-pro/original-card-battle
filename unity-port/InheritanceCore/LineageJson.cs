@@ -173,7 +173,7 @@ namespace InheritanceCore
                 traces,
                 survivor,
                 new PlayerKnowledge(Js.Truthy(Js.Get(player, "CarvingTaken")), Js.Truthy(Js.Get(player, "RootDefeated")),
-                    PlayerKnowledge.WoodFromJson(Js.Get(player, "Wood"))),
+                    PlayerKnowledge.WoodsFromJson(player, "Wood", "Woods")),
                 CheckCalendar(Js.Get(data, "Calendar")),
                 CheckCarryover(Js.Get(data, "Carryover")));
         }

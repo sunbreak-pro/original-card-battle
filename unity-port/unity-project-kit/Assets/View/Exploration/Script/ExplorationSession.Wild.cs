@@ -15,10 +15,11 @@ namespace Exploration
         private readonly List<PathShut> _shutNow = new List<PathShut>();
 
         /// <summary>
-        /// The wood with everything written on it so far, for the lineage to keep when the life comes back. It outlives the
-        /// layer; null until the life enters one.
+        /// The woods with everything written on them so far, for the lineage to keep. A layer's outlives the layer.
         /// </summary>
-        public WoodRecord Wood { get; private set; }
+        public WoodRecords Woods { get; private set; } = WoodRecords.None;
+
+        private void KeepRecord() => Woods = Woods.With(State.Profile.Layer, State.Map.Record);
 
         /// <summary>The paths that fell shut on this walk, newest last.</summary>
         public IReadOnlyList<PathShut> ShutNow => _shutNow.ToList();
@@ -30,15 +31,15 @@ namespace Exploration
         public bool IsScene(int nodeId) => !IsKnown(nodeId) && State.Map.Wood.Place(nodeId).Scene != null;
 
         /// <summary>
-        /// Whether it is known that a place is there: one entered on this walk or an earlier one, the entry, or the trace,
-        /// whose place the life before gave away.
+        /// Whether it is known that a place is there: one entered on this walk or an earlier one, the entry, the trace,
+        /// whose place the life before gave away, or a boss that can be seen from anywhere.
         /// </summary>
         public bool IsKnown(int nodeId)
         {
             LayerMap map = State.Map;
             if (!map.IsWild) return true;
             MapNode node = map.Node(nodeId);
-            return node.Row == 0 || node.Kind == NodeKind.Trace || map.Record.KindAt(nodeId) != null;
+            return node.Row == 0 || node.Kind == NodeKind.Boss && map.Wood.Plan.ShowsBoss || node.Kind == NodeKind.Trace || map.Record.KindAt(nodeId) != null;
         }
 
         /// <summary>How many cells off a 標の石 finds a place of a wood the map does not show.</summary>
@@ -51,8 +52,9 @@ namespace Exploration
         public bool CanLand(int nodeId)
         {
             if (!ExplorationReducer.CanTeleport(State, nodeId)) return false;
+            if (!State.Map.IsWild) return true;
+            if (State.Map.Node(nodeId).Kind == NodeKind.Boss) return State.Map.Record.KindAt(nodeId) != null; // two cells off as the crow flies can be six steps of the wood
             if (IsKnown(nodeId)) return true;
-            if (State.Map.Node(nodeId).Kind == NodeKind.Boss) return false; // two cells off as the crow flies can be six steps of the wood
             WildPlace here = State.Map.Wood.Place(State.CurrentNodeId), there = State.Map.Wood.Place(nodeId);
             return System.Math.Abs(here.CellX - there.CellX) + System.Math.Abs(here.CellY - there.CellY) <= StoneReach;
         }
@@ -118,7 +120,7 @@ namespace Exploration
             Strayed = new Stray(from, nodeId, landed.Value, State.Map.Wood.Place(landed.Value).Scene != null);
             // trodden now, so that the player can go on from the door of a 休息 found this way
             State = State.With(map: State.Map.Tread(from, landed.Value));
-            Wood = State.Map.Record;
+            KeepRecord();
             return landed.Value;
         }
 
@@ -128,7 +130,7 @@ namespace Exploration
         {
             if (!State.Map.IsWild) return;
             State = State.With(map: State.Map.Remember(nodeId));
-            Wood = State.Map.Record;
+            KeepRecord();
         }
 
         /// <summary>One path near <paramref name="nodeId"/> falls shut, when one can (WildRules.DrawShut).</summary>
@@ -139,7 +141,7 @@ namespace Exploration
             WildPath path = WildRules.DrawShut(State.Map, State.CurrentNodeId, _walk, rng);
             if (path == null) return;
             State = State.With(map: State.Map.Shut(new WildShut(path, block)));
-            Wood = State.Map.Record;
+            KeepRecord();
             int from = _walk.Contains(path.From) ? path.From : path.To;
             _shutNow.Add(new PathShut(State.Map.Wood.WayTo(from, from == path.From ? path.To : path.From), from == State.CurrentNodeId, block, path));
         }
@@ -148,8 +150,8 @@ namespace Exploration
         private void KeepOpened()
         {
             if (!State.Map.IsWild) return;
-            Wood = State.Map.Record;
-            _shutNow.RemoveAll(s => !Wood.IsShut(s.Path));
+            KeepRecord();
+            _shutNow.RemoveAll(s => !State.Map.Record.IsShut(s.Path));
         }
 
         /// <summary>Keeps the path that falls shut from following the draw of what the place held.</summary>
@@ -166,12 +168,15 @@ namespace Exploration
             IRng rng = WildRng(nodeId);
             LayerClock clock = State.Clock;
             EventKind? hidden = WildRules.HiddenEvent(place, State.Map.Record);
-            NodeKind kind = hidden != null ? NodeKind.Event : WildRules.DrawKind(State.Profile.Layer, place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest), Strayed?.Landed == nodeId, clock);
+            NodeKind kind = HidesCarving(place) ? NodeKind.Carving : hidden != null ? NodeKind.Event : WildRules.DrawKind(State.Profile.Layer, place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest), Strayed?.Landed == nodeId, clock);
             if (kind == NodeKind.Event) _wildEvents[nodeId] = hidden ?? place.Drawn.Value;
             else if (kind.IsCombat()) _met[nodeId] = WildRules.DrawEncounter(kind, State.Profile.Layer, place, walk, rng, clock is { IsNight: true });
             State = State.With(map: State.Map.Reveal(nodeId, kind));
             Remember(nodeId);
         }
+
+        /// <summary>秘跡の彫り, until it is read once; the place is drawn like any other after that (seven_layers_v4.md §8).</summary>
+        private bool HidesCarving(WildPlace place) => !CarvingTaken && State.Map.Wood.Plan.HasCarving && place.Mark == Wood.CarvingMark;
 
         /// <summary>True when the player must choose between rest and training first: the place turned out to be a 休息.</summary>
         private bool StopsAtDoor(int nodeId)

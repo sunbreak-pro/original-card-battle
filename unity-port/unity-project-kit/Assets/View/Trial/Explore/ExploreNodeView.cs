@@ -272,8 +272,9 @@ namespace Trial.Explore
             if (n == null) throw new ArgumentNullException(nameof(n));
             float side = WildLook.Target(n.Kind), foot = side / 2f + WildLook.FootDown(n.Kind);
             ExploreNodeView v = Bare(parent, n, palette, cx, cy, side, "ocbg-explore-landmark");
-            MapPicture.Lay(v.Lift, art.Pale(n.Mark), side / 2f - WildLook.PictureFootX, foot - WildLook.PictureFootY, WildLook.PictureSide, WildLook.PictureSide, "ocbg-explore-pale");
-            v._mark = MapPicture.Lay(v.Lift, art.Mark(n.Mark), side / 2f - WildLook.PictureFootX, foot - WildLook.PictureFootY, WildLook.PictureSide, WildLook.PictureSide, "ocbg-explore-mark");
+            var box = art.MarkBox(n.Mark, WildLook.FootDown(n.Kind));
+            MapPicture.Lay(v.Lift, art.Pale(n.Mark), side / 2f + box.X, side / 2f + box.Y, box.Side, box.Side, "ocbg-explore-pale");
+            v._mark = MapPicture.Lay(v.Lift, art.Mark(n.Mark), side / 2f + box.X, side / 2f + box.Y, box.Side, box.Side, "ocbg-explore-mark");
             UiNode.Of(v._mark.rectTransform).Opacity = 0f;
             v._select = MapPicture.Lay(v.Lift, art.Select, side / 2f - WildLook.SelectW / 2f, foot - WildLook.SelectUp, WildLook.SelectW, WildLook.SelectH, "ocbg-explore-select");
             v._select.gameObject.SetActive(false);
@@ -296,7 +297,7 @@ namespace Trial.Explore
             ExploreNodeView v = Bare(parent, n, palette, cx, cy, side, "ocbg-explore-way");
             v._way = Ui.Div(v.Lift, "ocbg-explore-way-sign", 0f, 0f, side, side);
             v._wayPicture = MapPicture.Lay(v._way, art.Way(way), (side - WildLook.WaySide) / 2f, (side - WildLook.WaySide) / 2f, WildLook.WaySide, WildLook.WaySide, "ocbg-explore-arrow");
-            TMP_Text word = global::Trial.Kit.Label.Make(v._way, WildText.WayName(way), TextStyle.FromCss(WayWordCss), 0f, 0f, null, null, "ocbg-explore-way-word");
+            TMP_Text word = global::Trial.Kit.Label.Make(v._way, WildText.WayName(way), TextStyle.FromCss(WayWordCss + art.Inks.Word), 0f, 0f, null, null, "ocbg-explore-way-word");
             Vector2 size = word.rectTransform.sizeDelta;
             bool upright = way == WildWay.North || way == WildWay.South;
             Ui.Place(word.rectTransform, side / 2f + (upright ? WildLook.WayWordAside : 0f) - size.x / 2f, side / 2f + (upright ? 0f : WildLook.WayWordOver) - size.y / 2f);
@@ -315,8 +316,8 @@ namespace Trial.Explore
             return v;
         }
 
-        /// <summary>The word lies on the paper: the page's ink with clean paper round it.</summary>
-        private const string WayWordCss = "font: 800 18px/22px var(--font-display); color: " + MapArt.Ink + "; white-space: nowrap; text-shadow: 0 0 5px #e6dcc2, 0 0 3px #e6dcc2;";
+        /// <summary>The word lies on the map itself, in the picture's own ink (MapInks.Word).</summary>
+        private const string WayWordCss = "font: 800 18px/22px var(--font-display); white-space: nowrap; ";
 
         private static ExploreNodeView Bare(RectTransform parent, NodePanel n, StrataPalette palette, float cx, float cy, float side, string name)
         {

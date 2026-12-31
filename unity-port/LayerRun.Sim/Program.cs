@@ -233,7 +233,7 @@ public static class Program
     private static Walked Walk(ulong seed, Route route, GreedyPlayer player, string[] pack = null, bool inBattle = true, Growth growth = Growth.Turns, bool tire = true, Carried carry = null, int stayUntil = 0)
     {
         int maxHp = RunStart.DefaultMaxHp + BossProofs.MaxHpOf(carry?.Proofs), maxStamina = StaminaRules.BaseMaxStamina + BossProofs.MaxStaminaOf(carry?.Proofs);
-        var ex = new Expedition(new RunStart { Seed = seed, MaxHp = maxHp, Hp = maxHp, Stamina = maxStamina, BaseMaxStamina = maxStamina, Loadout = new RunLoadout(null, (pack ?? Array.Empty<string>()).Select(TrialItems.Consumable).ToList(), RunLoadout.ToolSlots, true), MapFor = (profile, layerSeed) => WildMap.Has(profile.Layer) ? WildMap.Of(profile.Layer, layerSeed) : MapGenerator.Generate(profile.MapSpec, layerSeed), MovesTire = tire, PicksGrowth = growth != Growth.Ticks, DayAndNight = DayAndNight }, null, null, null, null, new ExpeditionOptions { Trial = true, StartMastery = carry?.Mastery });
+        var ex = new Expedition(new RunStart { Seed = seed, MaxHp = maxHp, Hp = maxHp, Stamina = maxStamina, BaseMaxStamina = maxStamina, Loadout = new RunLoadout(null, (pack ?? Array.Empty<string>()).Select(TrialItems.Consumable).ToList(), RunLoadout.ToolSlots, true), MapFor = (profile, layerSeed) => WildMap.Of(profile, layerSeed), MovesTire = tire, PicksGrowth = growth != Growth.Ticks, DayAndNight = DayAndNight }, null, null, null, null, new ExpeditionOptions { Trial = true, StartMastery = carry?.Mastery });
         ExplorationSession s = ex.Session;
         int owned = ex.Owned.Count, fights = 0, hpAtBoss = 0, moves = 0, won = 0, raised = 0;
         var staminaIn = new List<int>();

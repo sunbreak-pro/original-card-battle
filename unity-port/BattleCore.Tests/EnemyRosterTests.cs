@@ -77,11 +77,11 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void TheLargeOnes_AreTheWardenAndTheBosses()
+        public void TheLargeOnes_AreTheHound_TheWardenAndTheBosses()
         {
-            // roster §1.8 / §17.1: size 2 for 鉄壁の門竜 and the four bosses; everyone else 1.
+            // roster §1.8 / §2.2 / §17.1: size 2 for 瘴牙の走竜, 鉄壁の門竜 and the four bosses; everyone else 1.
             Assert.That(Enemies.All.Where(e => e.Size == 2).Select(e => e.Id),
-                Is.EquivalentTo(new[] { "armored_warden", "vine_crown_stag", "miasma_priest", "abyss_angler", "distortion_root" }));
+                Is.EquivalentTo(new[] { "shadow_hound", "armored_warden", "vine_crown_stag", "miasma_priest", "abyss_angler", "distortion_root" }));
         }
 
         [Test]

@@ -31,7 +31,7 @@ namespace Exploration
             EventKind.Spring => "泉",
             EventKind.HeavyChest => "重い宝箱",
             EventKind.StrangeMeal => "特殊な食事",
-            EventKind.Shrine => "古い祠",
+            EventKind.Shrine => "石の祭壇",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -95,7 +95,7 @@ namespace Exploration
 
         public static string Offered(EventKind kind, string name) => name + (kind == EventKind.Shrine ? "を供えた" : "を差し出した");
 
-        public const string ShrineLead = "古い祠がある。消耗品を 1 つ供えるか、何もせずに通り過ぎるかを選ぶ。";
+        public const string ShrineLead = "石の祭壇がある。消耗品を 1 つ供えるか、何もせずに通り過ぎるかを選ぶ。";
 
         public const string ShrineCardLine = "戦闘で使える品を供えると、カードを 1 枚選べる";
 
@@ -103,7 +103,7 @@ namespace Exploration
 
         public const string ShrineNothing = "供える消耗品を持っていない";
 
-        /// <summary>What a 古い祠 gives for one offer, under its button.</summary>
+        /// <summary>What a 石の祭壇 gives for one offer, under its button.</summary>
         public static string ShrineNote(ChestContents gift) => gift.Cards > 0 ? "カードを 1 枚選べる" : FoundPages(gift.Pages);
 
         /// <summary>竜脂 beside a path a 倒木 shut. An item slot on the map holds 11 characters a line.</summary>

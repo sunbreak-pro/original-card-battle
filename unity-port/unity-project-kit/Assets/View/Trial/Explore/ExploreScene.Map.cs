@@ -516,7 +516,7 @@ namespace Trial.Explore
             NodePanel up = na.Row <= nb.Row ? na : nb, down = ReferenceEquals(up, na) ? nb : na;
             Vector2 pu = NodePos(up), pd = NodePos(down);
             Tunnel t = e.Path ?? StrataSize.TunnelBetween(new MapPoint(pu.x, pu.y), up.Kind, new MapPoint(pd.x, pd.y), down.Kind);
-            return ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours, Pictures != null);
+            return ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours, Pictures?.Inks);
         }
 
         /// <summary>One node of the map on screen, with its pointer handlers.</summary>

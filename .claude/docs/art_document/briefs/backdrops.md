@@ -107,7 +107,7 @@ Semi-realistic painterly fantasy environment painting, wide panoramic view of an
 - **下絵**: 前のボス戦の絵から、手前の大木・柱・水晶・崖を**同じ大きさのまま**切り抜き、画面の両端へ寄せます。空いた間に、奥まで続く景色を大きな明暗だけで描きます。地面は前の絵のものを敷きます
 - **描き方**: 下絵から画像から画像で描きます（`restyle-zimage`、1920×1088、強さ 0.6。0.72 も試し、0.6 を選びました）
 - **仕上げ**: `python .claude/skills/visual-production-pipeline/scripts/open_backdrop.py <描いた絵のフォルダ> <前の絵のフォルダ> <出力先>`。明るさ・明暗の差・色の濃さを前の絵に合わせます。`finish/backdrops.json` の 5 枚分の値は、前の絵を作るときだけに使います
-- **地面の横線**: 戦闘の地面の覆いは、y 555 でいきなり 12 % の濃さから始まります（`BackdropArt.cs`）。霧の多い絵では横線に見えるので、2・3・4・6 層は絵の側を先に明るくして消します
+- **地面の横線**: 戦闘の地面の覆いは、y 736（`BattleLayout.HorizonY`）でいきなり 12 % の濃さから始まります（`BackdropArt.cs`）。霧の多い絵では横線に見えるので、2・3・4・6 層は絵の側を先に明るくして消します
 - **材料の置き場**: 描いた絵・下絵・前の絵は、プロジェクトの共有フォルダの `backgrounds/work/big/`（`open-raw/` と `open-before/`）です
 
 5 枚とも、文の先頭は次のとおりです。

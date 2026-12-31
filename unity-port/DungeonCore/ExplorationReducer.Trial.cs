@@ -69,7 +69,7 @@ namespace DungeonCore
         /// (試作で決めたこと: §5 does not say a meal may kill).
         /// 受けない: nothing.
         /// <paramref name="offerSlot"/> (0 or more, on an accepted event with a choice) hands over the consumable in
-        /// that slot in place of the event's cost; a 古い祠 always asks for one (tools_and_consumables_v4.md §3.2).
+        /// that slot in place of the event's cost; a 石の祭壇 always asks for one (tools_and_consumables_v4.md §3.2).
         /// </summary>
         public static ExplorationState ApplyEvent(ExplorationState state, EventKind kind, bool accept, int offerSlot = -1)
         {

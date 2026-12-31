@@ -9,10 +9,23 @@ namespace Exploration.Tests
     public class MapArtTests
     {
         [Test]
-        public void OnlyTheFirstLayerIsPainted()
+        public void EveryPictureOfTheLairIsPainted()
         {
-            Assert.That(MapArt.ForLayer(1), Is.Not.Null);
-            for (int layer = 2; layer <= Lair.LayerCount; layer++) Assert.That(MapArt.ForLayer(layer), Is.Null, $"layer {layer}");
+            foreach (LayerProfile profile in Lair.Profiles) Assert.That(MapArt.ForLayer(profile.BackdropLayer), Is.Not.Null, $"{profile}");
+            Assert.That(MapArt.ForLayer(Lair.BackdropCount + 1), Is.Null);
+        }
+
+        [Test]
+        public void TheKingsPlaceOnTheStarChartIsAVoidRoundIt()
+        {
+            MapArt stars = MapArt.ForLayer(7);
+            var all = stars.All().ToList();
+            Assert.That(all, Is.Unique);
+            Assert.That(all, Has.Member("ExploreMap/journal-7/void").And.No.Member("ExploreMap/journal-7/mark-20"));
+            Assert.That(stars.Mark(Wood.BossMark), Is.EqualTo(stars.Pale(Wood.BossMark)));
+            Assert.That(stars.MarkBox(Wood.BossMark, 23f).Side, Is.GreaterThan(2f * stars.MarkBox(1, 16f).Side));
+            Assert.That(stars.MarkBox(1, 16f), Is.EqualTo(MapArt.ForLayer(2).MarkBox(1, 16f)));
+            Assert.That(stars.Inks, Is.Not.SameAs(MapArt.ForLayer(2).Inks));
         }
 
         [Test]

@@ -90,10 +90,10 @@ namespace Trial.Explore
             "stroke: " + p.TunnelFar + "; stroke-width: " + Num(s.TunnelWidth) + "; stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
 
         /// <summary>A path of the painted map, not walked and not open.</summary>
-        private const string PaperPathCss = MapArt.PathFar + " stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
+        private const string PaperPathCss = MapInks.PathFar + " stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
 
         /// <summary>What lies under it: clean paper along a walked path, the dark rims of an open one's dots.</summary>
-        private const string PaperUnderCss = MapArt.PathFarUnder + " stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
+        private const string PaperUnderCss = MapInks.PathFarUnder + " stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
 
         /// <summary>A tunnel walked: lit by the place.</summary>
         private static string TunnelWalkedCss(StrataPalette p) => "stroke: " + p.TunnelWalked + ";";
@@ -105,12 +105,13 @@ namespace Trial.Explore
         /// The edge of a strata map drawn as tunnel <paramref name="t"/>: the thick curve, driven like a plain edge
         /// (SetClass / the draw-in).
         /// </summary>
-        public static ExploreEdgeView MakeTunnel(RectTransform parent, EdgeLine e, Tunnel t, StrataLayout s, StrataPalette p, bool onPaper = false)
+        public static ExploreEdgeView MakeTunnel(RectTransform parent, EdgeLine e, Tunnel t, StrataLayout s, StrataPalette p, MapInks inks = null)
         {
             if (t == null) throw new ArgumentNullException(nameof(t));
             var v = new ExploreEdgeView { Edge = e, X1 = t.Start.X, Y1 = t.Start.Y, X2 = t.End.X, Y2 = t.End.Y, Tunnel = t };
             v.G = Ui.Div(parent, "g", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
             string d = Curve(t, false);
+            bool onPaper = inks != null; // the painted map
             string baseCss = onPaper ? PaperPathCss : TunnelCss(s, p);
 
             if (onPaper)
@@ -118,17 +119,17 @@ namespace Trial.Explore
                 v.Under = PathGraphic.Make(v.G, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-path-under");
                 v._under = v.Under.Add(LineLayer(d, PaperUnderCss));
                 v._underStates = CssStates.Of(v.Under).Base(PaperUnderCss)
-                    .State("." + ClsKnown, MapArt.PathKnownUnder)
-                    .State("." + ClsWalked, MapArt.PathWalkedUnder)
-                    .State("." + ClsLit, MapArt.PathLitUnder);
+                    .State("." + ClsKnown, inks.PathKnownUnder)
+                    .State("." + ClsWalked, inks.PathWalkedUnder)
+                    .State("." + ClsLit, MapInks.PathLitUnder);
                 v._underStates.Apply(instant: true);
             }
             v.Base = PathGraphic.Make(v.G, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-tunnel");
             v._base = v.Base.Add(LineLayer(d, baseCss));
             v._states = CssStates.Of(v.Base).Base(baseCss)
-                .State("." + ClsKnown, onPaper ? MapArt.PathKnown : "")
-                .State("." + ClsWalked, onPaper ? MapArt.PathWalked : TunnelWalkedCss(p))
-                .State("." + ClsLit, onPaper ? MapArt.PathLit : TunnelLitCss(p));
+                .State("." + ClsKnown, onPaper ? inks.PathKnown : "")
+                .State("." + ClsWalked, onPaper ? inks.PathWalked : TunnelWalkedCss(p))
+                .State("." + ClsLit, onPaper ? MapInks.PathLit : TunnelLitCss(p));
             v._states.Apply(instant: true);
             return v;
         }

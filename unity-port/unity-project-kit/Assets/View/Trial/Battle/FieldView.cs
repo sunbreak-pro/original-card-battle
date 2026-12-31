@@ -1074,9 +1074,9 @@ namespace Trial.Battle
         /// <summary>Set once, as the battle opens: a parasite that rises later, or an enemy that falls, does not move the camera.</summary>
         private void SetCamera(FloorFrame fl, List<FrameEnemy> enemies)
         {
-            var ids = new List<string>();
-            foreach (FrameEnemy e in enemies) ids.Add(e.U.ArtId);
-            _camera = BattleCamera.For(_layerNo, _env.NodeKind == BattleNodeKind.Boss, ids, fl != null ? fl.Cells : 0);
+            var foes = new List<(string, int)>();
+            foreach (FrameEnemy e in enemies) foes.Add((e.U.ArtId, e.Size));
+            _camera = BattleCamera.For(_layerNo, _env.NodeKind == BattleNodeKind.Boss, foes, fl != null ? fl.Cells : 0);
             _env.Geom.Camera = _camera;
             _floor.SetCamera(_camera);
             _backdrop.SetNear(_camera.Near);

@@ -261,8 +261,8 @@ namespace Trial.Bridge
         public List<int> TraceLayers { get; set; } = new List<int>();
         public bool CarvingKnown { get; set; }
 
-        /// <summary>The wood the life before came back from, or null: the life enters a new one. Written only when there is one, so an older start reads and writes as before.</summary>
-        public WoodRecord Wood { get; set; }
+        /// <summary>The woods the lives before left standing; the life enters a new one on every other layer. Written only when there are some, so an older start reads and writes as before.</summary>
+        public WoodRecords Woods { get; set; } = WoodRecords.None;
 
         /// <summary>The journal the heir carries (Inheritance.heirJournal's object, as JSON: { Disclosure, Pages, Memo, Scribbles }).</summary>
         public object Journal { get; set; }
@@ -286,6 +286,9 @@ namespace Trial.Bridge
 
         /// <summary>The life was begun under a time limit on each layer in place of the calendar's days (RunStart.DayAndNight). Written only when set.</summary>
         public bool DayAndNight { get; set; }
+
+        /// <summary>The layers under the first are woods too (WildMap); a life begun before keeps MapGenerator's maps there, which its saved steps were taken on. Written only when set.</summary>
+        public bool DeepWoods { get; set; }
 
         /// <summary>The bosses' 証 the explorer sets out with (BossProofs), or null: none. Written only when set.</summary>
         public List<BossProof> Proofs { get; set; }
@@ -326,10 +329,11 @@ namespace Trial.Bridge
                     rows.Add(new JsonObject { ["cardId"] = m.CardId, ["ticks"] = m.Ticks, ["rank"] = m.Rank });
                 o["mastery"] = rows;
             }
-            if (Wood != null) o["wood"] = PlayerKnowledge.WoodToJson(Wood);
+            PlayerKnowledge.WoodsToJson(o, Woods, "wood", "woods");
             if (Owned != null) o["owned"] = new List<object>(Owned);
             if (PicksGrowth) o["picksGrowth"] = true;
             if (DayAndNight) o["dayAndNight"] = true;
+            if (DeepWoods) o["deepWoods"] = true;
             if (Proofs != null && Proofs.Count > 0)
                 o["proofs"] = Proofs.Select(p => (object)new JsonObject { ["boss"] = p.BossId, ["use"] = p.Use?.ToString() }).ToList();
             return o;
@@ -365,7 +369,7 @@ namespace Trial.Bridge
                 }
             }
             s.CarvingKnown = JsonNumber.Truthy(o["carvingKnown"]);
-            s.Wood = PlayerKnowledge.WoodFromJson(o["wood"]);
+            s.Woods = PlayerKnowledge.WoodsFromJson(o, "wood", "woods");
             s.Journal = o["journal"];
             s.Choice = ChoiceData.FromJson(o["choice"]);
             object mastery = o["mastery"];
@@ -384,6 +388,7 @@ namespace Trial.Bridge
             }
             s.PicksGrowth = JsonNumber.Truthy(o["picksGrowth"]);
             s.DayAndNight = JsonNumber.Truthy(o["dayAndNight"]);
+            s.DeepWoods = JsonNumber.Truthy(o["deepWoods"]);
             object proofs = o["proofs"];
             if (proofs != null)
             {

@@ -46,6 +46,8 @@ namespace Trial.Battle
     {
         /// <summary>The part that takes up room on the floor (0 = the silhouette's).</summary>
         public float Width;
+        /// <summary>Of an enemy on two cells: from its foremost foot to its hindmost, which the two are made wide enough for (BattleCamera).</summary>
+        public float Span;
         /// <summary>The painted part's edges, tail and leaves included.</summary>
         public float Left, Right;
         /// <summary>The point the omen's foot stands over: the horns' top, or a free place beside the head.</summary>
@@ -68,9 +70,8 @@ namespace Trial.Battle
         private static readonly Dictionary<string, ArtMarks> Marks = new Dictionary<string, ArtMarks>(StringComparer.Ordinal)
         {
             ["polearm_warped"] = new ArtMarks(202f, 1534f, 320f, 640f, 1536f),
-            // Under its shoulders, not its middle: the neck and the head are half its length, and at gap 0 the head would
-            // cover the player.
-            ["shadow_hound"] = new ArtMarks(20f, 630f, 520f, 1308f, 630f),
+            // The middle of its four feet, which stand on two cells
+            ["shadow_hound"] = new ArtMarks(20f, 630f, 648f, 1308f, 630f),
             ["sprout_stag"] = new ArtMarks(8f, 900f, 360f, 719f, 907f),
             // The middle of its four hooves
             ["vine_crown_stag"] = new ArtMarks(121f, 1515f, 745f, 1656f, 1656f),
@@ -101,7 +102,7 @@ namespace Trial.Battle
             ["polearm_warped"] = new ArtBody { Left = 19f, Right = 637f, Omen = new StagePoint(390f, 433f), Head = new StagePoint(300f, 520f) },
             ["shadow_hound"] = new ArtBody
             {
-                Width = 540f, Left = 58f, Right = 1308f, Omen = new StagePoint(600f, 20f), Chest = new StagePoint(470f, 290f), Head = new StagePoint(140f, 320f),
+                Width = 540f, Span = 910f, Left = 58f, Right = 1308f, Omen = new StagePoint(600f, 20f), Chest = new StagePoint(470f, 290f), Head = new StagePoint(140f, 320f),
             },
             // Over the leaves on its back, right of the miasma that rises from the antlers
             ["sprout_stag"] = new ArtBody
@@ -112,7 +113,7 @@ namespace Trial.Battle
             // it would lie on the player once the two stand close.
             ["vine_crown_stag"] = new ArtBody
             {
-                Width = 720f, Left = 151f, Right = 1584f, Omen = new StagePoint(870f, 590f), Chest = new StagePoint(480f, 780f), Head = new StagePoint(300f, 440f),
+                Width = 720f, Span = 800f, Left = 151f, Right = 1584f, Omen = new StagePoint(870f, 590f), Chest = new StagePoint(480f, 780f), Head = new StagePoint(300f, 440f),
             },
             // Over the cap, not the staff beside it
             ["mushroom_folk"] = new ArtBody
