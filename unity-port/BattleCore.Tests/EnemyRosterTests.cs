@@ -31,15 +31,15 @@ namespace BattleCore.Tests
         // ---- The roster ----
 
         [Test]
-        public void TheRoster_HoldsTwentyThreeEnemies_InRosterOrder()
+        public void TheRoster_HoldsTwentyTwoEnemies_InRosterOrder()
         {
-            // roster §1.8: sixteen normal (§2.1〜§2.16), three elite (§3.1〜§3.3), layer 1's boss (§17.1), three bosses (§4〜§6).
+            // roster §1.8: fifteen normal (§2.1〜§2.15), three elite (§3.1〜§3.3), layer 1's boss (§17.1), three bosses (§4〜§6).
             Assert.Multiple(() =>
             {
                 Assert.That(Enemies.All.Select(e => e.Id), Is.EqualTo(new[]
                 {
                     "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter", "mist_archer", "twin_blade_warped", "polearm_crystal", "sprout_stag", "mushroom_folk", "forest_slime",
-                    "snare_bloom", "great_moth", "twig_imp", "forest_pelter", "forest_piper", "forest_hexer",
+                    "snare_bloom", "great_moth", "twig_imp", "forest_pelter", "forest_piper",
                     "armored_warden", "pack_alpha", "polearm_unyielding",
                     "vine_crown_stag", "miasma_priest", "abyss_angler", "distortion_root",
                 }));
@@ -52,15 +52,15 @@ namespace BattleCore.Tests
             });
         }
 
-        [TestCase(EnemyRank.Normal, 16, 60, 100, 10, 2, 1)]
+        [TestCase(EnemyRank.Normal, 15, 60, 100, 10, 2, 1)]
         [TestCase(EnemyRank.Elite, 3, 110, 120, 12, 3, 2)]
         [TestCase(EnemyRank.Boss, 3, 140, 200, 14, 3, 2)]
         public void EachRank_KeepsToTheRosterScale(EnemyRank rank, int count, int hpMin, int hpMax, int stamina, int recovery, int actions)
         {
             // roster §0 (v4.4, #204): HP, max stamina and recovery by rank; §1.3: elites and bosses act twice.
             // 蔓冠の大鹿 is lighter than its rank on purpose (§17.1), and TheCrownedStag_IsLighterThanABoss reads it.
-            // 瘴牙の走竜 is below its rank's 60 (§2.2): HP 56 is decided. 大きな蛾 is hard to reach and the four of §2.13〜§2.16 only come beside others (§2.12).
-            var light = new Dictionary<string, int> { ["shadow_hound"] = 56, ["great_moth"] = 45, ["twig_imp"] = 22, ["forest_pelter"] = 18, ["forest_piper"] = 28, ["forest_hexer"] = 28 };
+            // 瘴牙の走竜 is below its rank's 60 (§2.2): HP 56 is decided. 大きな蛾 is hard to reach and the three of §2.13〜§2.15 only come beside others (§2.12).
+            var light = new Dictionary<string, int> { ["shadow_hound"] = 56, ["great_moth"] = 45, ["twig_imp"] = 22, ["forest_pelter"] = 18, ["forest_piper"] = 28 };
             // A host's HP counts its parasite's (§1.9): both have to go to 0.
             var ofRank = Enemies.All.Where(e => e.Rank == rank && e != Enemies.VineCrownStag).ToList();
             Assert.Multiple(() =>
@@ -410,7 +410,6 @@ namespace BattleCore.Tests
             ["twig_imp"] = "twig_poke:A:攻 imp_pounce:A:攻 imp_hop:Sk:移 leaf_hide:G:防",
             ["forest_pelter"] = "seed_pop:A:攻 seed_lob:A:攻 seed_roll:Sk:移 seed_hop:A:攻 husk_close:G:防",
             ["forest_piper"] = "willow_song:Sk:技 willow_veil:G:防 branch_brush:A:攻 willow_drift:G:移",
-            ["forest_hexer"] = "mire_breath:Sk:技 weary_breath:Sk:技 tongue_flick:A:攻 frog_hop:Sk:移",
             ["armored_warden"] = "iron_wall:St:構 helm_splitter:A:攻 push_shield:A:攻 shield_bash:A:攻 advance_guard:G:移 brace:G:防",
             ["pack_alpha"] = "hunt_stance:St:構 rend:A:攻 pounce:A:攻 herd:Sk:技 howl:Sk:技 crouch:G:防",
             ["polearm_unyielding"] = "set_spear:St:構 long_thrust:A:攻 haft_shove:Sk:技 hook_in:Sk:技 plate_guard:G:防 clank_on:G:移",
@@ -551,7 +550,6 @@ namespace BattleCore.Tests
             ["twig_imp"] = "twig_poke leaf_hide | imp_pounce leaf_hide | imp_hop leaf_hide",
             ["forest_pelter"] = "seed_hop husk_close | seed_pop husk_close | seed_lob seed_roll",
             ["forest_piper"] = "willow_song willow_veil branch_brush | willow_song willow_veil branch_brush | willow_song willow_drift",
-            ["forest_hexer"] = "weary_breath tongue_flick | weary_breath tongue_flick | mire_breath frog_hop",
             ["armored_warden"] = "helm_splitter shield_bash brace | push_shield advance_guard brace | iron_wall advance_guard brace",
             ["pack_alpha"] = "rend herd crouch | pounce crouch howl | hunt_stance pounce howl",
             ["polearm_unyielding"] = "haft_shove plate_guard | long_thrust plate_guard | set_spear hook_in clank_on",
@@ -591,7 +589,6 @@ namespace BattleCore.Tests
             ["twig_imp"] = "twig_poke:— imp_pounce:— imp_hop:— leaf_hide:—",
             ["forest_pelter"] = "seed_pop:— seed_lob:— seed_roll:— seed_hop:— husk_close:—",
             ["forest_piper"] = "willow_song:— willow_veil:— branch_brush:— willow_drift:—",
-            ["forest_hexer"] = "mire_breath:— weary_breath:— tongue_flick:— frog_hop:—",
             ["armored_warden"] = "iron_wall:— helm_splitter:GapAtMost/BreakBonus/1 push_shield:— shield_bash:Combo/PowerBonus/3[Attack] advance_guard:— brace:—",
             ["pack_alpha"] = "hunt_stance:— rend:— pounce:GapAtLeast/PowerBonus/5@2 herd:— howl:— crouch:Reserve/GuardBonus/3@5",
             ["polearm_unyielding"] = "set_spear:— long_thrust:Combo/PowerBonus/3[Skill] haft_shove:— hook_in:— plate_guard:Reserve/GuardBonus/3@5 clank_on:—",
