@@ -12,7 +12,7 @@ namespace Depiction
     {
         private static readonly Dictionary<string, FoeActs> ByArtId = new Dictionary<string, FoeActs>(StringComparer.Ordinal)
         {
-            // 錆槍の竜兵: it hardly moves while it waits. It lowers its spear, takes it in both hands and thrusts it in a long step; it dies on its back, the spear let go. Its arms are painted anew as parts that bend at the shoulder, elbow and wrist; their angles are worked out from where the hands hold the spear
+            // 錆槍の竜兵: it hardly moves while it waits. It lifts its spear over its head in both hands and brings it down in a long step; it dies on one knee, its head bowed, still holding on to the spear. Its arms are painted anew as parts that bend at the shoulder, elbow and wrist; their angles are worked out from where the hands hold the spear
             ["polearm_warped"] = new FoeActs
             {
                 Clear = 175f,
@@ -60,27 +60,29 @@ namespace Depiction
                 {
                     Tracks = new[]
                     {
-                        ("wind", "0:0 260:44 350:30"),
-                        ("go", "0:0 270:0 410:0.92i 450:1 760:1"),
-                        ("rot", "0:0 260:7 330:6 450:-15i 540:-13 760:-12"),
-                        ("up", "0:0 260:-4 360:10 450:-10i 760:-8"),
-                        ("spear", "0:0 40:-6.2l 80:-21.8l 120:-42l 160:-62.2l 200:-77.8l 240:-84l 280:-82.7l 320:-81.1l 350:-80.8l 380:-79.6l 410:-77.4l 450:-73l 500:-73.4l 560:-74l 640:-74.4l 760:-75l"),
-                        ("upper", "0:0 40:-3l 80:-10.1l 120:-18.6l 160:-26.2l 200:-31.4l 240:-33.2l 280:-36.2l 320:-39.9l 350:-38.3l 380:-28.4l 410:-10.4l 450:36.8l 500:31.8l 560:27.3l 640:25.8l 760:23.4l"),
-                        ("fore", "0:0 40:2.7l 80:8.3l 120:13.4l 160:16l 200:16.4l 240:16.2l 280:16.4l 320:16.3l 350:15.7l 380:10.9l 410:-3.7l 450:-77.4l 500:-67.1l 560:-58.2l 640:-55.4l 760:-50.8l"),
-                        ("fist", "0:0 40:-4.7l 80:-15.6l 120:-28.3l 160:-39.5l 200:-47.2l 240:-50.1l 280:-46.4l 320:-41.3l 350:-42l 380:-46.1l 410:-47.9l 450:-17.7l 500:-23.4l 560:-28.3l 640:-29.9l 760:-32.6l"),
-                        ("rupper", "0:0 40:0l 80:0.5l 120:8.8l 160:-7l 200:-32.4l 240:-43.7l 280:-45.6l 320:-47.2l 350:-45.1l 380:-33.2l 410:-11.8l 450:30.8l 500:28.3l 560:25.2l 640:24l 760:21.8l"),
-                        ("rfore", "0:0 40:0l 80:-0.2l 120:-3.7l 160:36.3l 200:86.1l 240:106.3l 280:103.5l 320:99.3l 350:98.5l 380:94.5l 410:82.4l 450:37.8l 500:41.5l 560:46.1l 640:48.1l 760:51.6l"),
-                        ("rfist", "0:0 40:0l 80:0.3l 120:4.9l 160:-14.5l 200:-43.7l 240:-57.2l 280:-51.4l 320:-44.1l 350:-45.1l 380:-51.9l 410:-59.2l 450:-53.3l 500:-54.9l 560:-56.9l 640:-58l 760:-59.9l"),
-                        ("head", "0:0 260:-6 450:12 760:10"),
-                        ("leg", "0:0 260:-14 450:40i 760:36"),
-                        ("shin", "0:0 260:-10 370:-46 450:-22 760:-20"),
+                        ("wind", "0:0 230:34 330:38"),
+                        ("go", "0:0 300:0 420:0.92i 450:1 760:1"),
+                        ("rot", "0:0 230:10 330:14 450:-17i 530:-14 760:-13"),
+                        ("up", "0:0 230:0 270:-4 370:26o 450:-10i 760:-8"),
+                        ("spear", "0:0 40:0.3l 80:1.1l 120:2.1l 160:3.1l 200:3.8l 240:4.1l 280:6.5l 320:8.9l 340:7.9l 355:2.3l 370:-8l 385:-23.2l 400:-40.4l 415:-53.5l 432:-68.3l 450:-84l 475:-89.9l 500:-93.2l 560:-93.9l 640:-93l 760:-92l"),
+                        ("upper", "0:0 40:0.2l 80:15.1l 120:64.8l 160:103.2l 200:124.5l 240:130.5l 280:132.6l 320:134.6l 340:133.1l 355:125l 370:110.3l 385:88.4l 400:62.6l 415:40.3l 432:25.9l 450:31l 475:31.5l 500:36.1l 560:35.4l 640:31.7l 760:27.9l"),
+                        ("fore", "0:0 40:14.2l 80:41l 120:49.3l 160:23.7l 200:-6.7l 240:-17.1l 280:-19.6l 320:-22.2l 340:-20.2l 355:-10l 370:4.3l 385:15.6l 400:18.3l 415:15.7l 432:-4.5l 450:-53l 475:-66.6l 500:-83.9l 560:-84l 640:-74.9l 760:-65.6l"),
+                        ("fist", "0:0 40:-14.2l 80:-55.2l 120:-112.4l 160:-124.4l 200:-114.7l 240:-110.1l 280:-107.8l 320:-105.3l 340:-106.6l 355:-113.2l 370:-121l 385:-122.6l 400:-113.2l 415:-98.7l 432:-76.1l 450:-45.2l 475:-36.8l 500:-26.7l 560:-26.5l 640:-31.2l 760:-35.9l"),
+                        ("rupper", "0:0 40:0l 80:3.8l 120:30l 160:59.2l 200:88.8l 240:93.9l 280:95.9l 320:98.2l 340:94.7l 355:85.3l 370:72.6l 385:59.9l 400:48.9l 415:37.7l 432:31.2l 450:32l 475:30.1l 500:29.5l 560:29.2l 640:28l 760:26.7l"),
+                        ("rfore", "0:0 40:0l 80:-0.8l 120:-2.4l 160:25l 200:39.5l 240:39.6l 280:36.7l 320:33.6l 340:35.8l 355:42.7l 370:51.2l 385:58.6l 400:64.1l 415:68.5l 432:68.6l 450:63.2l 475:66l 500:67l 560:67.3l 640:68.3l 760:69.4l"),
+                        ("rfist", "0:0 40:0l 80:1l 120:1.6l 160:-22.2l 200:-44.9l 240:-48.7l 280:-45.8l 320:-42.8l 340:-42.4l 355:-44.9l 370:-50.1l 385:-58.4l 400:-68.4l 415:-73.3l 432:-80.2l 450:-89.8l 475:-96l 500:-99.4l 560:-100l 640:-99.1l 760:-97.9l"),
+                        ("head", "0:0 230:7 330:9 450:-8i 540:6 760:4"),
+                        ("leg", "0:0 230:-10 330:-14 370:20 450:38i 760:35"),
+                        ("shin", "0:0 230:-6 370:-46 450:-20 760:-18"),
                         ("nearshin", "0:0 300:0 450:-20 760:-18"),
-                        ("tail", "0:0 260:-14 450:20 760:12"),
+                        ("tail", "0:0 230:-14 330:-18 450:22 760:12"),
+                        ("shake", "0:0 445:0 450:7 620:0"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(420f, ActFxKind.Streak, 7, 90f, 190f, 260f, 0xffe9c8, 0xffffff) { At = P(30f, 150f), OnHero = true, Box = P(120f, 26f), Direction = 180f, Spread = 4f, Near = 40f, Far = 150f },
+                        new ActFx(415f, ActFxKind.Claw, 1, 330f, 330f, 260f, 0xfff2d8) { At = P(40f, 170f), OnHero = true, Direction = 125f },
                         new ActFx(445f, ActFxKind.Flash, 1, 30f, 130f, 200f, 0xffe9c8) { At = P(10f, 150f), OnHero = true },
+                        new ActFx(445f, ActFxKind.Wisp, 9, 26f, 76f, 560f, 0xb0a588, 0x8d8570) { At = P(0f, 6f), OnHero = true, Box = P(150f, 0f), Direction = -90f, Spread = 170f, Near = 20f, Far = 80f },
                         new ActFx(440f, ActFxKind.Wisp, 7, 24f, 60f, 480f, 0xb0a588) { At = P(40f, 1480f), Box = P(140f, 0f), Direction = 10f, Spread = 60f, Near = 20f, Far = 80f },
                     },
                 },
@@ -105,32 +107,33 @@ namespace Depiction
                 },
                 Fall = new FoeAct
                 {
-                    LengthMs = 1300f,
+                    LengthMs = 1500f,
                     Tracks = new[]
                     {
-                        ("wind", "0:0 200:40o 1000:84"),
-                        ("rot", "0:0 200:12o 380:16 760:118i 850:110 950:114 1300:114"),
-                        ("up", "0:0 380:0 760:26i 1300:26"),
-                        ("head", "0:0 200:16o 420:-6 760:-14 1300:-10"),
-                        ("spear", "0:0.0 100:-3.0l 200:-6.0l 240:-23.2l 280:-39.3l 320:-53.7l 360:-66.2l 400:-76.7l 440:-86.8l 480:-96.9l 520:-107.0l 560:-117.2l 590:-124.8l 620:-132.4l 650:-140.4l 680:-149.4l 710:-159.4l 740:-170.3l 760:-178.2l 790:-176.6l 820:-173.7l 850:-172.2l 900:-173.7l 950:-175.2l 1300:-175.2l"),
-                        ("spearX", "0:0.0 100:0.0l 200:0.0l 240:-33.6l 280:-60.8l 320:-96.8l 360:-146.6l 400:-202.1l 440:-257.4l 480:-295.3l 520:-318.2l 560:-313.9l 590:-283.4l 620:-222.7l 650:-158.0l 680:-74.7l 710:27.7l 740:147.9l 760:236.1l 790:220.8l 820:192.2l 850:176.6l 900:190.7l 950:204.6l 1300:199.2l"),
-                        ("spearY", "0:0.0 100:0.0l 200:0.0l 240:-45.3l 280:-126.5l 320:-235.4l 360:-353.3l 400:-464.3l 440:-578.3l 480:-703.0l 520:-849.8l 560:-1016.0l 590:-1147.7l 620:-1278.7l 650:-1331.4l 680:-1376.9l 710:-1409.0l 740:-1420.5l 760:-1412.9l 790:-1414.6l 820:-1416.6l 850:-1417.0l 900:-1415.8l 950:-1414.1l 1300:-1409.8l"),
-                        ("upper", "0:0 200:-14 460:52 760:30i 1300:26"),
-                        ("fore", "0:0 200:-10 460:26 760:44 1300:48"),
-                        ("fist", "0:0 460:24 1300:16"),
-                        ("rupper", "0:0 200:-20 460:-46 760:-12i 1300:-8"),
-                        ("rfore", "0:0 200:26 460:48 760:16 1300:12"),
-                        ("leg", "0:0 200:24 760:34 1300:30"),
-                        ("shin", "0:0 200:-16 760:-40 1300:-34"),
-                        ("nearshin", "0:0 200:-14 760:-44 1300:-40"),
-                        ("tail", "0:0 200:-9 760:-24 1300:-24"),
-                        ("dark", "0:1 500:1 1150:0.45"),
-                        ("fade", "0:1 950:1 1300:0"),
+                        ("wind", "0:0 170:9o 600:22 1500:24"),
+                        ("rot", "0:0 170:5o 600:-8i 780:-15 1500:-19"),
+                        ("up", "0:0 170:0 600:-78i 690:-72 1500:-76"),
+                        ("head", "0:0 170:13o 600:-8 860:-25 1500:-29"),
+                        ("spear", "0:0 60:0.2l 120:0.2l 170:0.3l 240:0.2l 310:0l 380:0.2l 440:0.7l 500:1.7l 550:3l 600:5l 645:5.8l 690:7.5l 780:10l 900:9.9l 1100:10.3l 1500:11.2l"),
+                        ("spearX", "0:0 60:0l 120:0l 170:0l 240:0l 310:0l 380:0.1l 440:0.3l 500:1.3l 550:3.1l 600:6.4l 645:7.5l 690:9.8l 780:13.1l 900:13.4l 1100:14.9l 1500:17.5l"),
+                        ("spearY", "0:0 60:0l 120:0l 170:0l 240:2l 310:7.8l 380:17.6l 440:29.2l 500:43.6l 550:57.7l 600:73.7l 645:73.7l 690:73.8l 780:74.5l 900:77l 1100:82l 1500:88.3l"),
+                        ("upper", "0:0 60:7.7l 120:12.6l 170:14l 240:16.2l 310:21.8l 380:29.9l 440:39.5l 500:53.2l 550:69.9l 600:93l 645:90.3l 690:92.2l 780:106l 900:106l 1100:110.1l 1500:118.6l"),
+                        ("fore", "0:0 60:-15.8l 120:-26.5l 170:-29.6l 240:-29.3l 310:-27l 380:-21.5l 440:-14.7l 500:-7.8l 550:-5l 600:-10l 645:0.4l 690:14.6l 780:22.4l 900:21.8l 1100:21l 1500:19.3l"),
+                        ("fist", "0:0 60:8.2l 120:14.1l 170:15.8l 240:13.3l 310:5.3l 380:-8.2l 440:-24.2l 500:-44.1l 550:-62.5l 600:-79l 645:-86.1l 690:-100.7l 780:-120.4l 900:-119.9l 1100:-122.9l 1500:-128.9l"),
+                        ("rupper", "0:0 170:-12o 600:6i 800:12 1500:14"),
+                        ("rfore", "0:0 170:26o 600:10i 800:4 1500:2"),
+                        ("leg", "0:0 170:6 600:74 1500:74"),
+                        ("shin", "0:0 170:0 600:-68 1500:-68"),
+                        ("nearshin", "0:0 170:0 600:-80i 1500:-82"),
+                        ("tail", "0:0 170:-9 680:12 1500:14"),
+                        ("dark", "0:1 700:1 1350:0.45"),
+                        ("fade", "0:1 1080:1 1500:0"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(615f, ActFxKind.Wisp, 6, 24f, 60f, 500f, 0xb0a588, 0x8d8570) { At = P(-77f, 1931f), Box = P(40f, 500f), Direction = -90f, Spread = 150f, Near = 10f, Far = 50f },
-                        new ActFx(750f, ActFxKind.Wisp, 14, 30f, 90f, 640f, 0xb0a588, 0x8d8570) { At = P(452f, 1065f), Box = P(20f, 1000f), Direction = -90f, Spread = 150f, Near = 16f, Far = 80f },
+                        new ActFx(595f, ActFxKind.Wisp, 10, 30f, 80f, 640f, 0xb0a588, 0x8d8570) { At = P(300f, 1460f), Box = P(420f, 20f), Direction = -90f, Spread = 160f, Near = 16f, Far = 60f },
+                        new ActFx(1000f, ActFxKind.Light, 30, 10f, 20f, 900f, 0xd88a4a, 0xa85a30) { At = P(300f, 1050f), Box = P(420f, 820f), Direction = -70f, Spread = 50f, Near = 30f, Far = 150f },
+                        new ActFx(1000f, ActFxKind.Wisp, 14, 40f, 100f, 850f, 0x7a4a30, 0x5a4636) { At = P(300f, 1100f), Box = P(420f, 700f), Direction = -70f, Spread = 40f, Near = 30f, Far = 110f },
                     },
                 },
             },
@@ -601,7 +604,7 @@ namespace Depiction
                 {
                     new ActBend("root", P(342f, 650f), P(345f, 640f), P(342f, 700f)),
                 },
-                Orbit = new ActOrbit(P(355f, 420f), 470f, 14, 178f, 0x4f8a42, 0x8ab84e, 0x2f6644, 0xa8c860) { Flat = 0.36f, Tilt = -12f },
+                Orbit = new ActOrbit(P(355f, 420f), 470f, 14, 178f, 0x4f8a42, 0x8ab84e, 0x2f6644, 0xa8c860) { Flat = 0.36f, Tilt = -12f, Painted = 6 },
                 Idle = new FoeAct
                 {
                     PeriodMs = 6400f,
@@ -623,7 +626,7 @@ namespace Depiction
                     },
                     Fx = new[]
                     {
-                        new ActFx(320f, ActFxKind.Leaf, 24, 18f, 34f, 660f, 0x4f8a42, 0x8ab84e, 0x2f6644) { At = P(355f, 400f), To = P(110f, 170f), Land = 130f, Lift = 50f, Box = P(360f, 300f), Near = 30f, Far = 120f },
+                        new ActFx(320f, ActFxKind.Leaf, 24, 18f, 34f, 660f, 0x4f8a42, 0x8ab84e, 0x2f6644) { At = P(355f, 400f), Painted = 6, To = P(110f, 170f), Land = 130f, Lift = 50f, Box = P(360f, 300f), Near = 30f, Far = 120f },
                         new ActFx(445f, ActFxKind.Claw, 3, 80f, 120f, 220f, 0xd8f5a8) { At = P(10f, 140f), OnHero = true, Box = P(50f, 110f), Direction = 200f, Near = 20f, Far = 50f },
                     },
                 },
@@ -641,7 +644,7 @@ namespace Depiction
                     },
                     Fx = new[]
                     {
-                        new ActFx(20f, ActFxKind.Leaf, 10, 14f, 28f, 620f, 0x4f8a42, 0x8ab84e, 0x2c5a40) { At = P(355f, 375f), Box = P(400f, 400f), Direction = -20f, Spread = 220f, Near = 50f, Far = 150f, Drop = 60f },
+                        new ActFx(20f, ActFxKind.Leaf, 10, 14f, 28f, 620f, 0x4f8a42, 0x8ab84e, 0x2c5a40) { At = P(355f, 375f), Painted = 6, Box = P(400f, 400f), Direction = -20f, Spread = 220f, Near = 50f, Far = 150f, Drop = 60f },
                     },
                 },
                 Fall = new FoeAct
@@ -661,7 +664,7 @@ namespace Depiction
                     },
                     Fx = new[]
                     {
-                        new ActFx(520f, ActFxKind.Leaf, 34, 18f, 36f, 1000f, 0x4f8a42, 0x8ab84e, 0x2c5a40) { At = P(355f, 375f), Box = P(460f, 460f), Spread = 360f, Near = 80f, Far = 260f, Drop = 60f },
+                        new ActFx(520f, ActFxKind.Leaf, 34, 18f, 36f, 1000f, 0x4f8a42, 0x8ab84e, 0x2c5a40) { At = P(355f, 375f), Painted = 6, Box = P(460f, 460f), Spread = 360f, Near = 80f, Far = 260f, Drop = 60f },
                         new ActFx(480f, ActFxKind.Light, 34, 18f, 38f, 1100f, 0xc4ec78, 0xaade8c) { At = P(355f, 375f), Box = P(320f, 320f), Direction = -90f, Spread = 90f, Near = 60f, Far = 240f },
                     },
                 },
@@ -734,17 +737,18 @@ namespace Depiction
                     },
                 },
             },
-            // 大きな蛾: it rises with its wings wide and beats a gust forward
+            // 大きな蛾: it rears up and fans its wings; it dies swaying down like a dead leaf and lies on its face, its wings flat on the ground
             ["great_moth"] = new FoeActs
             {
                 Bends = new[]
                 {
                     new ActBend("far", P(330f, 560f), P(345f, 590f), P(285f, 480f), new SwayZone(190f, 260f, P(330f, 560f), P(180f, 330f), P(90f, 130f))),
-                    new ActBend("near", P(510f, 620f), P(500f, 640f), P(620f, 520f), new SwayZone(260f, 330f, P(540f, 590f), P(760f, 420f), P(1000f, 80f))),
+                    new ActBend("near", P(510f, 620f), P(480f, 655f), P(560f, 570f), new SwayZone(260f, 330f, P(540f, 590f), P(760f, 420f), P(1000f, 80f))),
                     new ActBend("low", P(560f, 680f), P(540f, 670f), P(680f, 720f), new SwayZone(190f, 250f, P(570f, 690f), P(800f, 740f), P(1040f, 930f))),
                 },
                 Pieces = new[]
                 {
+                    new ActPiece("moth_legs", false, Array.Empty<string>()),
                     new ActPiece("moth_far", false, new[] { "far" }),
                     new ActPiece("moth_low", false, new[] { "low" }),
                     new ActPiece("moth_near", false, new[] { "near" }),
@@ -786,20 +790,24 @@ namespace Depiction
                 },
                 Fall = new FoeAct
                 {
+                    LengthMs = 2900f,
                     Tracks = new[]
                     {
-                        ("wind", "0:0 180:36o 1000:56"),
-                        ("up", "0:0 160:22o 760:-86i 1000:-90"),
-                        ("rot", "0:0 160:20o 420:-16 760:44 1000:48"),
-                        ("near", "0:0 160:18 420:-34 760:-46 1000:-52"),
-                        ("far", "0:0 160:-13 420:14 1000:19"),
-                        ("low", "0:0 160:13 420:-22 1000:-30"),
-                        ("dark", "0:1 300:1 850:0.4"),
-                        ("fade", "0:1 700:1 1000:0"),
+                        ("wind", "0:0 130:24o 520:-58 920:60 1320:-44 1700:22 1960:6"),
+                        ("up", "0:0 130:22o 330:4 520:8 720:-28 920:-22 1120:-54 1320:-48 1510:-74 1700:-72 1960:-60i"),
+                        ("roll", "0:0 130:13o 520:-24 920:16 1320:-34 1700:-26 1960:-68i 2900:-68"),
+                        ("near", "0:0 130:16 520:-12 920:14 1320:6 1700:30 1960:104i 2050:97 2160:104"),
+                        ("far", "0:0 130:-13 520:12 920:-12 1320:10 1700:-6 1960:4i 2050:9 2160:4"),
+                        ("low", "0:0 130:12 520:-10 920:12 1320:4 1700:20 1960:62i 2050:56 2160:62"),
+                        ("sy", "0:1 1700:1 1960:0.6i 2160:0.56"),
+                        ("dark", "0:1 1900:1 2700:0.6"),
+                        ("fade", "0:1 2400:1 2900:0"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(120f, ActFxKind.Light, 38, 12f, 26f, 900f, 0x6ed6ce, 0x82a0d2) { At = P(560f, 460f), Box = P(760f, 560f), Direction = 90f, Spread = 90f, Near = 10f, Far = 80f, Drop = 80f },
+                        new ActFx(120f, ActFxKind.Light, 26, 12f, 26f, 1100f, 0x6ed6ce, 0x82a0d2) { At = P(560f, 460f), Box = P(760f, 560f), Direction = 90f, Spread = 90f, Near = 10f, Far = 80f, Drop = 80f },
+                        new ActFx(800f, ActFxKind.Light, 22, 10f, 22f, 1100f, 0x6ed6ce, 0x82a0d2) { At = P(560f, 460f), Box = P(700f, 500f), Direction = 90f, Spread = 90f, Near = 10f, Far = 60f, Drop = 60f },
+                        new ActFx(1950f, ActFxKind.Light, 24, 10f, 22f, 900f, 0x6ed6ce, 0x82a0d2) { At = P(520f, 700f), Box = P(900f, 500f), Direction = -90f, Spread = 150f, Near = 20f, Far = 90f },
                     },
                 },
             },

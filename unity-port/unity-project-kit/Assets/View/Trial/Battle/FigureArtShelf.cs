@@ -26,6 +26,8 @@ namespace Trial.Battle
             public Sprite down;
             [Tooltip("The standing picture cut into parts (Depiction.FigureRig's, or FoeActs.PartNames), in their order; empty for a figure that is not cut.")]
             public Sprite[] parts = Array.Empty<Sprite>();
+            [Tooltip("The leaves that circle it, side by side (Depiction.FoeActs.LeavesPart); empty for a figure without them.")]
+            public Sprite leaves;
         }
 
         public Entry[] entries = Array.Empty<Entry>();
@@ -77,6 +79,14 @@ namespace Trial.Battle
             Entry e = shelf ? shelf.Find(id) : null;
             if (e == null) return null;
             Sprite s = pose == FigurePose.Act ? e.act : pose == FigurePose.Hit ? e.hit : pose == FigurePose.Down ? e.down : e.idle;
+            return s ? s : null;
+        }
+
+        /// <summary>The leaves that circle `id`; null when there is no picture of them.</summary>
+        public static Sprite LeavesOf(string id)
+        {
+            FigureArtShelf shelf = Loaded;
+            Sprite s = shelf ? shelf.Find(id)?.leaves : null;
             return s ? s : null;
         }
 

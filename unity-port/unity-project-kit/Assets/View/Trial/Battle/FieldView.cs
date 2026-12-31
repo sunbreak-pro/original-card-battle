@@ -511,7 +511,7 @@ namespace Trial.Battle
         {
             Sprite stand = FigureArtShelf.IdleOf(f.ArtId);
             if (!stand) return;
-            f.Worn = FigureArtShelf.Worn(f.ArtId, f.Pose);
+            f.Worn = WornBy(f);
             Sprite picture = FigureArtShelf.Of(f.ArtId, f.Worn);
             Rect sr = stand.rect, pr = picture.rect;
             ArtRect r = ArtStand.Place(f.ArtId, sr.width, sr.height, f.Height, f.Cx);
@@ -553,10 +553,14 @@ namespace Trial.Battle
             f.Aura = FigureAuraView.Of(f.ArtId, f.Body, f.Art, r, f.Idle, acts != null ? f.ToGround : null);
         }
 
+        // An enemy with its own motions stays in the picture they move: a painted pose would take the place of the motion.
+        private static FigurePose WornBy(Fig f) =>
+            f.Side == UnitSide.Enemy && EnemyActs.Of(f.ArtId) != null ? FigurePose.Idle : FigureArtShelf.Worn(f.ArtId, f.Pose);
+
         /// <summary>Changes a painted figure's picture when its pose asks for another one (#1069).</summary>
         private static void WearPose(Fig f)
         {
-            if (!f.Picture || f.Rig != null || FigureArtShelf.Worn(f.ArtId, f.Pose) == f.Worn) return;
+            if (!f.Picture || f.Rig != null || WornBy(f) == f.Worn) return;
             Ui.Clear(f.Art);
             Ui.Clear(f.FlashEl);
             f.Picture = null;
@@ -1904,6 +1908,7 @@ namespace Trial.Battle
             _foes.Clear();
             _foeList.Clear();
             if (_sparkDots) Ui.Remove(_sparkDots);
+            if (_sparkLeaves) Ui.Remove(_sparkLeaves);
             if (_night) Ui.Remove(_night);
             if (_shade) Ui.Remove(_shade);
             if (_vignette) Ui.Remove(_vignette);
