@@ -113,6 +113,7 @@ namespace CommandCore
             Chain("g_fall", "燕落とし", 14, 3, "c_swallow", "c_split") with { Blow = new BlowEffects(Dulls: 6) },
             Chain("g_storm", "黒嵐", 12, 2, "c_whirl", "c_shadow") with { HitsAll = true },
             Chain("g_heaven", "天地断ち", 16, 3, "c_split", "c_oni"),
+            Chain("g_sakuya", "朔夜", 22, 6, "g_eclipse", "shadow") with { HitsAll = true, Blow = new BlowEffects(Pierces: true) },
         };
 
         private static readonly IReadOnlyDictionary<string, ChainDef> ById = All.ToDictionary(c => c.Id, StringComparer.Ordinal);
@@ -143,7 +144,7 @@ namespace CommandCore
         {
             new LineageDef(
                 "shadow", "月影流", CommandStance.Shifting,
-                new[] { "c_shadow", "c_swallow", "c_whirl", "c_arc", "c_moon", "g_storm", "g_eclipse", "g_hien", "g_fall" },
+                new[] { "c_shadow", "c_swallow", "c_whirl", "c_arc", "c_moon", "g_storm", "g_eclipse", "g_sakuya", "g_hien", "g_fall" },
                 new[] { "kesa", "rise", "trip", "shadow", "leap", "focus", "iron", "walk", "deflect" }),
             new LineageDef(
                 "iron", "鋼鉄流", CommandStance.IronWall,
