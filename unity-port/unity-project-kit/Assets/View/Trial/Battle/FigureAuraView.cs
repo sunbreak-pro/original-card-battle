@@ -12,14 +12,15 @@ namespace Trial.Battle
     {
         private readonly AuraSpec _spec;
         private readonly FigureIdle _idle;
-        private readonly Func<SwayPoint, SwayPoint> _moved;
+        private readonly Func<SwayPoint, SwayPoint> _moved, _ground;
         private readonly SoftDots _behind, _front;
 
-        private FigureAuraView(AuraSpec spec, FigureIdle idle, SoftDots behind, SoftDots front)
+        private FigureAuraView(AuraSpec spec, FigureIdle idle, Func<SwayPoint, SwayPoint> ground, SoftDots behind, SoftDots front)
         {
             _spec = spec;
             _idle = idle;
             _moved = idle.Moved;
+            _ground = ground;
             _behind = behind;
             _front = front;
             Draw();
@@ -28,8 +29,9 @@ namespace Trial.Battle
         /// <summary>
         /// The haze and lights of `artId` over its picture, which lies at `picture` in `body` on the layer `art`; null when
         /// FigureAura has no values for it or the picture does not sway (they ride on the sway and keep its time).
+        /// `ground` is FigureAura.Fill's.
         /// </summary>
-        public static FigureAuraView Of(string artId, RectTransform body, RectTransform art, ArtRect picture, FigureIdle idle)
+        public static FigureAuraView Of(string artId, RectTransform body, RectTransform art, ArtRect picture, FigureIdle idle, Func<SwayPoint, SwayPoint> ground)
         {
             AuraSpec spec = FigureAura.Of(artId);
             if (spec == null || idle == null || !body || !art) return null;
@@ -38,7 +40,7 @@ namespace Trial.Battle
             SoftDots behind = Layer("ocbg-battle-aura-behind"), front = Layer("ocbg-battle-aura");
             behind.rectTransform.SetSiblingIndex(art.GetSiblingIndex());
             front.rectTransform.SetSiblingIndex(art.GetSiblingIndex() + 1);
-            return new FigureAuraView(spec, idle, behind, front);
+            return new FigureAuraView(spec, idle, ground, behind, front);
         }
 
         /// <summary>One frame, after the sway's. With reduced motion the dots keep one moment of the loop.</summary>
@@ -49,7 +51,7 @@ namespace Trial.Battle
 
         private void Draw()
         {
-            FigureAura.Fill(_spec, _idle.Turn, _moved, _behind.Dots, _front.Dots);
+            FigureAura.Fill(_spec, _idle.Turn, _moved, _behind.Dots, _front.Dots, _ground);
             _behind.Changed();
             _front.Changed();
         }

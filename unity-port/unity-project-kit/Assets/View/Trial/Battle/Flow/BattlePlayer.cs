@@ -1653,7 +1653,7 @@ namespace Trial.Battle
                     Safe(() => badge.PromotePlan(_switches.IsOn(EffectId.OmenShow) ? PlanDropMs : 0)).Forget();
                     badge.SetActing(true);
                     Effect(EffectId.OmenExecute, () => badge.Flare(Ms(EffectId.OmenExecute))).Forget();
-                    await HoldBeat(EffectId.EnemyMotion, () => _field.EnemyMotion(cue.System, Ms(EffectId.EnemyMotion), foe), () => _field.SetPose(UnitSide.Enemy, FigurePose.Act, foe));
+                    await HoldBeat(EffectId.EnemyMotion, () => _field.EnemyMotion(cue.System, Ms(EffectId.EnemyMotion), foe, ev.SelfDestruct ? EnemyDeed.Burst : ev.Fuse ? EnemyDeed.Fuse : EnemyDeed.Blow), () => _field.SetPose(UnitSide.Enemy, FigurePose.Act, foe));
                     break;
                 }
 

@@ -1,0 +1,201 @@
+// The enemies' own motions on the field (Depiction.EnemyActs): starting them on the beats, carrying their whole-body moves on the
+// figure, and the particles they throw. An enemy without motions of its own keeps EnemyBody's (FieldView.cs).
+using System;
+using System.Collections.Generic;
+using Depiction;
+using Trial.Kit;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Trial.Battle
+{
+    public sealed partial class FieldView
+    {
+        private SoftDots _sparkDots;
+
+        /// <summary>The figure's own motions; null when it has none, or wears a pose's picture now.</summary>
+        private static ActPlayer ActsOf(Fig f) => f.Idle?.Acts;
+
+        /// <summary>Stage px per px written in EnemyActs, which were chosen at the figure's filed height.</summary>
+        private static float ActScale(Fig f)
+        {
+            float filed = FigureHeights.Of(f.ArtId);
+            return filed > 0f ? f.Height / filed : 1f;
+        }
+
+        /// <summary>
+        /// Lays `artId`'s cut parts over the standing picture's rect, each with its flash cut. False when the figure is not cut, or the
+        /// shelf misses a part: it is then drawn whole, and only what bends the whole body moves.
+        /// </summary>
+        private static bool DressParts(Fig f, FoeActs acts, ArtRect r, out RawImage[] arts, out RawImage[] cuts)
+        {
+            arts = cuts = null;
+            string[] names = acts != null ? acts.PartNames() : Array.Empty<string>();
+            Sprite[] sprites = names.Length > 0 ? FigureArtShelf.PartsOf(f.ArtId, names.Length) : null;
+            if (sprites == null) return false;
+            arts = new RawImage[names.Length];
+            cuts = new RawImage[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                arts[i] = ArtImage.Lay(f.Art, sprites[i], r.X, r.Y, r.W, r.H, 0f, 0f, 1f, 1f, "ocbg-battle-part-" + names[i]);
+                ArtFilter.On(arts[i]);
+                cuts[i] = LayFlash(f, sprites[i], r, r.W, r.H);
+                if (names[i] == FoeActs.BodyPart) f.Picture = arts[i];
+            }
+            // Each part fading by itself would show the one behind it.
+            f.Sheet = RigSheet.Make(f.Art, arts, new ArtRect(r.X - r.W, r.Y - 0.5f * r.H, 3f * r.W, 2f * r.H));
+            return true;
+        }
+
+        /// <summary>A plain fill cut to `picture`'s shape, reaching (mx, my) past its rect, where a moved shape may go.</summary>
+        private static RawImage LayFlash(Fig f, Sprite picture, ArtRect r, float mx, float my)
+        {
+            RawImage cut = ArtImage.Lay(f.FlashEl, picture, r.X, r.Y, r.W, r.H, 0f, 0f, 1f, 1f, "ocbg-battle-flash-cut");
+            if (!cut) return null;
+            cut.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            f.FlashFills.Add(BoxGraphic.Make(cut.rectTransform, "background: #ffffff", -mx, -my, r.W + 2f * mx, r.H + 2f * my, "ocbg-battle-flash-fill"));
+            return cut;
+        }
+
+        /// <summary>Begins the figure's attack at `fromMs` of it, from where it stands.</summary>
+        private void StartAttack(Fig f, float fromMs)
+        {
+            ActPlayer acts = ActsOf(f);
+            int dir = Toward(UnitSide.Enemy);
+            f.Pose = FigurePose.Act;
+            f.Acting = true;
+            f.Rot = 0f;
+            f.T[(int)Ch.Body]++;
+            f.StrikeToken = ++f.T[(int)Ch.Pos];
+            f.StrikeFrom = f.X;
+            f.StrikeReach = Math.Max(0f, Math.Min(EnemyBody.OwnReach((_hero.X - f.X) * dir, acts.Foe.Clear * ActScale(f)), RoomToward(f, dir)));
+            acts.Start(ActKind.Attack, fromMs);
+        }
+
+        /// <summary>The windup of an enemy with motions of its own; null when it has none for this action.</summary>
+        private Promise OwnMotion(Fig f, StrikeSystem system, float ms, EnemyDeed deed)
+        {
+            ActPlayer acts = ActsOf(f);
+            if (acts == null) return null;
+            if (deed == EnemyDeed.Fuse && acts.Foe.Charge != null)
+            {
+                acts.Start(ActKind.Charge);
+                return _clock.Wait(Math.Max(ms, ActPlayer.WindUpMs));
+            }
+            // Raising a guard is not a blow, and an attack that ends the figure is the self-destruction's alone.
+            if (system == StrikeSystem.Shield || acts.Foe.Attack == null || acts.Foe.Attack.Gone != (deed == EnemyDeed.Burst)) return null;
+            StartAttack(f, 0f);
+            return _clock.Wait(Math.Max(ms, ActPlayer.WindUpMs));
+        }
+
+        /// <summary>The step in as the blow comes is part of the attack already running; without a windup before it, the attack begins here.</summary>
+        private Promise OwnLunge(Fig f, float ms)
+        {
+            ActPlayer acts = ActsOf(f);
+            if (acts?.Foe.Attack == null) return null;
+            bool running = acts.Kind == ActKind.Attack && !acts.GoingHome;
+            // A generic motion led in (an action EnemyActs has no attack for): its own lunge follows.
+            if (!running && (acts.Foe.Attack.Gone || f.Acting)) return null;
+            if (!running) StartAttack(f, ActPlayer.WindUpMs);
+            else if (acts.Ms >= ActPlayer.ContactMs) StrikeAgain(f);
+            return _clock.Wait(ms);
+        }
+
+        /// <summary>The second blow of a held action: the last of the drive once more, landing as the strike's light does.</summary>
+        private static void StrikeAgain(Fig f)
+        {
+            ActPlayer acts = ActsOf(f);
+            if (acts != null && acts.Kind == ActKind.Attack && !acts.GoingHome && !acts.Gone && !acts.Foe.Attack.Gone && acts.Ms >= ActPlayer.ContactMs)
+                acts.Start(ActKind.Attack, ActPlayer.ContactMs - BattlePacing.StrikeShapeMs, 1f, true);
+        }
+
+        /// <summary>Whether the enemy stands in an attack that has to be sent home, though it may not have left its place.</summary>
+        private static bool Striking(Fig f)
+        {
+            ActPlayer acts = ActsOf(f);
+            return acts != null && acts.Kind == ActKind.Attack && !acts.GoingHome;
+        }
+
+        /// <summary>Null when the figure has no hit of its own. A blow that lands while it strikes does not stop its attack.</summary>
+        private Promise OwnRecoil(Fig f, bool strong, float ms)
+        {
+            ActPlayer acts = ActsOf(f);
+            if (acts?.Foe.Hit == null) return null;
+            if (acts.Gone || Striking(f)) return Promise.Resolved();
+            f.Pose = FigurePose.Hit;
+            acts.Start(ActKind.Hit, 0f, strong ? acts.Foe.StrongShare : 1f);
+            float length = Math.Max(ms, ActPlayer.HitMs);
+            return _clock.Wait(length).Then(() =>
+            {
+                if (!f.Falling && f.Pose == FigurePose.Hit) f.Pose = FigurePose.Idle;
+            });
+        }
+
+        /// <summary>After the figure's own step: its place, and what the motion throws.</summary>
+        private void CarryActs(Fig f)
+        {
+            ActPlayer acts = ActsOf(f);
+            if (acts == null) return;
+            float k = ActScale(f);
+            if (Striking(f) && f.T[(int)Ch.Pos] == f.StrikeToken)
+                f.X = f.StrikeFrom + Toward(UnitSide.Enemy) * acts[FoeActs.Go] * f.StrikeReach + k * acts[FoeActs.Wind];
+            f.Sparks.Scale = k;
+            if (!acts.Still || acts.Kind != ActKind.Rest) f.Sparks.Follow(acts.Act, acts.Ms, f.ToStage);
+        }
+
+        /// <summary>
+        /// The body's own part of the figure's transform: px right and down, degrees, and the stretch, all about the feet. The
+        /// attack's wind is already in f.X.
+        /// </summary>
+        private static (float X, float Y, float Rot, float Sx, float Sy) BodyShift(Fig f)
+        {
+            ActPlayer acts = ActsOf(f);
+            if (acts == null) return (0f, 0f, 0f, 1f, 1f);
+            float k = ActScale(f);
+            float wind = acts.Kind == ActKind.Attack ? 0f : acts[FoeActs.Wind];
+            return (k * (wind + acts.ShakeX), -k * acts[FoeActs.Up], acts[FoeActs.Rot] * EnemyBody.OwnAngleShare(f.Height, f.ArtLeft + f.ArtRight, acts.Kind == ActKind.Fall),
+                acts[FoeActs.Sx], acts[FoeActs.Sy]);
+        }
+
+        /// <summary>Where a point painted at `at` (picture px) lies on the stage now, bends and body moves included.</summary>
+        private SwayPoint ToStage(Fig f, SwayPoint at)
+        {
+            SwaySpec spec = FigureSway.Of(f.ArtId);
+            if (f.Idle != null) at = f.Idle.Moved(at);
+            (float ox, float oy, float rot, float sx, float sy) = BodyShift(f);
+            float x = (f.PictureRect.X + at.X * f.PictureRect.W / spec.ArtWidth - f.Cx) * f.Sx * sx;
+            float y = (f.PictureRect.Y + at.Y * f.PictureRect.H / spec.ArtHeight - f.Height) * f.Sy * f.Hv * sy;
+            double a = (f.Rot + rot) * Math.PI / 180.0;
+            float cos = (float)Math.Cos(a), sin = (float)Math.Sin(a);
+            return new SwayPoint(f.X + f.Shake + ox + cos * x - sin * y, L.FeetY + f.Y + oy + sin * x + cos * y);
+        }
+
+        /// <summary>Where the floor under a point painted at `at` lies in the moved body: what keeps a shadow down as the body leaps.</summary>
+        private static SwayPoint Ground(Fig f, SwayPoint at)
+        {
+            SwaySpec spec = FigureSway.Of(f.ArtId);
+            (float ox, float oy, float rot, float sx, float sy) = BodyShift(f);
+            float kx = f.PictureRect.W / spec.ArtWidth, ky = f.PictureRect.H / spec.ArtHeight;
+            float x = f.PictureRect.X + at.X * kx - f.Cx - ox, y = f.PictureRect.Y + at.Y * ky - f.Height - oy;
+            double a = -rot * Math.PI / 180.0;
+            float cos = (float)Math.Cos(a), sin = (float)Math.Sin(a);
+            return new SwayPoint(((cos * x - sin * y) / sx + f.Cx - f.PictureRect.X) / kx, ((sin * x + cos * y) / sy + f.Height - f.PictureRect.Y) / ky);
+        }
+
+        /// <summary>The particles of every enemy, the fallen ones' too, over the figures.</summary>
+        private void StepSparks(float dtScene)
+        {
+            bool any = false;
+            foreach (Fig f in _foeList)
+            {
+                f.Sparks.Step(dtScene);
+                any |= f.Sparks.Any;
+            }
+            if (!any && (!_sparkDots || _sparkDots.Dots.Count == 0)) return;
+            if (!_sparkDots) _sparkDots = SoftDots.Make(_env.Layer.Fx, 0f, 0f, L.W, L.H, L.W, L.H, "ocbg-battle-sparks");
+            _sparkDots.Dots.Clear();
+            foreach (Fig f in _foeList) f.Sparks.Fill(_sparkDots.Dots);
+            _sparkDots.Changed();
+        }
+    }
+}

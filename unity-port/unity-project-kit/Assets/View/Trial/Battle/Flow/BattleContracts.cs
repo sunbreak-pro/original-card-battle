@@ -516,6 +516,9 @@ namespace Trial.Battle
         public object Card;
     }
 
+    /// <summary>What an enemy's windup leads to: a blow or a move, the turn it swells (DepictionEvent.Fuse), or its own end (SelfDestruct).</summary>
+    public enum EnemyDeed { Blow, Fuse, Burst }
+
     /// <summary>
     /// field.js (docs/BATTLE_SCENE.md §6b): the arena — backdrop, floor, figures, fx (strikes, numbers, ghosts), the
     /// enemy-turn shade, the low-HP vignette and 俊敏's marks. Unity: FigureView, FloorView, DepictionFx, EnemyTurnShadeView
@@ -641,9 +644,12 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:717
         Promise ReturnHome(UnitSide side, float ms, int unit = -1);
 
-        /// <summary>enemyMotion(system, ms, unit) = EnemyMotion: EnemyBody.Motion, back and then in by EnemyBody.Reach; it stays there until it returns.</summary>
+        /// <summary>
+        /// enemyMotion(system, ms, unit) = EnemyMotion: EnemyBody.Motion, back and then in by EnemyBody.Reach; it stays there until it
+        /// returns. An enemy with an attack of its own (EnemyActs) plays that, and holds the flow until its wind-up is over.
+        /// </summary>
         // js: scenes/battle/field.js:733
-        Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1);
+        Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1, EnemyDeed deed = EnemyDeed.Blow);
 
         /// <summary>
         /// The striker's own motion stands still for `ms` as its blow lands; a figure whose picture does not move has none. Not

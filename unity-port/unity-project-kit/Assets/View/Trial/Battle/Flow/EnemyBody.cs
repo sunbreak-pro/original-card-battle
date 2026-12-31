@@ -1,5 +1,6 @@
 // How far an enemy's whole body goes as it strikes, is struck, walks and falls. Departs from the JS (EnemyMotionShape and
-// DefeatShape keep its numbers for Battle.unity): Koudai-san asked for larger moves of every enemy (2026-12-31). Only the
+// DefeatShape keep its numbers for Battle.unity): Koudai-san asked for larger moves of every enemy (2026-12-31). An enemy with motions of its own
+// (Depiction.EnemyActs) plays those for its attack, its hits and its fall, and only walks as written here. Only the
 // distances and the angles grow. The lengths are BattlePacing's, so a blow lands as soon as it did, and the body turns and
 // travels whole, never stretched, so a painted head or claw keeps its shape (2026-12-28).
 using System;
@@ -44,7 +45,20 @@ namespace Trial.Battle
         }
 
         /// <summary>`wanted` px, short of the hero `toHero` px away; `js`, the shorter step the JS took, is always left.</summary>
-        public static float StopShort(float wanted, float js, float toHero) => Math.Max(Math.Min(wanted, js), Math.Min(wanted, toHero - HeroClear));
+        public static float StopShort(float wanted, float js, float toHero, float clear = HeroClear) => Math.Max(Math.Min(wanted, js), Math.Min(wanted, toHero - clear));
+
+        /// <summary>
+        /// The one step in of an enemy with an attack of its own (EnemyActs), as long as the JS's two together (90 + 46) where the hero
+        /// stands close. One that strikes from further off (`clear`) is let nearer only by less.
+        /// </summary>
+        public static float OwnReach(float toHero, float clear) => clear > 0f ? StopShort(230f, 90f, toHero, clear) : StopShort(230f, 136f, toHero);
+
+        /// <summary>The share of an EnemyActs angle a figure leans: a large one less, though never so little that it is not seen.</summary>
+        public static float OwnAngleShare(float height, float width, bool falling)
+        {
+            float share = AngleShare(height, width);
+            return falling ? Math.Max(share, 0.6f) : 1.2f * Math.Max(share, 0.5f);
+        }
 
         /// <summary>The motion at `t` (0..1, linear): it draws back and leans away, then drives `reach` px in with its weight before it.</summary>
         public static Shift Motion(StrikeSystem system, float reach, float t)

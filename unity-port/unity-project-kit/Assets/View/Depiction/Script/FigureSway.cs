@@ -269,10 +269,11 @@ namespace Depiction
             // 錆槍の竜兵: the spear and the hand on it stand still, the free arm hangs from the shoulder
             ["polearm_warped"] = new SwaySpec
             {
-                BreathLift = 9f, BreathTop = 679f, Waist = 969f,
-                Ground = 1440f,
+                BreathLift = 5.6f, BreathTop = 679f, Waist = 969f,
+                // Held back beside the other enemies (Koudai-san, 2026-12-31): what it does at rest is the spear's, in EnemyActs
+                Ground = 1440f, Lean = 0.0108f, Rise = 0.0077f,
                 Chest = new SwayPoint(330f, 739f), ChestReach = 110f, ChestSwell = 0.02f,
-                Neck = new SwayPoint(340f, 679f), HeadTop = 559f, HeadBase = 689f, HeadAngle = 0.03f, HeadLag = 0.9f,
+                Neck = new SwayPoint(340f, 679f), HeadTop = 559f, HeadBase = 689f, HeadAngle = 0.0186f, HeadLag = 0.9f,
                 Still = new[]
                 {
                     new SwayZone(60f, 103f, new SwayPoint(95f, 200f), new SwayPoint(95f, 660f)),
@@ -285,29 +286,29 @@ namespace Depiction
                     {
                         Zone = new SwayZone(42f, 85f, new SwayPoint(455f, 1129f), new SwayPoint(480f, 1229f), new SwayPoint(520f, 1309f),
                             new SwayPoint(575f, 1354f), new SwayPoint(618f, 1314f), new SwayPoint(618f, 1259f), new SwayPoint(578f, 1231f)),
-                        Angle = 0.115f, Whip = 2f, Power = 1.2f,
+                        Angle = 0.071f, Whip = 2f, Power = 1.2f,
                     },
                     // free arm
                     new SwayLimb
                     {
                         Zone = new SwayZone(48f, 80f, new SwayPoint(445f, 719f), new SwayPoint(500f, 879f), new SwayPoint(470f, 1069f)),
-                        Angle = 0.022f, Lag = 0.5f, RidesBreath = true,
+                        Angle = 0.0136f, Lag = 0.5f, RidesBreath = true,
                     },
                     // the long strip of cloth, then the hems left and right of it
                     new SwayLimb
                     {
                         Zone = new SwayZone(42f, 64f, new SwayPoint(270f, 969f), new SwayPoint(270f, 1199f)),
-                        Angle = 0.056f, Turns = 3, Whip = 2.2f, Power = 0.4f,
+                        Angle = 0.035f, Turns = 3, Whip = 2.2f, Power = 0.4f,
                     },
                     new SwayLimb
                     {
                         Zone = new SwayZone(15f, 37f, new SwayPoint(197f, 989f), new SwayPoint(197f, 1114f)),
-                        Angle = 0.045f, Turns = 3, Lag = 1f,
+                        Angle = 0.028f, Turns = 3, Lag = 1f,
                     },
                     new SwayLimb
                     {
                         Zone = new SwayZone(28f, 50f, new SwayPoint(378f, 939f), new SwayPoint(378f, 1079f)),
-                        Angle = 0.04f, Turns = 3, Lag = 1f,
+                        Angle = 0.025f, Turns = 3, Lag = 1f,
                     },
                 },
                 // the head from the snout to the horn tips; the neck bends for it
@@ -436,29 +437,13 @@ namespace Depiction
                     },
                 },
             },
-            // 散り葉の芽: the whole whirl floats up and down and leans; its leaf tips stir one after another, and the roots hang.
-            // Values: the enemy's motion.json
+            // 散り葉の芽: it floats up and down and its roots hang; the whirl of leaves turns by itself (EnemyActs), so nothing in it sways.
             ["vine_crown_stag_sprout"] = new SwaySpec
             {
                 ArtWidth = 714f, ArtHeight = 790f, MaxCells = 80, LoopSeconds = 8f,
                 Hover = 20f,
                 Limbs = new[]
                 {
-                    new SwayLimb
-                    {
-                        Zone = new SwayZone(420f, 900f, new SwayPoint(340f, 760f), new SwayPoint(345f, 640f), new SwayPoint(352f, 370f), new SwayPoint(352f, 0f)),
-                        Angle = 0.035f, Turns = 1, Lag = 1.1f, Whip = 0.5f,
-                    },
-                    LeafTip(0, new SwayPoint(160f, 450f), new SwayPoint(225f, 608f)),
-                    LeafTip(1, new SwayPoint(150f, 230f), new SwayPoint(60f, 455f)),
-                    LeafTip(2, new SwayPoint(180f, 130f), new SwayPoint(55f, 240f)),
-                    LeafTip(3, new SwayPoint(300f, 80f), new SwayPoint(170f, 70f)),
-                    LeafTip(4, new SwayPoint(430f, 90f), new SwayPoint(333f, 8f)),
-                    LeafTip(5, new SwayPoint(590f, 180f), new SwayPoint(523f, 28f)),
-                    LeafTip(6, new SwayPoint(640f, 290f), new SwayPoint(665f, 160f)),
-                    LeafTip(7, new SwayPoint(640f, 420f), new SwayPoint(707f, 262f)),
-                    LeafTip(8, new SwayPoint(560f, 520f), new SwayPoint(665f, 472f)),
-                    LeafTip(9, new SwayPoint(250f, 500f), new SwayPoint(315f, 590f)),
                     new SwayLimb
                     {
                         Zone = new SwayZone(44f, 110f, new SwayPoint(346f, 655f), new SwayPoint(342f, 720f), new SwayPoint(340f, 788f)),
@@ -842,15 +827,6 @@ namespace Depiction
 
         // Ten tips round the whirl, each a tenth of a swing after the one before it. A long leaf swings by a smaller angle than
         // the motion.json's 0.1, so that no tip goes further than 14 px and no cell beside it folds over.
-        private static SwayLimb LeafTip(int nth, SwayPoint root, SwayPoint tip)
-        {
-            double length = Math.Sqrt((tip.X - root.X) * (tip.X - root.X) + (tip.Y - root.Y) * (tip.Y - root.Y));
-            return new SwayLimb
-            {
-                Zone = new SwayZone(26f, 70f, root, tip), Angle = (float)Math.Min(0.1, 14.0 / length), Lag = nth * (float)(Math.PI / 5.0), Whip = 0.6f, Power = 1.2f,
-            };
-        }
-
         private static SwayRamp StagLeaves() => SwayRamp.Outward(990f, 1165f, 960f, 1160f, 480f);
 
         /// <summary>Every art id that sways, and its spec.</summary>

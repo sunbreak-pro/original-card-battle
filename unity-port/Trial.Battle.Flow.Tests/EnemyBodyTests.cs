@@ -73,6 +73,15 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
+        public void AnOwnAttack_StepsInAsFarAsTheJsDid_AndStopsAtItsWeaponsLength()
+        {
+            Assert.That(EnemyBody.OwnReach(306f, 0f), Is.EqualTo(306f - EnemyBody.HeroClear));
+            Assert.That(EnemyBody.OwnReach(150f, 0f), Is.EqualTo(EnemyMotionShape.Reach(StrikeSystem.Thrust) + L.LungePx));
+            Assert.That(EnemyBody.OwnReach(306f, 175f), Is.EqualTo(131f), "the spear's tip reaches him from there");
+            Assert.That(EnemyBody.OwnReach(900f, 175f), Is.EqualTo(230f));
+        }
+
+        [Test]
         public void ATallOrWideBody_LeansLess()
         {
             Assert.That(EnemyBody.AngleShare(175f, 128f), Is.EqualTo(1f));

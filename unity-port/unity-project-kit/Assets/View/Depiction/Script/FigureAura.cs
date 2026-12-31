@@ -89,6 +89,8 @@ namespace Depiction
         /// <summary>Picture px per px of the 1920 × 1080 sample the flights were written on.</summary>
         public float Scale;
         public AuraColor Color, Rare, Bud;
+        /// <summary>The size of the flying ones against the sample's.</summary>
+        public float Bright = 1f;
     }
 
     public sealed class AuraSpec
@@ -100,8 +102,8 @@ namespace Depiction
 
     public static class FigureAura
     {
-        /// <summary>The number of wisp shapes, the shape numbers of a point of light and a round fade after them, and how many there are.</summary>
-        public const int Wisps = 4, Light = 4, Glow = 5, Shapes = 6;
+        /// <summary>The number of wisp shapes, the shape numbers of a point of light and a round fade after them, and how many there are with ActFxKind's.</summary>
+        public const int Wisps = 4, Light = 4, Glow = 5, Shapes = 16;
 
         /// <summary>A light's picture is this many times as wide as its bright core's radius.</summary>
         public const float LightSpan = 16f;
@@ -369,7 +371,8 @@ namespace Depiction
                         new SwayPoint(614f, 698f), new SwayPoint(766f, 737f), new SwayPoint(940f, 774f), new SwayPoint(1098f, 949f), new SwayPoint(1282f, 1142f),
                         new SwayPoint(508f, 667f), new SwayPoint(466f, 632f), new SwayPoint(528f, 599f), new SwayPoint(505f, 524f), new SwayPoint(743f, 802f),
                     },
-                    Count = 64, Left = -63f, Top = 259f, Right = 1625f, Bottom = 1428f, Scale = 2.1645f,
+                    // Nearly twice the sample's fireflies and larger (Koudai-san, 2026-12-31)
+                    Count = 120, Bright = 1.3f, Left = -63f, Top = 259f, Right = 1625f, Bottom = 1428f, Scale = 2.1645f,
                     Color = new AuraColor(200, 245, 120), Rare = new AuraColor(140, 240, 212), Bud = new AuraColor(176, 230, 128),
                 },
             },
@@ -383,13 +386,14 @@ namespace Depiction
 
         /// <summary>
         /// The dots of a moment, `turn` 0..1 through the loop. `moved` says where a painted point lies now. `behind` takes what
-        /// lies or flies behind the body, `front` everything else; both are cleared first.
+        /// lies or flies behind the body, `front` everything else; both are cleared first. `ground` says where a point of the floor
+        /// lies in the picture while the whole body is off it: a shadow does not jump with what throws it.
         /// </summary>
-        public static void Fill(AuraSpec spec, float turn, Func<SwayPoint, SwayPoint> moved, List<AuraDot> behind, List<AuraDot> front)
+        public static void Fill(AuraSpec spec, float turn, Func<SwayPoint, SwayPoint> moved, List<AuraDot> behind, List<AuraDot> front, Func<SwayPoint, SwayPoint> ground = null)
         {
             behind.Clear();
             front.Clear();
-            foreach (AuraGlow glow in spec.Glows) Shine(glow, turn, glow.Rides ? moved(glow.At) : glow.At, glow.Behind ? behind : front);
+            foreach (AuraGlow glow in spec.Glows) Shine(glow, turn, glow.Rides ? moved(glow.At) : ground != null ? ground(glow.At) : glow.At, glow.Behind ? behind : front);
             foreach (AuraHaze haze in spec.Haze) Drift(haze, turn, haze.Rides ? moved(haze.At) : haze.At, haze.Behind ? behind : front);
             if (spec.Lights != null) Fly(spec.Lights, turn, moved, behind, front);
         }
@@ -448,13 +452,13 @@ namespace Depiction
                 }
                 a *= 0.28 + 0.72 * Math.Pow(0.5 + 0.5 * Math.Sin(w * (3 + i % 3) + R(4) * whole), 1.4);
                 bool far = i % 4 == 1;
-                float size = (float)((2.1 + 2.2 * R(3) * R(3) + (far ? -0.4 : 0.0)) * LightSpan * k);
+                float size = (float)((2.1 + 2.2 * R(3) * R(3) + (far ? -0.4 : 0.0)) * LightSpan * k) * z.Bright;
                 (far ? behind : front).Add(new AuraDot((float)x, (float)y, size, size, 0f, (float)a, i % 5 == 0 ? z.Rare : z.Color, Light));
             }
         }
 
         /// <summary>A fraction 0..1 that is the same for the same n.</summary>
-        private static double Pick(int n)
+        internal static double Pick(int n)
         {
             double x = Math.Sin(n * 127.1 + 3.7) * 43758.5453;
             return x - Math.Floor(x);
@@ -473,6 +477,7 @@ namespace Depiction
                 double l = 1.0 - FigureSway.Smooth(0.1f, 1f, (float)r) + Math.Exp(-r * r / 3.2) * 0.40 + Math.Exp(-r * r / 16.0) * 0.17;
                 return (float)Math.Min(1.0, l * (1.0 - FigureSway.Smooth(5f, 8f, (float)r)));
             }
+            if (shape > Glow) return ActFxShape.Density((ActFxKind)shape, u, v);
             if (shape == Glow) return d >= 1.0 ? 0f : (float)(d < 0.4 ? 1.0 - 1.45 * d : 0.42 * (1.0 - d) / 0.6);
             double i = (u + 1.0) * 48.0, j = (v + 1.0) * 48.0;
             double noise = Noise(i / 22.0 + 3.0, j / 30.0, shape) * 0.7 + Noise(i / 11.0, j / 17.0 + 7.0, shape) * 0.3;

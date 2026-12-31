@@ -63,17 +63,26 @@ namespace Trial.Tools
         /// <summary>The figure's cut parts from its `rig` folder; none unless every one is there, so the figure is never drawn with a hole.</summary>
         private static Sprite[] PartsOf(string id)
         {
-            if (id != FigureRig.ArtId || !AssetDatabase.IsValidFolder(CharacterArt.Folder(id) + "/rig")) return Array.Empty<Sprite>();
-            var parts = new Sprite[FigureRig.Parts.Count];
+            string[] names = PartNamesOf(id);
+            if (names.Length == 0 || !AssetDatabase.IsValidFolder(CharacterArt.Folder(id) + "/rig")) return Array.Empty<Sprite>();
+            var parts = new Sprite[names.Length];
             for (int i = 0; i < parts.Length; i++)
             {
-                string path = CharacterArt.PartPathOf(id, FigureRig.Parts[i].Name);
+                string path = CharacterArt.PartPathOf(id, names[i]);
                 parts[i] = AssetDatabase.LoadAssetAtPath<Sprite>(path);
                 if (parts[i]) continue;
                 Debug.LogWarning("[Trial] " + path + " is missing or not imported as a Sprite; \"" + id + "\" keeps its whole standing picture.");
                 return Array.Empty<Sprite>();
             }
             return parts;
+        }
+
+        private static string[] PartNamesOf(string id)
+        {
+            if (id != FigureRig.ArtId) return EnemyActs.Of(id)?.PartNames() ?? Array.Empty<string>();
+            var names = new string[FigureRig.Parts.Count];
+            for (int i = 0; i < names.Length; i++) names[i] = FigureRig.Parts[i].Name;
+            return names;
         }
 
         private static void EnsureFolder(string parent, string name)
