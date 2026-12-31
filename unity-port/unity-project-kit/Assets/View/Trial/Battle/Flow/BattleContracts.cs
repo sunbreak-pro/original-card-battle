@@ -517,6 +517,12 @@ namespace Trial.Battle
     }
 
     /// <summary>
+    /// What an enemy's windup leads to: a blow, something else it does to the hero (Hex), what helps or guards itself or a friend
+    /// (Cast), a walk, the turn it swells (DepictionEvent.Fuse), or its own end (SelfDestruct).
+    /// </summary>
+    public enum EnemyDeed { Blow, Hex, Cast, Walk, Fuse, Burst }
+
+    /// <summary>
     /// field.js (docs/BATTLE_SCENE.md §6b): the arena — backdrop, floor, figures, fx (strikes, numbers, ghosts), the
     /// enemy-turn shade, the low-HP vignette and 俊敏's marks. Unity: FigureView, FloorView, DepictionFx, EnemyTurnShadeView
     /// and the figure / floor parts of DepictionPlayer. Fills env.Geom.Figure / Receiver / Receivers / FreeStepBoxes / CellBox.
@@ -633,7 +639,7 @@ namespace Trial.Battle
 
         // ---- beats ----
 
-        /// <summary>lunge(side, px, ms, unit) = Lunge: Act pose, px toward the other side (out); an enemy's stops 8 px short of an ally in its way.</summary>
+        /// <summary>lunge(side, px, ms, unit) = Lunge: Act pose, px toward the other side (out); an enemy's goes EnemyBody.LungePx and stops 8 px short of an ally in its way.</summary>
         // js: scenes/battle/field.js:706
         Promise Lunge(UnitSide side, float px, float ms, int unit = -1);
 
@@ -641,9 +647,12 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:717
         Promise ReturnHome(UnitSide side, float ms, int unit = -1);
 
-        /// <summary>enemyMotion(system, ms, unit) = EnemyMotion: reach by EnemyMotionShape.Reach, stretch FigureFacing.During, Sweep / Strike lean, Shield rise 16; it stays there until it returns.</summary>
+        /// <summary>
+        /// enemyMotion(system, ms, unit) = EnemyMotion: EnemyBody.Motion, back and then in by EnemyBody.Reach; it stays there until it
+        /// returns. An enemy with an attack of its own (EnemyActs) plays that, and holds the flow until its wind-up is over.
+        /// </summary>
         // js: scenes/battle/field.js:733
-        Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1);
+        Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1, EnemyDeed deed = EnemyDeed.Blow);
 
         /// <summary>
         /// The striker's own motion stands still for `ms` as its blow lands; a figure whose picture does not move has none. Not
@@ -651,7 +660,7 @@ namespace Trial.Battle
         /// </summary>
         void Freeze(UnitSide side, float ms, int unit = -1);
 
-        /// <summary>recoil(side, strong, ms, unit) = Recoil: Hit pose, leans away 7° (12° strong), shakes 10 px (20) ×3.</summary>
+        /// <summary>recoil(side, strong, ms, unit) = Recoil: Hit pose, leans away 7° (12° strong), shakes 10 px (20) ×3; an enemy goes by EnemyBody.Struck.</summary>
         // js: scenes/battle/field.js:763
         Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1);
 
@@ -666,7 +675,7 @@ namespace Trial.Battle
         /// <summary>
         /// fall(side, ms, unit, { keepFoot }) = FigureView.Fall (DefeatShape): tilt about the feet, sink 40, darken to 0.35, fade
         /// from 60 %, then down. keepFoot (an enemy falling while others stand): the foot light stays and the figure is not put
-        /// down (FadeFoot does that).
+        /// down (FadeFoot does that). An enemy's tilt and sink are EnemyBody.Fall's.
         /// </summary>
         // js: scenes/battle/field.js:793
         Promise Fall(UnitSide side, float ms, int unit = -1, bool keepFoot = false);

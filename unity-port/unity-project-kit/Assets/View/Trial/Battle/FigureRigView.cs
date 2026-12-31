@@ -49,7 +49,7 @@ namespace Trial.Battle
         public static FigureRigView Of(string artId, RectTransform art, RectTransform flash, ArtRect picture)
         {
             FigureRig rig = FigureRig.Of(artId);
-            Sprite[] sprites = rig != null ? FigureArtShelf.PartsOf(artId) : null;
+            Sprite[] sprites = rig != null ? FigureArtShelf.PartsOf(artId, FigureRig.Parts.Count) : null;
             if (sprites == null || !(picture.W > 0f)) return null;
             float kx = picture.W / FigureRig.PictureW, ky = picture.H / FigureRig.PictureH;
             var parts = new Part[sprites.Length];
@@ -73,7 +73,7 @@ namespace Trial.Battle
             }
             var arts = new RawImage[parts.Length];
             for (int i = 0; i < arts.Length; i++) arts[i] = parts[i].Art;
-            return new FigureRigView(rig, parts, trail, RigSheet.Make(art, arts, picture));
+            return new FigureRigView(rig, parts, trail, RigSheet.Make(art, arts, new ArtRect(picture.X - picture.W * 0.5f, picture.Y, picture.W * 2f, picture.H * 1.1f)));
         }
 
         /// <summary>The body's picture: what stands for the figure's one picture.</summary>
@@ -184,10 +184,10 @@ namespace Trial.Battle
         private MaterialPropertyBlock _block;
         private bool _shown;
 
-        public static RigSheet Make(RectTransform parent, RawImage[] parts, ArtRect picture)
+        /// <summary>`frame` is all the parts can reach: moved, they leave the picture's own rect.</summary>
+        public static RigSheet Make(RectTransform parent, RawImage[] parts, ArtRect frame)
         {
-            // Kneeling he reaches past the picture's own rect: the sword on one side, the cape on the other.
-            RectTransform rt = Ui.Div(parent, "ocbg-battle-rig-sheet", picture.X - picture.W * 0.5f, picture.Y, picture.W * 2f, picture.H * 1.1f);
+            RectTransform rt = Ui.Div(parent, "ocbg-battle-rig-sheet", frame.X, frame.Y, frame.W, frame.H);
             RawImage img = rt.gameObject.AddComponent<RawImage>();
             img.raycastTarget = false;
             img.color = Materials.VertexColor(Rgba.White);

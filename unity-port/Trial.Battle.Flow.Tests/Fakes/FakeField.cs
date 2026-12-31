@@ -38,6 +38,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public readonly List<(GhostKind Kind, float At)> Ghosts = new List<(GhostKind, float)>();
         public readonly List<(UnitSide Side, int Dir)> WallHits = new List<(UnitSide, int)>();
         public int EnemyMotions;
+        public readonly List<EnemyDeed> Deeds = new List<EnemyDeed>();
         public bool ShadeOn;
         public bool ReachOn;
         public bool LineOn;
@@ -158,9 +159,10 @@ namespace Trial.Battle.Flow.Tests.Fakes
             return n;
         }
 
-        public Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1)
+        public Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1, EnemyDeed deed = EnemyDeed.Blow)
         {
             EnemyMotions++;
+            Deeds.Add(deed);
             Motion((UnitSide.Enemy, Key(UnitSide.Enemy, unit)));
             _away.Add((UnitSide.Enemy, Key(UnitSide.Enemy, unit)));
             return Wait(ms);
