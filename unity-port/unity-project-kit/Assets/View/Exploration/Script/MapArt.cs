@@ -1,4 +1,4 @@
-// The first layer's map as a page of the journal (battle-visual-v1 §2.5): which pictures it takes from Resources, the inks
+// A layer's map as a page of the journal (battle-visual-v1 §2.5): which pictures it takes from Resources, the inks
 // of its paths, the sheet that says what each kind of room is, and
 // where the small card beside a room opens. The pictures are optional: a view that does not find them all draws the
 // chambers and tunnels in the layer's colours (StrataPalette). Every number the view draws is here or in WildLook.
@@ -22,29 +22,10 @@ namespace Exploration
         /// <summary>The dark line round amber, without which amber does not stand out on paper.</summary>
         public const string Edge = "#1c140c";
 
-        /// <summary>
-        /// A path over the trees: not drawn where the player cannot go yet, a line of ink with clean paper round it where
-        /// they walked, and amber dots with dark rims where they can go now.
-        /// </summary>
-        public const string PathFar = "stroke: transparent; stroke-width: 2.6;", PathWalked = "stroke: #2a1c10; stroke-width: 2.6; stroke-dasharray: none;",
-            PathLit = "stroke: #e8a84c; stroke-width: 5; stroke-dasharray: 1 13;";
-
-        /// <summary>What lies under a path: the clean paper, or the dots' dark rims.</summary>
-        public const string PathFarUnder = "stroke: transparent; stroke-width: 6.5;", PathWalkedUnder = "stroke: rgba(230,220,194,.9); stroke-width: 6.5; stroke-dasharray: none;",
-            PathLitUnder = "stroke: #1c140c; stroke-width: 8; stroke-dasharray: 1 13;";
-
-        /// <summary>A path between two places on the map that this walk has not taken: a thin broken line.</summary>
-        public const string PathKnown = "stroke: rgba(42,28,16,.6); stroke-width: 2; stroke-dasharray: 5 5;",
-            PathKnownUnder = "stroke: rgba(230,220,194,.9); stroke-width: 5; stroke-dasharray: none;";
-
-        /// <summary>A branch the player may stray along, drawn while the card of the place they aim at is up: ink, for amber is only where they can go.</summary>
-        public const string Branch = "stroke: #2a1c10; stroke-width: 3; stroke-dasharray: 1 7; stroke-linecap: round; fill: none;",
-            BranchUnder = "stroke: rgba(230,220,194,.9); stroke-width: 7; stroke-linecap: round; fill: none;";
-
         private const string Root = "ExploreMap/journal-";
 
-        /// <summary>The layers whose map is painted.</summary>
-        private static readonly int[] Painted = { 1 };
+        /// <summary>The star chart of layer 7 is light on a dark sky; the other pages are ink on paper.</summary>
+        private const int StarChart = 7;
 
         /// <summary>How many pictures a kind has, so a map full of fights does not repeat one picture. 未知 has none (HasRoom).</summary>
         private static readonly IReadOnlyDictionary<NodeKind, int> Variants = new Dictionary<NodeKind, int>
@@ -61,22 +42,37 @@ namespace Exploration
 
         private MapArt(int layer) => Layer = layer;
 
-        /// <summary>The painted map of a layer, or null for a layer drawn without pictures.</summary>
-        public static MapArt ForLayer(int layer) => Array.IndexOf(Painted, layer) >= 0 ? new MapArt(layer) : null;
+        /// <summary>The painted map of a picture's number (LayerProfile.BackdropLayer), or null when there is none.</summary>
+        public static MapArt ForLayer(int layer) => layer >= 1 && layer <= Lair.BackdropCount ? new MapArt(layer) : null;
 
         public int Layer { get; }
 
-        /// <summary>The wood's trees alone, over the whole stage and past the page's edge: the near view enlarges them (MapCamera). No landmark stands in them.</summary>
+        public MapInks Inks => Layer == StarChart ? MapInks.Stars : MapInks.Paper;
+
+        /// <summary>The land alone, over the whole stage and past the page's edge: the near view enlarges them (MapCamera). No landmark stands in them.</summary>
         public string Ground => Root + Layer + "/ground";
 
         /// <summary>The open page round the trees, with a clear window where they show: it lies still over the map.</summary>
         public string Frame => Root + Layer + "/frame";
 
         /// <summary>A landmark or a scene (WildPlace.Mark) in full ink.</summary>
-        public string Mark(int mark) => Root + Layer + "/mark-" + mark.ToString("00", CultureInfo.InvariantCulture);
+        public string Mark(int mark) => IsVoid(mark) ? Void : Root + Layer + "/mark-" + mark.ToString("00", CultureInfo.InvariantCulture);
 
         /// <summary>The same landmark, pale: it lies under the full ink, in the same frame.</summary>
-        public string Pale(int mark) => Root + Layer + "/pale-" + mark.ToString("00", CultureInfo.InvariantCulture);
+        public string Pale(int mark) => IsVoid(mark) ? Void : Root + Layer + "/pale-" + mark.ToString("00", CultureInfo.InvariantCulture);
+
+        /// <summary>Where the king waits on the star chart the stars are gone: one picture, shown from the start.</summary>
+        private string Void => Root + Layer + "/void";
+
+        private bool IsVoid(int mark) => Layer == StarChart && mark == Wood.BossMark;
+
+        /// <summary>The void is a disc 164 px across in the middle of its picture's square, round the place itself.</summary>
+        private const float VoidSide = 210f, VoidUp = 20f;
+
+        /// <summary>A landmark's picture round a place whose foot is <paramref name="footDown"/> under its middle: its corner from that middle, and its side.</summary>
+        public (float X, float Y, float Side) MarkBox(int mark, float footDown) => IsVoid(mark)
+            ? (-VoidSide / 2f, -VoidSide / 2f - VoidUp, VoidSide)
+            : (-WildLook.PictureFootX, footDown - WildLook.PictureFootY, WildLook.PictureSide);
 
         /// <summary>The sign over a landmark the player can go to.</summary>
         public string Select => Root + Layer + "/select";
@@ -108,7 +104,7 @@ namespace Exploration
             for (int mark = 0; mark < Wood.MarkCount; mark++)
             {
                 yield return Mark(mark);
-                yield return Pale(mark);
+                if (!IsVoid(mark)) yield return Pale(mark);
             }
             foreach (KeyValuePair<NodeKind, int> v in Variants)
                 for (int i = 0; i < v.Value; i++)
@@ -123,6 +119,46 @@ namespace Exploration
 
         /// <summary>Whether a kind has drawings: a place not entered yet has none.</summary>
         public static bool HasRoom(NodeKind kind) => Variants.ContainsKey(kind);
+    }
+
+    /// <summary>
+    /// The lines and words a map draws over its picture. A path is not drawn where the player cannot go yet, is a line where they
+    /// walked, a thin broken one between two known places this walk has not joined, and amber dots with dark rims where they can go now.
+    /// </summary>
+    public sealed class MapInks
+    {
+        private MapInks() { }
+
+        /// <summary>A path's line, and what lies under it: a clean band, or the dots' dark rims.</summary>
+        public const string PathFar = "stroke: transparent; stroke-width: 2.6;", PathFarUnder = "stroke: transparent; stroke-width: 6.5;",
+            PathLit = "stroke: #e8a84c; stroke-width: 5; stroke-dasharray: 1 13;", PathLitUnder = "stroke: #1c140c; stroke-width: 8; stroke-dasharray: 1 13;";
+
+        public string PathWalked { get; init; }
+        public string PathWalkedUnder { get; init; }
+        public string PathKnown { get; init; }
+        public string PathKnownUnder { get; init; }
+
+        /// <summary>A branch the player may stray along, drawn while the card of the place they aim at is up. It is not amber, for amber is only where they can go.</summary>
+        public string Branch { get; init; }
+        public string BranchUnder { get; init; }
+
+        /// <summary>An arrow's word (「北」), with the ground's colour round it.</summary>
+        public string Word { get; init; }
+
+        private static MapInks Of(string line, string faint, string band, string clear) => new MapInks
+        {
+            PathWalked = "stroke: " + line + "; stroke-width: 2.6; stroke-dasharray: none;",
+            PathWalkedUnder = "stroke: " + band + "; stroke-width: 6.5; stroke-dasharray: none;",
+            PathKnown = "stroke: " + faint + "; stroke-width: 2; stroke-dasharray: 5 5;",
+            PathKnownUnder = "stroke: " + band + "; stroke-width: 5; stroke-dasharray: none;",
+            Branch = "stroke: " + line + "; stroke-width: 3; stroke-dasharray: 1 7; stroke-linecap: round; fill: none;",
+            BranchUnder = "stroke: " + band + "; stroke-width: 7; stroke-linecap: round; fill: none;",
+            Word = "color: " + line + "; text-shadow: 0 0 5px " + clear + ", 0 0 3px " + clear + ";",
+        };
+
+        /// <summary>Ink over clean paper, and starlight over the sky (the pictures' own colours).</summary>
+        public static readonly MapInks Paper = Of(MapArt.Ink, "rgba(42,28,16,.6)", "rgba(230,220,194,.9)", "#e6dcc2"),
+            Stars = Of("#f6eed8", "rgba(246,238,216,.6)", "rgba(23,19,15,.9)", "#17130f");
     }
 
     /// <summary>One line of the sheet on the map's right: a kind of room this layer has, and what waits in it.</summary>

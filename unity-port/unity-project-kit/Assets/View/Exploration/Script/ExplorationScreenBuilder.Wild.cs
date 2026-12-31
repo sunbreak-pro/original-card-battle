@@ -17,13 +17,13 @@ namespace Exploration
             if (node.Id == session.DoorNode) return WildText.DoorNote;
             if (standing != NodeStanding.Far && standing != NodeStanding.Reachable) return null;
             if (!session.IsSeen(node.Id)) return node.Kind == NodeKind.Boss ? WildText.BossWayNote : WildText.WayNote;
-            if (session.IsScene(node.Id)) return standing != NodeStanding.Reachable ? WildText.SceneFarNote
-                : session.State.Map.Neighbours(session.State.CurrentNodeId).Contains(node.Id) ? WildText.SceneWayNote : WildText.SceneCutNote;
+            if (session.IsScene(node.Id)) return standing != NodeStanding.Reachable ? WildText.SceneFarNote(session.State.Map.Wood)
+                : session.State.Map.Neighbours(session.State.CurrentNodeId).Contains(node.Id) ? WildText.SceneWayNote : WildText.SceneCutNote(session.State.Map.Wood);
             return session.IsRemembered(node.Id) ? WildText.RememberedNote(session.State.Map.Record.KindAt(node.Id).Value) : null;
         }
 
         private static string DriftLine(ExplorationState state, WildDrift drift) =>
-            WildText.DriftLine(drift, state.Map.Wood.Place(state.CurrentNodeId).Quarter == WildQuarter.Middle, state.Loadout.StrayCut > 0);
+            WildText.DriftLine(state.Map.Wood, drift, state.Map.Wood.Place(state.CurrentNodeId).Quarter == WildQuarter.Middle, state.Loadout.StrayCut > 0);
 
         /// <summary>What to say of straying before anything else: the stray the player just took, or that one is likely from here.</summary>
         private static IEnumerable<SignRow> StraySigns(ExplorationSession session)
@@ -39,7 +39,7 @@ namespace Exploration
                 yield return WildText.LikelySign;
         }
 
-        private static string PlaceName(ExplorationState state, int nodeId) => WildText.MarkName(WildLook.MarkOf(state.Map.Wood.Place(nodeId)));
+        private static string PlaceName(ExplorationState state, int nodeId) => WildText.MarkName(state.Map.Wood, nodeId);
 
         /// <summary>What lies on the shut paths that touch a place on the map.</summary>
         private static IReadOnlyList<BlockPanel> Blocks(ExplorationSession session)

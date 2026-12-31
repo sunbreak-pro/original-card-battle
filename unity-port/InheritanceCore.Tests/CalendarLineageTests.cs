@@ -235,16 +235,37 @@ namespace InheritanceCore.Tests
                 Lineage lineage = Inheritance.NewLineage(5UL, carryOver);
                 Assert.That(Json.Stringify(lineage.Player.ToJson()), Does.Not.Contain("Wood"));
                 Lineage End(Lineage of, RunPhase phase, WoodRecord? found, int layer = 1) => Inheritance.RecordEnd(Inheritance.StartLife(of).Lineage, null,
-                    new LifePlace(layer, 4, NodeKind.Battle, phase), null, new Journal(wood: found));
+                    new LifePlace(layer, 4, NodeKind.Battle, phase), null, new Journal(woods: found == null ? null : WoodRecords.None.With(1, found)));
 
                 lineage = End(lineage, RunPhase.Survived, wood);
-                Assert.That(lineage.Player.Wood, Is.SameAs(wood));
-                WoodRecord read = Inheritance.Deserialize(Inheritance.Serialize(lineage)).Player.Wood!;
+                Assert.That(lineage.Player.Woods.Of(1), Is.SameAs(wood));
+                WoodRecord read = Inheritance.Deserialize(Inheritance.Serialize(lineage)).Player.Woods.Of(1)!;
                 Assert.That((read.Seed, read.Seen, read.Shut, read.Trodden), Is.EqualTo((wood.Seed, wood.Seen, wood.Shut, wood.Trodden)));
-                Assert.That(Inheritance.NoteCarving(lineage).Player.Wood, Is.SameAs(wood));
-                Assert.That(End(lineage, RunPhase.Fallen, wood).Player.Wood, Is.Null);
-                Assert.That(End(lineage, RunPhase.Fallen, wood, layer: 2).Player.Wood, Is.SameAs(wood));
+                Assert.That(Inheritance.NoteCarving(lineage).Player.Woods.Of(1), Is.SameAs(wood));
+                Assert.That(End(lineage, RunPhase.Fallen, wood).Player.Woods.Of(1), Is.Null);
+                Assert.That(End(lineage, RunPhase.Fallen, wood, layer: 2).Player.Woods.Of(1), Is.SameAs(wood));
             }
+        }
+
+        [Test]
+        public void EachLayersWoodStaysOrGoesByItself_AndIsReadBackOnItsOwnPicture()
+        {
+            Lineage lineage = Inheritance.NewLineage(5UL, true);
+            WoodRecords walked = WoodRecords.None.With(1, new WoodRecord(3, new[] { new WildSeen(2, NodeKind.Rest) }))
+                .With(2, new WoodRecord(4, new[] { new WildSeen(5, NodeKind.Carving) }, picture: 2))
+                .With(3, new WoodRecord(6, new[] { new WildSeen(1, NodeKind.Battle) }, trodden: new[] { new WildPath(1, 4) }, picture: 4));
+            Lineage Fall(Lineage of, int layer, WoodRecords found) => Inheritance.RecordEnd(Inheritance.StartLife(of).Lineage, null,
+                new LifePlace(layer, 4, NodeKind.Battle, RunPhase.Fallen), null, new Journal(woods: found));
+
+            lineage = Fall(lineage, 4, walked);
+            Assert.That(lineage.Player.Woods.Layers, Is.EqualTo(new[] { 1, 2, 3 }), "their bosses were beaten");
+            WoodRecords read = Inheritance.Deserialize(Inheritance.Serialize(lineage)).Player.Woods;
+            foreach (int layer in walked.Layers)
+                Assert.That((read.Of(layer)!.Seed, read.Of(layer)!.Picture, read.Of(layer)!.Seen, read.Of(layer)!.Trodden),
+                    Is.EqualTo((walked.Of(layer)!.Seed, walked.Of(layer)!.Picture, walked.Of(layer)!.Seen, walked.Of(layer)!.Trodden)));
+
+            lineage = Fall(lineage, 2, WoodRecords.None);
+            Assert.That(lineage.Player.Woods.Layers, Is.EqualTo(new[] { 1, 3 }), "the layer fallen on is new, and the one not reached stands");
         }
 
         [TestCase("{\"Seed\":\"5\",\"Seen\":[{\"NodeId\":24,\"Kind\":\"Rest\"}],\"Shut\":[]}")]

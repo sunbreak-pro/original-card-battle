@@ -639,7 +639,7 @@ namespace Exploration
             _surveyedLayers.Clear();
             ClearWalk();
             _shutNow.Clear();
-            Wood = null;
+            Woods = WoodRecords.None;
             Proof = null;
             _proofsTaken.Clear();
             PendingBattleNode = None;

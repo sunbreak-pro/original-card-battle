@@ -81,12 +81,12 @@ namespace Exploration
         public const string DescendNote = "次の層は、1 日目の昼から始まる";
 
         /// <summary>What the time spent has done to the layer; empty on the first day.</summary>
-        public static IReadOnlyList<SignRow> Signs(LayerClock clock)
+        public static IReadOnlyList<SignRow> Signs(LayerClock clock, string land)
         {
             var rows = new List<SignRow>();
             if (clock.IsOver || clock.IsLastNight)
                 rows.Add(new SignRow("階層ボスが、こちらへ近づいている", "3 日目が終わると、強くなって襲ってくる"));
-            if (clock.IsNight) rows.Add(new SignRow("夜の森は、敵に出会いやすい", "勝って選んだ新しい札は、1 段上がっている"));
+            if (clock.IsNight) rows.Add(new SignRow($"夜の{land}は、敵に出会いやすい", "勝って選んだ新しい札は、1 段上がっている"));
             if (clock.Day > 1) rows.Add(new SignRow("敵が強くなり、良い出来事も増えた", $"この層で {clock.Day - 1} 日を過ごした"));
             return rows;
         }

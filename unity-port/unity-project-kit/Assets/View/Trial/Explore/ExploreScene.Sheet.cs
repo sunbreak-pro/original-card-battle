@@ -80,8 +80,8 @@ namespace Trial.Explore
         {
             if (Pictures == null || node.Branches.Count == 0) return;
             BranchLines = PathGraphic.Make(EdgesLayer, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-branches");
-            foreach (Tunnel t in node.Branches) BranchLines.Add(ExploreEdgeView.LineLayer(ExploreEdgeView.Curve(t, false), MapArt.BranchUnder));
-            foreach (Tunnel t in node.Branches) BranchLines.Add(ExploreEdgeView.LineLayer(ExploreEdgeView.Curve(t, false), MapArt.Branch));
+            foreach (Tunnel t in node.Branches) BranchLines.Add(ExploreEdgeView.LineLayer(ExploreEdgeView.Curve(t, false), Pictures.Inks.BranchUnder));
+            foreach (Tunnel t in node.Branches) BranchLines.Add(ExploreEdgeView.LineLayer(ExploreEdgeView.Curve(t, false), Pictures.Inks.Branch));
         }
 
         /// <summary>The sheet: a row for each kind on the map (its icon, its name and what waits there).</summary>

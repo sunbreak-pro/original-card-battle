@@ -55,6 +55,45 @@ public class WildMapTests
     }
 
     [Test]
+    public void EveryPicturesPlanGrows_OnItsOwnLand([Range(1, 7)] int picture)
+    {
+        WoodPlan plan = WoodPlan.OfPicture(picture);
+        for (ulong seed = 0; seed < 300; seed++)
+        {
+            Wood wood = Wood.Grow(plan, seed);
+            Assert.That(wood.Places, Has.Count.EqualTo(plan.PlaceCount));
+            Assert.That(wood.Places.All(p => plan.HasCell(p.CellX, p.CellY)), Is.True);
+            foreach (WildPath path in wood.Paths)
+            {
+                WildPlace a = wood.Place(path.From), b = wood.Place(path.To);
+                Assert.That(plan.CanJoin((a.CellX, a.CellY), (b.CellX, b.CellY)), Is.True, $"seed {seed}: rock between {a} and {b}");
+            }
+            Assert.That(wood.Places.Count(p => p.Mark == Wood.ShrineMark), Is.EqualTo(1));
+            Assert.That(wood.Place(wood.TracePlace), Has.Property("Mark").EqualTo(Wood.GraveMark).And.Property("DeadEnd").True);
+            if (plan.HasCarving) Assert.That(wood.Places.Count(p => p.Mark == Wood.CarvingMark), Is.EqualTo(1));
+            if (plan.Water == 0) Assert.That(wood.Places.Any(p => p.Scene == EventKind.Spring || p.Drawn == EventKind.Spring), Is.False);
+        }
+    }
+
+    [Test]
+    public void ADeeperPictureHoldsFewerPlaces()
+    {
+        int[] places = Enumerable.Range(1, Lair.BackdropCount).Select(p => WoodPlan.OfPicture(p).PlaceCount).ToArray();
+        Assert.That(places, Is.Ordered.Descending);
+        Assert.That(places, Is.Unique);
+    }
+
+    [Test]
+    public void ARecordOfAnotherRegionsPictureIsLeftAside()
+    {
+        LayerProfile dragon = Lair.Of(3, Region.Dragon), ghost = Lair.Of(3, Region.Ghost);
+        WoodRecord walked = WildMap.Of(dragon, 7).Remember(1).Record!;
+        Assert.That(WildMap.Of(dragon, 8, walked).Wood!.Seed, Is.EqualTo(7UL));
+        Assert.That(WildMap.Of(ghost, 8, walked).Wood!.Seed, Is.EqualTo(8UL));
+        Assert.That(WildMap.Of(ghost, 8, walked).Record!.Seen, Is.Empty);
+    }
+
+    [Test]
     public void EveryWoodOpensFourWaysAndHidesOneBossSixDaysOff()
     {
         foreach (Wood wood in Woods())
