@@ -35,7 +35,7 @@ namespace Trial.Explore
         /// <summary>The shared header (z 7, where the JS's band stood).</summary>
         private HeaderBar TopHeader;
 
-        /// <summary>The header's buttons that open something from here (the speed is the battle's).</summary>
+        /// <summary>The header's buttons that open something from here.</summary>
         private static readonly HeaderButtonKind[] HeaderButtons =
         {
             HeaderButtonKind.OwnedCards, HeaderButtonKind.Journal, HeaderButtonKind.Settings,

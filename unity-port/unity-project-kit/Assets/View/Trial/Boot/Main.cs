@@ -785,12 +785,6 @@ namespace Trial.Boot
                 DeckCount = raw.Deck.Count,
                 SettingsInBattle = true,
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.Battle),
-                OnSettingsChange = next =>
-                {
-                    if (next != null) _settings.Assign(next);
-                    Saves.WriteSettings(_store, _settings);
-                    _settings.NotifyChanged();
-                },
                 OnError = err => BattleFailed(err),
                 OnFinished = onFinished,
                 // #910: the fight is settled the moment the core decides it (SettleWhenDecided), so by the win result card

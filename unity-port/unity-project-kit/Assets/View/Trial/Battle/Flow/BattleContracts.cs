@@ -789,8 +789,6 @@ namespace Trial.Battle
         public BattleNodeKind NodeKind;
         /// <summary>onEndTurn(): the plate was clicked (the player decides whether it counts).</summary>
         public Action OnEndTurn;
-        /// <summary>onSpeed(): the speed button was clicked.</summary>
-        public Action OnSpeed;
         /// <summary>onJournal(): the 手記 button.</summary>
         public Action OnJournal;
         /// <summary>The 地図 button; null: the battle has no map and the button does not stand.</summary>
@@ -1113,7 +1111,7 @@ namespace Trial.Battle
     /// hud.js (docs/BATTLE_SCENE.md §6c): panels and chrome — status panels, omen badges, stance lists, stamina tag, corner,
     /// speed, piles + list, played, reserve hint, journal / end-turn buttons, banners, result card. Unity: StatusBarView,
     /// OmenBadgeView, StanceListView, StaminaTagView, PilesView, PileListView, BottomRightViews, the end-turn plate, Banner,
-    /// ShowResult. The trial draws the corner, the speed and the journal button in the shared header band instead
+    /// ShowResult. The trial draws the corner and the journal button in the shared header band instead
     /// (Trial.Header's HeaderBar, #1074), where the old screen has CornerInfoView and BattleSpeedButton. Fills env.Geom.PileMiddle / OmenBox / OmenShown / OmenBoxes /
     /// EndTurnBox / StatusBox / StatusBoxes / StanceBox / StanceSlot / CoversPointer. Plays 'uiClick' for its buttons.
     /// </summary>
@@ -1218,16 +1216,9 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:641
         Promise LossInk(string word, float inkMs, float wordMs);
 
-        /// <summary>
-        /// speed(label, chevrons): the speed now (BattleSpeed.Label / Chevrons of the settings' step). The trial shows it as
-        /// the header band's speed word (HeaderBand.SpeedLabel) with a fixed icon and the tip BattleSpeed.Tooltip.
-        /// </summary>
-        // js: scenes/battle/hud.js:642
-        void Speed(string label, int chevrons);
-
-        /// <summary>setSpeedVisible(on): the speed switch (and the gear) shown or not — gone once the battle is over.</summary>
+        /// <summary>setSpeedVisible(on): the header's owned cards, map and settings take a press or not. The JS's speed switch is gone: the settings change it (Koudai-san, 2026-12-31).</summary>
         // js: scenes/battle/hud.js:644
-        void SetSpeedVisible(bool on);
+        void SetSwitches(bool on);
 
         /// <summary>closePinned() (review 21): Esc closes a chip's / stance's detail pinned by a right click; whether one was open.</summary>
         // js: scenes/battle/hud.js:646

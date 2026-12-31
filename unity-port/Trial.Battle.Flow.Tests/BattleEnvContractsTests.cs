@@ -37,11 +37,11 @@ namespace Trial.Battle.Flow.Tests
 
         private static readonly string[] HudJs =
         {
-            // §6c + hud.js api (547-649)
+            // §6c + hud.js api (547-649) but speed and setSpeedVisible (the settings change the speed)
             "applyFrame", "follow", "status", "omen", "syncOmenLook", "omenOf", "enemyUnits", "stamina", "reserveHint",
             "setEnemyTurn", "endTurn", "banner", "resultCard", "resultCardNow", "chainBanner", "lossWordOut", "settleEnd",
-            "settleEndNow", "retireOmens", "liftOmen", "setRestFocus", "setLog", "flyOmenToStances", "lossInk", "speed",
-            "setSpeedVisible", "closePinned", "drawerOpen", "closeDrawer", "destroy",
+            "settleEndNow", "retireOmens", "liftOmen", "setRestFocus", "setLog", "flyOmenToStances", "lossInk",
+            "closePinned", "drawerOpen", "closeDrawer", "destroy",
             // the listeners the scene routes (hud.js:440-460)
             "onPinDown", "onPinContext", "onPointerMove",
         };

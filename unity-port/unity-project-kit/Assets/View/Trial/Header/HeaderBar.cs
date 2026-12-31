@@ -18,7 +18,7 @@ namespace Trial.Header
     /// <summary>What the band's buttons open. A null action leaves its button standing but deaf.</summary>
     public sealed class HeaderActions
     {
-        public Action OnSpeed, OnOwnedCards, OnMap, OnJournal, OnSettings;
+        public Action OnOwnedCards, OnMap, OnJournal, OnSettings;
 
         /// <summary>The table's chip back to the base.</summary>
         public Action OnBack;
@@ -27,7 +27,6 @@ namespace Trial.Header
         {
             switch (kind)
             {
-                case HeaderButtonKind.Speed: return OnSpeed;
                 case HeaderButtonKind.OwnedCards: return OnOwnedCards;
                 case HeaderButtonKind.Map: return OnMap;
                 case HeaderButtonKind.Journal: return OnJournal;
@@ -78,7 +77,6 @@ namespace Trial.Header
 
         // the right side
         private readonly Dictionary<HeaderButtonKind, Button> _buttons = new Dictionary<HeaderButtonKind, Button>();
-        private readonly BoxGraphic _separator;
         private readonly RectTransform _badge;
         private readonly TextMeshProUGUI _badgeText;
         private RectTransform _tip;
@@ -136,9 +134,8 @@ namespace Trial.Header
             _stamina = Label.Make(_staminaGroup, "", _numberS, 0f, 0f, null, null, "number");
             _staminaTail = Label.Make(_staminaGroup, "", _wordsS, 0f, 0f, null, null, "tail");
 
-            // ---- the buttons, the separator, the deck's count (over the owned cards' corner, so it is not dimmed with them) ----
+            // ---- the buttons, the deck's count (over the owned cards' corner, so it is not dimmed with them) ----
             foreach (HeaderButtonKind kind in Kinds) _buttons[kind] = new Button(this, kind);
-            _separator = BoxGraphic.Make(_root, HeaderBand.Css.Separator, 0f, 0f, HeaderBand.SeparatorW, HeaderBand.SeparatorH, "separator");
             _badge = Ui.Div(_root, "count", 0f, 0f, HeaderBand.BadgeMinW, HeaderBand.BadgeH);
             BoxGraphic.On(_badge, HeaderBand.Css.Badge);
             _badgeText = Label.Make(_badge, "", _badgeS, 0f, 0f, null, null, "text");
@@ -164,7 +161,7 @@ namespace Trial.Header
         /// <summary>What the band shows now. Change it through the setters, which redraw.</summary>
         public HeaderContent Content => _content;
 
-        /// <summary>The band's Tab stops in order (the chip back, the speed, the owned cards, the map, the journal, the settings), each with its kind.</summary>
+        /// <summary>The band's Tab stops in order (the chip back, the owned cards, the map, the journal, the settings), each with its kind.</summary>
         public IReadOnlyList<HeaderTabStop> Stops
         {
             get
@@ -206,7 +203,6 @@ namespace Trial.Header
             _content = content ?? throw new ArgumentNullException(nameof(content));
             ShowTags(_content.Tags);
             foreach (HeaderButtonKind kind in Kinds) _buttons[kind].SetState(_content.StateOf(kind));
-            _buttons[HeaderButtonKind.Speed].SetWord(HeaderBand.WordOf(HeaderButtonKind.Speed, _content.SpeedText));
             Layout();
         }
 
@@ -260,14 +256,6 @@ namespace Trial.Header
             Layout();
         }
 
-        /// <summary>The speed's word (HeaderBand.SpeedLabel).</summary>
-        public void SetSpeed(string text)
-        {
-            _content.SpeedText = text ?? "";
-            _buttons[HeaderButtonKind.Speed].SetWord(HeaderBand.WordOf(HeaderButtonKind.Speed, _content.SpeedText));
-            Layout();
-        }
-
         public void Destroy()
         {
             HideTip(null);
@@ -291,9 +279,8 @@ namespace Trial.Header
             float stW = Figure(_staminaGroup, _pip.Root, HeaderBand.StaminaPip, c.StaminaFigure, _stamina, _staminaTail);
 
             // the buttons' row first: the left side checks itself against its left edge
-            Button speed = _buttons[HeaderButtonKind.Speed];
-            HeaderButtonRow row = HeaderBand.ButtonRow(StandingWidth(HeaderButtonKind.Speed), StandingWidth(HeaderButtonKind.OwnedCards),
-                StandingWidth(HeaderButtonKind.Map), StandingWidth(HeaderButtonKind.Journal), StandingWidth(HeaderButtonKind.Settings), _buttonsInset);
+            HeaderButtonRow row = HeaderBand.ButtonRow(StandingWidth(HeaderButtonKind.OwnedCards), StandingWidth(HeaderButtonKind.Map),
+                StandingWidth(HeaderButtonKind.Journal), StandingWidth(HeaderButtonKind.Settings), _buttonsInset);
 
             // the calendar: steel and its note while it stands still; none at all when the screen hands none. A long note
             // that would run under the buttons gives way to the short one, and that one to none; c.Calendar keeps the long one, so the band
@@ -329,12 +316,6 @@ namespace Trial.Header
                 Button b = _buttons[kind];
                 b.Node.Visible = b.State.Shown && row.Has(kind);
                 if (row.Has(kind)) b.Place(row.Box(kind));
-            }
-            UiNode.Of(_separator).Visible = row.Separator.HasValue;
-            if (row.Separator.HasValue)
-            {
-                TableBox s = row.Separator.Value;
-                Ui.Place(_separator.rectTransform, s.X, s.Y, s.W, s.H);
             }
             Button owned = _buttons[HeaderButtonKind.OwnedCards];
             bool counted = owned.State.Shown && row.Has(HeaderButtonKind.OwnedCards);
