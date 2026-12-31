@@ -578,42 +578,29 @@ namespace BattleCore
             });
 
         /// <summary>
-        /// roster §2.14: はじけ種. HP 18, favours gap 1 and beyond: it spits seeds from behind the others and hops back from a
-        /// player beside it. Comes only in a group, as 枝の小鬼.
+        /// roster §2.14: はじけ種. HP 18: swells in its first phase and blows itself up in its second, whatever the gap
+        /// (こうだいさん, 2026-12-31). Felled before that it does nothing. Comes only in a group, as 枝の小鬼.
         /// </summary>
         public static readonly EnemyDef ForestPelter = Build(
             "forest_pelter", "はじけ種", EnemyRank.Normal,
             maxHp: 18, maxStamina: 10, recovery: 2, size: 1,
-            branchAtGapZero: new[] { "seed_hop", "husk_close" },
-            branchAtGapOneToTwo: new[] { "seed_pop", "husk_close" },
-            branchAtGapThreePlus: new[] { "seed_lob", "seed_roll" },
+            branchAtGapZero: new[] { "seed_swell", "seed_burst" },
+            branchAtGapOneToTwo: new[] { "seed_swell", "seed_burst" },
+            branchAtGapThreePlus: new[] { "seed_swell", "seed_burst" },
             lineage: EnemyLineage.Parasite,
             actions: new[]
             {
                 new EnemyActionDef(
-                    "seed_pop", "種を飛ばす", BattleAttribute.Attack, 1,
-                    new Face(Power: 4, Reach: new Reach(1, 3)),
-                    Description: "間合い 1〜3 に届く"),
-                new EnemyActionDef(
-                    "seed_lob", "種を放る", BattleAttribute.Attack, 1,
-                    new Face(Power: 4, Reach: new Reach(3, 6)),
-                    Description: "間合い 3〜6 に届く。2 フェーズ続けては使わない",
-                    NotTwiceRunning: true),
-                new EnemyActionDef(
-                    "seed_roll", "転がり寄る", BattleAttribute.None, 1,
+                    "seed_swell", "ふくらむ", BattleAttribute.Skill, 1,
                     new Face(Move: 1),
                     Targets: TargetKind.Self,
-                    Description: "前へ 1"),
+                    Description: "前へ 1。次のフェーズに自爆する",
+                    Omen: OmenKind.Skill, NotTwiceRunning: true, Fuse: true),
                 new EnemyActionDef(
-                    "seed_hop", "弾けて跳びのく", BattleAttribute.Attack, 1,
-                    new Face(Power: 3, Move: -1),
-                    Description: "間合い 0〜1 に届く。当ててから後ろへ 1。2 フェーズ続けては使わない",
-                    NotTwiceRunning: true),
-                new EnemyActionDef(
-                    "husk_close", "殻を閉じる", BattleAttribute.Guard, 1,
-                    new Face(Guard: 2),
-                    Targets: TargetKind.Self,
-                    Description: "Guard 2"),
+                    "seed_burst", "自爆", BattleAttribute.Attack, 2,
+                    new Face(Power: 14, Reach: new Reach(0, 4)),
+                    Description: "間合い 0〜4 に届く。当たっても外れても、自分は倒れる",
+                    SelfDestruct: true),
             });
 
         /// <summary>

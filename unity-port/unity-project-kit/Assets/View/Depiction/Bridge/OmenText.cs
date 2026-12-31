@@ -13,6 +13,8 @@ namespace Depiction.Bridge
         public const string TooTiredLine = "スタミナが足りず、このままなら何もしない";
         /// <summary>Whom an action done for another enemy helps (TurnLoop.AllyOf).</summary>
         private const string Ally = "最大 HP がいちばん高い味方";
+        public const string FuseLine = "次のターンに自爆する。先に倒せば爆発しない";
+        public const string SelfDestructLine = "自爆する。当たっても外れても、この敵は倒れる";
         public const string OutOfReachLine = "いまの間合いには届かない";
 
         /// <summary>
@@ -52,6 +54,8 @@ namespace Depiction.Bridge
                 lines.Add((!grant.OnSelf ? "あなたに" : action.ForAlly ? Ally + "に" : "この敵に") + grant.Kind.ToLabel() + " " + grant.Stacks + " を付ける");
                 lines.Add(grant.Kind.ToLabel() + "：" + StatusChipText.Effect(grant.Kind, grant.Stacks));
             }
+            if (action.Fuse) lines.Add(FuseLine);
+            if (action.SelfDestruct) lines.Add(SelfDestructLine);
             if (face.StopStance) lines.Add("あなたがいちばん後に置いたスタンスを、次のターンの終わりまで止める");
             if (face.Stance != null) lines.Add("戦闘のあいだ効き続ける構え：" + StanceOf(face.Stance));
             if (action.Trait != null) lines.Add(ConditionOf(action.Trait) + "、" + EffectOf(action.Trait));
