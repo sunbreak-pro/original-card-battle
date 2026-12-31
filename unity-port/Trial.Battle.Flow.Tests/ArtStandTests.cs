@@ -76,6 +76,8 @@ namespace Trial.Battle.Flow.Tests
         [TestCase("snare_bloom", 415f, 2f, 925f, 458f)]
         [TestCase("twig_imp", 40f, 5f, 530f, 435f)]
         [TestCase("twig_imp_b", 50f, 4f, 500f, 375f)]
+        [TestCase("forest_pelter", 5f, 5f, 795f, 780f)]
+        [TestCase("forest_piper", 334f, 5f, 700f, 310f)]
         // the moth's head and feelers, then each of its wings
         [TestCase("great_moth", 11f, 430f, 585f, 850f)]
         [TestCase("great_moth", 50f, 95f, 330f, 560f)]
@@ -107,6 +109,8 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(ArtStand.ScaleOf("great_moth", Depiction.FigureHeights.Of("great_moth")), Is.EqualTo(0.33f * 240f / 272f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("twig_imp", Depiction.FigureHeights.Of("twig_imp")), Is.EqualTo(0.187f * 240f / 272f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("twig_imp_b", Depiction.FigureHeights.Of("twig_imp_b")), Is.EqualTo(0.187f * 240f / 272f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("forest_pelter", Depiction.FigureHeights.Of("forest_pelter")), Is.EqualTo(0.157f * 240f / 272f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("forest_piper", Depiction.FigureHeights.Of("forest_piper")), Is.EqualTo(0.242f * 240f / 272f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("no_such_enemy", 226f), Is.EqualTo(0f));
             Assert.That(ArtStand.BodyOf(null), Is.Null);
         }

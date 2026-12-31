@@ -35,6 +35,9 @@ namespace Depiction
             ["great_moth"] = 360f,
             ["twig_imp"] = 175f,
             ["twig_imp_b"] = 176f,
+            // The same way, from the page of 2026-12-31. はじけ種 with the 28 px of air under its roots.
+            ["forest_pelter"] = 178f,
+            ["forest_piper"] = 226f,
             // Head to soles, without the upright sword. Only the old Battle.unity reads it: the trial's hero is the camera's.
             ["swordsman"] = 272f,
         };
