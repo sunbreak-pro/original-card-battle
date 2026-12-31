@@ -45,8 +45,6 @@ namespace CommandCore
         /// <summary>At least the threshold of enemies stand inside the technique's own reach.</summary>
         FoesInReach,
 
-        FoesStanding,
-
         /// <summary>At least the threshold of techniques were used before it this turn.</summary>
         UsedBefore,
     }
@@ -64,7 +62,7 @@ namespace CommandCore
     }
 
     /// <summary>What a technique gives on top while its 光る条件 holds.</summary>
-    public sealed record LitBonus(int Power = 0, int Guard = 0, int Focus = 0, int Riposte = 0, int Dulls = 0)
+    public sealed record LitBonus(int Power = 0, int Guard = 0, int Focus = 0, int Riposte = 0)
     {
         public static readonly LitBonus None = new LitBonus();
     }
@@ -97,9 +95,8 @@ namespace CommandCore
 
         public int Riposte { get; init; }
 
-        /// <summary>A skill or guard's 次の攻撃を −n, on the target or on every enemy standing.</summary>
+        /// <summary>A skill or guard's 次の攻撃を −n, on the target.</summary>
         public int Dulls { get; init; }
-        public bool DullsAll { get; init; }
         public int NextRecovery { get; init; }
 
         /// <summary>A skill's draw: the target comes this many cells closer. A large enemy does not move, as with a push.</summary>

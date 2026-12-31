@@ -42,7 +42,6 @@ namespace CommandCore
             Skill("focus", "集中") with { Focus = 5, LitWhen = LitWhen.FoeNotAttacking, Lit = new LitBonus(Focus: 3) },
             Skill("shadow", "影踏み") with { Move = 2, Guard = 2, LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Guard: 4) },
             Skill("leap", "後ろ跳び") with { Move = -2, Guard = 2, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Guard: 4) },
-            Skill("roar", "鬨の声") with { Dulls = 4, DullsAll = true, LitWhen = LitWhen.FoesStanding, LitThreshold = 2, Lit = new LitBonus(Dulls: 2) },
             Skill("breath", "息継ぎ") with { NextRecovery = 1, Guard = 0, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 4) },
 
             Skill("remain", "残り身") with { Move = -1, Focus = 3, LitWhen = LitWhen.GapAtMost, LitThreshold = 1, Lit = new LitBonus(Focus: 3) },
@@ -61,6 +60,7 @@ namespace CommandCore
             },
             Guard("calm", "凪の受け", 7) with { LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 4) },
 
+            Skill("step", "踏み込み") with { Move = 1, Focus = 3, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Focus: 3) },
             Skill("kindle", "焚きつけ") with { Focus = 9, HpCost = 1, LitWhen = LitWhen.FoeWeakened },
             Guard("close", "詰め受け", 5) with
             {
@@ -131,7 +131,7 @@ namespace CommandCore
             Chain("c_moon", "月落とし", 11, 3, "c_arc", "kesa") with { Blow = new BlowEffects(Pierces: true) },
             Chain("c_toss", "跳ね上げ", 9, 3, "deflect", "brush") with { Blow = new BlowEffects(Slows: true, Dulls: 4) },
             Chain("c_pierce", "貫き", 8, 3, "walk", "thrust") with { Blow = new BlowEffects(Pierces: true) },
-            Chain("c_oni", "鬼断ち", 13, 2, "roar", "over"),
+            Chain("c_oni", "鬼断ち", 13, 2, "step", "over"),
 
             Chain("g_eclipse", "月蝕", 10, 3, "c_shadow", "c_moon") with { Hits = 2, Blow = new BlowEffects(Pierces: true) },
             Chain("g_hien", "飛燕", 16, 4, "c_flash", "c_retreat") with { Hits = 3, Blow = new BlowEffects(Slows: true) },
@@ -189,7 +189,7 @@ namespace CommandCore
             new LineageDef(
                 "moon", "烈火流", CommandStance.Moon,
                 new[] { "c_split", "c_crush", "c_three", "c_oni", "g_fall", "g_heaven", "g_blaze", "g_sun" },
-                new[] { "over", "trip", "roar", "kindle", "close", "press" }),
+                new[] { "over", "trip", "step", "kindle", "close", "press" }),
         };
 
         public static readonly IReadOnlyList<string> Common = new[] { "kesa", "thrust", "focus", "breath", "yield", "knot" };

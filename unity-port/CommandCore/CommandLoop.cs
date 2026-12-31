@@ -150,7 +150,7 @@ namespace CommandCore
                 lit, power, guard,
                 Focus: def.Focus > 0 ? def.Focus + grown + bonus.Focus : 0,
                 Riposte: def.Riposte > 0 ? def.Riposte + grown + bonus.Riposte : 0,
-                Dulls: def.Dulls > 0 ? def.Dulls + battle.RankOf(commandId) + bonus.Dulls : 0,
+                Dulls: def.Dulls > 0 ? def.Dulls + battle.RankOf(commandId) : 0,
                 last,
                 buff);
         }
@@ -222,10 +222,7 @@ namespace CommandCore
             };
             turn.Battle = after;
 
-            if (look.Dulls > 0)
-            {
-                foreach (int unit in turn.Core.Living.Where(u => def.DullsAll || u == target)) turn.Dull(unit, look.Dulls);
-            }
+            if (look.Dulls > 0 && turn.Core.Living.Contains(target)) turn.Dull(target, look.Dulls);
             if (look.Riposte > 0) turn.Riposte(look.Riposte);
             if (def.NextRecovery > 0) turn.RecoverMoreNextTurn(def.NextRecovery);
 
@@ -365,7 +362,6 @@ namespace CommandCore
                 LitWhen.UsedBefore => battle.UsedThisTurn >= def.LitThreshold,
                 LitWhen.GuardAtLeast => core.Player.Guard >= def.LitThreshold,
                 LitWhen.FoesInReach => core.Living.Count(u => def.InReach(core.GapTo(u))) >= def.LitThreshold,
-                LitWhen.FoesStanding => core.Living.Count >= def.LitThreshold,
                 _ => throw new ArgumentOutOfRangeException(nameof(def), def.LitWhen, "Unknown condition."),
             };
         }
