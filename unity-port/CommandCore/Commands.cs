@@ -29,6 +29,9 @@ namespace CommandCore
         /// <summary>The target holds Guard.</summary>
         FoeGuarded,
 
+        /// <summary>The target's next attack is weakened, or it is slowed.</summary>
+        FoeWeakened,
+
         /// <summary>Some enemy's shown attack reaches the player where they stand.</summary>
         UnderAttack,
 
@@ -98,6 +101,17 @@ namespace CommandCore
         public int Dulls { get; init; }
         public bool DullsAll { get; init; }
         public int NextRecovery { get; init; }
+
+        /// <summary>A skill's draw: the target comes this many cells closer. A large enemy does not move, as with a push.</summary>
+        public int Pull { get; init; }
+
+        /// <summary>水の構え's 流れ, gained at once.</summary>
+        public int Tide { get; init; }
+
+        /// <summary>HP it takes, never the last one. Nothing while its 光る条件 holds.</summary>
+        public int HpCost { get; init; }
+
+        /// <summary>For a skill or a guard, only its push and 鈍足 are read, on the target.</summary>
         public BlowEffects Blow { get; init; } = BlowEffects.None;
         public LitWhen LitWhen { get; init; }
         public int LitThreshold { get; init; }
@@ -137,10 +151,10 @@ namespace CommandCore
 
     /// <summary>
     /// command_battle_v1 §7: a 流派. In its stance the derived techniques it holds gain <see cref="CommandRules.LineagePower"/>.
-    /// Deck is the choice of techniques the preparation screen offers for it.
+    /// Commands are the basic techniques only it may use; the others are in <see cref="LineageCatalog.Common"/>.
     /// </summary>
     public sealed record LineageDef(
-        string Id, string Name, CommandStance Stance, IReadOnlyList<string> Chains, IReadOnlyList<string> Deck);
+        string Id, string Name, CommandStance Stance, IReadOnlyList<string> Chains, IReadOnlyList<string> Commands);
 
     public static class CommandRules
     {
@@ -179,6 +193,11 @@ namespace CommandCore
         /// <summary>烈火の構え: a chain's blow on such an enemy, in percent.</summary>
         public const int MoonChainPercent = 175;
         public const int LineagePower = 3;
+
+        /// <summary>command_battle_v1 §7: from this layer on a fight may use two 流派. The stance is the first one's.</summary>
+        public const int TwoLineagesFrom = 5;
+
+        public static int LineagesAt(int layer) => layer >= TwoLineagesFrom ? 2 : 1;
 
         /// <summary>The kinds that hold more techniques than a fight takes; empty when the choice is allowed.</summary>
         public static IReadOnlyList<CommandKind> OverfullKinds(IEnumerable<string> commandIds)

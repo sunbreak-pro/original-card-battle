@@ -46,7 +46,7 @@ for (const c of [...CB.COMBOS, ...CB.GRANDS]) {
   run(`${c.id} two foes`, "hit", 3, seq, { twin: true });
   if (c.seq.every((id) => CB.S[id]) && CB.SOLOS.some((k) => k.id === c.seq[0])) for (const cell of [2, 3, 4]) run(`${c.id} of learned@${cell}`, "hit", cell, c.seq);
 }
-for (const stance of ["water", "wall", "change", "moon"]) for (const seq of [["iron", "parry"], ["shadow", "kesa"], ["kesa"], ["leap", "throw"], ["walk", "thrust", "over"], ["rise", "sweep"]])
+for (const stance of ["water", "wall", "change", "moon"]) for (const seq of [["iron", "parry"], ["shadow", "kesa"], ["kesa"], ["leap", "throw"], ["trip", "press"], ["trip", "kindle"], ["kindle", "over"], ["still", "throw"], ["remain", "veil"], ["walk", "thrust", "over"], ["rise", "sweep"]])
   for (const cell of [2, 3, 4]) run(`${stance} ${seq}@${cell}`, "hit", cell, seq, { stance });
 for (const l of CB.LINES) for (const id of l.has) {
   run(`${l.id} ${id}`, "hit", 3, CB.flat([...CB.COMBOS, ...CB.GRANDS].find((c) => c.id === id)), { stance: l.stance });
@@ -58,8 +58,8 @@ for (const stance of ["water", "wall", "change", "moon"]) for (const cell of [1,
   for (const c of [...CB.COMBOS, ...CB.GRANDS]) run(`${stance} ${c.id}@${cell}`, "hit", cell, CB.flat(c), { stance });
   for (const c of CB.GRANDS) if (c.seq.every((id) => CB.S[id])) run(`${stance} ${c.id} of learned@${cell}`, "hit", cell, c.seq, { stance });
   for (const id of ["c_shadow", "c_swallow", "c_retreat", "c_whirl", "kesa", "throw"]) run(`${stance} leap focus ${id}@${cell}`, "hit", cell, ["leap", "focus", id], { stance, guard: 7 });
-  run(`${stance} 朔夜 by 弧月@${cell}`, "hit", cell, ["shadow", "kesa", "c_arc", "over", "shadow", "breath"], { stance, twin: true });
-  for (const [name, seq] of [["明鏡 by 燕返し", ["c_swallow", "focus", "thrust", "leap", "breath", "throw"]], ["金剛 by 後の先", ["c_after", "deflect", "rise", "iron", "walk", "kesa"]], ["日輪 by 兜割り", ["c_split", "roar", "over", "trip", "focus", "kesa"]]])
+  run(`${stance} 朔夜 by 弧月@${cell}`, "hit", cell, ["shadow", "kesa", "c_arc", "kesa", "shadow", "breath"], { stance, twin: true });
+  for (const [name, seq] of [["明鏡 by 一閃", ["c_flash", "leap", "throw", "still", "breath", "throw"]], ["金剛 by 後の先", ["c_after", "deflect", "brush", "iron", "walk", "kesa"]], ["日輪 by 兜割り", ["c_split", "roar", "over", "trip", "focus", "kesa"]]])
     for (const guard of [0, 7]) run(`${stance} ${name}@${cell}/${guard}`, "hit", cell, seq, { stance, guard });
   run(`${stance} weakened 旋風@${cell}`, "hit", cell, ["trip", "shadow", "sweep"], { stance, twin: true });
   for (const then of [["over"], ["throw"], ["shadow", "kesa"], ["leap", "throw"], ["focus"], ["walk"]]) run(`${stance} iron walk, then ${then}@${cell}`, "hit", cell, ["iron", "walk"], { stance, then });

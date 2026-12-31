@@ -53,9 +53,47 @@ namespace CommandCore.Tests
                 Assert.That(LineageCatalog.All.Select(l => l.Stance), Is.Unique);
                 foreach (var lineage in LineageCatalog.All)
                 {
-                    Assert.That(lineage.Deck, Has.Count.EqualTo(3 * CommandRules.SlotsPerKind), lineage.Id);
-                    Assert.That(CommandRules.OverfullKinds(lineage.Deck), Is.Empty, lineage.Id);
+                    var deck = LineageCatalog.DeckOf(lineage);
+                    Assert.That(deck, Has.Count.EqualTo(3 * CommandRules.SlotsPerKind), lineage.Id);
+                    Assert.That(CommandRules.OverfullKinds(deck), Is.Empty, lineage.Id);
                 }
+                Assert.That(
+                    LineageCatalog.All.SelectMany(l => l.Commands).Concat(LineageCatalog.Common), Is.EquivalentTo(CommandCatalog.Basic.Select(c => c.Id)),
+                    "every basic technique belongs to one lineage or to all");
+            });
+        }
+
+        [Test]
+        public void ALineageCanSetOffAllItsChainsWithItsOwnTechniques()
+        {
+            foreach (var lineage in LineageCatalog.All)
+            {
+                var one = new[] { lineage.Id };
+                var deck = LineageCatalog.DeckOf(lineage);
+                foreach (string chain in lineage.Chains.Except(LineageCatalog.Joint))
+                {
+                    Assert.That(ChainCatalog.Flatten(ChainCatalog.Get(chain)).Except(deck), Is.Empty, chain);
+                    Assert.That(LineageCatalog.MaySetOff(one, chain), chain);
+                }
+            }
+        }
+
+        [Test]
+        public void ChainsAndTechniquesOfAnotherLineageStayOut()
+        {
+            var rng = new SeededRng(1);
+            var battle = Boards.Open("wait", 1, 3, new[] { "focus", "thrust" });
+            battle = CommandLoop.Use(battle, "focus", rng).State;
+            var setup = new BattleSetup(Boards.Target("wait"), Array.Empty<CardInstance>(), FieldCells: 7);
+            Assert.Multiple(() =>
+            {
+                Assert.That(CommandLoop.Look(battle with { Lineages = new[] { "moon" } }, "thrust").Chain, Is.Null);
+                Assert.That(CommandLoop.Look(battle with { Lineages = new[] { "moon", "water" } }, "thrust").Chain?.Id, Is.EqualTo("c_flash"));
+                Assert.That(LineageCatalog.MaySetOff(new[] { "shadow" }, "g_fall"), Is.False, "a joint chain needs both");
+                Assert.That(LineageCatalog.MaySetOff(new[] { "moon", "shadow" }, "g_fall"));
+                Assert.That(() => CommandLoop.Start(setup, new[] { "kesa", "over" }, rng, lineages: new[] { "iron" }), Throws.ArgumentException);
+                Assert.That(CommandLoop.Start(setup, new[] { "kesa", "pommel" }, rng, lineages: new[] { "iron" }).State.Lineages, Is.EqualTo(new[] { "iron" }));
+                Assert.That(new[] { 1, 4, 5, 7 }.Select(CommandRules.LineagesAt), Is.EqualTo(new[] { 1, 1, 2, 2 }));
             });
         }
 
@@ -97,12 +135,12 @@ namespace CommandCore.Tests
         public void LookNamesOnlyTheChainsGivenAsKnown()
         {
             var rng = new SeededRng(1);
-            var battle = CommandLoop.Use(Boards.Open("wait", 1, 3, Nine.Append("rise")), "trip", rng).State;
+            var battle = CommandLoop.Use(Boards.Open("wait", 1, 3, Nine.Append("rise").Append("sweep")), "sweep", rng).State;
             battle = CommandLoop.Use(battle, "rise", rng).State;
             Assert.Multiple(() =>
             {
-                Assert.That(CommandLoop.Look(battle, "over").Chain?.Id, Is.EqualTo("c_moon"));
-                Assert.That(CommandLoop.Look(battle, "over", known: new[] { "c_arc" }).Chain, Is.Null);
+                Assert.That(CommandLoop.Look(battle, "kesa").Chain?.Id, Is.EqualTo("c_moon"));
+                Assert.That(CommandLoop.Look(battle, "kesa", known: new[] { "c_arc" }).Chain, Is.Null);
             });
         }
 
@@ -110,8 +148,8 @@ namespace CommandCore.Tests
         public void AStalledEnemyOfTwoActionsStillTakesItsSecond()
         {
             var rng = new SeededRng(1);
-            var battle = Boards.Open("hit", 1, 4, Nine.Append("pommel"), actionsPerPhase: 2);
-            foreach (string id in new[] { "trip", "pommel", "over" }) battle = CommandLoop.Use(battle, id, rng).State;
+            var battle = Boards.Open("hit", 1, 4, Nine.Append("kindle"), actionsPerPhase: 2);
+            foreach (string id in new[] { "trip", "kindle", "over" }) battle = CommandLoop.Use(battle, id, rng).State;
             Assert.That(TurnLoop.PreviewOmen(battle.Core, 0)!.Rests, Is.True);
 
             var step = CommandLoop.EndTurn(battle, rng);

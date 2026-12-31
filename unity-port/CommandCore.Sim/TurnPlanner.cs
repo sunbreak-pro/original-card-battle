@@ -51,7 +51,7 @@ public sealed class TurnPlanner(bool knowsChains, int depth = CommandRules.MaxSt
     }
 
     private static IEnumerable<int> Targets(BattleState core, CommandDef def) =>
-        def.HitsAll || (def.Power == 0 && (def.Dulls == 0 || def.DullsAll)) ? [core.Nearest] : core.Living.ToList();
+        def.HitsAll || (def.Power == 0 && (def.Dulls == 0 || def.DullsAll) && def.Pull == 0 && def.Blow == BlowEffects.None && def.LitWhen != LitWhen.FoeWeakened) ? [core.Nearest] : core.Living.ToList();
 
     private static double ValueAtTurnEnd(CommandBattle battle)
     {

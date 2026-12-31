@@ -17,6 +17,9 @@ namespace CommandCore
         /// <summary>段 by technique id, 0〜<see cref="CommandRules.RankMax"/>.</summary>
         public IReadOnlyDictionary<string, int> Ranks { get; init; } = new Dictionary<string, int>();
 
+        /// <summary>The 流派 of this fight, the stance's first; null for no limit on the chains.</summary>
+        public IReadOnlyList<string>? Lineages { get; init; }
+
         /// <summary>集中: added to the next technique with a blow. Stays from turn to turn.</summary>
         public int Focus { get; init; }
 
@@ -80,6 +83,9 @@ namespace CommandCore
 
     /// <summary>鉄壁の構え or 水の構え: what the stance holds now.</summary>
     public sealed record StanceCharged(CommandStance Stance, int Held) : BattleEvent(Actor.Player);
+
+    /// <summary>焚きつけ: the HP a technique took from its user.</summary>
+    public sealed record HpSpent(int Amount, int HpAfter) : BattleEvent(Actor.Player);
 
     public sealed record RiposteSet(int Amount) : BattleEvent(Actor.Player);
 

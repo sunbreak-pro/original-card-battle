@@ -44,6 +44,29 @@ namespace CommandCore
             Skill("leap", "後ろ跳び") with { Move = -2, Guard = 2, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Guard: 4) },
             Skill("roar", "鬨の声") with { Dulls = 4, DullsAll = true, LitWhen = LitWhen.FoesStanding, LitThreshold = 2, Lit = new LitBonus(Dulls: 2) },
             Skill("breath", "息継ぎ") with { NextRecovery = 1, Guard = 0, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 4) },
+
+            Skill("remain", "残り身") with { Move = -1, Focus = 3, LitWhen = LitWhen.GapAtMost, LitThreshold = 1, Lit = new LitBonus(Focus: 3) },
+            Guard("veil", "影の受け", 4) with { LitWhen = LitWhen.JustMoved, Lit = new LitBonus(Guard: 5) },
+            Guard("duck", "くぐり受け", 3) with { Move = 2, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
+
+            Attack("brush", "打ち払い", 5, 0, 1) with { Guard = 4, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
+            Skill("brace", "踏ん張り") with { Guard = 4, Focus = 3, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
+            Skill("draw", "引き寄せ") with { Guard = 3, Pull = 2, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 3) },
+
+            Attack("skip", "水切り", 4, 2, 5) with { HitsAll = true, LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Power: 3) },
+            Skill("still", "澄まし") with { Guard = 4, Tide = 1, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 3) },
+            Guard("divert", "流し", 5) with
+            {
+                Blow = new BlowEffects(Push: 1), LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Guard: 3),
+            },
+            Guard("calm", "凪の受け", 7) with { LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 4) },
+
+            Skill("kindle", "焚きつけ") with { Focus = 9, HpCost = 1, LitWhen = LitWhen.FoeWeakened },
+            Guard("close", "詰め受け", 5) with
+            {
+                Move = 1, Blow = new BlowEffects(Slows: true), LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 3),
+            },
+            Guard("press", "押さえ受け", 7) with { LitWhen = LitWhen.FoeWeakened, Lit = new LitBonus(Guard: 5) },
         };
 
         /// <summary>command_battle_v1 §6: a chain of §4.1 learned as a technique. It shares the chain's id, so it sets off what the chain would.</summary>
@@ -103,20 +126,20 @@ namespace CommandCore
             Chain("c_hilt", "返し柄", 10, 2, "iron", "pommel") with { Blow = new BlowEffects(Push: 2, Dulls: 5) },
             Chain("c_retreat", "退き刃", 8, 6, "leap", "throw") with { Hits = 3, Blow = new BlowEffects(Slows: true) },
             Chain("c_whirl", "旋風", 6, 2, "shadow", "sweep") with { Hits = 2, HitsAll = true, Blow = new BlowEffects(Push: 1) },
-            Chain("c_three", "三段崩し", 18, 3, "trip", "pommel", "over") with { Blow = new BlowEffects(Stalls: true) },
-            Chain("c_arc", "弧月", 6, 3, "trip", "rise") with { Stays = true, GuardedBonus = 5 },
-            Chain("c_moon", "月落とし", 11, 3, "c_arc", "over") with { Blow = new BlowEffects(Pierces: true) },
-            Chain("c_toss", "跳ね上げ", 9, 3, "deflect", "rise") with { Blow = new BlowEffects(Slows: true, Dulls: 4) },
+            Chain("c_three", "三段崩し", 18, 3, "trip", "kindle", "over") with { Blow = new BlowEffects(Stalls: true) },
+            Chain("c_arc", "弧月", 6, 3, "sweep", "rise") with { Stays = true, GuardedBonus = 5 },
+            Chain("c_moon", "月落とし", 11, 3, "c_arc", "kesa") with { Blow = new BlowEffects(Pierces: true) },
+            Chain("c_toss", "跳ね上げ", 9, 3, "deflect", "brush") with { Blow = new BlowEffects(Slows: true, Dulls: 4) },
             Chain("c_pierce", "貫き", 8, 3, "walk", "thrust") with { Blow = new BlowEffects(Pierces: true) },
             Chain("c_oni", "鬼断ち", 13, 2, "roar", "over"),
 
             Chain("g_eclipse", "月蝕", 10, 3, "c_shadow", "c_moon") with { Hits = 2, Blow = new BlowEffects(Pierces: true) },
-            Chain("g_hien", "飛燕", 16, 4, "c_swallow", "c_flash") with { Hits = 3, Blow = new BlowEffects(Slows: true) },
+            Chain("g_hien", "飛燕", 16, 4, "c_flash", "c_retreat") with { Hits = 3, Blow = new BlowEffects(Slows: true) },
             Chain("g_fall", "燕落とし", 14, 3, "c_swallow", "c_split") with { Hits = 3, Blow = new BlowEffects(Dulls: 6) },
             Chain("g_storm", "黒嵐", 12, 2, "c_whirl", "c_shadow") with { Hits = 4, HitsAll = true },
             Chain("g_heaven", "天地断ち", 16, 3, "c_split", "c_oni"),
             Chain("g_sakuya", "朔夜", 22, 6, "g_eclipse", "shadow", "breath") with { Hits = 5, HitsAll = true, Blow = new BlowEffects(Pierces: true) },
-            Chain("g_ebb", "引き潮", 12, 6, "g_hien", "leap") with { Hits = 3, Guard = 6 },
+            Chain("g_ebb", "引き潮", 12, 6, "g_hien", "still") with { Hits = 3, Guard = 6 },
             Chain("g_mirror", "明鏡", 22, 7, "g_ebb", "breath", "throw") with { Hits = 4, Blow = new BlowEffects(Stalls: true) },
             Chain("g_crag", "山崩し", 16, 3, "c_after", "c_toss") with { Blow = new BlowEffects(Dulls: 5) },
             Chain("g_fudo", "不動", 14, 4, "g_crag", "iron") with { Guard = 12 },
@@ -146,28 +169,53 @@ namespace CommandCore
         }
     }
 
-    /// <summary>command_battle_v1 §7: the four 流派. A chain that joins two of them is in both.</summary>
+    /// <summary>command_battle_v1 §7: the four 流派 and the techniques any of them may use.</summary>
     public static class LineageCatalog
     {
         public static readonly IReadOnlyList<LineageDef> All = new[]
         {
             new LineageDef(
                 "shadow", "月影流", CommandStance.Shifting,
-                new[] { "c_shadow", "c_swallow", "c_whirl", "c_arc", "c_moon", "g_storm", "g_eclipse", "g_sakuya", "g_hien", "g_fall" },
-                new[] { "kesa", "rise", "trip", "over", "shadow", "leap", "focus", "breath", "iron", "walk", "yield", "knot" }),
+                new[] { "c_shadow", "c_swallow", "c_whirl", "c_arc", "c_moon", "g_storm", "g_eclipse", "g_sakuya", "g_fall" },
+                new[] { "rise", "sweep", "shadow", "remain", "veil", "duck" }),
             new LineageDef(
                 "iron", "鋼鉄流", CommandStance.IronWall,
                 new[] { "c_after", "c_hilt", "c_toss", "c_pierce", "g_crag", "g_fudo", "g_kongo" },
-                new[] { "kesa", "pommel", "rise", "thrust", "shadow", "leap", "roar", "focus", "iron", "parry", "deflect", "walk" }),
+                new[] { "pommel", "brush", "brace", "draw", "iron", "parry", "deflect", "walk" }),
             new LineageDef(
                 "water", "明水流", CommandStance.Water,
                 new[] { "c_flash", "c_retreat", "g_hien", "g_ebb", "g_mirror" },
-                new[] { "thrust", "throw", "kesa", "rise", "focus", "leap", "shadow", "breath", "iron", "yield", "knot", "parry" }),
+                new[] { "throw", "skip", "leap", "still", "divert", "calm" }),
             new LineageDef(
                 "moon", "烈火流", CommandStance.Moon,
                 new[] { "c_split", "c_crush", "c_three", "c_oni", "g_fall", "g_heaven", "g_blaze", "g_sun" },
-                new[] { "trip", "kesa", "over", "pommel", "focus", "roar", "leap", "shadow", "iron", "deflect", "walk", "parry" }),
+                new[] { "over", "trip", "roar", "kindle", "close", "press" }),
         };
+
+        public static readonly IReadOnlyList<string> Common = new[] { "kesa", "thrust", "focus", "breath", "yield", "knot" };
+
+        /// <summary>The chains that join two 流派: both hold them, and they come only in a fight with both.</summary>
+        public static readonly IReadOnlyList<string> Joint = new[] { "g_fall" };
+
+        public static LineageDef Get(string id) =>
+            All.FirstOrDefault(l => l.Id == id) ?? throw new ArgumentException($"No lineage \"{id}\".", nameof(id));
+
+        public static bool MaySetOff(IReadOnlyList<string> lineages, string chainId)
+        {
+            var holders = All.Where(l => l.Chains.Contains(chainId)).Select(l => lineages.Contains(l.Id));
+            return Joint.Contains(chainId) ? holders.All(h => h) : holders.Any(h => h);
+        }
+
+        /// <summary>A technique learned from a chain goes with the chain.</summary>
+        public static bool MayTake(IReadOnlyList<string> lineages, string commandId)
+        {
+            string? chain = CommandCatalog.Get(commandId).ChainId;
+            return chain != null ? MaySetOff(lineages, chain) : Common.Contains(commandId) || lineages.Any(l => Get(l).Commands.Contains(commandId));
+        }
+
+        /// <summary>The techniques a 流派 starts with: its own, then the common ones, until each kind is full.</summary>
+        public static IReadOnlyList<string> DeckOf(LineageDef lineage) =>
+            lineage.Commands.Concat(Common).GroupBy(id => CommandCatalog.Get(id).Kind).SelectMany(g => g.Take(CommandRules.SlotsPerKind)).ToList();
 
         /// <summary>What the stance adds to the chain's blow, set off or used as a learned technique.</summary>
         public static int PowerFor(CommandStance stance, string chainId) =>

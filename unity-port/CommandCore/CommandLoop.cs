@@ -15,7 +15,7 @@ namespace CommandCore
         /// <summary>The setup's deck and maximum stamina are not read: a command battle has its own.</summary>
         public static CommandStep Start(
             BattleSetup setup, IReadOnlyList<string> commands, IRng rng,
-            CommandStance stance = CommandStance.None, IReadOnlyDictionary<string, int>? ranks = null)
+            CommandStance stance = CommandStance.None, IReadOnlyDictionary<string, int>? ranks = null, IReadOnlyList<string>? lineages = null)
         {
             if (setup == null) throw new ArgumentNullException(nameof(setup));
             if (commands == null) throw new ArgumentNullException(nameof(commands));
@@ -23,6 +23,8 @@ namespace CommandCore
             {
                 throw new ArgumentException($"A fight holds {CommandRules.SlotsPerKind} techniques of each kind.", nameof(commands));
             }
+            string? foreign = lineages == null ? null : commands.FirstOrDefault(c => !LineageCatalog.MayTake(lineages, c));
+            if (foreign != null) throw new ArgumentException($"\"{foreign}\" is not of the chosen lineages.", nameof(commands));
 
             // Turn 1 recovers like any other turn, so the battle opens that much short.
             var core = TurnLoop.Start(
@@ -39,7 +41,7 @@ namespace CommandCore
                 var water = new StanceDef(StanceHook.TurnStart, StanceWhen.GapAtLeast, CommandRules.WaterGap, Recovery: CommandRules.WaterRecovery);
                 state = state with { Player = state.Player.WithStance(water, "stance_water") };
             }
-            var battle = new CommandBattle(state, commands.Distinct(StringComparer.Ordinal).ToList(), stance);
+            var battle = new CommandBattle(state, commands.Distinct(StringComparer.Ordinal).ToList(), stance) { Lineages = lineages };
             return new CommandStep(ranks == null ? battle : battle with { Ranks = ranks }, core.Events);
         }
 
@@ -49,13 +51,13 @@ namespace CommandCore
             bool first = battle.Core.Turn == 0;
             var step = TurnLoop.BeginPlayerTurn(battle.Core, rng);
             battle = battle with { Core = step.State };
-            if (battle.Stance != CommandStance.Water || first || step.State.Result != GameResult.Ongoing) return new CommandStep(battle, step.Events);
+            if ((battle.Stance != CommandStance.Water && battle.Tide == 0) || first || step.State.Result != GameResult.Ongoing) return new CommandStep(battle, step.Events);
 
             var player = step.State.Player;
-            bool away = step.State.GapTo(step.State.Nearest) >= CommandRules.WaterGap;
+            bool away = battle.Stance == CommandStance.Water && step.State.GapTo(step.State.Nearest) >= CommandRules.WaterGap;
             int tide = Math.Clamp(battle.Tide + (away ? 1 : -1), 0, CommandRules.TideMax);
             var events = new List<BattleEvent>(step.Events);
-            if (tide != battle.Tide) events.Add(new StanceCharged(battle.Stance, tide));
+            if (tide != battle.Tide) events.Add(new StanceCharged(CommandStance.Water, tide));
             int guard = tide * CommandRules.TideGuard;
             if (guard > 0) events.Add(new GuardGained(Actor.Player, guard, player.Guard + guard));
             return new CommandStep(battle with { Tide = tide, Core = step.State with { Player = player with { Guard = player.Guard + guard } } }, events);
@@ -187,6 +189,23 @@ namespace CommandCore
 
             var after = turn.Battle;
             if (def.Power > 0) after = after with { Focus = 0, Flow = 0, Bank = 0 };
+            if (def.Power == 0)
+            {
+                turn.Shift(def, target);
+                after = after with { Core = turn.Core };
+            }
+            if (def.Tide > 0)
+            {
+                after = after with { Tide = Math.Min(CommandRules.TideMax, after.Tide + def.Tide) };
+                turn.Events.Add(new StanceCharged(CommandStance.Water, after.Tide));
+            }
+            if (def.HpCost > 0 && !look.Lit)
+            {
+                var player = after.Core.Player;
+                int paid = Math.Min(player.Hp - 1, def.HpCost);
+                after = after with { Core = after.Core with { Player = player with { Hp = player.Hp - paid } } };
+                turn.Events.Add(new HpSpent(paid, player.Hp - paid));
+            }
             if (look.Focus > 0)
             {
                 after = after with { Focus = look.Focus };
@@ -234,7 +253,7 @@ namespace CommandCore
         private sealed record Ending(ChainDef Chain, int Buff, bool Alone);
 
         private static bool MayCome(CommandBattle battle, ChainDef chain, IReadOnlyCollection<string>? known) =>
-            !battle.SpentChains.Contains(chain.Id) && (known == null || known.Contains(chain.Id));
+            (battle.Lineages == null || LineageCatalog.MaySetOff(battle.Lineages, chain.Id)) && !battle.SpentChains.Contains(chain.Id) && (known == null || known.Contains(chain.Id));
 
         /// <summary>The chain this technique would complete, the longest first.</summary>
         private static ChainDef? MatchOfCommands(CommandBattle battle, string commandId, IReadOnlyCollection<string>? known)
@@ -338,6 +357,7 @@ namespace CommandCore
                 LitWhen.FoeNotAttacking => !Shown(core, target).Any(IsAttack),
                 LitWhen.FoeMoving => Shown(core, target).Any(a => a.Face.Move != 0),
                 LitWhen.FoeGuarded => core.Enemies[target].Body.Guard > 0,
+                LitWhen.FoeWeakened => IsWeakened(core.Enemies[target].Body),
                 LitWhen.UnderAttack => core.Living.Any(u => Shown(core, u).Any(a => IsAttack(a) && a.Face.ReachOrDefault.Contains(core.GapTo(u)))),
                 LitWhen.GapIs => gap == def.LitThreshold,
                 LitWhen.GapAtLeast => gap >= def.LitThreshold,
@@ -431,6 +451,17 @@ namespace CommandCore
                     if (blow.Dulls > 0) Dull(unit, blow.Dulls);
                     if (blow.Stalls) Core = Core.WithEnemy(unit, Core.Enemies[unit].Body with { Stalled = true });
                 }
+            }
+
+            /// <summary>The push, the pull and the 鈍足 of a technique without a blow.</summary>
+            public void Shift(CommandDef def, int target)
+            {
+                int push = def.Blow.Push - def.Pull;
+                if (push == 0 && !def.Blow.Slows) return;
+                var face = new Face(
+                    Push: push, Reach: new Reach(0, Constants.MoveStepMax * 8),
+                    Statuses: def.Blow.Slows ? new[] { new StatusGrant(StatusKind.Slow, SlowStacks) } : null);
+                Play(new CardDef(def.Id + "_shift", def.Name, BattleAttribute.Skill, 1, face, Targets: TargetKind.One, FixedCost: 0), target);
             }
 
             public void Crack(int unit)

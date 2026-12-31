@@ -22,7 +22,7 @@ public enum Skill
 
 /// <summary>
 /// dotnet run -c Release --project CommandCore.Sim -- [--runs N] [--seed N] [--normal HP,POWER,GUARD] [--boss HP,POWER,GUARD] [--skill casual,careful,expert] [--pool 通常,群れ,精鋭,ボス]
-/// Every fight of layer 1 from full HP, each run with the stance and about the deck of one 流派 in turn (<see cref="DeckOf"/>): win rate, median turns, median HP lost.
+/// Every fight of layer 1 from full HP, each run with the stance and the techniques of one 流派 in turn (<see cref="DeckOf"/>): win rate, median turns, median HP lost.
 /// Without the scales, those the game uses (<see cref="EnemyScale.For"/>).
 /// </summary>
 public static class Program
@@ -82,7 +82,7 @@ public static class Program
                     int own = Runner.SeedFor(seed, "command", fight.ToString(), run);
                     keys.Add(new Row(name, fight.ToString(), skill, lineage.Name));
                     var deck = DeckOf(lineage, run < LineageCatalog.All.Count ? null : new Random(own));
-                    jobs.Add(() => Fight(setup, deck, lineage.Stance, skill, own));
+                    jobs.Add(() => Fight(setup, deck, lineage, skill, own));
                 }
             }
         }
@@ -100,18 +100,12 @@ public static class Program
 
     /// <summary>
     /// The enemies draw almost nothing at random, so the same techniques would fight the same battle every run:
-    /// from the second round on, one technique of each kind is swapped for another.
+    /// from the second round on, one technique is left at home.
     /// </summary>
-    private static IReadOnlyList<string> DeckOf(LineageDef lineage, Random? swaps)
+    private static IReadOnlyList<string> DeckOf(LineageDef lineage, Random? drops)
     {
-        if (swaps == null) return lineage.Deck;
-        var deck = lineage.Deck.ToList();
-        foreach (var kind in CommandCatalog.Basic.GroupBy(c => c.Kind))
-        {
-            var others = kind.Select(c => c.Id).Except(lineage.Deck).ToList();
-            var held = deck.Where(id => kind.Any(c => c.Id == id)).ToList();
-            deck[deck.IndexOf(held[swaps.Next(held.Count)])] = others[swaps.Next(others.Count)];
-        }
+        var deck = LineageCatalog.DeckOf(lineage).ToList();
+        if (drops != null) deck.RemoveAt(drops.Next(deck.Count));
         return deck;
     }
 
@@ -125,12 +119,12 @@ public static class Program
         CultureInfo.InvariantCulture,
         $"{100.0 * fights.Count(f => f.Outcome == Outcome.Won) / fights.Count:0} / {Criteria.Median(fights.Select(f => f.Turns)):0.#} / {Criteria.Median(fights.Select(f => Constants.PlayerMaxHp - f.HpLeft)):0.#}");
 
-    private static (Outcome Outcome, int Turns, int HpLeft) Fight(BattleSetup setup, IReadOnlyList<string> deck, CommandStance stance, Skill skill, int seed)
+    private static (Outcome Outcome, int Turns, int HpLeft) Fight(BattleSetup setup, IReadOnlyList<string> deck, LineageDef lineage, Skill skill, int seed)
     {
         var rng = new SeededRng(seed);
         var slips = new Random(seed);
         var planner = new TurnPlanner(skill == Skill.Expert, skill == Skill.Casual ? CasualDepth : CommandRules.MaxStamina);
-        var battle = CommandLoop.Start(setup, deck, rng, stance).State;
+        var battle = CommandLoop.Start(setup, deck, rng, lineage.Stance, lineages: [lineage.Id]).State;
         while (battle.Core.Result == GameResult.Ongoing && battle.Core.Turn < Runner.TurnLimit)
         {
             battle = CommandLoop.BeginTurn(battle, rng).State;
