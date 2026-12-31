@@ -696,6 +696,86 @@ namespace Depiction
                     },
                 },
             },
+            // はじけ種: it hangs in the air, its roots and stem trailing; the hull keeps its shape. Values: the enemy's
+            // motion.json, the middle root swinging less so that no cell beside its tip folds over
+            ["forest_pelter"] = new SwaySpec
+            {
+                ArtWidth = 800f, ArtHeight = 1082f, MaxCells = 80, LoopSeconds = 4.8f,
+                Hover = 16f, HoverTurns = 2, HoverLag = 0.4f,
+                Limbs = new[]
+                {
+                    // the middle root, the left and the right one
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(60f, 130f, new SwayPoint(432f, 755f), new SwayPoint(450f, 855f), new SwayPoint(495f, 935f), new SwayPoint(460f, 1080f)),
+                        Angle = 0.075f, Lag = 0.4f, Whip = 1f, Power = 1.2f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(45f, 100f, new SwayPoint(265f, 735f), new SwayPoint(290f, 825f), new SwayPoint(305f, 865f), new SwayPoint(320f, 940f)),
+                        Angle = 0.09f, Lag = 1.5f, Whip = 0.9f, Power = 1.2f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(50f, 100f, new SwayPoint(560f, 745f), new SwayPoint(580f, 805f), new SwayPoint(610f, 835f), new SwayPoint(632f, 880f)),
+                        Angle = 0.09f, Lag = 2.3f, Whip = 0.9f, Power = 1.2f,
+                    },
+                    // the stem
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(60f, 120f, new SwayPoint(500f, 175f), new SwayPoint(540f, 75f), new SwayPoint(600f, 35f), new SwayPoint(660f, 55f)),
+                        Angle = 0.05f, Lag = 0.8f, Whip = 0.6f, Power = 1.2f,
+                    },
+                },
+            },
+            // 柳の巫: the body leans about its root, the willow strands swing one after another, the hood keeps its shape. Values: the
+            // enemy's motion.json, and the spread roots held where they are, under the end of the last strand
+            ["forest_piper"] = new SwaySpec
+            {
+                ArtWidth = 926f, ArtHeight = 1086f, MaxCells = 80, LoopSeconds = 7.2f,
+                BreathLift = 6f, BreathTop = 420f, Waist = 980f, BreathOut = 0.006f, BreathMiddle = 880f,
+                Still = new[] { new SwayZone(75f, 200f, new SwayPoint(640f, 1060f), new SwayPoint(926f, 1060f)) },
+                Limbs = new[]
+                {
+                    // the body
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(330f, 560f, new SwayPoint(734f, 908f), new SwayPoint(699f, 608f), new SwayPoint(649f, 338f), new SwayPoint(469f, 88f)),
+                        Angle = 0.03f, Turns = 1, Lag = 0.3f, Whip = 0.7f, Power = 1.5f,
+                    },
+                    // the willow strands from the front to the back
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(80f, 230f, new SwayPoint(254f, 208f), new SwayPoint(244f, 408f), new SwayPoint(244f, 658f), new SwayPoint(257f, 958f)),
+                        Angle = 0.055f, Lag = 0.2f, Whip = 1.2f, Power = 1.2f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(55f, 170f, new SwayPoint(394f, 168f), new SwayPoint(394f, 328f), new SwayPoint(399f, 468f), new SwayPoint(394f, 608f)),
+                        Angle = 0.035f, Lag = 1.1f, Whip = 1.2f, Power = 1.2f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(55f, 170f, new SwayPoint(504f, 138f), new SwayPoint(504f, 328f), new SwayPoint(509f, 528f), new SwayPoint(499f, 768f)),
+                        Angle = 0.042f, Lag = 1.9f, Whip = 1.2f, Power = 1.2f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(60f, 190f, new SwayPoint(814f, 288f), new SwayPoint(814f, 508f), new SwayPoint(819f, 708f), new SwayPoint(799f, 908f)),
+                        Angle = 0.034f, Lag = 2.8f, Whip = 1.2f, Power = 1.2f, HeldByStill = true,
+                    },
+                },
+                Rigid = new[]
+                {
+                    new SwayRigid
+                    {
+                        Zone = SwayZone.Inside(110f, new SwayPoint(334f, 78f), new SwayPoint(389f, -2f), new SwayPoint(479f, 23f),
+                            new SwayPoint(569f, 18f), new SwayPoint(629f, 108f), new SwayPoint(569f, 188f), new SwayPoint(529f, 308f),
+                            new SwayPoint(459f, 218f)),
+                        Joint = new SwayPoint(399f, 58f), Bone = new SwayPoint(529f, 238f), Tilt = 0.9f,
+                    },
+                },
+            },
             // 蔓冠の大鹿: the head with its antlers moves as one piece, the leaves behind it stream, the legs stand still.
             // Values: the shader of the approved sample (deer.html), whose points lie 60 px in from the picture's edge
             ["vine_crown_stag"] = new SwaySpec

@@ -4,7 +4,6 @@
 // (Trial.Bridge.Tests/HeaderContentTests). Trial.Header's HeaderBar draws what this says; where it stands is HeaderBand.
 using System;
 using System.Collections.Generic;
-using Depiction;
 
 namespace Trial.Bridge
 {
@@ -37,9 +36,6 @@ namespace Trial.Bridge
     /// <summary>The buttons on the right of the band, left to right.</summary>
     public enum HeaderButtonKind
     {
-        /// <summary>The battle speed (only in battle), with the separator to its right.</summary>
-        Speed,
-
         /// <summary>The owned cards, with the deck's count on its corner.</summary>
         OwnedCards,
 
@@ -59,8 +55,6 @@ namespace Trial.Bridge
     {
         /// <summary>The table's chip back to the base.</summary>
         Back,
-
-        Speed,
 
         OwnedCards,
 
@@ -151,7 +145,7 @@ namespace Trial.Bridge
 
         /// <summary>
         /// The same days with <see cref="HeaderBand.FrozenNote"/> beside them. The battle's band takes it: with the turn
-        /// tags and the speed it has no room for CalendarText.Note's 「竜王が戻るまで 41 日。暦は止まっている」, which
+        /// tags and the map's button it has little room for CalendarText.Note's 「竜王が戻るまで 41 日。暦は止まっている」, which
         /// runs under the buttons on the longest layer title (#1074).
         /// </summary>
         public HeaderCalendar Shortened() => Clock != null
@@ -213,16 +207,12 @@ namespace Trial.Bridge
         /// <summary>The deck's count on the owned cards' corner.</summary>
         public int DeckCount;
 
-        /// <summary>The speed button's word (only in battle), from <see cref="HeaderBand.SpeedLabel"/>.</summary>
-        public string SpeedText = "";
-
-        public HeaderButtonState Speed, OwnedCards, Map, Journal, Settings;
+        public HeaderButtonState OwnedCards, Map, Journal, Settings;
 
         public HeaderButtonState StateOf(HeaderButtonKind kind)
         {
             switch (kind)
             {
-                case HeaderButtonKind.Speed: return Speed;
                 case HeaderButtonKind.OwnedCards: return OwnedCards;
                 case HeaderButtonKind.Map: return Map;
                 case HeaderButtonKind.Journal: return Journal;
@@ -235,7 +225,6 @@ namespace Trial.Bridge
         {
             switch (kind)
             {
-                case HeaderButtonKind.Speed: Speed = state; break;
                 case HeaderButtonKind.OwnedCards: OwnedCards = state; break;
                 case HeaderButtonKind.Map: Map = state; break;
                 case HeaderButtonKind.Journal: Journal = state; break;
@@ -277,18 +266,16 @@ namespace Trial.Bridge
         }
 
         /// <summary>
-        /// The battle: the layer's title with the turn (and the fight of a run of fights from the second fight count up),
-        /// the speed on the left of the buttons. The owned cards (with the deck's count) and the map stand where the battle
+        /// The battle: the layer's title with the turn (and the fight of a run of fights from the second fight count up). The
+        /// speed has no button here: it is changed in the settings (Koudai-san, 2026-12-31). The owned cards (with the deck's count) and the map stand where the battle
         /// was entered from an exploration, to read (Koudai-san, 2026-12-30; #1074 had left the owned cards out):
         /// <paramref name="deckCount"/> null leaves the owned cards out. The settings take a press only where the battle allows them. A frozen calendar always takes the short note (<see cref="HeaderCalendar.Shortened"/>).
         /// </summary>
         public static HeaderContent ForBattle(string layerTitle, int turn, int fightIndex, int fightCount, HeaderCalendar calendar,
-            int hp, int maxHp, int stamina, int maxStamina, BattleSpeedStep speed, bool canOpenSettings = true, bool hasMap = false, int? deckCount = null)
+            int hp, int maxHp, int stamina, int maxStamina, bool canOpenSettings = true, bool hasMap = false, int? deckCount = null)
         {
             HeaderContent c = Body(HeaderScreen.Battle, layerTitle, HeaderPlaceArt.Layer, calendar?.Shortened(), hp, maxHp, stamina, maxStamina, deckCount ?? 0);
             c.Tags = HeaderBand.BattleTags(turn, fightIndex, fightCount);
-            c.Speed = HeaderButtonState.Ready;
-            c.SpeedText = HeaderBand.SpeedLabel(speed);
             c.OwnedCards = deckCount.HasValue ? OwnedCardsState(HeaderScreen.Battle, true) : HeaderButtonState.Hidden;
             c.Map = hasMap ? HeaderButtonState.Ready : HeaderButtonState.Hidden;
             c.Settings = canOpenSettings ? HeaderButtonState.Ready : HeaderButtonState.Off;
@@ -304,7 +291,6 @@ namespace Trial.Bridge
             if (battle == null) throw new ArgumentNullException(nameof(battle));
             HeaderContent c = Body(HeaderScreen.Battle, battle.PlaceName, battle.PlaceArt, battle.Calendar, battle.Hp, battle.MaxHp, battle.Stamina, battle.MaxStamina, battle.DeckCount);
             c.Tags = battle.Tags;
-            c.SpeedText = battle.SpeedText;
             foreach (HeaderButtonKind kind in HeaderBand.Buttons)
                 c.SetState(kind, battle.StateOf(kind).Shown ? HeaderButtonState.Off : HeaderButtonState.Hidden);
             c.Map = HeaderButtonState.Open;
@@ -351,7 +337,6 @@ namespace Trial.Bridge
                 Stamina = stamina,
                 MaxStamina = maxStamina,
                 DeckCount = deckCount,
-                Speed = HeaderButtonState.Hidden,
                 OwnedCards = HeaderButtonState.Ready,
                 Map = HeaderButtonState.Hidden,
                 Journal = HeaderButtonState.Ready,

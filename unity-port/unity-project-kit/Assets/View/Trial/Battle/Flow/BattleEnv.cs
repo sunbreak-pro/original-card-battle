@@ -15,8 +15,7 @@ namespace Trial.Battle
     // ---- settings ---------------------------------------------------------------------------------
 
     /// <summary>
-    /// The app's settings object the battle reads live (JS ctx.settings): `speed` (1 | 1.25 | 1.5, written by the
-    /// player's speed switch) and `shortFx` (演出短縮). The app's own settings type is adapted to this (Trial.Bridge
+    /// The app's settings object the battle reads live (JS ctx.settings): `speed` (1 | 1.25 | 1.5) and `shortFx` (演出短縮). The app's own settings type is adapted to this (Trial.Bridge
     /// cannot see this assembly).
     /// </summary>
     public interface IBattleSettings
@@ -25,7 +24,7 @@ namespace Trial.Battle
         /// settings.speed: 1 | 1.25 | 1.5 (BattleClock.StepOfSpeed reads anything else as ×1.25). A double, as the JS number
         /// and the app's stored value are: StepOfSpeed compares it exactly (`===`).
         /// </summary>
-        double Speed { get; set; }
+        double Speed { get; }
 
         /// <summary>settings.shortFx: 演出短縮 — every scene tween and wait at L.ShortScale.</summary>
         bool ShortFx { get; }
@@ -42,8 +41,8 @@ namespace Trial.Battle
     }
 
     /// <summary>
-    /// The app's own settings (Trial.Bridge.TrialSettings, main.js `settings`) as the battle reads them: live, and the speed
-    /// switch writes through to them (the app then persists them in ctx.onSettingsChange).
+    /// The app's own settings (Trial.Bridge.TrialSettings, main.js `settings`) as the battle reads them: live, so a
+    /// change in the settings opened over the fight takes effect at once.
     /// </summary>
     public sealed class TrialBattleSettings : IBattleSettings
     {
@@ -56,11 +55,7 @@ namespace Trial.Battle
         public Trial.Bridge.TrialSettings Settings { get; }
 
         /// <summary>settings.speed, the stored double itself (no narrowing: a stored 1.0000000001 stays off the ×1 step, as in the JS).</summary>
-        public double Speed
-        {
-            get => Settings.Speed;
-            set => Settings.Speed = value;
-        }
+        public double Speed => Settings.Speed;
 
         /// <summary>settings.shortFx.</summary>
         public bool ShortFx => Settings.ShortFx;
@@ -582,7 +577,7 @@ namespace Trial.Battle
         /// <summary>env.audio: the safe sound with the fast-forward gap.</summary>
         public SafeAudio Audio { get; }
 
-        /// <summary>env.settings: ctx.settings (read speed / shortFx live; only the player writes speed).</summary>
+        /// <summary>env.settings: ctx.settings (speed and shortFx are read live).</summary>
         public IBattleSettings Settings { get; }
 
         /// <summary>env.layerNo: the exploration's layer, 1..7 (the corner's 階層 and the loss's title).</summary>

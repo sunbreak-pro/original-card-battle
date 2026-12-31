@@ -6,7 +6,8 @@
 //
 // The shared header band (#1074, Trial.Header's HeaderBar) takes the place of the JS's corner tag, speed switch, journal
 // button and gear: the layer and the turn (and the fight of a run of fights) on the left, then the calendar, the hero's HP
-// and stamina; the speed, the owned cards, the map, the journal and the settings on the right. What it shows comes from
+// and stamina; the owned cards, the map, the journal and the settings on the right (the speed is changed in the settings:
+// Koudai-san, 2026-12-31). What it shows comes from
 // the frame, the panels' own calls and the app (HudHeader); its words and boxes are Trial.Bridge's HeaderContent /
 // HeaderBand.
 //
@@ -244,7 +245,7 @@ namespace Trial.Battle
         private bool _journalLit;
         /// <summary>The battle is over: the journal's button stays off, as the end-turn plate does.</summary>
         private bool _ended;
-        /// <summary>The speed and the settings take a press (SetSpeedVisible): off once the battle is over.</summary>
+        /// <summary>The header's buttons but the journal take a press (SetSwitches): off once the battle is over.</summary>
         private bool _switchesOn = true;
         private int _primary;
         private bool _multi;
@@ -291,11 +292,10 @@ namespace Trial.Battle
             // Its empty parts let the pointer through to what stands under them (#1074); its bubbles open over the battle.
             _header = HeaderBar.Create(env.Layer.Hud,
                 HeaderContent.ForBattle(string.IsNullOrEmpty(h.LayerTitle) ? HudChrome.LayerWord(env.LayerNo) : h.LayerTitle,
-                    0, _opts.ChainIndex, _opts.ChainTotal, h.Calendar, 0, 0, 0, 0, SpeedStepNow(),
+                    0, _opts.ChainIndex, _opts.ChainTotal, h.Calendar, 0, 0, 0, 0,
                     canOpenSettings: _opts.SettingsInBattle, hasMap: _opts.OnMap != null, deckCount: _opts.OnCards != null ? h.DeckCount : (int?)null),
                 new HeaderActions
                 {
-                    OnSpeed = () => _opts.OnSpeed?.Invoke(),
                     OnOwnedCards = () => _opts.OnCards?.Invoke(),
                     OnMap = () => _opts.OnMap?.Invoke(),
                     OnJournal = () => _opts.OnJournal?.Invoke(),
@@ -376,8 +376,6 @@ namespace Trial.Battle
 
         internal float HeaderButtonsInset => _env.Frame != null ? HeaderBand.FrameButtonsInset : 0f;
 
-        private BattleSpeedStep SpeedStepNow() => BattleClock.StepOfSpeed(_env.Settings.Speed);
-
         /// <summary>The turn (the frame's) and the fight of a run of fights: the app's, else the frame's, as the JS corner read them.</summary>
         private void ShowTurn(CornerFrame corner)
         {
@@ -404,12 +402,11 @@ namespace Trial.Battle
                 _journalLit ? HeaderButtonState.On : _ended ? HeaderButtonState.Off : HeaderButtonState.Ready);
 
         /// <summary>
-        /// The speed, the owned cards, the map and the settings as the battle allows them, off once it is over. They stay standing, dimmed, so the
+        /// The owned cards, the map and the settings as the battle allows them, off once it is over. They stay standing, dimmed, so the
         /// buttons beside them keep their places under the result card.
         /// </summary>
         private void ShowSwitches()
         {
-            _header.SetButton(HeaderButtonKind.Speed, _switchesOn ? HeaderButtonState.Ready : HeaderButtonState.Off);
             if (_opts.OnCards != null) _header.SetButton(HeaderButtonKind.OwnedCards, HeaderContent.OwnedCardsState(HeaderScreen.Battle, _switchesOn));
             if (_opts.OnMap != null) _header.SetButton(HeaderButtonKind.Map, _switchesOn ? HeaderButtonState.Ready : HeaderButtonState.Off);
             _header.SetButton(HeaderButtonKind.Settings,
@@ -1212,15 +1209,9 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:641
         public Promise LossInk(string word, float inkMs, float wordMs) => _lossInk.Show(word, inkMs, wordMs);
 
-        /// <summary>The speed the settings hold now, in the band's speed button (its word is HeaderBand.SpeedLabel's).</summary>
-        // js: scenes/battle/hud.js:642
-        // label is BattleSpeed.Label alone (「×1.25」) and the band's word is 「速さ ×1.25」, so the step is read from the same
-        // settings the player read it from and HeaderBand composes the word; chevrons have no place on the band's fixed icon.
-        public void Speed(string label, int chevrons) => _header.SetSpeed(HeaderBand.SpeedLabel(SpeedStepNow()));
-
-        /// <summary>The battle's own switches (the speed, the settings) take a press or not: off once it is over.</summary>
+        /// <summary>The owned cards, the map and the settings take a press or not: off once the battle is over.</summary>
         // js: scenes/battle/hud.js:644
-        public void SetSpeedVisible(bool on)
+        public void SetSwitches(bool on)
         {
             _switchesOn = on;
             ShowSwitches();

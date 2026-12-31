@@ -31,7 +31,6 @@ public class EncounterTableTests
         ["twig_imp"] = 1,
         ["forest_pelter"] = 1,
         ["forest_piper"] = 1,
-        ["forest_hexer"] = 1,
         ["armored_warden"] = 2,
         ["pack_alpha"] = 1,
         ["polearm_unyielding"] = 1,

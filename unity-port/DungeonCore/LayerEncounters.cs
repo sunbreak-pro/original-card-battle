@@ -173,7 +173,6 @@ namespace DungeonCore
         private const string TwigImp = "twig_imp";                    // 枝の小鬼, layer 1, never alone
         private const string ForestPelter = "forest_pelter";          // はじけ種, layer 1, never alone
         private const string ForestPiper = "forest_piper";            // 柳の巫, layer 1, never alone
-        private const string ForestHexer = "forest_hexer";            // 霧吐きの大蛙, layer 1, never alone
         private const string MushroomFolk = "mushroom_folk";          // 茸の小人, layer 1
         private const string ForestSlime = "forest_slime";            // 森のスライム, layer 1
 
@@ -235,10 +234,10 @@ namespace DungeonCore
                 new[]
                 {
                     Group(100, TwigImp, TwigImp, TwigImp), Group(100, TwigImp, ForestPelter, ForestPelter),
-                    Group(100, TwigImp, TwigImp, ForestPiper), Group(100, TwigImp, ForestPelter, ForestHexer),
+                    Group(100, TwigImp, TwigImp, ForestPiper), Group(100, TwigImp, ForestPelter, ForestPiper),
                     Group(GroupHpPercent, PolearmWarped, ForestPelter), Group(GroupHpPercent, PolearmWarped, ForestPiper),
-                    Group(GroupHpPercent, ShadowHound, ForestPelter), Group(GroupHpPercent, ShadowHound, ForestHexer),
-                    Group(GroupHpPercent, ForestSlime, ForestHexer), Group(GroupHpPercent, TwigImp, SproutStag),
+                    Group(GroupHpPercent, ShadowHound, ForestPelter), Group(GroupHpPercent, ShadowHound, ForestPiper),
+                    Group(GroupHpPercent, ForestSlime, ForestPelter), Group(GroupHpPercent, TwigImp, SproutStag),
                     Group(GroupHpPercent, TwigImp, MushroomFolk), Group(GroupHpPercent, SnareBloom, ForestPelter),
                     Group(GroupHpPercent, TwigImp, GreatMoth), Group(GroupHpPercent, TwigImp, TwigImp, PolearmWarped),
                 }),

@@ -18,8 +18,8 @@ namespace Trial.Bridge.Tests
 
         private static readonly TableBox Stage = new TableBox(0f, 0f, 1920f, 1080f);
 
-        // Stand-ins for the measured words: the speed's 「速さ ×1.25」 is the widest.
-        private const float SpeedW = 120f, OwnedCardsW = 106f, MapW = 76f, JournalW = 76f, SettingsW = 76f;
+        // Stand-ins for the measured words: 「所持カード」 is the widest.
+        private const float OwnedCardsW = 106f, MapW = 76f, JournalW = 76f, SettingsW = 76f;
 
         private static HeaderContent ContentOf(HeaderScreen screen)
         {
@@ -29,12 +29,12 @@ namespace Trial.Bridge.Tests
                 case HeaderScreen.Base: return HeaderContent.ForBase(cal, 50, 10, 20);
                 case HeaderScreen.Table: return HeaderContent.ForTable(cal, 50, 10, 20);
                 case HeaderScreen.Explore: return HeaderContent.ForExplore("第 1 層　燦光の樹海", cal, 38, 50, 8, 10, 20, true);
-                default: return HeaderContent.ForBattle("第 1 層　燦光の樹海", 3, 1, 1, cal, 31, 50, 5, 10, BattleSpeedStep.Normal, hasMap: true, deckCount: 20);
+                default: return HeaderContent.ForBattle("第 1 層　燦光の樹海", 3, 1, 1, cal, 31, 50, 5, 10, hasMap: true, deckCount: 20);
             }
         }
 
         private static HeaderButtonRow RowOf(HeaderContent c) =>
-            HeaderBand.ButtonRow(c.Speed.Shown ? SpeedW : 0f, c.OwnedCards.Shown ? OwnedCardsW : 0f, c.Map.Shown ? MapW : 0f, JournalW, SettingsW);
+            HeaderBand.ButtonRow(c.OwnedCards.Shown ? OwnedCardsW : 0f, c.Map.Shown ? MapW : 0f, JournalW, SettingsW);
 
         [Test]
         public void EveryScreen_StandsItsButtonsInOneOrder_WithItsOwnStates()
@@ -42,11 +42,11 @@ namespace Trial.Bridge.Tests
             HeaderButtonState hidden = HeaderButtonState.Hidden, ready = HeaderButtonState.Ready, on = HeaderButtonState.On;
             var expected = new Dictionary<HeaderScreen, HeaderButtonState[]>
             {
-                // speed, owned cards, map, journal, settings
-                [HeaderScreen.Base] = new[] { hidden, ready, hidden, ready, ready },
-                [HeaderScreen.Table] = new[] { hidden, on, hidden, ready, ready },
-                [HeaderScreen.Explore] = new[] { hidden, ready, hidden, ready, ready },
-                [HeaderScreen.Battle] = new[] { ready, ready, ready, ready, ready },
+                // owned cards, map, journal, settings
+                [HeaderScreen.Base] = new[] { ready, hidden, ready, ready },
+                [HeaderScreen.Table] = new[] { on, hidden, ready, ready },
+                [HeaderScreen.Explore] = new[] { ready, hidden, ready, ready },
+                [HeaderScreen.Battle] = new[] { ready, ready, ready, ready },
             };
             HeaderButtonKind[] kinds = HeaderBand.Buttons.ToArray();
             Assert.That(kinds, Is.EqualTo(System.Enum.GetValues(typeof(HeaderButtonKind))), "every kind has its place in the row");
@@ -57,9 +57,9 @@ namespace Trial.Bridge.Tests
                 Assert.That(kinds.Select(c.StateOf).ToArray(), Is.EqualTo(expected[s]), s + ": each button's state");
                 HeaderButtonRow row = RowOf(c);
                 HeaderButtonKind[] leftToRight = kinds.Where(k => c.StateOf(k).Shown && row.Has(k)).OrderBy(k => row.Box(k).X).ToArray();
-                // only the battle has the speed and the map (Koudai-san, 2026-12-30)
+                // only the battle has the map (Koudai-san, 2026-12-30), and the speed is in the settings (2026-12-31)
                 HeaderButtonKind[] want = s == HeaderScreen.Battle
-                    ? new[] { HeaderButtonKind.Speed, HeaderButtonKind.OwnedCards, HeaderButtonKind.Map, HeaderButtonKind.Journal, HeaderButtonKind.Settings }
+                    ? new[] { HeaderButtonKind.OwnedCards, HeaderButtonKind.Map, HeaderButtonKind.Journal, HeaderButtonKind.Settings }
                     : new[] { HeaderButtonKind.OwnedCards, HeaderButtonKind.Journal, HeaderButtonKind.Settings };
                 Assert.That(leftToRight, Is.EqualTo(want), s + ": the buttons stand in one order");
             }
@@ -92,27 +92,7 @@ namespace Trial.Bridge.Tests
                     Assert.That(b.H, Is.EqualTo(64f));
                     Assert.That(b.Inside(HeaderBand.Band), Is.True, s + " " + k + " " + b);
                 }
-                Assert.That(row.Has(HeaderButtonKind.Speed), Is.EqualTo(s == HeaderScreen.Battle), s + ": the speed is the battle's only");
             }
-        }
-
-        [Test]
-        public void TheBattlesSpeed_StandsLeftOfASeparator()
-        {
-            HeaderButtonRow row = RowOf(ContentOf(HeaderScreen.Battle));
-            TableBox speed = row.Box(HeaderButtonKind.Speed), cards = row.Box(HeaderButtonKind.OwnedCards);
-            Assert.That(row.Separator.HasValue, Is.True);
-            TableBox sep = row.Separator.Value;
-            Assert.That(sep.X - speed.Right, Is.EqualTo(8f + 8f), "the gap and the separator's margin");
-            Assert.That(cards.X - sep.Right, Is.EqualTo(8f + 8f), "the owned cards follow the separator");
-            Assert.That(speed.X, Is.EqualTo(1896f - SettingsW - 8f - JournalW - 8f - MapW - 8f - OwnedCardsW - 8f - 8f - 1f - 8f - 8f - SpeedW));
-            Assert.That(sep.H, Is.EqualTo(48f));
-            Assert.That(sep.Y + sep.H / 2f, Is.EqualTo(79f / 2f));
-            Assert.That(sep.Inside(new TableBox(0f, 0f, HeaderBand.StageW, HeaderBand.InnerH)), Is.True, "the separator stays above the bottom rule: " + sep);
-            Assert.That(sep.H, Is.LessThanOrEqualTo(speed.H), "no taller than the buttons it parts");
-            Assert.That(row.Left, Is.EqualTo(speed.X));
-            Assert.That(RowOf(ContentOf(HeaderScreen.Explore)).Separator.HasValue, Is.False);
-            Assert.That(() => RowOf(ContentOf(HeaderScreen.Explore)).Box(HeaderButtonKind.Speed), Throws.ArgumentException);
         }
 
         [Test]
@@ -158,9 +138,8 @@ namespace Trial.Bridge.Tests
         [Test]
         public void AButtonOfNoWidth_DoesNotStand_AndTheRestCloseUp()
         {
-            HeaderButtonRow row = HeaderBand.ButtonRow(0f, 0f, 0f, JournalW, SettingsW);
+            HeaderButtonRow row = HeaderBand.ButtonRow(0f, 0f, JournalW, SettingsW);
             Assert.That(row.Has(HeaderButtonKind.OwnedCards), Is.False);
-            Assert.That(row.Separator.HasValue, Is.False);
             Assert.That(row.Left, Is.EqualTo(row.Box(HeaderButtonKind.Journal).X));
             Assert.That(row.Box(HeaderButtonKind.Journal).X, Is.EqualTo(1896f - SettingsW - 8f - JournalW));
         }
@@ -168,7 +147,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void OnTheLintel_TheButtonsStandClearOfItsCornerFitting()
         {
-            HeaderButtonRow row = HeaderBand.ButtonRow(SpeedW, 0f, MapW, JournalW, SettingsW, HeaderBand.FrameButtonsInset);
+            HeaderButtonRow row = HeaderBand.ButtonRow(OwnedCardsW, MapW, JournalW, SettingsW, HeaderBand.FrameButtonsInset);
             Assert.That(row.Box(HeaderButtonKind.Settings).Right, Is.EqualTo(1840f));
         }
 
@@ -190,7 +169,7 @@ namespace Trial.Bridge.Tests
         public void ALongNote_FitsOnlyWithTheClearanceBeforeTheButtons()
         {
             Assert.That(HeaderBand.ButtonsClearance, Is.EqualTo(28f), "the band's own gap between groups");
-            HeaderButtonRow buttons = HeaderBand.ButtonRow(SpeedW, OwnedCardsW, MapW, JournalW, SettingsW);
+            HeaderButtonRow buttons = HeaderBand.ButtonRow(OwnedCardsW, MapW, JournalW, SettingsW);
             // a row whose right edge lands exactly on the buttons' left edge less the clearance fits; a px more does not
             float edge = buttons.Left - HeaderBand.ButtonsClearance;
             HeaderLeftRow probe = HeaderBand.LeftRow(300f, 150f, 110f, 100f);
@@ -218,12 +197,10 @@ namespace Trial.Bridge.Tests
         [Test]
         public void EveryTabStop_IsNamedByItsKind()
         {
-            Assert.That(HeaderBand.StopOf(HeaderButtonKind.Speed), Is.EqualTo(HeaderStop.Speed));
             Assert.That(HeaderBand.StopOf(HeaderButtonKind.OwnedCards), Is.EqualTo(HeaderStop.OwnedCards));
             Assert.That(HeaderBand.StopOf(HeaderButtonKind.Journal), Is.EqualTo(HeaderStop.Journal));
             Assert.That(HeaderBand.StopOf(HeaderButtonKind.Settings), Is.EqualTo(HeaderStop.Settings));
             Assert.That(HeaderBand.StopWord(HeaderStop.Back), Is.EqualTo("拠点へ戻る"));
-            Assert.That(HeaderBand.StopWord(HeaderStop.Speed), Is.EqualTo("速さ"));
             Assert.That(HeaderBand.StopWord(HeaderStop.OwnedCards), Is.EqualTo("所持カード"));
             Assert.That(HeaderBand.StopWord(HeaderStop.Map), Is.EqualTo("地図"));
             Assert.That(HeaderBand.StopWord(HeaderStop.Journal), Is.EqualTo("手記"));
@@ -276,7 +253,7 @@ namespace Trial.Bridge.Tests
         {
             Assert.That(HeaderBand.Pictures.Ids, Is.EqualTo(new[]
             {
-                "speed", "cards", "map", "journal", "settings", "base", "layer", "calendar", "calendar-grey", "hp", "stamina",
+                "cards", "map", "journal", "settings", "base", "layer", "calendar", "calendar-grey", "hp", "stamina",
             }), "the files of briefs/header-icons under Resources/HeaderIcon");
         }
 
@@ -309,12 +286,11 @@ namespace Trial.Bridge.Tests
             {
                 HeaderContent c = ContentOf(s);
                 HeaderButtonRow row = RowOf(c);
-                foreach (HeaderButtonKind k in new[] { HeaderButtonKind.Speed, HeaderButtonKind.OwnedCards, HeaderButtonKind.Journal, HeaderButtonKind.Settings })
+                foreach (HeaderButtonKind k in new[] { HeaderButtonKind.OwnedCards, HeaderButtonKind.Journal, HeaderButtonKind.Settings })
                 {
                     if (!row.Has(k)) continue;
                     TableBox button = row.Box(k);
-                    // the speed's line is the longest: about 30 letters of 16 px
-                    TableBox tip = HeaderBand.TipBox(button, k == HeaderButtonKind.Speed ? 480f : 140f);
+                    TableBox tip = HeaderBand.TipBox(button, 140f);
                     Assert.That(tip.Y, Is.GreaterThanOrEqualTo(HeaderBand.Band.Bottom), s + " " + k + ": under the band");
                     Assert.That(tip.Y, Is.EqualTo(80f + 8f));
                     Assert.That(tip.Inside(Stage), Is.True, s + " " + k + " " + tip);
@@ -339,14 +315,10 @@ namespace Trial.Bridge.Tests
             Assert.That(HeaderBand.OutOf(8, 12).Text, Is.EqualTo("8 / 12"), "the stamina's real maximum, a temporary rise included");
             Assert.That(HeaderBand.TurnTag(3), Is.EqualTo("ターン 3"));
             Assert.That(HeaderBand.FightTag(2, 3), Is.EqualTo("連戦 2 / 3"));
-            Assert.That(HeaderBand.SpeedLabel(BattleSpeedStep.Normal), Is.EqualTo("速さ ×1.25"));
-            Assert.That(HeaderBand.SpeedLabel(BattleSpeedStep.Slow), Is.EqualTo("速さ ×1.0"));
             Assert.That(HeaderBand.Count(20), Is.EqualTo("20"));
             Assert.That(HeaderBand.WordOf(HeaderButtonKind.OwnedCards), Is.EqualTo("所持カード"));
             Assert.That(HeaderBand.WordOf(HeaderButtonKind.Journal), Is.EqualTo("手記"));
             Assert.That(HeaderBand.WordOf(HeaderButtonKind.Settings), Is.EqualTo("設定"));
-            Assert.That(HeaderBand.WordOf(HeaderButtonKind.Speed, "速さ ×1.5"), Is.EqualTo("速さ ×1.5"));
-            Assert.That(HeaderBand.TipOf(HeaderScreen.Battle, HeaderButtonKind.Speed), Is.EqualTo(BattleSpeed.Tooltip));
         }
 
         [Test]
@@ -381,7 +353,7 @@ namespace Trial.Bridge.Tests
         {
             var paths = typeof(HeaderBand.Icons).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral)
                 .Select(f => (f.Name, D: (string)f.GetRawConstantValue())).ToList();
-            Assert.That(paths.Count, Is.EqualTo(9));
+            Assert.That(paths.Count, Is.EqualTo(8));
             foreach ((string name, string d) in paths)
             {
                 RectF b = PathData.Parse(d).ControlBounds();

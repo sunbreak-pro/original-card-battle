@@ -652,40 +652,6 @@ namespace BattleCore
                     Description: "前へ 1、Guard 2"),
             });
 
-        /// <summary>
-        /// roster §2.16: 霧吐きの大蛙. HP 28: breathes 鈍足 on a player far off and 疲労 on one near, and between breaths comes closer
-        /// or flicks its tongue. What it does hurts little by itself; the one beside it uses the opening.
-        /// </summary>
-        public static readonly EnemyDef ForestHexer = Build(
-            "forest_hexer", "霧吐きの大蛙", EnemyRank.Normal,
-            maxHp: 28, maxStamina: 10, recovery: 2, size: 1,
-            branchAtGapZero: new[] { "weary_breath", "tongue_flick" },
-            branchAtGapOneToTwo: new[] { "weary_breath", "tongue_flick" },
-            branchAtGapThreePlus: new[] { "mire_breath", "frog_hop" },
-            lineage: EnemyLineage.Parasite,
-            actions: new[]
-            {
-                new EnemyActionDef(
-                    "mire_breath", "重い霧", BattleAttribute.Skill, 2,
-                    new Face(Reach: new Reach(0, 6), Statuses: new[] { Foe(StatusKind.Slow, 2) }),
-                    Description: "間合い 0〜6 に届く。鈍足を 2 付与する。2 フェーズ続けては使わない",
-                    NotTwiceRunning: true),
-                new EnemyActionDef(
-                    "weary_breath", "だるい霧", BattleAttribute.Skill, 2,
-                    new Face(Reach: new Reach(0, 4), Statuses: new[] { Foe(StatusKind.Fatigue, 2) }),
-                    Description: "間合い 0〜4 に届く。疲労を 2 付与する。2 フェーズ続けては使わない",
-                    NotTwiceRunning: true),
-                new EnemyActionDef(
-                    "tongue_flick", "舌で打つ", BattleAttribute.Attack, 1,
-                    new Face(Power: 4, Reach: new Reach(0, 3)),
-                    Description: "間合い 0〜3 に届く"),
-                new EnemyActionDef(
-                    "frog_hop", "跳ね寄る", BattleAttribute.None, 1,
-                    new Face(Move: 2),
-                    Targets: TargetKind.Self,
-                    Description: "前へ 2"),
-            });
-
         // ---- §3 elite: two actions a phase ----
 
         /// <summary>roster §3.1: 鉄壁の門竜. HP 110, size 2 (refuses push / pull), favours gap 0: breaks and slows up close.</summary>
@@ -1527,14 +1493,14 @@ namespace BattleCore
         public static readonly IReadOnlyCollection<string> MultiHitRedesignPending = new HashSet<string>();
 
         /// <summary>
-        /// The enemies the game fights, by rank: thirteen normal, three elite, four bosses. The
+        /// The enemies the game fights, by rank: fifteen normal, three elite, four bosses. The
         /// encounters, the journal pages, the bench and the screens all read this list. A parasite is not
         /// listed: it only comes out of its host (<see cref="EnemyDef.Parasite"/>).
         /// </summary>
         public static readonly IReadOnlyList<EnemyDef> All = new[]
         {
             PolearmWarped, ShadowHound, RustedRevenant, CrossbowHunter, MistArcher, TwinBladeWarped, PolearmCrystal, SproutStag, MushroomFolk, ForestSlime,
-            SnareBloom, GreatMoth, TwigImp, ForestPelter, ForestPiper, ForestHexer,
+            SnareBloom, GreatMoth, TwigImp, ForestPelter, ForestPiper,
             ArmoredWarden, PackAlpha, PolearmUnyielding,
             VineCrownStag, MiasmaPriest, AbyssAngler, DistortionRoot,
         };
@@ -1555,7 +1521,10 @@ namespace BattleCore
         /// The enemy of this id, among <see cref="All"/>, <see cref="LineageBosses"/> and the parasites
         /// that come out of them: the screen looks an emerged parasite's name up by its id.
         /// </summary>
-        public static EnemyDef ById(string id)
+        public static EnemyDef ById(string id) => Find(id) ?? throw new KeyNotFoundException($"Unknown enemy id \"{id}\".");
+
+        /// <summary><see cref="ById"/>, or null for an id no enemy has: a save may still name one since removed.</summary>
+        public static EnemyDef? Find(string id)
         {
             if (id == null) throw new ArgumentNullException(nameof(id));
             foreach (var def in All)
@@ -1574,7 +1543,7 @@ namespace BattleCore
             {
                 if (def.Parasite != null && string.Equals(def.Parasite.Id, id, StringComparison.Ordinal)) return def.Parasite;
             }
-            throw new KeyNotFoundException($"Unknown enemy id \"{id}\".");
+            return null;
         }
 
         // ---- The bosses' switches (#51 on the hook of #50) ----
