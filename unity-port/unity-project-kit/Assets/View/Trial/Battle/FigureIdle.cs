@@ -19,6 +19,9 @@ namespace Trial.Battle
         private readonly float[] _body, _layer;
         private readonly float[][] _pieces;
         private readonly PictureSway[] _arts, _flashes;
+        // The cut pictures and their names, null for a whole picture.
+        private readonly RawImage[] _parts;
+        private readonly string[] _names;
         private float _seconds;
 
         private FigureIdle(SwayGrid grid, SwaySpec spec, FoeActs acts, RawImage[] arts, RawImage[] flashes, float seconds)
@@ -38,6 +41,8 @@ namespace Trial.Battle
                 for (int k = 0; k < _pieces.Length; k++) _pieces[k] = new float[_body.Length];
                 if (acts.Layer != null) _layer = new float[8];
             }
+            _names = names;
+            _parts = names != null ? arts : null;
             Move();
             _arts = new PictureSway[arts.Length];
             _flashes = new PictureSway[flashes?.Length ?? 0];
@@ -81,6 +86,12 @@ namespace Trial.Battle
         {
             _grid.At(_seconds, Strength, _body);
             _figure?.Pose(Acts.Values, _body, _pieces, _layer);
+            if (_parts == null) return;
+            for (int i = 0; i < _parts.Length; i++)
+            {
+                bool shown = Acts.Foe.Shows(_names[i], Acts.Values);
+                if (_parts[i] && _parts[i].enabled != shown) _parts[i].enabled = shown;
+            }
         }
 
         /// <summary>One frame: the sway on real time, since the battle speed does not hurry a breath, a motion on the battle's.</summary>

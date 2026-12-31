@@ -311,7 +311,29 @@ namespace Depiction.Tests
         public void NoFall_TurnsTheWholeFigureAboutItsFeet()
         {
             foreach (string id in EnemyActs.Ids)
-                Assert.That(EnemyActs.Of(id).Fall.Moves(FoeActs.Rot), Is.False, id);
+                if (id != "vine_crown_stag") Assert.That(EnemyActs.Of(id).Fall.Moves(FoeActs.Rot), Is.False, id);
+        }
+
+        // Its near leg is painted from the front; bent at the knee, its toes would point at the player.
+        [Test]
+        public void TheSoldiersNearLeg_IsSeenFromTheSide_OnlyWhileItKneels()
+        {
+            FoeActs foe = EnemyActs.Of("polearm_warped");
+            float[] v = foe.Rest();
+            void Sees(FoeAct act, float ms, bool side)
+            {
+                foe.Read(act, ms, v);
+                Assert.That(foe.Shows("soldier_near", v), Is.EqualTo(!side), "front at " + ms);
+                Assert.That(foe.Shows("soldier_kneel", v), Is.EqualTo(side), "side at " + ms);
+                Assert.That(foe.Shows("soldier_knee", v), Is.EqualTo(side), "knee at " + ms);
+                Assert.That(foe.Shows(FoeActs.BodyPart, v), Is.True);
+            }
+            for (float ms = 0f; ms <= ActPlayer.HoldMs; ms += 50f) Sees(foe.Attack, ms, false);
+            Sees(foe.Idle, 1300f, false);
+            Sees(foe.Hit, 90f, false);
+            Sees(foe.Fall, 100f, false);
+            Sees(foe.Fall, 400f, true);
+            Sees(foe.Fall, foe.Fall.LengthMs, true);
         }
 
         [Test]
