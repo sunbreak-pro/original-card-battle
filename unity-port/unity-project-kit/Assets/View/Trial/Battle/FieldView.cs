@@ -1331,8 +1331,8 @@ namespace Trial.Battle
             if (f == null) return Promise.Resolved();
             SetPose(side, FigurePose.Act, f.Unit);
             float from = f.X;
-            // An enemy's step in stops short of an ally standing in its way, as its motion does (RoomToward).
-            float to = from + (side == UnitSide.Player ? px : Math.Min(px, RoomToward(f, Toward(side)))) * Toward(side);
+            // An enemy's step in is longer than the JS px and stops short of an ally standing in its way, as its motion does (RoomToward).
+            float to = from + (side == UnitSide.Player ? px : StepIn(f, EnemyBody.LungePx, px)) * Toward(side);
             if (side != UnitSide.Player) f.Acting = true;
             return Own(f, Ch.Pos, ms, Ease.In, t => { f.X = Lerp(from, to, t); });
         }
@@ -1360,10 +1360,9 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// EnemyMotion: the enemy moves into its action, shaped by its system (EnemyMotionShape): 払 swings across, 突 drives
-        /// straight in, 打 shoves with its weight, 盾 raises the haft; a step just steps. The stretch is taken on the body's
-        /// scale at rest (FigureFacing.During; the DS silhouettes are drawn facing the way they face, as art is). The figure
-        /// stays where the move took it until it returns.
+        /// EnemyMotion: the enemy draws back and drives into its action, shaped by its system (EnemyBody): 払 swings across,
+        /// 突 drives furthest, 打 leans its weight in, 盾 rises. Departs from the JS, which stretched the body instead. The
+        /// figure stays where the move took it until it returns.
         /// </summary>
         // js: scenes/battle/field.js:733
         public Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1)
@@ -1372,40 +1371,38 @@ namespace Trial.Battle
             if (f == null) return _clock.Wait(ms);
             int dir = Toward(UnitSide.Enemy);
             float fromX = f.X;
-            float reach = Math.Min(EnemyMotionShape.Reach(system), RoomToward(f, dir));
-            float homeScaleX = FigureFacing.HomeScaleX(UnitSide.Enemy, true);
+            float reach = StepIn(f, EnemyBody.Reach(system), EnemyMotionShape.Reach(system));
+            float angle = AngleShare(f);
             SetPose(UnitSide.Enemy, FigurePose.Act, f.Unit);
             int bodyMine = ++f.T[(int)Ch.Body];
             // Several enemies: the one acting is drawn in front of the others until it is home again (RenderDepth).
             f.Acting = true;
-            return Own(f, Ch.Pos, ms, Ease.Out, t =>
+            return Own(f, Ch.Pos, ms, Ease.Linear, t =>
             {
-                float bell = (float)Math.Sin(t * Math.PI);
-                f.X = fromX + reach * dir * t;
-                f.Y = system == StrikeSystem.Shield ? -16f * bell : 0f;
-                if (f.T[(int)Ch.Body] != bodyMine) return;
-                (float sx, float sy) = FigureFacing.During(homeScaleX, system, bell);
-                f.Sx = sx;
-                f.Sy = sy;
-                if (system == StrikeSystem.Sweep) f.Rot = dir * Lerp(-18f, 14f, t) * bell; // wound back, then across
-                else if (system == StrikeSystem.Strike) f.Rot = dir * 10f * bell; // leaning its weight into the push
-                else f.Rot = 0f;
+                EnemyBody.Shift s = EnemyBody.Motion(system, reach, t);
+                f.X = fromX + s.Toward * dir;
+                f.Y = -s.Up;
+                if (f.T[(int)Ch.Body] == bodyMine) f.Rot = dir * s.Lean * angle;
             }).Then((Action<bool>)(_ =>
             {
-                if (f.T[(int)Ch.Body] == bodyMine)
-                {
-                    f.Rot = 0f;
-                    f.Sx = homeScaleX;
-                    f.Sy = 1f;
-                }
+                if (f.T[(int)Ch.Body] == bodyMine) f.Rot = 0f;
             }));
+        }
+
+        private static float AngleShare(Fig f) => EnemyBody.AngleShare(f.Height, f.ArtLeft + f.ArtRight);
+
+        /// <summary>How far an enemy steps in of `wanted` px: short of an ally in its way and of the hero (EnemyBody.StopShort).</summary>
+        private float StepIn(Fig f, float wanted, float js)
+        {
+            int dir = Toward(UnitSide.Enemy);
+            return Math.Min(EnemyBody.StopShort(wanted, js, (_hero.X - f.X) * dir), RoomToward(f, dir));
         }
 
         public void Freeze(UnitSide side, float ms, int unit = -1) => FigOf(side, unit)?.Rig?.Freeze(ms);
 
         /// <summary>
         /// Recoil: the struck figure leans away from the blow (7°, 12° when strong) and shakes (UiTween.Shake: 10 px, 20 when
-        /// strong, 3 round trips) in its Hit pose.
+        /// strong, 3 round trips) in its Hit pose. An enemy is thrown back further (EnemyBody.Struck).
         /// </summary>
         // js: scenes/battle/field.js:763
         public Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1)
@@ -1415,9 +1412,15 @@ namespace Trial.Battle
             float lean = (strong ? 12f : 7f) * (side == UnitSide.Player ? -1f : 1f);
             float amp = strong ? 20f : 10f;
             SetPose(side, FigurePose.Hit, f.Unit);
-            Own(f, Ch.Shake, ms, Ease.Linear, t => { f.Shake = (float)Math.Sin(t * Math.PI * 2 * 3) * amp * (1f - t); })
+            int dir = Toward(side);
+            float angle = AngleShare(f);
+            bool enemy = side == UnitSide.Enemy;
+            Own(f, Ch.Shake, ms, Ease.Linear, t => { f.Shake = enemy ? EnemyBody.Struck(strong, t).Toward * dir : (float)Math.Sin(t * Math.PI * 2 * 3) * amp * (1f - t); })
                 .Then((Action<bool>)(still => { if (still) f.Shake = 0f; })).Forget();
-            return Own(f, Ch.Body, ms, Ease.Out, t => { f.Rot = lean * (float)Math.Sin(t * Math.PI); }).Then((Action<bool>)(still =>
+            return Own(f, Ch.Body, ms, enemy ? Ease.Linear : Ease.Out, t =>
+            {
+                f.Rot = enemy ? EnemyBody.Struck(strong, t).Lean * dir * angle : lean * (float)Math.Sin(t * Math.PI);
+            }).Then((Action<bool>)(still =>
             {
                 if (still) f.Rot = 0f;
                 if (!f.Falling) SetPose(side, FigurePose.Idle, f.Unit);
@@ -1449,7 +1452,7 @@ namespace Trial.Battle
 
         /// <summary>
         /// FigureView.Fall (DefeatShape): from the body at rest, the figure tilts about its feet away from the other side, sinks
-        /// 40 and darkens to 0.35, fades from 60 %, and is gone (its foot light with it). A figure cut into parts kneels instead (KneelShape), over
+        /// 40 and darkens to 0.35, fades from 60 %, and is gone (its foot light with it). An enemy is thrown further (EnemyBody.Fall). A figure cut into parts kneels instead (KneelShape), over
         /// PlayerDownMs.
         /// </summary>
         // js: scenes/battle/field.js:793
@@ -1479,14 +1482,26 @@ namespace Trial.Battle
                     f.Bright = KneelShape.Brightness(t);
                     return;
                 }
-                f.RootRot = -DefeatShape.Tilt(side, t);
-                f.Y = fromY - DefeatShape.Sink(t);
+                if (side == UnitSide.Enemy)
+                {
+                    EnemyBody.Shift s = EnemyBody.Fall(t);
+                    f.RootRot = s.Lean * Toward(side) * AngleShare(f);
+                    f.Y = fromY - s.Up;
+                    // The foot light travels with the figure: one that stays lit after the fall stays on its cell.
+                    if (!keepFoot) f.Shake = s.Toward * Toward(side);
+                }
+                else
+                {
+                    f.RootRot = -DefeatShape.Tilt(side, t);
+                    f.Y = fromY - DefeatShape.Sink(t);
+                }
                 f.Alpha = DefeatShape.Alpha(t);
                 f.Bright = DefeatShape.Brightness(t);
             }).Then(() =>
             {
                 if (f.T[(int)Ch.Fall] != mine) return;
                 f.Y = fromY;
+                f.Shake = 0f;
                 if (keepFoot)
                 {
                     f.Alpha = 0f;
@@ -1597,7 +1612,23 @@ namespace Trial.Battle
             if (enemyMoves)
             {
                 e.Walking = true;
-                Own(e, Ch.Pos, ms, ease, t => { e.X = Lerp(eFrom, eTo, t); }).Then((Action<bool>)(still => { if (still) e.Walking = false; })).Forget();
+                // Its own step hops; a push slides it, leaning the way it is pushed. The JS slides both.
+                int dir = Toward(UnitSide.Enemy), hops = cue.Pushed ? 0 : Math.Max(1, cells), along = (eTo - eFrom) * dir > 0f ? 1 : -1;
+                int bodyMine = ++e.T[(int)Ch.Body];
+                float angle = AngleShare(e);
+                Own(e, Ch.Pos, ms, ease, t =>
+                {
+                    e.X = Lerp(eFrom, eTo, t);
+                    EnemyBody.Shift s = EnemyBody.Walk(hops, along, t);
+                    e.Y = hops > 0 ? -s.Up : 0f;
+                    if (e.T[(int)Ch.Body] == bodyMine) e.Rot = s.Lean * dir * angle;
+                }).Then((Action<bool>)(still =>
+                {
+                    if (e.T[(int)Ch.Body] == bodyMine) e.Rot = 0f;
+                    if (!still) return;
+                    e.Walking = false;
+                    e.Y = 0f;
+                })).Forget();
             }
             bool heroMoves = Math.Abs(toX - fromX) > 0.5f;
             if (heroMoves) p.Walking = true;

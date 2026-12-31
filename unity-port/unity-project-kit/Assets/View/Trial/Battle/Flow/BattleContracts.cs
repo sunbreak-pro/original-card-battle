@@ -633,7 +633,7 @@ namespace Trial.Battle
 
         // ---- beats ----
 
-        /// <summary>lunge(side, px, ms, unit) = Lunge: Act pose, px toward the other side (out); an enemy's stops 8 px short of an ally in its way.</summary>
+        /// <summary>lunge(side, px, ms, unit) = Lunge: Act pose, px toward the other side (out); an enemy's goes EnemyBody.LungePx and stops 8 px short of an ally in its way.</summary>
         // js: scenes/battle/field.js:706
         Promise Lunge(UnitSide side, float px, float ms, int unit = -1);
 
@@ -641,7 +641,7 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:717
         Promise ReturnHome(UnitSide side, float ms, int unit = -1);
 
-        /// <summary>enemyMotion(system, ms, unit) = EnemyMotion: reach by EnemyMotionShape.Reach, stretch FigureFacing.During, Sweep / Strike lean, Shield rise 16; it stays there until it returns.</summary>
+        /// <summary>enemyMotion(system, ms, unit) = EnemyMotion: EnemyBody.Motion, back and then in by EnemyBody.Reach; it stays there until it returns.</summary>
         // js: scenes/battle/field.js:733
         Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1);
 
@@ -651,7 +651,7 @@ namespace Trial.Battle
         /// </summary>
         void Freeze(UnitSide side, float ms, int unit = -1);
 
-        /// <summary>recoil(side, strong, ms, unit) = Recoil: Hit pose, leans away 7° (12° strong), shakes 10 px (20) ×3.</summary>
+        /// <summary>recoil(side, strong, ms, unit) = Recoil: Hit pose, leans away 7° (12° strong), shakes 10 px (20) ×3; an enemy goes by EnemyBody.Struck.</summary>
         // js: scenes/battle/field.js:763
         Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1);
 
@@ -666,7 +666,7 @@ namespace Trial.Battle
         /// <summary>
         /// fall(side, ms, unit, { keepFoot }) = FigureView.Fall (DefeatShape): tilt about the feet, sink 40, darken to 0.35, fade
         /// from 60 %, then down. keepFoot (an enemy falling while others stand): the foot light stays and the figure is not put
-        /// down (FadeFoot does that).
+        /// down (FadeFoot does that). An enemy's tilt and sink are EnemyBody.Fall's.
         /// </summary>
         // js: scenes/battle/field.js:793
         Promise Fall(UnitSide side, float ms, int unit = -1, bool keepFoot = false);

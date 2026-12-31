@@ -59,10 +59,49 @@ namespace Depiction.Tests
         }
 
         [Test]
-        public void TheSpearAndTheHandOnIt_StandStill()
+        public void ThePlantedSpear_LeansWithTheBody_AboutItsFoot_AndStaysStraight()
         {
-            Assert.That(Reach("polearm_warped", 60f, 200f, 125f, 1500f), Is.LessThan(0.6f));
+            SwaySpec spec = FigureSway.Of("polearm_warped");
+            var grid = FigureSway.GridOf(spec);
+            var moved = new float[2 * grid.PointCount];
+            for (int step = 0; step < 24; step++)
+            {
+                grid.At(spec.LoopSeconds * step / 24f, FigureSway.Strength, moved);
+                SwayPoint foot = grid.Moved(new SwayPoint(95f, 1460f), moved), middle = grid.Moved(new SwayPoint(95f, 840f), moved), top = grid.Moved(new SwayPoint(95f, 240f), moved);
+                Assert.That(foot.X, Is.EqualTo(95f).Within(0.6f));
+                Assert.That((middle.X - 95f) * 2f, Is.EqualTo(top.X - 95f).Within(1.5f), "no bend at the hand");
+            }
         }
+
+        [Test]
+        public void ARigidPart_KeepsItsShape_AtTheStrengthTheGamePlays()
+        {
+            foreach (KeyValuePair<string, SwaySpec> entry in FigureSway.All)
+            {
+                SwaySpec spec = entry.Value;
+                var grid = FigureSway.GridOf(spec);
+                var moved = new float[2 * grid.PointCount];
+                foreach (SwayRigid part in spec.Rigid)
+                    for (int step = 0; step < 24; step++)
+                    {
+                        grid.At(spec.LoopSeconds * step / 24f, FigureSway.Strength, moved);
+                        SwayPoint[] line = part.Zone.Line;
+                        float cx = 0f, cy = 0f;
+                        foreach (SwayPoint p in line) { cx += p.X / line.Length; cy += p.Y / line.Length; }
+                        for (int k = 1; k < line.Length; k++)
+                        {
+                            // two points halfway between the outline and its middle, inside whole cells of the part
+                            var a = new SwayPoint((line[k - 1].X + cx) / 2f, (line[k - 1].Y + cy) / 2f);
+                            var b = new SwayPoint((line[k].X + cx) / 2f, (line[k].Y + cy) / 2f);
+                            if (part.Zone.Weight(a.X, a.Y, out _) < 1f || part.Zone.Weight(b.X, b.Y, out _) < 1f) continue;
+                            float before = Far(a, b), after = Far(grid.Moved(a, moved), grid.Moved(b, moved));
+                            Assert.That(after, Is.EqualTo(before).Within(before * 0.03f + 0.5f), entry.Key);
+                        }
+                    }
+            }
+        }
+
+        private static float Far(SwayPoint a, SwayPoint b) => (float)Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
         [Test]
         public void TheFeet_StayOnTheFloorLine()
@@ -116,7 +155,7 @@ namespace Depiction.Tests
                 Assert.That(horn.X - tip.X, Is.EqualTo(510f).Within(0.05f));
                 Assert.That(horn.Y - tip.Y, Is.EqualTo(-30f).Within(0.05f));
             }
-            Assert.That(Reach("vine_crown_stag", 150f, 120f, 690f, 540f), Is.InRange(8f, 20f));
+            Assert.That(Reach("vine_crown_stag", 150f, 120f, 690f, 540f), Is.InRange(14f, 30f));
             Assert.That(Reach("vine_crown_stag", 1400f, 1000f, 1580f, 1400f), Is.GreaterThan(20f));
         }
 
@@ -126,7 +165,7 @@ namespace Depiction.Tests
             foreach (KeyValuePair<string, SwaySpec> entry in FigureSway.All)
                 for (int step = 0; step < 24; step++)
                 {
-                    float[] moved = At(entry.Key, entry.Value.LoopSeconds * step / 24f, 1.6f);
+                    float[] moved = At(entry.Key, entry.Value.LoopSeconds * step / 24f, FigureSway.Strength);
                     for (int r = 0; r <= Rows; r++)
                         for (int c = 0; c <= Columns; c++)
                         {
