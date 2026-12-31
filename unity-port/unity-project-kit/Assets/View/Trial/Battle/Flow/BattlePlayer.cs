@@ -99,7 +99,7 @@ namespace Trial.Battle
     /// <summary>
     /// The scene's ctx (main.js hands it to mountBattleScene, BattleScene.js passes it to createPlayer): the source, the
     /// app's settings and sound, where the fight is, the chain, the journal, and the app's callbacks. The player reads
-    /// Source (live, at every call), Chain, Auto, OnFinished, OnError and OnSettingsChange; the rest is the scene's.
+    /// Source (live, at every call), Chain, Auto, OnFinished and OnError; the rest is the scene's.
     /// </summary>
     public sealed class BattleCtx
     {
@@ -127,8 +127,6 @@ namespace Trial.Battle
         public bool SettingsInBattle;
         /// <summary>ctx.onSettings().</summary>
         public Action OnSettings;
-        /// <summary>ctx.onSettingsChange(settings): the speed switch changed settings.Speed in place.</summary>
-        public Action<IBattleSettings> OnSettingsChange;
         /// <summary>ctx.onError(err): the source threw; the battle stopped (halted).</summary>
         public Action<Exception> OnError;
         /// <summary>ctx.onFinished(): the result has been read; called exactly once.</summary>
@@ -2631,7 +2629,7 @@ namespace Trial.Battle
             SetState(BattlePlayerState.Over);
             SetHandInteractable(false);
             RefreshPlayable(); // the guide goes quiet; the outcome is the result card's
-            _hud.SetSpeedVisible(false);
+            _hud.SetSwitches(false);
             // Review fix: the pile list closes (it sat bright over the scrim, and its Esc moved past the result).
             if (_hud.DrawerOpen()) _hud.CloseDrawer();
             BattleOutcome outcome = FrameNow.Outcome;
@@ -2768,27 +2766,6 @@ namespace Trial.Battle
             await Safe(() => _hand.AutoDrag(id, DepictionText.RequiredZone(face.Aim), unit));
         }
 
-        // ---- speed (#348) -----------------------------------------------------------------------------
-
-        // js: scenes/battle/player.js:2113
-        public void ShowSpeed()
-        {
-            BattleSpeedStep step = BattleClock.StepOfSpeed(_env.Settings.Speed);
-            _hud.Speed(BattleSpeed.Label(step), BattleSpeed.Chevrons(step));
-        }
-
-        /// <summary>CycleSpeed: ×1.0 → ×1.25 → ×1.5 → ×1.0. Takes effect at once (the clock reads settings every frame).</summary>
-        // js: scenes/battle/player.js:2119
-        public void CycleSpeed()
-        {
-            BattleSpeedStep next = BattleSpeed.Next(BattleClock.StepOfSpeed(_env.Settings.Speed));
-            _env.Settings.Speed = BattleClock.SpeedOfStep(next);
-            Sfx("uiClick");
-            ShowSpeed();
-            try { _ctx.OnSettingsChange?.Invoke(_env.Settings); }
-            catch (Exception err) { LogError(err); }
-        }
-
         // ---- the hand's callbacks ---------------------------------------------------------------------
 
         /// <summary>
@@ -2885,7 +2862,6 @@ namespace Trial.Battle
             ApplyFrame(frame, true);
             IReadOnlyList<UnitFrame> enemies = EnemyFrames(frame);
             for (int k = 0; k < enemies.Count; k++) _field.SnapHome(UnitSide.Enemy, enemies.Count > 1 ? k : -1);
-            ShowSpeed();
             return ChainOpening().Then((Func<Promise>)(() => _alive ? RunAutomaticEvents() : null)).Catch(LogError);
         }
 

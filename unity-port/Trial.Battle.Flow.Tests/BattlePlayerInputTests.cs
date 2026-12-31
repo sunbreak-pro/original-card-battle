@@ -377,7 +377,7 @@ namespace Trial.Battle.Flow.Tests
         {
             Rig rig = ToResult();
             Assert.That(rig.Player.State, Is.EqualTo(BattlePlayerState.Over));
-            Assert.That(rig.Hud.SpeedVisible, Is.False);
+            Assert.That(rig.Hud.SwitchesOn, Is.False);
             Assert.That(rig.Hud.Result.Lines[0], Is.EqualTo(BattleLayout.EnemyNameOf(Enemies.PolearmWarpedId) + "を倒した。"));
             Assert.That(rig.Hud.Result.Lines[1], Does.Match("^ターン [0-9]+ ・ 残りの HP [0-9]+ / [0-9]+$"));
             Assert.That(rig.Hud.Result.Title, Is.Null);
@@ -538,24 +538,15 @@ namespace Trial.Battle.Flow.Tests
         // ---- speed, halt ----------------------------------------------------------------------------------
 
         [Test]
-        public void TheSpeedSwitch_CyclesTheSettings_AndTellsTheApp()
+        public void TheSpeedChangedInTheSettings_IsTheFightsAtOnce()
         {
             var settings = new BattleSettings { Speed = 1.25 };
             var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed), null, null, settings);
-            var told = new List<double>();
-            rig.Ctx.OnSettingsChange = s => told.Add(s.Speed);
             rig.Start();
-            Assert.That(rig.Hud.SpeedLabel, Is.EqualTo(BattleSpeed.Label(BattleSpeedStep.Normal)));
-            rig.Input(() => rig.Player.CycleSpeed());
-            Assert.That(settings.Speed, Is.EqualTo(1.5));
-            Assert.That(rig.Hud.SpeedLabel, Is.EqualTo(BattleSpeed.Label(BattleSpeedStep.Fast)));
-            Assert.That(rig.Hud.SpeedChevrons, Is.EqualTo(BattleSpeed.Chevrons(BattleSpeedStep.Fast)));
-            rig.Input(() => rig.Player.CycleSpeed());
-            rig.Input(() => rig.Player.CycleSpeed());
-            Assert.That(told, Is.EqualTo(new[] { 1.5, 1.0, 1.25 }));
-            Assert.That(rig.Audio.Plays.Count(p => p.Name == "uiClick"), Is.EqualTo(3));
+            Assert.That(rig.Env.Clock.Scale, Is.EqualTo(1f));
+            settings.Speed = 1.5;
             rig.Env.Clock.Step(10f);
-            Assert.That(rig.Env.Clock.Scale, Is.EqualTo(1f), "the clock reads the speed live");
+            Assert.That(rig.Env.Clock.Scale, Is.EqualTo(BattleSpeed.TweenSpeed(BattleSpeedStep.Fast)));
         }
 
         [Test]

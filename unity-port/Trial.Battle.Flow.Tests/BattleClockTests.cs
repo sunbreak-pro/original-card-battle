@@ -129,7 +129,7 @@ namespace Trial.Battle.Flow.Tests
             clock.Step(15f);
             Assert.That(wait.IsResolved, Is.True);
 
-            settings.Speed = 1f; // the speed switch writes settings.speed; the clock reads it on its next frame
+            settings.Speed = 1f; // the settings write it; the clock reads it on its next frame
             clock.SetFastForward(false);
             clock.Step(10f);
             Assert.That(clock.Scale, Is.EqualTo(0.8f).Within(1e-6));
