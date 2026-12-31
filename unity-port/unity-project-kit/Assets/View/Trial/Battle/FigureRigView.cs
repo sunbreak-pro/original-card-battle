@@ -170,7 +170,7 @@ namespace Trial.Battle
     {
         // Texture px per stage px: a 1440p screen shows the stage at 1.33.
         private const float Density = 1.5f;
-        private static readonly int MainTex = Shader.PropertyToID("_MainTex");
+        private static readonly int MainTex = Shader.PropertyToID("_MainTex"), SampleAdd = Shader.PropertyToID("_TextureSampleAdd");
         private static readonly List<Vector3> Points = new List<Vector3>();
         private static readonly List<Vector4> Uvs = new List<Vector4>();
         private static readonly List<Color32> Colors = new List<Color32>();
@@ -182,7 +182,7 @@ namespace Trial.Battle
         private RenderTexture _rt;
         private CommandBuffer _cmd;
         private MaterialPropertyBlock _block;
-        private bool _shown;
+        private bool _shown, _outline;
 
         /// <summary>`frame` is all the parts can reach: moved, they leave the picture's own rect.</summary>
         public static RigSheet Make(RectTransform parent, RawImage[] parts, ArtRect frame)
@@ -200,6 +200,19 @@ namespace Trial.Battle
             return sheet;
         }
 
+        /// <summary>
+        /// The parts' common outline in one flat colour, for a light over them. A fill per part would be twice as strong where two
+        /// parts overlap, which shows the cuts. The parts themselves stay visible under it.
+        /// </summary>
+        public static RigSheet MakeOutline(RectTransform parent, RawImage[] parts, ArtRect frame)
+        {
+            RigSheet sheet = Make(parent, parts, frame);
+            sheet._outline = true;
+            return sheet;
+        }
+
+        public Rgba Tint { set { _img.color = Materials.VertexColor(value); } }
+
         public bool Shown
         {
             set
@@ -209,6 +222,7 @@ namespace Trial.Battle
                 bool painted = value && Paint();
                 if (!painted) Release();
                 _img.enabled = painted;
+                if (_outline) return;
                 // Not `enabled`: a part switched off loses the mesh the sheet is painted from.
                 foreach (RawImage p in _parts)
                     if (p) p.canvasRenderer.SetAlpha(painted ? 0f : 1f);
@@ -244,7 +258,9 @@ namespace Trial.Battle
             _block = _block ?? new MaterialPropertyBlock();
             _cmd.Clear();
             _cmd.SetRenderTarget(_rt);
-            _cmd.ClearRenderTarget(false, true, Color.clear);
+            // The added white overruns the paint's own colour, and clear white keeps the outline's soft edge from darkening.
+            _cmd.ClearRenderTarget(false, true, _outline ? new Color(1f, 1f, 1f, 0f) : Color.clear);
+            _block.SetVector(SampleAdd, _outline ? new Vector4(2f, 2f, 2f, 0f) : Vector4.zero);
             _cmd.SetViewProjectionMatrices(Matrix4x4.identity, Matrix4x4.Ortho(r.xMin, r.xMax, r.yMin, r.yMax, -1f, 1f));
             Matrix4x4 toFrame = frame.worldToLocalMatrix;
             bool any = false;

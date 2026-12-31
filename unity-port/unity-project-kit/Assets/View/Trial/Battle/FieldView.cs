@@ -184,7 +184,7 @@ namespace Trial.Battle
             /// <summary>Where the standing picture lies in the figure's box.</summary>
             public ArtRect PictureRect;
             /// <summary>The cut parts drawn as one while they fade (null for a whole picture).</summary>
-            public RigSheet Sheet;
+            public RigSheet Sheet, FlashSheet;
             /// <summary>The attack of its own that moves it: where it began, how far it goes, and its turn on Ch.Pos.</summary>
             public float StrikeFrom, StrikeReach;
             public int StrikeToken = -1;
@@ -471,7 +471,7 @@ namespace Trial.Battle
             f.ArtSvg = f.FlashSvg = f.GlowBodySvg = null;
             f.Picture = null;
             f.FlashFills.Clear();
-            f.Sheet = null;
+            f.Sheet = f.FlashSheet = null;
             f.Idle = null;
             f.Rig = null;
             DropAura(f);
@@ -525,7 +525,8 @@ namespace Trial.Battle
             }
             f.PictureRect = r;
             FoeActs acts = f.Worn == FigurePose.Idle && f.Side == UnitSide.Enemy ? EnemyActs.Of(f.ArtId) : null;
-            if (!DressParts(f, acts, r, out UnityEngine.UI.RawImage[] arts, out UnityEngine.UI.RawImage[] cuts))
+            UnityEngine.UI.RawImage[] cuts = null;
+            if (!DressParts(f, acts, r, out UnityEngine.UI.RawImage[] arts))
             {
                 f.Picture = ArtImage.Lay(f.Art, picture, r.X, r.Y, r.W, r.H, 0f, 0f, 1f, 1f, "ocbg-battle-picture");
                 if (!f.Picture) return;
@@ -565,7 +566,7 @@ namespace Trial.Battle
             Ui.Clear(f.FlashEl);
             f.Picture = null;
             f.FlashFills.Clear();
-            f.Sheet = null;
+            f.Sheet = f.FlashSheet = null;
             f.Idle = null;
             DropAura(f);
             DressPicture(f);
@@ -602,6 +603,7 @@ namespace Trial.Battle
             if (f.FlashSvg) f.FlashSvg.Tint = f.FlashColor;
             foreach (BoxGraphic fill in f.FlashFills)
                 if (fill) fill.Tint = f.FlashColor;
+            if (f.FlashSheet) f.FlashSheet.Tint = f.FlashColor;
             f.Rig?.Tint(f.FlashColor);
         }
 
@@ -674,7 +676,11 @@ namespace Trial.Battle
                 }
                 flash = R3(Math.Min(1f, acts[FoeActs.Glow]));
             }
-            if (SetStyle(f, Drawn.Flash, flash)) f.FlashNode.Opacity = flash;
+            if (SetStyle(f, Drawn.Flash, flash))
+            {
+                f.FlashNode.Opacity = flash;
+                if (f.FlashSheet) f.FlashSheet.Shown = flash > 0f;
+            }
             float glowA = f.GlowA * shown;
             float glow = glowA > 0f ? R3(glowA) : 0f;
             if (SetStyle(f, Drawn.Glow, glow)) f.Glow.Opacity = glow;

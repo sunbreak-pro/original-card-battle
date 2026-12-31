@@ -19,7 +19,9 @@ namespace Exploration
             if (!session.IsSeen(node.Id)) return node.Kind == NodeKind.Boss ? WildText.BossWayNote : WildText.WayNote;
             if (session.IsScene(node.Id)) return standing != NodeStanding.Reachable ? WildText.SceneFarNote(session.State.Map.Wood)
                 : session.State.Map.Neighbours(session.State.CurrentNodeId).Contains(node.Id) ? WildText.SceneWayNote : WildText.SceneCutNote(session.State.Map.Wood);
-            return session.IsRemembered(node.Id) ? WildText.RememberedNote(session.State.Map.Record.KindAt(node.Id).Value) : null;
+            return !session.IsRemembered(node.Id) ? null
+                : WildRules.HiddenEvent(session.State.Map.Wood.Place(node.Id), session.State.Map.Record) is EventKind again ? WildText.SameEventNote(again)
+                : WildText.RememberedNote(session.State.Map.Record.KindAt(node.Id).Value);
         }
 
         private static string DriftLine(ExplorationState state, WildDrift drift) =>

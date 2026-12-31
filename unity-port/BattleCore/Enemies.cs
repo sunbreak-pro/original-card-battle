@@ -89,12 +89,12 @@ namespace BattleCore
                     Description: "間合い 0〜1 に届く。相手を 1 マス押す。無防備: 相手の Guard が 0 なら威力 +3"),
 
                 new EnemyActionDef(
-                    "reach_thrust", "穂先の突き", BattleAttribute.Attack, 1,
+                    "reach_thrust", "穂先の斬り下ろし", BattleAttribute.Attack, 1,
                     new Face(Power: 6, Reach: new Reach(0, 2)),
                     Description: "間合い 0〜2 に届く"),
 
                 new EnemyActionDef(
-                    "lunge_thrust", "踏み込み突き", BattleAttribute.Attack, 2,
+                    "lunge_thrust", "踏み込み斬り下ろし", BattleAttribute.Attack, 2,
                     new Face(Power: 9, Move: 1, Reach: new Reach(2, 4)),
                     Description: "間合い 2〜4 に届く。当ててから前へ 1"),
 

@@ -190,14 +190,17 @@ namespace DungeonCore
         }
 
         /// <summary>
-        /// The event waiting in a scene nobody has entered in this wood, or null where the place is drawn. A scene keeps it
-        /// for one visit: a spring that healed on every walk would leave a safer wood behind it, as a rest would.
+        /// The event waiting in a scene nobody has entered in this wood, or null where the place is drawn. While the wood stands
+        /// a scene keeps it for one visit: a spring that healed on every walk would leave a safer wood behind it, as a rest would.
+        /// After a fall every scene holds its event again, and so does each landmark where one was met (2026-12-31 Koudai-san).
         /// </summary>
         public static EventKind? HiddenEvent(WildPlace place, WoodRecord record)
         {
             if (place == null) throw new ArgumentNullException(nameof(place));
             if (record == null) throw new ArgumentNullException(nameof(record));
-            return record.KindAt(place.Id) == null ? place.Scene : null;
+            NodeKind? before = record.KindAt(place.Id);
+            if (record.Changed != null) return place.Scene ?? (before == NodeKind.Event ? place.Drawn : null);
+            return before == null ? place.Scene : null;
         }
 
         /// <summary>

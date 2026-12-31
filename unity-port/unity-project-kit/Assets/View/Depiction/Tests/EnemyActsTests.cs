@@ -306,6 +306,60 @@ namespace Depiction.Tests
             }
         }
 
+        // Turned about the feet, the figure takes the ground it stands on along, and the ground looks steep.
+        [Test]
+        public void NoFall_TurnsTheWholeFigureAboutItsFeet()
+        {
+            foreach (string id in EnemyActs.Ids)
+                if (id != "vine_crown_stag") Assert.That(EnemyActs.Of(id).Fall.Moves(FoeActs.Rot), Is.False, id);
+        }
+
+        // Its near leg is painted from the front; bent at the knee, its toes would point at the player.
+        [Test]
+        public void TheSoldiersNearLeg_IsSeenFromTheSide_OnlyWhileItKneels()
+        {
+            FoeActs foe = EnemyActs.Of("polearm_warped");
+            float[] v = foe.Rest();
+            void Sees(FoeAct act, float ms, bool side)
+            {
+                foe.Read(act, ms, v);
+                Assert.That(foe.Shows("soldier_near", v), Is.EqualTo(!side), "front at " + ms);
+                Assert.That(foe.Shows("soldier_kneel", v), Is.EqualTo(side), "side at " + ms);
+                Assert.That(foe.Shows("soldier_knee", v), Is.EqualTo(side), "knee at " + ms);
+                Assert.That(foe.Shows(FoeActs.BodyPart, v), Is.True);
+            }
+            for (float ms = 0f; ms <= ActPlayer.HoldMs; ms += 50f) Sees(foe.Attack, ms, false);
+            Sees(foe.Idle, 1300f, false);
+            Sees(foe.Hit, 90f, false);
+            Sees(foe.Fall, 100f, false);
+            Sees(foe.Fall, 400f, true);
+            Sees(foe.Fall, foe.Fall.LengthMs, true);
+        }
+
+        [Test]
+        public void TheSoldierKneels_WithItsFrontFootFlat_AndItsArmsUnbent()
+        {
+            FoeActs foe = EnemyActs.Of("polearm_warped");
+            SwaySpec spec = FigureSway.Of("polearm_warped");
+            SwayGrid grid = FigureSway.GridOf(spec);
+            var figure = new ActFigure(foe, spec, grid);
+            float[] v = foe.Rest(), body = new float[2 * grid.PointCount], layer = new float[8];
+            var pieces = new float[foe.Pieces.Length][];
+            for (int k = 0; k < pieces.Length; k++) pieces[k] = new float[body.Length];
+            SwayPoint On(string piece, float x, float y) => grid.Moved(new SwayPoint(x, y), pieces[Array.FindIndex(foe.Pieces, p => p.Name == piece)]);
+            for (float ms = 700f; ms <= foe.Fall.LengthMs; ms += 100f)
+            {
+                foe.Read(foe.Fall, ms, v);
+                Array.Clear(body, 0, body.Length);
+                figure.Pose(v, body, pieces, layer);
+                SwayPoint toe = On("soldier_leg", 150f, 1485f), heel = On("soldier_leg", 280f, 1475f);
+                Assert.That(toe.Y - heel.Y, Is.EqualTo(10f).Within(8f), "foot at " + ms);
+                // The rear hand hangs below the waist, where the trunk itself bends.
+                SwayPoint wrist = On("soldier_rfist", 475f, 1006f), knuckles = On("soldier_rfist", 458f, 1070f);
+                Assert.That(Distance(wrist.X, wrist.Y, knuckles.X, knuckles.Y), Is.EqualTo(Distance(475f, 1006f, 458f, 1070f)).Within(1f), "hand at " + ms);
+            }
+        }
+
         [Test]
         public void Particles_AreThrownOnce_AndDieOut()
         {

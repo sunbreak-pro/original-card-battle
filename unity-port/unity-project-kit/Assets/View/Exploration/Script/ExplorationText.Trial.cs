@@ -40,10 +40,10 @@ namespace Exploration
         /// maximum would stop prints what it gives, marked 「上限まで」 — the rest's and the interlude's reading.
         /// </summary>
         // js: bridge/explorationScript/ExplorationText.js:124
-        public static string SpringLine(int heal, int percent, int? room = null)
+        public static string SpringLine(int heal, int percent, int? room = null, int stamina = 0)
         {
             int gain = room == null ? heal : Math.Min(heal, room.Value);
-            return $"泉: HP +{gain}（最大の {percent}%{(gain < heal ? CappedMark : "")}）";
+            return $"泉: HP +{gain}（最大の {percent}%{(gain < heal ? CappedMark : "")}）{(stamina > 0 ? $"・スタミナ +{stamina}" : "")}";
         }
 
         /// <summary>A share of the HP maximum that the maximum stopped short: 「（最大の 30%・上限まで）」.</summary>
@@ -66,8 +66,22 @@ namespace Exploration
 
         /// <summary>§5 特殊な食事: the gain and the cost.</summary>
         // js: bridge/explorationScript/ExplorationText.js:147
-        public static string MealLine(int gain, int cost, int percent) =>
-            $"特殊な食事: 最大スタミナ +{gain}（一時的な変化）・HP −{cost}（最大の {percent}%）";
+        public static string MealLine(int gain, int cost, int percent, int stamina = 0) =>
+            $"特殊な食事: {(gain > 0 ? $"最大スタミナ +{gain}（一時的な変化）" : $"スタミナ +{stamina}")}・HP −{cost}（最大の {percent}%）";
+
+        /// <summary>What shows of an event's other form (EventForm) before its numbers.</summary>
+        public static string FormLine(EventKind kind, int turn) => (kind, turn) switch
+        {
+            (EventKind.Spring, 1) => "前より水かさが増えている",
+            (EventKind.Spring, 2) => "前より冷たい水が、細く湧いている",
+            (EventKind.HeavyChest, 1) => "前より小さな箱が置かれている",
+            (EventKind.HeavyChest, 2) => "前より大きな箱が置かれている",
+            (EventKind.StrangeMeal, 1) => "前より少ない量が残っている",
+            (EventKind.StrangeMeal, 2) => "前より多い量が並んでいる",
+            (EventKind.Shrine, 1) => "前とは違う品を求めている",
+            (EventKind.Shrine, 2) => "祭壇に、誰かの品が積まれている",
+            _ => throw new ArgumentOutOfRangeException(nameof(turn), turn, null),
+        };
 
         /// <summary>§5: either answer, the node has taken its day.</summary>
         public const string EventChoiceNote = "受ける / 受けない を選べる。どちらでも暦は 1 日進む";
@@ -97,14 +111,17 @@ namespace Exploration
 
         public const string ShrineLead = "石の祭壇がある。消耗品を 1 つ供えるか、何もせずに通り過ぎるかを選ぶ。";
 
-        public const string ShrineCardLine = "戦闘で使える品を供えると、カードを 1 枚選べる";
-
-        public const string ShrinePageLine = "それ以外の品を供えると、希少な頁を 1 枚もらえる";
+        public static IReadOnlyList<string> ShrineLines(ShrineTaste taste) => taste switch
+        {
+            ShrineTaste.Turned => new[] { "戦闘で使える品を供えると、希少な頁を 1 枚もらえる", "それ以外の品を供えると、カードを 1 枚選べる" },
+            ShrineTaste.Trades => new[] { "どの品を供えても、別の消耗品を 2 個もらえる" },
+            _ => new[] { "戦闘で使える品を供えると、カードを 1 枚選べる", "それ以外の品を供えると、希少な頁を 1 枚もらえる" },
+        };
 
         public const string ShrineNothing = "供える消耗品を持っていない";
 
         /// <summary>What a 石の祭壇 gives for one offer, under its button.</summary>
-        public static string ShrineNote(ChestContents gift) => gift.Cards > 0 ? "カードを 1 枚選べる" : FoundPages(gift.Pages);
+        public static string ShrineNote(ChestContents gift) => gift.Cards > 0 ? "カードを 1 枚選べる" : gift.Consumables > 0 ? $"別の消耗品 {gift.Consumables} 個" : FoundPages(gift.Pages);
 
         /// <summary>竜脂 beside a path a 倒木 shut. An item slot on the map holds 11 characters a line.</summary>
         public const string LogBurns = "倒木を燃やして通る";

@@ -19,6 +19,9 @@ namespace Trial.Battle
         private readonly float[] _body, _layer;
         private readonly float[][] _pieces;
         private readonly PictureSway[] _arts, _flashes;
+        // The cut pictures and their names, null for a whole picture.
+        private readonly RawImage[] _parts;
+        private readonly string[] _names;
         private float _seconds;
 
         private FigureIdle(SwayGrid grid, SwaySpec spec, FoeActs acts, RawImage[] arts, RawImage[] flashes, float seconds)
@@ -38,9 +41,11 @@ namespace Trial.Battle
                 for (int k = 0; k < _pieces.Length; k++) _pieces[k] = new float[_body.Length];
                 if (acts.Layer != null) _layer = new float[8];
             }
+            _names = names;
+            _parts = names != null ? arts : null;
             Move();
             _arts = new PictureSway[arts.Length];
-            _flashes = new PictureSway[arts.Length];
+            _flashes = new PictureSway[flashes?.Length ?? 0];
             for (int i = 0; i < arts.Length; i++)
             {
                 float[] moves = _body;
@@ -48,7 +53,7 @@ namespace Trial.Battle
                 if (whole) moves = _layer;
                 else if (names != null && names[i] != FoeActs.BodyPart) moves = _pieces[Array.FindIndex(acts.Pieces, p => p.Name == names[i])];
                 _arts[i] = PictureSway.On(arts[i], whole ? 1 : grid.Columns, whole ? 1 : grid.Rows, moves);
-                _flashes[i] = PictureSway.On(flashes[i], whole ? 1 : grid.Columns, whole ? 1 : grid.Rows, moves);
+                if (flashes != null) _flashes[i] = PictureSway.On(flashes[i], whole ? 1 : grid.Columns, whole ? 1 : grid.Rows, moves);
             }
         }
 
@@ -66,8 +71,8 @@ namespace Trial.Battle
         public SwayPoint Moved(SwayPoint at) => Moved(at, null);
 
         /// <summary>
-        /// The motion of `artId`'s standing picture from `seconds` on, or null when FigureSway has no values for it. `arts` and
-        /// their flash cuts are the one picture, or all of FoeActs.PartNames in order.
+        /// The motion of `artId`'s standing picture from `seconds` on, or null when FigureSway has no values for it. `arts` is
+        /// the one picture, or all of FoeActs.PartNames in order; `flashes` cuts the flash to it, null when the flash is not cut.
         /// </summary>
         public static FigureIdle Of(string artId, FoeActs acts, RawImage[] arts, RawImage[] flashes, float seconds)
         {
@@ -81,6 +86,12 @@ namespace Trial.Battle
         {
             _grid.At(_seconds, Strength, _body);
             _figure?.Pose(Acts.Values, _body, _pieces, _layer);
+            if (_parts == null) return;
+            for (int i = 0; i < _parts.Length; i++)
+            {
+                bool shown = Acts.Foe.Shows(_names[i], Acts.Values);
+                if (_parts[i] && _parts[i].enabled != shown) _parts[i].enabled = shown;
+            }
         }
 
         /// <summary>One frame: the sway on real time, since the battle speed does not hurry a breath, a motion on the battle's.</summary>

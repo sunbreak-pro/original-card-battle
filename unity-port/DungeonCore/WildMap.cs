@@ -14,14 +14,14 @@ namespace DungeonCore
     {
         /// <summary>
         /// The layer's map as it stands on arrival. <paramref name="seed"/> is kept for the life's draws;
-        /// <paramref name="record"/> is the wood walked before, or null for one grown from the same seed. A trace stands
+        /// <paramref name="record"/> is the wood walked before, as the last fall there left it, or null for one grown from the same seed. A trace stands
         /// over a rest found on its place. A record of another picture is another region's wood, so it is left aside.
         /// </summary>
         public static LayerMap Of(LayerProfile profile, ulong seed, WoodRecord? record = null, bool trace = false)
         {
             WoodPlan plan = WoodPlan.Of(profile);
             if (record == null || record.Picture != plan.Picture) record = new WoodRecord(seed, picture: plan.Picture);
-            Wood wood = Wood.Grow(plan, record.Seed);
+            Wood wood = record.Stand(plan);
             NodeKind KindOf(WildPlace p) =>
                 p.Row == 0 ? NodeKind.Battle
                 : p.Row == plan.BossRow ? NodeKind.Boss

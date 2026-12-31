@@ -73,22 +73,23 @@ namespace Exploration
             int layer = state.Profile.Layer;
             var done = session.Events.FirstOrDefault(e => e.Layer == layer && e.NodeId == node.Id);
             var lines = new List<string>();
+            EventForm form = EventForm.At(state.Map, node.Id);
+            if (form.Turn > 0) lines.Add(ExplorationText.FormLine(kind.Value, form.Turn));
             switch (kind.Value)
             {
                 case EventKind.Spring:
-                    lines.Add(ExplorationText.SpringLine(ExplorationReducer.SpringHeal(state), ExplorationReducer.SpringPercent(state),
-                        done == null ? System.Math.Max(0, state.MaxHp - state.Hp) : (int?)null));
+                    lines.Add(ExplorationText.SpringLine(ExplorationReducer.SpringHeal(state, node.Id), ExplorationReducer.SpringPercent(state, node.Id),
+                        done == null ? System.Math.Max(0, state.MaxHp - state.Hp) : (int?)null, form.SpringStamina));
                     break;
                 case EventKind.HeavyChest:
-                    lines.Add(ExplorationText.ChestLine(LayerEvents.ChestStaminaCost));
-                    lines.Add(ExplorationText.ChestContents(ExplorationReducer.ChestContents(state)));
+                    lines.Add(ExplorationText.ChestLine(form.ChestCost));
+                    lines.Add(ExplorationText.ChestContents(ExplorationReducer.ChestContents(state, node.Id)));
                     break;
                 case EventKind.StrangeMeal:
-                    lines.Add(ExplorationText.MealLine(LayerEvents.MealStaminaGain, ExplorationReducer.MealCost(state), LayerEvents.MealHpPercent));
+                    lines.Add(ExplorationText.MealLine(form.MealGain, ExplorationReducer.MealCost(state, node.Id), form.MealHpPercent, form.MealStamina));
                     break;
                 case EventKind.Shrine:
-                    lines.Add(ExplorationText.ShrineCardLine);
-                    lines.Add(ExplorationText.ShrinePageLine);
+                    lines.AddRange(ExplorationText.ShrineLines(form.Shrine));
                     if (done == null && state.Loadout.Consumables.Count == 0) lines.Add(ExplorationText.ShrineNothing);
                     break;
             }
@@ -239,7 +240,7 @@ namespace Exploration
                 var node = state.Map.Node(waiting.NodeId);
                 var lines = new List<string> { shrine ? ExplorationText.ShrineLead : ExplorationText.EventLead(name) };
                 lines.AddRange(TrialEventLines(session, node).Where(l => l != ExplorationText.EventChoiceNote && l != ClockText.EventChoiceNote));
-                if (!shrine) lines.Add(ExplorationText.TempClampNote);
+                if (!shrine && (waiting.Kind != EventKind.StrangeMeal || EventForm.At(state.Map, node.Id).MealGain > 0)) lines.Add(ExplorationText.TempClampNote);
                 var decline = new CardButton(ExplorationText.DeclineLabel, ScreenAction.DeclineEvent, null, state.Clock != null ? ClockText.DeclineNote : ExplorationText.DeclineNote);
                 var choices = new List<CardButton>();
                 if (!shrine)
@@ -254,7 +255,7 @@ namespace Exploration
                 {
                     if (carried.Take(i).Any(c => c.Id == carried[i].Id)) continue;
                     var left = ChangeLines(state, ExplorationReducer.ApplyEvent(state, waiting.Kind, true, i));
-                    string gain = shrine ? ExplorationText.ShrineNote(LayerEvents.ShrineGift(carried[i])) : ExplorationText.OfferNote(waiting.Kind);
+                    string gain = shrine ? ExplorationText.ShrineNote(EventForm.At(state.Map, node.Id).Gift(carried[i])) : ExplorationText.OfferNote(waiting.Kind);
                     choices.Add(new CardButton(ExplorationText.OfferLabel(waiting.Kind, ExplorationText.ItemName(carried[i].Id)), ScreenAction.OfferItem,
                         i.ToString(CultureInfo.InvariantCulture), string.Join("　", new[] { gain }.Concat(left))));
                 }

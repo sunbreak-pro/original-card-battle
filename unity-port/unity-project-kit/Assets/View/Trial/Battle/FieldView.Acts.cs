@@ -29,26 +29,26 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// Lays `artId`'s cut parts over the standing picture's rect, each with its flash cut. False when the figure is not cut, or the
+        /// Lays `artId`'s cut parts over the standing picture's rect, with one flash for them all. False when the figure is not cut, or the
         /// shelf misses a part: it is then drawn whole, and only what bends the whole body moves.
         /// </summary>
-        private static bool DressParts(Fig f, FoeActs acts, ArtRect r, out RawImage[] arts, out RawImage[] cuts)
+        private static bool DressParts(Fig f, FoeActs acts, ArtRect r, out RawImage[] arts)
         {
-            arts = cuts = null;
+            arts = null;
             string[] names = acts != null ? acts.PartNames() : Array.Empty<string>();
             Sprite[] sprites = names.Length > 0 ? FigureArtShelf.PartsOf(f.ArtId, names.Length) : null;
             if (sprites == null) return false;
             arts = new RawImage[names.Length];
-            cuts = new RawImage[names.Length];
             for (int i = 0; i < names.Length; i++)
             {
                 arts[i] = ArtImage.Lay(f.Art, sprites[i], r.X, r.Y, r.W, r.H, 0f, 0f, 1f, 1f, "ocbg-battle-part-" + names[i]);
                 ArtFilter.On(arts[i]);
-                cuts[i] = LayFlash(f, sprites[i], r, r.W, r.H);
                 if (names[i] == FoeActs.BodyPart) f.Picture = arts[i];
             }
             // Each part fading by itself would show the one behind it.
-            f.Sheet = RigSheet.Make(f.Art, arts, new ArtRect(r.X - r.W, r.Y - 0.5f * r.H, 3f * r.W, 2f * r.H));
+            var reach = new ArtRect(r.X - r.W, r.Y - 0.5f * r.H, 3f * r.W, 2f * r.H);
+            f.Sheet = RigSheet.Make(f.Art, arts, reach);
+            f.FlashSheet = RigSheet.MakeOutline(f.FlashEl, arts, reach);
             return true;
         }
 

@@ -121,9 +121,8 @@ namespace DungeonCore
         public static bool HasChoice(EventKind kind) =>
             kind == EventKind.HeavyChest || kind == EventKind.StrangeMeal || kind == EventKind.Shrine;
 
-        /// <summary>石の祭壇: what stands there takes for one offered consumable — a card for one that is used in battle, a page for one of the road.</summary>
-        public static ChestContents ShrineGift(ReliefItem offered) =>
-            offered.Kind is ReliefKind.HealHp or ReliefKind.RefillStamina or ReliefKind.Battle ? new ChestContents(1, 0, 0) : new ChestContents(0, 0, 1);
+        /// <summary>A consumable that is used in battle, not one of the road: a 石の祭壇 tells the two apart (EventForm.Gift).</summary>
+        public static bool IsForBattle(ReliefItem item) => item.Kind is ReliefKind.HealHp or ReliefKind.RefillStamina or ReliefKind.Battle;
 
         /// <summary>
         /// The kind behind every event node of a layer's map (node id → EventKind, in id order). The nodes are

@@ -62,6 +62,9 @@ namespace Exploration
         /// <summary>A place entered on an earlier walk and not on this one.</summary>
         public bool IsRemembered(int nodeId) => State.Map.IsWild && nodeId != DoorNode && State.Map.Record.KindAt(nodeId) != null && !_walk.Contains(nodeId);
 
+        /// <summary>The player has stood there on this walk.</summary>
+        internal bool WalkedNow(int nodeId) => nodeId == State.Map.EntryId || _walk.Contains(nodeId);
+
         /// <summary>
         /// The place whose rest was found and not chosen yet, or −1. The player stands at its door: what it holds is known
         /// and cannot be unknown again, so the only way on is into it.

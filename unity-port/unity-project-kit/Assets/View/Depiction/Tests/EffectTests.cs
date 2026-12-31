@@ -285,6 +285,8 @@ namespace Depiction.Tests
         [TestCase("盾打ち", true, true, false, false, StrikeSystem.Strike)]
         [TestCase("打ち下ろし", true, false, false, false, StrikeSystem.Strike)] // 鉄壁の門竜: 斬 under its old name 兜割り, 打 since #311
         [TestCase("牽制", true, false, true, false, StrikeSystem.Sweep)]
+        [TestCase("穂先の斬り下ろし", true, false, false, false, StrikeSystem.Slash)]
+        [TestCase("踏み込み斬り下ろし", true, false, true, false, StrikeSystem.Slash)]
         [TestCase("伸び突き", true, false, false, false, StrikeSystem.Thrust)]
         public void TheSystem_ComesFromTheNameAndTheFaces(string name, bool attacks, bool guards, bool moves, bool pushes, StrikeSystem expected)
         {

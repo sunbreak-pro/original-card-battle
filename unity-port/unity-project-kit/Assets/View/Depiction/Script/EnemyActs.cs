@@ -29,6 +29,8 @@ namespace Depiction
                     new ActBend("leg", P(290f, 1110f), P(290f, 1090f), P(285f, 1140f), new SwayZone(50f, 80f, P(290f, 1110f), P(255f, 1240f), P(270f, 1420f), P(160f, 1470f))),
                     new ActBend("nearshin", P(425f, 1235f), P(425f, 1200f), P(430f, 1270f), new SwayZone(45f, 75f, P(425f, 1235f), P(450f, 1400f), P(460f, 1500f))),
                     new ActBend("tail", P(470f, 1200f), P(465f, 1190f), P(540f, 1300f), new SwayZone(45f, 90f, P(480f, 1229f), P(520f, 1309f), P(575f, 1354f), P(618f, 1314f), P(618f, 1259f), P(578f, 1231f))),
+                    new ActBend("knee", P(425f, 1235f), P(-9999f, 0f), P(-9998f, 0f)),
+                    new ActBend("waist", P(340f, 1110f), P(340f, 1180f), P(340f, 1060f)) { Carries = new[] { "soldier_rupper", "soldier_upper", "soldier_fore", "soldier_fist", "soldier_rfist", "soldier_rfore" } },
                 },
                 Pieces = new[]
                 {
@@ -36,7 +38,9 @@ namespace Depiction
                     new ActPiece("soldier_upper", false, new[] { "upper" }),
                     new ActPiece("soldier_fore", false, new[] { "fore", "upper" }),
                     new ActPiece("soldier_leg", false, new[] { "leg", "shin" }),
-                    new ActPiece("soldier_near", true, new[] { "nearshin" }),
+                    new ActPiece("soldier_near", true, new[] { "nearshin" }) { Turned = false },
+                    new ActPiece("soldier_kneel", true, new[] { "nearshin" }) { Turned = true },
+                    new ActPiece("soldier_knee", true, new[] { "knee" }) { Turned = true },
                     new ActPiece("soldier_tail", false, new[] { "tail" }),
                     new ActPiece("soldier_fist", true, new[] { "fist", "fore", "upper" }),
                     new ActPiece("soldier_rfist", true, new[] { "rfist", "rfore", "rupper" }),
@@ -111,27 +115,31 @@ namespace Depiction
                     Tracks = new[]
                     {
                         ("wind", "0:0 170:9o 600:22 1500:24"),
-                        ("rot", "0:0 170:5o 600:-8i 780:-15 1500:-19"),
-                        ("up", "0:0 170:0 600:-78i 690:-72 1500:-76"),
+                        ("waist", "0:0 170:5o 600:-10i 780:-18 1500:-22"),
+                        ("up", "0:0 170:0 600:-52i 690:-48 1500:-51"),
                         ("head", "0:0 170:13o 600:-8 860:-25 1500:-29"),
-                        ("spear", "0:0 60:0.2l 120:0.2l 170:0.3l 240:0.2l 310:0l 380:0.2l 440:0.7l 500:1.7l 550:3l 600:5l 645:5.8l 690:7.5l 780:10l 900:9.9l 1100:10.3l 1500:11.2l"),
-                        ("spearX", "0:0 60:0l 120:0l 170:0l 240:0l 310:0l 380:0.1l 440:0.3l 500:1.3l 550:3.1l 600:6.4l 645:7.5l 690:9.8l 780:13.1l 900:13.4l 1100:14.9l 1500:17.5l"),
-                        ("spearY", "0:0 60:0l 120:0l 170:0l 240:2l 310:7.8l 380:17.6l 440:29.2l 500:43.6l 550:57.7l 600:73.7l 645:73.7l 690:73.8l 780:74.5l 900:77l 1100:82l 1500:88.3l"),
-                        ("upper", "0:0 60:7.7l 120:12.6l 170:14l 240:16.2l 310:21.8l 380:29.9l 440:39.5l 500:53.2l 550:69.9l 600:93l 645:90.3l 690:92.2l 780:106l 900:106l 1100:110.1l 1500:118.6l"),
-                        ("fore", "0:0 60:-15.8l 120:-26.5l 170:-29.6l 240:-29.3l 310:-27l 380:-21.5l 440:-14.7l 500:-7.8l 550:-5l 600:-10l 645:0.4l 690:14.6l 780:22.4l 900:21.8l 1100:21l 1500:19.3l"),
-                        ("fist", "0:0 60:8.2l 120:14.1l 170:15.8l 240:13.3l 310:5.3l 380:-8.2l 440:-24.2l 500:-44.1l 550:-62.5l 600:-79l 645:-86.1l 690:-100.7l 780:-120.4l 900:-119.9l 1100:-122.9l 1500:-128.9l"),
-                        ("rupper", "0:0 170:-12o 600:6i 800:12 1500:14"),
+                        ("spear", "0:0 60:1.7l 120:2.7l 170:3l 240:3l 310:2.6l 380:1.1l 440:0.2l 500:-0.5l 550:-0.9l 600:-1l 645:-1l 690:-1.1l 780:-1.2l 900:-1.5l 1100:-2.2l 1500:-3l"),
+                        ("spearX", "0:0 60:0l 120:0l 170:0l 240:0.1l 310:0.2l 380:0.3l 440:0.1l 500:-0.3l 550:-0.7l 600:-1.1l 645:-1.1l 690:-1.2l 780:-1.3l 900:-1.8l 1100:-2.7l 1500:-4.1l"),
+                        ("spearY", "0:0 60:0l 120:0l 170:0l 240:1.6l 310:6.6l 380:14.8l 440:24.4l 500:36.5l 550:48.4l 600:62l 645:62.1l 690:62.4l 780:63.6l 900:66.1l 1100:71.3l 1500:77.9l"),
+                        ("upper", "0:0 60:5.1l 120:8.3l 170:9.3l 240:11.6l 310:17.3l 380:24.8l 440:32.3l 500:41.3l 550:51.2l 600:65.7l 645:64.4l 690:66.4l 780:77.3l 900:77.4l 1100:80.6l 1500:86.9l"),
+                        ("fore", "0:0 60:-13.7l 120:-22.7l 170:-25.2l 240:-25.9l 310:-26.3l 380:-24.2l 440:-19.1l 500:-10.7l 550:-2.1l 600:6.1l 645:11.8l 690:21.7l 780:31.2l 900:29.8l 1100:28.5l 1500:27.4l"),
+                        ("fist", "0:0 60:7.2l 120:11.9l 170:13.3l 240:11.9l 310:7.2l 380:-1.2l 440:-12.1l 500:-27.1l 550:-43.2l 600:-62.6l 645:-65.8l 690:-74.9l 780:-91.5l 900:-90.2l 1100:-91.1l 1500:-94.7l"),
+                        ("rupper", "0:0 170:-12o 600:12i 800:24 1500:28"),
                         ("rfore", "0:0 170:26o 600:10i 800:4 1500:2"),
-                        ("leg", "0:0 170:6 600:74 1500:74"),
-                        ("shin", "0:0 170:0 600:-68 1500:-68"),
-                        ("nearshin", "0:0 170:0 600:-80i 1500:-82"),
-                        ("tail", "0:0 170:-9 680:12 1500:14"),
+                        ("leg", "0:0 170:6 600:103 1500:103"),
+                        ("shin", "0:0 170:-6 600:-103 1500:-103"),
+                        ("turn", "0:0 240:0 241:1l"),
+                        ("nearshin", "0:0 150:0 360:-44 600:-80 1500:-82"),
+                        ("nearshinY", "0:0 170:0 600:-35 1500:-35"),
+                        ("knee", "0:0 170:0 600:6 1500:6"),
+                        ("kneeY", "0:0 170:0 600:-35 1500:-35"),
+                        ("tail", "0:0 170:-9 600:-46 680:-40 1500:-42"),
                         ("dark", "0:1 700:1 1350:0.45"),
                         ("fade", "0:1 1080:1 1500:0"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(595f, ActFxKind.Wisp, 10, 30f, 80f, 640f, 0xb0a588, 0x8d8570) { At = P(300f, 1460f), Box = P(420f, 20f), Direction = -90f, Spread = 160f, Near = 16f, Far = 60f },
+                        new ActFx(595f, ActFxKind.Wisp, 10, 30f, 80f, 640f, 0xb0a588, 0x8d8570) { At = P(347f, 1500f), Box = P(6f, 0f), Direction = -90f, Spread = 190f, Near = 16f, Far = 70f },
                         new ActFx(1000f, ActFxKind.Light, 30, 10f, 20f, 900f, 0xd88a4a, 0xa85a30) { At = P(300f, 1050f), Box = P(420f, 820f), Direction = -70f, Spread = 50f, Near = 30f, Far = 150f },
                         new ActFx(1000f, ActFxKind.Wisp, 14, 40f, 100f, 850f, 0x7a4a30, 0x5a4636) { At = P(300f, 1100f), Box = P(420f, 700f), Direction = -70f, Spread = 40f, Near = 30f, Far = 110f },
                     },
@@ -144,6 +152,7 @@ namespace Depiction
                 {
                     new ActBend("neck", P(430f, 290f), P(510f, 290f), P(390f, 290f), new SwayZone(140f, 200f, P(520f, 235f), P(300f, 240f), P(205f, 260f), P(60f, 310f))),
                     new ActBend("tail", P(960f, 290f), P(960f, 290f), P(1130f, 420f), new SwayZone(50f, 95f, P(975f, 300f), P(1090f, 380f), P(1200f, 470f), P(1275f, 535f), P(1282f, 585f), P(1240f, 606f), P(1164f, 575f))),
+                    new ActBend("sink", P(600f, 600f), P(600f, 610f), P(600f, 330f)),
                 },
                 Pieces = new[]
                 {
@@ -181,10 +190,10 @@ namespace Depiction
                     Tracks = new[]
                     {
                         ("wind", "0:0 180:50o 1000:58"),
-                        ("up", "0:0 130:26o 420:-14i 1000:-20"),
-                        ("rot", "0:0 130:8o 420:-3 1000:-4"),
-                        ("neck", "0:0 130:26o 420:-27i 520:-22 600:-27 1000:-29"),
-                        ("tail", "0:0 160:-9 460:9i 1000:11"),
+                        ("up", "0:0 130:20o 420:0i"),
+                        ("sinkY", "0:0 250:0 470:-100i 540:-88 1000:-104"),
+                        ("neck", "0:0 130:24o 440:-24i 540:-18 640:-24 1000:-26"),
+                        ("tail", "0:0 160:-9 470:2i 1000:4"),
                         ("dark", "0:1 300:1 850:0.4"),
                         ("fade", "0:1 620:1 1000:0"),
                     },
@@ -203,6 +212,7 @@ namespace Depiction
                     new ActBend("neck", P(165f, 320f), P(205f, 370f), P(130f, 255f)),
                     new ActBend("leg", P(195f, 515f), P(212f, 512f), P(150f, 525f), new SwayZone(36f, 66f, P(285f, 495f), P(122f, 545f), P(149f, 707f), P(138f, 815f))),
                     new ActBend("leaf", P(262f, 285f), P(262f, 290f), P(300f, 180f), new SwayZone(95f, 150f, P(290f, 210f), P(330f, 40f), P(540f, 130f))),
+                    new ActBend("sink", P(400f, 860f), P(400f, 850f), P(400f, 470f)),
                 },
                 Pieces = new[]
                 {
@@ -246,11 +256,11 @@ namespace Depiction
                 {
                     Tracks = new[]
                     {
-                        ("wind", "0:0 160:30o 1000:22"),
-                        ("rot", "0:0 160:12o 520:-17i 600:-15 1000:-18"),
-                        ("up", "0:0 520:-26i 1000:-32"),
-                        ("neck", "0:0 160:18o 520:-32i 640:-40 1000:-43"),
-                        ("leg", "0:0 160:18 520:-24 1000:-28"),
+                        ("wind", "0:0 160:44o 1000:42"),
+                        ("up", "0:0 130:10o 330:0i"),
+                        ("sinkY", "0:0 200:0 520:-150i 600:-138 1000:-156"),
+                        ("neck", "0:0 160:18o 520:-44i 640:-52 1000:-56"),
+                        ("leg", "0:0 160:12 520:16 1000:16"),
                         ("leaf", "0:0 160:-20 520:26 700:18 1000:30"),
                         ("dark", "0:1 300:1 850:0.4"),
                         ("fade", "0:1 620:1 1000:0"),
@@ -397,6 +407,7 @@ namespace Depiction
                     new ActBend("staff", P(150f, 440f), P(330f, 445f), P(235f, 445f)),
                     new ActBend("arm", P(380f, 425f), P(400f, 425f), P(320f, 425f)),
                     new ActBend("cap", P(470f, 370f), P(470f, 440f), P(470f, 372f)),
+                    new ActBend("trunk", P(500f, 780f), P(500f, 800f), P(490f, 500f)) { Carries = new[] { "folk_arm" } },
                 },
                 Pieces = new[]
                 {
@@ -458,14 +469,13 @@ namespace Depiction
                 {
                     Tracks = new[]
                     {
-                        ("wind", "0:0 180:30o 1000:36"),
-                        ("rot", "0:0 180:12o 380:6 620:34i 1000:40"),
-                        ("up", "0:0 1000:-16"),
-                        ("cap", "0:0 180:12o 420:-12 640:17i 1000:21"),
-                        ("arm", "0:0 180:14 620:-14 1000:-18"),
-                        ("staff", "0:0 180:14 620:-42i 1000:-50"),
+                        ("wind", "0:0 180:46o 1000:50"),
+                        ("trunk", "0:0 180:8o 380:2 640:-22i 1000:-26"),
+                        ("cap", "0:0 180:12o 420:-4 660:-18i 1000:-22"),
+                        ("arm", "0:0 180:12 640:16 1000:16"),
+                        ("staff", "0:0 180:10 640:-4i 1000:-6"),
                         ("dark", "0:1 300:1 850:0.4"),
-                        ("fade", "0:1 620:1 1000:0"),
+                        ("fade", "0:1 660:1 1000:0"),
                     },
                     Fx = new[]
                     {
@@ -653,7 +663,6 @@ namespace Depiction
                     Tracks = new[]
                     {
                         ("up", "0:0 160:12o 1300:-14"),
-                        ("rot", "0:0 160:8o 700:-8 1300:-12"),
                         ("big", "0:1 160:1.05 700:0.92 1300:0.72"),
                         ("orbit", "0:0 1300:620o"),
                         ("orbitR", "0:0 200:0.25 500:-0.3 1300:1.3i"),
@@ -723,8 +732,9 @@ namespace Depiction
                 {
                     Tracks = new[]
                     {
-                        ("stem", "0:0 150:16o 460:-24i 700:-52 1000:-60"),
-                        ("flower", "0:0 150:20o 460:-20 700:-46 1000:-54"),
+                        ("wind", "0:0 150:30o 1000:34"),
+                        ("stem", "0:0 150:16o 460:-22i 700:-44 1000:-50"),
+                        ("flower", "0:0 150:20o 460:-24 700:-54 1000:-62"),
                         ("vine", "0:0 150:14 600:-15 1000:-19"),
                         ("tip", "0:0 150:16 600:-22 1000:-28"),
                         ("up", "0:0 1000:-10"),
@@ -737,7 +747,7 @@ namespace Depiction
                     },
                 },
             },
-            // 大きな蛾: it rears up and fans its wings; it dies swaying down like a dead leaf and lies on its face, its wings flat on the ground
+            // 大きな蛾: it rears up and fans its wings; it dies without coming down: its wings droop, and it comes apart into light in the air
             ["great_moth"] = new FoeActs
             {
                 Bends = new[]
@@ -753,6 +763,7 @@ namespace Depiction
                     new ActPiece("moth_low", false, new[] { "low" }),
                     new ActPiece("moth_near", false, new[] { "near" }),
                 },
+                GlowColor = new AuraColor(180, 244, 236),
                 Attack = new FoeAct
                 {
                     Tracks = new[]
@@ -790,24 +801,25 @@ namespace Depiction
                 },
                 Fall = new FoeAct
                 {
-                    LengthMs = 2900f,
+                    LengthMs = 1900f,
                     Tracks = new[]
                     {
-                        ("wind", "0:0 130:24o 520:-58 920:60 1320:-44 1700:22 1960:6"),
-                        ("up", "0:0 130:22o 330:4 520:8 720:-28 920:-22 1120:-54 1320:-48 1510:-74 1700:-72 1960:-60i"),
-                        ("roll", "0:0 130:13o 520:-24 920:16 1320:-34 1700:-26 1960:-68i 2900:-68"),
-                        ("near", "0:0 130:16 520:-12 920:14 1320:6 1700:30 1960:104i 2050:97 2160:104"),
-                        ("far", "0:0 130:-13 520:12 920:-12 1320:10 1700:-6 1960:4i 2050:9 2160:4"),
-                        ("low", "0:0 130:12 520:-10 920:12 1320:4 1700:20 1960:62i 2050:56 2160:62"),
-                        ("sy", "0:1 1700:1 1960:0.6i 2160:0.56"),
-                        ("dark", "0:1 1900:1 2700:0.6"),
-                        ("fade", "0:1 2400:1 2900:0"),
+                        ("wind", "0:0 130:46o 620:14 1150:60 1900:52"),
+                        ("up", "0:0 130:22o 1100:-14 1900:-4"),
+                        ("roll", "0:0 130:13o 620:-14 1150:3 1900:-4"),
+                        ("near", "0:0 130:16 620:26 1150:44 1900:52"),
+                        ("far", "0:0 130:-13 620:-24 1150:-40 1900:-48"),
+                        ("low", "0:0 130:12 620:10 1150:22 1900:28"),
+                        ("glow", "0:0 500:0 1150:0.62 1600:0.85"),
+                        ("fade", "0:1 850:1 1650:0"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(120f, ActFxKind.Light, 26, 12f, 26f, 1100f, 0x6ed6ce, 0x82a0d2) { At = P(560f, 460f), Box = P(760f, 560f), Direction = 90f, Spread = 90f, Near = 10f, Far = 80f, Drop = 80f },
-                        new ActFx(800f, ActFxKind.Light, 22, 10f, 22f, 1100f, 0x6ed6ce, 0x82a0d2) { At = P(560f, 460f), Box = P(700f, 500f), Direction = 90f, Spread = 90f, Near = 10f, Far = 60f, Drop = 60f },
-                        new ActFx(1950f, ActFxKind.Light, 24, 10f, 22f, 900f, 0x6ed6ce, 0x82a0d2) { At = P(520f, 700f), Box = P(900f, 500f), Direction = -90f, Spread = 150f, Near = 20f, Far = 90f },
+                        new ActFx(60f, ActFxKind.Light, 24, 12f, 26f, 1000f, 0x6ed6ce, 0x82a0d2) { At = P(560f, 460f), Box = P(760f, 560f), Direction = 90f, Spread = 90f, Near = 10f, Far = 80f, Drop = 70f },
+                        new ActFx(520f, ActFxKind.Light, 50, 12f, 26f, 1300f, 0x6ed6ce, 0x82a0d2, 0xc8fff6) { At = P(540f, 420f), Box = P(980f, 800f), Direction = -90f, Spread = 90f, Near = 30f, Far = 130f },
+                        new ActFx(850f, ActFxKind.Light, 90, 12f, 30f, 1500f, 0x6ed6ce, 0x82a0d2, 0xc8fff6) { At = P(540f, 460f), Box = P(900f, 720f), Direction = -80f, Spread = 120f, Near = 40f, Far = 190f },
+                        new ActFx(1050f, ActFxKind.Light, 80, 10f, 26f, 1500f, 0x6ed6ce, 0xa8c4f0, 0xc8fff6) { At = P(540f, 500f), Box = P(760f, 620f), Direction = -80f, Spread = 160f, Near = 40f, Far = 210f },
+                        new ActFx(900f, ActFxKind.Wisp, 12, 60f, 150f, 1100f, 0x4a8f98, 0x5a74a8) { At = P(540f, 480f), Box = P(700f, 500f), Direction = -90f, Spread = 80f, Near = 20f, Far = 90f },
                     },
                 },
             },
@@ -818,6 +830,7 @@ namespace Depiction
                 {
                     new ActBend("arm", P(140f, 570f), P(165f, 560f), P(105f, 625f), new SwayZone(44f, 80f, P(140f, 570f), P(70f, 650f), P(30f, 730f))),
                     new ActBend("tail", P(390f, 840f), P(380f, 820f), P(490f, 930f), new SwayZone(80f, 140f, P(430f, 880f), P(510f, 960f), P(760f, 960f))),
+                    new ActBend("sink", P(300f, 1060f), P(300f, 1050f), P(300f, 760f)),
                 },
                 Pieces = new[]
                 {
@@ -875,13 +888,13 @@ namespace Depiction
                     Tracks = new[]
                     {
                         ("wind", "0:0 160:34o 1000:38"),
-                        ("up", "0:0 130:22o 330:0i 1000:-16"),
-                        ("rot", "0:0 130:14o 330:5 1000:9"),
+                        ("up", "0:0 130:22o 330:0i"),
+                        ("sinkY", "0:0 330:0 620:-90i 700:-80 1000:-96"),
                         ("hood", "0:0 130:20o 330:-8 700:-44i 1000:-52"),
                         ("hoodX", "0:0 330:0 700:-80 1000:-96"),
-                        ("hoodY", "0:0 330:0 700:-390i 780:-360 860:-392 1000:-395"),
+                        ("hoodY", "0:0 330:0 700:-330i 780:-300 860:-332 1000:-335"),
                         ("arm", "0:0 330:-18 700:-42"),
-                        ("tail", "0:0 330:9 1000:15"),
+                        ("tail", "0:0 330:9 1000:9"),
                         ("dark", "0:1 300:1 850:0.45"),
                         ("fade", "0:1 700:1 1000:0"),
                     },
@@ -900,6 +913,8 @@ namespace Depiction
                     new ActBend("hood", P(225f, 345f), P(245f, 430f), P(215f, 325f), new SwayZone(250f, 310f, P(190f, 300f), P(220f, 180f), P(400f, 50f))),
                     new ActBend("front", P(130f, 470f), P(155f, 455f), P(105f, 530f), new SwayZone(44f, 78f, P(130f, 470f), P(55f, 570f), P(30f, 650f))),
                     new ActBend("back", P(420f, 430f), P(405f, 410f), P(480f, 490f), new SwayZone(46f, 82f, P(430f, 430f), P(480f, 500f), P(520f, 700f))),
+                    new ActBend("trunk", P(300f, 760f), P(300f, 830f), P(300f, 600f)) { Carries = new[] { "hop_front", "hop_back" } },
+                    new ActBend("sink", P(300f, 1060f), P(300f, 1050f), P(300f, 700f)),
                 },
                 Pieces = new[]
                 {
@@ -957,12 +972,13 @@ namespace Depiction
                 {
                     Tracks = new[]
                     {
-                        ("wind", "0:0 460:96o 1000:104"),
-                        ("up", "0:0 180:60o 460:-8i 540:6 620:-10 1000:-16"),
-                        ("roll", "0:0 460:150 620:172 1000:176"),
-                        ("hood", "0:0 200:24 460:-14 620:6 1000:9"),
-                        ("front", "0:0 300:60 1000:44"),
-                        ("back", "0:0 300:-56 1000:-40"),
+                        ("wind", "0:0 330:70o 1000:78"),
+                        ("up", "0:0 170:46o 340:0i"),
+                        ("sinkY", "0:0 330:0 460:-70o 620:-150i 700:-138 1000:-154"),
+                        ("trunk", "0:0 170:10o 460:-6 700:-24i 1000:-28"),
+                        ("hood", "0:0 170:18o 460:-10 700:-30i 1000:-36"),
+                        ("front", "0:0 170:44 460:10 700:26 1000:28"),
+                        ("back", "0:0 170:-38 460:-6 700:24 1000:26"),
                         ("dark", "0:1 300:1 850:0.45"),
                         ("fade", "0:1 680:1 1000:0"),
                     },
