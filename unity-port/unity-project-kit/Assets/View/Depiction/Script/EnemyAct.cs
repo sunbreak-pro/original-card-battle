@@ -5,7 +5,8 @@
 // smooth at both ends. Channels of the body: wind = px back from the hero, go = the share of the way to him, up = px up,
 // rot = degrees about the feet, roll = degrees about Middle, sx / sy = stretch, big = size, dark = brightness, fade = opacity,
 // glow = light over the paint, shake = px, night = how dark the scene behind the figures is. A bend's own name turns it, its
-// name + X / Y moves what lies past it (Y up). orbit = degrees the leaves round the body have gone, orbitR = the share their ring grows by.
+// name + X / Y moves what lies past it (Y up). A fall never uses rot: the painted ground at the feet would tilt with the figure
+// (Koudai-san, 2026-12-31). orbit = degrees the leaves round the body have gone, orbitR = the share their ring grows by.
 using System;
 using System.Collections.Generic;
 
@@ -21,6 +22,8 @@ namespace Depiction
         public readonly SwayPoint Root, From, To;
         /// <summary>The part's reach; null = the whole picture past From.</summary>
         public readonly SwayZone Zone;
+        /// <summary>Cut parts it takes along whole, wherever they are painted: an arm that hangs past From keeps its shape while the trunk bows.</summary>
+        public string[] Carries = Array.Empty<string>();
 
         public ActBend(string name, SwayPoint root, SwayPoint from, SwayPoint to, SwayZone zone = null)
         {
@@ -31,8 +34,11 @@ namespace Depiction
             Zone = zone;
         }
 
-        public float Weight(float x, float y, bool whole)
+        /// <summary>`piece` = the cut part the point is painted on, null = the body.</summary>
+        public float Weight(float x, float y, ActPiece piece)
         {
+            if (piece != null && Array.IndexOf(Carries, piece.Name) >= 0) return 1f;
+            bool whole = piece != null && Array.IndexOf(piece.Own, Name) >= 0;
             float dx = To.X - From.X, dy = To.Y - From.Y;
             float past = FigureSway.Smooth(0f, 1f, ((x - From.X) * dx + (y - From.Y) * dy) / (dx * dx + dy * dy));
             return whole || Zone == null || past <= 0f ? past : past * Zone.Weight(x, y, out _);
@@ -351,7 +357,7 @@ namespace Depiction
                     bool own = piece != null && Array.IndexOf(piece.Own, name) >= 0;
                     if (!own && (OwnedByAPiece(name) || (piece != null && Array.IndexOf(piece.Free, name) >= 0))) continue;
                     var share = new float[grid.PointCount];
-                    for (int i = 0; i < share.Length; i++) share[i] = foe.Bends[j].Weight(X(i), Y(i), own);
+                    for (int i = 0; i < share.Length; i++) share[i] = foe.Bends[j].Weight(X(i), Y(i), piece);
                     _shares[k][j] = share;
                 }
             }
@@ -416,7 +422,7 @@ namespace Depiction
             {
                 ActBend bend = _foe.Bends[j];
                 if (piece != null && Array.IndexOf(piece.Free, bend.Name) >= 0) continue;
-                Turn(v, j, bend.Weight(at.X, at.Y, piece != null && Array.IndexOf(piece.Own, bend.Name) >= 0), ref x, ref y);
+                Turn(v, j, bend.Weight(at.X, at.Y, piece), ref x, ref y);
             }
             x += swayed.X - at.X;
             y += swayed.Y - at.Y;
