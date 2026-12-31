@@ -31,8 +31,8 @@ namespace BattleCore.Tests
 
         [TestCase("sweep", "払い斬り", 2, 13, 0, 0, 0, "1〜3", "攻撃・1〜3")]
         [TestCase("shove", "柄尻の押し込み", 2, 8, 0, 1, 0, "0〜1", "攻撃・0〜1")]
-        [TestCase("reach_thrust", "穂先の突き", 1, 6, 0, 0, 0, "0〜2", "攻撃・0〜2")]
-        [TestCase("lunge_thrust", "踏み込み突き", 2, 9, 0, 0, 1, "2〜4", "攻撃・2〜4")]
+        [TestCase("reach_thrust", "穂先の斬り下ろし", 1, 6, 0, 0, 0, "0〜2", "攻撃・0〜2")]
+        [TestCase("lunge_thrust", "踏み込み斬り下ろし", 2, 9, 0, 0, 1, "2〜4", "攻撃・2〜4")]
         [TestCase("guard_up", "柄で受ける", 1, 0, 3, 0, 0, "", "防御")]
         [TestCase("step_forward", "踏み込み", 1, 0, 2, 0, 1, "", "移動")]
         public void Actions_MatchTheRosterTable(
