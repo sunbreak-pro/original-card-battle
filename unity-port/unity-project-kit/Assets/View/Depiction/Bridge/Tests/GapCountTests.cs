@@ -17,11 +17,14 @@ namespace Depiction.Bridge.Tests
             CardCatalog.KesaCut, CardCatalog.ShadowLunge, CardCatalog.Brace, CardCatalog.BackLeap, CardCatalog.PurgeFlash,
         };
 
+        /// <summary>On one cell, so that the second of two stands one gap behind the first.</summary>
+        private static readonly EnemyDef OneCellHound = Enemies.ShadowHound with { Size = 1 };
+
         /// <summary>Two 瘴牙の走竜 on an 8-cell line, the first <paramref name="gap"/> away, and the writer past the opening.</summary>
         private static (BattleState State, CoreScriptWriter Writer, DepictionFrame Opening) TwoHounds(int gap)
         {
-            var setup = new BattleSetup(Enemies.ShadowHound, Cards.BuildDeck(Hand, 1), 8,
-                StartGap: gap, MoreEnemies: new[] { Enemies.ShadowHound });
+            var setup = new BattleSetup(OneCellHound, Cards.BuildDeck(Hand, 1), 8,
+                StartGap: gap, MoreEnemies: new[] { OneCellHound });
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             var writer = new CoreScriptWriter(setup.Enemy);
             DepictionFrame opening = writer.Opening(state);
@@ -55,8 +58,8 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheFirstEnemyFallen_TheFloorsN_IsTheCoresOwnGap()
         {
-            var setup = new BattleSetup(Enemies.ShadowHound, Cards.BuildDeck(Hand, 1), 8,
-                StartGap: 0, MoreEnemies: new[] { Enemies.ShadowHound });
+            var setup = new BattleSetup(OneCellHound, Cards.BuildDeck(Hand, 1), 8,
+                StartGap: 0, MoreEnemies: new[] { OneCellHound });
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             state = state.WithUnit(0, state.Enemies[0] with { Body = state.Enemies[0].Body with { Hp = 1 } });
             var writer = new CoreScriptWriter(setup.Enemy);
@@ -85,8 +88,8 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheFirstEnemyBehindTheSecond_TheFloorsN_IsTheCoresOwnGap()
         {
-            var setup = new BattleSetup(Enemies.ShadowHound, Cards.BuildDeck(Hand, 1), 8,
-                StartGap: 0, MoreEnemies: new[] { Enemies.ShadowHound });
+            var setup = new BattleSetup(OneCellHound, Cards.BuildDeck(Hand, 1), 8,
+                StartGap: 0, MoreEnemies: new[] { OneCellHound });
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             state = state.WithUnit(0, state.Enemies[0] with { Body = state.Enemies[0].Body with { Cell = 6 } });
             state = state.WithUnit(1, state.Enemies[1] with { Body = state.Enemies[1].Body with { Cell = 4 } });

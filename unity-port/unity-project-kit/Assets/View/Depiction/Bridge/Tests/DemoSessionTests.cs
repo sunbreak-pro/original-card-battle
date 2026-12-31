@@ -90,7 +90,7 @@ namespace Depiction.Bridge.Tests
         // ---- the line and the setup ----
 
         [TestCase("polearm_warped", 6)]
-        [TestCase("shadow_hound", 6)]
+        [TestCase("shadow_hound", 7)]
         [TestCase("armored_warden", 7)]
         [TestCase("miasma_priest", 7)]
         [TestCase("abyss_angler", 7)]

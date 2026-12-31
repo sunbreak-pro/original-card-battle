@@ -111,11 +111,11 @@ namespace BattleCore
                     Description: "前へ 1 動き、Guard 2 を得る"),
             });
 
-        /// <summary>roster §2.2: 瘴牙の走竜. HP 56, favours gap 0: bites for bleed, leaps in from
+        /// <summary>roster §2.2: 瘴牙の走竜. HP 56, two cells, favours gap 0: bites for bleed, leaps in from
         /// 1〜3 and holds 俊敏 after it, so it follows a player who only steps one cell off (roster §2.2), dashes from 4+.</summary>
         public static readonly EnemyDef ShadowHound = Build(
             "shadow_hound", "瘴牙の走竜", EnemyRank.Normal,
-            maxHp: 56, maxStamina: 10, recovery: 2, size: 1,
+            maxHp: 56, maxStamina: 10, recovery: 2, size: 2,
             branchAtGapZero: new[] { "bite", "crouch" },
             branchAtGapOneToTwo: new[] { "lunge_in", "crouch" },
             branchAtGapThreePlus: new[] { "lunge_in", "dash", "crouch" },
