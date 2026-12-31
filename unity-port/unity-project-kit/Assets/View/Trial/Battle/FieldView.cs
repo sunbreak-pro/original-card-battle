@@ -190,7 +190,8 @@ namespace Trial.Battle
             public int StrikeToken = -1;
             public bool Whitened;
             public readonly ActSparks Sparks = new ActSparks();
-            public Func<SwayPoint, SwayPoint> ToStage, ToGround;
+            public Func<SwayPoint, string, SwayPoint> ToStage;
+            public Func<SwayPoint, SwayPoint> ToGround;
             /// <summary>The standing picture cut into parts that move (null when the figure has none); it then plays every pose itself.</summary>
             public FigureRigView Rig;
             /// <summary>The pose whose picture is laid now (FigureArtShelf.Worn); Pose is the one asked for.</summary>
@@ -370,7 +371,7 @@ namespace Trial.Battle
             // el.dataset.unit
             if (side != UnitSide.Player) el.gameObject.name += " unit-" + unit;
             var f = new Fig { Side = side, Unit = side == UnitSide.Player ? -1 : unit, El = el, ElNode = UiNode.Of(el) };
-            f.ToStage = at => ToStage(f, at);
+            f.ToStage = (at, ride) => ToStage(f, at, ride);
             f.ToGround = at => Ground(f, at);
             f.Halo = Ui.Div(el, "ocbg-battle-halo");
             // §5.11 順 2 StanceGlow: the stance attribute's colour (crimson) at α 0.25, a soft light over the body.
@@ -664,7 +665,7 @@ namespace Trial.Battle
                 if (!f.Whitened)
                 {
                     f.Whitened = true;
-                    f.FlashColor = Rgba.White;
+                    f.FlashColor = new Rgba(acts.Foe.GlowColor.R / 255f, acts.Foe.GlowColor.G / 255f, acts.Foe.GlowColor.B / 255f);
                     TintFlash(f);
                 }
                 flash = R3(Math.Min(1f, acts[FoeActs.Glow]));
@@ -1330,7 +1331,8 @@ namespace Trial.Battle
             f.Acting = false;
             SetPose(side, FigurePose.Idle, f.Unit);
             // One that swells for its next turn stays swollen, one that has burst stays gone.
-            if (ActsOf(f)?.Kind == ActKind.Attack && !ActsOf(f).Gone) ActsOf(f).Reset();
+            ActPlayer acts = ActsOf(f);
+            if (acts != null && !acts.Gone && (acts.Kind == ActKind.Attack || acts.Kind == ActKind.Kick || acts.Kind == ActKind.Cast)) acts.Reset();
             Render();
         }
 
@@ -1456,25 +1458,25 @@ namespace Trial.Battle
 
         /// <summary>
         /// Recoil: the struck figure leans away from the blow (7°, 12° when strong) and shakes (UiTween.Shake: 10 px, 20 when
-        /// strong, 3 round trips) in its Hit pose. An enemy is thrown back further (EnemyBody.Struck).
+        /// strong, 3 round trips) in its Hit pose. An enemy is thrown back further, as far by a strong blow as by any (EnemyBody.Struck).
         /// </summary>
         // js: scenes/battle/field.js:763
         public Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1)
         {
             Fig f = FigOf(side, unit);
             if (f == null || f.Falling) return Promise.Resolved();
-            if (OwnRecoil(f, strong, ms) is Promise own) return own;
+            if (OwnRecoil(f, ms) is Promise own) return own;
             float lean = (strong ? 12f : 7f) * (side == UnitSide.Player ? -1f : 1f);
             float amp = strong ? 20f : 10f;
             SetPose(side, FigurePose.Hit, f.Unit);
             int dir = Toward(side);
             float angle = AngleShare(f);
             bool enemy = side == UnitSide.Enemy;
-            Own(f, Ch.Shake, ms, Ease.Linear, t => { f.Shake = enemy ? EnemyBody.Struck(strong, t).Toward * dir : (float)Math.Sin(t * Math.PI * 2 * 3) * amp * (1f - t); })
+            Own(f, Ch.Shake, ms, Ease.Linear, t => { f.Shake = enemy ? EnemyBody.Struck(t).Toward * dir : (float)Math.Sin(t * Math.PI * 2 * 3) * amp * (1f - t); })
                 .Then((Action<bool>)(still => { if (still) f.Shake = 0f; })).Forget();
             return Own(f, Ch.Body, ms, enemy ? Ease.Linear : Ease.Out, t =>
             {
-                f.Rot = enemy ? EnemyBody.Struck(strong, t).Lean * dir * angle : lean * (float)Math.Sin(t * Math.PI);
+                f.Rot = enemy ? EnemyBody.Struck(t).Lean * dir * angle : lean * (float)Math.Sin(t * Math.PI);
             }).Then((Action<bool>)(still =>
             {
                 if (still) f.Rot = 0f;
@@ -1901,6 +1903,7 @@ namespace Trial.Battle
             _foes.Clear();
             _foeList.Clear();
             if (_sparkDots) Ui.Remove(_sparkDots);
+            if (_night) Ui.Remove(_night);
             if (_shade) Ui.Remove(_shade);
             if (_vignette) Ui.Remove(_vignette);
             // layer.field.style.transform = ''

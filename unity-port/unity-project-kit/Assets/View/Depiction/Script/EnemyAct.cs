@@ -4,7 +4,8 @@
 // A track is keys "ms:value"; the letter after a value says how it is reached: o slows down, i speeds up, l is even, none is
 // smooth at both ends. Channels of the body: wind = px back from the hero, go = the share of the way to him, up = px up,
 // rot = degrees about the feet, roll = degrees about Middle, sx / sy = stretch, big = size, dark = brightness, fade = opacity,
-// glow = white over the paint, shake = px. A bend's own name turns it, its name + X / Y moves what lies past it (Y up).
+// glow = light over the paint, shake = px, night = how dark the scene behind the figures is. A bend's own name turns it, its
+// name + X / Y moves what lies past it (Y up). orbit = degrees the leaves round the body have gone, orbitR = the share their ring grows by.
 using System;
 using System.Collections.Generic;
 
@@ -57,7 +58,7 @@ namespace Depiction
         }
     }
 
-    /// <summary>A part cut out whole that never bends: it rides on the body's point At and turns about it (a spear, a hood, the whirl of leaves).</summary>
+    /// <summary>A part cut out whole that never bends: it rides on the body's point At and turns about it (a spear, a hood).</summary>
     public sealed class ActLayer
     {
         public readonly string Name;
@@ -66,14 +67,54 @@ namespace Depiction
         public SwayPoint? Foot;
         /// <summary>It tilts as the body under At does.</summary>
         public bool Tilts;
-        /// <summary>It turns for good: a motion adds to the turning and never holds it.</summary>
-        public bool Spins;
+        /// <summary>The cut part whose point At is; null = the body's.</summary>
+        public string On;
         public bool Front;
 
         public ActLayer(string name, SwayPoint at)
         {
             Name = name;
             At = at;
+        }
+    }
+
+    /// <summary>
+    /// Leaves that circle the body for good, in picture px: those on the far side of the ring fly behind it. A motion adds to
+    /// their turning and never holds it.
+    /// </summary>
+    public sealed class ActOrbit
+    {
+        public readonly SwayPoint At;
+        public readonly float Radius, Size;
+        public readonly int Count;
+        /// <summary>The ring's height as a share of its width, and its slope in degrees.</summary>
+        public float Flat = 1f, Tilt;
+        public readonly AuraColor[] Colors;
+
+        public ActOrbit(SwayPoint at, float radius, int count, float size, params int[] colors)
+        {
+            At = at;
+            Radius = radius;
+            Count = count;
+            Size = size;
+            Colors = ActFx.ColorsOf(colors);
+        }
+
+        /// <summary>Adds the leaves of a moment. `turned` and `wider` are the orbit's two channels; each also bobs and flutters on `seconds`.</summary>
+        public void Fill(float turned, float wider, float seconds, List<AuraDot> behind, List<AuraDot> front)
+        {
+            double tilt = Tilt * Math.PI / 180.0, ct = Math.Cos(tilt), st = Math.Sin(tilt);
+            for (int i = 0; i < Count; i++)
+            {
+                int seed = i * 7 + 41;
+                double R(int j) => FigureAura.Pick(seed + j);
+                double a = 2.0 * Math.PI * i / Count + (R(1) - 0.5) * 0.3 - turned * Math.PI / 180.0, c = Math.Cos(a), s = Math.Sin(a);
+                double x = Radius * (1.0 + wider) * (0.9 + 0.2 * R(2)), y = x * Flat * s + 68.0 * (R(3) - 0.5) + 9.0 * Math.Sin(seconds * 1.7 + R(4) * 6.3);
+                x *= c;
+                double size = Size * (0.8 + 0.4 * R(5)) * (1.0 + 0.22 * s), turn = Math.Atan2(-Flat * c, s) + tilt + 0.5 * Math.Sin(seconds * 1.3 + R(7) * 6.3);
+                (s < 0.0 ? behind : front).Add(new AuraDot((float)(At.X + x * ct - y * st), (float)(At.Y + x * st + y * ct), (float)size,
+                    (float)(size * (0.72 + 0.28 * Math.Sin(seconds * 2.1 + R(6) * 6.3))), (float)turn, (float)(0.86 + 0.14 * s), Colors[i % Colors.Length], (int)ActFxKind.Leaf));
+            }
         }
     }
 
@@ -89,6 +130,16 @@ namespace Depiction
         public readonly AuraColor[] Colors;
         /// <summary>Where on the picture it starts, and the box round that point it starts in (picture px).</summary>
         public SwayPoint At, Box;
+        /// <summary>The cut part At is painted on, which carries it; null = the body.</summary>
+        public string Ride;
+        /// <summary>It starts at the hero: At and Box are then stage px from between the hero's feet, y up.</summary>
+        public bool OnHero;
+        /// <summary>It flies to the hero and spreads there (Near to Far): the box it lands in, how high, and how far up it bows on the way (stage px).</summary>
+        public SwayPoint? To;
+        public float Land, Lift;
+        /// <summary>Side by side across Box instead of anywhere in it.</summary>
+        public bool Even;
+        public float Alpha = 1f;
         public float Direction, Spread, Near, Far;
         /// <summary>How far it has sunk by the end of its life.</summary>
         public float Drop;
@@ -102,8 +153,14 @@ namespace Depiction
             SizeFrom = sizeFrom;
             SizeTo = sizeTo;
             LifeMs = lifeMs;
-            Colors = new AuraColor[colors.Length];
-            for (int i = 0; i < colors.Length; i++) Colors[i] = new AuraColor((byte)(colors[i] >> 16), (byte)(colors[i] >> 8), (byte)colors[i]);
+            Colors = ColorsOf(colors);
+        }
+
+        internal static AuraColor[] ColorsOf(int[] colors)
+        {
+            var read = new AuraColor[colors.Length];
+            for (int i = 0; i < read.Length; i++) read[i] = new AuraColor((byte)(colors[i] >> 16), (byte)(colors[i] >> 8), (byte)colors[i]);
+            return read;
         }
     }
 
@@ -117,6 +174,13 @@ namespace Depiction
         public float LengthMs;
         /// <summary>The figure is no more once it is over, and does not come back.</summary>
         public bool Gone;
+
+        public bool Moves(int channel)
+        {
+            foreach ((string name, string _) in Tracks)
+                if (name == FoeActs.NameOf(channel)) return true;
+            return false;
+        }
 
         internal (int Channel, ActKey[] Keys)[] Compiled;
     }
@@ -163,9 +227,9 @@ namespace Depiction
 
     public sealed class FoeActs
     {
-        // The body's channels, then three per bend (turn, X, Y), then the layer's three. From Sx to Fade, 1 is at rest.
-        public const int Wind = 0, Go = 1, Up = 2, Rot = 3, Roll = 4, Shake = 5, Glow = 6, Sx = 7, Sy = 8, Big = 9, Dark = 10, Fade = 11, Body = 12;
-        private static readonly string[] BodyNames = { "wind", "go", "up", "rot", "roll", "shake", "glow", "sx", "sy", "big", "dark", "fade" };
+        // The body's channels, then three per bend (turn, X, Y), then the layer's three, then the orbit's two. From Sx to Fade, 1 is at rest.
+        public const int Wind = 0, Go = 1, Up = 2, Rot = 3, Roll = 4, Shake = 5, Glow = 6, Night = 7, Sx = 8, Sy = 9, Big = 10, Dark = 11, Fade = 12, Body = 13;
+        private static readonly string[] BodyNames = { "wind", "go", "up", "rot", "roll", "shake", "glow", "night", "sx", "sy", "big", "dark", "fade" };
 
         /// <summary>How far from the hero's middle its step in ends; 0 = EnemyBody's. A long weapon stops further off.</summary>
         public float Clear;
@@ -174,12 +238,18 @@ namespace Depiction
         public ActBend[] Bends = Array.Empty<ActBend>();
         public ActPiece[] Pieces = Array.Empty<ActPiece>();
         public ActLayer Layer;
-        /// <summary>How much further a strong blow throws it than a normal one.</summary>
-        public float StrongShare = 1f;
-        public FoeAct Idle, Attack, Hit, Charge, Fall;
+        public ActOrbit Orbit;
+        /// <summary>The colour of its glow.</summary>
+        public AuraColor GlowColor = new AuraColor(255, 255, 255);
+        /// <summary>Kick: its attack for an action of the 打 system, null = Attack for all. Cast: what helps or guards itself.</summary>
+        public FoeAct Idle, Attack, Kick, Cast, Hit, Charge, Fall;
 
-        public int Channels => Body + 3 * (Bends.Length + (Layer != null ? 1 : 0));
+        public int Channels => Body + 3 * (Bends.Length + (Layer != null ? 1 : 0)) + (Orbit != null ? 2 : 0);
+        public int OrbitChannel => Orbit != null ? Channels - 2 : -1;
         public int LayerChannel => Layer != null ? Body + 3 * Bends.Length : -1;
+
+        /// <summary>Of the body's channels only.</summary>
+        public static string NameOf(int channel) => BodyNames[channel];
 
         public static bool IsShare(int channel) => channel >= Sx && channel <= Fade;
 
@@ -191,9 +261,10 @@ namespace Depiction
         {
             if (Pieces.Length == 0 && Layer == null) return Array.Empty<string>();
             var names = new List<string>();
-            if (Layer != null && !Layer.Front) names.Add(Layer.Name);
             foreach (ActPiece p in Pieces) if (!p.Front) names.Add(p.Name);
             names.Add(BodyPart);
+            // Before the body and under the front pieces: a hand closes over the shaft.
+            if (Layer != null && !Layer.Front) names.Add(Layer.Name);
             foreach (ActPiece p in Pieces) if (p.Front) names.Add(p.Name);
             if (Layer != null && Layer.Front) names.Add(Layer.Name);
             return names.ToArray();
@@ -232,6 +303,8 @@ namespace Depiction
                 if (name == part + "X") return Body + 3 * j + 1;
                 if (name == part + "Y") return Body + 3 * j + 2;
             }
+            if (Orbit != null && name == "orbit") return OrbitChannel;
+            if (Orbit != null && name == "orbitR") return OrbitChannel + 1;
             throw new ArgumentException("No part is called \"" + name + "\".", nameof(name));
         }
     }
@@ -295,7 +368,7 @@ namespace Depiction
             Bend(v, 0, body);
             if (pieces != null)
                 for (int k = 0; k < pieces.Length; k++) Bend(v, k + 1, pieces[k]);
-            if (layer != null) Lay(v, body, layer);
+            if (layer != null) Lay(v, pieces != null && _foe.Layer.On != null ? pieces[Array.FindIndex(_foe.Pieces, p => p.Name == _foe.Layer.On)] : body, body, layer);
             Whole(v, body, _columns, _rows);
             if (pieces != null)
                 foreach (float[] p in pieces) Whole(v, p, _columns, _rows);
@@ -314,34 +387,59 @@ namespace Depiction
                 for (int j = 0; j < _foe.Bends.Length; j++)
                 {
                     float[] share = _shares[target][j];
-                    if (share == null || share[i] <= 0f) continue;
-                    int c = FoeActs.Body + 3 * j;
-                    if (v[c] == 0f && v[c + 1] == 0f && v[c + 2] == 0f) continue;
-                    double a = v[c] * share[i] * Math.PI / 180.0;
-                    float cos = (float)Math.Cos(a), sin = (float)Math.Sin(a);
-                    SwayPoint root = _foe.Bends[j].Root;
-                    float rx = x - root.X, ry = y - root.Y;
-                    x = root.X + cos * rx - sin * ry + v[c + 1] * share[i];
-                    y = root.Y + sin * rx + cos * ry - v[c + 2] * share[i];
+                    if (share != null) Turn(v, j, share[i], ref x, ref y);
                 }
                 into[2 * i] += (x - x0) / w;
                 into[2 * i + 1] += (y - y0) / h;
             }
         }
 
-        private void Lay(float[] v, float[] body, float[] into)
+        /// <summary>
+        /// Where a loose point painted at `at` lies after the last Pose of `v`: what flies off a part goes with it, though no grid
+        /// of the body holds that part. `ride` = the cut part it is painted on.
+        /// </summary>
+        public SwayPoint Moved(SwayPoint at, float[] v, string ride = null)
+        {
+            ActPiece piece = ride != null ? Array.Find(_foe.Pieces, p => p.Name == ride) : null;
+            SwayPoint swayed = _grid.Moved(at, _sway);
+            float x = at.X, y = at.Y;
+            for (int j = 0; j < _foe.Bends.Length; j++)
+            {
+                ActBend bend = _foe.Bends[j];
+                if (piece != null && Array.IndexOf(piece.Free, bend.Name) >= 0) continue;
+                Turn(v, j, bend.Weight(at.X, at.Y, piece != null && Array.IndexOf(piece.Own, bend.Name) >= 0), ref x, ref y);
+            }
+            x += swayed.X - at.X;
+            y += swayed.Y - at.Y;
+            Whole(v, ref x, ref y);
+            return new SwayPoint(x, y);
+        }
+
+        private void Turn(float[] v, int bend, float share, ref float x, ref float y)
+        {
+            int c = FoeActs.Body + 3 * bend;
+            if (share <= 0f || (v[c] == 0f && v[c + 1] == 0f && v[c + 2] == 0f)) return;
+            double a = v[c] * share * Math.PI / 180.0;
+            float cos = (float)Math.Cos(a), sin = (float)Math.Sin(a);
+            SwayPoint root = _foe.Bends[bend].Root;
+            float rx = x - root.X, ry = y - root.Y;
+            x = root.X + cos * rx - sin * ry + v[c + 1] * share;
+            y = root.Y + sin * rx + cos * ry - v[c + 2] * share;
+        }
+
+        private void Lay(float[] v, float[] under, float[] body, float[] into)
         {
             ActLayer l = _foe.Layer;
             int c = _foe.LayerChannel;
-            SwayPoint p = _grid.Moved(l.At, body);
+            SwayPoint p = _grid.Moved(l.At, under);
             double a = v[c] * Math.PI / 180.0;
             if (l.Tilts)
             {
                 // The lean of the body under the layer, read 200 px up
-                SwayPoint q = _grid.Moved(new SwayPoint(l.At.X, l.At.Y - 200f), body);
+                SwayPoint q = _grid.Moved(new SwayPoint(l.At.X, l.At.Y - 200f), under);
                 a += Math.Atan2(q.X - p.X, p.Y - q.Y);
             }
-            if (l.Foot is SwayPoint foot && Math.Abs(v[c]) < 1f) a += Math.Atan2(p.X - l.At.X, foot.Y - l.At.Y);
+            if (l.Foot is SwayPoint foot) a += Math.Atan2(p.X - l.At.X, foot.Y - l.At.Y) * Math.Max(0f, 1f - Math.Abs(v[c]) / 8f);
             float cos = (float)Math.Cos(a), sin = (float)Math.Sin(a);
             for (int i = 0; i < 4; i++)
             {
@@ -354,21 +452,30 @@ namespace Depiction
         // roll and big: the whole picture about its middle
         private void Whole(float[] v, float[] moves, int columns, int rows)
         {
-            float big = v[FoeActs.Big], roll = v[FoeActs.Roll], w = _spec.ArtWidth, h = _spec.ArtHeight;
-            if (big == 1f && roll == 0f) return;
-            SwayPoint m = _foe.Middle ?? new SwayPoint(w / 2f, h * 0.55f);
-            float cos = big * (float)Math.Cos(roll * Math.PI / 180.0), sin = big * (float)Math.Sin(roll * Math.PI / 180.0);
+            if (v[FoeActs.Big] == 1f && v[FoeActs.Roll] == 0f) return;
+            float w = _spec.ArtWidth, h = _spec.ArtHeight;
             for (int i = 0; i < moves.Length / 2; i++)
             {
                 float x = w * (i % (columns + 1)) / columns, y = h * (i / (columns + 1)) / rows;
-                float rx = x + moves[2 * i] * w - m.X, ry = y + moves[2 * i + 1] * h - m.Y;
-                moves[2 * i] = (m.X + cos * rx - sin * ry - x) / w;
-                moves[2 * i + 1] = (m.Y + sin * rx + cos * ry - y) / h;
+                float nx = x + moves[2 * i] * w, ny = y + moves[2 * i + 1] * h;
+                Whole(v, ref nx, ref ny);
+                moves[2 * i] = (nx - x) / w;
+                moves[2 * i + 1] = (ny - y) / h;
             }
+        }
+
+        private void Whole(float[] v, ref float x, ref float y)
+        {
+            float big = v[FoeActs.Big], roll = v[FoeActs.Roll];
+            if (big == 1f && roll == 0f) return;
+            SwayPoint m = _foe.Middle ?? new SwayPoint(_spec.ArtWidth / 2f, _spec.ArtHeight * 0.55f);
+            float cos = big * (float)Math.Cos(roll * Math.PI / 180.0), sin = big * (float)Math.Sin(roll * Math.PI / 180.0), rx = x - m.X, ry = y - m.Y;
+            x = m.X + cos * rx - sin * ry;
+            y = m.Y + sin * rx + cos * ry;
         }
     }
 
-    public enum ActKind { Rest, Attack, Hit, Charge, Fall }
+    public enum ActKind { Rest, Attack, Kick, Cast, Hit, Charge, Fall }
 
     /// <summary>One enemy's motions in time: what it is doing now, laid over its idle, without a jump where one takes over from another.</summary>
     public sealed class ActPlayer
@@ -384,7 +491,7 @@ namespace Depiction
 
         public readonly FoeActs Foe;
         private readonly float[] _now, _rest, _act, _swell, _left;
-        private float _restMs, _runMs, _sinceMs = BlendMs, _share = 1f, _homeMs = -1f, _homeLength = 1f;
+        private float _restMs, _runMs, _sinceMs = BlendMs, _homeMs = -1f, _homeLength = 1f;
         private bool _swollen;
 
         /// <param name="restMs">How far the idle has come, so that two of a kind are not in step.</param>
@@ -405,6 +512,8 @@ namespace Depiction
         public float Ms { get; private set; }
         public float RestMs => _restMs;
         public bool GoingHome => _homeMs >= 0f;
+        /// <summary>In one of its attacks, not yet on the way home.</summary>
+        public bool Striking => (Kind == ActKind.Attack || Kind == ActKind.Kick) && !GoingHome;
         /// <summary>It burst (FoeAct.Gone) and is no longer there.</summary>
         public bool Gone { get; private set; }
         /// <summary>The idle does not move (reduced motion).</summary>
@@ -421,6 +530,8 @@ namespace Depiction
             switch (kind)
             {
                 case ActKind.Attack: return Foe.Attack;
+                case ActKind.Kick: return Foe.Kick;
+                case ActKind.Cast: return Foe.Cast;
                 case ActKind.Hit: return Foe.Hit;
                 case ActKind.Charge: return Foe.Charge;
                 case ActKind.Fall: return Foe.Fall;
@@ -431,21 +542,20 @@ namespace Depiction
         public float LengthOf(ActKind kind)
         {
             float own = Of(kind)?.LengthMs ?? 0f;
-            return own > 0f ? own : kind == ActKind.Attack ? HoldMs : kind == ActKind.Hit ? HitMs : FallMs;
+            return own > 0f ? own : kind == ActKind.Hit ? HitMs : kind == ActKind.Fall ? FallMs : HoldMs;
         }
 
         /// <summary>
-        /// Begins `kind` at `fromMs`. `share` = how far a hit throws it. `again` = a second blow of an attack that is still held:
+        /// Begins `kind` at `fromMs`. `again` = a second blow of an attack that is still held:
         /// it goes on from where the first one stands.
         /// </summary>
-        public void Start(ActKind kind, float fromMs = 0f, float share = 1f, bool again = false)
+        public void Start(ActKind kind, float fromMs = 0f, bool again = false)
         {
             if (Of(kind) == null || Gone) return;
-            if (kind == ActKind.Attack || kind == ActKind.Fall) _swollen = false;
+            if (kind != ActKind.Hit && kind != ActKind.Charge) _swollen = false;
             for (int c = 0; c < _left.Length; c++) _left[c] = _now[c];
             Kind = kind;
             Ms = fromMs;
-            _share = share;
             _homeMs = -1f;
             _sinceMs = BlendMs;
             Settle();
@@ -454,14 +564,15 @@ namespace Depiction
             if (!again) _left[FoeActs.Go] = _left[FoeActs.Wind] = 0f;
             _sinceMs = 0f;
             _left[FoeActs.Roll] = Turn(_left[FoeActs.Roll]);
-            if (Foe.Layer != null) _left[Foe.LayerChannel] = Turn(_left[Foe.LayerChannel]);
+            if (Foe.Orbit != null) _left[Foe.OrbitChannel] = Turn(_left[Foe.OrbitChannel]);
             Settle();
         }
 
         /// <summary>An attack held, or still on its way, goes back to rest over `ms`.</summary>
         public void SendHome(float ms)
         {
-            if (Kind != ActKind.Attack || GoingHome || Foe.Attack.Gone) return;
+            if (Kind != ActKind.Cast && !Striking || Act.Gone) return;
+            if (GoingHome) return;
             _homeMs = 0f;
             _homeLength = Math.Max(1f, ms);
         }
@@ -489,6 +600,8 @@ namespace Depiction
             {
                 Ms += dtSceneMs;
                 if (GoingHome) _homeMs += dtSceneMs;
+                // Nothing in the battle's beats waits for a cast, so it ends by itself.
+                if (Kind == ActKind.Cast && Ms >= LengthOf(Kind)) SendHome(HomeMs);
                 if (Kind == ActKind.Attack && Foe.Attack.Gone && _act[FoeActs.Fade] <= 0f) Gone = true;
                 if (Kind == ActKind.Charge && Ms >= LengthOf(ActKind.Charge))
                 {
@@ -510,7 +623,7 @@ namespace Depiction
         {
             if (Foe.Idle != null && !Still) Foe.Read(Foe.Idle, _restMs, _rest);
             else FoeActs.Rest(_rest);
-            int spin = Foe.Layer != null && Foe.Layer.Spins ? Foe.LayerChannel : -1;
+            int spin = Foe.OrbitChannel;
             if (_swollen)
                 for (int c = 0; c < _rest.Length; c++) _rest[c] = FoeActs.IsShare(c) ? _rest[c] * _swell[c] : _rest[c] + _swell[c];
 
@@ -534,7 +647,7 @@ namespace Depiction
             for (int c = 0; c < _now.Length; c++)
             {
                 float one = FoeActs.IsShare(c) ? 1f : 0f;
-                float act = one + (_act[c] - one) * (Kind == ActKind.Hit ? _share : 1f) * (1f - home);
+                float act = one + (_act[c] - one) * (1f - home);
                 float rest = one + (_rest[c] - one) * (c == spin ? 1f : idle);
                 _now[c] = (one > 0f ? act * rest : act + rest) + (left > 0f ? _left[c] * left : 0f);
             }
@@ -553,6 +666,7 @@ namespace Depiction
             public int Salt;
             public float Age, Scale;
             public SwayPoint[] From;
+            public SwayPoint Hero;
         }
 
         private readonly List<Burst> _bursts = new List<Burst>();
@@ -564,8 +678,8 @@ namespace Depiction
 
         public bool Any => _bursts.Count > 0;
 
-        /// <summary>Throws what `act` throws between the last call and `ms`. `place` says where a point of the picture lies on the stage now.</summary>
-        public void Follow(FoeAct act, float ms, Func<SwayPoint, SwayPoint> place)
+        /// <summary>Throws what `act` throws between the last call and `ms`. `place` says where a point of the picture, on that cut part, lies on the stage now; `hero` is between the hero's feet.</summary>
+        public void Follow(FoeAct act, float ms, Func<SwayPoint, string, SwayPoint> place, SwayPoint hero)
         {
             float since = act == _act && ms >= _ms ? _ms : act == _act && act != null && act.PeriodMs > 0f ? -1f : ms - 0.001f;
             _act = act;
@@ -575,9 +689,13 @@ namespace Depiction
             {
                 ActFx f = act.Fx[q];
                 if (f.AtMs <= since || f.AtMs > ms) continue;
-                var b = new Burst { Fx = f, Salt = q * 97, Scale = Scale, From = new SwayPoint[f.Count] };
+                var b = new Burst { Fx = f, Salt = q * 97, Scale = Scale, From = new SwayPoint[f.Count], Hero = hero };
                 for (int i = 0; i < f.Count; i++)
-                    b.From[i] = place(new SwayPoint(f.At.X + (Pick(b, i, 2) - 0.5f) * f.Box.X, f.At.Y + (Pick(b, i, 3) - 0.5f) * f.Box.Y));
+                {
+                    float across = f.Even ? (i + 0.3f + 0.4f * Pick(b, i, 2)) / f.Count : Pick(b, i, 2);
+                    var at = new SwayPoint(f.At.X + (across - 0.5f) * f.Box.X, f.At.Y + (Pick(b, i, 3) - 0.5f) * f.Box.Y);
+                    b.From[i] = f.OnHero ? new SwayPoint(hero.X + Scale * at.X, hero.Y - Scale * at.Y) : place(at, f.Ride);
+                }
                 _bursts.Add(b);
             }
         }
@@ -619,6 +737,16 @@ namespace Depiction
             size *= b.Scale;
             double x = b.From[i].X + Math.Cos(dir) * far, y = b.From[i].Y + Math.Sin(dir) * far + b.Scale * f.Drop * u * u, turn = 0.0, w = size, h = size;
             double alpha = Math.Min(1.0, u * 10.0) * Math.Pow(1.0 - u, leaf ? 0.6 : 1.1);
+            if (f.To is SwayPoint land)
+            {
+                // It reaches the hero at 0.4 of its life and spreads there for the rest.
+                double k0 = Math.Min(1.0, u / 0.4), on = k0 * k0 * (3.0 - 2.0 * k0), rest = Math.Max(0.0, (u - 0.4) / 0.6), way = R(4) * 6.3;
+                double wide = b.Scale * (f.Near + (f.Far - f.Near) * R(5)) * (1.0 - (1.0 - rest) * (1.0 - rest));
+                double tx = b.Hero.X + b.Scale * (R(11) - 0.5) * land.X, ty = b.Hero.Y - b.Scale * (f.Land + (R(12) - 0.5) * land.Y);
+                x = b.From[i].X + (tx - b.From[i].X) * on + Math.Cos(way) * wide;
+                y = b.From[i].Y + (ty - b.From[i].Y) * on - Math.Sin(Math.PI * k0) * b.Scale * f.Lift * (0.3 + R(13)) + Math.Sin(way) * wide;
+                alpha = Math.Min(1.0, u * 10.0) * Math.Pow(1.0 - rest, 1.1);
+            }
             switch (k)
             {
                 case ActFxKind.Leaf:
@@ -657,7 +785,7 @@ namespace Depiction
                     break;
             }
             int shape = k == ActFxKind.Wisp ? i % FigureAura.Wisps : (int)k;
-            into.Add(new AuraDot((float)x, (float)y, (float)w, (float)(h * f.Flat), (float)turn, (float)alpha, f.Colors[i % f.Colors.Length], shape));
+            into.Add(new AuraDot((float)x, (float)y, (float)w, (float)(h * f.Flat), (float)turn, (float)(alpha * f.Alpha), f.Colors[i % f.Colors.Length], shape));
         }
     }
 }

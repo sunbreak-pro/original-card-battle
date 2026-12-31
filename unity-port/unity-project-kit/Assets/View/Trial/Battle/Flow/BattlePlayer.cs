@@ -333,6 +333,21 @@ namespace Trial.Battle
 
         /// <summary>sound.md: the hit sound of a blow by its system (打 for pushes and pulls).</summary>
         // js: scenes/battle/player.js:204
+        /// <summary>What the enemy's action is for the body that does it: its cues say whom it reaches when it is no attack.</summary>
+        private static EnemyDeed DeedOf(DepictionEvent ev, StrikeSystem system)
+        {
+            if (ev.SelfDestruct) return EnemyDeed.Burst;
+            if (ev.Fuse) return EnemyDeed.Fuse;
+            if (system != StrikeSystem.Shield && system != StrikeSystem.Step) return EnemyDeed.Blow;
+            var deed = EnemyDeed.Cast;
+            foreach (Cue c in ev.Cues)
+            {
+                if (c.Kind == CueKind.StatusChange && c.Target == UnitSide.Player) return EnemyDeed.Hex;
+                if (c.Kind == CueKind.RangeSwitch) deed = EnemyDeed.Walk;
+            }
+            return deed;
+        }
+
         private static string HitSound(StrikeSystem system)
         {
             switch (system)
@@ -1653,7 +1668,7 @@ namespace Trial.Battle
                     Safe(() => badge.PromotePlan(_switches.IsOn(EffectId.OmenShow) ? PlanDropMs : 0)).Forget();
                     badge.SetActing(true);
                     Effect(EffectId.OmenExecute, () => badge.Flare(Ms(EffectId.OmenExecute))).Forget();
-                    await HoldBeat(EffectId.EnemyMotion, () => _field.EnemyMotion(cue.System, Ms(EffectId.EnemyMotion), foe, ev.SelfDestruct ? EnemyDeed.Burst : ev.Fuse ? EnemyDeed.Fuse : EnemyDeed.Blow), () => _field.SetPose(UnitSide.Enemy, FigurePose.Act, foe));
+                    await HoldBeat(EffectId.EnemyMotion, () => _field.EnemyMotion(cue.System, Ms(EffectId.EnemyMotion), foe, DeedOf(ev, cue.System)), () => _field.SetPose(UnitSide.Enemy, FigurePose.Act, foe));
                     break;
                 }
 

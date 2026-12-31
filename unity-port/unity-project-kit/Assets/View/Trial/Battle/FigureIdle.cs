@@ -60,8 +60,10 @@ namespace Trial.Battle
         /// <summary>0..1 through the sway's loop.</summary>
         public float Turn => _seconds / _grid.LoopSeconds;
 
-        /// <summary>Where a point painted at `at` (picture px) lies now.</summary>
-        public SwayPoint Moved(SwayPoint at) => _grid.Moved(at, _body);
+        /// <summary>Where a point painted at `at` (picture px, on the cut part `ride`) lies now.</summary>
+        public SwayPoint Moved(SwayPoint at, string ride) => _figure != null ? _figure.Moved(at, Acts.Values, ride) : _grid.Moved(at, _body);
+
+        public SwayPoint Moved(SwayPoint at) => Moved(at, null);
 
         /// <summary>
         /// The motion of `artId`'s standing picture from `seconds` on, or null when FigureSway has no values for it. `arts` and

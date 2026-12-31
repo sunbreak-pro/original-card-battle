@@ -46,15 +46,12 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
-        public void AStruckBody_IsThrownBackFurtherWhenStrong_AndComesBack()
+        public void AStruckBody_IsThrownBack_AndComesBack()
         {
-            Assert.That(EnemyBody.Struck(true, 0.25f).Toward, Is.LessThan(EnemyBody.Struck(false, 0.25f).Toward));
-            Assert.That(EnemyBody.Struck(false, 0.25f).Lean, Is.LessThan(-14f));
-            foreach (bool strong in new[] { true, false })
-            {
-                Assert.That(EnemyBody.Struck(strong, 1f).Toward, Is.EqualTo(0f).Within(0.01f));
-                Assert.That(EnemyBody.Struck(strong, 1f).Lean, Is.EqualTo(0f).Within(0.01f));
-            }
+            Assert.That(EnemyBody.Struck(0.25f).Toward, Is.LessThan(-20f));
+            Assert.That(EnemyBody.Struck(0.25f).Lean, Is.LessThan(-14f));
+            Assert.That(EnemyBody.Struck(1f).Toward, Is.EqualTo(0f).Within(0.01f));
+            Assert.That(EnemyBody.Struck(1f).Lean, Is.EqualTo(0f).Within(0.01f));
         }
 
         [TestCase(204f)]

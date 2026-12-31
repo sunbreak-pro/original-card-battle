@@ -80,11 +80,11 @@ namespace Trial.Battle
             return new Shift(-WindPx + (reach + WindPx) * drive, 0f, lean);
         }
 
-        /// <summary>A blow taken: thrown back at once, then slowly upright, shaking (JS: 7° / 12°, 10 / 20 px, and no step back).</summary>
-        public static Shift Struck(bool strong, float t)
+        /// <summary>A blow taken, strong or not (Koudai-san, 2026-12-31): thrown back at once, then slowly upright, shaking (JS: 7° / 12°, 10 / 20 px, and no step back).</summary>
+        public static Shift Struck(float t)
         {
-            float back = (float)Math.Sin(Math.PI * Math.Sqrt(t)), shake = (float)Math.Sin(t * Math.PI * 6.0) * (strong ? 20f : 12f) * (1f - t);
-            return new Shift(-(strong ? 62f : 38f) * back + shake, 0f, -(strong ? 24f : 15f) * back);
+            float back = (float)Math.Sin(Math.PI * Math.Sqrt(t)), shake = (float)Math.Sin(t * Math.PI * 6.0) * 12f * (1f - t);
+            return new Shift(-38f * back + shake, 0f, -15f * back);
         }
 
         /// <summary>A walk of `cells` cells: a hop for each, the body leaning the way it goes. `along` = +1 toward the hero.</summary>

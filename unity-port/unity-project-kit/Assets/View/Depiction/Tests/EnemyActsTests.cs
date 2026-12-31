@@ -50,18 +50,22 @@ namespace Depiction.Tests
             foreach (string id in EnemyActs.Ids)
             {
                 FoeActs foe = EnemyActs.Of(id);
-                float[] v = foe.Rest();
-                float most = 0f;
-                for (float ms = 0f; ms <= ActPlayer.HoldMs; ms += 5f)
+                foreach (FoeAct act in new[] { foe.Attack, foe.Kick })
                 {
-                    foe.Read(foe.Attack, ms, v);
-                    most = Math.Max(most, v[FoeActs.Go]);
+                    if (act == null || !act.Moves(FoeActs.Go)) continue;
+                    float[] v = foe.Rest();
+                    float most = 0f;
+                    for (float ms = 0f; ms <= ActPlayer.HoldMs; ms += 5f)
+                    {
+                        foe.Read(act, ms, v);
+                        most = Math.Max(most, v[FoeActs.Go]);
+                    }
+                    foe.Read(act, ActPlayer.ContactMs, v);
+                    Assert.That(v[FoeActs.Go], Is.EqualTo(most).Within(0.001f), id);
+                    Assert.That(most, Is.InRange(0.25f, 1f), id);
+                    foe.Read(act, ActPlayer.WindUpMs - 60f, v);
+                    Assert.That(v[FoeActs.Go], Is.LessThan(0.35f), id + " still draws back");
                 }
-                foe.Read(foe.Attack, ActPlayer.ContactMs, v);
-                Assert.That(v[FoeActs.Go], Is.EqualTo(most).Within(0.001f), id);
-                Assert.That(most, Is.InRange(0.5f, 1f), id);
-                foe.Read(foe.Attack, ActPlayer.WindUpMs - 60f, v);
-                Assert.That(v[FoeActs.Go], Is.LessThan(0.35f), id + " still draws back");
             }
         }
 
@@ -73,11 +77,11 @@ namespace Depiction.Tests
                 ActPlayer p = Player(id, 1300f);
                 foreach ((ActKind kind, float at, float run) in new[]
                          {
-                             (ActKind.Hit, 0f, 130f), (ActKind.Hit, 0f, 600f), (ActKind.Attack, 0f, 200f), (ActKind.Fall, 0f, 1700f),
+                             (ActKind.Hit, 0f, 130f), (ActKind.Hit, 0f, 600f), (ActKind.Attack, 0f, 200f), (ActKind.Fall, 0f, 3700f),
                          })
                 {
                     var before = (float[])p.Values.Clone();
-                    p.Start(kind, at, 1.4f);
+                    p.Start(kind, at);
                     for (int c = 0; c < before.Length; c++)
                     {
                         // The View has already moved the figure by these two.
@@ -101,7 +105,7 @@ namespace Depiction.Tests
                 p.Start(ActKind.Attack);
                 Run(p, 2000f);
                 Assert.That(p.Kind, Is.EqualTo(ActKind.Attack), id);
-                Assert.That(p[FoeActs.Go], Is.GreaterThan(0.5f), id);
+                if (p.Foe.Attack.Moves(FoeActs.Go)) Assert.That(p[FoeActs.Go], Is.GreaterThan(0.25f), id);
                 p.SendHome(200f);
                 Run(p, 230f, () => Assert.That(Math.Abs(p[FoeActs.Roll]), Is.LessThan(1f), id + " does not turn back over"));
                 Assert.That(p.Kind, Is.EqualTo(ActKind.Rest), id);
@@ -111,24 +115,41 @@ namespace Depiction.Tests
         }
 
         [Test]
-        public void AStrongHitThrowsItFurther_AndBothEndAtRest()
+        public void AHit_EndsAtRest()
         {
             foreach (string id in EnemyActs.Ids)
             {
-                float Most(float share)
-                {
-                    ActPlayer p = Player(id);
-                    p.Still = true;
-                    p.Start(ActKind.Hit, 0f, share);
-                    float most = 0f;
-                    Run(p, ActPlayer.HitMs + 5f, () => most = Math.Max(most, Math.Abs(p[FoeActs.Wind])));
-                    Assert.That(p.Kind, Is.EqualTo(ActKind.Rest), id);
-                    Assert.That(p[FoeActs.Wind], Is.EqualTo(0f).Within(0.001f), id);
-                    return most;
-                }
-                Assert.That(EnemyActs.Of(id).StrongShare, Is.GreaterThan(1.2f), id);
-                Assert.That(Most(EnemyActs.Of(id).StrongShare), Is.GreaterThan(Most(1f) * 1.1f), id);
+                ActPlayer p = Player(id);
+                p.Still = true;
+                p.Start(ActKind.Hit);
+                Run(p, ActPlayer.HitMs + 5f);
+                Assert.That(p.Kind, Is.EqualTo(ActKind.Rest), id);
+                Assert.That(p[FoeActs.Wind], Is.EqualTo(0f).Within(0.001f), id);
             }
+        }
+
+        [Test]
+        public void ACast_GoesHomeByItself()
+        {
+            ActPlayer p = Player("mushroom_folk");
+            p.Start(ActKind.Cast);
+            Run(p, 500f);
+            Assert.That(p.Kind, Is.EqualTo(ActKind.Cast));
+            Run(p, ActPlayer.HoldMs - 500f + ActPlayer.HomeMs + 10f);
+            Assert.That(p.Kind, Is.EqualTo(ActKind.Rest));
+        }
+
+        [Test]
+        public void TheStagsKick_IsHeldAndSentHome_AsItsOtherAttack()
+        {
+            ActPlayer p = Player("vine_crown_stag");
+            p.Start(ActKind.Kick);
+            Run(p, 1500f);
+            Assert.That(p.Striking, Is.True);
+            p.SendHome(200f);
+            Assert.That(p.Striking, Is.False);
+            Run(p, 230f);
+            Assert.That(p.Kind, Is.EqualTo(ActKind.Rest));
         }
 
         [Test]
@@ -156,10 +177,10 @@ namespace Depiction.Tests
         }
 
         [Test]
-        public void TheWhirlOfLeaves_NeverStandsStill()
+        public void TheLeavesRoundTheSprout_NeverStandStill_AndPassBothBehindAndBeforeIt()
         {
             ActPlayer p = Player("vine_crown_stag_sprout");
-            int whirl = p.Foe.LayerChannel;
+            int whirl = p.Foe.OrbitChannel;
             float before = p[whirl], turned = 0f;
             Run(p, 6300f, () =>
             {
@@ -169,6 +190,11 @@ namespace Depiction.Tests
                 turned += step;
             });
             Assert.That(turned, Is.EqualTo(354f).Within(2f));
+            List<AuraDot> behind = new List<AuraDot>(), front = new List<AuraDot>();
+            p.Foe.Orbit.Fill(p[whirl], 0f, 1f, behind, front);
+            Assert.That(behind.Count + front.Count, Is.EqualTo(p.Foe.Orbit.Count));
+            Assert.That(behind.Count, Is.GreaterThan(2));
+            Assert.That(front.Count, Is.GreaterThan(2));
         }
 
         // What lies past a bend is turned whole: the two points keep their distance through every act.
@@ -189,8 +215,12 @@ namespace Depiction.Tests
                 {
                     float[] v = foe.Rest(), body = new float[2 * grid.PointCount];
                     foe.Read(act, ms, v);
-                    figure.Pose(v, body, null, null);
-                    SwayPoint a = grid.Moved(new SwayPoint(ax, ay), body), b = grid.Moved(new SwayPoint(bx, by), body);
+                    var pieces = new float[foe.Pieces.Length][];
+                    for (int k = 0; k < pieces.Length; k++) pieces[k] = new float[body.Length];
+                    figure.Pose(v, body, pieces, null);
+                    int head = Array.FindIndex(foe.Pieces, piece => Array.IndexOf(piece.Own, "head") >= 0);
+                    float[] on = head >= 0 ? pieces[head] : body;
+                    SwayPoint a = grid.Moved(new SwayPoint(ax, ay), on), b = grid.Moved(new SwayPoint(bx, by), on);
                     Assert.That(Distance(a.X, a.Y, b.X, b.Y), Is.EqualTo(whole).Within(0.03f * whole), id + " " + ms);
                 }
         }
@@ -198,13 +228,14 @@ namespace Depiction.Tests
         private static float Distance(float ax, float ay, float bx, float by) => (float)Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
 
         [Test]
-        public void TheSpearsButt_StaysOnTheGround_WhileItSways_AndComesDownTwiceALoop()
+        public void TheSpearsButt_StaysOnTheGround_WhileItSways_AndComesDownOnceALoop()
         {
             FoeActs foe = EnemyActs.Of("polearm_warped");
             SwaySpec spec = FigureSway.Of("polearm_warped");
             SwayGrid grid = FigureSway.GridOf(spec);
             var figure = new ActFigure(foe, spec, grid);
-            var pieces = new[] { new float[2 * grid.PointCount] };
+            var pieces = new float[foe.Pieces.Length][];
+            for (int k = 0; k < pieces.Length; k++) pieces[k] = new float[2 * grid.PointCount];
             float Butt(float ms)
             {
                 float[] v = foe.Rest(), body = new float[2 * grid.PointCount], layer = new float[8];
@@ -219,11 +250,40 @@ namespace Depiction.Tests
             bool lifted = false;
             for (float ms = 10f; ms < foe.Idle.PeriodMs; ms += 10f)
             {
-                Assert.That(Butt(ms), Is.InRange(-45f, 8f), "it does not go into the ground at " + ms);
+                Assert.That(Butt(ms), Is.InRange(-60f, 8f), "it does not go into the ground at " + ms);
                 if (lifted && Butt(ms) > -6f) down++;
                 lifted = Butt(ms) < -14f || (lifted && Butt(ms) <= -6f);
             }
-            Assert.That(down, Is.EqualTo(2));
+            Assert.That(down, Is.EqualTo(1));
+        }
+
+        // The angles of both arms are worked out beforehand from where the hands hold the spear; neither hand may slip off it.
+        [Test]
+        public void TheSoldiersTwoHands_StayOnTheShaft_WhileItThrusts()
+        {
+            FoeActs foe = EnemyActs.Of("polearm_warped");
+            SwaySpec spec = FigureSway.Of("polearm_warped");
+            SwayGrid grid = FigureSway.GridOf(spec);
+            var figure = new ActFigure(foe, spec, grid);
+            float[] v = foe.Rest(), body = new float[2 * grid.PointCount], layer = new float[8];
+            var pieces = new float[foe.Pieces.Length][];
+            for (int k = 0; k < pieces.Length; k++) pieces[k] = new float[body.Length];
+            int rear = Array.FindIndex(foe.Pieces, p => p.Name == "soldier_rfist"), lead = Array.FindIndex(foe.Pieces, p => p.Name == "soldier_fist");
+            for (float ms = 0f; ms <= ActPlayer.HoldMs; ms += 10f)
+            {
+                foe.Read(foe.Attack, ms, v);
+                figure.Pose(v, body, pieces, layer);
+                SwayPoint On(float x, float y)
+                {
+                    float fx = x / spec.ArtWidth, fy = y / spec.ArtHeight;
+                    float Mix(int k) => (layer[k] * (1f - fx) + layer[2 + k] * fx) * (1f - fy) + (layer[4 + k] * (1f - fx) + layer[6 + k] * fx) * fy;
+                    return new SwayPoint(x + Mix(0) * spec.ArtWidth, y + Mix(1) * spec.ArtHeight);
+                }
+                SwayPoint a = On(95f, 180f), b = On(95f, 1478f), hand = grid.Moved(new SwayPoint(95f, 812f), pieces[lead]), other = grid.Moved(new SwayPoint(458f, 1046f), pieces[rear]);
+                float Off(SwayPoint p) => Math.Abs((b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X)) / Distance(a.X, a.Y, b.X, b.Y);
+                Assert.That(Off(hand), Is.LessThan(6f), "lead hand at " + ms);
+                if (ms >= 240f) Assert.That(Off(other), Is.LessThan(12f), "rear hand at " + ms);
+            }
         }
 
         [Test]
@@ -234,9 +294,9 @@ namespace Depiction.Tests
                 FoeActs foe = EnemyActs.Of(id);
                 var sparks = new ActSparks();
                 int most = 0, thrown = 0;
-                for (float ms = 0f; ms <= 3000f; ms += 16f)
+                for (float ms = 0f; ms <= 6400f; ms += 16f)
                 {
-                    sparks.Follow(ms <= 1600f ? foe.Fall : null, ms, p => { thrown++; return p; });
+                    sparks.Follow(ms <= 3700f ? foe.Fall : null, ms, (p, ride) => { thrown++; return p; }, default);
                     sparks.Step(16f);
                     var dots = new List<AuraDot>();
                     sparks.Fill(dots);
@@ -263,8 +323,49 @@ namespace Depiction.Tests
             var sparks = new ActSparks();
             int thrown = 0, each = 0;
             foreach (ActFx f in foe.Idle.Fx) each += f.Count;
-            for (float ms = 0f; ms < 3f * foe.Idle.PeriodMs; ms += 16f) sparks.Follow(foe.Idle, ms % foe.Idle.PeriodMs, p => { thrown++; return p; });
+            for (float ms = 0f; ms < 3f * foe.Idle.PeriodMs; ms += 16f) sparks.Follow(foe.Idle, ms % foe.Idle.PeriodMs, (p, ride) => { thrown++; return p; }, default);
             Assert.That(thrown, Is.EqualTo(3 * each));
+        }
+
+        [Test]
+        public void SporesReachTheHero_WhereverHeStands()
+        {
+            FoeActs foe = EnemyActs.Of("mushroom_folk");
+            foreach (float far in new[] { -200f, -700f })
+            {
+                var sparks = new ActSparks();
+                int near = 0;
+                for (float ms = 0f; ms <= 700f; ms += 10f)
+                {
+                    sparks.Follow(foe.Attack, ms, (p, ride) => new SwayPoint(0f, 500f), new SwayPoint(far, 750f));
+                    sparks.Step(10f);
+                    var dots = new List<AuraDot>();
+                    sparks.Fill(dots);
+                    int now = 0;
+                    foreach (AuraDot d in dots)
+                        if (Math.Abs(d.X - far) < 130f && d.Alpha > 0.1f) now++;
+                    near = Math.Max(near, now);
+                }
+                Assert.That(near, Is.GreaterThan(20), far.ToString());
+            }
+        }
+
+        // What flies off a part starts on the part, not where the body behind it is.
+        [Test]
+        public void ALooseMotesPlace_FollowsThePartItIsPaintedOn()
+        {
+            FoeActs foe = EnemyActs.Of("mushroom_folk");
+            SwaySpec spec = FigureSway.Of("mushroom_folk");
+            SwayGrid grid = FigureSway.GridOf(spec);
+            var figure = new ActFigure(foe, spec, grid);
+            float[] v = foe.Rest(), body = new float[2 * grid.PointCount];
+            var pieces = new[] { new float[body.Length] };
+            foe.Read(foe.Attack, 280f, v);
+            figure.Pose(v, body, pieces, null);
+            var tip = new SwayPoint(60f, 80f);
+            SwayPoint seen = grid.Moved(tip, pieces[0]), told = figure.Moved(tip, v, foe.Pieces[0].Name);
+            Assert.That(Distance(seen.X, seen.Y, told.X, told.Y), Is.LessThan(4f));
+            Assert.That(Distance(tip.X, tip.Y, told.X, told.Y), Is.GreaterThan(150f));
         }
     }
 }

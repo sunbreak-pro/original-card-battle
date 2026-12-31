@@ -12,6 +12,9 @@ namespace Trial.Battle
     public sealed partial class FieldView
     {
         private SoftDots _sparkDots;
+        // Over the backdrop and under every figure: the scene darkens while a boss falls (FoeActs.Night)
+        private BoxGraphic _night;
+        private const float NightAlpha = 0.62f;
 
         /// <summary>The figure's own motions; null when it has none, or wears a pose's picture now.</summary>
         private static ActPlayer ActsOf(Fig f) => f.Idle?.Acts;
@@ -57,8 +60,8 @@ namespace Trial.Battle
             return cut;
         }
 
-        /// <summary>Begins the figure's attack at `fromMs` of it, from where it stands.</summary>
-        private void StartAttack(Fig f, float fromMs)
+        /// <summary>Begins the figure's attack `kind` at `fromMs` of it, from where it stands.</summary>
+        private void StartAttack(Fig f, float fromMs, ActKind kind = ActKind.Attack)
         {
             ActPlayer acts = ActsOf(f);
             int dir = Toward(UnitSide.Enemy);
@@ -69,7 +72,7 @@ namespace Trial.Battle
             f.StrikeToken = ++f.T[(int)Ch.Pos];
             f.StrikeFrom = f.X;
             f.StrikeReach = Math.Max(0f, Math.Min(EnemyBody.OwnReach((_hero.X - f.X) * dir, acts.Foe.Clear * ActScale(f)), RoomToward(f, dir)));
-            acts.Start(ActKind.Attack, fromMs);
+            acts.Start(kind, fromMs);
         }
 
         /// <summary>The windup of an enemy with motions of its own; null when it has none for this action.</summary>
@@ -82,9 +85,16 @@ namespace Trial.Battle
                 acts.Start(ActKind.Charge);
                 return _clock.Wait(Math.Max(ms, ActPlayer.WindUpMs));
             }
-            // Raising a guard is not a blow, and an attack that ends the figure is the self-destruction's alone.
-            if (system == StrikeSystem.Shield || acts.Foe.Attack == null || acts.Foe.Attack.Gone != (deed == EnemyDeed.Burst)) return null;
-            StartAttack(f, 0f);
+            if (deed == EnemyDeed.Cast && acts.Foe.Cast != null)
+            {
+                acts.Start(ActKind.Cast);
+                return _clock.Wait(Math.Max(ms, ActPlayer.WindUpMs));
+            }
+            // An attack that steps in is for blows alone; one from where it stands also carries what it lays on the hero. An
+            // attack that ends the figure is the self-destruction's.
+            if (deed != EnemyDeed.Blow && deed != EnemyDeed.Burst && (deed != EnemyDeed.Hex || acts.Foe.Attack == null || acts.Foe.Attack.Moves(FoeActs.Go))) return null;
+            if (acts.Foe.Attack == null || acts.Foe.Attack.Gone != (deed == EnemyDeed.Burst)) return null;
+            StartAttack(f, 0f, system == StrikeSystem.Strike && acts.Foe.Kick != null ? ActKind.Kick : ActKind.Attack);
             return _clock.Wait(Math.Max(ms, ActPlayer.WindUpMs));
         }
 
@@ -93,7 +103,7 @@ namespace Trial.Battle
         {
             ActPlayer acts = ActsOf(f);
             if (acts?.Foe.Attack == null) return null;
-            bool running = acts.Kind == ActKind.Attack && !acts.GoingHome;
+            bool running = acts.Striking;
             // A generic motion led in (an action EnemyActs has no attack for): its own lunge follows.
             if (!running && (acts.Foe.Attack.Gone || f.Acting)) return null;
             if (!running) StartAttack(f, ActPlayer.WindUpMs);
@@ -105,25 +115,21 @@ namespace Trial.Battle
         private static void StrikeAgain(Fig f)
         {
             ActPlayer acts = ActsOf(f);
-            if (acts != null && acts.Kind == ActKind.Attack && !acts.GoingHome && !acts.Gone && !acts.Foe.Attack.Gone && acts.Ms >= ActPlayer.ContactMs)
-                acts.Start(ActKind.Attack, ActPlayer.ContactMs - BattlePacing.StrikeShapeMs, 1f, true);
+            if (acts != null && acts.Striking && !acts.Gone && !acts.Act.Gone && acts.Ms >= ActPlayer.ContactMs)
+                acts.Start(acts.Kind, ActPlayer.ContactMs - BattlePacing.StrikeShapeMs, true);
         }
 
         /// <summary>Whether the enemy stands in an attack that has to be sent home, though it may not have left its place.</summary>
-        private static bool Striking(Fig f)
-        {
-            ActPlayer acts = ActsOf(f);
-            return acts != null && acts.Kind == ActKind.Attack && !acts.GoingHome;
-        }
+        private static bool Striking(Fig f) => ActsOf(f)?.Striking ?? false;
 
         /// <summary>Null when the figure has no hit of its own. A blow that lands while it strikes does not stop its attack.</summary>
-        private Promise OwnRecoil(Fig f, bool strong, float ms)
+        private Promise OwnRecoil(Fig f, float ms)
         {
             ActPlayer acts = ActsOf(f);
             if (acts?.Foe.Hit == null) return null;
             if (acts.Gone || Striking(f)) return Promise.Resolved();
             f.Pose = FigurePose.Hit;
-            acts.Start(ActKind.Hit, 0f, strong ? acts.Foe.StrongShare : 1f);
+            acts.Start(ActKind.Hit);
             float length = Math.Max(ms, ActPlayer.HitMs);
             return _clock.Wait(length).Then(() =>
             {
@@ -140,7 +146,7 @@ namespace Trial.Battle
             if (Striking(f) && f.T[(int)Ch.Pos] == f.StrikeToken)
                 f.X = f.StrikeFrom + Toward(UnitSide.Enemy) * acts[FoeActs.Go] * f.StrikeReach + k * acts[FoeActs.Wind];
             f.Sparks.Scale = k;
-            if (!acts.Still || acts.Kind != ActKind.Rest) f.Sparks.Follow(acts.Act, acts.Ms, f.ToStage);
+            if (!acts.Still || acts.Kind != ActKind.Rest) f.Sparks.Follow(acts.Act, acts.Ms, f.ToStage, new SwayPoint(_hero.X, L.FeetY));
         }
 
         /// <summary>
@@ -152,16 +158,16 @@ namespace Trial.Battle
             ActPlayer acts = ActsOf(f);
             if (acts == null) return (0f, 0f, 0f, 1f, 1f);
             float k = ActScale(f);
-            float wind = acts.Kind == ActKind.Attack ? 0f : acts[FoeActs.Wind];
+            float wind = acts.Kind == ActKind.Attack || acts.Kind == ActKind.Kick ? 0f : acts[FoeActs.Wind];
             return (k * (wind + acts.ShakeX), -k * acts[FoeActs.Up], acts[FoeActs.Rot] * EnemyBody.OwnAngleShare(f.Height, f.ArtLeft + f.ArtRight, acts.Kind == ActKind.Fall),
                 acts[FoeActs.Sx], acts[FoeActs.Sy]);
         }
 
-        /// <summary>Where a point painted at `at` (picture px) lies on the stage now, bends and body moves included.</summary>
-        private SwayPoint ToStage(Fig f, SwayPoint at)
+        /// <summary>Where a point painted at `at` (picture px, on the cut part `ride`) lies on the stage now, bends and body moves included.</summary>
+        private SwayPoint ToStage(Fig f, SwayPoint at, string ride)
         {
             SwaySpec spec = FigureSway.Of(f.ArtId);
-            if (f.Idle != null) at = f.Idle.Moved(at);
+            if (f.Idle != null) at = f.Idle.Moved(at, ride);
             (float ox, float oy, float rot, float sx, float sy) = BodyShift(f);
             float x = (f.PictureRect.X + at.X * f.PictureRect.W / spec.ArtWidth - f.Cx) * f.Sx * sx;
             float y = (f.PictureRect.Y + at.Y * f.PictureRect.H / spec.ArtHeight - f.Height) * f.Sy * f.Hv * sy;
@@ -186,11 +192,15 @@ namespace Trial.Battle
         private void StepSparks(float dtScene)
         {
             bool any = false;
+            float night = 0f;
             foreach (Fig f in _foeList)
             {
                 f.Sparks.Step(dtScene);
                 any |= f.Sparks.Any;
+                if (!f.Down) night = Math.Max(night, ActsOf(f)?[FoeActs.Night] ?? 0f);
             }
+            if (night > 0f && !_night) _night = BoxGraphic.Make(_env.Layer.Backdrop, "background: #04070a", 0f, 0f, L.W, L.H, "ocbg-battle-night");
+            if (_night) _night.Opacity = NightAlpha * night;
             if (!any && (!_sparkDots || _sparkDots.Dots.Count == 0)) return;
             if (!_sparkDots) _sparkDots = SoftDots.Make(_env.Layer.Fx, 0f, 0f, L.W, L.H, L.W, L.H, "ocbg-battle-sparks");
             _sparkDots.Dots.Clear();

@@ -1,5 +1,5 @@
 // The haze and the lights round one figure's standing picture (#772): draws Depiction.FigureAura's dots on two layers, one
-// behind the painting and one over it, inside the figure's body, so they fade and lean with it.
+// behind the painting and one over it (with the leaves that circle it, Depiction.ActOrbit), inside the figure's body, so they fade and lean with it.
 using System;
 using System.Collections.Generic;
 using Depiction;
@@ -52,6 +52,8 @@ namespace Trial.Battle
         private void Draw()
         {
             FigureAura.Fill(_spec, _idle.Turn, _moved, _behind.Dots, _front.Dots, _ground);
+            ActPlayer acts = _idle.Acts;
+            acts?.Foe.Orbit?.Fill(acts[acts.Foe.OrbitChannel], acts[acts.Foe.OrbitChannel + 1], _idle.Seconds, _behind.Dots, _front.Dots);
             _behind.Changed();
             _front.Changed();
         }

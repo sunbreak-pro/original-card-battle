@@ -12,86 +12,125 @@ namespace Depiction
     {
         private static readonly Dictionary<string, FoeActs> ByArtId = new Dictionary<string, FoeActs>(StringComparer.Ordinal)
         {
-            // 錆槍の竜兵: it lifts its spear and sets the butt down twice, lunges with the spear laid flat, and sinks on it as it falls
+            // 錆槍の竜兵: it hardly moves while it waits. It lowers its spear, takes it in both hands and thrusts it in a long step; it dies on its back, the spear let go. Its arms are painted anew as parts that bend at the shoulder, elbow and wrist; their angles are worked out from where the hands hold the spear
             ["polearm_warped"] = new FoeActs
             {
                 Clear = 175f,
                 Bends = new[]
                 {
                     new ActBend("head", P(335f, 640f), P(340f, 715f), P(325f, 612f), new SwayZone(100f, 160f, P(235f, 565f), P(300f, 530f), P(375f, 455f), P(390f, 560f))),
-                    new ActBend("arm", P(285f, 760f), P(262f, 800f), P(150f, 812f), new SwayZone(75f, 110f, P(95f, 812f), P(200f, 830f), P(280f, 800f))),
+                    new ActBend("fist", P(121.5f, 825f), P(-9999f, 0f), P(-9998f, 0f)),
+                    new ActBend("fore", P(222f, 848f), P(-9999f, 0f), P(-9998f, 0f)),
+                    new ActBend("upper", P(250f, 712f), P(-9999f, 0f), P(-9998f, 0f)),
+                    new ActBend("rfist", P(475f, 1006f), P(-9999f, 0f), P(-9998f, 0f)),
+                    new ActBend("rfore", P(490f, 862f), P(-9999f, 0f), P(-9998f, 0f)),
+                    new ActBend("rupper", P(452f, 738f), P(-9999f, 0f), P(-9998f, 0f)),
+                    new ActBend("shin", P(255f, 1240f), P(255f, 1215f), P(250f, 1275f), new SwayZone(50f, 80f, P(255f, 1240f), P(270f, 1420f), P(160f, 1470f))),
+                    new ActBend("leg", P(290f, 1110f), P(290f, 1090f), P(285f, 1140f), new SwayZone(50f, 80f, P(290f, 1110f), P(255f, 1240f), P(270f, 1420f), P(160f, 1470f))),
+                    new ActBend("nearshin", P(425f, 1235f), P(425f, 1200f), P(430f, 1270f), new SwayZone(45f, 75f, P(425f, 1235f), P(450f, 1400f), P(460f, 1500f))),
                     new ActBend("tail", P(470f, 1200f), P(465f, 1190f), P(540f, 1300f), new SwayZone(45f, 90f, P(480f, 1229f), P(520f, 1309f), P(575f, 1354f), P(618f, 1314f), P(618f, 1259f), P(578f, 1231f))),
                 },
                 Pieces = new[]
                 {
+                    new ActPiece("soldier_rupper", false, new[] { "rupper" }),
+                    new ActPiece("soldier_upper", false, new[] { "upper" }),
+                    new ActPiece("soldier_fore", false, new[] { "fore", "upper" }),
+                    new ActPiece("soldier_leg", false, new[] { "leg", "shin" }),
+                    new ActPiece("soldier_near", true, new[] { "nearshin" }),
                     new ActPiece("soldier_tail", false, new[] { "tail" }),
+                    new ActPiece("soldier_fist", true, new[] { "fist", "fore", "upper" }),
+                    new ActPiece("soldier_rfist", true, new[] { "rfist", "rfore", "rupper" }),
+                    new ActPiece("soldier_rfore", true, new[] { "rfore", "rupper" }),
                 },
-                Layer = new ActLayer("spear", P(95f, 812f)) { Foot = P(95f, 1478f) },
-                StrongShare = 1.4f,
+                Layer = new ActLayer("spear", P(95f, 812f)) { Foot = P(95f, 1478f), On = "soldier_fist" },
                 Idle = new FoeAct
                 {
-                    PeriodMs = 7200f,
+                    PeriodMs = 6400f,
                     Tracks = new[]
                     {
-                        ("armY", "0:0 700:0 1250:34 1390:0i 1440:5 1500:0 1900:0 2350:24 2470:0i 7200:0"),
-                        ("head", "0:0 700:0 1250:3 1390:-4i 1750:0 2350:2 2470:-3i 2850:0 7200:0"),
-                    },
-                    Fx = new[]
-                    {
-                        new ActFx(1385f, ActFxKind.Ring, 1, 16f, 130f, 420f, 0xcdbf9c) { At = P(95f, 1478f), Flat = 0.24f },
-                        new ActFx(1385f, ActFxKind.Wisp, 7, 16f, 44f, 620f, 0xb0a588, 0x8d8570) { At = P(95f, 1475f), Box = P(60f, 0f), Direction = -90f, Spread = 175f, Near = 14f, Far = 46f },
-                        new ActFx(2465f, ActFxKind.Ring, 1, 14f, 95f, 380f, 0xcdbf9c) { At = P(95f, 1478f), Flat = 0.24f },
-                        new ActFx(2465f, ActFxKind.Wisp, 5, 14f, 36f, 560f, 0xb0a588) { At = P(95f, 1475f), Box = P(50f, 0f), Direction = -90f, Spread = 175f, Near = 12f, Far = 36f },
+                        ("spear", "0:0 700:0l 1000:0l 1300:0l 1390:0l 1480:0l 6400:0l"),
+                        ("upper", "0:0 700:0l 1000:1.9l 1300:5.1l 1390:3.3l 1480:0l 6400:0l"),
+                        ("fore", "0:0 700:0l 1000:8l 1300:14.9l 1390:11.6l 1480:0l 6400:0l"),
+                        ("fist", "0:0 700:0l 1000:-9.9l 1300:-20l 1390:-15l 1480:0l 6400:0l"),
+                        ("head", "0:0 1300:4 1480:-6i 1900:0 6400:0"),
+                        ("rot", "0:0 1300:1.5 1480:-1i 1900:0 6400:0"),
                     },
                 },
                 Attack = new FoeAct
                 {
                     Tracks = new[]
                     {
-                        ("wind", "0:0 260:26 350:6"),
-                        ("go", "0:0 270:0 410:0.9i 450:1 760:1"),
-                        ("rot", "0:0 260:5 450:-6i 760:-4"),
-                        ("head", "0:0 260:5 450:-7 760:-4"),
-                        ("armX", "0:0 260:62 370:40 450:-34o 760:-26"),
-                        ("armY", "0:0 260:36 450:30 760:28"),
-                        ("spear", "0:0 260:-74 760:-80"),
-                        ("tail", "0:0 260:-9 450:10 760:3"),
+                        ("wind", "0:0 260:44 350:30"),
+                        ("go", "0:0 270:0 410:0.92i 450:1 760:1"),
+                        ("rot", "0:0 260:7 330:6 450:-15i 540:-13 760:-12"),
+                        ("up", "0:0 260:-4 360:10 450:-10i 760:-8"),
+                        ("spear", "0:0 40:-6.2l 80:-21.8l 120:-42l 160:-62.2l 200:-77.8l 240:-84l 280:-82.7l 320:-81.1l 350:-80.8l 380:-79.6l 410:-77.4l 450:-73l 500:-73.4l 560:-74l 640:-74.4l 760:-75l"),
+                        ("upper", "0:0 40:-3l 80:-10.1l 120:-18.6l 160:-26.2l 200:-31.4l 240:-33.2l 280:-36.2l 320:-39.9l 350:-38.3l 380:-28.4l 410:-10.4l 450:36.8l 500:31.8l 560:27.3l 640:25.8l 760:23.4l"),
+                        ("fore", "0:0 40:2.7l 80:8.3l 120:13.4l 160:16l 200:16.4l 240:16.2l 280:16.4l 320:16.3l 350:15.7l 380:10.9l 410:-3.7l 450:-77.4l 500:-67.1l 560:-58.2l 640:-55.4l 760:-50.8l"),
+                        ("fist", "0:0 40:-4.7l 80:-15.6l 120:-28.3l 160:-39.5l 200:-47.2l 240:-50.1l 280:-46.4l 320:-41.3l 350:-42l 380:-46.1l 410:-47.9l 450:-17.7l 500:-23.4l 560:-28.3l 640:-29.9l 760:-32.6l"),
+                        ("rupper", "0:0 40:0l 80:0.5l 120:8.8l 160:-7l 200:-32.4l 240:-43.7l 280:-45.6l 320:-47.2l 350:-45.1l 380:-33.2l 410:-11.8l 450:30.8l 500:28.3l 560:25.2l 640:24l 760:21.8l"),
+                        ("rfore", "0:0 40:0l 80:-0.2l 120:-3.7l 160:36.3l 200:86.1l 240:106.3l 280:103.5l 320:99.3l 350:98.5l 380:94.5l 410:82.4l 450:37.8l 500:41.5l 560:46.1l 640:48.1l 760:51.6l"),
+                        ("rfist", "0:0 40:0l 80:0.3l 120:4.9l 160:-14.5l 200:-43.7l 240:-57.2l 280:-51.4l 320:-44.1l 350:-45.1l 380:-51.9l 410:-59.2l 450:-53.3l 500:-54.9l 560:-56.9l 640:-58l 760:-59.9l"),
+                        ("head", "0:0 260:-6 450:12 760:10"),
+                        ("leg", "0:0 260:-14 450:40i 760:36"),
+                        ("shin", "0:0 260:-10 370:-46 450:-22 760:-20"),
+                        ("nearshin", "0:0 300:0 450:-20 760:-18"),
+                        ("tail", "0:0 260:-14 450:20 760:12"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(425f, ActFxKind.Streak, 5, 60f, 130f, 230f, 0xffe9c8) { At = P(-560f, 830f), Box = P(40f, 40f), Direction = 180f, Spread = 4f, Near = 30f, Far = 110f },
+                        new ActFx(420f, ActFxKind.Streak, 7, 90f, 190f, 260f, 0xffe9c8, 0xffffff) { At = P(30f, 150f), OnHero = true, Box = P(120f, 26f), Direction = 180f, Spread = 4f, Near = 40f, Far = 150f },
+                        new ActFx(445f, ActFxKind.Flash, 1, 30f, 130f, 200f, 0xffe9c8) { At = P(10f, 150f), OnHero = true },
+                        new ActFx(440f, ActFxKind.Wisp, 7, 24f, 60f, 480f, 0xb0a588) { At = P(40f, 1480f), Box = P(140f, 0f), Direction = 10f, Spread = 60f, Near = 20f, Far = 80f },
                     },
                 },
                 Hit = new FoeAct
                 {
                     Tracks = new[]
                     {
-                        ("wind", "0:0 90:26o 420:0"),
-                        ("rot", "0:0 90:7o 420:0"),
-                        ("head", "0:0 80:13o 240:-4 420:0"),
-                        ("armX", "0:0 90:14o 420:0"),
-                        ("spear", "0:0 90:9o 260:-3 420:0"),
-                        ("tail", "0:0 100:-10 420:0"),
+                        ("wind", "0:0 90:40o 420:0"),
+                        ("rot", "0:0 90:11o 420:0"),
+                        ("head", "0:0 80:16o 240:-5 420:0"),
+                        ("spear", "0:0 45:10.5l 90:14l 150:8l 210:-1.2l 280:-2.6l 350:-1l 420:0l"),
+                        ("upper", "0:0 45:-3.7l 90:-4.8l 150:-3.8l 210:-2l 280:-1.5l 350:-0.6l 420:0l"),
+                        ("fore", "0:0 45:7.6l 90:10l 150:8.3l 210:5.6l 280:4.4l 350:1.7l 420:0l"),
+                        ("fist", "0:0 45:4.5l 90:6l 150:1.9l 210:-4.5l 280:-5.1l 350:-1.9l 420:0l"),
+                        ("rupper", "0:0 90:-16o 420:0"),
+                        ("rfore", "0:0 90:34o 420:0"),
+                        ("leg", "0:0 90:18o 420:0"),
+                        ("shin", "0:0 90:-12o 420:0"),
+                        ("tail", "0:0 100:-12 420:0"),
                         ("shake", "0:10 300:0"),
                     },
                 },
                 Fall = new FoeAct
                 {
+                    LengthMs = 1300f,
                     Tracks = new[]
                     {
-                        ("wind", "0:0 160:20o 1000:26"),
-                        ("rot", "0:0 160:8o 420:-4 760:-15i 1000:-19"),
-                        ("up", "0:0 420:-22 760:-46i 1000:-52"),
-                        ("head", "0:0 160:12o 420:-17 1000:-23"),
-                        ("armY", "0:0 420:22 1000:36"),
-                        ("spear", "0:0 160:5o 480:3 820:-54i 1000:-66"),
-                        ("tail", "0:0 160:-9 760:14 1000:16"),
-                        ("dark", "0:1 300:1 850:0.4"),
-                        ("fade", "0:1 660:1 1000:0"),
+                        ("wind", "0:0 200:40o 1000:84"),
+                        ("rot", "0:0 200:12o 380:16 760:118i 850:110 950:114 1300:114"),
+                        ("up", "0:0 380:0 760:26i 1300:26"),
+                        ("head", "0:0 200:16o 420:-6 760:-14 1300:-10"),
+                        ("spear", "0:0.0 100:-3.0l 200:-6.0l 240:-23.2l 280:-39.3l 320:-53.7l 360:-66.2l 400:-76.7l 440:-86.8l 480:-96.9l 520:-107.0l 560:-117.2l 590:-124.8l 620:-132.4l 650:-140.4l 680:-149.4l 710:-159.4l 740:-170.3l 760:-178.2l 790:-176.6l 820:-173.7l 850:-172.2l 900:-173.7l 950:-175.2l 1300:-175.2l"),
+                        ("spearX", "0:0.0 100:0.0l 200:0.0l 240:-33.6l 280:-60.8l 320:-96.8l 360:-146.6l 400:-202.1l 440:-257.4l 480:-295.3l 520:-318.2l 560:-313.9l 590:-283.4l 620:-222.7l 650:-158.0l 680:-74.7l 710:27.7l 740:147.9l 760:236.1l 790:220.8l 820:192.2l 850:176.6l 900:190.7l 950:204.6l 1300:199.2l"),
+                        ("spearY", "0:0.0 100:0.0l 200:0.0l 240:-45.3l 280:-126.5l 320:-235.4l 360:-353.3l 400:-464.3l 440:-578.3l 480:-703.0l 520:-849.8l 560:-1016.0l 590:-1147.7l 620:-1278.7l 650:-1331.4l 680:-1376.9l 710:-1409.0l 740:-1420.5l 760:-1412.9l 790:-1414.6l 820:-1416.6l 850:-1417.0l 900:-1415.8l 950:-1414.1l 1300:-1409.8l"),
+                        ("upper", "0:0 200:-14 460:52 760:30i 1300:26"),
+                        ("fore", "0:0 200:-10 460:26 760:44 1300:48"),
+                        ("fist", "0:0 460:24 1300:16"),
+                        ("rupper", "0:0 200:-20 460:-46 760:-12i 1300:-8"),
+                        ("rfore", "0:0 200:26 460:48 760:16 1300:12"),
+                        ("leg", "0:0 200:24 760:34 1300:30"),
+                        ("shin", "0:0 200:-16 760:-40 1300:-34"),
+                        ("nearshin", "0:0 200:-14 760:-44 1300:-40"),
+                        ("tail", "0:0 200:-9 760:-24 1300:-24"),
+                        ("dark", "0:1 500:1 1150:0.45"),
+                        ("fade", "0:1 950:1 1300:0"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(700f, ActFxKind.Wisp, 12, 30f, 80f, 640f, 0xb0a588, 0x8d8570) { At = P(280f, 1450f), Box = P(520f, 20f), Direction = -90f, Spread = 150f, Near = 16f, Far = 70f },
+                        new ActFx(615f, ActFxKind.Wisp, 6, 24f, 60f, 500f, 0xb0a588, 0x8d8570) { At = P(-77f, 1931f), Box = P(40f, 500f), Direction = -90f, Spread = 150f, Near = 10f, Far = 50f },
+                        new ActFx(750f, ActFxKind.Wisp, 14, 30f, 90f, 640f, 0xb0a588, 0x8d8570) { At = P(452f, 1065f), Box = P(20f, 1000f), Direction = -90f, Spread = 150f, Near = 16f, Far = 80f },
                     },
                 },
             },
@@ -107,7 +146,6 @@ namespace Depiction
                 {
                     new ActPiece("hound_tail", false, new[] { "tail" }),
                 },
-                StrongShare = 1.45f,
                 Attack = new FoeAct
                 {
                     Tracks = new[]
@@ -168,7 +206,6 @@ namespace Depiction
                     new ActPiece("fawn_leaf", false, new[] { "leaf" }, "neck"),
                     new ActPiece("fawn_leg", true, new[] { "leg" }),
                 },
-                StrongShare = 1.4f,
                 Attack = new FoeAct
                 {
                     Tracks = new[]
@@ -222,34 +259,73 @@ namespace Depiction
                     },
                 },
             },
-            // 蔓冠の大鹿: it lowers its antlers and tosses them up; it dies into fireflies
+            // 蔓冠の大鹿: it bows its head to the hero and rams him with its antlers, or rears and stamps (Kick); it dies in pillars of light, rising as light itself, and leaves two lights where its leaves gather
             ["vine_crown_stag"] = new FoeActs
             {
                 Bends = new[]
                 {
-                    new ActBend("neck", P(520f, 640f), P(600f, 800f), P(400f, 540f), new SwayZone(260f, 380f, P(470f, 640f), P(340f, 450f), P(300f, 250f), P(560f, 220f))),
-                    new ActBend("head", P(400f, 480f), P(430f, 560f), P(370f, 460f), new SwayZone(190f, 270f, P(270f, 470f), P(330f, 400f), P(300f, 260f), P(560f, 220f))),
+                    new ActBend("head", P(390f, 470f), P(440f, 560f), P(380f, 450f), new SwayZone(190f, 270f, P(270f, 470f), P(330f, 400f), P(300f, 260f), P(560f, 220f))),
+                    new ActBend("neck", P(500f, 760f), P(530f, 820f), P(420f, 610f), new SwayZone(260f, 380f, P(470f, 640f), P(340f, 450f), P(300f, 250f), P(560f, 220f))),
+                    new ActBend("farshin", P(425f, 1165f), P(428f, 1110f), P(425f, 1215f), new SwayZone(60f, 100f, P(425f, 1165f), P(420f, 1400f), P(360f, 1470f))),
+                    new ActBend("far", P(450f, 930f), P(450f, 900f), P(445f, 980f), new SwayZone(60f, 100f, P(450f, 930f), P(425f, 1165f), P(420f, 1400f), P(360f, 1470f))),
+                    new ActBend("nearshin", P(522f, 1165f), P(522f, 1110f), P(522f, 1215f), new SwayZone(50f, 80f, P(522f, 1165f), P(520f, 1400f), P(470f, 1500f))),
+                    new ActBend("near", P(545f, 930f), P(545f, 900f), P(540f, 980f), new SwayZone(50f, 80f, P(545f, 930f), P(522f, 1165f), P(520f, 1400f), P(470f, 1500f))),
                     new ActBend("mane", P(1000f, 900f), P(950f, 840f), P(1300f, 1130f), new SwayZone(260f, 480f, P(1000f, 850f), P(1250f, 1050f), P(1500f, 1350f))),
                 },
-                StrongShare = 1.4f,
+                Pieces = new[]
+                {
+                    new ActPiece("stag_far", false, new[] { "far", "farshin" }),
+                    new ActPiece("stag_near", false, new[] { "near", "nearshin" }),
+                    new ActPiece("stag_head", true, new[] { "neck", "head" }),
+                },
+                GlowColor = new AuraColor(220, 255, 196),
                 Attack = new FoeAct
                 {
                     Tracks = new[]
                     {
-                        ("wind", "0:0 280:40 380:8"),
-                        ("go", "0:0 290:0 410:0.9i 450:1 760:1"),
-                        ("rot", "0:0 280:4 420:-4 520:3 760:1"),
-                        ("neck", "0:0 280:-17 420:-22 520:9o 640:4 760:6"),
-                        ("head", "0:0 280:-13 420:-19 520:11o 760:5"),
+                        ("wind", "0:0 280:46 360:24"),
+                        ("go", "0:0 290:0 410:0.36i 450:0.42 760:0.38"),
+                        ("rot", "0:0 280:5 450:-17i 760:-15"),
+                        ("up", "0:0 280:0 450:-10 760:-10"),
+                        ("neck", "0:0 280:-58 450:-82 540:-76 760:-78"),
+                        ("head", "0:0 280:-40 450:-46 540:-36 760:-40"),
+                        ("far", "0:0 280:-10 450:26 760:22"),
+                        ("farshin", "0:0 280:0 380:-40 450:-34 760:-30"),
+                        ("near", "0:0 280:12 450:-16 760:-12"),
+                        ("nearshin", "0:0 450:-14 760:-12"),
                         ("mane", "0:0 280:-6 450:9 620:-4 760:2"),
-                        ("up", "0:0 280:0 360:16 450:0i"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(150f, ActFxKind.Light, 26, 24f, 46f, 420f, 0xc8f578, 0x8cf0d4) { At = P(420f, 330f), Box = P(900f, 700f), Direction = 180f, Spread = 60f, Near = 40f, Far = 160f },
-                        new ActFx(440f, ActFxKind.Light, 34, 24f, 50f, 700f, 0xc8f578, 0x8cf0d4, 0xf0ffc0) { At = P(260f, 300f), Box = P(240f, 260f), Direction = 200f, Spread = 120f, Near = 90f, Far = 300f },
-                        new ActFx(445f, ActFxKind.Ring, 1, 60f, 380f, 380f, 0xc8f578) { At = P(240f, 300f) },
-                        new ActFx(440f, ActFxKind.Leaf, 14, 16f, 32f, 760f, 0x3d5a38, 0x6e9048, 0x2c4030) { At = P(420f, 520f), Box = P(300f, 300f), Direction = 190f, Spread = 100f, Near = 60f, Far = 200f, Drop = 60f },
+                        new ActFx(100f, ActFxKind.Light, 26, 24f, 46f, 420f, 0xc8f578, 0x8cf0d4) { At = P(420f, 330f), Box = P(900f, 700f), Direction = 180f, Spread = 60f, Near = 40f, Far = 160f },
+                        new ActFx(440f, ActFxKind.Flash, 1, 50f, 210f, 240f, 0xdcffa0) { At = P(10f, 140f), OnHero = true },
+                        new ActFx(440f, ActFxKind.Light, 30, 22f, 46f, 700f, 0xc8f578, 0x8cf0d4, 0xf0ffc0) { At = P(20f, 140f), OnHero = true, Box = P(60f, 120f), Direction = 200f, Spread = 200f, Near = 60f, Far = 220f },
+                        new ActFx(440f, ActFxKind.Leaf, 14, 16f, 32f, 760f, 0x3d5a38, 0x6e9048, 0x2c4030) { At = P(40f, 160f), OnHero = true, Box = P(80f, 120f), Direction = 190f, Spread = 160f, Near = 50f, Far = 180f, Drop = 80f },
+                    },
+                },
+                Kick = new FoeAct
+                {
+                    Tracks = new[]
+                    {
+                        ("wind", "0:0 300:60 360:52"),
+                        ("go", "0:0 310:0 450:0.85i 760:0.8"),
+                        ("rot", "0:0 300:30 350:32 450:8i 540:-5 760:-4"),
+                        ("up", "0:0 300:46 350:50 450:12i 540:-4 760:0"),
+                        ("neck", "0:0 300:14 450:-26 760:-16"),
+                        ("head", "0:0 300:-22 450:-6 760:-8"),
+                        ("near", "0:0 300:84 370:92 450:62i 540:24 760:20"),
+                        ("nearshin", "0:0 300:-108 370:-60 450:-34i 540:-26 760:-22"),
+                        ("far", "0:0 300:62 370:74 450:46i 540:12 760:10"),
+                        ("farshin", "0:0 300:-116 370:-80 450:-40i 540:-16 760:-14"),
+                        ("mane", "0:0 300:-9 450:9 760:2"),
+                        ("shake", "0:0 445:0 450:9 640:0"),
+                    },
+                    Fx = new[]
+                    {
+                        new ActFx(440f, ActFxKind.Ring, 1, 60f, 430f, 480f, 0xc8f578) { At = P(30f, 4f), OnHero = true, Flat = 0.24f },
+                        new ActFx(440f, ActFxKind.Flash, 1, 50f, 190f, 220f, 0xdcffa0) { At = P(20f, 90f), OnHero = true },
+                        new ActFx(440f, ActFxKind.Wisp, 18, 40f, 120f, 700f, 0x8d8f70, 0x5f6a50) { At = P(30f, 6f), OnHero = true, Box = P(220f, 0f), Direction = -90f, Spread = 170f, Near = 30f, Far = 130f },
+                        new ActFx(440f, ActFxKind.Leaf, 16, 16f, 30f, 800f, 0x3d5a38, 0x6e9048, 0x2c4030) { At = P(30f, 10f), OnHero = true, Box = P(200f, 10f), Direction = -90f, Spread = 130f, Near = 50f, Far = 190f, Drop = 110f },
                     },
                 },
                 Hit = new FoeAct
@@ -257,9 +333,11 @@ namespace Depiction
                     Tracks = new[]
                     {
                         ("wind", "0:0 90:26o 420:0"),
-                        ("rot", "0:0 90:3o 420:0"),
-                        ("neck", "0:0 90:9o 260:-4 420:0"),
-                        ("head", "0:0 80:10o 250:-5 420:0"),
+                        ("rot", "0:0 90:4o 420:0"),
+                        ("neck", "0:0 90:12o 260:-4 420:0"),
+                        ("head", "0:0 80:12o 250:-5 420:0"),
+                        ("near", "0:0 90:9o 420:0"),
+                        ("far", "0:0 90:-6o 420:0"),
                         ("mane", "0:0 100:-9 260:6 420:0"),
                         ("shake", "0:10 300:0"),
                     },
@@ -271,27 +349,43 @@ namespace Depiction
                 },
                 Fall = new FoeAct
                 {
-                    LengthMs = 1600f,
+                    LengthMs = 3600f,
                     Tracks = new[]
                     {
-                        ("wind", "0:0 200:26o 1600:26"),
-                        ("rot", "0:0 200:4o 760:-6i 1600:-8"),
-                        ("up", "0:0 200:0 760:-44i 1600:-56"),
-                        ("neck", "0:0 200:9o 760:-19i 1600:-23"),
-                        ("head", "0:0 200:9o 760:-19 1600:-25"),
-                        ("mane", "0:0 200:-7 760:9 1600:12"),
-                        ("dark", "0:1 500:1 1300:0.5"),
-                        ("fade", "0:1 900:1 1600:0"),
+                        ("night", "0:0 700:1 2900:1 3600:0"),
+                        ("wind", "0:0 200:24o 3600:20"),
+                        ("rot", "0:0 200:4o 850:-8 1500:-8 2300:4 3600:7"),
+                        ("up", "0:0 300:0 850:-46 1450:-46 2200:10 3600:260i"),
+                        ("neck", "0:0 200:14o 850:-34 1450:-38 2250:10 3600:16"),
+                        ("head", "0:0 200:12o 850:-26 1450:-30 2250:6 3600:12"),
+                        ("near", "0:0 300:0 850:44 1500:44 2300:16 3600:30"),
+                        ("nearshin", "0:0 300:0 850:-96 1500:-96 2300:-40 3600:-60"),
+                        ("far", "0:0 300:0 850:26 1500:26 2300:6 3600:12"),
+                        ("farshin", "0:0 300:0 850:-74 1500:-74 2300:-14 3600:-30"),
+                        ("mane", "0:0 200:-7 850:8 2250:-8 3600:-14"),
+                        ("glow", "0:0 900:0 1500:0.35 2200:0.72 3600:0.85"),
+                        ("fade", "0:1 1700:1 2300:0.8 3500:0"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(300f, ActFxKind.Light, 60, 24f, 54f, 1300f, 0xc8f578, 0x8cf0d4, 0xf0ffc0) { At = P(760f, 850f), Box = P(1200f, 900f), Direction = -90f, Spread = 40f, Near = 90f, Far = 330f },
-                        new ActFx(800f, ActFxKind.Light, 60, 24f, 54f, 1300f, 0xc8f578, 0x8cf0d4, 0xf0ffc0) { At = P(760f, 900f), Box = P(1200f, 900f), Direction = -90f, Spread = 40f, Near = 90f, Far = 360f },
-                        new ActFx(700f, ActFxKind.Leaf, 34, 16f, 34f, 1100f, 0x3d5a38, 0x6e9048, 0x2c4030) { At = P(900f, 850f), Box = P(1000f, 600f), Direction = -70f, Spread = 160f, Near = 50f, Far = 190f, Drop = 110f },
+                        new ActFx(300f, ActFxKind.Light, 40, 20f, 44f, 1500f, 0xc8f578, 0x8cf0d4, 0xf0ffc0) { At = P(760f, 900f), Box = P(1300f, 900f), Direction = -90f, Spread = 40f, Near = 60f, Far = 240f },
+                        new ActFx(850f, ActFxKind.Ring, 1, 120f, 900f, 1300f, 0xc8f578) { At = P(745f, 1500f), Flat = 0.2f },
+                        new ActFx(1250f, ActFxKind.Ring, 1, 100f, 1000f, 1400f, 0x8cf0d4) { At = P(745f, 1500f), Flat = 0.2f },
+                        new ActFx(1650f, ActFxKind.Ring, 1, 80f, 1100f, 1500f, 0xf0ffc0) { At = P(745f, 1500f), Flat = 0.2f },
+                        new ActFx(950f, ActFxKind.Flash, 6, 40f, 110f, 2300f, 0x8cf0b0, 0xc8f578) { At = P(745f, 600f), Even = true, Alpha = 0.42f, Box = P(1500f, 0f), Flat = 13f },
+                        new ActFx(1500f, ActFxKind.Flash, 7, 30f, 90f, 2100f, 0xc8f578, 0x8cf0d4) { At = P(700f, 500f), Even = true, Alpha = 0.42f, Box = P(1700f, 0f), Flat = 15f },
+                        new ActFx(1000f, ActFxKind.Light, 70, 20f, 50f, 2100f, 0xc8f578, 0x8cf0d4, 0xf0ffc0) { At = P(760f, 1000f), Box = P(1400f, 1000f), Direction = -90f, Spread = 24f, Near = 160f, Far = 520f },
+                        new ActFx(1700f, ActFxKind.Light, 80, 20f, 54f, 2200f, 0xc8f578, 0x8cf0d4, 0xf0ffc0) { At = P(760f, 800f), Box = P(1300f, 1100f), Direction = -90f, Spread = 50f, Near = 160f, Far = 560f },
+                        new ActFx(1500f, ActFxKind.Leaf, 40, 16f, 34f, 2100f, 0x6e9048, 0x9cc060, 0x3d5a38) { At = P(900f, 800f), Box = P(1200f, 700f), Direction = -80f, Spread = 80f, Near = 120f, Far = 420f },
+                        new ActFx(2550f, ActFxKind.Light, 44, 18f, 44f, 1300f, 0xc8f578, 0xf0ffc0) { At = P(745f, 1050f), Even = true, Box = P(760f, 260f), Direction = 90f, Spread = 50f, Near = 20f, Far = 120f },
+                        new ActFx(2700f, ActFxKind.Flash, 2, 40f, 260f, 1150f, 0xdcffa0) { At = P(745f, 1090f), Even = true, Alpha = 0.8f, Box = P(1200f, 0f) },
+                        new ActFx(2750f, ActFxKind.Leaf, 26, 18f, 34f, 1100f, 0x6e9048, 0x9cc060) { At = P(745f, 1000f), Box = P(1300f, 500f), Direction = 90f, Spread = 120f, Near = 20f, Far = 140f },
+                        new ActFx(2500f, ActFxKind.Flash, 1, 160f, 900f, 1100f, 0xe8ffd0) { At = P(560f, 300f), Alpha = 0.6f },
+                        new ActFx(2600f, ActFxKind.Light, 60, 14f, 36f, 1700f, 0xc8f578, 0xf0ffc0, 0x8cf0d4) { At = P(700f, 200f), Box = P(1500f, 700f), Direction = 90f, Spread = 60f, Near = 60f, Far = 300f },
                     },
                 },
             },
-            // 茸の小人: it swings its staff down over its cap; the staff stays straight
+            // 茸の小人: it never strikes with its staff: it raises it and sends its spores to the hero, or lets them fall on itself (Cast)
             ["mushroom_folk"] = new FoeActs
             {
                 Clear = 135f,
@@ -305,23 +399,40 @@ namespace Depiction
                 {
                     new ActPiece("folk_arm", false, new[] { "staff", "arm" }, "cap"),
                 },
-                StrongShare = 1.4f,
                 Attack = new FoeAct
                 {
                     Tracks = new[]
                     {
-                        ("wind", "0:0 250:26 350:0"),
-                        ("go", "0:0 260:0 410:0.9i 450:1 760:1"),
-                        ("up", "0:0 260:0 350:20 450:0i"),
-                        ("rot", "0:0 250:10 450:-11i 760:-7"),
-                        ("arm", "0:0 250:22 450:-13i 520:-9 760:-11"),
-                        ("staff", "0:0 250:17 450:-27i 520:-22 760:-24"),
-                        ("cap", "0:0 250:7 450:-11 560:5 760:-3"),
+                        ("rot", "0:0 230:6 280:6 370:-5 760:-3"),
+                        ("arm", "0:0 230:52 280:54 370:30i 760:33"),
+                        ("staff", "0:0 230:2 280:4 370:-66i 440:-58 760:-60"),
+                        ("cap", "0:0 230:9 370:-8 500:4 760:-3"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(450f, ActFxKind.Light, 18, 18f, 34f, 600f, 0x96ecd4, 0xbee2be) { At = P(60f, 120f), Box = P(90f, 90f), Direction = 180f, Spread = 170f, Near = 40f, Far = 130f },
-                        new ActFx(445f, ActFxKind.Ring, 1, 20f, 150f, 260f, 0x96ecd4) { At = P(60f, 130f) },
+                        new ActFx(60f, ActFxKind.Light, 16, 12f, 22f, 300f, 0x96ecd4, 0xe6fff4) { At = P(60f, 90f), Ride = "folk_arm", Box = P(260f, 240f), Direction = 90f, Spread = 60f, Near = 6f, Far = 30f },
+                        new ActFx(170f, ActFxKind.Flash, 1, 24f, 100f, 240f, 0x96ecd4) { At = P(60f, 80f), Ride = "folk_arm" },
+                        new ActFx(345f, ActFxKind.Light, 34, 14f, 32f, 500f, 0x96ecd4, 0xbee2be, 0x8f8ad6) { At = P(60f, 80f), Ride = "folk_arm", To = P(120f, 170f), Land = 130f, Lift = 60f, Box = P(90f, 90f), Near = 10f, Far = 50f },
+                        new ActFx(345f, ActFxKind.Wisp, 12, 40f, 110f, 540f, 0x4d8f86, 0x6a62a8) { At = P(60f, 80f), Ride = "folk_arm", To = P(110f, 150f), Land = 130f, Lift = 40f, Box = P(70f, 70f), Near = 10f, Far = 50f },
+                        new ActFx(450f, ActFxKind.Flash, 1, 60f, 220f, 260f, 0x96ecd4) { At = P(0f, 130f), OnHero = true },
+                    },
+                },
+                Cast = new FoeAct
+                {
+                    Tracks = new[]
+                    {
+                        ("rot", "0:0 260:-3 760:0"),
+                        ("arm", "0:0 260:50o 600:54 760:50"),
+                        ("staff", "0:0 260:-10 600:-4 760:-8"),
+                        ("cap", "0:0 200:-7 420:7 760:0"),
+                        ("up", "0:0 260:8o 760:4"),
+                        ("glow", "0:0 380:0 480:0.22 760:0"),
+                    },
+                    Fx = new[]
+                    {
+                        new ActFx(120f, ActFxKind.Ring, 1, 60f, 330f, 620f, 0x96ecd4) { At = P(470f, 830f), Flat = 0.24f },
+                        new ActFx(160f, ActFxKind.Light, 34, 14f, 30f, 900f, 0x96ecd4, 0xbee2be, 0x8f8ad6) { At = P(460f, 60f), Box = P(760f, 120f), Direction = 90f, Spread = 30f, Near = 60f, Far = 210f },
+                        new ActFx(240f, ActFxKind.Flash, 1, 30f, 130f, 360f, 0x96ecd4) { At = P(60f, 80f), Ride = "folk_arm" },
                     },
                 },
                 Hit = new FoeAct
@@ -366,7 +477,6 @@ namespace Depiction
                 {
                     new ActBend("crown", P(450f, 430f), P(450f, 470f), P(460f, 150f)),
                 },
-                StrongShare = 1.35f,
                 Attack = new FoeAct
                 {
                     Tracks = new[]
@@ -431,7 +541,6 @@ namespace Depiction
                     new ActPiece("bud_left", false, new[] { "left" }),
                     new ActPiece("bud_right", false, new[] { "right" }),
                 },
-                StrongShare = 1.45f,
                 Attack = new FoeAct
                 {
                     Tracks = new[]
@@ -484,7 +593,7 @@ namespace Depiction
                     },
                 },
             },
-            // 散り葉の芽: the whirl of leaves turns about its middle for good
+            // 散り葉の芽: its body does not turn; the leaves that float round it do, and it sends them to the hero
             ["vine_crown_stag_sprout"] = new FoeActs
             {
                 Middle = P(357f, 375f),
@@ -492,66 +601,68 @@ namespace Depiction
                 {
                     new ActBend("root", P(342f, 650f), P(345f, 640f), P(342f, 700f)),
                 },
-                Layer = new ActLayer("whirl", P(355f, 375f)) { Spins = true },
-                StrongShare = 1.35f,
+                Orbit = new ActOrbit(P(355f, 420f), 470f, 14, 178f, 0x4f8a42, 0x8ab84e, 0x2f6644, 0xa8c860) { Flat = 0.36f, Tilt = -12f },
                 Idle = new FoeAct
                 {
                     PeriodMs = 6400f,
                     Tracks = new[]
                     {
-                        ("whirl", "0:0 6400:360l"),
+                        ("orbit", "0:0 6400:360l"),
                     },
                 },
                 Attack = new FoeAct
                 {
                     Tracks = new[]
                     {
-                        ("wind", "0:0 250:30 340:0"),
-                        ("go", "0:0 260:0 410:0.92i 450:1 760:1"),
-                        ("up", "0:0 250:16 450:0"),
-                        ("whirl", "0:0 250:-70 450:380i 760:900o"),
-                        ("big", "0:1 250:0.92 450:1.14 760:1.05"),
-                        ("root", "0:0 250:-14 450:24 760:9"),
+                        ("wind", "0:0 260:20 340:4"),
+                        ("go", "0:0 270:0 450:0.3i 760:0.28"),
+                        ("rot", "0:0 260:7 450:-9i 760:-5"),
+                        ("orbit", "0:0 260:150 450:420i 760:700o"),
+                        ("orbitR", "0:0 260:-0.4 330:-0.42 450:0.2o 760:0"),
+                        ("root", "0:0 260:-14 450:20 760:9"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(420f, ActFxKind.Leaf, 24, 16f, 32f, 560f, 0x4f8a42, 0x8ab84e, 0x2c5a40) { At = P(355f, 375f), Box = P(420f, 420f), Direction = 184f, Spread = 100f, Near = 90f, Far = 260f },
-                        new ActFx(430f, ActFxKind.Arc, 3, 210f, 280f, 300f, 0xc8f59a) { At = P(355f, 375f) },
+                        new ActFx(320f, ActFxKind.Leaf, 24, 18f, 34f, 660f, 0x4f8a42, 0x8ab84e, 0x2f6644) { At = P(355f, 400f), To = P(110f, 170f), Land = 130f, Lift = 50f, Box = P(360f, 300f), Near = 30f, Far = 120f },
+                        new ActFx(445f, ActFxKind.Claw, 3, 80f, 120f, 220f, 0xd8f5a8) { At = P(10f, 140f), OnHero = true, Box = P(50f, 110f), Direction = 200f, Near = 20f, Far = 50f },
                     },
                 },
                 Hit = new FoeAct
                 {
                     Tracks = new[]
                     {
-                        ("wind", "0:0 90:44o 420:0"),
-                        ("up", "0:0 100:12o 420:0"),
-                        ("whirl", "0:0 110:-96o 420:0"),
-                        ("big", "0:1 80:0.9o 220:1.05 420:1"),
+                        ("wind", "0:0 90:40o 420:0"),
+                        ("rot", "0:0 90:12o 420:0"),
+                        ("up", "0:0 100:10o 420:0"),
+                        ("orbit", "0:0 110:-60o 420:0"),
+                        ("orbitR", "0:0 90:0.42o 420:0"),
                         ("root", "0:0 90:-22o 240:14 420:0"),
                         ("shake", "0:11 300:0"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(20f, ActFxKind.Leaf, 12, 14f, 28f, 620f, 0x4f8a42, 0x8ab84e, 0x2c5a40) { At = P(355f, 375f), Box = P(400f, 400f), Direction = -20f, Spread = 220f, Near = 50f, Far = 150f, Drop = 60f },
+                        new ActFx(20f, ActFxKind.Leaf, 10, 14f, 28f, 620f, 0x4f8a42, 0x8ab84e, 0x2c5a40) { At = P(355f, 375f), Box = P(400f, 400f), Direction = -20f, Spread = 220f, Near = 50f, Far = 150f, Drop = 60f },
                     },
                 },
                 Fall = new FoeAct
                 {
+                    LengthMs = 1300f,
                     Tracks = new[]
                     {
-                        ("up", "0:0 1000:-22"),
-                        ("whirl", "0:0 1000:560o"),
-                        ("big", "0:1 160:1.08 420:0.95 1000:0.42i"),
-                        ("root", "0:0 500:16 1000:26"),
-                        ("dark", "0:1 300:1 850:0.5"),
+                        ("up", "0:0 160:12o 1300:-14"),
+                        ("rot", "0:0 160:8o 700:-8 1300:-12"),
+                        ("big", "0:1 160:1.05 700:0.92 1300:0.72"),
+                        ("orbit", "0:0 1300:620o"),
+                        ("orbitR", "0:0 200:0.25 500:-0.3 1300:1.3i"),
+                        ("root", "0:0 500:16 1300:26"),
+                        ("dark", "0:1 500:1 1100:0.55"),
                         ("glow", "0:0 160:0.3 420:0"),
-                        ("fade", "0:1 600:1 1000:0"),
+                        ("fade", "0:1 800:1 1300:0"),
                     },
                     Fx = new[]
                     {
-                        new ActFx(160f, ActFxKind.Leaf, 26, 18f, 36f, 860f, 0x4f8a42, 0x8ab84e, 0x2c5a40) { At = P(355f, 375f), Box = P(460f, 460f), Spread = 360f, Near = 80f, Far = 240f, Drop = 60f },
-                        new ActFx(460f, ActFxKind.Leaf, 26, 18f, 36f, 860f, 0x4f8a42, 0x8ab84e, 0x2c5a40) { At = P(355f, 375f), Box = P(360f, 360f), Spread = 360f, Near = 80f, Far = 240f, Drop = 60f },
-                        new ActFx(400f, ActFxKind.Light, 26, 18f, 38f, 960f, 0xc4ec78, 0xaade8c) { At = P(355f, 375f), Box = P(260f, 260f), Direction = -90f, Spread = 90f, Near = 60f, Far = 220f },
+                        new ActFx(520f, ActFxKind.Leaf, 34, 18f, 36f, 1000f, 0x4f8a42, 0x8ab84e, 0x2c5a40) { At = P(355f, 375f), Box = P(460f, 460f), Spread = 360f, Near = 80f, Far = 260f, Drop = 60f },
+                        new ActFx(480f, ActFxKind.Light, 34, 18f, 38f, 1100f, 0xc4ec78, 0xaade8c) { At = P(355f, 375f), Box = P(320f, 320f), Direction = -90f, Spread = 90f, Near = 60f, Far = 240f },
                     },
                 },
             },
@@ -571,7 +682,6 @@ namespace Depiction
                     new ActPiece("bloom_head", false, new[] { "flower", "stem" }),
                     new ActPiece("bloom_vine", true, new[] { "tip", "vine" }),
                 },
-                StrongShare = 1.4f,
                 Attack = new FoeAct
                 {
                     Tracks = new[]
@@ -639,7 +749,6 @@ namespace Depiction
                     new ActPiece("moth_low", false, new[] { "low" }),
                     new ActPiece("moth_near", false, new[] { "near" }),
                 },
-                StrongShare = 1.35f,
                 Attack = new FoeAct
                 {
                     Tracks = new[]
@@ -707,7 +816,6 @@ namespace Depiction
                     new ActPiece("imp_arm", true, new[] { "arm" }),
                 },
                 Layer = new ActLayer("hood", P(232f, 410f)) { Tilts = true, Front = true },
-                StrongShare = 1.3f,
                 Idle = new FoeAct
                 {
                     PeriodMs = 5200f,
@@ -790,7 +898,6 @@ namespace Depiction
                     new ActPiece("hop_front", true, new[] { "front" }),
                     new ActPiece("hop_back", true, new[] { "back" }),
                 },
-                StrongShare = 1.3f,
                 Idle = new FoeAct
                 {
                     PeriodMs = 4400f,
@@ -867,7 +974,6 @@ namespace Depiction
                     new ActBend("stalk", P(505f, 170f), P(500f, 185f), P(535f, 85f), new SwayZone(60f, 100f, P(505f, 170f), P(540f, 75f), P(600f, 35f), P(650f, 55f))),
                     new ActBend("roots", P(430f, 740f), P(430f, 735f), P(440f, 880f)),
                 },
-                StrongShare = 1.3f,
                 Idle = new FoeAct
                 {
                     PeriodMs = 4800f,
@@ -976,7 +1082,6 @@ namespace Depiction
                     new ActPiece("piper_s1", false, new[] { "s1", "bough" }, "hood"),
                     new ActPiece("piper_s2", false, new[] { "s2", "bough" }, "hood"),
                 },
-                StrongShare = 1.4f,
                 Attack = new FoeAct
                 {
                     Tracks = new[]

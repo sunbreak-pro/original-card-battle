@@ -32,8 +32,9 @@ namespace Depiction
                 }
                 case ActFxKind.Leaf:
                 {
-                    double edge = Math.Abs(y) - 0.32 * (1.0 - x * x / (0.875 * 0.875));
-                    return Math.Abs(x) >= 0.875 ? 0f : (float)(Edge(edge) * (1.0 - 0.4 * Line(y, 0.03)));
+                    // Its lower half lies in the shade.
+                    double edge = Math.Abs(y) - 0.46 * (1.0 - x * x / (0.875 * 0.875));
+                    return Math.Abs(x) >= 0.875 ? 0f : (float)(Edge(edge) * (y > 0.0 ? 0.8 : 1.0) * (1.0 - 0.4 * Line(y, 0.03)));
                 }
                 case ActFxKind.Petal:
                 {
