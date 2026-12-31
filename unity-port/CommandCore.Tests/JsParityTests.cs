@@ -25,7 +25,7 @@ namespace CommandCore.Tests
             var ranks = row.GetProperty("rank").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32());
             var stance = row.GetProperty("stance").GetString() switch
             {
-                "water" => CommandStance.Water, "wall" => CommandStance.IronWall, "change" => CommandStance.Shifting, _ => CommandStance.None,
+                "water" => CommandStance.Water, "wall" => CommandStance.IronWall, "change" => CommandStance.Shifting, "moon" => CommandStance.Moon, _ => CommandStance.None,
             };
             int guard = row.GetProperty("guard").GetInt32();
             var rng = new SeededRng(1);

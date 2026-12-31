@@ -117,7 +117,15 @@ namespace CommandCore
         Water,
         IronWall,
         Shifting,
+        Moon,
     }
+
+    /// <summary>
+    /// command_battle_v1 §7: a 系譜. In its stance the derived techniques it holds gain <see cref="CommandRules.LineagePower"/>.
+    /// Deck is the choice of techniques the preparation screen offers for it.
+    /// </summary>
+    public sealed record LineageDef(
+        string Id, string Name, CommandStance Stance, IReadOnlyList<string> Chains, IReadOnlyList<string> Deck);
 
     public static class CommandRules
     {
@@ -135,8 +143,12 @@ namespace CommandCore
 
         public const int WaterGap = 2;
         public const int WaterRecovery = 1;
-        public const int IronWallGuard = 4;
+        public const int IronWallGuard = 6;
         public const int ShiftingPower = 3;
+
+        /// <summary>月の構え: a technique's blow on an enemy whose next attack is weakened or who is slowed.</summary>
+        public const int MoonPower = 3;
+        public const int LineagePower = 3;
 
         /// <summary>The kinds that hold more techniques than a fight takes; empty when the choice is allowed.</summary>
         public static IReadOnlyList<CommandKind> OverfullKinds(IEnumerable<string> commandIds)

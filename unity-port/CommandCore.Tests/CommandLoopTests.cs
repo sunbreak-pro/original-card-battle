@@ -43,6 +43,23 @@ namespace CommandCore.Tests
         }
 
         [Test]
+        public void EveryChainIsInALineageAndEveryDeckFits()
+        {
+            var held = LineageCatalog.All.SelectMany(l => l.Chains).ToList();
+            Assert.Multiple(() =>
+            {
+                Assert.That(held.Distinct(), Is.EquivalentTo(ChainCatalog.All.Select(c => c.Id)));
+                Assert.That(held.GroupBy(c => c).Max(g => g.Count()), Is.LessThanOrEqualTo(2));
+                Assert.That(LineageCatalog.All.Select(l => l.Stance), Is.Unique);
+                foreach (var lineage in LineageCatalog.All)
+                {
+                    Assert.That(lineage.Deck, Has.Count.EqualTo(9), lineage.Id);
+                    Assert.That(CommandRules.OverfullKinds(lineage.Deck), Is.Empty, lineage.Id);
+                }
+            });
+        }
+
+        [Test]
         public void Refuses()
         {
             var battle = Boards.Open("wait", 1, 1, Nine);

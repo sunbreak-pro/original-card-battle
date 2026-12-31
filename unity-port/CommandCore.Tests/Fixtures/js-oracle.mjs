@@ -40,8 +40,12 @@ for (const c of [...CB.COMBOS, ...CB.GRANDS]) {
   run(`${c.id} two foes`, "hit", 3, seq, { twin: true });
   if (c.seq[0] in Object.fromEntries(CB.SOLOS.map((k) => [k.id, 1]))) for (const cell of [2, 3, 4]) run(`${c.id} of learned@${cell}`, "hit", cell, c.seq);
 }
-for (const stance of ["water", "wall", "change"]) for (const seq of [["iron", "parry"], ["shadow", "kesa"], ["kesa"], ["leap", "throw"], ["walk", "thrust", "over"], ["rise", "sweep"]])
+for (const stance of ["water", "wall", "change", "moon"]) for (const seq of [["iron", "parry"], ["shadow", "kesa"], ["kesa"], ["leap", "throw"], ["walk", "thrust", "over"], ["rise", "sweep"]])
   for (const cell of [2, 3, 4]) run(`${stance} ${seq}@${cell}`, "hit", cell, seq, { stance });
+for (const l of CB.LINES) for (const id of l.has) {
+  run(`${l.id} ${id}`, "hit", 3, CB.flat([...CB.COMBOS, ...CB.GRANDS].find((c) => c.id === id)), { stance: l.stance });
+  if (CB.SOLOS.some((k) => k.id === id)) run(`${l.id} learned ${id}`, "hit", 4, [id], { stance: l.stance });
+}
 
 writeFileSync(new URL("./js-oracle.json", import.meta.url), `[\n${rows.map((r) => JSON.stringify(r)).join(",\n")}\n]\n`);
 console.log(rows.length, "rows");

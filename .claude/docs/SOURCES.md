@@ -37,7 +37,7 @@ worktree ごとに設計書のコピーを持つので、main を取り込んで
 | 主題 | 元になる文書 | 持ち主 | 状態 | 読む担当 |
 | --- | --- | --- | --- | --- |
 | 戦闘のルールと数値 | `.claude/docs/battle_document/battle_core_v4.md` | battle | 現行。§19.4 の位置と特性の噛み合い（S9〜S11）未反映 | cards, design |
-| コマンド式の戦闘（技・派生技・スタンス） | `.claude/docs/battle_document/command_battle_v1.md` | battle | DRAFT。間合い・予兆・状態は `battle_core_v4.md` が持つ | cards, design, dungeon |
+| コマンド式の戦闘（技・派生技・系譜とスタンス） | `.claude/docs/battle_document/command_battle_v1.md` | battle | DRAFT。間合い・予兆・状態は `battle_core_v4.md` が持つ | cards, design, dungeon |
 | 戦闘の画面と操作 | `.claude/docs/battle_document/battle_ui_ux_v2.md` | battle | 現行。本文が正で、§10 / §11 / §13 は記録。狙うマスの色は `battle-visual-v1.md` を指す（#356） | design |
 | 戦闘コアの実装 | `unity-port/BattleCore/` | battle | C# が正 | cards |
 | コマンド式の戦闘の実装 | `unity-port/CommandCore/` | battle | C# が正 | cards |

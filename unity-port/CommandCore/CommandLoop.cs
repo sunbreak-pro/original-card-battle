@@ -104,7 +104,9 @@ namespace CommandCore
             {
                 bool dashes = def.Dash > 0 && IsStanding(core, target) && core.GapTo(target) > 0;
                 bool shifted = battle.Shifted || (battle.Stance == CommandStance.Shifting && dashes);
-                power = def.Power + grown + battle.Focus + bonus.Power + (shifted ? CommandRules.ShiftingPower : 0);
+                power = def.Power + grown + battle.Focus + bonus.Power + (shifted ? CommandRules.ShiftingPower : 0)
+                    + (battle.Stance == CommandStance.Moon && IsStanding(core, target) && IsWeakened(core.Enemies[target].Body) ? CommandRules.MoonPower : 0)
+                    + (def.ChainId != null ? LineageCatalog.PowerFor(battle.Stance, def.ChainId) : 0);
             }
             int guard = 0;
             if (def.ChainId != null)
@@ -254,7 +256,7 @@ namespace CommandCore
             turn.Events.Add(new ChainSetOff(chain, from, turn.Battle.UsedThisTurn) { Unit = target });
             if (turn.Core.Result != GameResult.Ongoing) return;
 
-            int power = chain.Power + bonus + (ChainCatalog.Flatten(chain).Sum(turn.Battle.RankOf) * CommandRules.RankAdd);
+            int power = chain.Power + LineageCatalog.PowerFor(turn.Battle.Stance, chain.Id) + bonus + (ChainCatalog.Flatten(chain).Sum(turn.Battle.RankOf) * CommandRules.RankAdd);
             var near = turn.Core.Living.Where(u => turn.Core.GapTo(u) <= chain.Far).OrderBy(u => turn.Core.GapTo(u)).ToList();
             if (near.Count > 0)
             {
@@ -288,6 +290,8 @@ namespace CommandCore
                 _ => throw new ArgumentOutOfRangeException(nameof(def), def.LitWhen, "Unknown condition."),
             };
         }
+
+        private static bool IsWeakened(CombatantState body) => body.Dulled > 0 || body.Statuses.Has(StatusKind.Slow);
 
         private static bool IsAttack(EnemyActionDef action) => action.Attribute == BattleAttribute.Attack;
 
