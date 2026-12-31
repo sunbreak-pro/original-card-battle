@@ -40,7 +40,7 @@ namespace Trial.Battle
             }
             Move();
             _arts = new PictureSway[arts.Length];
-            _flashes = new PictureSway[arts.Length];
+            _flashes = new PictureSway[flashes?.Length ?? 0];
             for (int i = 0; i < arts.Length; i++)
             {
                 float[] moves = _body;
@@ -48,7 +48,7 @@ namespace Trial.Battle
                 if (whole) moves = _layer;
                 else if (names != null && names[i] != FoeActs.BodyPart) moves = _pieces[Array.FindIndex(acts.Pieces, p => p.Name == names[i])];
                 _arts[i] = PictureSway.On(arts[i], whole ? 1 : grid.Columns, whole ? 1 : grid.Rows, moves);
-                _flashes[i] = PictureSway.On(flashes[i], whole ? 1 : grid.Columns, whole ? 1 : grid.Rows, moves);
+                if (flashes != null) _flashes[i] = PictureSway.On(flashes[i], whole ? 1 : grid.Columns, whole ? 1 : grid.Rows, moves);
             }
         }
 
@@ -66,8 +66,8 @@ namespace Trial.Battle
         public SwayPoint Moved(SwayPoint at) => Moved(at, null);
 
         /// <summary>
-        /// The motion of `artId`'s standing picture from `seconds` on, or null when FigureSway has no values for it. `arts` and
-        /// their flash cuts are the one picture, or all of FoeActs.PartNames in order.
+        /// The motion of `artId`'s standing picture from `seconds` on, or null when FigureSway has no values for it. `arts` is
+        /// the one picture, or all of FoeActs.PartNames in order; `flashes` cuts the flash to it, null when the flash is not cut.
         /// </summary>
         public static FigureIdle Of(string artId, FoeActs acts, RawImage[] arts, RawImage[] flashes, float seconds)
         {
