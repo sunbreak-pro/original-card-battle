@@ -113,7 +113,7 @@ namespace Trial.Battle.Flow.Tests
         public void TheWholeRoster_AndTheTrio_PlayWithNoPlanMismatch_AndEveryEventItsLength()
         {
             var fights = Enemies.All.Select(d => (Id: d.Id, More: (List<string>)null, Cells: 6)).ToList();
-            fights.Add((Pair[0], new List<string> { Pair[1], "shadow_hound" }, 8));
+            fights.Add((Pair[0], new List<string> { Pair[1], "sprout_stag" }, 8));
             foreach (var (id, more, cells) in fights)
             {
                 Microtasks.Reset();

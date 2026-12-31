@@ -103,13 +103,13 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheHoundsLunge_AimsThickensAndFrames()
         {
-            // The hound on cell 5 shows 跳びかかり (1〜2, 間合い 2 以上: 威力 +3, then 前へ 2): it aims at
-            // 2 and 3, thickens 2, and lands on 3, next to the player.
+            // The hound on cells 5 and 6 shows 跳びかかり (1〜2, 間合い 2 以上: 威力 +3, then 前へ 2): it aims at
+            // 2 and 3, thickens 2, and lands on 3 and 4, next to the player.
             var (state, _, frame) = Begun(ThresholdHound, 2);
             Assert.That(state.Omen.ActionId, Is.EqualTo("lunge_in"));
             Assert.That(frame.Floor.AimCells, Is.EqualTo(new[] { 2, 3 }));
             Assert.That(frame.Floor.DenseCells, Is.EqualTo(new[] { 2 }));
-            Assert.That(frame.Floor.MoveCells, Is.EqualTo(new[] { 3 }));
+            Assert.That(frame.Floor.MoveCells, Is.EqualTo(new[] { 3, 4 }));
         }
 
         [Test]
@@ -124,7 +124,7 @@ namespace Depiction.Bridge.Tests
             DepictionFrame turnEnd = written.First(e => e.Kind == DepictionEventKind.TurnEnd).After;
             Assert.That(turnEnd.Floor.EnemyCell, Is.EqualTo(5));
             Assert.That(turnEnd.Floor.DenseCells, Is.EqualTo(new[] { 2 }));
-            Assert.That(turnEnd.Floor.MoveCells, Is.EqualTo(new[] { 3 }));
+            Assert.That(turnEnd.Floor.MoveCells, Is.EqualTo(new[] { 3, 4 }));
 
             DepictionFrame next = written.Last().After;
             Assert.That(end.State.Enemy.Cell, Is.EqualTo(3));

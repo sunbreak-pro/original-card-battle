@@ -224,15 +224,15 @@ namespace Depiction.Bridge.Tests
 
         /// <summary>
         /// The unattended player never walks up to an enemy that shoots from the far end, so a fight can stand still:
-        /// under seed 2 the hound falls, 2 HP are left, and the archer six cells away is neither reached nor in reach.
-        /// The lines that open with the two, play seed 3 in its place, and those that open with 枝の小鬼 seed 5, as those of はじけ種 and 枝の小鬼 do for seed 1; the rules are not at fault, a person has the cards that close the gap.
+        /// under seed 2 the hound falls, 2 HP are left, and the shooter at the far end is neither reached nor in reach.
+        /// The lines that open with the two, play seed 5 in its place, as do those that open with 枝の小鬼, as those of はじけ種 and 枝の小鬼 do for seed 1; the rules are not at fault, a person has the cards that close the gap.
         /// </summary>
         private static int PlayedSeed(string[] line, int seed)
         {
             if (line[0] == "forest_pelter" && line[1] == "twig_imp" && seed == 1) return 5;
             if (seed != 2) return seed;
             if (line[0] == "twig_imp") return 5;
-            return line[0] == "shadow_hound" && line[1] == "mist_archer" ? 3 : seed;
+            return line[0] == "shadow_hound" && (line[1] == "crossbow_hunter" || line[1] == "mist_archer") ? 5 : seed;
         }
 
         /// <summary>
@@ -259,11 +259,11 @@ namespace Depiction.Bridge.Tests
                     }
                 }
             }
-            // The ordered pairs less the 25 of two large enemies; the seventeen one-cell enemies in threes.
-            Assert.That(fitted, Is.EqualTo(22 * 22 - 25 + 17 * 17 * 17));
-            Assert.That(threes, Is.EqualTo(17 * 17 * 17));
+            // The ordered pairs less the 36 of two large enemies; the sixteen one-cell enemies in threes.
+            Assert.That(fitted, Is.EqualTo(22 * 22 - 36 + 16 * 16 * 16));
+            Assert.That(threes, Is.EqualTo(16 * 16 * 16));
             List<string[]> cases = PairsThatFit().Select(c => new[] { (string)c.Arguments[0], (string)c.Arguments[1] }).ToList();
-            Assert.That(cases.Count, Is.EqualTo(22 * 22 - 25), "one case per two-enemy line that fits");
+            Assert.That(cases.Count, Is.EqualTo(22 * 22 - 36), "one case per two-enemy line that fits");
             Assert.That(cases.Sum(c => LinesBeginningWith(c[0], c[1]).Count), Is.EqualTo(fitted), "the cases play every line that fits");
         }
 

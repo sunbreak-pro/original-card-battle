@@ -23,7 +23,7 @@ namespace BattleCore.Tests
                 Assert.That(ChainOrder.Nine.Count, Is.EqualTo(9));
                 Assert.That(ChainOrder.Nine[2].EnemyIds, Is.EqualTo(new[] { "polearm_warped", "crossbow_hunter" }), "roster §9's third is the pair");
                 Assert.That(ChainOrder.Nine.Select(b => b.Layer), Is.Ordered, "the layer only goes down");
-                Assert.That(ChainOrder.Nine.Select(b => b.FieldCells), Is.EqualTo(new[] { 6, 6, 7, 6, 6, 7, 6, 6, 7 }), "7 for a size-2 enemy and for the pair");
+                Assert.That(ChainOrder.Nine.Select(b => b.FieldCells), Is.EqualTo(new[] { 7, 6, 7, 6, 6, 7, 6, 6, 7 }), "7 for a size-2 enemy and for the pair");
                 Assert.That(ChainOrder.Nine.SelectMany(b => b.Defs), Has.None.Null, "every id is one the core knows");
             });
         }
