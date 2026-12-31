@@ -229,6 +229,23 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
+        public void TheFieldIsTold_WhichWindupSwellsTheEnemy_AndWhichEndsIt()
+        {
+            var script = new DepictionScript { Opening = Frame() };
+            script.Events.Add(TurnStart(1, Frame()));
+            Cue Windup() => new Cue { Kind = CueKind.EnemyWindup, Target = UnitSide.Enemy, System = StrikeSystem.Strike };
+            DepictionEvent swell = EnemyAction(2, "ふくらむ", Frame(), Windup()), burst = EnemyAction(3, "自爆", Frame(), Windup());
+            swell.Fuse = true;
+            burst.SelfDestruct = true;
+            script.Events.Add(swell);
+            script.Events.Add(burst);
+            script.Events.Add(EnemyAction(4, "突き", Frame(), Windup()));
+            Rig rig = Scripted(script);
+            Assert.That(rig.RunUntil(() => rig.Field.Deeds.Count == 3, 60_000f), Is.True);
+            Assert.That(rig.Field.Deeds, Is.EqualTo(new[] { EnemyDeed.Fuse, EnemyDeed.Burst, EnemyDeed.Blow }));
+        }
+
+        [Test]
         public void AnHpChange_FloatsTheNumberAlone_WhileTheLogNamesTheCause()
         {
             var script = new DepictionScript { Opening = Frame() };

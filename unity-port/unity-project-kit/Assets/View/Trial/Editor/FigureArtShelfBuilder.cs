@@ -31,7 +31,7 @@ namespace Trial.Tools
             for (int i = 0; i < found.Length; i++)
             {
                 FigureArt a = found[i];
-                entries[i] = new FigureArtShelf.Entry { id = a.id, idle = a.idle, act = a.act, hit = a.hit, down = a.down, parts = PartsOf(a.id) };
+                entries[i] = new FigureArtShelf.Entry { id = a.id, idle = a.idle, act = a.act, hit = a.hit, down = a.down, parts = PartsOf(a.id), leaves = LeavesOf(a.id) };
             }
 
             EnsureFolder("Assets/View", "Resources");
@@ -63,17 +63,35 @@ namespace Trial.Tools
         /// <summary>The figure's cut parts from its `rig` folder; none unless every one is there, so the figure is never drawn with a hole.</summary>
         private static Sprite[] PartsOf(string id)
         {
-            if (id != FigureRig.ArtId || !AssetDatabase.IsValidFolder(CharacterArt.Folder(id) + "/rig")) return Array.Empty<Sprite>();
-            var parts = new Sprite[FigureRig.Parts.Count];
+            string[] names = PartNamesOf(id);
+            if (names.Length == 0 || !AssetDatabase.IsValidFolder(CharacterArt.Folder(id) + "/rig")) return Array.Empty<Sprite>();
+            var parts = new Sprite[names.Length];
             for (int i = 0; i < parts.Length; i++)
             {
-                string path = CharacterArt.PartPathOf(id, FigureRig.Parts[i].Name);
+                string path = CharacterArt.PartPathOf(id, names[i]);
                 parts[i] = AssetDatabase.LoadAssetAtPath<Sprite>(path);
                 if (parts[i]) continue;
                 Debug.LogWarning("[Trial] " + path + " is missing or not imported as a Sprite; \"" + id + "\" keeps its whole standing picture.");
                 return Array.Empty<Sprite>();
             }
             return parts;
+        }
+
+        private static Sprite LeavesOf(string id)
+        {
+            if (!(EnemyActs.Of(id)?.Orbit?.Painted > 0)) return null;
+            string path = CharacterArt.PartPathOf(id, FoeActs.LeavesPart);
+            var leaves = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (!leaves) Debug.LogWarning("[Trial] " + path + " is missing or not imported as a Sprite; plain leaves circle \"" + id + "\".");
+            return leaves ? leaves : null;
+        }
+
+        private static string[] PartNamesOf(string id)
+        {
+            if (id != FigureRig.ArtId) return EnemyActs.Of(id)?.PartNames() ?? Array.Empty<string>();
+            var names = new string[FigureRig.Parts.Count];
+            for (int i = 0; i < names.Length; i++) names[i] = FigureRig.Parts[i].Name;
+            return names;
         }
 
         private static void EnsureFolder(string parent, string name)
@@ -87,7 +105,7 @@ namespace Trial.Tools
             for (int i = 0; i < a.Length; i++)
             {
                 FigureArtShelf.Entry x = a[i], y = b[i];
-                if (x == null || x.id != y.id || x.idle != y.idle || x.act != y.act || x.hit != y.hit || x.down != y.down || !SameParts(x.parts, y.parts)) return false;
+                if (x == null || x.id != y.id || x.idle != y.idle || x.act != y.act || x.hit != y.hit || x.down != y.down || x.leaves != y.leaves || !SameParts(x.parts, y.parts)) return false;
             }
             return true;
         }
