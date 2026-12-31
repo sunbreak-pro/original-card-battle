@@ -9,7 +9,7 @@
 //   debug         ?debug: TrialBoot.DebugView (window.__ocb) and the context-menu commands (dump / open / delete / stale)
 //   saveFolder    the folder under Application.persistentDataPath the save files live in ("trial")
 //   noStorage     storage blocked (a private window): the game plays from memory and says nothing is kept
-//   lineageSeed   はじめから's lineage seed (0: the JS's time ^ random)
+//   fixedLineageSeed   はじめから's lineage seed (0: the JS's time ^ random)
 //   reducedMotion prefers-reduced-motion: reduce (CssTime.ReducedMotion)
 //   vSync         requestAnimationFrame pacing (vSyncCount 1); off: 60 fps. The Editor is also held at 60 fps while its Game view VSync is off
 //
@@ -51,8 +51,9 @@ namespace Trial.Boot
         [Tooltip("Storage blocked (a private window): the game plays from memory and says nothing is kept.")]
         public bool noStorage;
 
+        // Not named lineageSeed: Trial.unity holds a number under that name, and every はじめから drew the same wood from it.
         [Tooltip("はじめから's lineage seed. 0: the JS's (Date.now() ^ random) >>> 0.")]
-        public long lineageSeed;
+        public long fixedLineageSeed;
 
         [Tooltip("prefers-reduced-motion: reduce (CSS animations and meta tweens 1 ms, the exploration's short timings).")]
         public bool reducedMotion;
@@ -151,7 +152,7 @@ namespace Trial.Boot
                 Store = _store,
                 Keeper = _keeper,
                 Autobattle = autobattle,
-                LineageSeed = unchecked((ulong)lineageSeed),
+                LineageSeed = unchecked((ulong)fixedLineageSeed),
             });
 
             // js: app/main.js:407 — ?debug exposes window.__ocb
@@ -380,7 +381,7 @@ namespace Trial.Boot
             if (!debug || _store == null) return;
             Saves.ClearAll(_store);
             _store.Remove(Saves.BrokenKey);
-            // 出立's draft is keyed by the lineage seed: a fixed lineageSeed would read the deleted lineage's draft back
+            // 出立's draft is keyed by the lineage seed: a fixed seed would read the deleted lineage's draft back
             _store.Remove(DepartureScene.DraftKey);
             Debug.Log("[trial] the save was deleted (the game in progress keeps its own until it writes)");
         }
