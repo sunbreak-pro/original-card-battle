@@ -174,10 +174,7 @@ namespace Trial.Kit
             for (int i = 0; i < cells; i++)
             {
                 OcbFloorTile t = At(Ocb.FloorTile(pg, cw - 6f), DsLayout.FloorX0 + i * cw + 3f, DsLayout.FloorY);
-                var th = new List<OcbThreat>();
-                if (i == 1) th.Add(new OcbThreat(45f));
-                if (i == 2) th.Add(new OcbThreat(45f, true));
-                t.SetThreat(th, i == 3);
+                t.SetThreat(i == 1 || i == 2, i == 2, i == 3);
                 if (i == enemy) t.ReachOpacity = 1f;
             }
             int gap = enemy - player - 1;
@@ -350,27 +347,27 @@ namespace Trial.Kit
             At(Ocb.StatusTip(pg, "insight", "1"), x, y);
             At(Ocb.StanceTip(pg, "水の構え", 2, "間合い 2 以上で始まるターンにスタミナ回復 +2"), x + 360f, y);
 
-            Note(pg, "StatusPanel self (7 chips → +n), foe elite with a swatch, foe at Guard 0", x + 720f, y - 22f, 800f);
+            Note(pg, "StatusPanel self (7 chips → +n), foe elite with a mark, foe at Guard 0", x + 720f, y - 22f, 800f);
             At(Ocb.StatusPanel(pg, new OcbStatusPanelData
             {
                 Side = "self", Hp = 37, MaxHp = 50, Loss = 6, Guard = 12,
                 Chips = { new OcbChipData("focus", 1), new OcbChipData("empower", 2), new OcbChipData("regen", 1), new OcbChipData("agile", 1),
                     new OcbChipData("insight", 1), new OcbChipData("bleed", 2), new OcbChipData("slow", 1) },
             }), x + 720f, y);
-            At(Ocb.StatusPanel(pg, new OcbStatusPanelData { Side = "foe", Hp = 48, MaxHp = 60, Guard = 4, St = 7, Reserve = true, Elite = true, SwatchAngle = -45f,
+            At(Ocb.StatusPanel(pg, new OcbStatusPanelData { Side = "foe", Hp = 48, MaxHp = 60, Guard = 4, St = 7, Reserve = true, Elite = true, Mark = 1,
                 Chips = { new OcbChipData("brittle", 2) } }), x + 1040f, y);
             At(Ocb.StatusPanel(pg, new OcbStatusPanelData { Side = "foe", Hp = 20, MaxHp = 30, Guard = 0, St = 3 }), x + 1270f, y);
 
-            Note(pg, "StanceSlot: self ×2, foe + swatch, 「+n」, empty, empty foe", x + 1500f, y - 22f, 400f);
+            Note(pg, "StanceSlot: self ×2, foe + mark, 「+n」, empty, empty foe", x + 1500f, y - 22f, 400f);
             At(Ocb.StanceSlot(pg, new OcbStanceData { Name = "水の構え", Count = 2 }), x + 1600f, y);
-            At(Ocb.StanceSlot(pg, new OcbStanceData { Name = "威圧の構え", Foe = true, SwatchAngle = 45f }), x + 1600f, y + 58f);
+            At(Ocb.StanceSlot(pg, new OcbStanceData { Name = "威圧の構え", Foe = true, Mark = 0 }), x + 1600f, y + 58f);
             At(Ocb.StanceSlot(pg, new OcbStanceData { More = 2 }), x + 1600f, y + 116f);
             At(Ocb.StanceSlot(pg, new OcbStanceData { Empty = true }), x + 1600f, y + 174f);
             OcbStanceSlot hs = At(Ocb.StanceSlot(pg, new OcbStanceData { Empty = true, Foe = true }), x + 1600f, y + 232f);
             hs.Hover = true;
 
             y = 430f;
-            Note(pg, "Omen: every kind, one that will not reach, one lit; the strip", x, y - 22f, 1200f);
+            Note(pg, "Omen: every kind, one that will not reach, one lit, one of several enemies'", x, y - 22f, 1200f);
             string[] kinds = { "攻撃", "防御", "移動", "構え", "技", "状態", "休み", "攻撃", "攻撃" };
             for (int i = 0; i < kinds.Length; i++)
             {
@@ -378,13 +375,9 @@ namespace Trial.Kit
                 if (kinds[i] == "状態") { d.StatusIcons.Add("slow"); d.StatusIcons.Add("fatigue"); }
                 d.Miss = i == 7;
                 d.Lit = i == 8;
+                if (i == 1) d.Mark = 1;
                 At(Ocb.Omen(pg, d), x + i * 160f, y);
             }
-            for (int i = 0; i < 3; i++)
-            {
-                At(Ocb.OmenStrip(pg, new[] { 45f, -45f, 90f }[i]), x + 1500f + i * 110f, y + 60f);
-            }
-
             y = 600f;
             Note(pg, "StaminaPlate (P replays the lit pip), Pile (hover)", x, y - 22f, 600f);
             At(Ocb.StaminaPlate(pg, new OcbStaminaData { St = 6, Max = 10, Pay = 2, ShowPay = true, Next = 2, Lit = { 3 } }), x, y);
@@ -449,23 +442,22 @@ namespace Trial.Kit
             Ui.Place(Ocb.Icon(pg, "sword", 48f, DsTokens.Phosphor, width: 3f).rectTransform, x0 + 256f, y);
             Ui.Place(Ocb.Icon(pg, "no-such-icon", 48f).rectTransform, x0 + 320f, y);
 
-            Note(pg, "swatch(angle, 22 / 16), hatch on FloorTile (setThreat: 45, −45, 90 boundary, move, both)", x0 + 440f, y - 24f, 1000f);
-            float[] angles = { 45f, -45f, 90f };
+            Note(pg, "the enemies' marks (26 / 18), FloorTile (setThreat: aimed, aimed, dense, move, both)", x0 + 440f, y - 24f, 1000f);
             for (int k = 0; k < 3; k++)
             {
-                At(Ocb.Swatch(pg, angles[k], 22f), x0 + 440f + k * 34f, y);
-                At(Ocb.Swatch(pg, angles[k], 16f), x0 + 440f + k * 34f, y + 30f);
+                Ui.Place(Ocb.EnemyMark(pg, k, 26f).rectTransform, x0 + 440f + k * 34f, y);
+                Ui.Place(Ocb.EnemyMark(pg, k, 18f).rectTransform, x0 + 440f + k * 34f, y + 32f);
                 OcbFloorTile t = At(Ocb.FloorTile(pg, 214f), x0 + 560f + k * 230f, y);
-                t.SetThreat(new[] { new OcbThreat(angles[k], k == 2) }, false);
+                t.SetThreat(true, k == 2, false);
             }
             OcbFloorTile mv = At(Ocb.FloorTile(pg, 214f), x0 + 1250f, y);
-            mv.SetThreat(null, true);
+            mv.SetThreat(false, false, true);
             OcbFloorTile both = At(Ocb.FloorTile(pg, 214f), x0 + 1480f, y);
-            both.SetThreat(new[] { new OcbThreat(45f), new OcbThreat(-45f) }, true);
+            both.SetThreat(true, false, true);
             OcbFloorTile lit = At(Ocb.FloorTile(pg, 214f), x0 + 1250f, y + 52f);
             lit.ReachOpacity = 1f;
             OcbFloorTile wipe = At(Ocb.FloorTile(pg, 214f), x0 + 1480f, y + 52f);
-            wipe.SetThreat(new[] { new OcbThreat(45f) }, false);
+            wipe.SetThreat(true, false, false);
             wipe.SetThreatClip(0.4f);
             Note(pg, "reach lit · wipe 60 %", x0 + 1250f, y + 96f, 400f);
 

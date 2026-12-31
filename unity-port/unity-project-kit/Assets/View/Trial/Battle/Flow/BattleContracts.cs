@@ -56,14 +56,6 @@ namespace Trial.Battle
         Sheet,
     }
 
-    /// <summary>floatText's o.anchor: 'left' / 'right' puts that edge of the tag on at.x (it grows away from it); none = the middle.</summary>
-    public enum FloatAnchor
-    {
-        None,
-        Left,
-        Right,
-    }
-
     /// <summary>
     /// A pointer event the scene routes to a module (the JS modules listen on window / the root; Unity polls the Input
     /// System once a frame and calls them in the browser's order, battle-flow §3.1). What the DOM's `e.target` told is
@@ -489,20 +481,6 @@ namespace Trial.Battle
         public int Unit = -1;
     }
 
-    /// <summary>Where a float stands once placed (floatText's o.onPlaced(span)).</summary>
-    public sealed class FloatSpan
-    {
-        /// <summary>x0, x1: its span across.</summary>
-        public float X0;
-        public float X1;
-        /// <summary>y: its start (middle).</summary>
-        public float Y;
-        /// <summary>rise: how far it rises.</summary>
-        public float Rise;
-        /// <summary>yNow(): its middle y now (the HP number beside a "Guard −n" tag rides with it).</summary>
-        public Func<float> YNow;
-    }
-
     /// <summary>field.floatText's o (fx.js floatText / placeFloat).</summary>
     public sealed class FloatOpts
     {
@@ -510,10 +488,8 @@ namespace Trial.Battle
         public float? Rise;
         /// <summary>struck: drawn struck through (空振り).</summary>
         public bool Struck;
-        /// <summary>plain: text only, no icon (a word, never read as a number).</summary>
+        /// <summary>plain: a word, never read as a number.</summary>
         public bool Plain;
-        /// <summary>side: a 16 px label after the number (「+5」, 「壁」, 「×1.5 脆化」); '' none.</summary>
-        public string Side = "";
         /// <summary>track(): the x of the figure it rides with now (null: stays).</summary>
         public Func<float?> Track;
         /// <summary>avoid(): boxes its path stops under (the omen badges), AvoidGap px under them.</summary>
@@ -522,14 +498,6 @@ namespace Trial.Battle
         public float AvoidGap;
         /// <summary>lowest: the floor line its path stays over (null: none).</summary>
         public float? Lowest;
-        /// <summary>anchor: which edge stands on at.x.</summary>
-        public FloatAnchor Anchor;
-        /// <summary>followY(): the middle y of the float it stands beside; it rides at that height (its own rise is then 0).</summary>
-        public Func<float> FollowY;
-        /// <summary>followRise: that float's rise (for the swept box).</summary>
-        public float FollowRise;
-        /// <summary>onPlaced(span): where it stands, settled.</summary>
-        public Action<FloatSpan> OnPlaced;
     }
 
     /// <summary>field.ghost's o: { kind, ms, ease, card }.</summary>
@@ -785,14 +753,14 @@ namespace Trial.Battle
 
         /// <summary>
         /// floatText(at, text, role, fontSize, o) = DepictionFx.FloatText: rises o.Rise px over 600 ms (Unity 1000), fading in
-        /// its last 40 %, on runPaced; numbers keep the DS FloatNum tag with its icon, words (o.Plain) a black 80 % tag.
+        /// its last 40 %, on runPaced; the number or the word alone, with a dark edge (battle-visual-v1 §5.5).
         /// </summary>
         // js: scenes/battle/field.js:977
         Promise FloatText(StagePoint at, string text, FxRole role, float fontSize, FloatOpts o = null);
 
-        /// <summary>shieldBlock(side, amountText, ms, unit, { broken }) = DepictionFx.ShieldBlock: a 100×114 rim of light 40 px toward the blow; broken: a crack and its halves part.</summary>
+        /// <summary>shieldBlock(side, ms, unit, { broken }) = DepictionFx.ShieldBlock: a 100×114 rim of light 40 px toward the blow; broken: a crack and its halves part.</summary>
         // js: scenes/battle/field.js:982
-        Promise ShieldBlock(UnitSide side, string amountText, float ms, int unit = -1, bool broken = false);
+        Promise ShieldBlock(UnitSide side, float ms, int unit = -1, bool broken = false);
 
         /// <summary>shieldAt(side, unit): where the shield of a blocked blow stands.</summary>
         // js: scenes/battle/field.js:987
@@ -1006,11 +974,11 @@ namespace Trial.Battle
         void Bind(OmenFrame o);
 
         /// <summary>
-        /// setSwatchShown(on, aimed) (several enemies): the hatched strip stands under the omen while `aimed`, turned the way of
+        /// setMarkShown(on, aimed) (several enemies): its mark stands left of the omen while `aimed`, the shape of
         /// `stripe` (its enemy's EnemyFrame.StripeDirection, #589; the JS read it off the omen as OmenFrame.Hatch).
         /// </summary>
         // js: scenes/battle/hud/omen.js:169
-        void SetSwatchShown(bool on, bool aimed, int stripe = 0);
+        void SetMarkShown(bool on, bool aimed, int stripe = 0);
 
         /// <summary>setTail(dx): its enemy's head stands dx px from its left edge, or null for none; the ▼ is drawn there when that is far off its middle.</summary>
         // js: scenes/battle/hud/omen.js:181
@@ -1072,7 +1040,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:326
         void StrikeSideNow();
 
-        /// <summary>box(): the omen's nominal box (L.Omen, and its strip) as it stands.</summary>
+        /// <summary>box(): the omen's nominal box (L.Omen) as it stands.</summary>
         // js: scenes/battle/hud/omen.js:337
         StageBox Box();
 
@@ -1176,7 +1144,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:555
         IOmenFacade Omen { get; }
 
-        /// <summary>syncOmenLook(frame, unit): an omen shown mid-event — enemy `unit`'s badge takes its swatch and move arrow from `frame`.</summary>
+        /// <summary>syncOmenLook(frame, unit): an omen shown mid-event — enemy `unit`'s badge takes its mark and move arrow from `frame`.</summary>
         // js: scenes/battle/hud.js:560
         void SyncOmenLook(DepictionFrame frame, int unit);
 

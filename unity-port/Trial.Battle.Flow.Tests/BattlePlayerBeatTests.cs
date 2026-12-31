@@ -204,33 +204,6 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));
         }
 
-        // ---- labels and signs (player.js:127-136, 563-602, 1272-1279, 500) -------------------------------------
-
-        [Test]
-        public void ABlowThatSpent脆化AndIts強化_CarriesOneLabel_脆化First()
-        {
-            string fragile = EnumTokens.ToLabel(StatusKind.Fragile);
-            string empower = EnumTokens.ToLabel(StatusKind.Empower);
-            var script = new DepictionScript { Opening = Frame() };
-            script.Events.Add(TurnStart(1, Frame()));
-            script.Events.Add(EnemyAction(2, "突き", Frame(32),
-                new Cue { Kind = CueKind.EnemyWindup, Target = UnitSide.Enemy, System = StrikeSystem.Thrust },
-                new Cue { Kind = CueKind.Slash, Target = UnitSide.Player, Source = UnitSide.Enemy, Amount = 18, HpAfter = 32, System = StrikeSystem.Thrust },
-                new Cue { Kind = CueKind.StatusChange, Target = UnitSide.Player, Text = fragile, Amount = -1, StacksAfter = 0 },
-                new Cue { Kind = CueKind.StatusChange, Target = UnitSide.Enemy, Text = empower, Amount = -1, StacksAfter = 0 }));
-            // A 脆化 spent before the blow it belongs to (the writer opens a second blow's event where it is spent).
-            script.Events.Add(EnemyAction(3, "突き（2 撃目）", Frame(20),
-                new Cue { Kind = CueKind.StatusChange, Target = UnitSide.Player, Text = fragile, Amount = -1, StacksAfter = 0 },
-                new Cue { Kind = CueKind.Slash, Target = UnitSide.Player, Source = UnitSide.Enemy, Amount = 12, HpAfter = 20, System = StrikeSystem.Thrust }));
-            Rig rig = Scripted(script);
-            Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Over, 60_000f), Is.True);
-            Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));
-            var numbers = rig.Field.Floats.Where(f => f.Text.StartsWith(BattlePlayer.Minus, StringComparison.Ordinal)).ToList();
-            Assert.That(numbers.Select(f => f.Text), Is.EqualTo(new[] { "−18", "−12" }));
-            Assert.That(numbers[0].O.Side, Is.EqualTo("×1.5 " + fragile), "one label per blow, 脆化 first");
-            Assert.That(numbers[1].O.Side, Is.EqualTo("×1.5 " + fragile), "the blow after it when none comes before");
-        }
-
         [Test]
         public void ABlowThroughGuard_BreaksTheShieldAndTakesTheHpAtOnce_AndTheBodyGivesAfterTheFreeze()
         {
@@ -256,7 +229,7 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
-        public void AnHpChange_FloatsTheTypographicMinus_WhileTheLogKeepsTheJsAsciiSign()
+        public void AnHpChange_FloatsTheNumberAlone_WhileTheLogNamesTheCause()
         {
             var script = new DepictionScript { Opening = Frame() };
             script.Events.Add(TurnStart(1, Frame(48, 40),
@@ -264,12 +237,10 @@ namespace Trial.Battle.Flow.Tests
                 new Cue { Kind = CueKind.HpChange, Target = UnitSide.Enemy, Unit = 0, Text = "再生", Amount = 3, HpAfter = 40 }));
             Rig rig = Scripted(script);
             Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Over, 60_000f), Is.True);
-            var bleed = rig.Field.Floats.Single(f => f.Text.StartsWith("出血", StringComparison.Ordinal));
-            Assert.That(bleed.Text, Is.EqualTo("出血 −2"));
+            var bleed = rig.Field.Floats.Single(f => f.Text == "2");
             Assert.That(bleed.Role, Is.EqualTo(FxRole.Omen));
             Assert.That(bleed.Size, Is.EqualTo(40f));
-            var regen = rig.Field.Floats.Single(f => f.Text.StartsWith("再生", StringComparison.Ordinal));
-            Assert.That(regen.Text, Is.EqualTo("再生 +3"));
+            var regen = rig.Field.Floats.Single(f => f.Text == "+3");
             Assert.That(regen.Role, Is.EqualTo(FxRole.Heal));
             // player.js:500 writes String(n): a loss keeps the ASCII '-' in the log (a JS quirk, ported as it is).
             Assert.That(rig.Player.LogLines(), Is.EqualTo(new[] { "— ターン 1 —", "　自分 出血 -2", "　敵 再生 +3" }));
@@ -380,8 +351,8 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Over, 60_000f), Is.True);
             Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));
             Assert.That(rig.Field.WallHits, Is.EqualTo(new[] { (UnitSide.Player, -1) }), "shoved left into the line's end");
-            var hit = rig.Field.Floats.Single(f => f.Text == "−3");
-            Assert.That(hit.O.Side, Is.EqualTo(BattlePlayer.WallSide));
+            var hit = rig.Field.Floats.Single(f => f.Text == "3");
+            Assert.That(hit.Role, Is.EqualTo(FxRole.Omen));
             Assert.That(rig.Audio.Plays.Select(p => p.Name), Has.Member("hitBlunt").And.No.Member("hitBody"), "打's sound for the body's");
             Assert.That(rig.Player.LogLines(), Is.EqualTo(new[] { "— ターン 1 —", "敵: " + BattlePlayer.WallTitle, "　自分 壁 −3" }));
         }

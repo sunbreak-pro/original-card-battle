@@ -308,19 +308,10 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// The design system's hatch angle for stripe direction `hatch` (EnemyFrame.StripeDirection → EnemyFrame.AngleOf: 45 /
-        /// −45 / 90). OCB.hatch draws a
-        /// vertical bar rotated by its angle, so 90 comes out as horizontal stripes, and 0 falls back to 45 through its
-        /// `angle || 45`. battle_ui_ux_v2 §1.4 (「3 体目 縦」) and battle-visual-v1 §4.2 want the third enemy's stripes upright:
-        /// 90° is handed to the DS as 180 (the same upright bar). Every hatch of the scene goes through this: the floor's
-        /// stripes, the omen badge's, the number panel's and the stance frames' swatches (review fix).
+        /// Which mark an enemy wears when two or three stand (battle-visual-v1 §4.2, 2026-12-31 Koudai-san, in place of the JS's
+        /// stripes): 0 ●, 1 ▲, 2 ◆, by EnemyFrame.StripeDirection. The same mark stands on the cells it aims at, beside its omen, its HP and its stances.
         /// </summary>
-        // js: scenes/battle/layout.js:189
-        public static int HatchAngle(int hatch)
-        {
-            int a = EnemyFrame.AngleOf(hatch);
-            return a == 90 ? 180 : a;
-        }
+        public static int EnemyMark(int direction) => direction == 1 || direction == 2 ? direction : 0;
 
         /// <summary>
         /// The roster's name of an enemy (UnitFrame.ArtId is its roster id; Enemies.ById(id).Name), or "" when the id is not
@@ -342,12 +333,8 @@ namespace Trial.Battle
             }
         }
 
-        /// <summary>The enemy's hatch as a glyph (battle-visual-v1 §8 凡例 ／＼; the third enemy's upright stripes ｜): a log line's tag.</summary>
+        /// <summary>The enemy's mark as a glyph: a log line's tag.</summary>
         // js: scenes/battle/layout.js:209
-        public static string HatchGlyph(int hatch)
-        {
-            int a = EnemyFrame.AngleOf(hatch);
-            return a == 90 ? "｜" : a < 0 ? "＼" : "／";
-        }
+        public static string EnemyMarkGlyph(int direction) => EnemyMark(direction) == 1 ? "▲" : EnemyMark(direction) == 2 ? "◆" : "●";
     }
 }

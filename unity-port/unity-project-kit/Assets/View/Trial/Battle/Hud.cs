@@ -537,9 +537,9 @@ namespace Trial.Battle
 
         /// <summary>
         /// battle-visual-v1 §4.4〜§4.6: the battle has two or more enemies, so each one's HP row, omen plate and stance frame
-        /// carry its stripe direction's swatch (#589's EnemyFrame.Swatch, the same on every enemy of the battle).
+        /// carry its mark (#589's EnemyFrame.Swatch, the same on every enemy of the battle).
         /// </summary>
-        private static bool SwatchesOf(DepictionFrame f) => f != null && f.Enemies != null && f.Enemies.Count > 0 && f.Enemies[0] != null && f.Enemies[0].Swatch;
+        private static bool MarksOf(DepictionFrame f) => f != null && f.Enemies != null && f.Enemies.Count > 0 && f.Enemies[0] != null && f.Enemies[0].Swatch;
 
         /// <summary>
         /// The way enemy `e`'s move omen goes on screen (battle-visual-v1 §4.4): its destination cells as the frame's floor
@@ -587,7 +587,7 @@ namespace Trial.Battle
             _multi = list.Count > 1;
             int focus = f.Enemies != null && f.Enemy != null ? f.Enemies.FindIndex(x => x != null && x.Unit == f.Enemy) : -1;
             _primary = focus >= 0 ? focus : list.Count > 0 ? list[0].Unit : 0;
-            bool swatches = SwatchesOf(f);
+            bool marks = MarksOf(f);
             var listed = new HashSet<int>();
             foreach (EnemyEntry e in list)
             {
@@ -597,8 +597,8 @@ namespace Trial.Battle
                 v.Share = e.Share;
                 if (e.UnitFrame != null) v.Status.Bind(e.UnitFrame);
                 v.Omen.SetMoveDir(MoveDirOf(f, e));
-                // §4.4 (several enemies): the badge's swatch ties it to its enemy's red cells on the floor, while it has some.
-                v.Omen.SetSwatchShown(swatches, AimsOf(f, e), e.Share != null ? e.Share.StripeDirection : 0);
+                // §4.4 (several enemies): the badge's mark ties it to its enemy's red cells on the floor, while it has some.
+                v.Omen.SetMarkShown(marks, AimsOf(f, e), e.Share != null ? e.Share.StripeDirection : 0);
                 // Review 21: the badge of an action held across its events keeps what it shows (player.applyFrame's keepOmen).
                 bool keep = keepOmen >= 0 && keepOmen == e.Unit && v.Omen.Visible;
                 if (e.OmenFrame != null && !keep)
@@ -613,7 +613,7 @@ namespace Trial.Battle
                 // battle_ui_ux_v2 §2.2.6: a fallen enemy's panel stays under its emptied cell, grey.
                 v.Shown = true;
                 v.Status.SetDown(e.UnitFrame != null && e.UnitFrame.Down);
-                v.Status.SetSwatch(swatches && e.Share != null ? BattleLayout.HatchAngle(e.Share.StripeDirection) : (float?)null);
+                v.Status.SetEnemyMark(marks && e.Share != null ? BattleLayout.EnemyMark(e.Share.StripeDirection) : (int?)null);
             }
             foreach (EnemyView v in _order)
             {
@@ -1068,7 +1068,7 @@ namespace Trial.Battle
         public IOmenFacade Omen => _omen;
 
         /// <summary>
-        /// An omen shown mid-event (OmenShow, before the event's frame is applied): enemy `unit`'s badge takes its swatch and its
+        /// An omen shown mid-event (OmenShow, before the event's frame is applied): enemy `unit`'s badge takes its mark and its
         /// move arrow from `frame` (the event's After), so the badge pops in as that frame will leave it.
         /// </summary>
         // js: scenes/battle/hud.js:560
@@ -1082,7 +1082,7 @@ namespace Trial.Battle
             EnemyEntry e = list[at];
             if (!_enemies.TryGetValue(e.Unit, out EnemyView v)) return;
             v.Omen.SetMoveDir(MoveDirOf(frame, e));
-            v.Omen.SetSwatchShown(SwatchesOf(frame), AimsOf(frame, e), e.Share != null ? e.Share.StripeDirection : 0);
+            v.Omen.SetMarkShown(MarksOf(frame), AimsOf(frame, e), e.Share != null ? e.Share.StripeDirection : 0);
         }
 
         /// <summary>The badge of enemy `unit` (Cue.Unit, the index in DepictionFrame.Enemies); the leader's when unknown.</summary>

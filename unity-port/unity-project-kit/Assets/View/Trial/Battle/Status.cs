@@ -130,7 +130,7 @@ namespace Trial.Battle
         private int _rows;
         private float _chipsW;
         private bool _shown = true;
-        private float? _swatch;
+        private int? _mark;
         private bool _yielded;
         private bool _placed;
         private bool _greying;
@@ -152,7 +152,7 @@ namespace Trial.Battle
         private readonly TextMeshProUGUI _guardNum;
         private readonly RectTransform _guardBadge;
         private readonly RectTransform _chipsEl;
-        private OcbElement _swatchEl;
+        private PathGraphic _markEl;
         // The bar's box and its rounded clip (overflow: hidden).
         private float _barPw;
         private float _barPh;
@@ -259,9 +259,9 @@ namespace Trial.Battle
         private void LayoutHpRow()
         {
             const float mid = StatusRows.RowH / 2f, barTop = mid - StatusRows.BarH / 2f;
-            bool swatch = _swatch != null;
-            UiNode.Of(_hpNum.rectTransform).Place(StatusRows.NumberLeft(swatch), mid - StatusRows.NumberPx / 2f, StatusRows.NumberW(_hpMax), StatusRows.NumberPx);
-            float barLeft = StatusRows.BarLeft(swatch, _hpMax), barW = StatusRows.BarW(_width, swatch, _hpMax);
+            bool marked = _mark != null;
+            UiNode.Of(_hpNum.rectTransform).Place(StatusRows.NumberLeft(marked), mid - StatusRows.NumberPx / 2f, StatusRows.NumberW(_hpMax), StatusRows.NumberPx);
+            float barLeft = StatusRows.BarLeft(marked, _hpMax), barW = StatusRows.BarW(_width, marked, _hpMax);
             UiNode.Of(_bar).Place(barLeft, barTop, barW, StatusRows.BarH);
             SizeBarInside(barW);
             DrawBar();
@@ -329,7 +329,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud/status.js:179 (setWidth)
         public void SetWidth(float w)
         {
-            float width = Math.Max(StatusRows.Swatch, w);
+            float width = Math.Max(StatusRows.Mark, w);
             if (Math.Abs(width - _width) < 0.01f) return;
             _width = width;
             _elNode.W = width;
@@ -598,7 +598,7 @@ namespace Trial.Battle
             Ocb.Flow(_guardBadge, GuardCss, null, null, StatusRows.RowH);
             UiNode badge = UiNode.Of(_guardBadge);
             badge.Visible = GuardShown;
-            badge.Place(StatusRows.BarLeft(_swatch != null, _hpMax) + StatusRows.GuardInset, 0f);
+            badge.Place(StatusRows.BarLeft(_mark != null, _hpMax) + StatusRows.GuardInset, 0f);
             badge.SetOrigin(StatusRows.GuardIcon / 2f / Math.Max(1f, badge.W), 0.5f);
         }
 
@@ -719,24 +719,23 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// setSwatch(angle) (battle-visual §4.2 / §4.5, several enemies): the enemy's hatch swatch at the left end of its HP row,
+        /// setSwatch (battle-visual §4.2 / §4.5, several enemies): the enemy's mark (●▲◆) at the left end of its HP row,
         /// before the number (the number and the bar move right to make room); null takes it away.
         /// </summary>
         // js: scenes/battle/hud/status.js:376
-        public void SetSwatch(float? angle)
+        public void SetEnemyMark(int? mark)
         {
-            if (_swatch == angle) return;
-            _swatch = angle;
-            if (_swatchEl != null)
+            if (_mark == mark) return;
+            _mark = mark;
+            if (_markEl != null)
             {
-                _swatchEl.Remove();
-                _swatchEl = null;
+                Ui.Remove(_markEl.rectTransform);
+                _markEl = null;
             }
             LayoutHpRow();
-            if (angle == null) return;
-            _swatchEl = Ocb.Swatch(_el, angle.Value, StatusRows.Swatch);
-            _swatchEl.Root.gameObject.name = "ocb-swatch ocbg-battle-stat-swatch";
-            _swatchEl.Place(0f, (StatusRows.RowH - StatusRows.Swatch) / 2f);
+            if (mark == null) return;
+            _markEl = Ocb.EnemyMark(_el, mark.Value, StatusRows.Mark);
+            Ui.Place(_markEl.rectTransform, 0f, (StatusRows.RowH - StatusRows.Mark) / 2f);
         }
 
         /// <summary>Review 19: the battle's focus (the amber edge) — the enemy a Tab at rest chose (the floor's N is read to it).</summary>

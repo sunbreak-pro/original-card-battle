@@ -9,8 +9,8 @@ namespace Trial.Battle
         /// <summary>Between the tag and the held card.</summary>
         public const float Gap = 4f;
 
-        /// <summary>The highest middle over an enemy: its omen, with the strip, still fits between OmenPlace.MinTop and the tag.</summary>
-        public const float EnemyMinY = OmenPlace.MinTop + L.Omen.H + OmenPlace.StripRise + L.TagLiftGap + L.PredTagH / 2f;
+        /// <summary>The highest middle over an enemy: its omen still fits between OmenPlace.MinTop and the tag.</summary>
+        public const float EnemyMinY = OmenPlace.MinTop + L.Omen.H + L.TagLiftGap + L.PredTagH / 2f;
 
         /// <summary>The highest middle over the player, who has no omen: under the 80 px header.</summary>
         public const float PlayerMinY = 80f + Gap + L.PredTagH / 2f;

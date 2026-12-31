@@ -85,7 +85,7 @@ namespace Trial.Battle.Flow.Tests
             float height = Depiction.FigureHeights.Of(id);
             StagePoint omen = ArtStand.FromFeet(id, height, ArtStand.BodyOf(id).Omen.Value);
             StagePoint a = ArtStand.FromFeet(id, height, new StagePoint(left, top)), b = ArtStand.FromFeet(id, height, new StagePoint(right, bottom));
-            float headTop = L.FeetY - omen.Y, y1 = OmenPlace.Top(headTop, true) + L.Omen.H + OmenPlace.StripRise, y0 = OmenPlace.Top(headTop, false);
+            float headTop = L.FeetY - omen.Y, y0 = OmenPlace.Top(headTop), y1 = y0 + L.Omen.H;
             Assert.That(y1, Is.LessThanOrEqualTo(headTop - L.Omen.OverHead + 0.01f), "the header does not push it down");
             bool beside = omen.X - L.Omen.W / 2f >= b.X || omen.X + L.Omen.W / 2f <= a.X, over = y1 <= L.FeetY - a.Y;
             Assert.That(beside || over, Is.True, "omen at x " + omen.X + ", y " + y0 + "-" + y1);

@@ -309,7 +309,6 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(new StrikeOpts().Unit, Is.EqualTo(-1));
             Assert.That(new StrikeOpts().Source, Is.EqualTo(-1));
             Assert.That(new FloatOpts().Rise, Is.Null, "the fx's own 43");
-            Assert.That(new FloatOpts().Side, Is.EqualTo(""));
             Assert.That(new HudOpts().ChainIndex, Is.EqualTo(1));
             Assert.That(new HudOpts().ChainTotal, Is.EqualTo(1));
             Assert.That(new FollowArgs().Units, Is.Empty);
