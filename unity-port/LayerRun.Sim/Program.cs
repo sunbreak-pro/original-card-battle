@@ -220,6 +220,9 @@ public static class Program
     {
         public List<CardMastery> Mastery = new();
         public readonly List<BossProof> Proofs = new();
+
+        /// <summary>The layer's wood as it stands when the explorer wakes again.</summary>
+        public WoodRecord Wood;
     }
 
     /// <summary>--calendar plays the rules before each layer's day and night (RunStart.DayAndNight).</summary>
@@ -233,7 +236,7 @@ public static class Program
     private static Walked Walk(ulong seed, Route route, GreedyPlayer player, string[] pack = null, bool inBattle = true, Growth growth = Growth.Turns, bool tire = true, Carried carry = null, int stayUntil = 0)
     {
         int maxHp = RunStart.DefaultMaxHp + BossProofs.MaxHpOf(carry?.Proofs), maxStamina = StaminaRules.BaseMaxStamina + BossProofs.MaxStaminaOf(carry?.Proofs);
-        var ex = new Expedition(new RunStart { Seed = seed, MaxHp = maxHp, Hp = maxHp, Stamina = maxStamina, BaseMaxStamina = maxStamina, Loadout = new RunLoadout(null, (pack ?? Array.Empty<string>()).Select(TrialItems.Consumable).ToList(), RunLoadout.ToolSlots, true), MapFor = (profile, layerSeed) => WildMap.Of(profile, layerSeed), MovesTire = tire, PicksGrowth = growth != Growth.Ticks, DayAndNight = DayAndNight }, null, null, null, null, new ExpeditionOptions { Trial = true, StartMastery = carry?.Mastery });
+        var ex = new Expedition(new RunStart { Seed = seed, MaxHp = maxHp, Hp = maxHp, Stamina = maxStamina, BaseMaxStamina = maxStamina, Loadout = new RunLoadout(null, (pack ?? Array.Empty<string>()).Select(TrialItems.Consumable).ToList(), RunLoadout.ToolSlots, true), MapFor = (profile, layerSeed) => WildMap.Of(profile, layerSeed, carry?.Wood), MovesTire = tire, PicksGrowth = growth != Growth.Ticks, DayAndNight = DayAndNight }, null, null, null, null, new ExpeditionOptions { Trial = true, StartMastery = carry?.Mastery });
         ExplorationSession s = ex.Session;
         int owned = ex.Owned.Count, fights = 0, hpAtBoss = 0, moves = 0, won = 0, raised = 0;
         var staminaIn = new List<int>();
@@ -244,6 +247,7 @@ public static class Program
             Walked Done(End end)
             {
                 if (carry != null) carry.Mastery = ex.Mastery.Records?.Values.ToList() ?? carry.Mastery;
+                if (carry != null) carry.Wood = state.Map.Record.AfterFall(seed);
                 return new Walked(end, fights, hpAtBoss, state.Hp, ex.Owned.Count - owned, moves, staminaIn, hpTaken, state.Clock?.IsOver == true, raised);
             }
 

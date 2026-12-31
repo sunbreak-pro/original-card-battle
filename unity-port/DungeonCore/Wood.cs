@@ -145,7 +145,7 @@ namespace DungeonCore
     /// each of the four ways, and the boss <see cref="WoodPlan.BossRow"/> days off in a place of its own. The same seed grows the same
     /// wood; who keeps the seed says how long a wood stands (<see cref="WoodRecord"/>).
     /// </summary>
-    public sealed class Wood
+    public sealed partial class Wood
     {
         /// <summary>The marks that are landmarks, the entry's and the boss's among them; the scenes' marks come after.</summary>
         public const int LandmarkCount = 21;
@@ -177,8 +177,9 @@ namespace DungeonCore
 
         private readonly Dictionary<int, WildPlace> _byId;
 
-        private Wood(ulong seed, WoodPlan plan, IReadOnlyList<WildPlace> places, IReadOnlyList<WildPath> paths, int tracePlace)
+        private Wood(ulong seed, WoodPlan plan, IReadOnlyList<WildPlace> places, IReadOnlyList<WildPath> paths, int tracePlace, int shifts = 0)
         {
+            Shifts = shifts;
             Seed = seed;
             Plan = plan;
             Places = places;
@@ -251,19 +252,14 @@ namespace DungeonCore
         {
             var entry = plan.EntryCell;
             var cells = new List<(int X, int Y)> { entry };
-            var links = new HashSet<((int, int), (int, int))>();
-            void Link((int X, int Y) a, (int X, int Y) b)
-            {
-                links.Add((a, b));
-                links.Add((b, a));
-            }
+            var links = new Links();
 
             var ways = Steps.Select(s => (X: entry.X + s.X, Y: entry.Y + s.Y)).Where(c => plan.CanJoin(entry, c)).ToList();
             while (ways.Count > plan.EntryWays) ways.RemoveAt(rng.NextInt(0, ways.Count));
             foreach (var next in ways)
             {
                 cells.Add(next);
-                Link(entry, next);
+                links.Add(entry, next);
             }
             for (int misses = 0; cells.Count < plan.PlaceCount;)
             {
@@ -275,37 +271,21 @@ namespace DungeonCore
                 var to = (X: from.X + step.X, Y: from.Y + step.Y);
                 if (!plan.CanJoin(from, to) || cells.Contains(to)) continue;
                 cells.Add(to);
-                Link(from, to);
+                links.Add(from, to);
             }
             foreach (var a in cells.ToList())
                 foreach (var step in new[] { Steps[1], Steps[2] })
                 {
                     var b = (a.X + step.X, a.Y + step.Y);
-                    if (cells.Contains(b) && !links.Contains((a, b)) && plan.CanJoin(a, b) && rng.NextInt(0, LoopOneIn) == 0) Link(a, b);
+                    if (cells.Contains(b) && !links.Has(a, b) && plan.CanJoin(a, b) && rng.NextInt(0, LoopOneIn) == 0) links.Add(a, b);
                 }
 
-            // the lattice has no odd rounds, so every path joins two rows one apart
-            var rows = new Dictionary<(int X, int Y), int> { [entry] = 0 };
-            var open = new Queue<(int X, int Y)>();
-            open.Enqueue(entry);
-            while (open.Count > 0)
-            {
-                var a = open.Dequeue();
-                foreach (var step in Steps)
-                {
-                    var b = (a.X + step.X, a.Y + step.Y);
-                    if (!links.Contains((a, b)) || rows.ContainsKey(b)) continue;
-                    rows[b] = rows[a] + 1;
-                    open.Enqueue(b);
-                }
-            }
+            var rows = RowsOf(entry, links);
             if (rows.Values.Max() != plan.BossRow || rows.Values.Count(r => r == plan.BossRow) != 1) return null;
 
-            int Degree((int X, int Y) c) => Steps.Count(s => links.Contains((c, (c.X + s.X, c.Y + s.Y))));
-            var order = cells.OrderBy(c => rows[c]).ThenBy(c => c.X).ThenBy(c => c.Y).ToList();
-            var ends = order.Where(c => Degree(c) == 1 && rows[c] < plan.BossRow).ToList();
-            if (plan.IsTiny ? ends.Count == 0 : ends.Count(c => rows[c] >= 2) < MinDeadEnds) return null;
-            if (ends.Count > plan.MaxDeadEnds) return null;
+            var order = InOrder(cells, rows);
+            List<(int X, int Y)>? ends = EndsOf(plan, order, rows, links);
+            if (ends == null) return null;
 
             int trace = order.IndexOf(ends.Last());
             // where no spring rises, no well stands either
@@ -322,10 +302,7 @@ namespace DungeonCore
                 int mark = id == 0 ? EntryMark : id == order.Count - 1 ? BossMark : marks[id - 1];
                 places.Add(new WildPlace(id, rows[c], plan.QuarterOf(c.X, c.Y), ends.Contains(c), c.X, c.Y, Off(), Off(), mark));
             }
-            var paths = new List<WildPath>();
-            for (int a = 0; a < order.Count; a++)
-                for (int b = a + 1; b < order.Count; b++)
-                    if (links.Contains((order[a], order[b]))) paths.Add(new WildPath(a, b));
+            List<WildPath> paths = PathsOf(order, links);
             if (!SetScenes(plan, places, paths, trace, rng)) return null;
             Spread(places, marks);
             if (plan.HasCarving && !SetCarving(places)) return null;
@@ -394,9 +371,9 @@ namespace DungeonCore
             return steps[places.Count - 1];
         }
 
-        private static List<int> Shuffled(IEnumerable<int> of, IRng rng)
+        private static List<T> Shuffled<T>(IEnumerable<T> of, IRng rng)
         {
-            List<int> list = of.ToList();
+            List<T> list = of.ToList();
             for (int i = list.Count - 1; i > 0; i--)
             {
                 int j = rng.NextInt(0, i + 1);
@@ -424,14 +401,15 @@ namespace DungeonCore
 
     /// <summary>
     /// What is known of a wood, kept from one walk to the next (2026-12-29 Koudai-san): the seed it grows from, the places
-    /// entered, the paths an event shut, and the ways trodden where no path was. A life that comes back walks the same wood with this in hand; a death leaves
-    /// none, and the next life enters a new wood.
+    /// entered, the paths an event shut, and the ways trodden where no path was. A life that comes back walks the same wood with
+    /// this in hand. A fall changes the wood a little (<see cref="AfterFall"/>).
     /// </summary>
     public sealed class WoodRecord
     {
-        public WoodRecord(ulong seed, IEnumerable<WildSeen>? seen = null, IEnumerable<WildShut>? shut = null, IEnumerable<WildPath>? trodden = null, int picture = 1)
+        public WoodRecord(ulong seed, IEnumerable<WildSeen>? seen = null, IEnumerable<WildShut>? shut = null, IEnumerable<WildPath>? trodden = null, int picture = 1, Wood? changed = null)
         {
             Picture = picture;
+            Changed = changed;
             Seed = seed;
             Seen = (seen ?? Array.Empty<WildSeen>()).GroupBy(s => s.NodeId).Select(g => g.Last()).OrderBy(s => s.NodeId).ToList();
             Shut = (shut ?? Array.Empty<WildShut>()).GroupBy(s => s.Path).Select(g => g.First()).OrderBy(s => s.Path.From).ThenBy(s => s.Path.To).ToList();
@@ -439,6 +417,32 @@ namespace DungeonCore
         }
 
         public ulong Seed { get; }
+
+        /// <summary>The wood as falls have left it, or null while it stands as <see cref="Seed"/> grows it.</summary>
+        public Wood? Changed { get; }
+
+        /// <summary>The wood this is the record of.</summary>
+        public Wood Stand(WoodPlan plan) => Changed ?? Wood.Grow(plan, Seed);
+
+        /// <summary>
+        /// What the next life finds after a fall (2026-12-31 Koudai-san): the wood a little changed. What was seen is still known
+        /// where the same landmark stands in the same cell. The shut paths are open again, the trodden ways are gone, and nobody knows
+        /// the boss's place. A new wood when no change of this one was found.
+        /// </summary>
+        public WoodRecord AfterFall(ulong seed)
+        {
+            Wood was = Stand(WoodPlan.OfPicture(Picture));
+            Wood? now = was.Shifted(Seen.Where(s => s.Kind == NodeKind.Rest).Select(s => s.NodeId).ToList(), seed);
+            if (now == null) return new WoodRecord(seed, picture: Picture);
+            var places = now.Places.ToDictionary(p => (p.CellX, p.CellY));
+            var seen = Seen.Where(s => s.Kind != NodeKind.Boss).Select(s =>
+            {
+                WildPlace old = was.Place(s.NodeId);
+                return places.TryGetValue((old.CellX, old.CellY), out WildPlace? p) && p.Mark != Wood.BossMark && (p.Mark == old.Mark || s.Kind == NodeKind.Rest)
+                    ? new WildSeen(p.Id, s.Kind) : null;
+            }).OfType<WildSeen>();
+            return new WoodRecord(Seed, seen, picture: Picture, changed: now);
+        }
 
         /// <summary>The <see cref="WoodPlan.Picture"/> it was walked on: at one depth, each region's layer may have another.</summary>
         public int Picture { get; }
@@ -454,13 +458,13 @@ namespace DungeonCore
 
         public NodeKind? KindAt(int nodeId) => Seen.FirstOrDefault(s => s.NodeId == nodeId)?.Kind;
 
-        public WoodRecord Without(WildPath path) => new WoodRecord(Seed, Seen, Shut.Where(s => s.Path != path), Trodden, Picture);
+        public WoodRecord Without(WildPath path) => new WoodRecord(Seed, Seen, Shut.Where(s => s.Path != path), Trodden, Picture, Changed);
 
-        public WoodRecord With(WildSeen seen) => new WoodRecord(Seed, Seen.Append(seen), Shut, Trodden, Picture);
+        public WoodRecord With(WildSeen seen) => new WoodRecord(Seed, Seen.Append(seen), Shut, Trodden, Picture, Changed);
 
-        public WoodRecord With(WildShut shut) => new WoodRecord(Seed, Seen, Shut.Append(shut), Trodden, Picture);
+        public WoodRecord With(WildShut shut) => new WoodRecord(Seed, Seen, Shut.Append(shut), Trodden, Picture, Changed);
 
-        public WoodRecord With(WildPath trodden) => new WoodRecord(Seed, Seen, Shut, Trodden.Append(trodden), Picture);
+        public WoodRecord With(WildPath trodden) => new WoodRecord(Seed, Seen, Shut, Trodden.Append(trodden), Picture, Changed);
     }
 
     /// <summary>The woods a lineage or a life keeps, at most one a layer, by the layer's number.</summary>

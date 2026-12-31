@@ -22,7 +22,7 @@ namespace Trial.Bridge.Tests
         // ================================================================== life.test.mjs
 
         // js: test/app/life.test.mjs:89
-        [TestCase(1UL)]
+        [TestCase(106UL)]
         public void LivesDie_LaterLivesFindTheTraces_TakeThem_AndEveryLifeReplaysExactly(ulong lineageSeed)
         {
             Lineage lineage = Inheritance.NewLineage(lineageSeed);
@@ -687,27 +687,29 @@ namespace Trial.Bridge.Tests
 
         [TestCase(RunPhase.Survived)]
         [TestCase(RunPhase.Fallen)]
-        public void TheNextLifeWalksTheSameWood_OnlyWhenTheOneBeforeCameBack(RunPhase end)
+        public void TheNextLifeWalksTheSameWood_ALittleChangedWhenTheOneBeforeFell(RunPhase end)
         {
-            var wood = new WoodRecord(9, new[] { new WildSeen(9, NodeKind.Rest), new WildSeen(3, NodeKind.Event) });
+            int well = Wood.Grow(9).Places.First(p => p.Scene == null && p.Drawn != null).Id;
+            var wood = new WoodRecord(9, new[] { new WildSeen(9, NodeKind.Rest), new WildSeen(well, NodeKind.Event) });
             Lineage lineage = Inheritance.StartLife(Inheritance.NewLineage(7UL)).Lineage;
-            lineage = Inheritance.RecordEnd(lineage, null, new LifePlace(1, 9, NodeKind.Battle, end), null, new LifeJournalData(woods: WoodRecords.None.With(1, wood)));
+            LifeStart first = Inheritance.StartLife(Inheritance.NewLineage(7UL));
+            Expedition before = Life.LifeSetup(Clone(Life.MakeStart(first, Departure(first))), null, deepestBefore: 1).Expedition;
+            EndOptions options = Names.EndOptions(before, before.Session.State);
+            Assert.That(options.WoodsChange, Is.True, "the game's own rules");
+            lineage = Inheritance.RecordEnd(lineage, null, new LifePlace(1, 9, NodeKind.Battle, end), null, new LifeJournalData(woods: WoodRecords.None.With(1, wood)), options);
             LifeStart ls = Inheritance.StartLife(lineage);
             LifeStartData start = Clone(Life.MakeStart(ls, Departure(ls)));
             Expedition ex = Life.LifeSetup(start, null, deepestBefore: 3).Expedition;
             LayerMap map = ex.Session.State.Map;
-            Assert.That(map.Record.KindAt(9), end == RunPhase.Survived ? Is.EqualTo(NodeKind.Rest) : (NUnit.Framework.Constraints.IResolveConstraint)Is.Null);
-            if (end == RunPhase.Survived)
-            {
-                Assert.That(map.Wood.Places, Is.EqualTo(Wood.Grow(9).Places));
-                Assert.That(map.Node(9).Kind, Is.EqualTo(NodeKind.Rest));
-            }
-            else
-            {
-                Assert.That(map.Wood.Places, Is.Not.EqualTo(Wood.Grow(9).Places));
-                Assert.That(ex.Session.Screen().Node(map.Wood.TracePlace).Seen, Is.True, "the trace shows from the start");
-            }
-            Assert.That(ex.Session.Screen().Depths.Count(d => d.Reached), Is.EqualTo(3), "the depth column knows the lives before");
+            WildPlace At(WildPlace old) => map.Wood.Places.Single(p => (p.CellX, p.CellY) == (old.CellX, old.CellY));
+            Wood grown = Wood.Grow(9);
+            Assert.That(map.Record.KindAt(At(grown.Place(9)).Id), Is.EqualTo(NodeKind.Rest));
+            Assert.That(map.Record.KindAt(At(grown.Place(well)).Id), Is.EqualTo(NodeKind.Event));
+            Assert.That(map.Wood.Shifts, Is.EqualTo(end == RunPhase.Survived ? 0 : 1));
+            Assert.That(map.Wood.Places.SequenceEqual(grown.Places), Is.EqualTo(end == RunPhase.Survived));
+            ExplorationScreen screen = ex.Session.Screen();
+            Assert.That(screen.Node(map.Wood.TracePlace).Seen, Is.EqualTo(end == RunPhase.Fallen), "the trace shows from the start");
+            Assert.That(screen.Depths.Count(d => d.Reached), Is.EqualTo(3), "the depth column knows the lives before");
         }
     }
 }

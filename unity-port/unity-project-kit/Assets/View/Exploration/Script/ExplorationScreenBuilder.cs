@@ -227,11 +227,12 @@ namespace Exploration
             return edges;
         }
 
-        /// <summary>A path is drawn between two known places, and from the one the player stands on to a scene next to it.</summary>
+        /// <summary>A path is drawn between two known places, and from the one the player stands on to a scene next to it. In a wood a fall has changed, those of the life before are not drawn: some are others now.</summary>
         private static bool EdgeShown(ExplorationSession session, int from, int to)
         {
             int here = session.State.CurrentNodeId;
             bool Ends(int id) => session.IsKnown(id) || session.IsScene(id) && (from == here || to == here);
+            if (session.State.Map.Record?.Changed != null && from != here && to != here && !(session.WalkedNow(from) && session.WalkedNow(to))) return false;
             return Ends(from) && Ends(to);
         }
 

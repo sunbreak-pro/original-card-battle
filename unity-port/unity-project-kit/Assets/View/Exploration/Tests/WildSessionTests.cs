@@ -58,6 +58,37 @@ namespace Exploration.Tests
             return s;
         }
 
+        [Test]
+        public void AfterAFall_TheScreenSaysWhatChanged_AndHidesTheOldPaths()
+        {
+            Wood grown = Wood.Grow(9);
+            var record = new WoodRecord(9, grown.Places.Skip(1).Select(p => new WildSeen(p.Id, p.Drawn != null ? NodeKind.Event : NodeKind.Battle)));
+            Assert.That(Again(9, record).Screen().Signs.Any(r => r.Text.Contains("前と少し違う")), Is.False, "the same wood");
+
+            ExplorationSession s = Again(9, record.AfterFall(4));
+            Wood wood = s.State.Map.Wood;
+            ExplorationScreen screen = s.Screen();
+            Assert.That(wood.Shifts, Is.EqualTo(1));
+            Assert.That(screen.Signs.Count(r => r.Text.Contains("前と少し違う")), Is.EqualTo(1));
+            Assert.That(screen.Edges.Where(e => e.Shown).All(e => e.From == 0 || e.To == 0), Is.True, "which of the old paths still stand is not told");
+            WildPlace met = wood.Places.First(p => p.Drawn != null && p.Scene == null);
+            Assert.That(screen.Node(met.Id).Note, Does.Contain(ExplorationText.EventName(met.Drawn.Value)).And.Contain("少し変わっている"));
+            Assert.That(screen.Node(wood.Places.Count - 1).Seen, Is.False);
+
+            Assert.That(s.Step(Onward(s)), Is.True);
+            Clear(s);
+            Assert.That(s.Screen().Edges.Count(e => e.Shown), Is.GreaterThan(1));
+        }
+
+        [TestCase(EventKind.Spring)]
+        [TestCase(EventKind.HeavyChest)]
+        [TestCase(EventKind.StrangeMeal)]
+        [TestCase(EventKind.Shrine)]
+        public void EveryFormOfAnEventHasItsWords(EventKind kind)
+        {
+            for (int turn = 1; turn <= 2; turn++) Assert.That(ExplorationText.FormLine(kind, turn), Is.Not.Empty);
+        }
+
         internal static IEnumerable<ExplorationSession> Walked(int seeds)
         {
             for (ulong seed = 1; seed <= (ulong)seeds; seed++)
