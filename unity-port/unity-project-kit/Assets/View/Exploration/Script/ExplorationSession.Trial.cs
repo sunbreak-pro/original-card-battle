@@ -538,7 +538,8 @@ namespace Exploration
             foreach (var profile in Lair.Profiles)
             {
                 if (!(profile.MapSpec.Quotas.TryGetValue(NodeKind.Carving, out int quota) && quota > 0)) continue;
-                if (MapOf(profile, LayerSeed(seed, profile.Layer)).CountOf(NodeKind.Carving) == 0) return true;
+                LayerMap map = MapOf(profile, LayerSeed(seed, profile.Layer));
+                if (!map.IsWild && map.CountOf(NodeKind.Carving) == 0) return true; // a wood hides its carving until it is entered
             }
             return false;
         }

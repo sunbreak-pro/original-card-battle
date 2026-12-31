@@ -38,7 +38,7 @@ namespace Trial.Bridge
                 memo ?? "",
                 (scribbles ?? Array.Empty<Scribble>()).ToList(),
                 expedition.Session.CarvingTaken,
-                expedition.Session.Wood,
+                expedition.Session.Woods,
                 expedition.Moves,
                 EventNotes(expedition));
         }

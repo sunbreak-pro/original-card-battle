@@ -24,7 +24,7 @@ namespace DungeonCore
         StrangeMeal,
 
         /// <summary>
-        /// 古い祠: a carried consumable for a card or a page (tools_and_consumables_v4.md §3.2). It stands on a wood as a scene
+        /// 石の祭壇: a carried consumable for a card or a page (tools_and_consumables_v4.md §3.2). It stands on a wood as a scene
         /// (WildPlace.Scene) and is in no layer's draw.
         /// </summary>
         Shrine,
@@ -121,7 +121,7 @@ namespace DungeonCore
         public static bool HasChoice(EventKind kind) =>
             kind == EventKind.HeavyChest || kind == EventKind.StrangeMeal || kind == EventKind.Shrine;
 
-        /// <summary>古い祠: what stands there takes for one offered consumable — a card for one that is used in battle, a page for one of the road.</summary>
+        /// <summary>石の祭壇: what stands there takes for one offered consumable — a card for one that is used in battle, a page for one of the road.</summary>
         public static ChestContents ShrineGift(ReliefItem offered) =>
             offered.Kind is ReliefKind.HealHp or ReliefKind.RefillStamina or ReliefKind.Battle ? new ChestContents(1, 0, 0) : new ChestContents(0, 0, 1);
 

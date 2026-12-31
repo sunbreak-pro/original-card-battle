@@ -34,7 +34,7 @@ namespace Exploration
                 : door ? (timed ? ClockText.DoorHint : WildText.DoorHint) : wild ? (timed ? ClockText.Hint : WildText.Hint)
                 : timed ? ClockText.GeneratedHint : "明るい枠のノードへ進めます。踏んだノードへは日数を使わずに移れます。";
             var (nextDays, daysForecast) = DaysAhead(session);
-            MapLook look = MapLooks.ForLayer(state.Profile.Layer);
+            MapLook look = wild ? MapLook.Strata : MapLooks.ForLayer(state.Profile.Layer);
             bool strata = look == MapLook.Strata;
 
             return new ExplorationScreen
@@ -60,7 +60,7 @@ namespace Exploration
                 Strata = !strata ? null : wild ? StrataLayout.Wild : StrataLayout.ForRows(state.Map.RowCount),
                 Palette = strata ? StrataPalette.For(state.Profile.BackdropLayer) : null,
                 Kinds = strata ? KindRow.For(nodes) : null,
-                Signs = wild ? StraySigns(session).Concat(timed ? ClockText.Signs(state.Clock) : new SignRow[0]).Concat(WildText.Signs(session.Walk.Where(s => !Waits(session, s) && !Lost(session, s)).ToList(), session.ShutNow, state.Map.Wood, state.Map.Nodes.Any(n => n.Kind == NodeKind.Boss && session.IsSeen(n.Id)))).ToList() : null,
+                Signs = wild ? StraySigns(session).Concat(timed ? ClockText.Signs(state.Clock, WildWords.Of(state.Map.Wood).Land) : new SignRow[0]).Concat(WildText.Signs(session.Walk.Where(s => !Waits(session, s) && !Lost(session, s)).ToList(), session.ShutNow, state.Map.Wood, state.Map.Nodes.Any(n => n.Kind == NodeKind.Boss && session.IsSeen(n.Id)), state.Profile.Layer)).ToList() : null,
                 Blocks = Blocks(session),
                 Walk = WalkRows(session),
                 Art = strata && wild ? MapArt.ForLayer(state.Profile.BackdropLayer) : null,
@@ -131,8 +131,8 @@ namespace Exploration
                 WildPlace place = WildPlaceOf(state, node.Id);
                 bool seen = session.IsSeen(node.Id) || (session.IsAiming && session.CanLand(node.Id));
                 WildWay? way = !seen && standing == NodeStanding.Reachable ? map.Wood.WayTo(state.CurrentNodeId, node.Id) : (WildWay?)null;
-                MapPoint? at = place == null ? (MapPoint?)null : WildLook.PlaceAt(place);
-                MapPoint? spot = way.HasValue ? WildLook.WayAt(map.Wood.Place(state.CurrentNodeId), way.Value) : at;
+                MapPoint? at = place == null ? (MapPoint?)null : WildLook.PlaceAt(map.Wood, place);
+                MapPoint? spot = way.HasValue ? WildLook.WayAt(map.Wood, map.Wood.Place(state.CurrentNodeId), way.Value) : at;
                 string label = way.HasValue ? WildText.WayName(way.Value) + "へ"
                     : standing == NodeStanding.Reachable && session.IsScene(node.Id) ? $"{WildText.Toward(map.Wood, state.CurrentNodeId, node.Id)}の{PlaceName(state, node.Id)}へ"
                     : node.Kind == NodeKind.Unknown ? PlaceName(state, node.Id) : ExplorationText.KindLabel(node.Kind);
@@ -405,7 +405,7 @@ namespace Exploration
                     break;
 
                 case NodeKind.Unknown:
-                    lines.AddRange(WildText.Look(WildPlaceOf(state, node.Id), session.IsKnown(node.Id)));
+                    lines.AddRange(WildText.Look(state.Map.Wood, WildPlaceOf(state, node.Id), session.IsKnown(node.Id)));
                     break;
 
                 case NodeKind.Carving:

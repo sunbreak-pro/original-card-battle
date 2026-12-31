@@ -56,6 +56,9 @@ namespace DungeonCore
         /// </summary>
         public const int RestCap = 3;
 
+        /// <summary>One in a king room: two would let a life rest twice right before the king (seven_layers_v4.md §7.1).</summary>
+        private static int RestCapOf(int layer) => layer == Lair.KingLayer ? 1 : RestCap;
+
         public const int EnemyBase = 20;
 
         /// <summary>The weight of a fight with several enemies against one enemy's alone, in percent.</summary>
@@ -130,8 +133,8 @@ namespace DungeonCore
             else if (place.Row >= LateRow) rest += 20;
             // the way in is gentle: no elite and no need of a rest yet
             if (place.Row <= 1) elite = rest = 0;
-            if (restsKnown >= RestCap) rest = 0;
-            if (path.Any(s => s.Kind == NodeKind.Survey)) survey = 0;
+            if (restsKnown >= RestCapOf(layer)) rest = 0;
+            if (path.Any(s => s.Kind == NodeKind.Survey) || layer == Lair.KingLayer) survey = 0;
             if (place.Drawn is EventKind drawn)
             {
                 happening = happening * HalfThePlaces * EventWeight(drawn, layer, place, path) / EvenEvent;
@@ -220,13 +223,14 @@ namespace DungeonCore
 
         /// <summary>
         /// The path that falls shut near <paramref name="at"/>, or null when none can: one the life has not walked, first of
-        /// those that leave the place itself. The boss and the place of a trace stay within reach over what is left.
+        /// those that leave the place itself. The boss, and short of it the places of a trace and of the carving, stay within reach over what is left.
         /// </summary>
         public static WildPath? DrawShut(LayerMap map, int at, IReadOnlyCollection<int> entered, IRng rng)
         {
             if (map?.Wood == null || map.Record == null) throw new ArgumentException("only a wood's path can fall shut", nameof(map));
             if (rng == null) throw new ArgumentNullException(nameof(rng));
-            var keep = new[] { map.Wood.Places.Count - 1, map.Wood.TracePlace };
+            var keep = new List<int> { map.BossId, map.Wood.TracePlace };
+            if (map.Wood.Plan.HasCarving) keep.AddRange(map.Wood.Places.Where(p => p.Mark == Wood.CarvingMark).Select(p => p.Id));
             var free = map.Wood.Paths.Where(p => !map.Record.IsShut(p) && !(entered.Contains(p.From) && entered.Contains(p.To)))
                 .Where(p => Reaches(map.Shut(new WildShut(p, WildBlock.Rocks)), at, keep)).ToList();
             var here = free.Where(p => p.From == at || p.To == at).ToList();
@@ -295,22 +299,30 @@ namespace DungeonCore
             var met = new HashSet<int> { from };
             var open = new Queue<int>(met);
             while (open.Count > 0)
-                foreach (int next in map.Neighbours(open.Dequeue()))
+            {
+                int at = open.Dequeue();
+                if (at == map.BossId) continue; // the layer ends there
+                foreach (int next in map.Neighbours(at))
                     if (met.Add(next)) open.Enqueue(next);
+            }
             return targets.All(met.Contains);
         }
 
-        /// <summary>What the walk so far has changed, the newest cause first where they come from one step.</summary>
-        public static IReadOnlyList<WildSign> Signs(IReadOnlyList<WildStep> path)
+        /// <summary>
+        /// What the walk so far has changed, the newest cause first where they come from one step. A change that only moves an
+        /// enemy the layer has not got is left out.
+        /// </summary>
+        public static IReadOnlyList<WildSign> Signs(IReadOnlyList<WildStep> path, int layer = 1)
         {
+            bool Lives(string enemy) => LayerEncounters.Of(layer).Normal.Any(e => e.EnemyIds.Contains(enemy));
             if (path == null) throw new ArgumentNullException(nameof(path));
             var signs = new List<WildSign>();
             if (Run(path, true) >= 2) signs.Add(WildSign.Calm);
             if (Run(path, false) >= 1) signs.Add(WildSign.Stirring);
             if (Took(path, EventKind.HeavyChest)) signs.Add(WildSign.ChestHeard);
             if (Beaten(path, Hound) > 0) signs.Add(WildSign.HoundDown);
-            if (Took(path, EventKind.StrangeMeal)) signs.Add(WildSign.MealShared);
-            if (Took(path, EventKind.Spring)) signs.Add(WildSign.WaterNear);
+            if (Took(path, EventKind.StrangeMeal) && Lives(Mushroom)) signs.Add(WildSign.MealShared);
+            if (Took(path, EventKind.Spring) && (Lives(Stag) || Lives(Slime))) signs.Add(WildSign.WaterNear);
             return signs;
         }
 

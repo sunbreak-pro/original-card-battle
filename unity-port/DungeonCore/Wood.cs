@@ -50,7 +50,7 @@ namespace DungeonCore
 
         /// <summary>
         /// The one event that can be drawn here, so what happens always fits what stands on the map (2026-12-30 Koudai-san:
-        /// a spring was found at a tower), or null where none can: a statue, a tower, a grave, and the 古い祠 once it was entered.
+        /// a spring was found at a tower), or null where none can: a statue, a tower, a grave, and the 石の祭壇 once it was entered.
         /// </summary>
         public EventKind? Drawn => Mark switch
         {
@@ -71,17 +71,70 @@ namespace DungeonCore
     {
         public static readonly WoodPlan First = new WoodPlan(7, 5, 24, 6, 3, 3, 2);
 
-        /// <summary>The plan of a layer whose map is a wood, or null for a layer that keeps MapGenerator's.</summary>
-        public static WoodPlan? Of(int layer) => layer == 1 ? First : null;
+        // The lands under the deeper maps are painted (battle-visual-v1.md §2.5), so their cells and the rock between them
+        // follow the pictures: WildLand (View/Exploration/Script) holds where each cell stands.
+        private static readonly WoodPlan[] Deeper =
+        {
+            new WoodPlan(7, 5, 21, 6, 3, 3, 2) { Picture = 2, HasCarving = true },
+            new WoodPlan(7, 4, 18, 6, 2, 2, 2)
+            {
+                Picture = 3, Entry = (0, 3), Shape = new[] { ".######", "#######", "#######", "#######" },
+                Walls = new[] { ((0, 2), (1, 2)), ((1, 2), (1, 3)), ((2, 1), (3, 1)), ((3, 1), (4, 1)), ((4, 2), (4, 3)), ((5, 1), (5, 2)) },
+            },
+            new WoodPlan(6, 4, 15, 5, 2, 2, 1) { Picture = 4, Entry = (0, 2) },
+            new WoodPlan(6, 4, 13, 6, 2, 1, 1) { Picture = 5, Entry = (0, 2), Shape = new[] { "######", ".#####", "####..", "..##.." } },
+            // 泉 has no weight from here down (LayerEvents), so no water stands on these maps
+            new WoodPlan(5, 3, 11, 4, 0, 2, 2) { Picture = 6, Entry = (0, 1) },
+            new WoodPlan(5, 5, 8, 3, 0, 1, 1) { Picture = 7, EntryWays = 2, ShowsBoss = true, Shape = new[] { ".###.", "#####", "#####", "#####", ".###." } },
+        };
 
-        internal int EntryX => Columns / 2;
+        /// <summary>
+        /// The plan of a layer. It follows the picture the layer is drawn on (<see cref="LayerProfile.BackdropLayer"/>), not the
+        /// depth: the places must stand on the painted land, and a region's layer may borrow another depth's picture.
+        /// </summary>
+        public static WoodPlan Of(LayerProfile profile) => OfPicture((profile ?? throw new ArgumentNullException(nameof(profile))).BackdropLayer);
 
-        internal int EntryY => Rows / 2;
+        public static WoodPlan OfPicture(int picture) =>
+            picture == 1 ? First : picture >= 2 && picture < 2 + Deeper.Length ? Deeper[picture - 2]
+            : throw new ArgumentOutOfRangeException(nameof(picture), picture, "no map is painted for it");
+
+        public int Picture { get; init; } = 1;
+
+        /// <summary>The entry's cell; the middle one when none is given.</summary>
+        public (int X, int Y)? Entry { get; init; }
+
+        /// <summary>How many paths leave the entry from the start, where it has the neighbours for them.</summary>
+        public int EntryWays { get; init; } = 4;
+
+        /// <summary>The cells a place can stand in, a string a row with '#' for each; every cell when null.</summary>
+        public IReadOnlyList<string>? Shape { get; init; }
+
+        /// <summary>Neighbouring cells no path can join: rock stands between them on the picture.</summary>
+        public IReadOnlyList<((int X, int Y) A, (int X, int Y) B)> Walls { get; init; } = Array.Empty<((int, int), (int, int))>();
+
+        /// <summary>The boss's place is on the map from the first day.</summary>
+        public bool ShowsBoss { get; init; }
+
+        /// <summary>秘跡の彫り stands on this wood, behind <see cref="Wood.CarvingMark"/>.</summary>
+        public bool HasCarving { get; init; }
+
+        internal (int X, int Y) EntryCell => Entry ?? (Columns / 2, Rows / 2);
 
         internal int MaxDeadEnds => Math.Max(4, PlaceCount / 4);
 
-        internal WildQuarter QuarterOf(int x, int y) =>
-            x <= 1 ? WildQuarter.West : x >= Columns - 2 ? WildQuarter.East : y >= Rows - 2 ? WildQuarter.South : WildQuarter.Middle;
+        /// <summary>A wood too small for two far dead ends keeps one, at any distance: the trace needs it.</summary>
+        internal bool IsTiny => PlaceCount < 11;
+
+        public bool HasCell(int x, int y) => x >= 0 && x < Columns && y >= 0 && y < Rows && (Shape == null || Shape[y][x] == '#');
+
+        /// <summary>Whether a path can join two neighbouring cells.</summary>
+        public bool CanJoin((int X, int Y) a, (int X, int Y) b) => HasCell(b.X, b.Y) && !Walls.Any(w => w == (a, b) || w == (b, a));
+
+        internal WildQuarter QuarterOf(int x, int y)
+        {
+            int side = Columns >= 5 && Columns < 7 && Picture > 1 ? 1 : 2, south = Rows >= 5 ? 2 : 1;
+            return x < side ? WildQuarter.West : x >= Columns - side ? WildQuarter.East : y >= Rows - south ? WildQuarter.South : WildQuarter.Middle;
+        }
     }
 
     /// <summary>A path between two places, from the one nearer the entry.</summary>
@@ -103,6 +156,9 @@ namespace DungeonCore
         /// <summary>墓標, on the place of a trace: someone died there, and it holds no event of its own.</summary>
         public const int GraveMark = 9;
 
+        /// <summary>What the carving of a wood that <see cref="WoodPlan.HasCarving"/> is cut into.</summary>
+        public const int CarvingMark = 17;
+
         /// <summary>The scenes' marks follow the landmarks': water, then rocks and logs, then grass and ferns, then the shrine.</summary>
         public const int WaterScenes = 5, StoneScenes = 3, GrassScenes = 2, ShrineMark = LandmarkCount + WaterScenes + StoneScenes + GrassScenes, MarkCount = ShrineMark + 1;
 
@@ -115,7 +171,7 @@ namespace DungeonCore
         /// <summary>One in this many neighbouring cells with no path between them gets one, so a walk can go round.</summary>
         private const int LoopOneIn = 5;
 
-        private const int MinDeadEnds = 2, MaxTries = 4000;
+        private const int MinDeadEnds = 2, MaxTries = 20000, MaxMisses = 4000;
 
         private static readonly (int X, int Y)[] Steps = { (0, -1), (1, 0), (0, 1), (-1, 0) };
 
@@ -193,7 +249,7 @@ namespace DungeonCore
 
         private static Wood? TryGrow(WoodPlan plan, ulong seed, IRng rng)
         {
-            var entry = (X: plan.EntryX, Y: plan.EntryY);
+            var entry = plan.EntryCell;
             var cells = new List<(int X, int Y)> { entry };
             var links = new HashSet<((int, int), (int, int))>();
             void Link((int X, int Y) a, (int X, int Y) b)
@@ -202,20 +258,22 @@ namespace DungeonCore
                 links.Add((b, a));
             }
 
-            foreach (var step in Steps)
+            var ways = Steps.Select(s => (X: entry.X + s.X, Y: entry.Y + s.Y)).Where(c => plan.CanJoin(entry, c)).ToList();
+            while (ways.Count > plan.EntryWays) ways.RemoveAt(rng.NextInt(0, ways.Count));
+            foreach (var next in ways)
             {
-                var next = (entry.X + step.X, entry.Y + step.Y);
                 cells.Add(next);
                 Link(entry, next);
             }
-            while (cells.Count < plan.PlaceCount)
+            for (int misses = 0; cells.Count < plan.PlaceCount;)
             {
+                if (misses++ > MaxMisses) return null; // the arms ran into the rock on every side
                 // the later half grows on more often, which draws the long arms the boss needs
                 int half = cells.Count / 2;
                 var from = cells[rng.NextInt(0, 3) == 0 ? rng.NextInt(1, cells.Count) : rng.NextInt(Math.Max(1, half), cells.Count)];
                 var step = Steps[rng.NextInt(0, Steps.Length)];
                 var to = (X: from.X + step.X, Y: from.Y + step.Y);
-                if (to.X < 0 || to.X >= plan.Columns || to.Y < 0 || to.Y >= plan.Rows || cells.Contains(to)) continue;
+                if (!plan.CanJoin(from, to) || cells.Contains(to)) continue;
                 cells.Add(to);
                 Link(from, to);
             }
@@ -223,7 +281,7 @@ namespace DungeonCore
                 foreach (var step in new[] { Steps[1], Steps[2] })
                 {
                     var b = (a.X + step.X, a.Y + step.Y);
-                    if (cells.Contains(b) && !links.Contains((a, b)) && rng.NextInt(0, LoopOneIn) == 0) Link(a, b);
+                    if (cells.Contains(b) && !links.Contains((a, b)) && plan.CanJoin(a, b) && rng.NextInt(0, LoopOneIn) == 0) Link(a, b);
                 }
 
             // the lattice has no odd rounds, so every path joins two rows one apart
@@ -246,10 +304,12 @@ namespace DungeonCore
             int Degree((int X, int Y) c) => Steps.Count(s => links.Contains((c, (c.X + s.X, c.Y + s.Y))));
             var order = cells.OrderBy(c => rows[c]).ThenBy(c => c.X).ThenBy(c => c.Y).ToList();
             var ends = order.Where(c => Degree(c) == 1 && rows[c] < plan.BossRow).ToList();
-            if (ends.Count(c => rows[c] >= 2) < MinDeadEnds || ends.Count > plan.MaxDeadEnds) return null;
+            if (plan.IsTiny ? ends.Count == 0 : ends.Count(c => rows[c] >= 2) < MinDeadEnds) return null;
+            if (ends.Count > plan.MaxDeadEnds) return null;
 
             int trace = order.IndexOf(ends.Last());
-            List<int> marks = Shuffled(Enumerable.Range(1, LandmarkCount - 2), rng);
+            // where no spring rises, no well stands either
+            List<int> marks = Shuffled(Enumerable.Range(1, LandmarkCount - 2).Where(m => plan.Water > 0 || new WildPlace(0, 0, WildQuarter.Middle, false, 0, 0, 0f, 0f, m).Drawn != EventKind.Spring), rng);
             // more places than landmarks: some come twice until the scenes take their places (Spread), the grave never
             while (marks.Count < order.Count - 2) marks.AddRange(Shuffled(Enumerable.Range(1, LandmarkCount - 2).Where(m => m != GraveMark), rng));
             int grave = marks.IndexOf(GraveMark);
@@ -266,8 +326,9 @@ namespace DungeonCore
             for (int a = 0; a < order.Count; a++)
                 for (int b = a + 1; b < order.Count; b++)
                     if (links.Contains((order[a], order[b]))) paths.Add(new WildPath(a, b));
-            SetScenes(plan, places, paths, trace, rng);
+            if (!SetScenes(plan, places, paths, trace, rng)) return null;
             Spread(places, marks);
+            if (plan.HasCarving && !SetCarving(places)) return null;
             if (StepsToBoss(places, paths) < plan.BossRow - StepsSaved) return null;
             return new Wood(seed, plan, places, paths, trace);
         }
@@ -276,7 +337,7 @@ namespace DungeonCore
         /// Puts the scenes on places no path joins to each other, so a walk meets other things between two of them. One
         /// stands next to the entry: the first choice of a way has something to walk to.
         /// </summary>
-        private static void SetScenes(WoodPlan plan, List<WildPlace> places, List<WildPath> paths, int trace, IRng rng)
+        private static bool SetScenes(WoodPlan plan, List<WildPlace> places, List<WildPath> paths, int trace, IRng rng)
         {
             var scenes = Shuffled(
                 Shuffled(Enumerable.Range(LandmarkCount, WaterScenes), rng).Take(plan.Water)
@@ -285,17 +346,30 @@ namespace DungeonCore
             // among the first, so every wood has its shrine: the later scenes may find no place left
             scenes.Insert(rng.NextInt(0, Math.Min(SureScenes, scenes.Count + 1)), ShrineMark);
             List<int> free = Shuffled(Enumerable.Range(1, places.Count - 2).Where(id => id != trace), rng);
-            int first = free.First(id => places[id].Row == 1);
+            int first = free.FindIndex(id => places[id].Row == 1);
+            if (first < 0) return false;
+            first = free[first];
             free.RemoveAll(id => places[id].Row == 1);
             free.Insert(0, first);
             var taken = new HashSet<int>();
             foreach (int id in free)
             {
-                if (taken.Count == scenes.Count) return;
+                if (taken.Count == scenes.Count) return true;
                 if (paths.Any(p => p.From == id && taken.Contains(p.To) || p.To == id && taken.Contains(p.From))) continue;
                 places[id] = places[id] with { Mark = scenes[taken.Count] };
                 taken.Add(id);
             }
+            return taken.Count > scenes.IndexOf(ShrineMark);
+        }
+
+        /// <summary>The carving's mark, once: on the farthest landmark when the draw left it out.</summary>
+        private static bool SetCarving(List<WildPlace> places)
+        {
+            if (places.Any(p => p.Mark == CarvingMark)) return places.Count(p => p.Mark == CarvingMark) == 1;
+            int at = places.FindLastIndex(p => p.Scene == null && p.Mark != EntryMark && p.Mark != BossMark && p.Mark != GraveMark && p.Drawn == null);
+            if (at < 0) return false;
+            places[at] = places[at] with { Mark = CarvingMark };
+            return true;
         }
 
         /// <summary>A landmark that stands twice gives way to one the scenes left unused, while there is one.</summary>
@@ -355,8 +429,9 @@ namespace DungeonCore
     /// </summary>
     public sealed class WoodRecord
     {
-        public WoodRecord(ulong seed, IEnumerable<WildSeen>? seen = null, IEnumerable<WildShut>? shut = null, IEnumerable<WildPath>? trodden = null)
+        public WoodRecord(ulong seed, IEnumerable<WildSeen>? seen = null, IEnumerable<WildShut>? shut = null, IEnumerable<WildPath>? trodden = null, int picture = 1)
         {
+            Picture = picture;
             Seed = seed;
             Seen = (seen ?? Array.Empty<WildSeen>()).GroupBy(s => s.NodeId).Select(g => g.Last()).OrderBy(s => s.NodeId).ToList();
             Shut = (shut ?? Array.Empty<WildShut>()).GroupBy(s => s.Path).Select(g => g.First()).OrderBy(s => s.Path.From).ThenBy(s => s.Path.To).ToList();
@@ -364,6 +439,9 @@ namespace DungeonCore
         }
 
         public ulong Seed { get; }
+
+        /// <summary>The <see cref="WoodPlan.Picture"/> it was walked on: at one depth, each region's layer may have another.</summary>
+        public int Picture { get; }
 
         public IReadOnlyList<WildSeen> Seen { get; }
 
@@ -376,12 +454,35 @@ namespace DungeonCore
 
         public NodeKind? KindAt(int nodeId) => Seen.FirstOrDefault(s => s.NodeId == nodeId)?.Kind;
 
-        public WoodRecord Without(WildPath path) => new WoodRecord(Seed, Seen, Shut.Where(s => s.Path != path), Trodden);
+        public WoodRecord Without(WildPath path) => new WoodRecord(Seed, Seen, Shut.Where(s => s.Path != path), Trodden, Picture);
 
-        public WoodRecord With(WildSeen seen) => new WoodRecord(Seed, Seen.Append(seen), Shut, Trodden);
+        public WoodRecord With(WildSeen seen) => new WoodRecord(Seed, Seen.Append(seen), Shut, Trodden, Picture);
 
-        public WoodRecord With(WildShut shut) => new WoodRecord(Seed, Seen, Shut.Append(shut), Trodden);
+        public WoodRecord With(WildShut shut) => new WoodRecord(Seed, Seen, Shut.Append(shut), Trodden, Picture);
 
-        public WoodRecord With(WildPath trodden) => new WoodRecord(Seed, Seen, Shut, Trodden.Append(trodden));
+        public WoodRecord With(WildPath trodden) => new WoodRecord(Seed, Seen, Shut, Trodden.Append(trodden), Picture);
+    }
+
+    /// <summary>The woods a lineage or a life keeps, at most one a layer, by the layer's number.</summary>
+    public sealed class WoodRecords
+    {
+        public static readonly WoodRecords None = new WoodRecords(new Dictionary<int, WoodRecord>());
+
+        private readonly IReadOnlyDictionary<int, WoodRecord> _byLayer;
+
+        private WoodRecords(IReadOnlyDictionary<int, WoodRecord> byLayer) => _byLayer = byLayer;
+
+        public WoodRecord? Of(int layer) => _byLayer.TryGetValue(layer, out var record) ? record : null;
+
+        /// <summary>In the layers' order.</summary>
+        public IEnumerable<int> Layers => _byLayer.Keys.OrderBy(l => l);
+
+        /// <summary>These with one layer's put in, or taken out for null.</summary>
+        public WoodRecords With(int layer, WoodRecord? record)
+        {
+            var next = _byLayer.Where(p => p.Key != layer).ToDictionary(p => p.Key, p => p.Value);
+            if (record != null) next[layer] = record;
+            return next.Count == 0 ? None : new WoodRecords(next);
+        }
     }
 }

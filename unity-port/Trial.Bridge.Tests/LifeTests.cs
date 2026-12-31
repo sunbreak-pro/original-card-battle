@@ -256,7 +256,8 @@ namespace Trial.Bridge.Tests
             LifeStartData plain = Clone(Life.MakeStart(ls, Plain(ls)));
             ExplorationSession p = Life.LifeSetup(plain).Expedition.Session;
             Assert.That(p.State.Map.CountOf(NodeKind.Trace), Is.EqualTo(0));
-            Assert.That(p.MapOf(two, 1).CountOf(NodeKind.Carving), Is.EqualTo(two.MapSpec.Quotas.TryGetValue(NodeKind.Carving, out int q) ? q : 0));
+            Assert.That(p.CarvingTaken, Is.False);
+            Assert.That(p.MapOf(two, 1).Wood.Places.Count(w => w.Mark == Wood.CarvingMark), Is.EqualTo(1), "the carving waits in the ruins");
         }
 
         // ================================================================== the collapse calendar (#888)
@@ -690,7 +691,7 @@ namespace Trial.Bridge.Tests
         {
             var wood = new WoodRecord(9, new[] { new WildSeen(9, NodeKind.Rest), new WildSeen(3, NodeKind.Event) });
             Lineage lineage = Inheritance.StartLife(Inheritance.NewLineage(7UL)).Lineage;
-            lineage = Inheritance.RecordEnd(lineage, null, new LifePlace(1, 9, NodeKind.Battle, end), null, new LifeJournalData(wood: wood));
+            lineage = Inheritance.RecordEnd(lineage, null, new LifePlace(1, 9, NodeKind.Battle, end), null, new LifeJournalData(woods: WoodRecords.None.With(1, wood)));
             LifeStart ls = Inheritance.StartLife(lineage);
             LifeStartData start = Clone(Life.MakeStart(ls, Departure(ls)));
             Expedition ex = Life.LifeSetup(start, null, deepestBefore: 3).Expedition;

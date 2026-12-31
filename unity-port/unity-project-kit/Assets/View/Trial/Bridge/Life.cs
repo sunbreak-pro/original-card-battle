@@ -257,7 +257,8 @@ namespace Trial.Bridge
                 SurvivorBonus = lifeStart.SurvivorBonus,
                 TraceLayers = lifeStart.TraceLayers.ToList(),
                 CarvingKnown = lifeStart.CarvingKnown,
-                Wood = lifeStart.Lineage.Player.Wood,
+                DeepWoods = true,
+                Woods = lifeStart.Lineage.Player.Woods,
                 // The journal the heir carries (INHERITANCE.md R-13): a survivor's whole journal, its memo turned into
                 // that survivor's 走り書き so the heir starts on a sheet of their own (Inheritance.HeirJournal).
                 Journal = Inheritance.HeirJournal(lifeStart.Journal, lifeStart.JournalFrom).ToJson(),
@@ -358,8 +359,8 @@ namespace Trial.Bridge
             bool carvingKnown = start.CarvingKnown;
             LayerMap MapFor(LayerProfile profile, ulong seed)
             {
-                if (WildMap.Has(profile.Layer))
-                    return WildMap.Of(profile.Layer, seed, start.Wood, !life.TraceTaken && traceLayers.Contains(profile.Layer));
+                if (profile.Layer == 1 || start.DeepWoods)
+                    return WildMap.Of(profile, seed, start.Woods.Of(profile.Layer), !life.TraceTaken && traceLayers.Contains(profile.Layer));
                 LayerMapSpec spec = profile.MapSpec;
                 if (carvingKnown && spec.Quotas.ContainsKey(NodeKind.Carving)) spec = spec.With(NodeKind.Carving, 0);
                 if (!life.TraceTaken && traceLayers.Contains(profile.Layer)) spec = spec.With(NodeKind.Trace, 1);
@@ -376,6 +377,7 @@ namespace Trial.Bridge
                 Seed = start.SeedValue,
                 Loadout = LoadoutFromData(c.Loadout),
                 MapFor = MapFor,
+                CarvingKnown = carvingKnown, // a wood hides its carving, so the map cannot tell
                 Calendar = calendar ?? CalendarState.Fresh,
                 DeepestBefore = deepestBefore,
                 MovesTire = start.PicksGrowth,
