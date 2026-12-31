@@ -613,7 +613,9 @@ namespace BattleCore
         bool NotAtFoeCap = false,
         StatusKind? NotWhileSelfHas = null,
         bool NotTwiceRunning = false,
-        bool ForAlly = false)
+        bool ForAlly = false,
+        bool SelfDestruct = false,
+        bool Fuse = false)
     {
         public int Cost => Columns.CostOf(Column);
 
@@ -639,6 +641,11 @@ namespace BattleCore
         // ForAlly (roster §2.15 柳の巫): the face's Guard and its statuses on oneself go to another enemy
         // (TurnLoop.AllyOf). The tree passes over it with no other enemy standing; one that falls between the omen
         // and the action leaves it without effect.
+        //
+        // SelfDestruct (roster §2.14 はじけ種): once the action has resolved, hit or whiff, the enemy falls
+        // (<see cref="SelfDestructed"/>). An enemy felled before it acts does nothing.
+        //
+        // Fuse: the enemy's next action is its SelfDestruct one. The tree sees to that; the flag only lets the omen say so a turn ahead.
     }
 
     /// <summary>

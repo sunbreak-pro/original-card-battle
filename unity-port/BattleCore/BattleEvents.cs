@@ -259,6 +259,13 @@ namespace BattleCore
     /// </summary>
     public sealed record EnemyDefeated(Actor Actor) : BattleEvent(Actor);
 
+    /// <summary>
+    /// roster §2.14: the enemy (Unit) took its own last HP with a <see cref="EnemyActionDef.SelfDestruct"/> action. Its fall
+    /// follows as any other's: <see cref="EnemyDefeated"/>, or <see cref="BattleEnded"/> for the last one. Not emitted when the
+    /// action felled the player, whose loss ends the battle first.
+    /// </summary>
+    public sealed record SelfDestructed(Actor Actor, string ActionId) : BattleEvent(Actor);
+
     /// <summary>§9 steps 6 and 11. Actor is the side that just acted.</summary>
     public sealed record DefeatChecked(Actor Actor, GameResult Result) : BattleEvent(Actor);
 

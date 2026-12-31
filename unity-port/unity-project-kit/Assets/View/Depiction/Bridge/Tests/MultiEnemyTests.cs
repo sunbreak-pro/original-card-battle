@@ -49,6 +49,7 @@ namespace Depiction.Bridge.Tests
             "OmenFrame.ActionId", // an omen read further, told from the next one
             "CardFace.ArtId", // #1023: the picture is the same for every copy of a card
             "CardFace.TargetWord", "CardFace.KindWord", "CardValue.Before", "CardValue.After", // the values are rows of the text
+            "DepictionEvent.SelfDestruct", "DepictionEvent.Fuse", // roster §2.14: the blast and the turn before it
         };
 
         // ======================================================================= 1. one enemy, as before
@@ -225,13 +226,15 @@ namespace Depiction.Bridge.Tests
         /// <summary>
         /// The unattended player never walks up to an enemy that shoots from the far end, so a fight can stand still:
         /// under seed 2 the hound falls, 2 HP are left, and the shooter at the far end is neither reached nor in reach.
-        /// The lines that open with the two, play seed 5 in its place, as do those that open with 枝の小鬼, as those of はじけ種 and 枝の小鬼 do for seed 1; the rules are not at fault, a person has the cards that close the gap.
+        /// The lines that open with the two play seed 5 in its place, as do those that open with 枝の小鬼, and those of はじけ種 with
+        /// the archer: the seeds blow up and leave it alone, and with 枝の小鬼 second that comes under seed 1 too. The rules are not at fault, a person has the cards that close the gap.
         /// </summary>
         private static int PlayedSeed(string[] line, int seed)
         {
             if (line[0] == "forest_pelter" && line[1] == "twig_imp" && seed == 1) return 5;
             if (seed != 2) return seed;
             if (line[0] == "twig_imp") return 5;
+            if (line[0] == "forest_pelter" && line.Contains("mist_archer")) return 5;
             return line[0] == "shadow_hound" && (line[1] == "crossbow_hunter" || line[1] == "mist_archer") ? 5 : seed;
         }
 
