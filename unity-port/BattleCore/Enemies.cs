@@ -384,13 +384,13 @@ namespace BattleCore
         /// <summary>
         /// roster §2.9: 茸の小人. HP 60, favours gap 2〜3: it throws spores from afar every other phase, toddles in
         /// between throws so that a player who keeps away is not left alone (roster §10-19), and scatters spores at a player
-        /// beside it as it hops back. A 寄生 with no host's body: no second life and no 根の這い.
+        /// beside it as it hops back. It fights by spores and 強化 alone and never strikes with its staff. A 寄生 with no host's body: no second life and no 根の這い.
         /// </summary>
         public static readonly EnemyDef MushroomFolk = Build(
             "mushroom_folk", "茸の小人", EnemyRank.Normal,
             maxHp: 60, maxStamina: 10, recovery: 2, size: 1,
-            branchAtGapZero: new[] { "hop_away", "staff_tap" },
-            branchAtGapOneToTwo: new[] { "spore_smoke", "spore_ball", "cap_down" },
+            branchAtGapZero: new[] { "hop_away", "spore_shower" },
+            branchAtGapOneToTwo: new[] { "spore_smoke", "spore_ball", "spore_cloak" },
             branchAtGapThreePlus: new[] { "spore_ball", "toddle" },
             lineage: EnemyLineage.Parasite,
             actions: new[]
@@ -406,9 +406,9 @@ namespace BattleCore
                     Description: "間合い 0〜3 に届く。疲労を 2 付与する。疲労が残っているあいだは使わない",
                     NotWhileFoeHas: StatusKind.Fatigue),
                 new EnemyActionDef(
-                    "staff_tap", "杖で叩く", BattleAttribute.Attack, 1,
-                    new Face(Power: 7),
-                    Description: "間合い 0〜1 に届く"),
+                    "spore_shower", "胞子を浴びせる", BattleAttribute.Attack, 1,
+                    new Face(Power: 7, Reach: new Reach(0, 2)),
+                    Description: "間合い 0〜2 に届く"),
                 new EnemyActionDef(
                     "hop_away", "胞子をまいて跳ねる", BattleAttribute.Attack, 2,
                     new Face(Power: 8, Move: -2),
@@ -420,10 +420,10 @@ namespace BattleCore
                     Targets: TargetKind.Self,
                     Description: "前へ 1、Guard 2"),
                 new EnemyActionDef(
-                    "cap_down", "傘をかぶる", BattleAttribute.Guard, 1,
-                    new Face(Guard: 3),
+                    "spore_cloak", "胞子をまとう", BattleAttribute.Skill, 1,
+                    new Face(Guard: 3, Statuses: new[] { Self(StatusKind.Empower, 1) }),
                     Targets: TargetKind.Self,
-                    Description: "Guard 3"),
+                    Description: "Guard 3。自分に強化を 1 付与する"),
             });
 
         /// <summary>
