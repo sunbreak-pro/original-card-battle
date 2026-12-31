@@ -80,7 +80,7 @@ npm run issues:test  # scripts/ のテスト
 | System | Key Files | Purpose |
 | --- | --- | --- |
 | **Battle** | `unity-port/BattleCore/`（`TurnLoop.cs`） | 戦闘の規則とターン進行 |
-| **Commands** | `unity-port/CommandCore/`（`CommandLoop.cs` `CommandCatalog.cs`） | コマンド式の戦闘（技・派生技・系譜とスタンス）。`BattleCore` の上に立つ。画面はまだカード式（`docs/battle_document/command_battle_v1.md`） |
+| **Commands** | `unity-port/CommandCore/`（`CommandLoop.cs` `CommandCatalog.cs`） | コマンド式の戦闘（技・派生技・流派とスタンス）。`BattleCore` の上に立つ。画面はまだカード式（`docs/battle_document/command_battle_v1.md`） |
 | **Cards** | `unity-port/BattleCore/`（`Cards.cs` `CardCatalog.cs`） | デッキ操作とカードのデータ |
 | **Mastery** | `unity-port/BattleCore/Mastery.cs` | Mastery tally and rank (`MasteryTally` `RankFor`) |
 | **Enemies** | `unity-port/BattleCore/`（`Enemies.cs` `EnemyAi.cs`） | 敵のデータと決定木 |

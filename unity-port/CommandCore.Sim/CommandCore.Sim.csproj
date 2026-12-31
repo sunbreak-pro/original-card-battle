@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Fights the command battle by itself against layer 1's encounters, to set EnemyScale (command_battle_v1.md §8). -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>CommandCore.Sim</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BattleCore.Sim\BattleCore.Sim.csproj" />
+    <ProjectReference Include="..\CommandCore\CommandCore.csproj" />
+    <ProjectReference Include="..\DungeonCore\DungeonCore.csproj" />
+  </ItemGroup>
+
+</Project>

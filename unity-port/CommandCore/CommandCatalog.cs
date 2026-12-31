@@ -94,8 +94,8 @@ namespace CommandCore
         {
             Chain("c_shadow", "影斬り", 9, 2, "shadow", "kesa") with { Blow = new BlowEffects(Pierces: true) },
             Chain("c_swallow", "燕返し", 9, 3, "kesa", "rise"),
-            Chain("c_split", "兜割り", 8, 2, "focus", "over") with { Blow = new BlowEffects(CracksGuard: true) },
-            Chain("c_crush", "崩し袈裟", 9, 2, "trip", "kesa") with { Blow = new BlowEffects(Dulls: 5) },
+            Chain("c_split", "兜割り", 11, 2, "focus", "over") with { Blow = new BlowEffects(CracksGuard: true) },
+            Chain("c_crush", "崩し袈裟", 11, 2, "trip", "kesa") with { Blow = new BlowEffects(Dulls: 5) },
             Chain("c_flash", "一閃", 14, 3, "focus", "thrust"),
             Chain("c_after", "後の先", 9, 2, "parry", "kesa") with { Guard = 3 },
             Chain("c_hilt", "返し柄", 10, 2, "iron", "pommel") with { Blow = new BlowEffects(Push: 2, Dulls: 5) },
@@ -112,7 +112,7 @@ namespace CommandCore
             Chain("g_hien", "飛燕", 16, 4, "c_swallow", "c_flash") with { Blow = new BlowEffects(Slows: true) },
             Chain("g_fall", "燕落とし", 14, 3, "c_swallow", "c_split") with { Blow = new BlowEffects(Dulls: 6) },
             Chain("g_storm", "黒嵐", 12, 2, "c_whirl", "c_shadow") with { HitsAll = true },
-            Chain("g_heaven", "天地断ち", 20, 3, "c_split", "c_moon"),
+            Chain("g_heaven", "天地断ち", 16, 3, "c_split", "c_oni"),
         };
 
         private static readonly IReadOnlyDictionary<string, ChainDef> ById = All.ToDictionary(c => c.Id, StringComparer.Ordinal);
@@ -136,27 +136,27 @@ namespace CommandCore
         }
     }
 
-    /// <summary>command_battle_v1 §7: the four 系譜. A chain that joins two of them is in both.</summary>
+    /// <summary>command_battle_v1 §7: the four 流派. A chain that joins two of them is in both.</summary>
     public static class LineageCatalog
     {
         public static readonly IReadOnlyList<LineageDef> All = new[]
         {
             new LineageDef(
-                "shadow", "影の系譜", CommandStance.Shifting,
-                new[] { "c_shadow", "c_swallow", "c_whirl", "g_storm", "g_eclipse", "g_hien", "g_fall" },
-                new[] { "kesa", "rise", "sweep", "shadow", "leap", "focus", "iron", "walk", "deflect" }),
+                "shadow", "月影流", CommandStance.Shifting,
+                new[] { "c_shadow", "c_swallow", "c_whirl", "c_arc", "c_moon", "g_storm", "g_eclipse", "g_hien", "g_fall" },
+                new[] { "kesa", "rise", "trip", "shadow", "leap", "focus", "iron", "walk", "deflect" }),
             new LineageDef(
-                "iron", "鉄の系譜", CommandStance.IronWall,
+                "iron", "鋼鉄流", CommandStance.IronWall,
                 new[] { "c_after", "c_hilt", "c_toss", "c_pierce" },
                 new[] { "kesa", "pommel", "rise", "shadow", "leap", "roar", "iron", "parry", "deflect" }),
             new LineageDef(
-                "water", "水の系譜", CommandStance.Water,
-                new[] { "c_flash", "c_split", "c_retreat", "g_hien", "g_fall", "g_heaven" },
+                "water", "明水流", CommandStance.Water,
+                new[] { "c_flash", "c_retreat", "g_hien" },
                 new[] { "over", "thrust", "throw", "focus", "leap", "shadow", "iron", "walk", "parry" }),
             new LineageDef(
-                "moon", "月の系譜", CommandStance.Moon,
-                new[] { "c_crush", "c_arc", "c_moon", "c_three", "c_oni", "g_eclipse", "g_heaven" },
-                new[] { "trip", "rise", "over", "shadow", "roar", "leap", "iron", "deflect", "walk" }),
+                "moon", "烈火流", CommandStance.Moon,
+                new[] { "c_split", "c_crush", "c_three", "c_oni", "g_fall", "g_heaven" },
+                new[] { "trip", "kesa", "over", "focus", "roar", "leap", "iron", "deflect", "walk" }),
         };
 
         /// <summary>What the stance adds to the chain's blow, set off or used as a learned technique.</summary>
