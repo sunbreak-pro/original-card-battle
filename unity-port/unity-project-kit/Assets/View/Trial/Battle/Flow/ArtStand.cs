@@ -53,6 +53,14 @@ namespace Trial.Battle
         public StagePoint? Chest, Head;
     }
 
+    /// <summary>The square of a picture that is cut round for the enemy's icon: its middle and its side, in the px its ArtMarks were measured on.</summary>
+    public readonly struct ArtFace
+    {
+        public readonly float X, Y, Side;
+
+        public ArtFace(float x, float y, float side) { X = x; Y = y; Side = side; }
+    }
+
     public static class ArtStand
     {
         // Measured on the pictures in Assets/Art/Characters/<id>/chr_<id>_idle_stand.png. Kept with the measured size
@@ -138,6 +146,43 @@ namespace Trial.Battle
                 Width = 460f, Left = 5f, Right = 614f, Omen = new StagePoint(260f, 4f), Chest = new StagePoint(290f, 560f), Head = new StagePoint(190f, 210f),
             },
         };
+
+        private static readonly Dictionary<string, ArtFace> Faces = new Dictionary<string, ArtFace>(StringComparer.Ordinal)
+        {
+            ["polearm_warped"] = new ArtFace(300f, 515f, 240f),
+            ["shadow_hound"] = new ArtFace(154f, 312f, 275f),
+            ["sprout_stag"] = new ArtFace(88f, 186f, 302f),
+            ["vine_crown_stag"] = new ArtFace(317f, 455f, 360f),
+            ["mushroom_folk"] = new ArtFace(458f, 258f, 572f),
+            ["forest_slime"] = new ArtFace(452f, 486f, 565f),
+            ["sprout_stag_bud"] = new ArtFace(322f, 142f, 278f),
+            ["vine_crown_stag_sprout"] = new ArtFace(362f, 375f, 395f),
+            ["snare_bloom"] = new ArtFace(666f, 227f, 505f),
+            ["great_moth"] = new ArtFace(433f, 642f, 428f),
+            ["twig_imp"] = new ArtFace(217f, 217f, 422f),
+            ["twig_imp_b"] = new ArtFace(244f, 216f, 421f),
+        };
+
+        /// <summary>
+        /// The square of `id`'s picture (`pictureW` × `pictureH` px) its icon shows, in fractions of the picture from its top left;
+        /// it may reach past the edges. A picture nobody measured is read as a standing human's: the head, at its top.
+        /// </summary>
+        public static ArtRect FaceOf(string id, float pictureW, float pictureH)
+        {
+            if (!(pictureW > 0f) || !(pictureH > 0f)) return new ArtRect(0f, 0f, 1f, 1f);
+            ArtMarks m = MarksOf(id, pictureW, pictureH);
+            float side = HeadShare * (m.Sole - m.Top), x = m.CenterX, y = m.Top + side / 2f;
+            if (id != null && Faces.TryGetValue(id, out ArtFace f) && Marks.TryGetValue(id, out ArtMarks measured))
+            {
+                float k = pictureW / measured.PictureW;
+                side = f.Side * k;
+                x = f.X * k;
+                y = f.Y * k;
+            }
+            return new ArtRect((x - side / 2f) / pictureW, (y - side / 2f) / pictureH, side / pictureW, side / pictureH);
+        }
+
+        private const float HeadShare = 0.24f;
 
         /// <summary>What is known of the body in `id`'s picture, or null: then it is a standing human's.</summary>
         public static ArtBody BodyOf(string id) => id != null && Bodies.TryGetValue(id, out ArtBody body) ? body : null;

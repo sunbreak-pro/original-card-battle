@@ -90,7 +90,6 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public int Promotes;
 
         public void Bind(OmenFrame o) { if (o != null) Bound = o; }
-        public void SetMarkShown(bool on, bool aimed, int stripe = 0) { }
         public void SetTail(float? dx) { }
         public void SetBehind(bool on) { }
         public void SetMoveDir(int dir) { }

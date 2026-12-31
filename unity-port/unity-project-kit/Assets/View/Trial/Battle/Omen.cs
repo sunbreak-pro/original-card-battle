@@ -4,7 +4,7 @@
 // and marks is now said this way:
 //   the kind word        the icon alone
 //   the hit mark         an attack that will not reach is grey and struck through; one that will has no mark
-//   the corner swatch    with several enemies, the mark (●▲◆) first in the row, as on this enemy's cells on the floor
+//   the corner swatch    not said: with several enemies, the face on this enemy's cells on the floor says whose they are
 //   a fired trait's word not said
 //   the acting edge      the omen grows, over a violet light
 //   「予定」, 「予定変更」  not said: an elite's second action is not drawn until its first is done, then as the omen itself
@@ -65,10 +65,6 @@ namespace Trial.Battle
         private bool _acting;
         private float _blink = 1f;
         private int _moveDir;
-        private bool _several;
-        private bool _aimed;
-        /// <summary>Which mark is this enemy's: its EnemyFrame.StripeDirection (#589).</summary>
-        private int _stripe;
         private float? _tailAt;
         private float _drop;
         private bool _behind;
@@ -117,17 +113,6 @@ namespace Trial.Battle
         private static float Fixed(float x, int digits) => (float)Math.Round((double)x, digits, MidpointRounding.AwayFromZero);
 
         private static float Lerp(float a, float b, float t) => a + (b - a) * t;
-
-        /// <summary>Whether the mark that ties this omen to its enemy's cells stands in its row.</summary>
-        private bool Marked
-        {
-            get
-            {
-                OmenFrame o = _frame;
-                // An enemy read to 0 hatches no cells (battle_ui_ux_v2 §7), a move's and a rest's cells are no attack's (§2.3).
-                return o != null && _several && o.Disclosure >= 1 && o.Icon != OmenIcon.Rest && (_aimed || o.Hit != OmenHit.None);
-            }
-        }
 
         /// <summary>The omen's top for a head at `headTop`, raised by `lift` (OmenPlace).</summary>
         public float TopOver(float headTop, float lift) => OmenPlace.Top(headTop, lift);
@@ -238,7 +223,6 @@ namespace Trial.Battle
             OcbOmenData d = DataOf(IconOf(o.Icon, _moveDir), o.Statuses, o.ValueText);
             d.Miss = o.Hit == OmenHit.Misses;
             d.Lit = _acting;
-            if (Marked) d.Mark = BattleLayout.EnemyMark(_stripe);
             OcbElement row = Ocb.Omen(body, d);
             row.Place((BadgeW - row.W) / 2f, 0f);
             PlaceTail();
@@ -315,20 +299,6 @@ namespace Trial.Battle
                 _comeIn = 1f;
                 DrawAlpha();
             });
-        }
-
-        /// <summary>
-        /// Several enemies (EnemyFrame.Swatch): the mark stands in the omen's row while `aimed` — this enemy's omen marks cells on
-        /// the floor (EnemyFrame.AimCells). `stripe` is the enemy's EnemyFrame.StripeDirection, which says the mark.
-        /// </summary>
-        // js: scenes/battle/hud/omen.js:169
-        public void SetMarkShown(bool on, bool aimed, int stripe = 0)
-        {
-            if (on == _several && aimed == _aimed && stripe == _stripe) return;
-            _several = on;
-            _aimed = aimed;
-            _stripe = stripe;
-            if (_frame != null) DrawBadge(_frame);
         }
 
         /// <summary>

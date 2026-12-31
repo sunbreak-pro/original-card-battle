@@ -308,12 +308,6 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// Which mark an enemy wears when two or three stand (battle-visual-v1 §4.2, 2026-12-31 Koudai-san, in place of the JS's
-        /// stripes): 0 ●, 1 ▲, 2 ◆, by EnemyFrame.StripeDirection. The same mark stands on the cells it aims at, beside its omen, its HP and its stances.
-        /// </summary>
-        public static int EnemyMark(int direction) => direction == 1 || direction == 2 ? direction : 0;
-
-        /// <summary>
         /// The roster's name of an enemy (UnitFrame.ArtId is its roster id; Enemies.ById(id).Name), or "" when the id is not
         /// on the roster. Scene use only: the pile list's log with two or three enemies and the chain's switch banner
         /// (review 21). A roster lookup of a definition, not a rule (the View rules boundary lists no `Enemies`).
@@ -332,9 +326,5 @@ namespace Trial.Battle
                 return "";
             }
         }
-
-        /// <summary>The enemy's mark as a glyph: a log line's tag.</summary>
-        // js: scenes/battle/layout.js:209
-        public static string EnemyMarkGlyph(int direction) => EnemyMark(direction) == 1 ? "▲" : EnemyMark(direction) == 2 ? "◆" : "●";
     }
 }

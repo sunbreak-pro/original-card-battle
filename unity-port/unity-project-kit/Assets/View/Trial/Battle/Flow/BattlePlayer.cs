@@ -896,8 +896,8 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// Review 21: who a log line is about — 自分, or with one enemy 敵; with two or three each enemy by its roster name,
-        /// with its mark (●▲◆) when another enemy of the fight bears the same name.
+        /// Review 21: who a log line is about — 自分, or with one enemy 敵; with two or three each enemy by its name
+        /// in the battle (EnemyNames).
         /// </summary>
         // js: scenes/battle/player.js:515
         private string LogWho(UnitSide side, int unit, DepictionFrame frame)
@@ -905,13 +905,8 @@ namespace Trial.Battle
             if (side != UnitSide.Enemy) return LogWhoOf(side);
             IReadOnlyList<EnemyFrame> list = EnemyShares(frame ?? FrameNow);
             if (list.Count < 2) return LogWhoOf(UnitSide.Enemy);
-            EnemyFrame uf = unit >= 0 && unit < list.Count ? list[unit] : null;
-            string name = uf != null ? BattleLayout.EnemyNameOf(uf.Unit.ArtId) : "";
-            if (string.IsNullOrEmpty(name)) return LogWhoOf(UnitSide.Enemy);
-            bool twin = false;
-            for (int k = 0; k < list.Count; k++)
-                if (k != unit && BattleLayout.EnemyNameOf(list[k].Unit.ArtId) == name) { twin = true; break; }
-            return twin ? name + BattleLayout.EnemyMarkGlyph(uf.StripeDirection) : name;
+            string name = unit >= 0 && unit < list.Count ? EnemyNames.Of(list.Select(e => e.Unit.ArtId).ToList())[unit] : "";
+            return string.IsNullOrEmpty(name) ? LogWhoOf(UnitSide.Enemy) : name;
         }
 
         /// <summary>How many of stance `name` the unit a cue is about holds in `frame` (its StanceRow.Count; 1 when unknown).</summary>

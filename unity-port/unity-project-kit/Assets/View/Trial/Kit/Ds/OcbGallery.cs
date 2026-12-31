@@ -354,20 +354,20 @@ namespace Trial.Kit
                 Chips = { new OcbChipData("focus", 1), new OcbChipData("empower", 2), new OcbChipData("regen", 1), new OcbChipData("agile", 1),
                     new OcbChipData("insight", 1), new OcbChipData("bleed", 2), new OcbChipData("slow", 1) },
             }), x + 720f, y);
-            At(Ocb.StatusPanel(pg, new OcbStatusPanelData { Side = "foe", Hp = 48, MaxHp = 60, Guard = 4, St = 7, Reserve = true, Elite = true, Mark = 1,
+            At(Ocb.StatusPanel(pg, new OcbStatusPanelData { Side = "foe", Hp = 48, MaxHp = 60, Guard = 4, St = 7, Reserve = true, Elite = true,
                 Chips = { new OcbChipData("brittle", 2) } }), x + 1040f, y);
             At(Ocb.StatusPanel(pg, new OcbStatusPanelData { Side = "foe", Hp = 20, MaxHp = 30, Guard = 0, St = 3 }), x + 1270f, y);
 
             Note(pg, "StanceSlot: self ×2, foe + mark, 「+n」, empty, empty foe", x + 1500f, y - 22f, 400f);
             At(Ocb.StanceSlot(pg, new OcbStanceData { Name = "水の構え", Count = 2 }), x + 1600f, y);
-            At(Ocb.StanceSlot(pg, new OcbStanceData { Name = "威圧の構え", Foe = true, Mark = 0 }), x + 1600f, y + 58f);
+            At(Ocb.StanceSlot(pg, new OcbStanceData { Name = "威圧の構え", Foe = true, Face = new OcbFace { Name = "森" } }), x + 1600f, y + 58f);
             At(Ocb.StanceSlot(pg, new OcbStanceData { More = 2 }), x + 1600f, y + 116f);
             At(Ocb.StanceSlot(pg, new OcbStanceData { Empty = true }), x + 1600f, y + 174f);
             OcbStanceSlot hs = At(Ocb.StanceSlot(pg, new OcbStanceData { Empty = true, Foe = true }), x + 1600f, y + 232f);
             hs.Hover = true;
 
             y = 430f;
-            Note(pg, "Omen: every kind, one that will not reach, one lit, one of several enemies'", x, y - 22f, 1200f);
+            Note(pg, "Omen: every kind, one that will not reach, one lit", x, y - 22f, 1200f);
             string[] kinds = { "攻撃", "防御", "移動", "構え", "技", "状態", "休み", "攻撃", "攻撃" };
             for (int i = 0; i < kinds.Length; i++)
             {
@@ -375,7 +375,6 @@ namespace Trial.Kit
                 if (kinds[i] == "状態") { d.StatusIcons.Add("slow"); d.StatusIcons.Add("fatigue"); }
                 d.Miss = i == 7;
                 d.Lit = i == 8;
-                if (i == 1) d.Mark = 1;
                 At(Ocb.Omen(pg, d), x + i * 160f, y);
             }
             y = 600f;
@@ -442,11 +441,11 @@ namespace Trial.Kit
             Ui.Place(Ocb.Icon(pg, "sword", 48f, DsTokens.Phosphor, width: 3f).rectTransform, x0 + 256f, y);
             Ui.Place(Ocb.Icon(pg, "no-such-icon", 48f).rectTransform, x0 + 320f, y);
 
-            Note(pg, "the enemies' marks (26 / 18), FloorTile (setThreat: aimed, aimed, dense, move, both)", x0 + 440f, y - 24f, 1000f);
+            Note(pg, "an enemy's icon with no picture (46 / 24), FloorTile (setThreat: aimed, aimed, dense, move, both)", x0 + 440f, y - 24f, 1000f);
+            Ui.Place(Ocb.Face(pg, new OcbFace { Name = "森" }, 46f, 2.5f, 2.5f), x0 + 445f, y);
+            Ui.Place(Ocb.Face(pg, new OcbFace { Name = "森" }, 24f, 1.5f, 1.5f), x0 + 510f, y);
             for (int k = 0; k < 3; k++)
             {
-                Ui.Place(Ocb.EnemyMark(pg, k, 26f).rectTransform, x0 + 440f + k * 34f, y);
-                Ui.Place(Ocb.EnemyMark(pg, k, 18f).rectTransform, x0 + 440f + k * 34f, y + 32f);
                 OcbFloorTile t = At(Ocb.FloorTile(pg, 214f), x0 + 560f + k * 230f, y);
                 t.SetThreat(true, k == 2, false);
             }

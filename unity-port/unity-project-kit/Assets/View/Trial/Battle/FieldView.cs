@@ -1135,6 +1135,9 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:591
         public void FocusAim(int unit) => _floor.FocusAim(unit);
 
+        /// <summary>The enemy whose face on an aimed cell is under the stage point, with that face's box; null for none.</summary>
+        public (int Unit, StageBox Box)? AimIconAt(float x, float y) => _floor.AimIconAt(x, y);
+
         // js: scenes/battle/field.js:592
         public void HideReach() => _floor.HideReach();
 

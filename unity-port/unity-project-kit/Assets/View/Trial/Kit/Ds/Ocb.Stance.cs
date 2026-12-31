@@ -15,7 +15,8 @@ namespace Trial.Kit
         public bool Empty;
         /// <summary>d.more: 「+n」 in place of the name (0 = none).</summary>
         public int More;
-        public int? Mark;
+        /// <summary>Whose it is, with several enemies; null draws none.</summary>
+        public OcbFace Face;
     }
 
     /// <summary>A built stance slot and its .is-hover.</summary>
@@ -61,7 +62,7 @@ namespace Trial.Kit
         // js: vendor/ds/bundle.js:411
         /// <summary>
         /// StanceSlot(d): .ocb-stance 250×52 (padding 0 12, flex centred, gap 8, --panel, 2px --hp-text, radius 6, 700 20/26
-        /// display; .is-foe: violet). Empty: no ground, 2px dashed steel, only the flag 24 in steel. Otherwise: the enemy's mark 18
+        /// display; .is-foe: violet). Empty: no ground, 2px dashed steel, only the flag 24 in steel. Otherwise: the enemy's face 24
         /// (optional), the flag 24 (phosphor for a foe, hp-text for self), the name (or 「+n」), and 「×n」 (count > 1;
         /// margin-left auto, 40 wide, right-aligned, 600 16/1 mono). At (0, 0) of parent.
         /// </summary>
@@ -78,7 +79,7 @@ namespace Trial.Kit
                 Flow(el.Root, css);
                 return el;
             }
-            if (d.Mark.HasValue) el.SetPart("mark", EnemyMark(el.Root, d.Mark.Value, 18f));
+            if (d.Face != null) el.SetPart("mark", Face(el.Root, d.Face, 24f, 1.5f, 1.5f));
             el.Flag = Icon(el.Root, "flag", 24f, d.Foe ? DsTokens.Phosphor : DsTokens.HpText);
             el.NameLabel = Text(el.Root, d.More != 0 ? "+" + d.More.ToString(System.Globalization.CultureInfo.InvariantCulture) : d.Name, TextOf(css), "span");
             el.SetPart("name", el.NameLabel);
