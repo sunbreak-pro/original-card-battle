@@ -67,7 +67,7 @@ worktree ごとに設計書のコピーを持つので、main を取り込んで
 
 | 主題 | 元になる文書 | 持ち主 | 状態 | 読む担当 |
 | --- | --- | --- | --- | --- |
-| 継承の間の画面と導線 | `.claude/docs/camp_document/CAMP_FACILITIES_DESIGN.md` | design | 現行 | dungeon |
+| 拠点（継承の間・出立・これからの「灰の夢」）の画面と導線 | `.claude/docs/camp_document/CAMP_FACILITIES_DESIGN.md` | design | 現行 | dungeon |
 | 戦闘画面とカードの見た目（色・部品・数字の置き場・意味の伝え方） | `.claude/docs/art_document/battle-visual-v1.md` | design | 確定 | battle, cards |
 | カードの絵の方針 | `.claude/docs/art_document/card-art-policy.md` | design | DRAFT | cards |
 | 絵柄の規約（原本の大きさ・指示文・仕上げ） | `.claude/docs/art_document/style-guide.md` | design | DRAFT | — |

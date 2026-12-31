@@ -210,7 +210,7 @@ namespace Exploration
 
         public const string DoorHint = "休める場所が見つかりました。休むか、訓練するかを選んでください。";
 
-        public const string DoorNote = "休める場所を見つけた。生きて帰れば、地図に残る";
+        public const string DoorNote = "休める場所を見つけた。地図に書き残した";
 
         /// <summary>A rest an earlier walk found, not entered yet in this one.</summary>
         public const string KnownRestNote = "前に見つけた、休める場所";
@@ -268,6 +268,12 @@ namespace Exploration
         public static string RememberedNote(NodeKind before) =>
             before == NodeKind.Rest ? KnownRestNote : $"前に来たときは「{ExplorationText.KindLabel(before)}」だった。今は分からない";
 
+        /// <summary>A place an earlier life met an event at, in a wood a fall has changed: the kind holds, the details do not.</summary>
+        public static string SameEventNote(EventKind kind) => $"前に来たときは「{ExplorationText.EventName(kind)}」があった。中身は少し変わっている";
+
+        /// <summary>The first sign of a wood a fall has changed, until the player has gone a step.</summary>
+        public static SignRow ChangedSign(Wood wood) => new SignRow($"{WildWords.Of(wood).Land}の様子が、前と少し違う", "目を覚ますたびに、道と主のいる場所が変わる");
+
         public static string WayName(WildWay way) => way switch
         {
             WildWay.North => "北",
@@ -297,11 +303,12 @@ namespace Exploration
                 : new SignRow(way + "が、" + words.Log.Name + "でふさがれた", "手ごわい敵が倒れて、" + words.Log.Cause);
         }
 
-        /// <summary>The newest shut path first, then where the boss is until it is seen, then how the walk changed the wood.</summary>
+        /// <summary>The newest shut path first, then that the wood has changed since the last fall, then where the boss is until it is seen, then how the walk changed the wood.</summary>
         public static IReadOnlyList<SignRow> Signs(IReadOnlyList<WildStep> walk, IReadOnlyList<PathShut> shut, Wood wood, bool bossSeen, int layer = 1)
         {
             var rows = new List<SignRow>();
             if (shut.Count > 0) rows.Add(ShutSign(wood, shut[shut.Count - 1]));
+            if (wood.Shifts > 0 && walk.Count <= 1) rows.Add(ChangedSign(wood));
             if (!bossSeen) rows.Add(BossSign(wood));
             rows.AddRange(WildRules.Signs(walk, layer).Select(sign => Row(WildWords.Of(wood), sign)));
             return rows;

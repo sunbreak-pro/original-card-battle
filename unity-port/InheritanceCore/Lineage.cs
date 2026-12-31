@@ -71,7 +71,7 @@ namespace InheritanceCore
 
         /// <summary>
         /// The layers' maps as the last life there left them (dungeon_exploration_v4.md §3.4): the next life finds the same wood
-        /// with what was written on it. A layer has none when the last life there fell before its boss, and grows a new one.
+        /// with what was written on it, a little changed when that life fell. A layer nobody has reached has none.
         /// </summary>
         public WoodRecords Woods { get; }
 
@@ -122,17 +122,51 @@ namespace InheritanceCore
             return woods;
         }
 
-        public static JsonObject WoodToJson(WoodRecord wood) => new JsonObject
+        public static JsonObject WoodToJson(WoodRecord wood)
         {
-            // a JSON number holds no ulong
-            ["Seed"] = wood.Seed.ToString(CultureInfo.InvariantCulture),
-            ["Seen"] = wood.Seen.Select(s => (object?)new JsonObject { ["NodeId"] = s.NodeId, ["Kind"] = s.Kind.ToString() }).ToList(),
-            ["Shut"] = wood.Shut.Select(s => (object?)new JsonObject
+            var o = new JsonObject
             {
-                ["From"] = s.Path.From, ["To"] = s.Path.To, ["Block"] = s.Block.ToString(),
-            }).ToList(),
-            ["Trodden"] = wood.Trodden.Select(p => (object?)new JsonObject { ["From"] = p.From, ["To"] = p.To }).ToList(),
-        };
+                // a JSON number holds no ulong
+                ["Seed"] = wood.Seed.ToString(CultureInfo.InvariantCulture),
+                ["Seen"] = wood.Seen.Select(s => (object?)new JsonObject { ["NodeId"] = s.NodeId, ["Kind"] = s.Kind.ToString() }).ToList(),
+                ["Shut"] = wood.Shut.Select(s => (object?)new JsonObject
+                {
+                    ["From"] = s.Path.From, ["To"] = s.Path.To, ["Block"] = s.Block.ToString(),
+                }).ToList(),
+                ["Trodden"] = wood.Trodden.Select(p => (object?)new JsonObject { ["From"] = p.From, ["To"] = p.To }).ToList(),
+            };
+            if (wood.Changed is Wood land)
+            {
+                o["Shifts"] = land.Shifts;
+                // offsets are hundredths, so the list holds whole numbers
+                o["Places"] = land.Places.Select(p => (object?)new List<object?> { p.CellX, p.CellY, Hundredths(p.OffX), Hundredths(p.OffY), p.Mark }).ToList();
+                o["Paths"] = land.Paths.Select(p => (object?)new List<object?> { p.From, p.To }).ToList();
+            }
+            return o;
+        }
+
+        private static int Hundredths(float share) => (int)Math.Round(share * 100f);
+
+        private static Wood? ChangedWood(object? json, WoodPlan plan, ulong seed)
+        {
+            if (Js.IsNullish(Js.Get(json, "Shifts"))) return null;
+            List<int> Row(object? row, int count)
+            {
+                var numbers = row as List<object?>;
+                if (numbers == null || numbers.Count != count) throw new InheritanceRuleException("a row of a changed wood is not as long as it must be");
+                return numbers.Select(n => Js.RequireInt(n, "a number of a changed wood", -100, 100)).ToList();
+            }
+            var places = WoodList(json, "Places").Select(p => Row(p, 5)).Select(p => (p[0], p[1], p[2] / 100f, p[3] / 100f, p[4])).ToList();
+            var paths = WoodList(json, "Paths").Select(p => Row(p, 2)).Select(p => new WildPath(p[0], p[1])).ToList();
+            try
+            {
+                return Wood.Restore(plan, seed, Js.RequireInt(Js.Get(json, "Shifts"), "a wood's falls", 1, int.MaxValue), places, paths);
+            }
+            catch (ArgumentException e)
+            {
+                throw new InheritanceRuleException(e.Message);
+            }
+        }
 
         /// <summary>The wood of a save, or null when the key is absent or its rules are older. A record that does not fit the wood its seed grows is refused.</summary>
         public static WoodRecord? WoodFromJson(object? json, int picture = 1)
@@ -140,14 +174,16 @@ namespace InheritanceCore
             if (Js.IsNullish(json)) return null;
             if (!ulong.TryParse(Js.Get(json, "Seed") as string, NumberStyles.None, CultureInfo.InvariantCulture, out ulong seed))
                 throw new InheritanceRuleException("the seed of a wood must be a whole number in a string");
-            Wood wood = Wood.Grow(WoodPlan.OfPicture(picture), seed);
+            WoodPlan plan = WoodPlan.OfPicture(picture);
+            Wood? changed = ChangedWood(json, plan, seed);
+            Wood wood = changed ?? Wood.Grow(plan, seed);
             int last = wood.Places.Count - 1;
             // a save from before anyone could stray: its seed may grow another wood now, so the next life walks a new one
             bool old = Js.IsNullish(Js.Get(json, "Trodden"));
             var record = new WoodRecord(seed,
                 WoodList(json, "Seen").Select(s => new WildSeen(Js.RequireInt(Js.Get(s, "NodeId"), "a place of a wood", 0, last), WoodName<NodeKind>(s, "Kind"))),
                 WoodList(json, "Shut").Select(s => new WildShut(WoodPath(s, last), WoodName<WildBlock>(s, "Block"))),
-                old ? null : WoodList(json, "Trodden").Select(p => WoodPath(p, last)), picture);
+                old ? null : WoodList(json, "Trodden").Select(p => WoodPath(p, last)), picture, changed);
             if (old) return null;
             if (record.Shut.Any(s => !wood.Paths.Contains(s.Path))) throw new InheritanceRuleException("a shut path is not one of the wood's");
             if (record.Trodden.Any(p => p.From >= p.To)) throw new InheritanceRuleException("a trodden way runs from the lower place to the higher");
@@ -1108,6 +1144,12 @@ namespace InheritanceCore
 
         /// <summary>What the life exchanged those of <see cref="Proofs"/> for that it exchanged on the way.</summary>
         public IReadOnlyDictionary<string, ProofUse>? ProofUses { get; set; }
+
+        /// <summary>
+        /// A fall changes every wood the life walked a little (WoodRecord.AfterFall, 2026-12-31 Koudai-san). Off, the wood of the
+        /// layer fallen on is gone and the ones above stay: the rules of a life with the calendar's days.
+        /// </summary>
+        public bool WoodsChange { get; set; }
     }
 
     /// <summary>An enum as its JSON value: its name (the JS's enums are their names), null for none.</summary>

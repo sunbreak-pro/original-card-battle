@@ -465,7 +465,7 @@ namespace Exploration
             if (accept && kind == EventKind.HeavyChest && Keeper != null)
                 found = Keeper.TakeChest(layer, nodeId, ExplorationReducer.ChestContents(before));
             if (accept && kind == EventKind.Shrine && Keeper != null)
-                found = Keeper.TakeChest(layer, nodeId, LayerEvents.ShrineGift(before.Loadout.Consumables[offerSlot]));
+                found = Keeper.TakeChest(layer, nodeId, EventForm.At(before.Map, nodeId).Gift(before.Loadout.Consumables[offerSlot]));
 
             // The result card's lines, and the shorter record the journal's dungeon page keeps.
             var lines = new List<string>();
@@ -488,7 +488,14 @@ namespace Exploration
                     lines.Add(ExplorationText.HpChange(before.Hp, after.Hp));
                     record.Add(ExplorationText.HpChange(before.Hp, after.Hp));
                 }
-                if (kind == EventKind.StrangeMeal || (kind == EventKind.HeavyChest && offerSlot == None))
+                EventForm form = EventForm.At(before.Map, nodeId);
+                bool plainStamina = kind == EventKind.Spring || (kind == EventKind.StrangeMeal && form.MealGain == 0);
+                if (plainStamina && after.Stamina != before.Stamina)
+                {
+                    lines.Add(ExplorationText.StaminaChange(before.Stamina, after.Stamina));
+                    record.Add(ExplorationText.StaminaChange(before.Stamina, after.Stamina));
+                }
+                if ((kind == EventKind.StrangeMeal && form.MealGain > 0) || (kind == EventKind.HeavyChest && offerSlot == None))
                 {
                     lines.Add(ExplorationText.MaxStaminaChange(before.MaxStamina, after.MaxStamina));
                     record.Add(ExplorationText.MaxStaminaChange(before.MaxStamina, after.MaxStamina));

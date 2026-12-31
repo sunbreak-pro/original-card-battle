@@ -901,22 +901,28 @@ namespace InheritanceCore
         /// <summary>
         /// The woods the next descent finds as they were (dungeon_exploration_v4.md §3.4): those above the layer a life fell on,
         /// whose bosses it beat, and that layer's too when it came back <paramref name="alive"/>. The ones below, which this
-        /// life did not reach, stay as an earlier one left them.
+        /// life did not reach, stay as an earlier one left them. With <paramref name="change"/> (EndOptions.WoodsChange) a fall takes
+        /// none away and changes each the life walked a little.
         /// </summary>
-        private static WoodRecords WoodsAfter(Lineage lineage, Journal? journal, int fellOn, bool alive)
+        private static WoodRecords WoodsAfter(Lineage lineage, Journal? journal, int fellOn, bool alive, bool change, int generation)
         {
             WoodRecords woods = lineage.Player.Woods;
             for (int layer = 1; layer <= Lair.LayerCount; layer++)
                 if (journal?.Woods.Of(layer) is WoodRecord walked) woods = woods.With(layer, walked);
-            return alive ? woods : woods.With(fellOn, null);
+            if (alive) return woods;
+            if (!change) return woods.With(fellOn, null);
+            for (int layer = 1; layer <= Lair.LayerCount; layer++)
+                if (journal?.Woods.Of(layer) is WoodRecord walked)
+                    woods = woods.With(layer, walked.AfterFall(WildRules.Seed(SeedOf(lineage.Seed), layer, generation)));
+            return woods;
         }
 
         // js: core/inheritance/Inheritance.js:718
-        private static PlayerKnowledge PlayerAfter(Lineage lineage, Journal? journal, Place where, bool alive = false, bool rootDefeated = false)
+        private static PlayerKnowledge PlayerAfter(Lineage lineage, Journal? journal, Place where, EndOptions? opts, bool alive = false, bool rootDefeated = false)
         {
             bool carving = lineage.Player.CarvingTaken || (journal?.CarvingTaken ?? false);
             return lineage.Player.With(carvingTaken: carving, rootDefeated: rootDefeated ? true : (bool?)null)
-                .WithWoods(WoodsAfter(lineage, journal, where.Layer, alive));
+                .WithWoods(WoodsAfter(lineage, journal, where.Layer, alive, opts?.WoodsChange ?? false, lineage.Lives.Count));
         }
 
         /// <summary>
@@ -957,7 +963,7 @@ namespace InheritanceCore
                 null,
                 lineage.Traces.Concat(new[] { trace }),
                 lineage.Survivor,
-                PlayerAfter(lineage, journal, where),
+                PlayerAfter(lineage, journal, where, opts),
                 lineage.Calendar);
         }
 
@@ -1021,7 +1027,7 @@ namespace InheritanceCore
                 null,
                 traces,
                 survivor,
-                PlayerAfter(lineage, journal, where, alive: true, rootDefeated: cleared),
+                PlayerAfter(lineage, journal, where, opts, alive: true, rootDefeated: cleared),
                 lineage.Calendar);
         }
 
@@ -1074,7 +1080,7 @@ namespace InheritanceCore
                 null,
                 lineage.Traces,
                 lineage.Survivor,
-                PlayerAfter(lineage, journal, where, alive, rootDefeated: cleared),
+                PlayerAfter(lineage, journal, where, opts, alive, rootDefeated: cleared),
                 lineage.Calendar,
                 new Carryover(cards, owned, book, proofs));
         }
