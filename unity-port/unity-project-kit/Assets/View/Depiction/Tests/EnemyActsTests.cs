@@ -306,6 +306,38 @@ namespace Depiction.Tests
             }
         }
 
+        // Turned about the feet, the figure takes the ground it stands on along, and the ground looks steep.
+        [Test]
+        public void NoFall_TurnsTheWholeFigureAboutItsFeet()
+        {
+            foreach (string id in EnemyActs.Ids)
+                Assert.That(EnemyActs.Of(id).Fall.Moves(FoeActs.Rot), Is.False, id);
+        }
+
+        [Test]
+        public void TheSoldierKneels_WithItsFrontFootFlat_AndItsArmsUnbent()
+        {
+            FoeActs foe = EnemyActs.Of("polearm_warped");
+            SwaySpec spec = FigureSway.Of("polearm_warped");
+            SwayGrid grid = FigureSway.GridOf(spec);
+            var figure = new ActFigure(foe, spec, grid);
+            float[] v = foe.Rest(), body = new float[2 * grid.PointCount], layer = new float[8];
+            var pieces = new float[foe.Pieces.Length][];
+            for (int k = 0; k < pieces.Length; k++) pieces[k] = new float[body.Length];
+            SwayPoint On(string piece, float x, float y) => grid.Moved(new SwayPoint(x, y), pieces[Array.FindIndex(foe.Pieces, p => p.Name == piece)]);
+            for (float ms = 700f; ms <= foe.Fall.LengthMs; ms += 100f)
+            {
+                foe.Read(foe.Fall, ms, v);
+                Array.Clear(body, 0, body.Length);
+                figure.Pose(v, body, pieces, layer);
+                SwayPoint toe = On("soldier_leg", 150f, 1485f), heel = On("soldier_leg", 280f, 1475f);
+                Assert.That(toe.Y - heel.Y, Is.EqualTo(10f).Within(8f), "foot at " + ms);
+                // The rear hand hangs below the waist, where the trunk itself bends.
+                SwayPoint wrist = On("soldier_rfist", 475f, 1006f), knuckles = On("soldier_rfist", 458f, 1070f);
+                Assert.That(Distance(wrist.X, wrist.Y, knuckles.X, knuckles.Y), Is.EqualTo(Distance(475f, 1006f, 458f, 1070f)).Within(1f), "hand at " + ms);
+            }
+        }
+
         [Test]
         public void Particles_AreThrownOnce_AndDieOut()
         {
