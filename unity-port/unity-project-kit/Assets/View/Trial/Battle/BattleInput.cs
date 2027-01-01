@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Depiction;
+using Depiction.Bridge;
 using Trial.Kit;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -108,7 +109,7 @@ namespace Trial.Battle
         }
 
         private BattlePlayer Player => _s.PlayerCore;
-        private Hand HandView => _s.HandView;
+        private IHand HandView => _s.HandView;
         private Hud HudView => _s.HudView;
         private BattleClock Clock => _s.Env.Clock;
         private BattleRealClock Real => _s.Env.Real;
@@ -250,6 +251,11 @@ namespace Trial.Battle
             // battle_ui_ux_v2 §3.8: while 俊敏's choice waits, ← / → move its focus and Enter chooses (a held arrow repeats).
             if (Player.FreeStepPending && (k == "ArrowLeft" || k == "ArrowRight")) { Player.MoveFreeStepFocus(k == "ArrowLeft" ? -1 : 1); return true; }
             if (Player.FreeStepPending && k == "Enter") { if (!e.Repeat) Player.ConfirmFreeStep(); return true; }
+            if (_s.Ctx.Source is ITrialSource { Commands: { } } && k == " " && Player.State == BattlePlayerState.Idle)
+            {
+                if (!e.Repeat) Player.RequestEndTurn(queue: true, press: true);
+                return true;
+            }
             if (FfKeys.Contains(k))
             {
                 if (!e.Repeat) ArmFF();

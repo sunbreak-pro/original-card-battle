@@ -840,7 +840,7 @@ namespace Trial.Battle
             // Review 21: the writer's turn-start beat of an enemy is titled 敵の番 — no action of its own, so no heading.
             else if (ev.Kind == DepictionEventKind.EnemyAction && !string.IsNullOrEmpty(ev.Title) && ev.Title != DepictionText.EnemyTurn)
                 lines.Add(LogText.Foe(LogWho(UnitSide.Enemy, UnitOf(ev), ev.After), ev.Title));
-            else if ((ev.Kind == DepictionEventKind.PlayCard || ev.Kind == DepictionEventKind.FreeStep || ev.Kind == DepictionEventKind.ItemUse) && !string.IsNullOrEmpty(ev.Title))
+            else if ((ev.Kind == DepictionEventKind.PlayCard || ev.Kind == DepictionEventKind.Chain || ev.Kind == DepictionEventKind.FreeStep || ev.Kind == DepictionEventKind.ItemUse) && !string.IsNullOrEmpty(ev.Title))
                 lines.Add(LogText.Mine(ev.Title));
             // Unity: the JS has no parasites (battle_core_v4 §7.5). The beat has no cue, so its title is the whole line.
             else if (ev.Kind == DepictionEventKind.Emerge) lines.Add(ev.Title);
@@ -950,7 +950,7 @@ namespace Trial.Battle
         {
             if (ev == null || (cue.Kind != CueKind.Hit && cue.Kind != CueKind.GuardBlock)) return null;
             if (ev.Kind == DepictionEventKind.EnemyAction && ev.Title == WallTitle && cue.Target == UnitSide.Player) return new Wall(-1);
-            if (ev.Kind != DepictionEventKind.PlayCard || cue.Target != UnitSide.Enemy) return null;
+            if ((ev.Kind != DepictionEventKind.PlayCard && ev.Kind != DepictionEventKind.Chain) || cue.Target != UnitSide.Enemy) return null;
             int i = ev.Cues.IndexOf(cue);
             Cue push = null;
             for (int j = 0; j < i; j++)
@@ -1394,6 +1394,7 @@ namespace Trial.Battle
             }
             // §5.5: the screen comes back up as the event that ends the enemy's turn starts.
             if (ev.After != null && !EnemyTurnOf(ev.After)) ShowEnemyTurn(false);
+            if (ev.Kind == DepictionEventKind.Chain) await Safe(() => _hand.ShowChain(ev));
             if (ev.Kind == DepictionEventKind.TurnStart)
             {
                 _playedThisTurn = 0;
@@ -1839,7 +1840,7 @@ namespace Trial.Battle
         private static FiredEffect FiredOf(DepictionEvent ev, Cue cue)
         {
             if (cue.Kind != CueKind.TraitFire || cue.Fired == null) return null;
-            bool own = cue.Target == UnitSide.Player ? ev.Kind == DepictionEventKind.PlayCard : ev.Kind == DepictionEventKind.EnemyAction;
+            bool own = cue.Target == UnitSide.Player ? ev.Kind == DepictionEventKind.PlayCard || ev.Kind == DepictionEventKind.Chain : ev.Kind == DepictionEventKind.EnemyAction;
             return own ? cue.Fired : null;
         }
 
@@ -2080,7 +2081,8 @@ namespace Trial.Battle
             // §5.9 順 1 (review 19): what the card's condition did (「威力 +5」) leaves with the card.
             Cue firedCue = ev.Cues.FirstOrDefault(c => c.Target == UnitSide.Player && FiredOf(ev, c) != null);
             ReleaseResult rel = null;
-            await HoldBeat(EffectId.CardRelease, () =>
+            if (ev.Technique) _hand.Release(cardId, ev, to, new ReleaseOpts());
+            else await HoldBeat(EffectId.CardRelease, () =>
             {
                 rel = _hand.Release(cardId, ev, to, new ReleaseOpts { FiredText = firedCue != null ? firedCue.Text : "" });
                 return rel?.Done;
@@ -2112,7 +2114,8 @@ namespace Trial.Battle
             _eventFace = null;
             EndPlan();
             ApplyFrame(ev.After);
-            await AfterWait(EffectFlow.AfterPlayerEventMs);
+            // A technique runs on into the chain it set off, and into the next one of its line.
+            if (!ev.Technique || (!_hand.MoreToCome && Src.WaitingForPlayer)) await AfterWait(EffectFlow.AfterPlayerEventMs);
             if (!_alive) return;
             EventEnded();
             await RunAutomaticEvents();

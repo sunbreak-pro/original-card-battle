@@ -216,7 +216,7 @@ namespace Trial.Battle
         private readonly HudOpts _opts;
         private readonly HudTip _tip;
         private readonly HudStanceLists _stances;
-        private readonly HudStaminaTag _stamina;
+        private readonly IHudStaminaTag _stamina;
         private readonly HudItemRow _items;
         private readonly HudStatusPanel _player;
         /// <summary>unit → its views (the JS Map); <see cref="_order"/> keeps the Map's insertion order for every walk.</summary>
@@ -312,8 +312,8 @@ namespace Trial.Battle
             // Review 21: the stance lists' high place (stances.js keepClear) — under the header band.
             // js: scenes/battle/hud.js:113
             _stances = HudStanceLists.Create(env, _tip);
-            _stamina = HudStaminaTag.Create(env);
-            _items = new HudItemRow(env, _tip, (slot, dir) => _opts.OnItem?.Invoke(slot, dir));
+            _stamina = opts.Commands ? new CommandStamina(env) : (IHudStaminaTag)HudStaminaTag.Create(env);
+            _items = new HudItemRow(env, _tip, (slot, dir) => _opts.OnItem?.Invoke(slot, dir), opts.Commands);
             _player = HudStatusPanel.Create(env, UnitSide.Player, new StatusPanelDeps
             {
                 Tip = _tip,
@@ -340,7 +340,7 @@ namespace Trial.Battle
                 OnDrawer = open => _opts.OnDrawer?.Invoke(open),
             });
             _followUp = new HudFollowUp(env);
-            _endTurn = HudEndTurn.Create(env, () => _opts.OnEndTurn?.Invoke());
+            _endTurn = HudEndTurn.Create(env, () => _opts.OnEndTurn?.Invoke(), opts.Commands);
             _result = HudResultCard.Create(env);
             _lossInk = HudLossInk.Create(env);
             _chainBanner = HudChainBanner.Create(env);

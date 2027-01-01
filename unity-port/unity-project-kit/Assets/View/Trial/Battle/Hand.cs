@@ -1761,6 +1761,10 @@ namespace Trial.Battle
             return new ReleaseResult { Done = done, VanishedAt = () => new StagePoint(c.Pose.X, c.Pose.Y), Face = c.Face };
         }
 
+        public Promise ShowChain(DepictionEvent ev) => Promise.Resolved();
+
+        public bool MoreToCome => false;
+
         /// <summary>
         /// The played card's face for its ghost on the way to its pile (review fix: Unity's FlyGhostTo flies a plain pale
         /// sheet, which read as a missing texture): a fresh card face for `face`, full size (216×304, its top left at (0, 0));

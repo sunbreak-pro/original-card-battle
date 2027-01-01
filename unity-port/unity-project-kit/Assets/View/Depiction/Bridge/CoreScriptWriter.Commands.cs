@@ -18,6 +18,7 @@ namespace Depiction.Bridge
         private DepictionEvent OpenCommand(CommandUsed used)
         {
             DepictionEvent ev = NewEvent(DepictionEventKind.PlayCard, used.Command.Name);
+            ev.Technique = true;
             ev.CardId = used.Command.Id;
             ev.Aim = CommandBattleSource.AimOf(used.Command);
             if (ev.Aim == CardAim.Single) ev.Unit = used.Unit;

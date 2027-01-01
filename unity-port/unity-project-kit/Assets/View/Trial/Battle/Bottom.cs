@@ -137,11 +137,14 @@ namespace Trial.Battle
         private const string GlowCss = "background: rgba(232,168,76,.14); border-radius: var(--radius-panel);";
 
         private static readonly string ElCss = Ocb.EndTurnCss + EndTurnHudCss;
+        private static readonly string StoneElCss = ElCss + "width: " + Ocb.Num(CommandLayout.EndTurn.W) + "px; height: " + Ocb.Num(CommandLayout.EndTurn.H)
+            + "px; font: 700 26px/30px var(--font-display); letter-spacing: 0;";
 
         private readonly BattleViewEnv _env;
         private readonly Action _onClick;
         private readonly RectTransform _el;
         private readonly UiNode _node;
+        private readonly bool _stone;
         private bool _enemyTurn;
         private bool _over;
         private bool _hover;
@@ -151,25 +154,28 @@ namespace Trial.Battle
         private string _shadow;
 
         // js: scenes/battle/hud/bottom.js:131
-        private HudEndTurn(BattleViewEnv env, Action onClick)
+        private HudEndTurn(BattleViewEnv env, Action onClick, bool commands)
         {
             _env = env;
+            _stone = commands;
             _onClick = onClick;
-            _el = Ocb.El(env.Layer.Hud, "ocb-endturn ocbg-battle-endturn ocbg-battle-hit", ElCss);
+            _el = Ocb.El(env.Layer.Hud, "ocb-endturn ocbg-battle-endturn ocbg-battle-hit", _stone ? StoneElCss : ElCss);
             _node = UiNode.Of(_el);
-            _node.Place(L.EndTurn.X, L.EndTurn.Y);
+            StageBox at = Box();
+            _node.Place(at.X, at.Y);
             BoxStyle bs = Ocb.BoxOf(ElCss);
             Insets bw = bs.BorderWidths;
-            TextStyle ts = Ocb.TextOf(ElCss);
+            TextStyle ts = Ocb.TextOf(_stone ? StoneElCss : ElCss);
             float tw = Ocb.TextWidth(HudBottom.EndTurnLabel, ts);
             // display: flex, centred: the text item (its trailing letter-spacing included) in the middle of the content box
             Label.Make(_el, HudBottom.EndTurnLabel, ts, (_node.W - tw) * 0.5f, bw.Top + (_node.H - bw.Vertical - ts.LineHeightPx) * 0.5f, null, null, "text");
-            if (env.Frame != null)
+            if (env.Frame != null || _stone)
             {
                 BoxGraphic glow = BoxGraphic.Make(_el, GlowCss, 0f, 0f, _node.W, _node.H, "glow");
                 glow.transform.SetAsFirstSibling();
                 _glow = UiNode.Of(glow);
-                env.Frame.EndTurnPlate(_el, _node.W, _node.H);
+                if (_stone) ArtPlate.Make(_el, CommandArt.Part("endturn"), 0f, 0f, _node.W, _node.H, name: "stone").transform.SetAsFirstSibling();
+                else env.Frame.EndTurnPlate(_el, _node.W, _node.H);
                 Restate();
             }
             ClickArea area = ClickArea.On(_el);
@@ -186,12 +192,12 @@ namespace Trial.Battle
         private string Css()
         {
             bool off = _enemyTurn || _over;
-            string css = ElCss;
+            string css = _stone ? StoneElCss : ElCss;
             if (_hover) css += Ocb.EndTurnHoverCss;
             if (off) css += Ocb.EndTurnOffCss;
             if (off && _hover) css += OffHoverCss;
             if (_over) css += OverCss;
-            if (_env.Frame != null) css += BattleFrame.BareCss;
+            if (_env.Frame != null || _stone) css += BattleFrame.BareCss;
             if (_shadow != null) css += "box-shadow: " + _shadow + ";";
             return css;
         }
@@ -213,7 +219,7 @@ namespace Trial.Battle
 
         /// <summary>createEndTurn(env, onClick): the plate at L.EndTurn in layer.hud; a click calls onClick unless the battle is over.</summary>
         // js: scenes/battle/hud/bottom.js:131
-        public static HudEndTurn Create(BattleViewEnv env, Action onClick) => new HudEndTurn(env, onClick);
+        public static HudEndTurn Create(BattleViewEnv env, Action onClick, bool commands = false) => new HudEndTurn(env, onClick, commands);
 
         /// <summary>el.</summary>
         // js: scenes/battle/hud/bottom.js:147
@@ -275,9 +281,8 @@ namespace Trial.Battle
             });
         }
 
-        /// <summary>box(): L.EndTurn.</summary>
         // js: scenes/battle/hud/bottom.js:181
-        public StageBox Box() => new StageBox(L.EndTurn.X, L.EndTurn.Y, L.EndTurn.W, L.EndTurn.H);
+        public StageBox Box() => _stone ? CommandLayout.EndTurn : new StageBox(L.EndTurn.X, L.EndTurn.Y, L.EndTurn.W, L.EndTurn.H);
 
         // js: scenes/battle/hud/bottom.js:182
         public void Destroy()
