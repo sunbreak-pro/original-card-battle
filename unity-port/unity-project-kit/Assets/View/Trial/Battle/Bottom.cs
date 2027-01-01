@@ -138,13 +138,14 @@ namespace Trial.Battle
 
         private static readonly string ElCss = Ocb.EndTurnCss + EndTurnHudCss;
         private static readonly string StoneElCss = ElCss + "width: " + Ocb.Num(CommandLayout.EndTurn.W) + "px; height: " + Ocb.Num(CommandLayout.EndTurn.H)
-            + "px; font: 700 26px/30px var(--font-display); letter-spacing: 0;";
+            + "px; font: 800 27px/36px 'Kaisei Tokumin'; letter-spacing: 0; color: #ecebf2;";
 
         private readonly BattleViewEnv _env;
         private readonly Action _onClick;
         private readonly RectTransform _el;
         private readonly UiNode _node;
         private readonly bool _stone;
+        private readonly ArtPlate _plate;
         private bool _enemyTurn;
         private bool _over;
         private bool _hover;
@@ -174,7 +175,11 @@ namespace Trial.Battle
                 BoxGraphic glow = BoxGraphic.Make(_el, GlowCss, 0f, 0f, _node.W, _node.H, "glow");
                 glow.transform.SetAsFirstSibling();
                 _glow = UiNode.Of(glow);
-                if (_stone) ArtPlate.Make(_el, CommandArt.Part("endturn"), 0f, 0f, _node.W, _node.H, name: "stone").transform.SetAsFirstSibling();
+                if (_stone)
+                {
+                    _plate = CommandArt.LayPlate(_el, StonePlate.Plain, _node.W, _node.H, 24f);
+                    _plate.transform.SetAsFirstSibling();
+                }
                 else env.Frame.EndTurnPlate(_el, _node.W, _node.H);
                 Restate();
             }
@@ -205,7 +210,9 @@ namespace Trial.Battle
         private void Restate()
         {
             if (_el) Ocb.Restyle(_el, Css());
-            if (_glow) _glow.Visible = _hover && !_enemyTurn && !_over;
+            bool lit = _hover && !_enemyTurn && !_over;
+            if (_glow) _glow.Visible = lit && !_stone;
+            if (_plate) _plate.Art = CommandArt.Plate(lit ? StonePlate.Hot : StonePlate.Plain);
         }
 
         // js: scenes/battle/hud/bottom.js:140

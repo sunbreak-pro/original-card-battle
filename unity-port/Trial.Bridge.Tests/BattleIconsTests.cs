@@ -15,8 +15,8 @@ namespace Trial.Bridge.Tests
             foreach (string icon in new[] { "sword", "shield", "star", "flag", "rest", "seal", "back", "forward" })
                 Assert.That(BattleIcons.IdOf(icon), Is.Not.Null, icon);
             Assert.That(BattleIcons.IdOf("back"), Is.EqualTo(BattleIcons.IdOf("forward")), "the one pair of boots");
-            Assert.That(BattleIcons.Mirrored("forward"), Is.True);
-            Assert.That(BattleIcons.Mirrored("back"), Is.False);
+            Assert.That(BattleIcons.Mirrored("back"), Is.True);
+            Assert.That(BattleIcons.Mirrored("forward"), Is.False);
             Assert.That(BattleIcons.IdOf("heart"), Is.Null);
             Assert.That(BattleIcons.IdOf(null), Is.Null);
         }

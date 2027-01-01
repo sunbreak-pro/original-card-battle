@@ -63,13 +63,12 @@ namespace Trial.Header
         private readonly float _buttonsInset;
         private HeaderContent _content;
 
-        private readonly TextStyle _nameS, _tagS, _wordsS, _daysS, _noteS, _numberS, _buttonS, _badgeS, _tipS;
+        private readonly TextStyle _nameS, _tagS, _backS, _wordsS, _daysS, _noteS, _numberS, _buttonS, _badgeS, _tipS;
 
         // the left side
         private readonly RectTransform _place, _tags, _calendar, _hpGroup, _staminaGroup;
         private readonly Picture _placeIcon, _calendarIcon, _heart, _pip;
         private readonly TextMeshProUGUI _name, _daysLead, _days, _daysTail, _note, _hp, _hpTail, _stamina, _staminaTail;
-        private readonly BoxGraphic _divider;
         private readonly Chip _back;
         private readonly List<(RectTransform Box, TextMeshProUGUI Text)> _tagParts = new List<(RectTransform, TextMeshProUGUI)>();
         private HeaderPlaceArt? _shownArt;
@@ -92,6 +91,7 @@ namespace Trial.Header
 
             _nameS = Ocb.TextOf(HeaderBand.Css.PlaceName);
             _tagS = Ocb.TextOf(HeaderBand.Css.TagText);
+            _backS = Ocb.TextOf(HeaderBand.Css.BackText);
             _wordsS = Ocb.TextOf(HeaderBand.Css.Words);
             _daysS = Ocb.TextOf(HeaderBand.Css.Days);
             _noteS = Ocb.TextOf(HeaderBand.Css.FrozenNote);
@@ -112,7 +112,6 @@ namespace Trial.Header
             _name = Label.Make(_place, "", _nameS, 0f, 0f, null, null, "name");
             _tags = Ui.Div(_place, "tags", 0f, 0f, 0f, HeaderBand.InnerH);
             _back = new Chip(this, _place);
-            _divider = BoxGraphic.Make(_root, HeaderBand.Css.Divider, 0f, 0f, HeaderBand.DividerW, HeaderBand.DividerH, "divider");
 
             // ---- the calendar ----
             _calendar = Ui.Div(_root, "calendar", 0f, 0f, 0f, HeaderBand.InnerH);
@@ -127,12 +126,12 @@ namespace Trial.Header
             _heart = new Picture(_hpGroup, "heart", HeaderBand.HeartIcon);
             _heart.Show(HeaderBand.Pictures.Hp, HeaderBand.Icons.Heart, DsTokens.Crimson, filled: true);
             _hp = Label.Make(_hpGroup, "", _numberS, 0f, 0f, null, null, "number");
-            _hpTail = Label.Make(_hpGroup, "", _wordsS, 0f, 0f, null, null, "tail");
+            _hpTail = Label.Make(_hpGroup, "", _numberS, 0f, 0f, null, null, "tail");
             _staminaGroup = Ui.Div(_root, "stamina", 0f, 0f, 0f, HeaderBand.InnerH);
             _pip = new Picture(_staminaGroup, "pip", HeaderBand.StaminaPip);
             if (!_pip.Paint(HeaderBand.Pictures.Stamina)) BoxGraphic.On(_pip.Root, HeaderBand.Css.StaminaPip);
             _stamina = Label.Make(_staminaGroup, "", _numberS, 0f, 0f, null, null, "number");
-            _staminaTail = Label.Make(_staminaGroup, "", _wordsS, 0f, 0f, null, null, "tail");
+            _staminaTail = Label.Make(_staminaGroup, "", _numberS, 0f, 0f, null, null, "tail");
 
             // ---- the buttons, the deck's count (over the owned cards' corner, so it is not dimmed with them) ----
             foreach (HeaderButtonKind kind in Kinds) _buttons[kind] = new Button(this, kind);
@@ -148,7 +147,7 @@ namespace Trial.Header
         /// A button's bubble opens in <paramref name="tipLayer"/> when given (a layer over the screen's own, on the same
         /// stage origin), else in the band. <paramref name="blockPointer"/> false lets the pointer through the band's
         /// empty parts (only the buttons and the chip take it). <paramref name="onFrame"/>: the band lies on the battle's
-        /// painted lintel, so it draws a shade instead of its own ground, and its buttons no boxes.
+        /// painted lintel, so it draws a shade instead of its own ground.
         /// <paramref name="buttonsInset"/>: how far the buttons' row ends inside the band's padding.
         /// </summary>
         public static HeaderBar Create(RectTransform parent, HeaderContent content, HeaderActions actions = null,
@@ -276,7 +275,8 @@ namespace Trial.Header
             }
             // HP and stamina
             float hpW = Figure(_hpGroup, _heart.Root, HeaderBand.HeartIcon, c.HpFigure, _hp, _hpTail);
-            float stW = Figure(_staminaGroup, _pip.Root, HeaderBand.StaminaPip, c.StaminaFigure, _stamina, _staminaTail);
+            UiNode.Of(_staminaGroup).Visible = c.ShowsStamina;
+            float stW = c.ShowsStamina ? Figure(_staminaGroup, _pip.Root, HeaderBand.StaminaPip, c.StaminaFigure, _stamina, _staminaTail) : 0f;
 
             // the buttons' row first: the left side checks itself against its left edge
             HeaderButtonRow row = HeaderBand.ButtonRow(StandingWidth(HeaderButtonKind.OwnedCards), StandingWidth(HeaderButtonKind.Map),
@@ -305,7 +305,6 @@ namespace Trial.Header
                 left = HeaderBand.LeftRow(placeW, calW, hpW, stW, hasCalendar);
             }
             Ui.Place(_place, left.PlaceX, 0f, placeW, HeaderBand.InnerH);
-            Ui.Place(_divider.rectTransform, left.Divider.X, left.Divider.Y, left.Divider.W, left.Divider.H);
             if (left.HasCalendar) Ui.Place(_calendar, left.CalendarX, 0f, calW, HeaderBand.InnerH);
             Ui.Place(_hpGroup, left.HpX, 0f, hpW, HeaderBand.InnerH);
             Ui.Place(_staminaGroup, left.StaminaX, 0f, stW, HeaderBand.InnerH);
@@ -342,8 +341,8 @@ namespace Trial.Header
             float[] px = HeaderBand.PlaceXs(nameW, tagWs, backW);
             Ui.Place(_placeIcon.Root, px[0], (HeaderBand.InnerH - HeaderBand.PlaceIcon) / 2f);
             PlaceRun(_name, _nameS, px[1], Baseline(_nameS));
-            for (int i = 0; i < _tagParts.Count; i++) UiNode.Of(_tagParts[i].Box).Place(px[2 + i], (HeaderBand.InnerH - HeaderBand.TagH) / 2f);
-            if (_content.BackChip) _back.Node.Place(px[px.Length - 1], (HeaderBand.InnerH - HeaderBand.TagH) / 2f);
+            for (int i = 0; i < _tagParts.Count; i++) UiNode.Of(_tagParts[i].Box).Place(px[2 + i], (HeaderBand.InnerH - _tagS.LineHeightPx) / 2f);
+            if (_content.BackChip) _back.Node.Place(px[px.Length - 1], (HeaderBand.InnerH - HeaderBand.ChipH) / 2f);
             return HeaderBand.PlaceW(HeaderBand.PlaceContentW(nameW, tagWs, backW), HeaderBand.PlaceWidth);
         }
 
@@ -388,12 +387,12 @@ namespace Trial.Header
         {
             Label.SetText(number, f.Number);
             Label.SetText(tail, f.Tail);
-            float nw = Ocb.TextWidth(f.Number, _numberS), tw = Ocb.TextWidth(f.Tail, _wordsS);
+            float nw = Ocb.TextWidth(f.Number, _numberS), tw = Ocb.TextWidth(f.Tail, _numberS);
             float[] xs = HeaderBand.FigureXs(iconW, f, 0f, nw, tw);
-            float baseline = Baseline(_numberS, _wordsS);
+            float baseline = Baseline(_numberS);
             Ui.Place(icon, xs[0], (HeaderBand.InnerH - iconW) / 2f);
             PlaceRun(number, _numberS, xs[2], baseline);
-            PlaceRun(tail, _wordsS, xs[3], baseline);
+            PlaceRun(tail, _numberS, xs[3], baseline);
             return HeaderBand.FigureW(iconW, f, 0f, nw, tw);
         }
 
@@ -406,9 +405,8 @@ namespace Trial.Header
             foreach (string tag in tags)
             {
                 float tw = Ocb.TextWidth(tag ?? "", _tagS);
-                RectTransform box = Ui.Div(_tags, "tag", 0f, 0f, HeaderBand.TagW(tw), HeaderBand.TagH);
-                BoxGraphic.On(box, HeaderBand.Css.Tag);
-                TextMeshProUGUI text = Label.Make(box, tag ?? "", _tagS, HeaderBand.TagBorder + HeaderBand.TagPadX, HeaderBand.TagBorder, null, null, "text");
+                RectTransform box = Ui.Div(_tags, "tag", 0f, 0f, tw, _tagS.LineHeightPx);
+                TextMeshProUGUI text = Label.Make(box, tag ?? "", _tagS, 0f, 0f, null, null, "text");
                 _tagParts.Add((box, text));
             }
         }
@@ -433,7 +431,7 @@ namespace Trial.Header
         private static void PlaceRun(TextMeshProUGUI label, TextStyle s, float x, float baseline) =>
             Ui.Place(label.rectTransform, x, baseline - TextMath.CssBaselineFromTop(s.Spec));
 
-        /// <summary>One icon in a box of its size: the painted picture, its edge standing out of the box, or the line icon where there is none.</summary>
+        /// <summary>One icon in a box of its size: the carved picture, or the line icon where there is none.</summary>
         private sealed class Picture
         {
             private readonly float _size;
@@ -451,8 +449,7 @@ namespace Trial.Header
                 Sprite art = ArtImage.Load(HeaderBand.Pictures.Prefix + id);
                 if (!art) return false;
                 Ui.Clear(Root);
-                float side = _size * BattleIcons.Box, over = (side - _size) / 2f;
-                ArtPlate.Make(Root, art, -over, -over, side, side, name: "art");
+                ArtPlate.Make(Root, art, 0f, 0f, _size, _size, name: "art");
                 return true;
             }
 
@@ -501,12 +498,13 @@ namespace Trial.Header
             private readonly TextMeshProUGUI _word;
             private bool _hovered, _ring;
             private TableBox _at;
+            private static readonly Rgba LitWord = Rgba.Hex(0xffd89a);
 
             public Button(HeaderBar bar, HeaderButtonKind kind)
             {
                 _bar = bar;
                 _kind = kind;
-                Root = Ui.Div(bar._root, "ocbg-header-btn " + kind, 0f, HeaderBand.ButtonY, HeaderBand.ButtonMinW, HeaderBand.ButtonH);
+                Root = Ui.Div(bar._root, "ocbg-header-btn " + kind, 0f, HeaderBand.ButtonY, HeaderBand.ButtonW(0f), HeaderBand.ButtonH);
                 Node = UiNode.Of(Root);
                 _box = BoxGraphic.On(Root, HeaderBand.Css.Button);
                 ClickArea area = ClickArea.On(_box);
@@ -529,7 +527,7 @@ namespace Trial.Header
             public UiNode Node { get; }
             public Focusable Focus { get; }
             public HeaderButtonState State { get; private set; } = HeaderButtonState.Ready;
-            public float Width { get; private set; } = HeaderBand.ButtonMinW;
+            public float Width { get; private set; } = HeaderBand.ButtonW(0f);
 
             public void SetWord(string word)
             {
@@ -537,8 +535,8 @@ namespace Trial.Header
                 float lw = Ocb.TextWidth(word ?? "", _bar._buttonS);
                 Width = HeaderBand.ButtonW(lw);
                 Node.W = Width;
-                Ui.Place(_icon.Root, (Width - HeaderBand.ButtonIcon) / 2f, HeaderBand.ButtonIconTop);
-                Ui.Place(_word.rectTransform, (Width - lw) / 2f, HeaderBand.ButtonLabelTop);
+                Ui.Place(_icon.Root, HeaderBand.ButtonPadX, HeaderBand.ButtonIconTop);
+                Ui.Place(_word.rectTransform, HeaderBand.ButtonLabelX, HeaderBand.ButtonLabelTop);
             }
 
             public void SetState(HeaderButtonState state)
@@ -557,10 +555,9 @@ namespace Trial.Header
 
             private void Restyle()
             {
-                bool bare = _bar._onFrame;
-                string css = (bare ? HeaderBand.Css.ButtonOnFrame : HeaderBand.Css.Button) + (State.Lit ? HeaderBand.Css.ButtonLit : "") +
-                    (_hovered && State.Pressable ? bare ? HeaderBand.Css.ButtonOnFrameHover : HeaderBand.Css.ButtonHover : "") + (_ring ? FocusCss : "");
-                _box.SetCss(css);
+                _box.SetCss(HeaderBand.Css.Button + (State.Lit ? HeaderBand.Css.ButtonLit : "") +
+                    (_hovered && State.Pressable ? HeaderBand.Css.ButtonHover : "") + (_ring ? FocusCss : ""));
+                Label.SetColor(_word, State.Lit ? LitWord : DsTokens.Ink);
             }
 
             private void Press()
@@ -584,15 +581,15 @@ namespace Trial.Header
             public Chip(HeaderBar bar, RectTransform parent)
             {
                 _bar = bar;
-                float tw = Ocb.TextWidth(HeaderBand.BackWord, bar._tagS);
-                Width = HeaderBand.TagW(tw);
-                Root = Ui.Div(parent, "ocbg-header-back", 0f, 0f, Width, HeaderBand.TagH);
+                float tw = Ocb.TextWidth(HeaderBand.BackWord, bar._backS);
+                Width = HeaderBand.ChipW(tw);
+                Root = Ui.Div(parent, "ocbg-header-back", 0f, 0f, Width, HeaderBand.ChipH);
                 Node = UiNode.Of(Root);
                 _box = BoxGraphic.On(Root, HeaderBand.Css.Back);
                 ClickArea area = ClickArea.On(_box);
                 area.Click += _ => Press();
                 area.HoverChanged += on => { _hovered = on; Restyle(); };
-                Label.Make(Root, HeaderBand.BackWord, bar._tagS, HeaderBand.TagBorder + HeaderBand.TagPadX, HeaderBand.TagBorder, null, null, "word");
+                Label.Make(Root, HeaderBand.BackWord, bar._backS, HeaderBand.ChipBorder + HeaderBand.ChipPadX, HeaderBand.ChipBorder, null, null, "word");
                 Focus = new Focusable { Target = Root, Press = Press, Ring = on => { _ring = on; Restyle(); }, CanFocus = () => Visible };
             }
 

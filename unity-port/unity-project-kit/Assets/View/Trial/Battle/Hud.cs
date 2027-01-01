@@ -293,7 +293,7 @@ namespace Trial.Battle
             _header = HeaderBar.Create(env.Layer.Hud,
                 HeaderContent.ForBattle(string.IsNullOrEmpty(h.LayerTitle) ? HudChrome.LayerWord(env.LayerNo) : h.LayerTitle,
                     0, _opts.ChainIndex, _opts.ChainTotal, h.Calendar, 0, 0, 0, 0,
-                    canOpenSettings: _opts.SettingsInBattle, hasMap: _opts.OnMap != null, deckCount: _opts.OnCards != null ? h.DeckCount : (int?)null),
+                    canOpenSettings: _opts.SettingsInBattle, hasMap: _opts.OnMap != null, deckCount: _opts.OnCards != null ? h.DeckCount : (int?)null, commands: _opts.Commands),
                 new HeaderActions
                 {
                     OnOwnedCards = () => _opts.OnCards?.Invoke(),
@@ -324,7 +324,9 @@ namespace Trial.Battle
                 },
                 OnPip = (index, ms) => _stamina.LightPip(index),
                 OnStaminaPop = ms => _stamina.PopNumber(ms),
+                Commands = opts.Commands,
             });
+            if (opts.Commands) _player.SetName("灯の旅人");
             _playerFacade = new HudPlayerPanel(_player, _header);
             EnemyViewOf(0);
 
@@ -355,6 +357,7 @@ namespace Trial.Battle
                 SyncJournalButton();
                 SyncOmenTip();
                 SyncAimTip();
+                SyncWho();
             });
 
             // ---- the end of the battle: the field settles under the result card (review fix) ----
@@ -508,7 +511,7 @@ namespace Trial.Battle
             v = new EnemyView
             {
                 Unit = unit,
-                Status = HudStatusPanel.Create(_env, UnitSide.Enemy, new StatusPanelDeps { Tip = _tip }),
+                Status = HudStatusPanel.Create(_env, UnitSide.Enemy, new StatusPanelDeps { Tip = _tip, Commands = _opts.Commands }),
                 Omen = HudOmenBadge.Create(_env),
             };
             // (the JS marks both elements with data-unit for its tests; nothing reads it on screen)
@@ -606,7 +609,7 @@ namespace Trial.Battle
                 v.Status.Show(v.Shown);
                 v.Omen.Show(v.Shown);
             }
-            _stances.Bind(f, first);
+            _stances.Bind(_opts.Commands ? null : f, first);
             _lastFrame = f;
             _piles.Bind(f);
             _followUp.Bind(f.Played, !first);
@@ -616,7 +619,11 @@ namespace Trial.Battle
 
         // ---- follow the figures (FollowFigures / FollowPanels / KeepX / KeepBottom) ------------------------------------
 
-        private float PanelWidth(int cells, int size) =>
+        private float CameraCell => _env.Geom.Camera != null ? _env.Geom.Camera.CellWidth : 0f;
+
+        private float PlayerW => _opts.Commands ? CommandRows.Width(CameraCell) : StatusPanelLayout.PlayerWidth;
+
+        private float PanelWidth(int cells, int size) => _opts.Commands ? CommandRows.Width(CameraCell) :
             StatusPanelLayout.EnemyPanelWidthOn(cells > 0 && _env.Geom.Camera != null ? _env.Geom.Camera.CellWidth : 0f, size);
 
         // js: scenes/battle/hud.js:273
@@ -690,7 +697,7 @@ namespace Trial.Battle
             foreach (FollowRow r in rows) _lastWidths.Add((r.V.Unit, r.W));
             _snapNext = false;
             foreach (FollowRow r in rows) r.V.Status.SetWidth(r.W);
-            _player.SetWidth(StatusPanelLayout.PlayerWidth);
+            _player.SetWidth(PlayerW);
 
             float lo = StatusPanelLayout.EdgeInset;
             float hi = L.W - StatusPanelLayout.EdgeInset;
@@ -704,15 +711,15 @@ namespace Trial.Battle
             List<float> lefts = _fLefts;
             if (standing.Count == 1)
             {
-                StatusPanelLayout.Place(o.PlayerX, StatusPanelLayout.PlayerWidth, standing[0].X, standing[0].W, out float pPlayerLeft, out float pEnemyLeft);
+                StatusPanelLayout.Place(o.PlayerX, PlayerW, standing[0].X, standing[0].W, out float pPlayerLeft, out float pEnemyLeft);
                 float playerLeft = Math.Max(pPlayerLeft, lo);
                 SetTarget(_player, playerLeft);
-                SetTarget(standing[0].V.Status, playerLeft == pPlayerLeft ? pEnemyLeft : Math.Max(pEnemyLeft, playerLeft + StatusPanelLayout.PlayerWidth + MinGap));
+                SetTarget(standing[0].V.Status, playerLeft == pPlayerLeft ? pEnemyLeft : Math.Max(pEnemyLeft, playerLeft + PlayerW + MinGap));
             }
             else if (standing.Count > 1)
             {
                 items.Clear();
-                items.Add(new RowItem { X = o.PlayerX, W = StatusPanelLayout.PlayerWidth, Panel = _player });
+                items.Add(new RowItem { X = o.PlayerX, W = PlayerW, Panel = _player });
                 foreach (FollowRow r in standing) items.Add(new RowItem { X = r.X, W = r.W, Panel = r.V.Status });
                 StableSort(items, (a, b) => a.X.CompareTo(b.X));
                 SpreadRow(items, lo, hi, lefts);
@@ -720,7 +727,7 @@ namespace Trial.Battle
             }
             else
             {
-                SetTarget(_player, HudUtil.Clamp(o.PlayerX - StatusPanelLayout.PlayerWidth / 2f, lo, hi - StatusPanelLayout.PlayerWidth));
+                SetTarget(_player, HudUtil.Clamp(o.PlayerX - PlayerW / 2f, lo, hi - PlayerW));
             }
             // Review 17 (one enemy fell while another stood: the hero's 300 px panel slid back under the hero, into the fallen
             // hound's place, and the grey panel gave its place up for the rest of the fight though nobody stood on its cell): the
@@ -731,7 +738,7 @@ namespace Trial.Battle
             if (fallen.Count > 0 && standing.Count > 0)
             {
                 items.Clear();
-                items.Add(new RowItem { X = o.PlayerX, W = StatusPanelLayout.PlayerWidth, Panel = _player, Keep = true });
+                items.Add(new RowItem { X = o.PlayerX, W = PlayerW, Panel = _player, Keep = true });
                 foreach (FollowRow r in standing) items.Add(new RowItem { X = r.X, W = r.W, Panel = r.V.Status, Keep = true });
                 foreach (FollowRow r in fallen) items.Add(new RowItem { X = r.X, W = r.W, Panel = r.V.Status, Keep = false });
                 StableSort(items, (a, b) => a.X.CompareTo(b.X));
@@ -1331,6 +1338,35 @@ namespace Trial.Battle
         }
 
         private const float AimTipGap = 10f;
+
+        /// <summary>The command battle names the one body under the pointer, the nearest where two stand over each other.</summary>
+        private void SyncWho()
+        {
+            if (!_opts.Commands) return;
+            HudStatusPanel who = null;
+            float nearest = float.MaxValue;
+            void Ask(HudStatusPanel panel, UnitSide side, int unit)
+            {
+                FigureGeom g = panel.Shown ? _env.Geom.Figure?.Invoke(side, unit) : null;
+                if (g == null) return;
+                float x = panel.Left + panel.Width / 2f, off = Math.Abs(_pointer.Value.X - x), y = _pointer.Value.Y;
+                bool onBar = y > CommandRows.Top - 6f && y < CommandRows.Top + CommandRows.BarH + 4f && off < CameraCell / 2f;
+                bool onBody = y <= CommandRows.Top - 6f && y > L.FeetY - g.Height && off < Math.Max(CameraCell, g.Height * .6f) / 2f;
+                if (off >= nearest || !(onBar || onBody)) return;
+                (who, nearest) = (panel, off);
+            }
+            if (_pointer.HasValue && !_env.Grabbing && _hoverOmen == null)
+            {
+                Ask(_player, UnitSide.Player, -1);
+                foreach (EnemyView v in _order) if (v.Frame == null || !v.Frame.Down) Ask(v.Status, UnitSide.Enemy, v.Unit);
+            }
+            if (who == _named) return;
+            _named?.ShowWho(false);
+            _named = who;
+            _named?.ShowWho(true);
+        }
+
+        private HudStatusPanel _named;
 
         // js: scenes/battle/hud.js:649
         public void Destroy()

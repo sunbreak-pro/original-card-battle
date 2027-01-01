@@ -12,7 +12,7 @@ namespace Trial.Battle
     public static class CommandPanel
     {
         private const string Css = "position: absolute; box-sizing: border-box; background: #12171af5; border: 1.5px solid #ecebf2a0;";
-        private const float PadX = 20f, PadTop = 12f, PadBottom = 14f, IconSize = 28f, FactGap = 20f, FactRow = 36f;
+        private const float PadX = 20f, PadTop = 12f, PadBottom = 14f, IconSize = 28f, FactGap = 20f, FactRow = 36f, WordGap = 7f;
 
         public static RectTransform Of(RectTransform parent, CommandTile tile, float minW, float maxW)
         {
@@ -35,8 +35,8 @@ namespace Trial.Battle
         private static RectTransform Build(RectTransform parent, string title, string kind, IReadOnlyList<CommandFact> facts,
             IReadOnlyList<(string Text, Rgba Color)> lines, float minW, float maxW)
         {
-            TextStyle head = CommandArt.Display(33f, CommandArt.Gold), small = CommandArt.Body(20f, CommandArt.Dim), body = CommandArt.Body(24f, CommandArt.Ink);
-            TextStyle number = CommandArt.Body(24f, CommandArt.Ink, 700);
+            TextStyle head = CommandArt.Display(33f, CommandArt.Gold), small = CommandArt.Body(20f, CommandArt.Dim), body = CommandArt.Body(23f, CommandArt.Ink);
+            TextStyle number = CommandArt.Body(23f, CommandArt.Ink, 700);
             small.WhiteSpace = WhiteSpace.NoWrap;
             float headW = Ocb.TextWidth(title, head), kindW = Ocb.TextWidth(kind, small);
             float widest = headW + 24f + kindW;
@@ -53,7 +53,7 @@ namespace Trial.Battle
             float x = PadX;
             foreach (CommandFact f in facts)
             {
-                float wordW = Ocb.TextWidth(f.Word + " ", body), numW = Ocb.TextWidth(f.Number, number), all = (f.HasIcon ? IconSize + 6f : 0f) + wordW + numW;
+                float wordW = Ocb.TextWidth(f.Word, body) + WordGap, numW = Ocb.TextWidth(f.Number, number), all = (f.HasIcon ? IconSize + 6f : 0f) + wordW + numW;
                 if (x > PadX && x + all > w - PadX)
                 {
                     x = PadX;

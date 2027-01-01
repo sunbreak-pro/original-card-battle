@@ -21,6 +21,8 @@ namespace Trial.Kit
         public OcbElement ThreatFrame { get; internal set; }
         /// <summary>.ocb-tile-move (null when not a move destination).</summary>
         public OcbElement MoveFrame { get; internal set; }
+        /// <summary>The command battle's cell: a thin leaning outline, red where an omen aims and gold where the hero will stand.</summary>
+        public bool Leaning { get; internal set; }
         private float _clipHidden = -1f;
 
         /// <summary>The reach light and its bar together (floor.js drawReach sets both).</summary>
@@ -91,6 +93,38 @@ namespace Trial.Kit
             return el;
         }
 
+        // The prototype's .cell, .cell.aim and .cell.to (command-battle/game/index.html).
+        private static readonly Rgba CellFill = Rgba.Hex(0xffffff).WithAlpha(0x0d / 255f), CellEdge = Rgba.Hex(0xffffff).WithAlpha(0.2f),
+            AimFill = Rgba.Hex(0xff1f4f).WithAlpha(0.5f), AimEdge = Rgba.Hex(0xff1f4f), GoalFill = Rgba.Hex(0xf0b44e).WithAlpha(0x88 / 255f), GoalEdge = Rgba.Hex(0xe8a84c);
+        private const float Lean = 0.4452f;   // tan 24°
+
+        /// <summary>FloorTile as the command battle draws it: the same parts, leaning, without the reach bar.</summary>
+        public static OcbFloorTile LeaningTile(RectTransform parent, float w, float h)
+        {
+            var el = Make<OcbFloorTile>(parent, "ocb-tile", "position: absolute;");
+            el.Leaning = true;
+            el.Node.W = w;
+            el.Node.H = h;
+            LeaningCell(el.Root, w, h, CellFill, CellEdge, 1f);
+            el.ThreatBox = El(el.Root, "threat-box");
+            UiNode.Of(el.ThreatBox).Place(0f, 0f, w, h);
+            el.Reach = Make<OcbElement>(el.Root, "ocb-tile-reach", "position: absolute;");
+            el.Reach.Node.Place(0f, 0f, w, h);
+            LeaningCell(el.Reach.Root, w, h, GoalFill, GoalEdge, 3f);
+            el.SetPart("reach", el.Reach.Root);
+            el.SetPart("threat-box", el.ThreatBox);
+            return el;
+        }
+
+        private static void LeaningCell(RectTransform parent, float w, float h, Rgba fill, Rgba edge, float line)
+        {
+            float lean = Lean * h / 2f, i = line / 2f;
+            string d = "M" + Num(lean + i) + " " + Num(i) + "H" + Num(w + lean - i) + "L" + Num(w - lean - i) + " " + Num(h - i) + "H" + Num(i - lean) + "Z";
+            PathGraphic g = PathGraphic.Make(parent, 0f, 0f, w, h, "cell");
+            g.AddFill(d, fill);
+            g.AddStroke(d, edge, line);
+        }
+
         /// <summary>How red an aimed cell is, and one that meets a boundary (battle-visual-v1 §4.2).</summary>
         public const float ThreatFill = 0.5f, ThreatDense = 0.85f;
 
@@ -103,6 +137,16 @@ namespace Trial.Kit
             // inset: -1px of the host (the tile's padding box): the frames cover the tile's border box exactly
             UiNode host = UiNode.Of(el.ThreatBox);
             float hw = host.W, hh = host.H;
+            if (el.Leaning)
+            {
+                // Where the enemy goes, its omen's boot says; the gold of a move on the floor is the hero's.
+                if (!aimed) return;
+                el.ThreatFrame = Make<OcbElement>(el.ThreatBox, "ocb-tile-threat", "position: absolute;");
+                el.ThreatFrame.Node.Place(0f, 0f, hw, hh);
+                LeaningCell(el.ThreatFrame.Root, hw, hh, AimFill, AimEdge, 2f);
+                if (el.ClipHidden >= 0f) ApplyThreatClip(el, el.ClipHidden);
+                return;
+            }
             if (move)
             {
                 el.MoveFrame = Make<OcbElement>(el.ThreatBox, "ocb-tile-move", TileMoveCss);

@@ -19,6 +19,8 @@ namespace Trial.Battle
         private const string BareCss = "background: transparent; border-color: transparent;";
         private const string LitCss = "border-color: var(--amber);";
         private const string ArrowCss = "position: absolute; box-sizing: border-box; background: var(--panel-solid); border: var(--stroke-rule) solid var(--amber); border-radius: var(--radius-panel);";
+        /// <summary>In a stone frame the frame itself says it is shut ("slot-off"); the picture all but leaves it.</summary>
+        private const float StoneDim = 0.16f;
         private const float Dim = 0.45f, Empty = 0.35f, ArrowIcon = 26f;
 
         private sealed class Slot
@@ -63,7 +65,7 @@ namespace Trial.Battle
             RectTransform el = Ocb.El(_root, "ocbg-battle-item", SlotRule(false));
             UiNode.Of(el).Place(_at.Left(index), _at.Y, _at.Size, _at.Size);
             UiNode.Of(el).PointerEvents = PointerEvents.Auto;
-            UiNode.Of(el).Opacity = Empty;
+            UiNode.Of(el).Opacity = _stone ? 1f : Empty;
             BattleHitTag.Mark(el);
             var slot = new Slot { El = el, Box = el.GetComponent<BoxGraphic>() };
             if (_stone) slot.Stone = ArtPlate.Make(el, CommandArt.Part("slot"), 0f, 0f, _at.Size, _at.Size, name: "stone");
@@ -96,8 +98,8 @@ namespace Trial.Battle
                     s.Id = id;
                     if (id != null) s.PictureNode = UiNode.Of(MakePicture(s.El, id));
                 }
-                UiNode.Of(s.El).Opacity = s.Item == null ? Empty : 1f;
-                if (s.PictureNode) s.PictureNode.Opacity = s.Item.Usable ? 1f : Dim;
+                UiNode.Of(s.El).Opacity = s.Item == null && !_stone ? Empty : 1f;
+                if (s.PictureNode) s.PictureNode.Opacity = s.Item.Usable ? 1f : _stone ? StoneDim : Dim;
             }
             Light();
             if (_hover >= 0) ShowTip();

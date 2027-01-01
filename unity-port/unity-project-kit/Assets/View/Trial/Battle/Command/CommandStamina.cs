@@ -32,7 +32,7 @@ namespace Trial.Battle
 
         private void Draw()
         {
-            Label.SetText(_number, _stamina.ToString());
+            Label.SetText(_number, Mathf.Max(0, _stamina - _cost).ToString());
             int n = Mathf.Max(_max, _stamina);
             while (_slats.Count < n)
             {

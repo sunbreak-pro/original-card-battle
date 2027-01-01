@@ -11,10 +11,7 @@ namespace Trial.Geometry
         /// <summary>The folder under Resources.</summary>
         public const string Prefix = "BattleIcon/";
 
-        /// <summary>A picture's side over its shape's: the shape is drawn on 64 of the picture's 76 units, the rest is room for the edge.</summary>
-        public const float Box = 76f / 64f;
-
-        // DS icon → picture. Both arrows are the one pair of boots, stepping left as drawn.
+        // DS icon → picture. Both arrows are the one boot, stepping right as drawn.
         private static readonly Dictionary<string, string> ByIcon = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "sword", "attack" }, { "shield", "guard" }, { "star", "skill" }, { "flag", "stance" }, { "rest", "rest" },
@@ -53,8 +50,8 @@ namespace Trial.Geometry
             return null;
         }
 
-        /// <summary>The boots face left as drawn; a step to the right turns them.</summary>
-        public static bool Mirrored(string icon) => icon == "forward";
+        /// <summary>The boot faces right as drawn; a step to the left turns it.</summary>
+        public static bool Mirrored(string icon) => icon == "back";
 
         /// <summary>The picture of a boss's status word, or null.</summary>
         public static string BossWordId(string word) => word != null && ByBossWord.TryGetValue(word, out string id) ? id : null;

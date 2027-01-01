@@ -1,4 +1,4 @@
-// The drawn line over the buttons: a stroke like a sword's cut from each joined technique to the next, gold where a found chain
+// The drawn line under the buttons: a stroke like a sword's cut from each joined technique to the next, gold where a found chain
 // runs, a loose end to the pointer, and a light that runs along it as it is let go. The look and the times are the prototype's
 // (command-battle/game/chain.js).
 using System;

@@ -431,6 +431,8 @@ namespace Trial.Battle
         public int Layer;
         /// <summary>opts.nodeKind.</summary>
         public BattleNodeKind NodeKind;
+        /// <summary>The command battle's floor.</summary>
+        public bool Commands;
         /// <summary>opts.onFreeStepPick(dir): a click on one of 俊敏's marks (−1 / 0 / +1).</summary>
         public Action<int> OnFreeStepPick;
         /// <summary>opts.onFreeStepFocus(dir): the pointer over a mark.</summary>

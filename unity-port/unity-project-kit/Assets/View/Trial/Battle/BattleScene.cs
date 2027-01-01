@@ -192,19 +192,20 @@ namespace Trial.Battle
             BattleViewEnv env = Env;
             BattleSceneCtx ctx = Ctx;
 
+            ICommandDesk desk = BattleScene.DeskOf(ctx);
             // The modules raise input through callbacks; the player is made last, so they are bound late.
             // js: scenes/battle/BattleScene.js:144
             FieldModule = FieldView.Create(env, new FieldOpts
             {
                 Layer = env.BackdropNo,
                 NodeKind = env.NodeKind,
+                Commands = desk != null,
                 // 俊敏's choice on the floor (battle_ui_ux_v2 §3.8): a click on a mark, the pointer over one.
                 OnFreeStepPick = dir => { if (PlayerCore != null) PlayerCore.PickFreeStep(dir); },
                 OnFreeStepFocus = dir => { if (PlayerCore != null) PlayerCore.FocusFreeStep(dir); },
             });
             env.Frame?.LayGate(env.Layer.Backdrop, env.Layer.Panels);
             // js: scenes/battle/BattleScene.js:151
-            ICommandDesk desk = BattleScene.DeskOf(ctx);
             BattleChain chain = ctx.Chain ?? new BattleChain(1, 1);
             HudView = Hud.Create(env, new HudOpts
             {

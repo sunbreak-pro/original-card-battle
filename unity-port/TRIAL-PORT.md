@@ -160,7 +160,8 @@ Only Koudai-san's decisions go here; everything else follows the JS.
 6. **Looks**: colours from the DS tokens (`DsTokens`), CSS declarations copied verbatim through the kit's CSS
    parser where possible (`Css.Box("background: …; border: 1px solid …; border-radius: 6px; box-shadow: …")`), so a
    reviewer can diff the strings against the JS CSS. Fonts: Display = Shippori Mincho (400/700/800), Body = Zen Kaku
-   Gothic New (400/700), Mono = IBM Plex Mono (400/600/700), via `TrialFonts`.
+   Gothic New (400/700), Mono = IBM Plex Mono (400/600/700), Carved (the command battle's buttons) = Kaisei Tokumin
+   (800), via `TrialFonts`.
    The JS's picture may be made another way when the pixels stay the same. A box asked for the box-shadow it already
    draws keeps its mesh (`BoxGraphic.SetShadows` compares the layers bit for bit, `Trial.Geometry.ShadowLayers`). The
    explore beckon's glow, the one layer of `ocbg-explore-beckon` that moves, is drawn by a box of its own just under

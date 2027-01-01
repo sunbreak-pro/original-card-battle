@@ -18,7 +18,7 @@ namespace Trial.Battle
         private const string BoardCss = "background: linear-gradient(#14181a, #191e20);";
         private const string OvalCss = "border: 2px solid #000000aa; border-radius: 50%; box-shadow: 0 1px 0 #ffffff1f;";
         private const string SayCss = "background: #2a0f0d; border: 1px solid #d9574a;", SayOkCss = "background: #1b1f1c; border: 1px solid #8b9384;";
-        private const float TilePad = 12f, TileIcon = 30f, FoundIcon = 20f;
+        private const float TilePad = 16f, TileIcon = 30f, FoundIcon = 20f;
         private const float EnemyTurnAlpha = .5f, FoundTracingAlpha = .22f, FoundArmedAlpha = .4f;
 
         private sealed class Tile
@@ -83,9 +83,10 @@ namespace Trial.Battle
             BoxGraphic.Make(_ground, "background: #e8a84c66;", 0f, 0f, L.W, 2f, "edge");
             StageBox ring = CommandLayout.Ring;
             BoxGraphic.Make(_ground, OvalCss, ring.X, ring.Y - CommandLayout.BoardTop, ring.W, ring.H, "oval");
+            // Under the buttons, so the line never covers their words.
+            _stroke = new CommandStroke(env.Layer.Hand, () => env.Real.Now);
             _board = Ui.Div(env.Layer.Hand, "command-board", 0f, 0f, L.W, L.H);
             _foundRow = Ui.Div(_board, "command-found", 0f, 0f, L.W, L.H);
-            _stroke = new CommandStroke(env.Layer.Held, () => env.Real.Now);
             _strip = new CommandStrip(env.Layer.Hud);
             _notice = new CommandNotice(env);
             env.Geom.HandCard = id => _tiles.Where(t => t.Of.Id == id).Select(t => (StagePoint?)Middle(t.Box)).FirstOrDefault();
@@ -183,8 +184,8 @@ namespace Trial.Battle
             if (now.Number.Length > 0)
             {
                 float w = Ocb.TextWidth(now.Number, number);
-                right -= w + 4f;
-                Label.Make(tile.Words, now.Number, number, right + 4f, (tile.Box.H - number.LineHeight) / 2f, w + 2f, number.LineHeight);
+                right -= w + 3f;
+                Label.Make(tile.Words, now.Number, number, right + 3f, (tile.Box.H - number.LineHeight) / 2f, w + 2f, number.LineHeight);
             }
             right -= TileIcon;
             CommandArt.LayIcon(tile.Words, now.Icon, !now.Usable ? IconInk.Grey : paper ? IconInk.Paper : IconInk.Color, right, (tile.Box.H - TileIcon) / 2f, TileIcon);
@@ -332,7 +333,7 @@ namespace Trial.Battle
                 for (int k = 0; k < frame.Enemies.Count; k++)
                     face.HpLossOn.Add(k < plan.EnemyHpAfter.Count ? Math.Max(0, frame.Enemies[k].Unit.Hp - plan.EnemyHpAfter[k]) : 0);
                 face.ReachCells = frame.Floor != null && plan.PlayerCellAfter != frame.Floor.PlayerCell ? new List<int> { plan.PlayerCellAfter }
-                    : last?.ReachCells ?? new List<int>();
+                    : new List<int>();
             }
             return face;
         }
@@ -377,6 +378,7 @@ namespace Trial.Battle
             _queue.AddRange(_running);
             EndTrace();
             _stroke.Release();
+            if (_running.Count < 2) _strip.Clear();
             Hold(null);
             Refresh();
         }

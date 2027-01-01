@@ -26,7 +26,7 @@ namespace Trial.Battle
         public void Name(string text, int tier)
         {
             if (_name) Ui.Remove(_name);
-            TextStyle st = CommandArt.Display(tier > 0 ? 64f + 8f * tier : 42f, tier > 0 ? CommandArt.Gold : CommandArt.Ink, 800)
+            TextStyle st = CommandArt.Display(tier > 0 ? 64f + 8f * tier : 42f, tier > 0 ? CommandArt.Gold : CommandArt.Ink)
                 .WithShadows(new TextShadow(0f, 2f, 10f, Rgba.Hex(0x000000)), new TextShadow(0f, 0f, 4f, Rgba.Hex(0x000000)));
             float w = Ocb.TextWidth(text, st);
             RectTransform el = Label.Make(_env.Layer.Float, text, st, (L.W - w) / 2f, NameY, w + 4f, st.LineHeight).rectTransform;
@@ -54,7 +54,7 @@ namespace Trial.Battle
             Centered(el, tier + "を見つけた", CommandArt.Display(30f, CommandArt.Ink), 118f);
             Centered(el, ev.ChainParts, CommandArt.Display(28f, CommandArt.Dim), 352f);
 
-            TextStyle cold = CommandArt.Display(100f, Rgba.Hex(0x0c0f10), 800), hot = cold.WithColor(CommandArt.Gold)
+            TextStyle cold = CommandArt.Display(100f, Rgba.Hex(0x0c0f10)), hot = cold.WithColor(CommandArt.Gold)
                 .WithShadows(new TextShadow(0f, 0f, 18f, Rgba.Hex(0xe8a84c)));
             float x = (TabletW - Ocb.TextWidth(ev.Title, cold)) / 2f;
             var letters = new List<UiNode>();

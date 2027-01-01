@@ -28,8 +28,8 @@ namespace Trial.Battle
     {
         private const string Folder = "Trial/Command/";
 
-        /// <summary>The plate's corner, in px of the button and in fractions of its 528 px wide picture.</summary>
-        private const float PlateCorner = 18f, PlateSlice = 54f / 528f;
+        /// <summary>The plate's corner, in px of the button and in fractions of its 528 x 168 px picture.</summary>
+        private const float PlateCorner = 18f, PlateSlice = 54f / 528f, PlateSliceV = 54f / 168f;
 
         public static readonly Rgba Ink = Rgba.Hex(0xecebe4), Dim = Rgba.Hex(0xaab0b2), Gold = Rgba.Hex(0xffd89a), Amber = Rgba.Hex(0xe8a84c),
             Guard = Rgba.Hex(0x86cdf0), Gain = Rgba.Hex(0xffae55), Loss = Rgba.Hex(0xff7088), Refusal = Rgba.Hex(0xff9a8c), Paper = Rgba.Hex(0x1f1a12),
@@ -38,9 +38,9 @@ namespace Trial.Battle
         public static Sprite Plate(StonePlate plate) =>
             ArtImage.Load(Folder + (plate == StonePlate.Plain ? "plate" : "plate-" + plate.ToString().ToLowerInvariant()));
 
-        public static ArtPlate LayPlate(RectTransform parent, StonePlate plate, float w, float h)
+        public static ArtPlate LayPlate(RectTransform parent, StonePlate plate, float w, float h, float corner = PlateCorner)
         {
-            return ArtPlate.Make(parent, Plate(plate), 0f, 0f, w, h, PlateCorner, PlateSlice);
+            return ArtPlate.Make(parent, Plate(plate), 0f, 0f, w, h, corner, PlateSlice, sliceV: PlateSliceV);
         }
 
         // The fittings reach past the button on every side: 216 x 70 px over its 200 x 54.
@@ -53,7 +53,7 @@ namespace Trial.Battle
         public static ArtPlate LayRank(RectTransform parent, float w, float h) =>
             ArtPlate.Make(parent, null, -RankSpare, -RankSpare, w + 2f * RankSpare, h + 2f * RankSpare, name: "rank");
 
-        /// <summary>A part laid whole: "slot", "slot-hot", "slot-off", "endturn", "relic".</summary>
+        /// <summary>A part laid whole: "slot", "slot-hot", "slot-off", "relic".</summary>
         public static Sprite Part(string name) => ArtImage.Load(Folder + name);
 
         public static Sprite Icon(CommandIcon icon, IconInk ink) =>
@@ -62,13 +62,13 @@ namespace Trial.Battle
         public static RawImage LayIcon(RectTransform parent, CommandIcon icon, IconInk ink, float x, float y, float size) =>
             ArtImage.Lay(parent, Icon(icon, ink), x, y, size, size, 0f, 0f, 1f, 1f, "icon");
 
-        public static TextStyle Display(float size, Rgba color, int weight = 700) =>
-            new TextStyle { Family = Family.Display, Weight = weight, Size = size, LineHeight = size * 1.3f, Color = color, WhiteSpace = WhiteSpace.NoWrap };
+        public static TextStyle Display(float size, Rgba color) =>
+            new TextStyle { Family = Family.Carved, Weight = 800, Size = size, LineHeight = size * 1.3f, Color = color, WhiteSpace = WhiteSpace.NoWrap };
 
         public static TextStyle Body(float size, Rgba color, int weight = 400) =>
             new TextStyle { Family = Family.Body, Weight = weight, Size = size, LineHeight = size * 1.5f, Color = color };
 
         public static TextStyle Number(float size, Rgba color) =>
-            new TextStyle { Family = Family.Mono, Weight = 600, Size = size, LineHeight = size * 1.3f, Color = color, WhiteSpace = WhiteSpace.NoWrap, TabularNums = true };
+            new TextStyle { Family = Family.Body, Weight = 700, Size = size, LineHeight = size * 1.3f, Color = color, WhiteSpace = WhiteSpace.NoWrap };
     }
 }

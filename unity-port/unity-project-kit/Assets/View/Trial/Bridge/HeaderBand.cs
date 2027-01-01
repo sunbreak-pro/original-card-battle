@@ -41,11 +41,10 @@ namespace Trial.Bridge
         public float Left { get; internal set; }
     }
 
-    /// <summary>Where the left side's groups stand: the place, the rule after it, the calendar, HP, stamina.</summary>
+    /// <summary>Where the left side's groups stand: the place, the calendar, HP, stamina.</summary>
     public sealed class HeaderLeftRow
     {
         public float PlaceX, PlaceW;
-        public TableBox Divider;
 
         /// <summary>False: the row holds no calendar, and HP stands where it would have.</summary>
         public bool HasCalendar;
@@ -73,10 +72,10 @@ namespace Trial.Bridge
         /// <summary>The content box the items are centred in.</summary>
         public const float InnerH = H - BorderBottom;
 
-        public const float PadX = 24f;
+        public const float PadX = 28f;
 
-        /// <summary>Between the left side's groups (the place, the rule, the calendar, HP, stamina).</summary>
-        public const float Gap = 28f;
+        /// <summary>Between the left side's groups (the place, the calendar, HP, stamina).</summary>
+        public const float Gap = 34f;
 
         public static readonly TableBox Band = new TableBox(0f, 0f, StageW, H);
 
@@ -94,20 +93,23 @@ namespace Trial.Bridge
 
         // ---- the place: its picture, its name, its tags and the chip back ---------------------------------------
 
-        public const float PlaceIcon = 28f, PlaceGap = 12f, NameLine = 36f;
+        public const float PlaceIcon = 46f, PlaceGap = 8f;
 
-        /// <summary>A tag: 16 px on a 26 px line, 10 px each side, a 1 px steel frame.</summary>
-        public const float TagLine = 26f, TagPadX = 10f, TagBorder = 1f, TagH = TagLine + 2f * TagBorder;
+        /// <summary>Between the name, each tag and the chip back.</summary>
+        public const float TagGap = 24f;
 
-        public static float TagW(float textW) => textW + 2f * (TagPadX + TagBorder);
+        /// <summary>The chip back to the base: 20 px on a 30 px line, 12 px each side, a 1 px frame. A tag is its words alone.</summary>
+        public const float ChipLine = 30f, ChipPadX = 12f, ChipBorder = 1f, ChipH = ChipLine + 2f * ChipBorder;
+
+        public static float ChipW(float textW) => textW + 2f * (ChipPadX + ChipBorder);
 
         /// <summary>The place's runs from its left: the picture, the name, each tag, the chip back (0 when none). Their x.</summary>
         public static float[] PlaceXs(float nameW, IReadOnlyList<float> tagWs, float backW)
         {
-            var widths = new List<float> { PlaceIcon, nameW };
+            var widths = new List<float> { nameW };
             if (tagWs != null) widths.AddRange(tagWs);
             if (backW > 0f) widths.Add(backW);
-            return DepartTable.RowFrom(0f, PlaceGap, widths.ToArray());
+            return new[] { 0f }.Concat(DepartTable.RowFrom(PlaceIcon + PlaceGap, TagGap, widths.ToArray())).ToArray();
         }
 
         /// <summary>What the place holds, end to end.</summary>
@@ -115,8 +117,8 @@ namespace Trial.Bridge
         {
             float w = PlaceIcon + PlaceGap + nameW;
             if (tagWs != null)
-                foreach (float t in tagWs) w += PlaceGap + t;
-            if (backW > 0f) w += PlaceGap + backW;
+                foreach (float t in tagWs) w += TagGap + t;
+            if (backW > 0f) w += TagGap + backW;
             return w;
         }
 
@@ -131,21 +133,17 @@ namespace Trial.Bridge
         /// <summary>The buttons' row ends this much further in there: the lintel's corner fitting (x 1847 on, y 47 on) would run under the last label.</summary>
         public const float FrameButtonsInset = 56f;
 
-        // ---- the rule after the place ---------------------------------------------------------------------------
-
-        public const float DividerW = 1f, DividerH = 40f;
-
         // ---- the calendar, HP and stamina --------------------------------------------------------------------------
 
-        /// <summary>Between a figure's picture, its runs and the frozen note.</summary>
-        public const float FigureGap = 10f;
+        /// <summary>Between a figure's picture and its runs, and before its note.</summary>
+        public const float FigureGap = 8f, NoteGap = 24f;
 
-        public const float CalendarIcon = 26f, HeartIcon = 22f, StaminaPip = 20f;
+        public const float CalendarIcon = 46f, HeartIcon = 46f, StaminaPip = 46f;
 
-        /// <summary>The days' number stands 4 px off 「残り」 and 「日」.</summary>
-        public const float DaysMargin = 4f;
+        /// <summary>The days' number stands 2 px off 「残り」 and 「日」.</summary>
+        public const float DaysMargin = 2f;
 
-        /// <summary>A space of the 20 px words: before 「/」 of 「38 / 50」.</summary>
+        /// <summary>A space of the words, from which a figure's gap reads as one.</summary>
         public const float SpaceW = 5f;
 
         /// <summary>A figure's runs from its left: the picture, the lead, the number, the tail, the note (0 when none). Their x.</summary>
@@ -161,7 +159,7 @@ namespace Trial.Bridge
             if (f.Tail.Length > 0) x += f.TailGap;
             xs[3] = x;
             if (f.Tail.Length > 0) x += tailW;
-            xs[4] = noteW > 0f ? x + FigureGap : x;
+            xs[4] = noteW > 0f ? x + NoteGap : x;
             return xs;
         }
 
@@ -173,25 +171,25 @@ namespace Trial.Bridge
         }
 
         /// <summary>
-        /// The left side: the place from the band's padding, then the rule, the calendar, HP and stamina, 28 apart.
-        /// Without <paramref name="withCalendar"/> the calendar takes no slot (and no gap): HP follows the rule.
+        /// The left side: the place from the band's padding, then the calendar, HP and stamina, a <see cref="Gap"/> apart.
+        /// Without <paramref name="withCalendar"/> the calendar takes no slot (and no gap): HP follows the place. A stamina
+        /// of no width (the command battle counts it under the band) takes none either.
         /// </summary>
         public static HeaderLeftRow LeftRow(float placeW, float calendarW, float hpW, float staminaW, bool withCalendar = true)
         {
             float[] xs = withCalendar
-                ? DepartTable.RowFrom(PadX, Gap, placeW, DividerW, calendarW, hpW, staminaW)
-                : DepartTable.RowFrom(PadX, Gap, placeW, DividerW, hpW, staminaW);
-            int hp = withCalendar ? 3 : 2;
+                ? DepartTable.RowFrom(PadX, Gap, placeW, calendarW, hpW, staminaW)
+                : DepartTable.RowFrom(PadX, Gap, placeW, hpW, staminaW);
+            int hp = withCalendar ? 2 : 1;
             return new HeaderLeftRow
             {
                 PlaceX = xs[0],
                 PlaceW = placeW,
-                Divider = new TableBox(xs[1], (InnerH - DividerH) / 2f, DividerW, DividerH),
                 HasCalendar = withCalendar,
-                CalendarX = withCalendar ? xs[2] : xs[hp],
+                CalendarX = withCalendar ? xs[1] : xs[hp],
                 HpX = xs[hp],
                 StaminaX = xs[hp + 1],
-                Right = xs[hp + 1] + staminaW,
+                Right = staminaW > 0f ? xs[hp + 1] + staminaW : xs[hp] + hpW,
             };
         }
 
@@ -222,11 +220,10 @@ namespace Trial.Bridge
         // ---- the buttons ------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// A button: 64 tall, the 52 px stack (the picture 28, 4, its word's 20 px line) in padding 6 over and 4 under and a
-        /// 1 px frame (Koudai-san, 2026-11-29, with the 80 px band); 76 wide at least, 12 px each side.
+        /// A button: the picture and its word beside it on the bare band (the prototype's #head button), 64 tall, 6 px each side
+        /// that take the pointer with it. A lit one stands on a line of amber.
         /// </summary>
-        public const float ButtonH = 64f, ButtonMinW = 76f, ButtonPadTop = 6f, ButtonPadX = 12f, ButtonPadBottom = 4f, ButtonBorder = 1f,
-            ButtonLitBorder = 2f, ButtonIcon = 28f, ButtonIconGap = 4f, ButtonLabelLine = 20f, ButtonGap = 8f;
+        public const float ButtonH = 64f, ButtonPadX = 6f, ButtonIcon = 46f, ButtonIconGap = 6f, ButtonLabelLine = 36f, ButtonGap = 10f;
 
         /// <summary>Every button, left to right.</summary>
         public static readonly IReadOnlyList<HeaderButtonKind> Buttons = new[]
@@ -238,19 +235,14 @@ namespace Trial.Bridge
         public const float ButtonY = (InnerH - ButtonH) / 2f;
 
         /// <summary>A disabled button (the exploration's owned cards while a card waits, the battle's once it is over).</summary>
-        public const float DisabledOpacity = 0.4f;
+        public const float DisabledOpacity = 0.45f;
 
-        public static float ButtonW(float labelW) => Math.Max(ButtonMinW, Math.Max(ButtonIcon, labelW) + 2f * (ButtonPadX + ButtonBorder));
+        public static float ButtonW(float labelW) => ButtonIcon + ButtonIconGap + labelW + 2f * ButtonPadX;
 
-        /// <summary>The picture's top and the word's top inside a button (the 52 px stack centred in the content box).</summary>
-        public static float ButtonIconTop => ButtonBorder + ButtonPadTop + (ButtonH - 2f * ButtonBorder - ButtonPadTop - ButtonPadBottom - ButtonStackH) / 2f;
-
-        public static float ButtonLabelTop => ButtonIconTop + ButtonIcon + ButtonIconGap;
-
-        private const float ButtonStackH = ButtonIcon + ButtonIconGap + ButtonLabelLine;
+        public const float ButtonIconTop = (ButtonH - ButtonIcon) / 2f, ButtonLabelTop = (ButtonH - ButtonLabelLine) / 2f, ButtonLabelX = ButtonPadX + ButtonIcon + ButtonIconGap;
 
         /// <summary>
-        /// The buttons right-aligned to the band's padding, 8 apart: the owned cards, the map, the journal, the settings. A
+        /// The buttons right-aligned, the last word on the band's padding: the owned cards, the map, the journal, the settings. A
         /// button whose width is 0 does not stand, and the rest close up.
         /// </summary>
         public static HeaderButtonRow ButtonRow(float ownedCardsW, float mapW, float journalW, float settingsW, float inset = 0f)
@@ -266,7 +258,7 @@ namespace Trial.Bridge
                 kinds.Add(kind);
                 widths.Add(w);
             }
-            float[] xs = DepartTable.RowTo(StageW - PadX - inset, ButtonGap, widths.ToArray());
+            float[] xs = DepartTable.RowTo(StageW - PadX + ButtonPadX - inset, ButtonGap, widths.ToArray());
             var row = new HeaderButtonRow { Left = xs[0] };
             for (int i = 0; i < kinds.Count; i++) row.Add(kinds[i], new TableBox(xs[i], ButtonY, widths[i], ButtonH));
             return row;
@@ -275,16 +267,15 @@ namespace Trial.Bridge
         // ---- the deck's count on the owned cards' corner ---------------------------------------------------------
 
         /// <summary>
-        /// The count's pill: 6 px past the button's right, 6 over its top, 30 × 24 at least, 6 px each side. The canvas has it
-        /// 8 over; under the 80 px band the button's top is 7.5, so 8 would run the pill off the stage's top.
+        /// The count's pill: on the picture's upper right corner, 30 × 24 at least, 6 px each side.
         /// </summary>
-        public const float BadgeOutRight = 6f, BadgeOutTop = 6f, BadgeMinW = 30f, BadgeH = 24f, BadgePadX = 6f;
+        public const float BadgeX = 34f, BadgeMinW = 30f, BadgeH = 24f, BadgePadX = 6f;
 
         /// <param name="lift">How far the band stands above the screen's top (<see cref="FrameLift"/>): the pill stops at the screen's edge.</param>
         public static TableBox BadgeBox(TableBox button, float textW, float lift = 0f)
         {
             float w = Math.Max(BadgeMinW, textW + 2f * BadgePadX);
-            return new TableBox(button.Right + BadgeOutRight - w, Math.Max(lift, button.Y - BadgeOutTop), w, BadgeH);
+            return new TableBox(button.X + BadgeX, Math.Max(lift, button.Y), w, BadgeH);
         }
 
         // ---- a button's bubble ------------------------------------------------------------------------------------
@@ -394,8 +385,8 @@ namespace Trial.Bridge
         /// <summary>「残り 87 日」 as three runs.</summary>
         public static HeaderFigure DaysFigure(int daysLeft) => new HeaderFigure(DaysLead, DaysMargin, N(daysLeft), DaysMargin, DaysTail);
 
-        /// <summary>「38 / 50」: the number, then 「/ 50」 a space after it.</summary>
-        public static HeaderFigure OutOf(int value, int max) => new HeaderFigure("", 0f, N(value), SpaceW, "/ " + N(max));
+        /// <summary>「38/50」.</summary>
+        public static HeaderFigure OutOf(int value, int max) => new HeaderFigure("", 0f, N(value), 0f, "/" + N(max));
 
         /// <summary>The deck's count.</summary>
         public static string Count(int n) => N(n);
@@ -483,7 +474,7 @@ namespace Trial.Bridge
         /// </summary>
         public static class Css
         {
-            public const string Band = "background: var(--panel); border-bottom: 1px solid var(--rule); box-shadow: 0 6px 18px rgba(16,20,29,.6);";
+            public const string Band = "background: linear-gradient(#0b0d0bf2, #0b0d0bd9); box-shadow: 0 2px 0 #e8a84c66;";
             /// <summary>On the battle's painted lintel (battle-visual-v1 §4.13) the band is only a shade under its texts: open in the middle, where the picture shows, and whole again (x 1344) before the first button. Its foot fades out over the iron rail (y 58–73) in rows of 3 px, side by side: shades laid over one another add up their rounding into stripes.</summary>
             public static readonly string BandOnFrame = "background: " + string.Join(", ",
                 new (int Y, int H, float Of)[] { (0, 64, 1f), (64, 3, .83f), (67, 3, .67f), (70, 3, .5f), (73, 3, .33f), (76, 3, .17f) }.Select(r =>
@@ -491,23 +482,20 @@ namespace Trial.Bridge
 
             private static string Shade(float alpha) => "rgba(11,13,20," + alpha.ToString("0.###", CultureInfo.InvariantCulture) + ")";
 
-            public const string ButtonOnFrame = "background: transparent; border: 1px solid transparent; border-radius: var(--radius-panel);";
-            public const string ButtonOnFrameHover = "background: rgba(232,168,76,.16);";
-            public const string PlaceName = "font: 700 28px/36px var(--font-display); letter-spacing: .04em; white-space: nowrap;";
-            public const string Tag = "border: 1px solid var(--steel); border-radius: var(--radius-tag);";
-            public const string TagText = "font: 700 16px/26px var(--font-body); white-space: nowrap;";
+            public const string PlaceName = "font: 400 25px/36px var(--font-body); white-space: nowrap;";
+            public const string TagText = "font: 400 25px/36px var(--font-body); white-space: nowrap;";
+            public const string BackText = "font: 400 20px/30px var(--font-body); white-space: nowrap;";
             public const string Back = "background: var(--panel-solid); border: 1px solid var(--steel); border-radius: var(--radius-tag);";
             public const string BackHover = "border-color: var(--ink);";
-            public const string Divider = "background: var(--rule);";
-            public const string Words = "font: 700 20px/28px var(--font-body); white-space: nowrap;";
-            public const string Days = "font: 700 32px/32px var(--font-mono); white-space: nowrap;";
-            public const string FrozenNote = "font: 400 16px/22px var(--font-body); white-space: nowrap;";
-            public const string Number = "font: 700 24px/28px var(--font-mono); white-space: nowrap;";
+            public const string Words = "font: 400 25px/36px var(--font-body); white-space: nowrap;";
+            public const string Days = "font: 400 25px/36px var(--font-body); white-space: nowrap;";
+            public const string FrozenNote = "font: 400 25px/36px var(--font-body); white-space: nowrap;";
+            public const string Number = "font: 700 25px/36px var(--font-body); white-space: nowrap;";
             public const string StaminaPip = "background: var(--amber); border-radius: 50%;";
-            public const string Button = "background: var(--panel-solid); border: 1px solid var(--steel); border-radius: var(--radius-panel);";
-            public const string ButtonHover = "border-color: var(--ink);";
-            public const string ButtonLit = "background: #1d2433; border: 2px solid var(--wick);";
-            public const string ButtonLabel = "font: 400 16px/20px var(--font-body); white-space: nowrap;";
+            public const string Button = "background: transparent;";
+            public const string ButtonHover = "background: #ffffff14;";
+            public const string ButtonLit = "box-shadow: inset 0 -4px 0 #e8a84c;";
+            public const string ButtonLabel = "font: 400 25px/36px var(--font-body); white-space: nowrap;";
             public const string Badge = "background: var(--amber); border-radius: 12px;";
             public const string BadgeText = "font: 700 16px/24px var(--font-mono); color: var(--ground); white-space: nowrap;";
             public const string Tip = "background: var(--panel-solid); border: 1px solid var(--steel); border-radius: var(--radius-panel); box-shadow: var(--shadow-tip);";
