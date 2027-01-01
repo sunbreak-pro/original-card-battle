@@ -23,7 +23,7 @@ namespace Trial.Bridge
     {
         // ---- the words ---------------------------------------------------------------------------------------------
 
-        public const string Title = "コマンドで戦う", BoardHead = "持っていく技と配置", SetsWord = "配置", ResetWord = "はじめの配置に戻す", EmptySeat = "空き", Go = "戦いに出る", NewMark = "新";
+        public const string Title = "コマンドで戦う", NextFight = "次の戦い", BoardHead = "持っていく技と配置", SetsWord = "配置", ResetWord = "はじめの配置に戻す", EmptySeat = "空き", Go = "戦いに出る", NewMark = "新";
 
         /// <summary>The buttons at the page's upper right.</summary>
         public const string HowWord = "戦い方", FindWord = "技の見つけ方", JournalWord = "手記で技を見る";
@@ -89,6 +89,9 @@ namespace Trial.Bridge
         public static readonly TableBox Page = new TableBox(0f, Top, 1920f, 1080f - Top);
 
         public const float HeadY = 12f, HeadH = 66f, GoalX = 420f, ButtonH = 48f, ButtonPadX = 21f, ButtonGap = 12f;
+
+        /// <summary>The enemies' names on the road, up to the upper right's buttons.</summary>
+        public const float AgainstX = 300f, AgainstW = 840f;
 
         /// <summary>The four 流派 side by side.</summary>
         public const float SchoolY = HeadY + HeadH + 9f, SchoolH = 93f, SchoolGap = 12f, MarkX = 21f, MarkSize = 63f, NameX = 102f;

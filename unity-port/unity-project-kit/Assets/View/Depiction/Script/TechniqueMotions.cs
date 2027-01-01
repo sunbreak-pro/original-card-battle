@@ -10,11 +10,11 @@ namespace Depiction
     {
         private readonly struct Row
         {
-            public readonly float Wound, Blow, Held, Home, TrailFrom, TrailUntil, TrailSeconds, Light, LightUntil, GatherUntil;
+            public readonly float Wound, Blow, Held, Home, TrailFrom, TrailUntil, TrailSeconds, Light, LightUntil, GatherUntil, GhostFrom, GhostUntil;
             public readonly string Keys, Thrown;
-            public readonly int Tint;
+            public readonly int Tint, Ghost;
 
-            public Row(float wound, float blow, float held, float home, float trailFrom, float trailUntil, float trailSeconds, float light, float lightUntil, float gatherUntil, string keys, int tint, string thrown)
+            public Row(float wound, float blow, float held, float home, float trailFrom, float trailUntil, float trailSeconds, float light, float lightUntil, float gatherUntil, string keys, int tint, string thrown, int ghost, float ghostFrom, float ghostUntil)
             {
                 Wound = wound;
                 Blow = blow;
@@ -29,6 +29,9 @@ namespace Depiction
                 Keys = keys;
                 Tint = tint;
                 Thrown = thrown;
+                Ghost = ghost;
+                GhostFrom = ghostFrom;
+                GhostUntil = ghostUntil;
             }
         }
 
@@ -79,7 +82,7 @@ namespace Depiction
             string[] parts = row.Keys.Split(';');
             var keys = new FigureRig.Key[parts.Length];
             for (int i = 0; i < parts.Length; i++) keys[i] = KeyOf(parts[i].Trim().Split(' '));
-            return Read[name] = new FigureRig.Motion(keys, row.Blow, row.Held, row.TrailFrom, row.TrailUntil, row.TrailSeconds, row.Light, row.LightUntil, row.GatherUntil, row.Tint, ElementDust.Read(row.Thrown));
+            return Read[name] = new FigureRig.Motion(keys, row.Blow, row.Held, row.TrailFrom, row.TrailUntil, row.TrailSeconds, row.Light, row.LightUntil, row.GatherUntil, row.Tint, ElementDust.Read(row.Thrown), row.Ghost, row.GhostFrom, row.GhostUntil);
         }
 
         private static FigureRig.Key KeyOf(string[] words)

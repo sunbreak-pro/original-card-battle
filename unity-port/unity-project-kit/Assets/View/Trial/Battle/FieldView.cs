@@ -595,6 +595,7 @@ namespace Trial.Battle
                 f.Aura?.Step();
             }
             StepSparks(dtScene);
+            StepShot(dtScene);
         }
 
         /// <summary>flashEl.style.color: the flash overlay in f.FlashColor, a silhouette's or a picture's.</summary>
@@ -1301,11 +1302,15 @@ namespace Trial.Battle
             f.Pose = pose;
             if (pose == FigurePose.Act) StrikeAgain(f);
             else if (pose == FigurePose.Idle) ActsOf(f)?.SendHome(ActPlayer.HomeMs);
-            f.Rig?.Pose(pose, BattlePacing.BladeMeetsMs(_env.Fx.Switches), f.X);
+            float meets = BattlePacing.BladeMeetsMs(_env.Fx.Switches);
+            f.Rig?.Pose(pose, meets, f.X);
+            if (side == UnitSide.Player && pose == FigurePose.Act) ComeNear(meets);
         }
 
-        public void SetMotion(string motion, bool now = false)
+        public void SetMotion(string motion, bool now = false, bool chain = false)
         {
+            _chainWaits = chain;
+            if (now) ComeNear(TechniqueMotions.BlowAt(motion) * 1000f);
             Fig f = FigOf(UnitSide.Player, -1);
             if (f?.Rig == null) return;
             f.Rig.Motion = motion;

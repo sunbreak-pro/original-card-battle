@@ -81,7 +81,7 @@ namespace Trial.Meta
             _pullLayer = Ui.Div(_root, "ocbg-meta-prep-pull", 0f, 0f, MetaUtil.W, MetaUtil.H);
             UiNode.Of(_pullLayer).PointerEvents = PointerEvents.None;
 
-            _header = HeaderBar.Create(_root, HeaderContent.ForPrep(ctx.MaxHp), new HeaderActions { OnBack = Back, OnJournal = OpenJournal, OnSettings = OpenSettings });
+            _header = HeaderBar.Create(_root, ctx.Band ?? HeaderContent.ForPrep(ctx.MaxHp), new HeaderActions { OnBack = Back, OnJournal = OpenJournal, OnSettings = OpenSettings });
             if (ctx.OnJournal == null) _header.SetButton(HeaderButtonKind.Journal, HeaderButtonState.Off);
             if (ctx.OnSettings == null) _header.SetButton(HeaderButtonKind.Settings, HeaderButtonState.Off);
 
@@ -124,7 +124,14 @@ namespace Trial.Meta
         {
             const float mid = PrepTable.HeadY + PrepTable.HeadH / 2f;
             TextStyle title = StoneArt.Display(45f, StoneArt.Ink);
-            Label.Make(_content, PrepTable.Title, title, PrepTable.Left, mid - title.LineHeight / 2f, null, null);
+            Label.Make(_content, _ctx.Against == null ? PrepTable.Title : PrepTable.NextFight, title, PrepTable.Left, mid - title.LineHeight / 2f, null, null);
+            if (_ctx.Against != null)
+            {
+                TextStyle names = StoneArt.Display(33f, StoneArt.Gold).WithOverflow(TextOverflow.Ellipsis);
+                names.WhiteSpace = WhiteSpace.NoWrap;
+                Label.Make(_content, _ctx.Against, names, PrepTable.AgainstX, mid - names.LineHeight / 2f, PrepTable.AgainstW, names.LineHeight);
+                return;
+            }
             float x = PrepTable.GoalX;
             foreach (PrepGoal goal in new[] { PrepGoal.Explore, PrepGoal.Serpent })
             {
@@ -520,7 +527,7 @@ namespace Trial.Meta
             Label.Make(el, entry.Name, st, (b.W - w) / 2f, (b.H - st.LineHeight) / 2f, w + 4f, st.LineHeight);
             if (entry.New)
             {
-                BoxGraphic tag = BoxGraphic.Make(el, "background: #ffd89a;", b.W - 24f, -9f, 30f, 27f, "new");
+                BoxGraphic tag = BoxGraphic.Make(el, "background: #ffd89a;", b.W - 24f, -3f, 30f, 27f, "new");
                 TextStyle word = StoneArt.Body(18f, StoneArt.Paper, 700);
                 float tw = Ocb.TextWidth(PrepTable.NewMark, word);
                 Label.Make(tag.rectTransform, PrepTable.NewMark, word, (30f - tw) / 2f, (27f - word.LineHeight) / 2f, tw + 2f, word.LineHeight);

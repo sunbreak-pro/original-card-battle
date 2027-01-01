@@ -130,11 +130,12 @@ namespace Depiction
         internal sealed class Motion
         {
             public readonly Key[] Keys;
-            public readonly float Blow, Held, TrailFrom, TrailUntil, TrailSeconds, Light, LightUntil, GatherUntil;
-            public readonly int Tint;
+            public readonly float Blow, Held, TrailFrom, TrailUntil, TrailSeconds, Light, LightUntil, GatherUntil, GhostFrom, GhostUntil;
+            public readonly int Tint, Ghost;
             public readonly ElementBurst[] Thrown;
 
-            public Motion(Key[] keys, float blow, float held, float trailFrom, float trailUntil, float trailSeconds, float light = 0f, float lightUntil = 0f, float gatherUntil = 0f, int tint = -1, ElementBurst[] thrown = null)
+            public Motion(Key[] keys, float blow, float held, float trailFrom, float trailUntil, float trailSeconds, float light = 0f, float lightUntil = 0f, float gatherUntil = 0f, int tint = -1, ElementBurst[] thrown = null,
+                int ghost = -1, float ghostFrom = 0f, float ghostUntil = 0f)
             {
                 Keys = keys;
                 Blow = blow;
@@ -147,6 +148,9 @@ namespace Depiction
                 GatherUntil = gatherUntil;
                 Tint = tint;
                 Thrown = thrown ?? Array.Empty<ElementBurst>();
+                Ghost = ghost;
+                GhostFrom = ghostFrom;
+                GhostUntil = ghostUntil;
             }
         }
 
@@ -272,6 +276,9 @@ namespace Depiction
 
         /// <summary>How strong the light round him is in the motion that plays (StrengthLight), 0 when it has none of its own now.</summary>
         public float Light => _motion != null && _time < _motion.LightUntil ? _motion.Light : 0f;
+
+        /// <summary>The colour of the copies of himself he leaves behind now (0xRRGGBB), -1 for none.</summary>
+        public int Ghost => _motion != null && _time >= _motion.GhostFrom && _time <= _motion.GhostUntil ? _motion.Ghost : -1;
 
         /// <summary>The blade draws motes of light in.</summary>
         public bool Gathers => _motion != null && _time < _motion.GatherUntil;

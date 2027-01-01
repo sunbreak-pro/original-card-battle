@@ -68,7 +68,7 @@ namespace Trial.Bridge
         {
             "Screen", "CanOpen", "DisclosureOf", "HandIn", "PreviewFor", "Inspect", "RefusalText", "HasPlayableCard",
             "toJSON", "equals", "constructor", "NextLaunch", "TryDescend", "MapOf", "SyncLife", "CanUseSlot", "EventAt", "CanTeleport", "TargetFor",
-            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph", "MovesAfter", "MovesDuring", "MasteryAfterRaise", "MasteryOfOffer", "TechniquesDuring",
+            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph", "MovesAfter", "MovesDuring", "MasteryAfterRaise", "MasteryOfOffer", "TechniquesDuring", "PrepareNext",
         });
 
         /// <summary>The calls the facades log, as "Tag.Method" (app.md §2.4; rules.md §7.2).</summary>
@@ -132,7 +132,7 @@ namespace Trial.Bridge
             table.Add("E", "TakeShards", (c, a) => c.Expedition.TakeShards());
             table.Add("E", "TakeItem", (c, a) => c.Expedition.TakeItem());
             table.Add("E", "LearnChain", (c, a) => c.Expedition.LearnChain(a.String(0)));
-            table.Add("E", "ChooseCommands", (c, a) => c.Expedition.ChooseCommands(IdsOf(a.String(0)), IdsOf(a.String(1))));
+            table.Add("E", "ChooseCommands", (c, a) => c.Expedition.ChooseCommands(IdsOf(a.String(0)), IdsOf(a.String(1)), a.Has(2) ? SeatsOf(a.String(2)) : null));
             table.Add("E", "CloseResult", (c, a) => c.Expedition.CloseResult());
             table.Add("E", "ShowTaken", (c, a) => c.Expedition.ShowTaken(ReceiptOf(a)));
             table.Add("E", "CloseTaken", (c, a) => c.Expedition.CloseTaken());
@@ -172,6 +172,9 @@ namespace Trial.Bridge
 
         // The ids are words, so a list is logged as one text with commas between them.
         private static IReadOnlyList<string> IdsOf(string text) => text.Split(',');
+
+        // An empty place is an empty word between its commas.
+        private static IReadOnlyList<string> SeatsOf(string text) => text?.Split(',').Select(id => id.Length == 0 ? null : id).ToArray();
 
         private static TakenLegacy TakenOf(ReplayArgs a)
         {
@@ -305,10 +308,11 @@ namespace Trial.Bridge
         }
 
         /// <summary>Expedition.ChooseCommands. A refused choice changes nothing, so it is not logged.</summary>
-        public bool ChooseCommands(IReadOnlyList<string> lineages, IReadOnlyList<string> commands)
+        public bool ChooseCommands(IReadOnlyList<string> lineages, IReadOnlyList<string> commands, IReadOnlyList<string> seats = null)
         {
-            bool r = Raw.ChooseCommands(lineages, commands);
-            if (r) _rec.Logged("E", "ChooseCommands", string.Join(",", lineages), string.Join(",", commands));
+            bool r = Raw.ChooseCommands(lineages, commands, seats);
+            if (r && seats == null) _rec.Logged("E", "ChooseCommands", string.Join(",", lineages), string.Join(",", commands));
+            else if (r) _rec.Logged("E", "ChooseCommands", string.Join(",", lineages), string.Join(",", commands), string.Join(",", seats));
             return r;
         }
 

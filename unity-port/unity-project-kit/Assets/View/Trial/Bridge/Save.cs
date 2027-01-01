@@ -170,7 +170,7 @@ namespace Trial.Bridge
             if (partial.TryGet("ambience", out object ambience) && JsonNumber.TryDouble(ambience, out double a)) Ambience = a;
             if (partial.TryGet("muted", out object muted) && muted is bool mu) Muted = mu;
             if (partial.TryGet("music", out object music) && JsonNumber.TryDouble(music, out double tune)) Music = tune;
-            if (partial.TryGet("lineage", out object lineage) && lineage is string l && (l == CardBattles || CommandKit.IsLineage(l))) Lineage = l;
+            if (partial.TryGet("lineage", out object lineage) && lineage is string l && CommandKit.IsLineage(l)) Lineage = l;
             if (partial.TryGet("traceWaits", out object waits) && waits is bool w) TraceWaits = w;
             if (partial.TryGet("seats", out object seats) && seats is JsonObject kept)
                 Seats = kept.Keys.Where(k => TechniquePrep.IsKey(k) && kept[k] is IList)

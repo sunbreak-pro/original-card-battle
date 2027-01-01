@@ -2097,7 +2097,7 @@ namespace Trial.Battle
         private void MoveAs(DepictionEvent ev)
         {
             (string motion, bool now) = TechniqueMotions.For(ev, _playerCell);
-            _field.SetMotion(motion, now);
+            _field.SetMotion(motion, now, ev.Kind == DepictionEventKind.Chain);
             _voice = TechniqueVoice.Of(ev);
             if (_voice == null) return;
             Sfx(_voice.Start());

@@ -26,6 +26,7 @@ namespace Trial.Battle
         private readonly Part[] _parts;
         private readonly RigTrailView _trail;
         private readonly RigSheet _sheet;
+        private readonly RigGhosts _ghosts;
         private readonly StrengthLight _light = new StrengthLight();
         private readonly SoftDots _dots, _front;
         private readonly ElementDust _dust = new ElementDust();
@@ -37,8 +38,9 @@ namespace Trial.Battle
         private bool _walked;
         private float _frozen;
 
-        private FigureRigView(FigureRig rig, Part[] parts, RigTrailView trail, RigSheet sheet, SoftDots dots, SoftDots front)
+        private FigureRigView(FigureRig rig, Part[] parts, RigTrailView trail, RigSheet sheet, SoftDots dots, SoftDots front, RigGhosts ghosts)
         {
+            _ghosts = ghosts;
             _dots = dots;
             _front = front;
             _sheet = sheet;
@@ -61,6 +63,8 @@ namespace Trial.Battle
             var parts = new Part[sprites.Length];
             RigTrailView trail = null;
             SoftDots dots = SoftDots.Make(art, picture.X, picture.Y, picture.W, picture.H, FigureRig.PictureW, FigureRig.PictureH, "ocbg-battle-strength");   // before the parts: behind them
+            var reach = new ArtRect(picture.X - picture.W * 1.5f, picture.Y - picture.H * 0.25f, picture.W * 4f, picture.H * 1.35f);
+            RectTransform ghosts = Ui.Div(art, "ocbg-battle-rig-ghosts", reach.X, reach.Y, reach.W, reach.H);
             for (int i = 0; i < parts.Length; i++)
             {
                 RigPart p = FigureRig.Parts[i];
@@ -82,7 +86,7 @@ namespace Trial.Battle
             for (int i = 0; i < arts.Length; i++) arts[i] = parts[i].Art;
             RigSheet sheet = RigSheet.Make(art, arts, new ArtRect(picture.X - picture.W * 0.5f, picture.Y, picture.W * 2f, picture.H * 1.1f));
             SoftDots front = SoftDots.Make(art, picture.X, picture.Y, picture.W, picture.H, FigureRig.PictureW, FigureRig.PictureH, "ocbg-battle-element");
-            return new FigureRigView(rig, parts, trail, sheet, dots, front);
+            return new FigureRigView(rig, parts, trail, sheet, dots, front, RigGhosts.Make(ghosts, arts));
         }
 
         /// <summary>The body's picture: what stands for the figure's one picture.</summary>
@@ -151,6 +155,7 @@ namespace Trial.Battle
             _rig.Rest();
             _light.Clear();
             _dust.Clear();
+            if (_ghosts) _ghosts.Clear();
             _footWas = float.NaN;
             ShowDots();
             Draw(true);
@@ -173,6 +178,7 @@ namespace Trial.Battle
             _carried = _walked ? Math.Max(0f, _carried - LetGo * dtSceneMs) : footX - _strodeFrom;
             _rig.Step(dtSceneMs / 1000f, _breath, footX / scale, _carried / scale);
             Draw(flashShown);
+            if (_ghosts) _ghosts.Step(dtSceneMs, _rig.Ghost, footX);
             bool lit = _light.Shown || _dust.Any;
             foreach (ElementBurst burst in _rig.Thrown) _dust.Throw(burst, _rig.Moved, scale);
             _rig.Thrown.Clear();
@@ -330,7 +336,7 @@ namespace Trial.Battle
         }
 
         /// <summary>The canvas's mesh has no vertex buffer of its own, so drawing it directly draws nothing: its points go into a mesh that has.</summary>
-        private static bool Copy(Mesh from, ref Mesh to)
+        internal static bool Copy(Mesh from, ref Mesh to)
         {
             if (!from || from.vertexCount == 0) return false;
             if (!to)

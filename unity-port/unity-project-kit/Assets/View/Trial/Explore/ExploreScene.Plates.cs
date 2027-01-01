@@ -1123,15 +1123,7 @@ namespace Trial.Explore
             MapNode node = Session.State.Map.Node(Session.PendingBattleNode);
             Encounter enc = Session.PendingEncounter;
             int seq = ++BannerSeq;
-            // A name shows from 開示度 1 (§6.3), the same rule the node detail follows; an enemy not yet met stays 「？」.
-            string NameOfEnemy(string id)
-            {
-                if (!(Expedition.DisclosureOf(id) >= 1)) return ExplorationText.UnknownEnemy;
-                try { return EnemyPages.NameOf(id); }
-                catch (Exception) { return ExplorationText.UnknownEnemy; }
-            }
-            // the map's marks (J-9, enemy_roster_v4 §9): 「 + 」 between the enemies of one fight, 「 → 」 between fights
-            string names = enc != null ? EnemyPages.EncounterName(enc.Fights.Select(fight => fight.EnemyIds.Select(NameOfEnemy))) : "";
+            string names = enc != null ? EnemyPages.EncounterName(enc, Expedition.DisclosureOf) : "";
             bool known = enc != null && enc.EnemyIds.Any(id => Expedition.DisclosureOf(id) >= 1);
             NodeKind kind = node != null ? node.Kind : NodeKind.Battle;
             BannerParts.Clear();

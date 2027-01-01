@@ -79,7 +79,7 @@ namespace Trial.Battle
         private HudOmenBadge(BattleViewEnv env)
         {
             _env = env;
-            RectTransform panels = env != null ? env.Layer.Panels : null;
+            RectTransform panels = env != null ? env.Layer.ByFigures : null;
             if (!panels) return;
             _wrap = Ui.Div(panels, "ocbg-battle-omenwrap");
             _wrapNode = UiNode.Of(_wrap);

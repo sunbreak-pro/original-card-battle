@@ -92,7 +92,7 @@ namespace Exploration
             NodeKind.Battle => "敵と戦う",
             NodeKind.Elite => "手ごわい敵と戦う。避けて通れる",
             NodeKind.Boss => "層の主と戦う。倒すと先へ進める",
-            NodeKind.Rest => "体を休めるか、カードを鍛える",
+            NodeKind.Rest => "体を休めるか、技を鍛える",
             NodeKind.Survey => "この層の敵 1 種を、手記に詳しく書く",
             NodeKind.Event => "泉・宝箱・食事のどれかに出会う",
             NodeKind.Trace => "前の生の遺産を受け取る",

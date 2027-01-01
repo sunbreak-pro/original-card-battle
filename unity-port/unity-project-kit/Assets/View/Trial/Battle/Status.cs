@@ -183,7 +183,7 @@ namespace Trial.Battle
 
             // ---- parts ----
             // js: scenes/battle/hud/status.js:84
-            _el = Ocb.El(env.Layer.Panels, "ocbg-battle-stat" + (_foe ? " is-foe" : " is-self"), StatCss);
+            _el = Ocb.El(env.Layer.ByFigures, "ocbg-battle-stat" + (_foe ? " is-foe" : " is-self"), StatCss);
             _elNode = UiNode.Of(_el);
             _hpNum = Label.Make(_el, "", _commands ? CommandNumber(CommandRows.NumberPx, Rgba.White, CommandRows.BarH).WithAlign(TextAlign.Center)
                 : Ocb.EdgedNumber(StatusRows.NumberPx, NumberEdge, DsTokens.Ink), 0f, 0f, 0f, StatusRows.NumberPx, "ocbg-battle-stat-hp");

@@ -260,7 +260,7 @@ namespace Exploration.Bridge
             get
             {
                 SyncLife();
-                return _record != null ? CommandGrowth.KitFor(_record, Session.State.Profile.Layer, _startKit?.Seats) : _kit;
+                return _record != null ? CommandGrowth.KitFor(_record, Session.State.Profile.Layer, _seats) : _kit;
             }
         }
 
@@ -628,6 +628,7 @@ namespace Exploration.Bridge
             _pileRng = null;
             _learnedCopies = 0;
             _record = _startRecord;
+            _seats = _startKit?.Seats;
             _reward = null;
             Battle = null;
             Mastery = MasteryBook.Begin();

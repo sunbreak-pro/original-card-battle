@@ -59,6 +59,40 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
+        public void WhatIsChosenOnTheRoad_StandsWhereItWasPut_AndReplaysFromTheLog()
+        {
+            LifeStartData start = Depart(Start(new CommandRecord(techniques: new[] { "kindle" })), "moon", out _);
+            var log = new LifeLog();
+            RecordedExpedition ex = Recorder.RecordExpedition(Life.LifeSetup(start).Expedition, log);
+            TechniquePrep prep = ex.Raw.PrepareNext();
+            Assert.That(prep.Seats, Is.EqualTo(ex.Raw.Commands.Seats), "the page opens with what the last fight had");
+            Assert.That(ex.ChooseCommands(new[] { prep.Lineage }, prep.Techniques, prep.Seats), Is.True, "left as it is");
+
+            int last = Enumerable.Range(0, prep.Seats.Count).Last(i => prep.Seats[i] != null), empty = Enumerable.Range(0, prep.Seats.Count).First(i => prep.Seats[i] == null);
+            string moved = prep.Seats[last];
+            Assert.That(prep.Stand(moved, empty), Is.True);
+            Assert.That(ex.ChooseCommands(new[] { prep.Lineage }, prep.Techniques, prep.Seats), Is.True);
+            Assert.That(ex.Raw.Commands.Seats, Is.EqualTo(prep.Seats));
+            Assert.That(ex.Raw.PrepareNext().Seats[empty], Is.EqualTo(moved));
+
+            Expedition again = Life.LifeSetup(Clone(start)).Expedition;
+            Recorder.Replay(again, log);
+            Assert.That(again.Commands.Seats, Is.EqualTo(prep.Seats));
+            Assert.That(again.Commands.Commands, Is.EquivalentTo(prep.Techniques));
+        }
+
+        [Test]
+        public void AnotherSchoolOnTheRoad_BringsItsOwnTechniquesAndStance()
+        {
+            Expedition raw = Life.LifeSetup(Depart(Start(), "moon", out _)).Expedition;
+            TechniquePrep prep = raw.PrepareNext();
+            Assert.That(prep.Choose("water"), Is.True);
+            Assert.That(raw.ChooseCommands(new[] { prep.Lineage }, prep.Techniques, prep.Seats), Is.True);
+            Assert.That(raw.Commands.Lineages, Is.EqualTo(new[] { "water" }));
+            Assert.That(raw.Commands.Commands, Is.EquivalentTo(LineageCatalog.Get("water").First));
+        }
+
+        [Test]
         public void ALifeOfCards_KeepsNoRecordOfItsOwn()
         {
             LifeStart ls = Start(new CommandRecord(shards: 2));

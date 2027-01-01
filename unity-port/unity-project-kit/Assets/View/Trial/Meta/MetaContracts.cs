@@ -122,6 +122,12 @@ namespace Trial.Meta
         public PrepGoal Goal;
         public int MaxHp;
 
+        /// <summary>The enemies met on the road, which the page then names in the place of the goals; null at the base.</summary>
+        public string Against;
+
+        /// <summary>The band of the page on the road; null for the base's.</summary>
+        public HeaderContent Band;
+
         /// <summary>The 派生技 the base has just taught, by id.</summary>
         public IReadOnlyList<string> Taught = Array.Empty<string>();
 

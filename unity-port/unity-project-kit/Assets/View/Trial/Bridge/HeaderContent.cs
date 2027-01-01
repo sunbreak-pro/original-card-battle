@@ -268,6 +268,14 @@ namespace Trial.Bridge
             return c;
         }
 
+        /// <summary>The preparation before a fight on the road: the exploration's band as it stands, with no way back from the enemy met.</summary>
+        public static HeaderContent ForPrepOnTheRoad(string layerTitle, HeaderCalendar calendar, int hp, int maxHp, int stamina, int maxStamina)
+        {
+            HeaderContent c = ForExplore(layerTitle, calendar, hp, maxHp, stamina, maxStamina, 0, false, commands: true);
+            c.Tags = new[] { PrepTable.Tag };
+            return c;
+        }
+
         /// <summary>The exploration: the layer's title (ExplorationScreen.LayerTitle) and the body as it stands. An explorer who fights with commands has no cards to open.</summary>
         public static HeaderContent ForExplore(string layerTitle, HeaderCalendar calendar, int hp, int maxHp, int stamina, int maxStamina,
             int deckCount, bool canOpenCards, bool canOpenSettings = true, bool commands = false)

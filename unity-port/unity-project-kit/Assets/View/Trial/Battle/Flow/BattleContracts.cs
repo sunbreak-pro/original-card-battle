@@ -621,9 +621,9 @@ namespace Trial.Battle
 
         /// <summary>
         /// The player's next blows are made in this motion (TechniqueMotions.NameOf), null for the one cut of the cards. `now`: no
-        /// blow follows, so it plays at once.
+        /// blow follows, so it plays at once. `chain`: a 派生技, which is seen from nearer (ChainShot).
         /// </summary>
-        void SetMotion(string motion, bool now = false);
+        void SetMotion(string motion, bool now = false, bool chain = false);
 
         /// <summary>setDown(side, down, unit) = FigureView.SetDown: gone or standing, at rest either way.</summary>
         // js: scenes/battle/field.js:653

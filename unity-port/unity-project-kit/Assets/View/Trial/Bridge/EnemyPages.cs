@@ -541,6 +541,21 @@ namespace Trial.Bridge
             string.Join(" → ", fights.Select(names => string.Join(" + ", names)));
 
         /// <summary>
+        /// The encounter's line with each name from 開示度 1 (dungeon_exploration_v4 §6.3), the same rule the node's detail follows; an enemy not
+        /// yet met stays 「？」.
+        /// </summary>
+        public static string EncounterName(DungeonCore.Encounter encounter, Func<string, int> disclosureOf)
+        {
+            string NameOfEnemy(string id)
+            {
+                if (disclosureOf(id) < 1) return global::Exploration.ExplorationText.UnknownEnemy;
+                try { return NameOf(id); }
+                catch (Exception) { return global::Exploration.ExplorationText.UnknownEnemy; }
+            }
+            return EncounterName(encounter.Fights.Select(fight => fight.EnemyIds.Select(NameOfEnemy)));
+        }
+
+        /// <summary>
         /// The 傾向 line a combat node adds at 開示度 2 (dungeon_exploration_v4.md §6.3 「開示度 2 なら傾向の行を足す」): the
         /// enemy's 得意な間合い. With more than one enemy behind the node, each line names its enemy.
         /// </summary>

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
 using CommandCore;
+using Depiction.Bridge;
 using InheritanceCore;
 
 namespace Exploration.Bridge
@@ -28,6 +29,7 @@ namespace Exploration.Bridge
         private readonly CommandRecord _startRecord;
         private CommandRecord _record;
         private CommandReward _reward;
+        private IReadOnlyList<string> _seats;
 
         /// <summary>The fights are fought with techniques, so nothing here deals, raises or teaches a card.</summary>
         public bool FightsWithCommands => _startRecord != null;
@@ -102,12 +104,34 @@ namespace Exploration.Bridge
             return true;
         }
 
-        /// <summary>Chooses the 流派 and the techniques of the next fight. False during a fight and on a choice that breaks §7.</summary>
-        public bool ChooseCommands(IReadOnlyList<string> lineages, IReadOnlyList<string> commands)
+        /// <summary>
+        /// The preparation for the next fight: what the last one was entered with, among everything in hand now.
+        /// <paramref name="seats"/> and <paramref name="sets"/> are the arrangements the player keeps (CommandGrowth.PrepFor).
+        /// Null when the life fights with the deck.
+        /// </summary>
+        public TechniquePrep PrepareNext(IReadOnlyDictionary<string, IReadOnlyList<string>> seats = null, IReadOnlyDictionary<string, int> sets = null)
+        {
+            CommandKit kit = Commands;
+            if (_record == null) return null;
+            string lineage = kit.Lineages[0];
+            var kept = new Dictionary<string, IReadOnlyList<string>>();
+            if (seats != null)
+                foreach (KeyValuePair<string, IReadOnlyList<string>> pair in seats) kept[pair.Key] = pair.Value;
+            int set = sets != null && sets.TryGetValue(lineage, out int used) ? used : 0;
+            kept[TechniquePrep.KeyOf(lineage, set)] = TechniquePrep.SeatsOf(kit.Seats, kit.Commands);
+            return CommandGrowth.PrepFor(_record, lineage, kept, sets);
+        }
+
+        /// <summary>
+        /// Chooses the 流派 and the techniques of the next fight, and where they stand on the board (null: where they stood).
+        /// False during a fight and on a choice that breaks §7.
+        /// </summary>
+        public bool ChooseCommands(IReadOnlyList<string> lineages, IReadOnlyList<string> commands, IReadOnlyList<string> seats = null)
         {
             SyncLife();
             if (_record == null || Battle != null || !CommandGrowth.MayChoose(_record, lineages, commands, Session.State.Profile.Layer)) return false;
             _record = _record.WithChoice(lineages, commands);
+            if (seats != null) _seats = seats.ToArray();
             return true;
         }
 

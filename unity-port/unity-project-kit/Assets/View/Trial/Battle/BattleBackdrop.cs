@@ -104,6 +104,7 @@ namespace Trial.Battle
         private readonly List<HazeEl> _hazes = new List<HazeEl>();
         private readonly List<SpeckSet> _specks = new List<SpeckSet>();
         private RawImage _art;
+        private BoxGraphic _dark;
         private Rect _wholeArt;
         private float _hazeShare = 1f;
         private bool _drawnStill;
@@ -213,6 +214,17 @@ namespace Trial.Battle
             ArtCrop c = BackdropArt.Nearer(new ArtCrop(_wholeArt.x, _wholeArt.y, _wholeArt.width, _wholeArt.height), near, L.FeetY / L.H);
             _art.uvRect = new Rect(c.X, c.Y, c.W, c.H);
         }
+
+        /// <summary>The backdrop alone as the shot of a 派生技 has it: darkened under the figures.</summary>
+        public void Darken(float alpha)
+        {
+            if (!_root) return;
+            if (alpha > 0f && !_dark) _dark = BoxGraphic.Make(_root, "background: #04070a", 0f, 0f, W, H, "ocbg-battle-dark");
+            if (_dark) _dark.Opacity = alpha;
+        }
+
+        /// <summary>The whole backdrop, for the one who moves it.</summary>
+        public UiNode Node => _root ? UiNode.Of(_root) : null;
 
         /// <summary>A full-width fill: no anti-aliased fringe (CSS draws a pixel-aligned box edge hard).</summary>
         private static void NoFringe(GradientGraphic g)

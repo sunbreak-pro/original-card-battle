@@ -81,6 +81,7 @@ namespace Trial.Kit
         public static bool PhraseBreak(char a, char b)
         {
             if (char.IsWhiteSpace(a) || char.IsWhiteSpace(b)) return true;
+            if (BreakBefore.IndexOf(a) >= 0) return false;                     // an opening bracket never ends a line
             if (BreakAfter.IndexOf(a) >= 0) return BreakAfter.IndexOf(b) < 0; // keep 。」 together
             if (BreakBefore.IndexOf(b) >= 0) return true;
             if (BreakAfter.IndexOf(b) >= 0 || b == 'ー' || b == '〜' || b == '…') return false;
@@ -102,7 +103,7 @@ namespace Trial.Kit
             int start = 0;
             for (int i = 0; i < text.Length; i++)
             {
-                bool end = i == text.Length - 1 || text[i] == '\n' || text[i + 1] == '\n' || PhraseBreak(text[i], text[i + 1]);
+                bool end = i == text.Length - 1 || text[i] == '\n' || text[i + 1] == '\n' || PhraseBreak(text[i], text[i + 1]) && !InCount(text, i);
                 if (!end) continue;
                 Append(sb, text, start, i + 1);
                 start = i + 1;
@@ -110,6 +111,11 @@ namespace Trial.Kit
             if (start < text.Length) Append(sb, text, start, text.Length);
             return sb.ToString();
         }
+
+        /// <summary>After text[i] stands the space between a number and its counter, or the counter: 「1 つ」 stays on one line.</summary>
+        private static bool InCount(string text, int i) =>
+            text[i] == ' ' ? i > 0 && char.IsDigit(text[i - 1]) && !char.IsWhiteSpace(text[i + 1])
+            : char.IsDigit(text[i]) && text[i + 1] == ' ' && i + 2 < text.Length && !char.IsWhiteSpace(text[i + 2]);
 
         private static void Append(StringBuilder sb, string text, int from, int to)
         {

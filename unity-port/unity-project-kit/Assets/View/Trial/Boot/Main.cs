@@ -88,7 +88,7 @@ namespace Trial.Boot
         public bool CarryOver = true;
     }
 
-    public sealed class Main
+    public sealed partial class Main
     {
         // ------------------------------------------------------------------ main.js:19-51 the shell's state
 
@@ -236,7 +236,7 @@ namespace Trial.Boot
         }
 
         /// <summary>The music of the screens outside a fight; a fight sets its own as it opens.</summary>
-        private void TuneMusic() => _audio?.SetMusic(MusicOf.Exploring(_screen == "explore" && Live?.Raw.Session.State.Clock is { IsNight: true }));
+        private void TuneMusic() => _audio?.SetMusic(MusicOf.Exploring((_screen == "explore" || _screen == "prep") && Live?.Raw.Session.State.Clock is { IsNight: true }));
 
         // js: app/main.js:73
         /// <summary>
@@ -633,6 +633,7 @@ namespace Trial.Boot
             // the heir's own memo sheet starts empty; a survivor's journal comes in through start.journal
             // (its pages, 開示度 and 走り書き, the survivor's memo among them: Inheritance.HeirJournal). Under the
             // carry-over (#1025) the explorer picks up their own sheet again (LifeStart.Memo).
+            _preparedAtBase = prep != null;
             BeginLife(start, new LifeLog(), lifeStart.Memo, null);
         }
 
@@ -722,7 +723,7 @@ namespace Trial.Boot
                     Scribbles = () => Live != null ? (IReadOnlyList<Scribble>)Live.Scribbles.ToList() : Array.Empty<Scribble>(),
                     Take = picks => Take(raw, picks),
                 },
-                OnBattle = () => RunEncounter().Then(() =>
+                OnBattle = () => PrepareOnTheRoad().Then(() => RunEncounter()).Then(() =>
                 {
                     if (Stale || Live == null) return;
                     Persist();
