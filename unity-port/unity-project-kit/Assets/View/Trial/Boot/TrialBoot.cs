@@ -140,6 +140,7 @@ namespace Trial.Boot
             // js: app/main.js:23 — createAudio(OCB, settings, { onChange: s => { Object.assign(settings, s); writeSettings(settings) } })
             _ownAudio = MakeAudio(_settings, OnAudioChanged);
             _audio = _ownAudio;
+            _ownAudio?.SetMusicVolume(_settings.Music);
 
             // js: app/main.js:26-45 — openSave(), TAB, storageWorks()
             _keeper = SaveKeeper.Open(_store);
@@ -182,6 +183,7 @@ namespace Trial.Boot
             _settings.Ambience = _audio.AmbienceVolume;
             _settings.Reverb = _audio.Reverb;
             _settings.Muted = _audio.Muted;
+            _settings.Music = _audio.MusicVolume;
             Saves.WriteSettings(_store, _settings);
             _settings.NotifyChanged();
         }

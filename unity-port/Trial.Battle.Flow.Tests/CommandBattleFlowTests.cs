@@ -49,6 +49,7 @@ namespace Trial.Battle.Flow.Tests
                 Assert.That(rig.Log.Errors, Is.Empty);
                 Assert.That(rig.SourceErrors, Is.Empty);
                 Assert.That(rig.Source.Events.Count(e => e.Ev.Technique), Is.GreaterThan(0));
+                Assert.That(rig.Audio.Plays.Select(p => p.Name), Has.Some.StartsWith("tech_").And.Some.EqualTo("foe").And.None.EqualTo("hitSlash"));
                 Assert.That(rig.EventEnds.Count, Is.EqualTo(rig.Source.Events.Count));
             }
         }

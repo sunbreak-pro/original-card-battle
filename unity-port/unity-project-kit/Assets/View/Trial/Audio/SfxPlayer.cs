@@ -18,6 +18,7 @@ namespace Trial.Audio
 
         private AudioSource[] pool;
         private double[] startAt, busyUntil;
+        private float[] gains;
         private float volume = 1, target = 1;
 
         /// <summary>Raised every frame (Update), before nothing else of the trial's sound: TrialAudio's pump.</summary>
@@ -43,6 +44,7 @@ namespace Trial.Audio
             pool = new AudioSource[PoolSize];
             startAt = new double[PoolSize];
             busyUntil = new double[PoolSize];
+            gains = new float[PoolSize];
             for (int i = 0; i < PoolSize; i++)
             {
                 AudioSource s = gameObject.AddComponent<AudioSource>();
@@ -64,9 +66,10 @@ namespace Trial.Audio
 
         /// <summary>
         /// Plays <paramref name="clip"/> at the DSP time <paramref name="dspTime"/> (a time already past plays at once), starting
-        /// <paramref name="offsetSeconds"/> into the clip. False when there is nothing to play.
+        /// <paramref name="offsetSeconds"/> into the clip, at <paramref name="gain"/> of the effects volume and
+        /// <paramref name="pitch"/> times its speed. False when there is nothing to play.
         /// </summary>
-        public bool Play(AudioClip clip, double dspTime, double offsetSeconds = 0)
+        public bool Play(AudioClip clip, double dspTime, double offsetSeconds = 0, float gain = 1f, float pitch = 1f)
         {
             if (!clip || pool == null) return false;
             // A start past the clip's end has nothing to play: refuse it before a busy voice is taken for it (compared as a
@@ -93,12 +96,14 @@ namespace Trial.Audio
             if (!s) return false;
             s.Stop();
             s.clip = clip;
-            s.volume = volume;
+            gains[pick] = Mathf.Clamp01(gain);
+            s.volume = volume * gains[pick];
+            s.pitch = pitch;
             s.timeSamples = offset;
             double at = Math.Max(now, dspTime);
             s.PlayScheduled(at);
             startAt[pick] = at;
-            busyUntil[pick] = at + (double)(clip.samples - offset) / clip.frequency;
+            busyUntil[pick] = at + (double)(clip.samples - offset) / clip.frequency / pitch;
             return true;
         }
 
@@ -134,7 +139,7 @@ namespace Trial.Audio
                 float k = 1 - Mathf.Exp(-Time.unscaledDeltaTime / VolumeTimeConstant);
                 volume += (target - volume) * k;
                 if (Mathf.Abs(target - volume) < 1e-5f) volume = target;
-                for (int i = 0; i < pool.Length; i++) if (pool[i]) pool[i].volume = volume;
+                for (int i = 0; i < pool.Length; i++) if (pool[i]) pool[i].volume = volume * gains[i];
             }
             Frame?.Invoke();
         }

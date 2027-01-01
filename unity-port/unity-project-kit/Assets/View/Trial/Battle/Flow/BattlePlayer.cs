@@ -581,6 +581,9 @@ namespace Trial.Battle
         }
 
         private bool WithCommands => (_ctx.Source as ITrialSource)?.Commands != null;
+
+        /// <summary>The technique or the chain whose event is being played, or null.</summary>
+        private TechniqueVoice _voice;
         private IDepictionSource Src => _ctx.Source; // js: scenes/battle/player.js:271
         private DepictionFrame FrameNow => Src.Frame; // js: scenes/battle/player.js:272
         private float Ms(EffectId id) => _switches.Ms(id); // js: scenes/battle/player.js:220
@@ -692,6 +695,8 @@ namespace Trial.Battle
             _env.Audio.Play(name, delay, mult);
         }
 
+        private void Sfx(RecordedSound sound) => Sfx(sound.Name, 0f, sound.Gain);
+
         /// <summary>
         /// A result sound inside the event's two-sound budget. `essential`: the blow's system hit, the body's hit, the Guard's
         /// block or break; anything else plays only on a slot those do not need.
@@ -703,7 +708,9 @@ namespace Trial.Battle
             if (essential) _essentialLeft = Math.Max(0, _essentialLeft - 1);
             else if (_budget - _essentialLeft <= 0) return;
             _budget -= 1;
-            Sfx(name);
+            RecordedSound recorded = WithCommands ? TechniqueSounds.InsteadOf(name) : default;
+            if (recorded.Name != null) Sfx(recorded);
+            else Sfx(name);
         }
 
         /// <summary>How many essential sounds `ev`'s cues will ask for (the same choices PlayCue makes).</summary>
@@ -1613,7 +1620,7 @@ namespace Trial.Battle
                     break;
 
                 case CueKind.GuardGain:
-                    SfxBudget("guardUp");
+                    if (_voice == null || !_voice.Tells) SfxBudget("guardUp");
                     await HoldBeat(EffectId.GuardGain, () =>
                     {
                         _field.Burst(chest, FxRole.Guard, 220 + 40 * cue.Intensity);
@@ -1675,6 +1682,7 @@ namespace Trial.Battle
                     // §3.10 (review fix): an elite's or a boss's second action — it becomes the omen, if no frame made it so yet.
                     Safe(() => badge.PromotePlan(_switches.IsOn(EffectId.OmenShow) ? PlanDropMs : 0)).Forget();
                     badge.SetActing(true);
+                    if (WithCommands) Sfx(EffectStrength.IsStrong(cue.Intensity) ? "foe_big" : "foe");
                     Effect(EffectId.OmenExecute, () => badge.Flare(Ms(EffectId.OmenExecute))).Forget();
                     await HoldBeat(EffectId.EnemyMotion, () => _field.EnemyMotion(cue.System, Ms(EffectId.EnemyMotion), foe, DeedOf(ev, cue.System)), () => _field.SetPose(UnitSide.Enemy, FigurePose.Act, foe));
                     break;
@@ -1902,7 +1910,7 @@ namespace Trial.Battle
             // §5.9 J2 (#57): a fired trait lays its short cue over the blow.
             if (cue.TraitAccent) Effect(EffectId.TraitAccent, () => _field.TraitAccent(T, Ms(EffectId.TraitAccent), tu)).Forget();
             // The action sound of an enemy blow is its system's hit; a player's card already sounded on release.
-            if (!byPlayer) SfxBudget(HitSound(cue.System), true);
+            if (!byPlayer && !WithCommands) SfxBudget(HitSound(cue.System), true);   // the command battle sounded the enemy at its windup
             await HoldBeat(EffectId.StrikeShape, () => _field.Strike(T, new StrikeOpts { ByPlayer = byPlayer, System = cue.System, Intensity = cue.Intensity, Ms = Ms(EffectId.StrikeShape), Unit = tu, Source = su }), null);
             EffectId stop = strong ? EffectId.HitStopStrong : EffectId.HitStop;
             _field.Freeze(source, BattlePacing.FreezeMs(strong, _switches), su);
@@ -1912,10 +1920,10 @@ namespace Trial.Battle
             // A slash with no settled HP is the swing alone: the GuardBlock / Hit cues that follow carry the numbers.
             if (cue.HpAfter == Unchanged)
             {
-                if (byPlayer) SfxBudget(HitSound(cue.System), true);
+                if (byPlayer) Land(cue, strong);
                 return;
             }
-            if (byPlayer) SfxBudget(HitSound(cue.System), true);
+            if (byPlayer) Land(cue, strong);
             FloatEffect(EffectId.DamageNumber, numberAt, Str(HpLostOf(_hud.Status(T, tu), cue)), FxRole.Omen, BattleLayout.NumberFont(cue.Intensity), Copy(under));
             Effect(EffectId.HitFlash, () => _field.Flash(T, FxRole.White, Ms(EffectId.HitFlash), tu)).Forget();
             Reel(T, strong, tu);
@@ -1926,6 +1934,13 @@ namespace Trial.Battle
                 await HoldBeat(EffectId.AttackReturn, () => _field.ReturnHome(source, Ms(EffectId.AttackReturn)), () => _field.SnapHome(source));
             }
             else if (byPlayer) _field.SetPose(source, FigurePose.Idle);
+        }
+
+        /// <summary>The sound of the player's blow as it lands: its technique's own, or its weapon's.</summary>
+        private void Land(Cue cue, bool strong)
+        {
+            if (_voice != null) Sfx(_voice.NextBlow(cue.System, strong));
+            else SfxBudget(HitSound(cue.System), true);
         }
 
         /// <summary>
@@ -2083,6 +2098,12 @@ namespace Trial.Battle
         {
             (string motion, bool now) = TechniqueMotions.For(ev, _playerCell);
             _field.SetMotion(motion, now);
+            _voice = TechniqueVoice.Of(ev);
+            if (_voice == null) return;
+            Sfx(_voice.Start());
+            if (!now || !_voice.Tells) return;
+            RecordedSound settled = _voice.Settled();
+            _clock.Wait(TechniqueMotions.BlowAt(motion) * 1000f).Then(() => { if (_alive) Sfx(settled); }).Forget();
         }
 
         // js: scenes/battle/player.js:1584

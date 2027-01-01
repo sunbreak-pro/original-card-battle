@@ -230,9 +230,13 @@ namespace Trial.Boot
             RectTransform host = _stage.Layer("ocbg-scene " + (cls ?? ""), 0);
             _sceneLayers.Add(host);
             _sceneHost = host;
+            if (_screen != "battle") TuneMusic();
             _scene = mount(host);
             return _scene;
         }
+
+        /// <summary>The music of the screens outside a fight; a fight sets its own as it opens.</summary>
+        private void TuneMusic() => _audio?.SetMusic(MusicOf.Exploring(_screen == "explore" && Live?.Raw.Session.State.Clock is { IsNight: true }));
 
         // js: app/main.js:73
         /// <summary>
@@ -258,6 +262,7 @@ namespace Trial.Boot
                         if (s != null) _settings.Assign(s);
                         Saves.WriteSettings(_store, _settings);
                         _audio?.ApplySettings(_settings.Master, _settings.Effects, _settings.Ambience, _settings.Reverb, _settings.Muted);
+                        _audio?.SetMusicVolume(_settings.Music);
                         _settings.NotifyChanged();
                     },
                     SaveQuitKind = extra?.SaveQuitKind,
@@ -580,6 +585,7 @@ namespace Trial.Boot
             _screen = "battle";
             _audio?.SetAmbience(layer, 1200);
             _audio?.DuckAmbience(BattleDuck);
+            _audio?.SetMusic(MusicOf.DeepBoss);
             var finished = new PromiseSource();
             var launch = new BattleLaunch
             {
@@ -728,7 +734,11 @@ namespace Trial.Boot
                     return null;
                 },
                 OnSaveQuit = SaveQuit,
-                OnPersist = () => Persist(),
+                OnPersist = () =>
+                {
+                    Persist();
+                    TuneMusic();   // a step may have brought the night or the morning
+                },
                 OnCarving = () =>
                 {
                     if (!InSync()) return;
@@ -803,6 +813,7 @@ namespace Trial.Boot
             RecordedBattle battle = ex.Battle ?? ex.StartEncounter();
             if (battle == null) return;
             _audio?.DuckAmbience(BattleDuck);
+            _audio?.SetMusic(MusicOf.Fighting(battle.HandIn.Kind, battle.HandIn.Encounter.EnemyIds));
             while (!battle.Over)
             {
                 // The fight is finished and saved the moment the core decides it, before the fall and the result

@@ -68,7 +68,6 @@ namespace Trial.Battle
                 letters.Add(lit);
                 x += w;
             }
-            _env.Audio.Play("win");
             float kindled = KindleMs + LetterMs * letters.Count, all = kindled + StayMs + OutMs;
             return _env.Clock.Run(all, Ease.Linear, t =>
             {

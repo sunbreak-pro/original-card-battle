@@ -45,13 +45,20 @@ namespace Depiction
             return Rows.ContainsKey(id) ? id : null;
         }
 
+        /// <summary>The technique or the chain an event of the command battle is, or null for any other event.</summary>
+        public static string IdOf(DepictionEvent ev) =>
+            ev.Kind == DepictionEventKind.Chain ? ev.ChainId : ev.Technique ? ev.CardId : null;
+
+        /// <summary>When the motion of this name lands, in seconds at its own pace.</summary>
+        public static float BlowAt(string name) => Of(name).Blow;
+
         /// <summary>
         /// The motion of an event of the command battle (null for any other), and whether it plays at once because no blow of the
         /// player's follows. `cellBefore` is the player's cell as the event begins.
         /// </summary>
         public static (string Motion, bool Now) For(DepictionEvent ev, int cellBefore)
         {
-            string id = ev.Kind == DepictionEventKind.Chain ? ev.ChainId : ev.Technique ? ev.CardId : null;
+            string id = IdOf(ev);
             bool back = false, strikes = false;
             foreach (Cue cue in ev.Cues)
             {

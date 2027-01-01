@@ -47,6 +47,10 @@ namespace Trial.Audio
         void SetEffects(double v);
         void SetAmbienceVolume(double v);
         void SetReverb(double v);
+        /// <summary>Changes the music to this piece (Resources/Trial/Sound), or to silence for null.</summary>
+        void SetMusic(string track);
+        void SetMusicVolume(double v);
+        double MusicVolume { get; }
         void SetMuted(bool v);
         bool ToggleMute();
         void ApplySettings(double? master = null, double? effects = null, double? ambience = null, double? reverb = null, bool? muted = null);
@@ -91,6 +95,9 @@ namespace Trial.Audio
         private readonly SfxPlayer player;
         private readonly AmbienceHost ambience;
         private readonly SfxClipCache cache;
+        private readonly RecordedSounds recorded = new RecordedSounds();
+        private readonly MusicHost music;
+        private readonly System.Random drift = new System.Random();
         private MasterBus bus;
         private AmbienceEngine lastEngine;
 
@@ -135,6 +142,7 @@ namespace Trial.Audio
             player.Destroyed += OnHostDestroyed;
             ambience = AmbienceHost.Create(ChildHost("Ambience"), state.Ambience, 1);
             lastEngine = ambience.Engine;
+            music = MusicHost.Create(ChildHost("Music"), MusicVolume);
             masterHost = ChildHost("Master");
             bus = MasterBus.Attach(masterHost);
             bus.Prime(state.Master, state.Muted);
@@ -266,8 +274,8 @@ namespace Trial.Audio
         /// </summary>
         public bool Play(string name, double delayMs = 0, double? mult = null, PlayOptions o = null)
         {
-            if (state.Muted || destroyed) return false;
-            if (name == null || !presets.TryGetValue(name, out SoundPreset pr)) return false;
+            if (state.Muted || destroyed || name == null) return false;
+            if (!presets.TryGetValue(name, out SoundPreset pr)) return PlayRecorded(name, delayMs, mult ?? 1);
             if (battleNames.Contains(name))
             {
                 BasePlay(name, pr, delayMs, mult);
@@ -293,6 +301,15 @@ namespace Trial.Audio
                 return false;
             }
             return Schedule(SfxVariant.OfMeta(name, pr.Timbre, turn, mult, pan, surface, o?.PitchMul), delay / 1000, 0);
+        }
+
+        /// <summary>A recorded sound (RecordedSounds), its pitch a little different each time so repeated blows do not sound stamped.</summary>
+        private bool PlayRecorded(string name, double delayMs, double gain)
+        {
+            if (!unlocked || !Ensure() || !recorded.Has(name)) return false;
+            AudioClip clip = recorded.Take(name, RealNow);
+            double delay = double.IsNaN(delayMs) ? 0 : Math.Max(0, delayMs) / 1000;
+            return clip && player && player.Play(clip, DspNow + delay, 0, (float)gain, 0.98f + (float)drift.NextDouble() * 0.04f);
         }
 
         /// <summary>
@@ -412,6 +429,20 @@ namespace Trial.Audio
         {
             state.Ambience = SoundRules.Clamp01(v, state.Ambience);
             Engine.SetVolume(state.Ambience);
+            Changed();
+        }
+
+        public double MusicVolume { get; private set; } = MusicRules.DefaultVolume;
+
+        public void SetMusic(string track)
+        {
+            if (!destroyed && music) music.Play(track);
+        }
+
+        public void SetMusicVolume(double v)
+        {
+            MusicVolume = SoundRules.Clamp01(v, MusicVolume);
+            if (music) music.SetVolume(MusicVolume);
             Changed();
         }
 

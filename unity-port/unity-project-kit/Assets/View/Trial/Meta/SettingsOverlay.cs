@@ -118,7 +118,7 @@ namespace Trial.Meta
         /// <summary>The volumes and mute as the panel holds them (settings.js `vol`).</summary>
         private sealed class Vol
         {
-            public double Master, Effects, Ambience;
+            public double Master, Effects, Ambience, Music = TrialSettings.DefaultMusic;
             public double? Reverb;
             public bool Muted;
         }
@@ -186,9 +186,9 @@ namespace Trial.Meta
             _shortFx = _game.ShortFx;
             // the audio's own settings; without an audio, the game's (or the defaults when there is none)
             _vol = _audio != null
-                ? new Vol { Master = _audio.Master, Effects = _audio.Effects, Ambience = _audio.AmbienceVolume, Reverb = _audio.Reverb, Muted = _audio.Muted }
+                ? new Vol { Master = _audio.Master, Effects = _audio.Effects, Ambience = _audio.AmbienceVolume, Music = _audio.MusicVolume, Reverb = _audio.Reverb, Muted = _audio.Muted }
                 : ctx.Settings != null
-                    ? new Vol { Master = ctx.Settings.Master, Effects = ctx.Settings.Effects, Ambience = ctx.Settings.Ambience, Muted = ctx.Settings.Muted }
+                    ? new Vol { Master = ctx.Settings.Master, Effects = ctx.Settings.Effects, Ambience = ctx.Settings.Ambience, Music = ctx.Settings.Music, Muted = ctx.Settings.Muted }
                     : new Vol { Master = 0.8, Effects = 1, Ambience = 0.6, Muted = false };
 
             BoxGraphic shade = MetaStyle.Shade(_root, onClick: () => Close());
@@ -283,6 +283,7 @@ namespace Trial.Meta
             next.Master = _vol.Master;
             next.Effects = _vol.Effects;
             next.Ambience = _vol.Ambience;
+            next.Music = _vol.Music;
             next.Muted = _vol.Muted;
             next.Speed = TrialSettings.SpeedOf(_speed);   // speed: BattleSpeed.Multiplier(speed), speedStep: speed
             next.ShortFx = _shortFx;
@@ -561,6 +562,7 @@ namespace Trial.Meta
             _vol.Master = _audio.Master;
             _vol.Effects = _audio.Effects;
             _vol.Ambience = _audio.AmbienceVolume;
+            _vol.Music = _audio.MusicVolume;
             _vol.Reverb = _audio.Reverb;
             _vol.Muted = _audio.Muted;
             foreach (Row r in _rows) r.Paint?.Invoke();
