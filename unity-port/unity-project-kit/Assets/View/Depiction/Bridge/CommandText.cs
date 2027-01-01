@@ -28,25 +28,25 @@ namespace Depiction.Bridge
             ["walk"] = ("Guard 5。前へ 1 マス", "間合い 2 以上からなら Guard +3"),
             ["yield"] = ("Guard 5。後ろへ 1 マス", "間合い 1 以下からなら Guard +3"),
             ["knot"] = ("Guard 3。先に使った技 1 つにつき +3（最大 +9）", "先に 3 つ使うと最大になる"),
-            ["focus"] = ("剣気 +5", ""),
-            ["shadow"] = ("前へ 3 マス", "相手が攻撃の予兆なら 剣気 +5"),
+            ["focus"] = ("剣気 5", ""),
+            ["shadow"] = ("前へ 3 マス", "相手が攻撃の予兆なら 剣気 5"),
             ["leap"] = ("後ろへ 3 マス。Guard 2", "隣（間合い 0）からなら Guard +4"),
             ["breath"] = ("次のターンのスタミナ回復 +1", "間合い 2 以上なら Guard +4"),
-            ["remain"] = ("後ろへ 1 マス。剣気 +3。Guard 2", "間合い 1 以下からなら Guard +5"),
+            ["remain"] = ("後ろへ 1 マス。剣気 3。Guard 2", "間合い 1 以下からなら Guard +5"),
             ["sew"] = ("相手を影縫いにする（次の番、攻撃の届く間合いが 1 短くなり、動けない）。Guard 5", "攻撃が届く予兆なら Guard +5"),
             ["veil"] = ("Guard 4", "移動した直後なら +6"),
             ["duck"] = ("Guard 3。前へ 2 マス", "攻撃が届く予兆なら +5"),
             ["brush"] = ("9 ダメージ。Guard 4", "攻撃が届く予兆なら Guard +3"),
-            ["brace"] = ("Guard 4。剣気 +3", "攻撃が届く予兆なら Guard +3"),
+            ["brace"] = ("Guard 4。剣気 3", "攻撃が届く予兆なら Guard +3"),
             ["draw"] = ("相手を 3 マス引き寄せる。Guard 3", "間合い 2 以上からなら Guard +3"),
-            ["root"] = ("いまの Guard の半分だけ、剣気を得る（+12 まで）。Guard は減らない", "自分の Guard が 12 以上"),
+            ["root"] = ("いまの Guard の半分だけ、剣気を得る（12 まで）。Guard は減らない", "自分の Guard が 12 以上"),
             ["skip"] = ("離れた敵すべてに 1 ダメージを 4 回（合計 4）", "間合い 3 以上なら 1 撃ごとに +1"),
             ["ford"] = ("間合いが 4 になるように、3 マスまで動く。Guard 3", "攻撃が届く予兆なら Guard +3"),
             ["still"] = ("流れを 1 ためる。Guard 4", "間合い 2 以上なら Guard +3"),
             ["divert"] = ("Guard 5。相手を 1 マス押す", "隣（間合い 0）なら Guard +3"),
             ["calm"] = ("Guard 7", "間合い 2 以上なら +4"),
-            ["step"] = ("前へ 1 マス。剣気 +3", "間合い 2 以上からなら さらに +3"),
-            ["kindle"] = ("HP を 1 使い、剣気 +10", "相手にひびがあるなら HP を使わない"),
+            ["step"] = ("前へ 1 マス。剣気 3", "間合い 2 以上からなら さらに +3"),
+            ["kindle"] = ("HP を 1 使い、剣気 10", "相手にひびがあるなら HP を使わない"),
             ["close"] = ("Guard 5。前へ 1 マス。相手にひび 1", "間合い 2 以上からなら Guard +3"),
             ["press"] = ("Guard 7", "相手にひびがあるなら +5"),
             ["flurry"] = ("4 ダメージを 3 回（合計 12）", "残像があるなら 1 撃ごとに +1"),
@@ -58,7 +58,7 @@ namespace Depiction.Bridge
             ["eddy"] = ("Guard 5。相手の移動を止める", "間合い 2 以上なら Guard +3"),
             ["spark"] = ("2 ダメージを 3 回（合計 6）", "剣気が 10 以上なら 1 撃ごとに +1"),
             ["scorch"] = ("相手にひび 2。Guard 2", "隣（間合い 0）なら Guard +4"),
-            ["ember"] = ("Guard 5。剣気 +3", "攻撃が届く予兆なら Guard +3"),
+            ["ember"] = ("Guard 5。剣気 3", "攻撃が届く予兆なら Guard +3"),
             ["c_shadow"] = ("5 ダメージを 2 回（合計 10）。相手の Guard を無視する", ""),
             ["c_swallow"] = ("5 ダメージを 2 回（合計 10）。1 マス下がる", ""),
             ["c_split"] = ("11 ダメージ。先に相手の Guard を割る。ひび 1", ""),
@@ -112,7 +112,7 @@ namespace Depiction.Bridge
             [CommandStance.Water] = ("水の構え", "間合い 2 以上で始まるターンに、スタミナの回復 +1、流れが 1 たまる（最大 3）。流れ 1 つにつき、ターンの始めに Guard +5、間合い 2 以上からの攻撃が 1 撃ごとに +1。1 撃当てるたびに相手に「しずく」が付き、7 個で弾けて 15 ダメージ"),
             [CommandStance.IronWall] = ("鉄壁の構え", "各ターンの最初のガードに Guard +4。Guard で受けた分の半分が「受けた力」としてたまり、攻撃のダメージに 1 回だけ足される（最大 +25）。押されても 1 マスで踏みとどまる。攻撃を Guard で受け切ると、相手に「刃こぼれ」が付く（攻撃 -3、3 回まで。戦いの間ずっと続く）"),
             [CommandStance.Shifting] = ("変幻の構え", "敵の攻撃を間合いで外すたびに「残像」が付く（最大 3）。次のターンの攻撃は、残像 1 つにつき、1 撃ごとに +3"),
-            [CommandStance.Moon] = ("烈火の構え", "スタミナを 1 以上残してターンを終えると、剣気 +5。剣気が、消えずに重なる（最大 +24）"),
+            [CommandStance.Moon] = ("烈火の構え", "スタミナを 1 以上残してターンを終えると、剣気 5。剣気が、消えずに重なる（最大 24）"),
         };
 
         private static readonly IReadOnlyDictionary<string, string> Feats = new Dictionary<string, string>
@@ -156,7 +156,7 @@ namespace Depiction.Bridge
                 number > 0 ? text.Replace(before + number + after, before + (number + add) + after) : text;
             does = def.Hits > 1 ? Grow(does, def.Power * def.Hits, "合計 ", "）", grown) : Grow(does, def.Power, "", " ダメージ", grown);
             if (def.ChainId == null) does = Grow(does, def.Guard ?? 0, "Guard ", "", grown);
-            does = Grow(does, def.Focus, "剣気 +", "", grown);
+            does = Grow(does, def.Focus, "剣気 ", "", grown);
             does = Grow(does, def.Riposte, "受けたら ", " 返す", grown);
             return Grow(does, def.Dulls, "威圧 ", "", rank);
         }

@@ -278,7 +278,8 @@ namespace Trial.Script
                     .Concat(pages.Where(p => p.Tab == JournalTab.Enemy).OrderBy(p => foeIds.IndexOf(p.Id)))
                     .ToList();
             }
-            if (!pages.Any(p => p.Tab == JournalTab.Terms)) pages.Add(JournalTerms.Page());
+            if (ctx.Commands) pages = pages.Where(p => p.Tab != JournalTab.Terms).ToList();
+            if (!pages.Any(p => p.Tab == JournalTab.Terms)) pages.Add(JournalTerms.Page(ctx.Commands));
             // Unity addition (#1105): the 遊び方 pages, in battle as well, since the first fight opens on one of them.
             if (!pages.Any(p => p.Tab == JournalTab.Guide)) pages.AddRange(PlayGuide.Pages(ctx.Commands));
             pages = pages.Select(WithStanceTerm).ToList();

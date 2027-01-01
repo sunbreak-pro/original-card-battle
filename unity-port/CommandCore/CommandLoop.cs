@@ -34,6 +34,7 @@ namespace CommandCore
                 {
                     Deck = Array.Empty<CardInstance>(),
                     PlayerMaxStamina = most,
+                    TicksAtTurnEnd = true,
                     PlayerStartStamina = Math.Min(most, CommandRules.FirstTurnFor(setup.PlayerStartStamina)) - Constants.StaminaRecovery,
                 },
                 rng);
@@ -433,8 +434,8 @@ namespace CommandCore
         /// <summary>One technique being carried out: the battle so far and what happened.</summary>
         private sealed class Turn
         {
-            /// <summary>鈍足 loses a stack at the enemy's turn start, before it moves, so 2 slows its next phase.</summary>
-            private const int SlowStacks = Constants.StatusApplyDefault;
+            /// <summary>鈍足 loses a stack at the end of the enemy's phase, so 1 slows its next one (command_battle_v1 §3.2).</summary>
+            private const int SlowStacks = 1;
 
             private readonly IRng _rng;
 

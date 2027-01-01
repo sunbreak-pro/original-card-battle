@@ -21,7 +21,7 @@ namespace Depiction.Bridge
         /// The lines for <paramref name="action"/> (null: a rest). <paramref name="preview"/> is the core's reading of it on
         /// the board as it stands, null for a plan, whose numbers are the face's own.
         /// </summary>
-        public static List<string> Lines(EnemyActionDef action, OmenPreview preview)
+        public static List<string> Lines(EnemyActionDef action, OmenPreview preview, bool atTurnEnd = false)
         {
             var lines = new List<string>();
             if (action == null)
@@ -52,7 +52,7 @@ namespace Depiction.Bridge
             foreach (StatusGrant grant in face.StatusList)
             {
                 lines.Add((!grant.OnSelf ? "あなたに" : action.ForAlly ? Ally + "に" : "この敵に") + grant.Kind.ToLabel() + " " + grant.Stacks + " を付ける");
-                lines.Add(grant.Kind.ToLabel() + "：" + StatusChipText.Effect(grant.Kind, grant.Stacks));
+                lines.Add(grant.Kind.ToLabel() + "：" + StatusChipText.Effect(grant.Kind, grant.Stacks, atTurnEnd));
             }
             if (action.Fuse) lines.Add(FuseLine);
             if (action.SelfDestruct) lines.Add(SelfDestructLine);

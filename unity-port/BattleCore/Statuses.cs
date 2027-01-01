@@ -78,12 +78,15 @@ namespace BattleCore
         /// §5: the ターンで減る型 loses one stack at the holder's turn start. The 使うと減る型 is
         /// untouched here — it is spent by <see cref="Consume"/> when its effect fires.
         /// </summary>
-        public StatusSet TickTurnStart()
+        public StatusSet TickTurnStart() => Tick(_ => true);
+
+        /// <summary>One stack off each ターンで減る型 word that <paramref name="which"/> names.</summary>
+        internal StatusSet Tick(Func<StatusKind, bool> which)
         {
             var map = new Dictionary<StatusKind, int>();
             foreach (var pair in _stacks)
             {
-                int next = Statuses.DecayOf(pair.Key) == StatusDecay.OnTurn ? pair.Value - 1 : pair.Value;
+                int next = Statuses.DecayOf(pair.Key) == StatusDecay.OnTurn && which(pair.Key) ? pair.Value - 1 : pair.Value;
                 if (next > 0) map[pair.Key] = next;
             }
             return new StatusSet(map);

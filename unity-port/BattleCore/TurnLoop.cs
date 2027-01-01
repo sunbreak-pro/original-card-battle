@@ -76,6 +76,7 @@ namespace BattleCore
                 PlayerTools: setup.Tools)
             {
                 Items = setup.Items,
+                TicksAtTurnEnd = setup.TicksAtTurnEnd,
             };
 
             var events = new List<BattleEvent>();
@@ -290,6 +291,12 @@ namespace BattleCore
                 Player = state.Player with { Played = null, Moved = false, LastMove = 0, FollowUp = 0, FreeStep = false },
             };
             events.Add(new HandDiscarded(Actor.Player, discarded));
+            if (state.TicksAtTurnEnd)
+            {
+                state = BleedAll(state, events);
+                if (state.Result != GameResult.Ongoing) return new StepResult(state, events);
+                state = TickWords(state, Actor.Player, 0, k => !Statuses.IsOwn(k), events);
+            }
             events.Add(new TurnEnded(Actor.Player, state.Turn));
 
             // Steps 9-12, enemy by enemy in definition order (§9, §7.4).
@@ -373,6 +380,7 @@ namespace BattleCore
             state = StanceAtTurnEnd(state, Actor.Enemy, unit, events);
             state = CheckReserve(state, Actor.Enemy, unit, events);
             state = state.WithEnemy(unit, state.Enemies[unit].Body with { Played = null, Moved = false, LastMove = 0, FollowUp = 0, Dulled = 0, Stalled = false, ReachCut = 0 });
+            if (state.TicksAtTurnEnd) state = TickWords(state, Actor.Enemy, unit, k => !Statuses.IsOwn(k), events);
 
             // Step 11.
             state = CheckDefeat(state, Actor.Enemy, unit, events);

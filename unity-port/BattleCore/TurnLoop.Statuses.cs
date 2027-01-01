@@ -76,13 +76,7 @@ namespace BattleCore
                 events.Add(new StatusHpChanged(actor, StatusKind.Regen, hpAfter - self.Hp, hpAfter) { Unit = unit });
                 self = self with { Hp = hpAfter };
             }
-            int bleed = self.Statuses.Stacks(StatusKind.Bleed);
-            if (bleed > 0)
-            {
-                int hpAfter = Math.Max(0, self.Hp - (bleed * Constants.BleedPerStack));
-                events.Add(new StatusHpChanged(actor, StatusKind.Bleed, hpAfter - self.Hp, hpAfter) { Unit = unit });
-                self = self with { Hp = hpAfter };
-            }
+            if (!state.TicksAtTurnEnd) self = Bleed(self, actor, unit, events);
 
             // #51 (roster §6.2 根張り): the player ended the last two turns on the same cell. Only the
             // player's turns are kept in the history, and only a boss puts the word on the player.
@@ -95,21 +89,9 @@ namespace BattleCore
             }
 
             bool swift = self.Statuses.Has(StatusKind.Swift);
-            var ticked = self.Statuses.TickTurnStart();
-
-            // #962 (roster §13.1 爛れ): while it is still held after the tick, 出血 keeps its stack.
-            int bleedBefore = self.Statuses.Stacks(StatusKind.Bleed);
-            if (ticked.Has(StatusKind.Festering) && ticked.Stacks(StatusKind.Bleed) < bleedBefore)
-            {
-                ticked = ticked.Add(StatusKind.Bleed, bleedBefore - ticked.Stacks(StatusKind.Bleed));
-            }
-            foreach (var kind in self.Statuses.Kinds)
-            {
-                if (Statuses.DecayOf(kind) != StatusDecay.OnTurn) continue;
-                events.Add(new StatusTicked(actor, kind, ticked.Stacks(kind)) { Unit = unit });
-            }
-            self = self with { Statuses = ticked };
-            state = Set(state, actor, unit, self);
+            Func<StatusKind, bool> ticking = state.TicksAtTurnEnd ? Statuses.IsOwn : _ => true;
+            state = TickWords(Set(state, actor, unit, self), actor, unit, ticking, events);
+            self = Get(state, actor, unit);
 
             if (!swift || Combat.IsDefeated(self.Hp)) return state;
             if (actor == Actor.Player) return Set(state, actor, unit, self with { FreeStep = true });
@@ -120,6 +102,50 @@ namespace BattleCore
             if (direction == 0) return state;
             events.Add(new FreeStepTaken(actor, direction) { Unit = unit });
             return MoveSelf(state, actor, unit, direction, events);
+        }
+
+        private static CombatantState Bleed(CombatantState self, Actor actor, int unit, List<BattleEvent> events)
+        {
+            int bleed = self.Statuses.Stacks(StatusKind.Bleed);
+            if (bleed == 0) return self;
+            int hpAfter = Math.Max(0, self.Hp - (bleed * Constants.BleedPerStack));
+            events.Add(new StatusHpChanged(actor, StatusKind.Bleed, hpAfter - self.Hp, hpAfter) { Unit = unit });
+            return self with { Hp = hpAfter };
+        }
+
+        /// <summary>The end of the player's turn where <see cref="BattleState.TicksAtTurnEnd"/>: the player bleeds first, then each enemy.</summary>
+        private static BattleState BleedAll(BattleState state, List<BattleEvent> events)
+        {
+            state = state with { Player = Bleed(state.Player, Actor.Player, 0, events) };
+            if (Combat.IsDefeated(state.Player.Hp)) return CheckDefeat(state, Actor.Player, 0, events);
+            foreach (int unit in state.Living)
+            {
+                state = state.WithEnemy(unit, Bleed(state.Enemies[unit].Body, Actor.Enemy, unit, events));
+                if (state.Enemies[unit].Alive) continue;
+                state = OnFall(state, Actor.Enemy, unit, events, out bool over);
+                if (over) return CheckDefeat(state, Actor.Player, 0, events);
+            }
+            return EmergeParasites(state, events);
+        }
+
+        /// <summary>The ターンで減る型 words that <paramref name="ticking"/> names lose one stack.</summary>
+        private static BattleState TickWords(BattleState state, Actor actor, int unit, Func<StatusKind, bool> ticking, List<BattleEvent> events)
+        {
+            var self = Get(state, actor, unit);
+            var ticked = self.Statuses.Tick(ticking);
+
+            // #962 (roster §13.1 爛れ): while it is still held after the tick, 出血 keeps its stack.
+            int bleedBefore = self.Statuses.Stacks(StatusKind.Bleed);
+            if (ticked.Has(StatusKind.Festering) && ticked.Stacks(StatusKind.Bleed) < bleedBefore)
+            {
+                ticked = ticked.Add(StatusKind.Bleed, bleedBefore - ticked.Stacks(StatusKind.Bleed));
+            }
+            foreach (var kind in self.Statuses.Kinds)
+            {
+                if (Statuses.DecayOf(kind) != StatusDecay.OnTurn || !ticking(kind)) continue;
+                events.Add(new StatusTicked(actor, kind, ticked.Stacks(kind)) { Unit = unit });
+            }
+            return Set(state, actor, unit, self with { Statuses = ticked });
         }
 
         private static BattleState GainStamina(BattleState state, Actor actor, int unit, int amount, List<BattleEvent> events)

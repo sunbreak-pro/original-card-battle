@@ -247,7 +247,7 @@ namespace Depiction.Bridge
             tile.Facts.Add(new CommandFact { Icon = CommandIcon.Stamina, Word = "スタミナ", Number = CommandRules.CommandCost.ToString() });
             if (look.Power > 0) tile.Facts.Add(new CommandFact { Icon = CommandIcon.Attack, Word = "ダメージ", Number = (look.Power + look.Extra).ToString() });
             if (look.Guard > 0) tile.Facts.Add(new CommandFact { Icon = CommandIcon.Guard, Word = "Guard", Number = look.Guard.ToString() });
-            if (look.Focus > 0) tile.Facts.Add(new CommandFact { Icon = CommandIcon.Focus, Word = CommandChips.Focus, Number = "+" + look.Focus });
+            if (look.Focus > 0) tile.Facts.Add(new CommandFact { Icon = CommandIcon.Focus, Word = CommandChips.Focus, Number = look.Focus.ToString() });
             if (steps == 0) steps = def.Dash;
             if (steps != 0) tile.Facts.Add(new CommandFact { Icon = steps > 0 ? CommandIcon.Forward : CommandIcon.Back, Word = steps > 0 ? "前へ" : "後ろへ", Number = Math.Abs(steps).ToString() });
             if (def.ReachMax != null) tile.Facts.Add(new CommandFact { HasIcon = false, Word = "届く間合い", Number = ReachText(def) });
