@@ -45,6 +45,14 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
+        public void TheLaunchsStaminaSetsHowTheFightOpens()
+        {
+            var launch = new BattleLaunch { EnemyId = "shadow_hound", StartGap = 3, StartStamina = 9, MaxStamina = 12 };
+            CommandBattleSource source = Opened(CommandBattleSource.Start(launch.BuildSetup(), CommandKit.Of("shadow"), 7));
+            Assert.That((source.Frame.Player.Stamina, source.Frame.Player.StaminaMax), Is.EqualTo((5, 8)));
+        }
+
+        [Test]
         public void AChainIsAnEventOfItsOwnAndIsFoundOnce()
         {
             CommandBattleSource source = Opened(WithKesa());

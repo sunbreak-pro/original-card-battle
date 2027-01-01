@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BattleCore;
 
 namespace CommandCore
 {
@@ -195,6 +196,20 @@ namespace CommandCore
 
         /// <summary>Stamina on turn 1, its recovery included.</summary>
         public const int FirstTurnStamina = 4;
+
+        /// <summary>command_battle_v1 §3: the map's stamina from which a battle opens with one more, and up to which it opens with one less.</summary>
+        public const int FreshFrom = 8, TiredTo = 3;
+
+        /// <summary>The battle's maximum moves as the map's does from its base, and stays within these.</summary>
+        public const int MaxStaminaLeast = 4, MaxStaminaMost = 8;
+
+        public static int MaxStaminaFor(int mapMax) =>
+            Math.Clamp(MaxStamina + mapMax - Constants.BaseMaxStamina, MaxStaminaLeast, MaxStaminaMost);
+
+        /// <summary>Turn 1's stamina for what the map left. Null, a battle with no map before it, is the usual.</summary>
+        public static int FirstTurnFor(int? mapStamina) =>
+            mapStamina >= FreshFrom ? FirstTurnStamina + 1 : mapStamina <= TiredTo ? FirstTurnStamina - 1 : FirstTurnStamina;
+
         public const int CommandCost = 1;
         public const int SlotsPerKind = 4;
         public const int GuardGrowthMax = 3;
