@@ -741,7 +741,7 @@ namespace Depiction.Bridge.Tests
         private static int FieldFor(IReadOnlyList<string> ids)
         {
             List<EnemyDef> defs = ids.Select(Enemies.ById).ToList();
-            for (int cells = Constants.FieldCellsMin; cells <= Constants.FieldCellsMax; cells++)
+            for (int cells = Constants.FieldCellsMin; cells <= Constants.CardFieldCellsMax; cells++)
             {
                 var setup = new BattleSetup(defs[0], PrototypeDeck.Build(), cells, MoreEnemies: defs.Skip(1).ToList());
                 IReadOnlyList<int> starts = setup.EnemyStartCells;

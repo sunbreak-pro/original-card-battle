@@ -124,10 +124,10 @@ namespace BattleCore
                     throw new ArgumentException($"Chain \"{spec}\": at most {Constants.EnemiesMax} enemies a battle (§7.4).", nameof(spec));
                 }
                 var battle = new ChainBattle(ids, layer);
-                if (battle.FieldCells > Constants.FieldCellsMax)
+                if (battle.FieldCells > Constants.CardFieldCellsMax)
                 {
                     throw new ArgumentException(
-                        $"Chain \"{spec}\": \"{part}\" needs {battle.FieldCells} cells to start at START_GAP, more than the line's {Constants.FieldCellsMax} (§7.1).",
+                        $"Chain \"{spec}\": \"{part}\" needs {battle.FieldCells} cells to start at START_GAP, more than the line's {Constants.CardFieldCellsMax} (§7.1).",
                         nameof(spec));
                 }
                 battles.Add(battle);

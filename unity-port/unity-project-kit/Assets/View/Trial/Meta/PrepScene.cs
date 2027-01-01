@@ -126,7 +126,7 @@ namespace Trial.Meta
             y = _boardY + PrepTable.BoardH;
             SchoolEntry own = schools.First(s => s.Id == _prep.Lineage);
             y = DrawTechniques(own.Name + "の技", PrepTable.MarkOf(own.Id), own.Own, y + 27f);
-            return DrawTechniques(PrepTable.CommonHead, null, TechniquePrep.Common, y + PrepTable.SectionGap);
+            return DrawTechniques(PrepTable.CommonHead, null, _ctx.Prep.Common, y + PrepTable.SectionGap);
         }
 
         private static TextStyle Plain(Rgba color) => new TextStyle { Family = Family.Body, Weight = 400, Size = 22.5f, LineHeight = 36f, Color = color };

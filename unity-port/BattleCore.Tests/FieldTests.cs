@@ -256,7 +256,7 @@ namespace BattleCore.Tests
             {
                 Assert.That(() => Field.Validate(6, 2, 1, 5, 1), Throws.Nothing);
                 Assert.That(() => Field.Validate(4, 2, 1, 3, 1), Throws.InstanceOf<System.ArgumentOutOfRangeException>());
-                Assert.That(() => Field.Validate(9, 2, 1, 5, 1), Throws.InstanceOf<System.ArgumentOutOfRangeException>());
+                Assert.That(() => Field.Validate(11, 2, 1, 5, 1), Throws.InstanceOf<System.ArgumentOutOfRangeException>());
                 Assert.That(() => Field.Validate(6, 2, 1, 5, 2), Throws.Nothing, "5〜6 fits");
                 Assert.That(() => Field.Validate(6, 2, 1, 5, 3), Throws.InstanceOf<System.ArgumentOutOfRangeException>(), "5〜7 does not");
                 Assert.That(() => Field.Validate(6, 2, 1, 5, 4), Throws.InstanceOf<System.ArgumentOutOfRangeException>());

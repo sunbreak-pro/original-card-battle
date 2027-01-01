@@ -173,7 +173,7 @@ namespace BattleCore
             Math.Max(0, blockedCells) * Constants.WallDamage;
 
         /// <summary>
-        /// Refuses a setup the line cannot hold: the width outside 5〜8, a side off the line, the
+        /// Refuses a setup the line cannot hold: the width outside 5〜10, a side off the line, the
         /// player not to the left of the enemy, or an enemy wider than `ENEMY_SIZE_MAX`.
         /// </summary>
         public static void Validate(int fieldCells, int playerCell, int playerSize, int enemyCell, int enemySize)

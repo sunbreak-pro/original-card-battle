@@ -60,7 +60,7 @@ namespace Trial.Bridge.Tests
             Assert.That((waiting.Reward.Shards, waiting.Reward.ItemId), Is.EqualTo((raw.Reward.Shards, raw.Reward.ItemId)));
 
             Assert.That(ex.TakeShards(), Is.True);
-            Assert.That(ex.ChooseCommands(new[] { "moon" }, new[] { "over", "c_split", "kindle", "press" }), Is.True);
+            Assert.That(ex.ChooseCommands(new[] { "moon" }, new[] { "over", "c_split", "trip", "press" }), Is.True);
             Assert.That(ex.ChooseCommands(new[] { "iron" }, new[] { "over" }), Is.False);
             Expedition back = Replayed(start, ex.Log);
             Assert.That(back.TechniqueRecord.Shards, Is.EqualTo(5));

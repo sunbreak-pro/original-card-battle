@@ -71,7 +71,7 @@ namespace Exploration.Bridge
 
         /// <summary>
         /// A 重い宝箱 was taken (encounters_and_rewards_v4.md §5): its card is the card pile's (3 laid out, pick one with
-        /// Learn — §4.3), a card the piles can no longer deal becomes a consumable (§4.3), its consumables are drawn by
+        /// Learn — §4.3), or one technique the explorer lacks in a command battle (command_battle_v1 §7.3), a card or technique there is none left of becomes a consumable (§4.3), its consumables are drawn by
         /// the layer's weights (§4.3) and its pages counted. Seeded from the node (RewardSeed), so a life replays it.
         /// The session puts the consumables into the slots.
         /// </summary>
@@ -84,10 +84,12 @@ namespace Exploration.Bridge
             IReadOnlyList<string> cards = Array.Empty<string>();
             var consumables = new List<string>();
             bool spent = false;
+            string technique = null;
             if (contents.Cards > 0)
             {
-                if (!FightsWithCommands) cards = CardPile.DealChest(layer, _owned, rng);
-                if (cards.Count == 0)
+                if (FightsWithCommands) technique = FindTechnique(layer, rng);
+                else cards = CardPile.DealChest(layer, _owned, rng);
+                if (cards.Count == 0 && technique == null)
                 {
                     spent = !FightsWithCommands;
                     consumables.Add(BattleRewards.DrawConsumable(layer, rng));
@@ -98,7 +100,7 @@ namespace Exploration.Bridge
             if (cards.Count > 0) _offer = cards.ToList();
             if (Trial) _pages += contents.Pages;
             else KeepChestOutsideTrial(layer, consumables, contents.Pages, rng);
-            return new ChestFind(cards, consumables, contents.Pages, spent);
+            return new ChestFind(cards, consumables, contents.Pages, spent, technique);
         }
 
         /// <summary>

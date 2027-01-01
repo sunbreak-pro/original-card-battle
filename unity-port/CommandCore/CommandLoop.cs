@@ -83,15 +83,22 @@ namespace CommandCore
             int bank = battle.Bank;
             if (battle.Stance == CommandStance.IronWall)
             {
-                bank = Math.Min(CommandRules.BankMax, bank + events.OfType<DamageDealt>().Where(d => d.Actor == Actor.Enemy).Sum(d => d.Absorbed));
+                bank = Math.Min(CommandRules.BankMax, bank + events.OfType<DamageDealt>().Where(d => d.Actor == Actor.Enemy).Sum(d => d.Absorbed * CommandRules.BankPercent / 100));
                 if (bank != battle.Bank) events = new List<BattleEvent>(events) { new StanceCharged(battle.Stance, bank) };
             }
             int echo = battle.Stance == CommandStance.Shifting ? Math.Min(CommandRules.EchoMax, MissedByGap(events)) : 0;
             if (echo > 0) events = new List<BattleEvent>(events) { new StanceCharged(battle.Stance, echo) };
+            int focus = battle.Focus;
+            if (battle.Stance == CommandStance.Moon && battle.Core.Player.Stamina > 0 && step.State.Result == GameResult.Ongoing)
+            {
+                focus = Math.Min(CommandRules.PileMax, focus + CommandRules.StokeFocus);
+                events = new List<BattleEvent>(events) { new FocusGained(focus) };
+            }
             return new CommandStep(
                 battle with
                 {
                     Core = step.State,
+                    Focus = focus,
                     Pending = Array.Empty<string>(),
                     Done = Array.Empty<Finished>(),
                     SpentChains = Array.Empty<string>(),
@@ -208,7 +215,7 @@ namespace CommandCore
             var turn = new Turn(battle, rng);
             turn.Events.Add(new CommandUsed(def, look.Lit) { Unit = target });
 
-            // The stamina is paid by the first card handed over; a dash is a card of its own before the blow.
+            // The stamina is paid by the first card handed over; a dash is a card of its own before the blow, which then reaches the cell beside.
             int cost = CommandRules.CommandCost;
             bool dashes = def.Dash > 0 && turn.Core.GapTo(target) > 0 && !turn.Core.Player.Statuses.Has(StatusKind.Binding);
             if (dashes)
@@ -220,7 +227,7 @@ namespace CommandCore
 
             int walk = MoveOf(turn.Core, def);
             int move = chain != null && chain.Stays && walk < 0 ? 0 : walk;
-            turn.Strike(def.Id, def.Name, Share(look.Power, CutsOf(def, look.Chain)), def.Power > 0, def.ReachMin, def.ReachMax ?? 0, def.HitsAll, look.Guard, move, def.Blow, target, cost);
+            turn.Strike(def.Id, def.Name, Share(look.Power, CutsOf(def, look.Chain)), def.Power > 0, dashes ? 0 : def.ReachMin, def.ReachMax ?? 0, def.HitsAll, look.Guard, move, def.Blow, target, cost);
 
             var after = turn.Battle;
             if (def.Power > 0) after = after with { Focus = 0, Bank = 0 };
@@ -391,6 +398,10 @@ namespace CommandCore
                 LitWhen.GapAtMost => gap <= def.LitThreshold,
                 LitWhen.UsedBefore => battle.UsedThisTurn >= def.LitThreshold,
                 LitWhen.GuardAtLeast => core.Player.Guard >= def.LitThreshold,
+                LitWhen.EchoHeld => battle.Echo > 0,
+                LitWhen.BankAtLeast => battle.Bank >= def.LitThreshold,
+                LitWhen.FocusAtLeast => battle.Focus >= def.LitThreshold,
+                LitWhen.DropsAtLeast => core.Enemies[target].Body.Drops >= def.LitThreshold,
                 LitWhen.FoesInReach => core.Living.Count(u => def.InReach(core.GapTo(u))) >= def.LitThreshold,
                 _ => throw new ArgumentOutOfRangeException(nameof(def), def.LitWhen, "Unknown condition."),
             };
@@ -518,10 +529,14 @@ namespace CommandCore
             private void Drip(int unit, int cuts)
             {
                 var body = Core.Enemies[unit].Body;
-                int drops = body.Drops + cuts;
-                bool bursts = drops >= CommandRules.BurstAt;
-                Core = Core.WithEnemy(unit, body with { Drops = bursts ? drops - CommandRules.BurstAt : drops });
-                if (!bursts) return;
+                Core = Core.WithEnemy(unit, body with { Drops = body.Drops + cuts });
+                while (Core.Result == GameResult.Ongoing && Core.Enemies[unit].Body.Hp > 0 && Core.Enemies[unit].Body.Drops >= CommandRules.BurstAt) Burst(unit);
+            }
+
+            private void Burst(int unit)
+            {
+                var body = Core.Enemies[unit].Body;
+                Core = Core.WithEnemy(unit, body with { Drops = body.Drops - CommandRules.BurstAt });
                 Events.Add(new DropsBurst { Unit = unit });
 
                 // The player's own statuses (強化, 威圧) belong to the techniques: the burst neither reads nor spends them.

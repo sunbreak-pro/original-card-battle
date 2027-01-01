@@ -6,7 +6,7 @@ namespace BattleCore
 {
     /// <summary>
     /// What a battle starts from. FieldCells has no default (2026-09-23, #169): the layer and the
-    /// battle hand it in (5〜8, the dungeon side picks it in #168). The rest are §7.3's: the player
+    /// battle hand it in (5〜10, the dungeon side picks it in #168). The rest are §7.3's: the player
     /// on cell 2, the enemy START_GAP (3) cells further (<see cref="Field.EnemyStartCell"/> for a
     /// line too short), both with full stamina and Guard 0.
     ///

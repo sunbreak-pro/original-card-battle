@@ -60,6 +60,8 @@ namespace Exploration
             return lines;
         }
 
+        private static bool FindsTechniques(ExplorationSession session) => session.Keeper?.FightsWithCommands ?? false;
+
         /// <summary>
         /// What an event node holds, once it is next door or walked (encounters_and_rewards_v4.md §5: 「中身は隣接した
         /// ときに見えます」). A far node never gets here.
@@ -83,13 +85,13 @@ namespace Exploration
                     break;
                 case EventKind.HeavyChest:
                     lines.Add(ExplorationText.ChestLine(form.ChestCost));
-                    lines.Add(ExplorationText.ChestContents(ExplorationReducer.ChestContents(state, node.Id)));
+                    lines.Add(ExplorationText.ChestContents(ExplorationReducer.ChestContents(state, node.Id), FindsTechniques(session)));
                     break;
                 case EventKind.StrangeMeal:
                     lines.Add(ExplorationText.MealLine(form.MealGain, ExplorationReducer.MealCost(state, node.Id), form.MealHpPercent, form.MealStamina));
                     break;
                 case EventKind.Shrine:
-                    lines.AddRange(ExplorationText.ShrineLines(form.Shrine));
+                    lines.AddRange(ExplorationText.ShrineLines(form.Shrine, FindsTechniques(session)));
                     if (done == null && state.Loadout.Consumables.Count == 0) lines.Add(ExplorationText.ShrineNothing);
                     break;
             }
@@ -255,7 +257,7 @@ namespace Exploration
                 {
                     if (carried.Take(i).Any(c => c.Id == carried[i].Id)) continue;
                     var left = ChangeLines(state, ExplorationReducer.ApplyEvent(state, waiting.Kind, true, i));
-                    string gain = shrine ? ExplorationText.ShrineNote(EventForm.At(state.Map, node.Id).Gift(carried[i])) : ExplorationText.OfferNote(waiting.Kind);
+                    string gain = shrine ? ExplorationText.ShrineNote(EventForm.At(state.Map, node.Id).Gift(carried[i]), FindsTechniques(session)) : ExplorationText.OfferNote(waiting.Kind);
                     choices.Add(new CardButton(ExplorationText.OfferLabel(waiting.Kind, ExplorationText.ItemName(carried[i].Id)), ScreenAction.OfferItem,
                         i.ToString(CultureInfo.InvariantCulture), string.Join("　", new[] { gain }.Concat(left))));
                 }

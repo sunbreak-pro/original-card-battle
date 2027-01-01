@@ -14,6 +14,9 @@ namespace Depiction.Bridge
         public string Id = "", Name = "", Lit = "", Lineage = "";
         public CommandRole Role;
 
+        /// <summary>In hand: one the 流派 starts with or one found on the road.</summary>
+        public bool Held = true;
+
         /// <summary>What it does, and the gap it reaches when it is aimed.</summary>
         public string Text = "";
     }
@@ -25,6 +28,9 @@ namespace Depiction.Bridge
 
         /// <summary>The 派生技 of this 流派 found so far, out of all it has.</summary>
         public int Found, Chains;
+
+        /// <summary>The basic techniques in hand, common ones among them, out of all the 流派 may use.</summary>
+        public int Techniques, AllTechniques;
         public IReadOnlyList<TechniqueEntry> Own = Array.Empty<TechniqueEntry>();
     }
 
@@ -42,12 +48,16 @@ namespace Depiction.Bridge
 
         private readonly Dictionary<string, IReadOnlyList<string>> _seatsOf = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         private readonly HashSet<string> _known;
+        private readonly HashSet<string> _found;
         private string[] _seats;
 
         /// <param name="seats">The places kept for each 流派: twelve technique ids, null for an empty one. One that no longer fits the rules is filled up again.</param>
         /// <param name="known">The 派生技 found so far.</param>
-        public TechniquePrep(string lineage, IReadOnlyDictionary<string, IReadOnlyList<string>> seats = null, IEnumerable<string> known = null)
+        /// <param name="found">The basic techniques found on the road (CommandRecord.Techniques); null to choose from all of them.</param>
+        public TechniquePrep(string lineage, IReadOnlyDictionary<string, IReadOnlyList<string>> seats = null, IEnumerable<string> known = null,
+            IEnumerable<string> found = null)
         {
+            _found = found == null ? null : new HashSet<string>(found, StringComparer.Ordinal);
             _known = new HashSet<string>(known ?? Array.Empty<string>(), StringComparer.Ordinal);
             if (seats != null)
                 foreach (KeyValuePair<string, IReadOnlyList<string>> kept in seats) _seatsOf[kept.Key] = kept.Value;
@@ -84,7 +94,7 @@ namespace Depiction.Bridge
         {
             int at = Array.IndexOf(_seats, id);
             if (at >= 0) _seats[at] = null;
-            else if (!LineageCatalog.MayTake(new[] { Lineage }, id) || CountOf(RoleOf(id)) >= SeatsPerRole) return false;
+            else if (!MayTake(Lineage, id, _found) || CountOf(RoleOf(id)) >= SeatsPerRole) return false;
             else Seat(_seats, id);
             _seatsOf[Lineage] = _seats.ToArray();
             return true;
@@ -99,7 +109,7 @@ namespace Depiction.Bridge
             int from = Array.IndexOf(_seats, id);
             string there = _seats[seat];
             if (from >= 0) _seats[from] = there;
-            else if (!LineageCatalog.MayTake(new[] { Lineage }, id) || _seats.Count(s => s != null && s != there && RoleOf(s) == RoleOf(id)) >= SeatsPerRole) return false;
+            else if (!MayTake(Lineage, id, _found) || _seats.Count(s => s != null && s != there && RoleOf(s) == RoleOf(id)) >= SeatsPerRole) return false;
             _seats[seat] = id;
             _seatsOf[Lineage] = _seats.ToArray();
             return true;
@@ -131,22 +141,30 @@ namespace Depiction.Bridge
         {
             Id = l.Id, Name = l.Name, Way = Words[l.Id].Way, SuitedTo = Words[l.Id].SuitedTo,
             Stance = CommandText.StanceName(l.Stance) + ": " + CommandText.StanceText(l.Stance),
-            OwnNames = string.Join("・", l.Commands.Select(CommandText.NameOf)),
-            Found = l.Chains.Count(_known.Contains), Chains = l.Chains.Count, Own = l.Commands.Select(Entry).ToList(),
+            OwnNames = string.Join("・", l.Commands.Where(id => MayTake(l.Id, id, _found)).Select(CommandText.NameOf)),
+            Techniques = l.Commands.Concat(LineageCatalog.Common).Count(id => MayTake(l.Id, id, _found)), AllTechniques = l.Commands.Count + LineageCatalog.Common.Count,
+            Found = l.Chains.Count(_known.Contains), Chains = l.Chains.Count, Own = l.Commands.Select(id => Entry(id, l.Id)).ToList(),
         }).ToList();
 
         /// <summary>What the list says of a technique.</summary>
         
-        /// <summary>The techniques any 流派 may take.</summary>
-        public static IReadOnlyList<TechniqueEntry> Common => LineageCatalog.Common.Select(Entry).ToList();
+        /// <summary>The techniques any 流派 may take, as the chosen one holds them.</summary>
+        public IReadOnlyList<TechniqueEntry> Common => LineageCatalog.Common.Select(id => Entry(id, Lineage)).ToList();
+
+        private TechniqueEntry Entry(string id, string lineage)
+        {
+            TechniqueEntry entry = Entry(id);
+            entry.Held = MayTake(lineage, id, _found);
+            return entry;
+        }
 
         /// <summary>Whether a fight may be entered with these places: twelve, holding techniques of the 流派 or common, each once, and no role over its four.</summary>
-        public static bool MayCarry(string lineage, IReadOnlyList<string> seats)
+        public static bool MayCarry(string lineage, IReadOnlyList<string> seats, IReadOnlyCollection<string> found = null)
         {
             if (seats == null || seats.Count != CommandSeats.Count) return false;
             List<string> held = seats.Where(id => id != null).ToList();
             return held.Count > 0 && held.Distinct().Count() == held.Count && held.All(id => CommandCatalog.Basic.Any(c => c.Id == id))
-                && held.All(id => LineageCatalog.MayTake(new[] { lineage }, id)) && CommandRules.OverfullKinds(held).Count == 0;
+                && held.All(id => MayTake(lineage, id, found)) && CommandRules.OverfullKinds(held).Count == 0;
         }
 
         /// <summary>
@@ -179,8 +197,11 @@ namespace Depiction.Bridge
         }
 
         private string[] SeatsFor(string lineage) =>
-            _seatsOf.TryGetValue(lineage, out IReadOnlyList<string> kept) && MayCarry(lineage, kept) ? kept.ToArray()
-                : SeatsOf(null, LineageCatalog.DeckOf(LineageCatalog.Get(lineage)));
+            _seatsOf.TryGetValue(lineage, out IReadOnlyList<string> kept) && MayCarry(lineage, kept, _found) ? kept.ToArray()
+                : SeatsOf(null, LineageCatalog.DeckOf(LineageCatalog.Get(lineage), _found));
+
+        private static bool MayTake(string lineage, string id, IReadOnlyCollection<string> found) =>
+            found == null ? LineageCatalog.MayTake(new[] { lineage }, id) : LineageCatalog.IsHeld(new[] { lineage }, id, found);
 
         // Its own role's first empty place; with those taken, the first empty one anywhere.
         private static void Seat(string[] seats, string id)

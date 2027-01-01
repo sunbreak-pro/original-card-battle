@@ -8,7 +8,7 @@ namespace CommandCore
 {
     /// <summary>
     /// command_battle_v1 §8: what the core's enemies are multiplied by in a command battle, in percent. The enemies' own
-    /// numbers stay the card battle's, so a change to one of them reaches both.
+    /// numbers stay the card battle's, so a change to one of them reaches both. <see cref="FarReach"/> goes with it.
     /// </summary>
     public sealed record EnemyScale(int HpPercent, int PowerPercent, int GuardPercent)
     {
@@ -30,6 +30,7 @@ namespace CommandCore
         public EnemyDef Apply(EnemyDef def)
         {
             if (def == null) throw new ArgumentNullException(nameof(def));
+            def = FarReach.Apply(def);
             int percent = PowerShare.TryGetValue(def.Id, out int share) ? PowerPercent * share / 100 : PowerPercent;
             return def with
             {
@@ -48,7 +49,19 @@ namespace CommandCore
         public BattleSetup Apply(BattleSetup setup)
         {
             if (setup == null) throw new ArgumentNullException(nameof(setup));
-            return setup with { Enemy = Apply(setup.Enemy), MoreEnemies = setup.MoreEnemies?.Select(Apply).ToList() };
+            return Widened(setup with { Enemy = Apply(setup.Enemy), MoreEnemies = setup.MoreEnemies?.Select(Apply).ToList() });
+        }
+
+        /// <summary>
+        /// command_battle_v1 §3.4: the battle on the command battle's line. Everyone stands two cells further right than in a
+        /// card battle, less where the enemies need the cells, so that the player has room behind.
+        /// </summary>
+        public static BattleSetup Widened(BattleSetup setup)
+        {
+            if (setup == null) throw new ArgumentNullException(nameof(setup));
+            int ahead = setup.PlayerStartCell + setup.StartGap + setup.AllEnemies.Sum(e => e.Size);
+            int shift = Math.Max(0, Math.Min(CommandRules.StartShift, CommandRules.FieldCells - ahead));
+            return setup with { FieldCells = CommandRules.FieldCells, PlayerStartCell = setup.PlayerStartCell + shift };
         }
 
         private EnemyActionDef Apply(EnemyActionDef action, int powerPercent)

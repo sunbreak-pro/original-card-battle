@@ -37,11 +37,11 @@ namespace Depiction.Bridge
         {
             if (setup == null) throw new ArgumentNullException(nameof(setup));
             if (kit == null) throw new ArgumentNullException(nameof(kit));
-            BattleSetup scaled = setup with
+            BattleSetup scaled = EnemyScale.Widened(setup with
             {
                 Enemy = Scaled(setup.Enemy),
                 MoreEnemies = setup.MoreEnemies?.Select(Scaled).ToList(),
-            };
+            });
             return new CommandBattleSource(scaled, kit, new Opening(kit), seed, suggestCards, stopAfterTurns, chainIndex, chainTotal, disclosure, disclosures, moves);
         }
 

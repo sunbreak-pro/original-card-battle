@@ -56,6 +56,10 @@ namespace CommandCore.Tests
                     var deck = LineageCatalog.DeckOf(lineage);
                     Assert.That(deck, Has.Count.EqualTo(3 * CommandRules.SlotsPerKind), lineage.Id);
                     Assert.That(CommandRules.OverfullKinds(deck), Is.Empty, lineage.Id);
+                    Assert.That(lineage.First, Has.Count.LessThanOrEqualTo(7), lineage.Id);
+                    Assert.That(lineage.Commands.Concat(LineageCatalog.Common).Count(), Is.EqualTo(15), lineage.Id);
+                    Assert.That(CommandRules.OverfullKinds(lineage.First), Is.Empty, lineage.Id);
+                    Assert.That(LineageCatalog.DeckOf(lineage, Array.Empty<string>()), Is.EquivalentTo(lineage.First), lineage.Id);
                 }
                 Assert.That(
                     LineageCatalog.All.SelectMany(l => l.Commands).Concat(LineageCatalog.Common), Is.EquivalentTo(CommandCatalog.Basic.Select(c => c.Id)),
@@ -69,10 +73,10 @@ namespace CommandCore.Tests
             foreach (var lineage in LineageCatalog.All)
             {
                 var one = new[] { lineage.Id };
-                var deck = LineageCatalog.DeckOf(lineage);
+                var usable = lineage.Commands.Concat(LineageCatalog.Common);
                 foreach (string chain in lineage.Chains.Except(LineageCatalog.Joint))
                 {
-                    Assert.That(ChainCatalog.Flatten(ChainCatalog.Get(chain)).Except(deck), Is.Empty, chain);
+                    Assert.That(ChainCatalog.Flatten(ChainCatalog.Get(chain)).Except(usable), Is.Empty, chain);
                     Assert.That(LineageCatalog.MaySetOff(one, chain), chain);
                 }
             }
@@ -214,21 +218,56 @@ namespace CommandCore.Tests
         }
 
         [Test]
-        public void TheTenthCutBurstsPastGuardAndSpendsNoStatus()
+        public void EnoughCutsBurstPastGuardAndSpendNoStatus()
         {
             var rng = new SeededRng(1);
             var battle = Boards.Open("wait", 1, 1, new[] { "skip", "throw" }, CommandStance.Water, foeGuard: 200);
             battle = battle with { Core = battle.Core with { Player = battle.Core.Player with { Statuses = StatusSet.Of((StatusKind.Empower, 9)) } } };
-            foreach (string id in new[] { "skip", "throw" }) battle = CommandLoop.Use(battle, id, rng).State;
-            Assert.That(battle.Core.Enemies[0].Body.Drops, Is.EqualTo(7));
+            battle = CommandLoop.Use(battle, "skip", rng).State;
+            Assert.That(battle.Core.Enemies[0].Body.Drops, Is.EqualTo(4));
 
-            var step = CommandLoop.Use(battle, "skip", rng);
+            var step = CommandLoop.Use(battle, "throw", rng);
             Assert.Multiple(() =>
             {
                 Assert.That(step.Events.OfType<DropsBurst>().Count(), Is.EqualTo(1));
                 Assert.That(step.State.Core.Enemies[0].Body.Hp, Is.EqualTo(500 - CommandRules.BurstPower));
-                Assert.That(step.State.Core.Enemies[0].Body.Drops, Is.EqualTo(1));
-                Assert.That(step.State.Core.Player.Statuses.Stacks(StatusKind.Empower), Is.EqualTo(6));
+                Assert.That(step.State.Core.Enemies[0].Body.Drops, Is.Zero);
+                Assert.That(step.State.Core.Player.Statuses.Stacks(StatusKind.Empower), Is.EqualTo(7));
+            });
+        }
+
+        [Test]
+        public void TheFireStanceKeepsWhatStaminaIsLeftAsFocus()
+        {
+            var rng = new SeededRng(1);
+            int After(CommandStance stance, int stamina, int focus)
+            {
+                var battle = Boards.Open("wait", 1, 3, Nine, stance) with { Focus = focus };
+                battle = battle with { Core = battle.Core with { Player = battle.Core.Player with { Stamina = stamina } } };
+                return CommandLoop.EndTurn(battle, rng).State.Focus;
+            }
+            Assert.Multiple(() =>
+            {
+                Assert.That(After(CommandStance.Moon, 1, 0), Is.EqualTo(5));
+                Assert.That(After(CommandStance.Moon, 6, 8), Is.EqualTo(13), "it adds up, and no more for more stamina");
+                Assert.That(After(CommandStance.Moon, 1, 22), Is.EqualTo(CommandRules.PileMax));
+                Assert.That(After(CommandStance.Moon, 0, 8), Is.EqualTo(8));
+                Assert.That(After(CommandStance.Water, 3, 8), Is.EqualTo(8));
+            });
+        }
+
+        [Test]
+        public void ALineageIsGivenOnlyWhatItLacks()
+        {
+            var one = new[] { "moon" };
+            var lacking = LineageCatalog.Lacking(one, Array.Empty<string>());
+            Assert.Multiple(() =>
+            {
+                Assert.That(lacking, Has.Count.EqualTo(8));
+                Assert.That(lacking, Does.Contain("spark").And.Not.Contains("over").And.Not.Contains("rain"));
+                Assert.That(LineageCatalog.Lacking(one, lacking), Is.Empty);
+                Assert.That(LineageCatalog.IsHeld(one, "rain", new[] { "rain" }), Is.False, "another lineage's");
+                Assert.That(LineageCatalog.DeckOf(LineageCatalog.Get("moon"), new[] { "spark" }), Does.Contain("spark"));
             });
         }
 

@@ -6,25 +6,26 @@ import { resolve } from "node:path";
 
 const { CB } = createRequire(import.meta.url)(resolve(process.argv[2]));
 const target = { name: "的", hp: 500, size: 1, acts: 1, a: { wait: { name: "待つ" }, hit: { name: "打つ", pow: 10, reach: [0, 7] }, near: { name: "突く", pow: 10, reach: [0, 2] }, shove: { name: "押す", pow: 10, reach: [0, 7], push: 2 }, step: { name: "寄る", move: 1 } } };
-for (const id of ["wait", "hit", "near", "shove", "step"]) CB.ENEMIES[id] = { ...target, tree: [[id], [id], [id]] };
+for (const id of ["wait", "hit", "near", "shove", "step"]) CB.ENEMIES[id] = { ...target, tree: [[id], [id], [id], [id]] };
 
 const rows = [];
-function run(name, omen, cell, seq, { rank = {}, stance = null, guard = 0, twin = false, then = [] } = {}) {
+function run(name, omen, cell, seq, { rank = {}, stance = null, guard = 0, twin = false, then = [], at = 5 } = {}) {
   const s = CB.start({ foes: twin ? [omen, omen] : [omen], skills: [], rank, stance });
   s.st = 6;
   s.cell = cell;
-  s.en[0].cell = 5;
-  if (twin) s.en[1].cell = 6;
+  s.en[0].cell = at;
+  if (twin) s.en[1].cell = at + 1;
   s.en.forEach((e) => (e.guard = guard));
   const start = s.en.length;
   for (const id of seq) if (CB.look(s, id, 0).why) return;
     else CB.use(s, id, 0);
-  const row = { name, omen, cell, seq, rank, stance, guard, foes: start, then };
+  const row = { name, omen, cell, seq, rank, stance, guard, foes: start, then, at };
   Object.assign(row, {
     foeHp: s.en.map((e) => e.hp), foeCell: s.en.map((e) => e.cell), foeGuard: s.en.map((e) => e.guard), dulled: s.en.map((e) => e.weak),
     slowed: s.en.map((e) => e.slow), stalled: s.en.map((e) => e.stun), playerCell: s.cell, playerGuard: s.guard, focus: s.focus, riposte: s.counter,
     stamina: s.st, cracks: s.en.map((e) => e.crack), drops: s.en.map((e) => e.drops), sewn: s.en.map((e) => e.sewn), chains: Object.keys(s.rest).sort(),
   });
+  s.st = 0; // 烈火の構え reads what is left; the C# side spends it to keep the core's 構え out
   CB.end(s);
   Object.assign(row, { hpAfterTurn: s.hp, foeHpAfterTurn: s.en.map((e) => e.hp), foeCellAfterTurn: s.en.map((e) => e.cell), bank: s.bank, echo: s.echo, blunted: s.en.map((e) => e.chip * CB.CHIP), playerCellAfterTurn: s.cell, tide: s.tide, guardNextTurn: s.guard });
   s.st = 6;
@@ -70,6 +71,18 @@ for (const stance of ["water", "wall", "change", "moon"]) for (const cell of [1,
 for (const stance of ["water", "wall", "change", "moon", null]) for (const cell of [1, 2, 3, 4]) for (const omen of ["near", "shove"])
   for (const seq of [["sew"], ["iron"], ["iron", "parry"], ["leap"], ["ford"], ["root"], ["iron", "root", "kesa"], ["step", "kindle", "focus"], ["close", "over"]])
     for (const then of [["kesa"], ["throw", "kesa"], ["rise", "skip"]]) if (omen !== "shove" || seq[0] !== "sew") run(`${stance} ${seq}@${cell}/${omen}, then ${then}`, omen, cell, seq, { stance, then, rank: { root: 2 } });
+
+// The far gaps, and what the techniques found on the road read: しずく, 残像, what Guard took, 集中.
+for (const cell of [0, 1, 2, 3]) for (const id of [...basics, ...CB.SOLOS.map((k) => k.id)]) run(`${id}@${cell} from afar`, "hit", cell, [id], { at: 8 });
+for (const c of [...CB.COMBOS, ...CB.GRANDS]) for (const cell of [0, 2]) run(`${c.id}@${cell} from afar`, "hit", cell, CB.flat(c), { at: 8 });
+for (const cell of [0, 1, 2, 3]) {
+  run(`雨垂れ on しずく@${cell}`, "hit", cell, ["rain", "skip", "rain", "throw", "rain"], { stance: "water", at: cell + 5 });
+  for (const then of [["rain"], ["skip", "rain"], ["eddy", "rain", "skip", "rain"]]) run(`しずく kept for ${then}@${cell}`, "hit", cell, ["rain"], { stance: "water", at: cell + 5, then });
+}
+for (const stance of ["change", "wall", "moon", "water"]) for (const cell of [1, 2, 3, 4]) {
+  for (const [seq, then] of [[["leap"], ["flurry", "fang"]], [["haze"], ["fang", "flurry"]], [["iron", "parry"], ["drop"]], [["iron"], ["drop", "kesa", "drop"]], [["focus", "ember"], ["spark"]], [["focus", "ember", "kindle"], ["spark", "scorch", "spark"]], [["float", "eddy"], ["rain"]]])
+    for (const omen of ["near", "hit"]) run(`${stance} ${seq}@${cell}/${omen}, then ${then}`, omen, cell, seq, { stance, then });
+}
 
 writeFileSync(new URL("./js-oracle.json", import.meta.url), `[\n${rows.map((r) => JSON.stringify(r)).join(",\n")}\n]\n`);
 console.log(rows.length, "rows");

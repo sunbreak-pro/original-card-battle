@@ -29,7 +29,7 @@ namespace InheritanceCore
     {
         public CommandRecord(IEnumerable<ChainUse>? found = null, IEnumerable<string>? learned = null,
             IEnumerable<string>? lineages = null, IEnumerable<string>? carried = null, int shards = 0,
-            IEnumerable<KeyValuePair<string, int>>? practice = null)
+            IEnumerable<KeyValuePair<string, int>>? practice = null, IEnumerable<string>? techniques = null)
         {
             Found = Frozen.List(found ?? Array.Empty<ChainUse>());
             if (Found.Select(f => f.ChainId).Distinct(StringComparer.Ordinal).Count() != Found.Count)
@@ -37,6 +37,7 @@ namespace InheritanceCore
             Learned = Ids(learned, "a learned chain");
             Lineages = Ids(lineages, "a chosen lineage");
             Carried = Ids(carried, "a carried technique");
+            Techniques = Ids(techniques, "a found technique");
             Shards = Inheritance.RequireInt(shards, "shards", 0);
             var counts = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var used in practice ?? Array.Empty<KeyValuePair<string, int>>())
@@ -62,6 +63,9 @@ namespace InheritanceCore
         /// <summary>The techniques chosen last. Empty until some are chosen.</summary>
         public IReadOnlyList<string> Carried { get; }
 
+        /// <summary>The basic techniques found on the road (§7.3), in that order, whichever 流派 they are of. What a 流派 starts with is not in it.</summary>
+        public IReadOnlyList<string> Techniques { get; }
+
         /// <summary>石板のかけら.</summary>
         public int Shards { get; }
 
@@ -80,7 +84,7 @@ namespace InheritanceCore
                 if (at < 0) found.Add(new ChainUse(id, 1));
                 else found[at] = new ChainUse(id, found[at].Uses + 1);
             }
-            return new CommandRecord(found, Learned, Lineages, Carried, Shards, Practice);
+            return new CommandRecord(found, Learned, Lineages, Carried, Shards, Practice, Techniques);
         }
 
         /// <summary>The record with each of these techniques used once more; one named twice was used twice.</summary>
@@ -88,15 +92,19 @@ namespace InheritanceCore
         {
             var counts = Practice.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
             foreach (string id in commandIds) counts[id] = (counts.TryGetValue(id, out int n) ? n : 0) + 1;
-            return new CommandRecord(Found, Learned, Lineages, Carried, Shards, counts);
+            return new CommandRecord(Found, Learned, Lineages, Carried, Shards, counts, Techniques);
         }
 
-        public CommandRecord WithLearned(string chainId) => new CommandRecord(Found, Learned.Concat(new[] { chainId }), Lineages, Carried, Shards, Practice);
+        public CommandRecord WithLearned(string chainId) => new CommandRecord(Found, Learned.Concat(new[] { chainId }), Lineages, Carried, Shards, Practice, Techniques);
 
         public CommandRecord WithChoice(IEnumerable<string> lineages, IEnumerable<string> carried) =>
-            new CommandRecord(Found, Learned, lineages, carried, Shards, Practice);
+            new CommandRecord(Found, Learned, lineages, carried, Shards, Practice, Techniques);
 
-        public CommandRecord WithShards(int shards) => new CommandRecord(Found, Learned, Lineages, Carried, shards, Practice);
+        public CommandRecord WithShards(int shards) => new CommandRecord(Found, Learned, Lineages, Carried, shards, Practice, Techniques);
+
+        /// <summary>The record with a technique found. It joins the ones carried where <paramref name="carry"/> says there is room.</summary>
+        public CommandRecord WithTechnique(string commandId, bool carry) =>
+            new CommandRecord(Found, Learned, Lineages, carry ? Carried.Concat(new[] { commandId }) : Carried, Shards, Practice, Techniques.Concat(new[] { commandId }));
 
         public JsonObject ToJson()
         {
@@ -110,10 +118,11 @@ namespace InheritanceCore
                 ["Carried"] = Carried.Cast<object?>().ToList(),
                 ["Shards"] = Shards,
                 ["Practice"] = practice,
+                ["Techniques"] = Techniques.Cast<object?>().ToList(),
             };
         }
 
-        /// <summary>A saved record. Absent or null: null, an explorer of the card battle. A save from before the uses were counted has none.</summary>
+        /// <summary>A saved record. Absent or null: null, an explorer of the card battle. A save from before the uses were counted, or before techniques were found, has none.</summary>
         public static CommandRecord? FromJson(object? json)
         {
             if (Js.IsNullish(json)) return null;
@@ -126,7 +135,8 @@ namespace InheritanceCore
                     : throw new InheritanceRuleException("bad save: a found chain")),
                 Strings("Learned"), Strings("Lineages"), Strings("Carried"),
                 Js.RequireInt(Js.Get(json, "Shards"), "shards", 0),
-                (Js.Get(json, "Practice") as JsonObject)?.Select(p => new KeyValuePair<string, int>(p.Key, Js.RequireInt(p.Value, $"uses of {p.Key}", 1))));
+                (Js.Get(json, "Practice") as JsonObject)?.Select(p => new KeyValuePair<string, int>(p.Key, Js.RequireInt(p.Value, $"uses of {p.Key}", 1))),
+                Js.IsNullish(Js.Get(json, "Techniques")) ? null : Strings("Techniques"));
         }
 
         private static IReadOnlyList<string> Ids(IEnumerable<string>? ids, string what)

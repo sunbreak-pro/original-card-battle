@@ -154,10 +154,10 @@ namespace Depiction.Bridge
             }
 
             if (StartGap < 0) throw new ArgumentOutOfRangeException(nameof(StartGap), StartGap, "0 or more.");
-            if (FieldCells < Constants.FieldCellsMin || FieldCells > Constants.FieldCellsMax)
+            if (FieldCells < Constants.FieldCellsMin || FieldCells > Constants.CardFieldCellsMax)
             {
                 throw new ArgumentOutOfRangeException(
-                    nameof(FieldCells), FieldCells, Constants.FieldCellsMin + ".." + Constants.FieldCellsMax + " cells.");
+                    nameof(FieldCells), FieldCells, Constants.FieldCellsMin + ".." + Constants.CardFieldCellsMax + " cells.");
             }
             if (PlayerMaxHp < 1) throw new ArgumentOutOfRangeException(nameof(PlayerMaxHp), PlayerMaxHp, "1 or more.");
             if (MaxStamina < Constants.MaxStaminaFloor || MaxStamina > Constants.MaxStaminaCeil)

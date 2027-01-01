@@ -20,17 +20,17 @@ namespace CommandCore.Tests
             return new EnemyDef("target_" + does, "的", 500, 10, 10, 1, tree, tree, tree, actions.ToDictionary(a => a.Id), ActionsPerPhase: actionsPerPhase);
         }
 
-        /// <summary>Turn 1 on seven cells, the enemies from cell 5 on, stamina full. The slots are not counted: some chains take four attacks.</summary>
+        /// <summary>Turn 1 on the command battle's line, the enemies from foeCell on, stamina full. The slots are not counted: some chains take four attacks.</summary>
         public static CommandBattle Open(
             string does, int foes, int playerCell, IEnumerable<string> commands, CommandStance stance = CommandStance.None,
-            IReadOnlyDictionary<string, int>? ranks = null, int foeGuard = 0, int actionsPerPhase = 1)
+            IReadOnlyDictionary<string, int>? ranks = null, int foeGuard = 0, int actionsPerPhase = 1, int foeCell = 5)
         {
             var foe = Target(does, actionsPerPhase);
-            var setup = new BattleSetup(foe, Array.Empty<CardInstance>(), FieldCells: 7, MoreEnemies: Enumerable.Repeat(foe, foes - 1).ToList());
+            var setup = new BattleSetup(foe, Array.Empty<CardInstance>(), FieldCells: CommandRules.FieldCells, MoreEnemies: Enumerable.Repeat(foe, foes - 1).ToList());
             var rng = new SeededRng(1);
             var battle = CommandLoop.BeginTurn(CommandLoop.Start(setup, Array.Empty<string>(), rng, stance, ranks).State, rng).State;
             var core = battle.Core with { Player = battle.Core.Player with { Cell = playerCell, Stamina = CommandRules.MaxStamina } };
-            for (int i = 0; i < foes; i++) core = core.WithEnemy(i, core.Enemies[i].Body with { Cell = 5 + i, Guard = foeGuard });
+            for (int i = 0; i < foes; i++) core = core.WithEnemy(i, core.Enemies[i].Body with { Cell = foeCell + i, Guard = foeGuard });
             return battle with { Core = core, Commands = commands.Distinct().ToList() };
         }
     }

@@ -21,9 +21,9 @@ public enum Skill
 }
 
 /// <summary>
-/// dotnet run -c Release --project CommandCore.Sim -- [--runs N] [--seed N] [--normal HP,POWER,GUARD] [--boss HP,POWER,GUARD] [--skill casual,careful,expert] [--pool 通常,群れ,精鋭,ボス]
+/// dotnet run -c Release --project CommandCore.Sim -- [--runs N] [--seed N] [--normal HP,POWER,GUARD] [--boss HP,POWER,GUARD] [--skill casual,careful,expert] [--pool 通常,群れ,精鋭,ボス] [--deck first|full]
 /// Every fight of layer 1 from full HP, each run with the stance and the techniques of one 流派 in turn (<see cref="DeckOf"/>): win rate, median turns, median HP lost.
-/// Without the scales, those the game uses (<see cref="EnemyScale.For"/>).
+/// --deck first: only the techniques a 流派 starts with. Without the scales, those the game uses (<see cref="EnemyScale.For"/>).
 /// </summary>
 public static class Program
 {
@@ -38,6 +38,7 @@ public static class Program
         int runs = 40, seed = 1;
         EnemyScale? normal = null, boss = null;
         string[]? pools = null;
+        bool first = false;
         var skills = Enum.GetValues<Skill>().ToList();
         try
         {
@@ -50,6 +51,7 @@ public static class Program
                     case "--seed": seed = int.Parse(value, CultureInfo.InvariantCulture); break;
                     case "--normal": normal = ParseScale(value); break;
                     case "--boss": boss = ParseScale(value); break;
+                    case "--deck": first = value switch { "first" => true, "full" => false, _ => throw new ArgumentException($"unknown deck \"{value}\"") }; break;
                     case "--pool": pools = value.Split(','); break;
                     case "--skill": skills = value.Split(',').Select(s => Enum.Parse<Skill>(s, ignoreCase: true)).ToList(); break;
                     default: throw new ArgumentException($"unknown argument \"{args[i]}\"");
@@ -59,7 +61,7 @@ public static class Program
         catch (Exception e) when (e is ArgumentException or FormatException or IndexOutOfRangeException)
         {
             Console.Error.WriteLine(e.Message);
-            Console.Error.WriteLine("usage: CommandCore.Sim [--runs N] [--seed N] [--normal HP,POWER,GUARD] [--boss HP,POWER,GUARD] [--skill casual,careful,expert] [--pool 通常,群れ,精鋭,ボス]");
+            Console.Error.WriteLine("usage: CommandCore.Sim [--runs N] [--seed N] [--normal HP,POWER,GUARD] [--boss HP,POWER,GUARD] [--skill casual,careful,expert] [--pool 通常,群れ,精鋭,ボス] [--deck first|full]");
             return 2;
         }
 
@@ -73,7 +75,7 @@ public static class Program
         {
             var foes = fight.EnemyIds.Select(id => Enemies.ById(id).WithHpPercent(fight.HpPercent))
                 .Select(e => ((e.Rank == EnemyRank.Normal ? normal : boss) ?? EnemyScale.For(e.Rank)).Apply(e)).ToList();
-            var setup = new BattleSetup(foes[0], [], BattleField.CellsFor(1, kind, foes.Sum(f => f.Size)), MoreEnemies: foes.Skip(1).ToList());
+            var setup = EnemyScale.Widened(new BattleSetup(foes[0], [], BattleField.CellsFor(1, kind, foes.Sum(f => f.Size)), MoreEnemies: foes.Skip(1).ToList()));
             foreach (var skill in skills)
             {
                 for (int run = 0; run < runs; run++)
@@ -81,7 +83,7 @@ public static class Program
                     var lineage = LineageCatalog.All[run % LineageCatalog.All.Count];
                     int own = Runner.SeedFor(seed, "command", fight.ToString(), run);
                     keys.Add(new Row(name, fight.ToString(), skill, lineage.Name));
-                    var deck = DeckOf(lineage, run < LineageCatalog.All.Count ? null : new Random(own));
+                    var deck = DeckOf(lineage, first, run < LineageCatalog.All.Count ? null : new Random(own));
                     jobs.Add(() => Fight(setup, deck, lineage, skill, own));
                 }
             }
@@ -102,9 +104,9 @@ public static class Program
     /// The enemies draw almost nothing at random, so the same techniques would fight the same battle every run:
     /// from the second round on, one technique is left at home.
     /// </summary>
-    private static IReadOnlyList<string> DeckOf(LineageDef lineage, Random? drops)
+    private static IReadOnlyList<string> DeckOf(LineageDef lineage, bool first, Random? drops)
     {
-        var deck = LineageCatalog.DeckOf(lineage).ToList();
+        var deck = LineageCatalog.DeckOf(lineage, first ? [] : null).ToList();
         if (drops != null) deck.RemoveAt(drops.Next(deck.Count));
         return deck;
     }

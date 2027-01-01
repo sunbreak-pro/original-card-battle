@@ -507,6 +507,11 @@ namespace Exploration
                     lines.Add(ExplorationText.FoundCards(found.Cards.Count));
                     record.Add(ExplorationText.RecordCards(1));
                 }
+                if (found.Technique != null)
+                {
+                    lines.Add(ExplorationText.FoundTechnique(found.Technique));
+                    record.Add(ExplorationText.FoundTechnique(found.Technique));
+                }
                 if (found.Pages > 0)
                 {
                     lines.Add(ExplorationText.FoundPages(found.Pages));
