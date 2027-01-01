@@ -18,7 +18,7 @@ namespace CommandCore
         public static readonly IReadOnlyList<CommandDef> Basic = new[]
         {
             Attack("kesa", "袈裟斬り", 8, 0, 2) with { Dash = 1, LitWhen = LitWhen.JustMoved, Lit = new LitBonus(Power: 4) },
-            Attack("over", "大上段", 7, 0, 1) with { LitWhen = LitWhen.FoeNotAttacking, Lit = new LitBonus(Power: 7) },
+            Attack("over", "大上段", 7, 0, 1) with { Hits = 2, LitWhen = LitWhen.FoeNotAttacking, Lit = new LitBonus(Power: 7) },
             Attack("rise", "斬上げ", 6, 0, 1) with { Move = -1, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Power: 3) },
             Attack("sweep", "横薙ぎ", 6, 0, 2) with { HitsAll = true, LitWhen = LitWhen.FoesInReach, LitThreshold = 2, Lit = new LitBonus(Power: 4) },
             Attack("thrust", "突き", 6, 1, 2) with { LitWhen = LitWhen.GapIs, LitThreshold = 2, Lit = new LitBonus(Power: 5) },
@@ -29,6 +29,7 @@ namespace CommandCore
             Attack("throw", "投げ刃", 4, 1, 4) with { LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Power: 3) },
             Attack("trip", "足払い", 3, 0, 1) with
             {
+                Hits = 2,
                 Blow = new BlowEffects(Slows: true, Dulls: 2), LitWhen = LitWhen.FoeMoving, Lit = new LitBonus(Power: 5),
             },
 
@@ -39,7 +40,7 @@ namespace CommandCore
             Guard("yield", "退き受け", 5) with { Move = -1, LitWhen = LitWhen.GapAtMost, LitThreshold = 1, Lit = new LitBonus(Guard: 3) },
             Guard("knot", "結び受け", 3) with { GuardPerUsed = 3, LitWhen = LitWhen.UsedBefore, LitThreshold = 3 },
 
-            Skill("focus", "集中") with { Focus = 5, LitWhen = LitWhen.FoeNotAttacking, Lit = new LitBonus(Focus: 3) },
+            Skill("focus", "集中") with { Focus = 5 },
             Skill("shadow", "影踏み") with { Move = 2, Guard = 2, LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Guard: 4) },
             Skill("leap", "後ろ跳び") with { Move = -2, Guard = 2, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Guard: 4) },
             Skill("breath", "息継ぎ") with { NextRecovery = 1, Guard = 0, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 4) },
@@ -60,8 +61,8 @@ namespace CommandCore
             },
             Guard("calm", "凪の受け", 7) with { LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 4) },
 
-            Skill("step", "踏み込み") with { Move = 1, Focus = 3, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Focus: 3) },
-            Skill("kindle", "焚きつけ") with { Focus = 9, HpCost = 1, LitWhen = LitWhen.FoeWeakened },
+            Skill("step", "大踏み") with { Move = 1, Focus = 3, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Focus: 3) },
+            Skill("kindle", "焚きつけ") with { Focus = 10, HpCost = 1, LitWhen = LitWhen.FoeWeakened },
             Guard("close", "詰め受け", 5) with
             {
                 Move = 1, Blow = new BlowEffects(Slows: true), LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 3),
