@@ -18,7 +18,7 @@ namespace Trial.Battle
         private const string BoardCss = "background: linear-gradient(#14181a, #191e20);";
         private const string OvalCss = "border: 2px solid #000000aa; border-radius: 50%; box-shadow: 0 1px 0 #ffffff1f;";
         private const string SayCss = "background: #2a0f0d; border: 1px solid #d9574a;", SayOkCss = "background: #1b1f1c; border: 1px solid #8b9384;";
-        private const float TilePad = 12f, TileNumber = 28f, NumberGap = 1f, TileIcon = 36f, TileName = 24f, LongName = .8f, FoundIcon = 20f;
+        private const float TileName = 24f, LongName = .8f, FoundIcon = 20f;
         private const float EnemyTurnAlpha = .5f, FoundTracingAlpha = .22f, FoundArmedAlpha = .4f;
 
         private sealed class Tile
@@ -171,28 +171,8 @@ namespace Trial.Battle
             if (tile.Words) Ui.Remove(tile.Words);
             tile.Words = Ui.Div(tile.El, "words", 0f, 0f, tile.Box.W, tile.Box.H);
             Rgba ink = !now.Usable ? StoneArt.Dim : paper ? StoneArt.Paper : now.Lit ? StoneArt.Gold : StoneArt.Ink;
-            TextStyle number = StoneArt.Number(TileNumber, !now.Usable ? StoneArt.Dim : ToneOf(now.Icon, paper));
-            float right = tile.Box.W - TilePad;
-            if (now.Number.Length > 0)
-            {
-                float w = Ocb.TextWidth(now.Number, number);
-                right -= w;
-                Label.Make(tile.Words, now.Number, number, right, (tile.Box.H - number.LineHeight) / 2f, w + 2f, number.LineHeight);
-                right -= NumberGap;
-            }
-            right -= TileIcon;
-            CommandArt.LayIcon(tile.Words, now.Icon, !now.Usable ? IconInk.Grey : paper ? IconInk.Paper : IconInk.Color, right, (tile.Box.H - TileIcon) / 2f, TileIcon);
-            Fitted(tile.Words, now.Name, StoneArt.Display(now.Name.Length >= 5 ? TileName * LongName : TileName, ink), TilePad, right - 4f - TilePad, tile.Box.H);
-        }
-
-        private static Rgba ToneOf(CommandIcon icon, bool paper)
-        {
-            switch (icon)
-            {
-                case CommandIcon.Attack: return paper ? StoneArt.PaperLoss : StoneArt.LossOnStone;
-                case CommandIcon.Guard: return paper ? StoneArt.PaperGuard : StoneArt.Guard;
-                default: return paper ? StoneArt.PaperGain : StoneArt.Gain;
-            }
+            float room = TechniqueBadge.Lay(tile.Words, CommandArt.NameOf(now.Icon), now.Number, tile.Box.W, tile.Box.H, !now.Usable, paper);
+            Fitted(tile.Words, now.Name, StoneArt.Display(now.Name.Length >= 5 ? TileName * LongName : TileName, ink), TechniqueBadge.Pad, room, tile.Box.H);
         }
 
         /// <summary>A name on one line, smaller when it is longer than its place.</summary>
@@ -230,7 +210,7 @@ namespace Trial.Battle
                 if (!slim)
                 {
                     right -= FoundIcon + 3f;
-                    CommandArt.LayIcon(el, CommandIcon.Stamina, off ? IconInk.Grey : IconInk.Paper, right, (b.H - FoundIcon) / 2f, FoundIcon);
+                    CommandArt.LayIcon(el, CommandIcon.Stamina, off ? IconInk.Grey : IconInk.Color, right, (b.H - FoundIcon) / 2f, FoundIcon);
                 }
                 Fitted(el, chains[i].Name, StoneArt.Display(21f, off ? StoneArt.Dim : StoneArt.Paper), 11f, right - 14f, b.H);
                 _found.Add(made);

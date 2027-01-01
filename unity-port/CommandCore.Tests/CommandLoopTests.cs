@@ -8,6 +8,18 @@ namespace CommandCore.Tests
         private static readonly string[] Nine = { "kesa", "over", "trip", "focus", "shadow", "leap", "iron", "parry", "deflect" };
 
         [Test]
+        public void AtRest_IsWhatALookGives_WithNoConditionMet()
+        {
+            string[] ids = CommandCatalog.Basic.Concat(CommandCatalog.Learned).Where(c => c.Heft == 0).Select(c => c.Id).ToArray();
+            var battle = Boards.Open("wait", 1, 1, ids, ranks: ids.ToDictionary(id => id, _ => 2));
+            foreach (string id in ids)
+            {
+                CommandLook look = CommandLoop.Look(battle, id), rest = CommandLoop.AtRest(id, 2);
+                if (!look.Lit) Assert.That((rest.Power, rest.Guard, rest.Focus), Is.EqualTo((look.Power, look.Guard, look.Focus)), id);
+            }
+        }
+
+        [Test]
         public void StaminaOpensAtFourAndRecoversThreeUpToSix()
         {
             var rng = new SeededRng(1);

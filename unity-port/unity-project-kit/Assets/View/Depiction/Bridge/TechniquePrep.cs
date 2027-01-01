@@ -14,6 +14,10 @@ namespace Depiction.Bridge
         public string Id = "", Name = "", Lit = "", Lineage = "";
         public CommandRole Role;
 
+        /// <summary>As CommandTile's, with the number it has before any fight.</summary>
+        public CommandIcon Icon;
+        public string Number = "";
+
         /// <summary>As CommandTile.Corners.</summary>
         public int Corners = 4;
 
@@ -213,10 +217,12 @@ namespace Depiction.Bridge
         private TechniqueEntry Entry(string id, string lineage)
         {
             TechniqueEntry entry = Entry(id);
+            CommandDef def = CommandCatalog.Get(id);
+            (entry.Icon, entry.Number) = CommandBattleSource.BadgeOf(def, CommandLoop.AtRest(id, RankOf(id), LineageCatalog.Get(lineage).Stance), def.Move);
             entry.Held = MayTake(lineage, id, _found);
             if (_lapsed.Contains(id)) entry.Condition = CommandText.ConditionOf(id);
             int uses = _uses != null && _uses.TryGetValue(id, out int n) ? n : 0;
-            entry.New = uses == 0 && _found != null && _found.Contains(id) && CommandCatalog.Get(id).ChainId == null;
+            entry.New = uses == 0 && _found != null && _found.Contains(id) && def.ChainId == null;
             entry.ToGrow = CommandRules.UsesToGrow.Where(need => need > uses).Select(need => need - uses).FirstOrDefault();
             return entry;
         }

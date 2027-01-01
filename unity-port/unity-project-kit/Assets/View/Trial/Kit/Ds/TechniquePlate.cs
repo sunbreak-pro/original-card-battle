@@ -17,6 +17,41 @@ namespace Trial.Kit
         Off,
     }
 
+    /// <summary>The number at the right of a technique's button and the icon before it. The icon keeps its white stone on the light buttons too (ui-design-base-v1 §6.6).</summary>
+    public static class TechniqueBadge
+    {
+        public const float Pad = 12f;
+        private const float Number = 28f, Gap = 1f, Icon = 36f, NameGap = 4f;
+
+        /// <param name="icon">A CommandIcon by name, as the pictures are called: "attack".</param>
+        /// <returns>The room left for the name, from <see cref="Pad"/> on.</returns>
+        public static float Lay(RectTransform el, string icon, string number, float w, float h, bool off, bool paper, float scale = 1f)
+        {
+            TextStyle style = StoneArt.Number(Number * scale, off ? StoneArt.Dim : ToneOf(icon, paper));
+            float right = w - Pad * scale, size = Icon * scale;
+            if (number.Length > 0)
+            {
+                float numberW = Ocb.TextWidth(number, style);
+                right -= numberW;
+                Label.Make(el, number, style, right, (h - style.LineHeight) / 2f, numberW + 2f, style.LineHeight);
+                right -= Gap * scale;
+            }
+            right -= size;
+            ArtImage.Lay(el, StoneArt.Part("i-" + icon + (off ? "-grey" : "")), right, (h - size) / 2f, size, size, 0f, 0f, 1f, 1f, "icon");
+            return right - (NameGap + Pad) * scale;
+        }
+
+        private static Rgba ToneOf(string icon, bool paper)
+        {
+            switch (icon)
+            {
+                case "attack": return paper ? StoneArt.PaperLoss : StoneArt.LossOnStone;
+                case "guard": return paper ? StoneArt.PaperGuard : StoneArt.Guard;
+                default: return paper ? StoneArt.PaperGain : StoneArt.Gain;
+            }
+        }
+    }
+
     public sealed class TechniquePlate
     {
         // 8 px to spare on every side of a button 200 px wide.

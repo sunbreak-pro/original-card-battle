@@ -197,6 +197,22 @@ namespace CommandCore
                 Extra: power > 0 && IsStanding(core, target) ? core.Enemies[target].Body.Cracks * CommandRules.CrackPower * CutsOf(def, last) : 0);
         }
 
+        /// <summary>What a technique gives by itself, before any fight: its 段 and 流派 count, its condition and the 構え do not. 据え腰 gives its most.</summary>
+        public static CommandLook AtRest(string commandId, int rank = 0, CommandStance stance = CommandStance.None)
+        {
+            var def = CommandCatalog.Get(commandId);
+            int grown = rank * CommandRules.RankAdd;
+            return new CommandLook(
+                Lit: false,
+                Power: def.Power == 0 ? 0 : (def.Power * def.Hits) + grown + (def.ChainId != null ? LineageCatalog.PowerFor(stance, def.ChainId) : 0),
+                Guard: def.Guard is int guard && guard > 0 ? guard + (def.ChainId == null ? grown : 0) : 0,
+                Focus: def.Heft > 0 ? def.Heft : def.Focus > 0 ? def.Focus + grown : 0,
+                Riposte: def.Riposte > 0 ? def.Riposte + grown : 0,
+                Dulls: def.Dulls > 0 ? def.Dulls + rank : 0,
+                null,
+                0);
+        }
+
         /// <summary>A chain that follows takes over the motion, so the technique before it strikes once.</summary>
         private static int CutsOf(CommandDef def, ChainDef? chain) => chain == null ? def.Hits : 1;
 
@@ -505,7 +521,7 @@ namespace CommandCore
                 if (def.Blow.Cracks > 0) Rift(target, def.Blow.Cracks);
                 if (def.Sews)
                 {
-                    Core = Core.WithEnemy(target, Core.Enemies[target].Body with { ReachCut = 1 });
+                    Core = Core.WithEnemy(target, Core.Enemies[target].Body with { ReachCut = CommandRules.SewCut });
                     Events.Add(new FoeSewn { Unit = target });
                 }
                 int push = def.Blow.Push - def.Pull;

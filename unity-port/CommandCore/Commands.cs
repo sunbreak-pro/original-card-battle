@@ -201,6 +201,9 @@ namespace CommandCore
         public const int RankMax = 3;
         public const int RankAdd = 1;
 
+        /// <summary>影縫い: the cells the reach of the target loses on its next turn.</summary>
+        public const int SewCut = 1;
+
         /// <summary>command_battle_v1 §6.2: the uses that bring a technique to 段 1, 2 and 3.</summary>
         public static readonly IReadOnlyList<int> UsesToGrow = new[] { 10, 30, 70 };
 

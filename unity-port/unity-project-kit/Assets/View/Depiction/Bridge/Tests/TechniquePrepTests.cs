@@ -26,6 +26,20 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
+        public void EveryButton_HasANumber_TheOneItStartsAFightWith()
+        {
+            string[] all = CommandCatalog.Basic.Concat(CommandCatalog.Learned).Select(c => c.Id).ToArray();
+            foreach (string lineage in CommandKit.All.Select(l => l.Id))
+            {
+                var prep = new TechniquePrep(lineage);
+                Assert.That(all.Where(id => !int.TryParse(prep.Mine(id).Number, out int n) || n <= 0), Is.Empty, lineage);
+            }
+            var grown = new TechniquePrep("iron", uses: new Dictionary<string, int> { ["kesa"] = 30 });
+            Assert.That(int.Parse(grown.Mine("kesa").Number) - int.Parse(new TechniquePrep("iron").Mine("kesa").Number), Is.EqualTo(2 * CommandRules.RankAdd));
+            Assert.That((grown.Mine("sew").Icon, grown.Mine("sew").Number), Is.EqualTo((CommandIcon.Sew, "1")));
+        }
+
+        [Test]
         public void EachArrangement_IsKeptByItself_AndStartsAsACopy()
         {
             var prep = new TechniquePrep("iron");

@@ -317,7 +317,7 @@ namespace Trial.Meta
                 float w = Ocb.TextWidth(PrepTable.EmptySeat, st);
                 Label.Make(el, PrepTable.EmptySeat, st, (b.W - w) / 2f, (b.H - st.LineHeight) / 2f, w + 2f, st.LineHeight);
             }
-            else plate = LayTechnique(el, TechniquePrep.Entry(id), b.W, b.H, id == _held);
+            else plate = LayTechnique(el, _prep.Mine(id), b.W, b.H, id == _held);
             _seats.Add((plate, id));
             void Light(bool on)
             {
@@ -330,20 +330,18 @@ namespace Trial.Meta
 
         private const string EmptyCss = "box-sizing: border-box; background: #14181a99; border: 2px dashed; ";
 
-        // A technique's button as the battle has it, with the picture of its kind in the number's place.
+        // A technique's button as the battle has it, with the number it starts from.
         private TechniquePlate LayTechnique(RectTransform el, TechniqueEntry entry, float w, float h, bool held)
         {
-            const float icon = 36f * PrepTable.SeatScale, pad = 12f * PrepTable.SeatScale;
+            const float pad = TechniqueBadge.Pad * PrepTable.SeatScale;
             TechniquePlate plate = TechniquePlate.Lay(el, entry.Lineage, entry.Corners, w, h);
             StoneState state = held ? StoneState.Chosen : StoneState.Plain;
             plate.Show(state, _prep.RankOf(entry.Id));
             bool dark = TechniquePlate.DarkWords(entry.Lineage, state);
             TextStyle st = StoneArt.Display(25f * (entry.Name.Length >= 5 ? .8f : 1f), dark ? StoneArt.Paper : StoneArt.Ink);
-            float room = w - 2f * pad - icon - 6f, wide = Ocb.TextWidth(entry.Name, st);
+            float room = TechniqueBadge.Lay(el, entry.Icon.ToString().ToLowerInvariant(), entry.Number, w, h, false, dark, PrepTable.SeatScale), wide = Ocb.TextWidth(entry.Name, st);
             if (wide > room) st = st.WithSize(st.Size * room / wide, st.LineHeight);
             Label.Make(el, entry.Name, st, pad, (h - st.LineHeight) / 2f, room + 4f, st.LineHeight);
-            string kind = entry.Role == CommandRole.Attack ? "i-attack" : entry.Role == CommandRole.Guard ? "i-guard" : "i-focus";
-            ArtImage.Lay(el, StoneArt.Part(dark ? kind + "-paper" : kind), w - pad - icon, (h - icon) / 2f, icon, icon, 0f, 0f, 1f, 1f, "icon");
             return plate;
         }
 
@@ -448,7 +446,7 @@ namespace Trial.Meta
                 _pulled = true;
                 _said = "";
                 _ghost = Ui.Div(_pullLayer, "pulled", 0f, 0f, b.W, b.H);
-                LayTechnique(_ghost, TechniquePrep.Entry(_pressed), b.W, b.H, false);
+                LayTechnique(_ghost, _prep.Mine(_pressed), b.W, b.H, false);
                 _sound.Play("grab");
             }
             UiNode.Of(_ghost).Place(at.x - b.W / 2f, at.y - b.H * .6f);
