@@ -326,7 +326,7 @@ namespace Trial.Battle
         {
             DepictionFrame frame = _frame();
             CardFace last = DepictionText.Find(_faces, line[line.Count - 1]);
-            var face = new CardFace { Id = last?.Id ?? "", Name = last?.Name ?? "", Aim = CardAim.Self, Cost = line.Count, Kind = last?.Kind ?? CardKind.Skill };
+            var face = new CardFace { Id = last?.Id ?? "", Name = last?.Name ?? "", Aim = CardAim.Self, Affects = UnitSide.Enemy, Cost = line.Count, Kind = last?.Kind ?? CardKind.Skill };
             if (frame != null)
             {
                 for (int k = 0; k < frame.Enemies.Count; k++)
