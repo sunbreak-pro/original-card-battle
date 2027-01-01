@@ -129,6 +129,23 @@ namespace CommandCore.Tests
             });
         }
 
+        [TestCase(null, 10, 4, 6)]
+        [TestCase(8, 10, 5, 6)]
+        [TestCase(7, 10, 4, 6)]
+        [TestCase(4, 10, 4, 6)]
+        [TestCase(3, 10, 3, 6)]
+        [TestCase(0, 10, 3, 6)]
+        [TestCase(12, 12, 5, 8)]
+        [TestCase(8, 8, 4, 4)]
+        [TestCase(20, 20, 5, 8)]
+        public void WhatTheMapLeftSetsTheFirstTurnAndTheMaximum(int? left, int mapMax, int first, int most)
+        {
+            var rng = new SeededRng(1);
+            var setup = new BattleSetup(Enemies.MushroomFolk, Array.Empty<CardInstance>(), FieldCells: 8, PlayerMaxStamina: mapMax, PlayerStartStamina: left);
+            var player = CommandLoop.BeginTurn(CommandLoop.Start(setup, Nine, rng).State, rng).State.Core.Player;
+            Assert.That((player.Stamina, player.MaxStamina), Is.EqualTo((Math.Min(first, most), most)));
+        }
+
         [Test]
         public void EachCutOfAChainIsABlowThatCarriesTheBuff()
         {

@@ -377,7 +377,7 @@ namespace Exploration.Bridge
             _fought.Add(new FoughtBattle(HandIn.Encounter.Fights[Index], finished, history.ToList()));
             var carried = BattleCore.Chain.Carry(finished);
             _hp = carried.Hp;
-            // A command battle has a stamina of its own (command_battle_v1 §3), so the exploration's stays as it was.
+            // What the map left only sets how a command battle opens (command_battle_v1 §3); spending there leaves the map's as it was.
             if (HandIn.Commands == null) _stamina = carried.Stamina;
             _items = finished.Items;
         }

@@ -12,7 +12,7 @@ namespace CommandCore
     /// </summary>
     public static class CommandLoop
     {
-        /// <summary>The setup's deck and maximum stamina are not read: a command battle has its own.</summary>
+        /// <summary>The setup's deck is not read. Its stamina is the map's, which <see cref="CommandRules.MaxStaminaFor"/> and <see cref="CommandRules.FirstTurnFor"/> turn into the battle's.</summary>
         public static CommandStep Start(
             BattleSetup setup, IReadOnlyList<string> commands, IRng rng,
             CommandStance stance = CommandStance.None, IReadOnlyDictionary<string, int>? ranks = null, IReadOnlyList<string>? lineages = null,
@@ -28,12 +28,13 @@ namespace CommandCore
             if (foreign != null) throw new ArgumentException($"\"{foreign}\" is not of the chosen lineages.", nameof(commands));
 
             // Turn 1 recovers like any other turn, so the battle opens that much short.
+            int most = CommandRules.MaxStaminaFor(setup.PlayerMaxStamina);
             var core = TurnLoop.Start(
                 setup with
                 {
                     Deck = Array.Empty<CardInstance>(),
-                    PlayerMaxStamina = CommandRules.MaxStamina,
-                    PlayerStartStamina = CommandRules.FirstTurnStamina - Constants.StaminaRecovery,
+                    PlayerMaxStamina = most,
+                    PlayerStartStamina = Math.Min(most, CommandRules.FirstTurnFor(setup.PlayerStartStamina)) - Constants.StaminaRecovery,
                 },
                 rng);
             var state = core.State;
