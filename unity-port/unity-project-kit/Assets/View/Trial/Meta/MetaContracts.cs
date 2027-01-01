@@ -142,6 +142,9 @@ namespace Trial.Meta
         public PrepGoal Goal;
         public int MaxHp;
 
+        /// <summary>The lantern's light in the base's band; null on the road, whose <see cref="Band"/> carries it.</summary>
+        public HeaderFigure? Light;
+
         /// <summary>The enemies met on the road, which the page then names in the place of the goals; null at the base.</summary>
         public string Against;
 

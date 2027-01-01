@@ -58,6 +58,11 @@ namespace Exploration
         /// <summary>A landmark or a scene (WildPlace.Mark) in full ink.</summary>
         public string Mark(int mark) => IsVoid(mark) ? Void : Root + Layer + "/mark-" + mark.ToString("00", CultureInfo.InvariantCulture);
 
+        /// <summary>The same landmark large, LargeW x LargeH px, for the event that happens there. Optional: layer 1 alone has them, and <see cref="Mark"/> stands in.</summary>
+        public string Large(int mark) => "ExploreMap/event-" + Layer + "/mark-" + mark.ToString("00", CultureInfo.InvariantCulture);
+
+        public const float LargeW = 720f, LargeH = 640f;
+
         /// <summary>The same landmark, pale: it lies under the full ink, in the same frame.</summary>
         public string Pale(int mark) => IsVoid(mark) ? Void : Root + Layer + "/pale-" + mark.ToString("00", CultureInfo.InvariantCulture);
 

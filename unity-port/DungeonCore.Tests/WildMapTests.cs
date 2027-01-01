@@ -383,6 +383,7 @@ public class WildMapTests
         WildPlace place = Place();
         int refused = WildRules.KindWeights(1, place, new[] { Met(2, EventKind.HeavyChest, false) })[NodeKind.Elite];
         Assert.That(WildRules.KindWeights(1, place, new[] { Met(2, EventKind.HeavyChest) })[NodeKind.Elite], Is.GreaterThan(refused));
+        Assert.That(WildRules.KindWeights(1, place, new[] { Met(2, EventKind.HeavyChest) with { Quiet = true } })[NodeKind.Elite], Is.EqualTo(refused));
     }
 
     [Test]

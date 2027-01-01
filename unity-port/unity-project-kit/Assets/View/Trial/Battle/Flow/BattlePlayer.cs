@@ -138,6 +138,8 @@ namespace Trial.Battle
         /// as the win result card is built; null or empty for none.
         /// </summary>
         public Func<IReadOnlyList<Trial.Bridge.RaisedCard>> RaisedOnWin;
+        /// <summary>A loss ends under the falling dark with these words (FallShow); null: the JS's ink and result paper.</summary>
+        public FallTold Fall;
     }
 
     /// <summary>scenes/battle/player.js createPlayer(env, view, ctx).</summary>
@@ -2684,6 +2686,15 @@ namespace Trial.Battle
             if (!on) Unawaited(_field.AppearEnemies(0, 1));
         }
 
+        /// <summary>battle-visual-v1.md §4.15: a 精鋭 is announced before the first turn.</summary>
+        private async Promise EliteOpening()
+        {
+            if (_ctx.NodeKind != BattleNodeKind.Elite) return;
+            Sfx("sfx_elite_in");
+            if (_switches.IsOn(EffectId.TurnBanner))
+                await Safe(() => _hud.EliteBanner(EliteFight.Kicker, EliteFight.NameOf(EnemyFrames(FrameNow).Select(f => f.ArtId))));
+        }
+
         // js: scenes/battle/player.js:2010
         private async Promise Finish()
         {
@@ -2701,7 +2712,13 @@ namespace Trial.Battle
                 Effect(EffectId.OmenSpend, () => _hud.RetireOmens(Ms(EffectId.OmenSpend)), () => Unawaited(_hud.RetireOmens(0))).Forget();
                 Effect(EffectId.OmenSpend, () => _field.RetireAim(Ms(EffectId.OmenSpend)), () => Unawaited(_field.RetireAim(0))).Forget();
             }
+            if (outcome != BattleOutcome.Ongoing) Sfx(outcome == BattleOutcome.Lost ? "sfx_fall" : _ctx.NodeKind == BattleNodeKind.Boss ? "sfx_boss_win" : "sfx_win");
             // Review fix: a lost battle is the player's fall (the script never marks the player Down).
+            if (outcome == BattleOutcome.Lost && _ctx.Fall != null)
+            {
+                await FinishFall(_ctx.Fall);
+                return;
+            }
             if (outcome == BattleOutcome.Lost && !(FrameNow.Player != null && FrameNow.Player.Down))
             {
                 await Effect(EffectId.Defeat, () => _field.Fall(UnitSide.Player, Ms(EffectId.Defeat)), () => _field.SetDown(UnitSide.Player, true));
@@ -2763,6 +2780,39 @@ namespace Trial.Battle
             _resultSkip = () => skipped.TryResolve();
             await Promise.Race(hold, skipped.Promise);
             _resultSkip = null;
+            if (!_alive || _finishedCalled) return;
+            _finishedCalled = true;
+            try { _ctx.OnFinished?.Invoke(); }
+            catch (Exception err) { LogError(err); }
+        }
+
+        /// <summary>The loss of who fights with techniques: the dark closes over the falling body, and one press leaves for the dream (FallShow).</summary>
+        private async Promise FinishFall(FallTold told)
+        {
+            bool atOnce = !_switches.IsOn(EffectId.Defeat) || _env.Settings.ShortFx;
+            told.Hush?.Invoke();
+            if (!(FrameNow.Player != null && FrameNow.Player.Down))
+                Effect(EffectId.Defeat, () => _field.Fall(UnitSide.Player, Ms(EffectId.Defeat)), () => _field.SetDown(UnitSide.Player, true)).Forget();
+            Unawaited(_field.DimFeet(atOnce ? 0 : Loss.FeetMs));
+            void Press() => SkipResult();
+            _resultUpAt = _real.Now;
+            _resultLastPress = float.NegativeInfinity;
+            _resultSkip = _hud.HurryFall;
+            await _hud.FallCurtain(told, atOnce, () =>
+            {
+                if (!told.Light) Sfx(FallShow.BellSound);
+                told.Mourn?.Invoke();
+            }, Press);
+            if (!_alive) return;
+            _resultUpAt = _real.Now;
+            var pressed = new PromiseSource();
+            _resultSkip = () => pressed.TryResolve();
+            await Promise.Race(_ctx.Auto == null ? Promise.Never() : HoldUnpaused(L.ResultHoldMs), pressed.Promise);
+            _resultSkip = null;
+            if (!_alive) return;
+            told.Hush?.Invoke();
+            if (!told.Light) Sfx(FallShow.LeaveSound);
+            await _hud.FallLeave(atOnce);
             if (!_alive || _finishedCalled) return;
             _finishedCalled = true;
             try { _ctx.OnFinished?.Invoke(); }
@@ -2924,7 +2974,7 @@ namespace Trial.Battle
             ApplyFrame(frame, true);
             IReadOnlyList<UnitFrame> enemies = EnemyFrames(frame);
             for (int k = 0; k < enemies.Count; k++) _field.SnapHome(UnitSide.Enemy, enemies.Count > 1 ? k : -1);
-            return ChainOpening().Then((Func<Promise>)(() => _alive ? RunAutomaticEvents() : null)).Catch(LogError);
+            return ChainOpening().Then((Func<Promise>)(() => _alive ? EliteOpening() : null)).Then((Func<Promise>)(() => _alive ? RunAutomaticEvents() : null)).Catch(LogError);
         }
 
         /// <summary>A refused card is sliding home (the end turn waits for it).</summary>

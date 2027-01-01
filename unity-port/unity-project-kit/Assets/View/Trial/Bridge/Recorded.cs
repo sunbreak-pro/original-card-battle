@@ -402,6 +402,7 @@ namespace Trial.Bridge
         public int SuppliesLeft => Raw.SuppliesLeft;
         public bool CanReadMove => Raw.CanReadMove;
         public bool CanTakeItem => Raw.CanTakeItem;
+        public int LanternLight => Raw.LanternLight;
         public IReadOnlyDictionary<string, ProofUse> ProofUses => Raw.ProofUses;
         public bool PicksGrowth => Raw.PicksGrowth;
 
@@ -524,6 +525,9 @@ namespace Trial.Bridge
         // ---- reads (not logged) ----
 
         public bool HasDreams => Raw.HasDreams;
+        public bool EventsAsk => Raw.EventsAsk;
+        public bool CanGlimpse => Raw.CanGlimpse;
+        public bool CanOfferLight => Raw.CanOfferLight;
         public bool CanLightLantern => Raw.CanLightLantern;
         public Action Dreamt => Raw.Dreamt;
 

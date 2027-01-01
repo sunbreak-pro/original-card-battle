@@ -30,6 +30,7 @@
 //   the art (a PathLayer drop-shadow, drawn under the four rim copies), not the shadow of the rendered picture.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Depiction;
 using Trial.Geometry;
 using Trial.Kit;
@@ -154,6 +155,10 @@ namespace Trial.Battle
         private const string VignetteBrightCss =
             "radial-gradient(ellipse 60% 58% at 50% 50%, transparent 66%, color-mix(in srgb, var(--crimson) 70%, transparent) 86%, color-mix(in srgb, var(--crimson) 75%, var(--flood, #06090c)) 100%)";
 
+        // battle-visual-v1.md §4.15
+        private const string StrongLightCss = "radial-gradient(closest-side, rgba(190,150,255,.85), rgba(139,111,208,.5) 45%, rgba(139,111,208,0))";
+        private const float StrongLightWidthRatio = 3f, StrongLightHeight = 104f;
+
         private static readonly StagePoint NoPoint = new StagePoint(960f, 400f);
 
         // ---- a figure (FigureView) ------------------------------------------------------------------------------
@@ -220,6 +225,8 @@ namespace Trial.Battle
             public float X, HomeX, Nudge, Y, Shake;
             public float Rot, Sx = 1f, Sy = 1f, Hv = 1f, RootRot, Alpha = 1f, Bright = 1f, FlashA;
             public float GlowA;
+            /// <summary>The strongest of a 精鋭's company: the light under it is wider and brighter.</summary>
+            public bool Strong;
             public bool GlowShown, Down, Falling, Kneeling, Walking, Acting;
             public FigurePose Pose = FigurePose.Idle;
             public float FootA = 1f, FootS = 1f;
@@ -491,11 +498,12 @@ namespace Trial.Battle
             f.Halo.gameObject.SetActive(false);
             // §4.3 足元の灯り: a radial light in an ellipse under the feet, behind the body.
             if (f.Foot) Ui.Remove(f.Foot);
-            f.Foot = Ocb.FootLight(f.El, f.Width * FigureFrame.FootLightWidthRatio, f.Side != UnitSide.Player);
+            float lightW = f.Width * (f.Strong ? StrongLightWidthRatio : FigureFrame.FootLightWidthRatio), lightH = f.Strong ? StrongLightHeight : FigureFrame.FootLightHeight;
+            f.Foot = f.Strong ? GradientGraphic.Css(f.El, StrongLightCss, 0f, 0f, lightW, lightH, ellipse: true, name: "ocb-footlight")
+                : Ocb.FootLight(f.El, lightW, f.Side != UnitSide.Player);
             f.Foot.gameObject.name += " ocbg-battle-foot";
             f.FootNode = UiNode.Of(f.Foot.rectTransform);
-            f.FootNode.Place(R1(f.Cx - f.Width), height - FigureFrame.FootLightHeight / 2f, f.Width * FigureFrame.FootLightWidthRatio,
-                FigureFrame.FootLightHeight);
+            f.FootNode.Place(R1(f.Cx - lightW / 2f), height - lightH / 2f, lightW, lightH);
             f.Foot.rectTransform.SetAsFirstSibling();
             // StanceGlow's rect: anchors (−0.2, −0.02)〜(1.2, 1.04) of the frame, the frame as wide as the body.
             Ui.Place(f.Glow.rectTransform, R1(f.Cx - 0.7f * f.Width), R1(-0.04f * height), R1(1.4f * f.Width), R1(1.06f * height));
@@ -1094,11 +1102,13 @@ namespace Trial.Battle
             _multi = list.Count > 1;
             int focus = FocusOf(frame);
             _focus = focus >= 0 ? focus : list[0].Unit;
+            int strong = _env.NodeKind == BattleNodeKind.Elite ? EliteFight.StrongOf(list.Select(e => e.U.HpMax).ToList()) : -1;
             foreach (FrameEnemy e in list)
             {
                 bool joins = !_foes.ContainsKey(e.Unit);
                 Fig f = FoeFig(e.Unit);
                 f.Size = e.Size;
+                f.Strong = strong >= 0 && list[strong].Unit == e.Unit;
                 // §4.3 大型の敵 (#843): an enemy with a height of its own stands that tall, feet on L.FeetY. The height is the
                 // picture's, so the silhouette that stands in for a missing one keeps the height its cells give.
                 string picture = PictureOf(list, e);

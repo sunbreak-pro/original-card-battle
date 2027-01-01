@@ -188,7 +188,7 @@ namespace Trial.Bridge
 
         // ---- the words ---------------------------------------------------------------------------------------------
 
-        public static string TagOf(DreamArrival arrival) => arrival == DreamArrival.Fall ? "倒れたあと" : arrival == DreamArrival.Night ? "夜の休憩" : "ボスのあとの休憩";
+        public static string TagOf(DreamArrival arrival) => arrival == DreamArrival.Fall ? "" : arrival == DreamArrival.Night ? "夜の休憩" : "ボスのあとの休憩";
 
         /// <summary>The line at the scene's foot, until the explorer may wake.</summary>
         public static string HintOf(DreamStay stay)
@@ -369,7 +369,7 @@ namespace Trial.Bridge
         {
             var journal = new DreamButton { Label = "手記を開く", Go = DreamGo.Journal };
             IReadOnlyList<string> readable = stay.ReadsLeft > 0 ? stay.Readable : Array.Empty<string>();
-            string line = stay.Arrival == DreamArrival.Night ? "書いた手記を読み返せます。読み解けるのは、倒れたあとと、ボスを倒したあとです。"
+            string line = stay.Arrival == DreamArrival.Night ? "書いた手記を読み返せます。読み解けるのは、倒れて来たときと、ボスを倒して来たときです。"
                 : stay.ReadsLeft == 0 ? "いまは、これ以上読み解けません。"
                 : readable.Count == 0 ? "会った敵の技は、もう全部見ています。"
                 : "会った敵の、まだ見ていない技を読み解けます。あと" + stay.ReadsLeft + "つです。";

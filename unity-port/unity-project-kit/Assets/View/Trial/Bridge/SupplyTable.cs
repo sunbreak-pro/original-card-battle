@@ -87,7 +87,7 @@ namespace Trial.Bridge
         public static HeaderContent BandOf(Lineage lineage = null)
         {
             HeaderContent c = HeaderContent.ForTable(null, DepartGate.MaxHpOf(lineage, true), DepartGate.MaxStaminaOf(lineage, true), 0);
-            c.OwnedCards = HeaderButtonState.Hidden;
+            c.WithLight(DepartGate.LightOf(lineage)).OwnedCards = HeaderButtonState.Hidden;
             return c;
         }
     }

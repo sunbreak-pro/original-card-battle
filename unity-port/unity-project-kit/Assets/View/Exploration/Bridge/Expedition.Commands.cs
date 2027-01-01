@@ -5,20 +5,25 @@ using System.Linq;
 using BattleCore;
 using CommandCore;
 using Depiction.Bridge;
+using DungeonCore;
 using InheritanceCore;
 
 namespace Exploration.Bridge
 {
-    /// <summary>What a won encounter gives: the 石板のかけら or the item, one of the two (command_battle_v1.md §6.1).</summary>
+    /// <summary>What a won encounter gives: the 石板のかけら or the item, one of the two; a 精鋭 gives both (command_battle_v1.md §6.1).</summary>
     public sealed class CommandReward
     {
-        internal CommandReward(int shards, string itemId)
+        internal CommandReward(int shards, string itemId, bool both = false)
         {
+            Both = both;
             Shards = shards;
             ItemId = itemId;
         }
 
         public int Shards { get; }
+
+        /// <summary>Nothing is chosen: <see cref="Expedition.TakeShards"/> takes the item as well, which waits when no slot is free.</summary>
+        public bool Both { get; }
 
         /// <summary>A consumable's catalogue id.</summary>
         public string ItemId { get; }
@@ -58,7 +63,7 @@ namespace Exploration.Bridge
         }
 
         /// <summary>Whether a slot is free for the reward's item.</summary>
-        public bool CanTakeItem => Reward != null && !Session.State.IsOver && !Session.State.Loadout.ConsumableSlotsFull;
+        public bool CanTakeItem => Reward is { Both: false } && !Session.State.IsOver && !Session.State.Loadout.ConsumableSlotsFull;
 
         /// <summary>
         /// The record with what the fight under way has set off so far, for the chains the screen may show and for the
@@ -75,8 +80,10 @@ namespace Exploration.Bridge
         public bool TakeShards()
         {
             if (Reward == null) return false;
-            _record = _record.WithShards(_record.Shards + _reward.Shards);
+            CommandReward reward = _reward;
+            _record = _record.WithShards(_record.Shards + reward.Shards);
             CloseReward();
+            if (reward.Both) Keep(reward.ItemId);
             return true;
         }
 
@@ -84,11 +91,16 @@ namespace Exploration.Bridge
         {
             if (!CanTakeItem) return false;
             string id = _reward.ItemId;
-            _consumables.Add(id);
             CloseReward();
-            if (Trial) Session.Receive(new[] { id });
-            else Stow(id);
+            Keep(id);
             return true;
+        }
+
+        private void Keep(string itemId)
+        {
+            _consumables.Add(itemId);
+            if (Trial) Session.Receive(new[] { itemId });
+            else Stow(itemId);
         }
 
         /// <summary>
@@ -168,7 +180,7 @@ namespace Exploration.Bridge
             BattleHandIn handIn = battle.HandIn;
             if (Dreams) LightWon = GainLight(CommandGrowth.LightOf(handIn.Kind, _record.Dream.Powers));
             var rng = new DungeonCore.SeededRng(RewardSeed(Session.RunSeed, handIn.Layer, Session.PendingBattleNode));
-            _reward = new CommandReward(CommandGrowth.ShardsOf(handIn.Kind), BattleRewards.DrawConsumable(handIn.Layer, rng));
+            _reward = new CommandReward(CommandGrowth.ShardsOf(handIn.Kind), BattleRewards.DrawConsumable(handIn.Layer, rng), handIn.Kind == NodeKind.Elite);
         }
     }
 }

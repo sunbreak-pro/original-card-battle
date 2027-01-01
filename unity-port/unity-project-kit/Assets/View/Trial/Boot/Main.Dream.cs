@@ -75,6 +75,33 @@ namespace Trial.Boot
             })), "ocbg-hall");
         }
 
+        /// <summary>A life of techniques ended in a fall: it wakes in the dream, with no card and no ending between.</summary>
+        private bool FellWithTechniques => Live != null && Live.Raw.FightsWithCommands && Live.Raw.Session.State.Phase == RunPhase.Fallen;
+
+        private FallTold FallOnTheRoad(RecordedBattle battle)
+        {
+            Expedition raw = Live.Raw;
+            return new FallTold
+            {
+                Lines = () =>
+                {
+                    // What the fight taught is known only once the run has taken it in.
+                    if (raw.Battle != null && raw.Battle.Over)
+                    {
+                        Live.Expedition.Return();
+                        Persist();
+                    }
+                    return FallWords.Lines(raw.Session.State.Profile.Layer, string.Join("と", battle.Raw.Fought.Last().Fight.EnemyIds.Distinct().Select(EnemyPages.NameOf)), raw.TechniqueRecord, raw.TaughtByFight);
+                },
+                Button = FallWords.ToDream,
+                Hush = () => _audio?.SetMusic(null),
+                Mourn = () => _audio?.SetMusic(MusicOf.Fall),
+            };
+        }
+
+        /// <summary>A lost practice fight takes nothing, so its end is short.</summary>
+        private FallTold FallInPractice(string button) => new FallTold { Word = FallWords.Beaten, Button = button, Light = true, Hush = () => _audio?.SetMusic(null) };
+
         /// <summary>One fight with an enemy's shade, at full strength: nothing of it is saved, counted or given.</summary>
         private async Promise Practise(string enemyId, CommandKit kit, DreamStay stay)
         {
@@ -82,7 +109,7 @@ namespace Trial.Boot
             _screen = "battle";
             _audio?.SetAmbience(stay.Layer, 1200);
             _audio?.DuckAmbience(BattleDuck);
-            _audio?.SetMusic(MusicOf.Fighting(node, new[] { enemyId }));
+            _audio?.SetMusic(MusicOf.Fighting(node, new[] { enemyId }), MusicOf.Fight);
             var finished = new PromiseSource();
             BattleLaunch launch = PracticeFight.Launch(enemyId, kit, stay, 1 + (int)(_random.NextDouble() * (int.MaxValue - 1)));
             Show(host => BattleScene.MountBattleScene(host, new BattleSceneCtx
@@ -95,6 +122,8 @@ namespace Trial.Boot
                 BackdropLayer = stay.Layer,
                 LayerTitle = DreamTable.PracticeTitle(enemyId),
                 NodeKind = node == NodeKind.Boss ? BattleNodeKind.Boss : BattleNodeKind.Battle,
+                Fall = FallInPractice(FallWords.BackToDream),
+                Light = HeaderBand.LightOf(stay.Dream),
                 SettingsInBattle = true,
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, Live == null ? OverlayExtra.LineageSave : null),
                 OnError = err =>

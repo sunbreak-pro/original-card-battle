@@ -2,6 +2,7 @@
 // call answers false, and changes nothing, where it does not apply. Nothing here acts in a run without RunStart.Lantern.
 using System.Collections.Generic;
 using System.Linq;
+using BattleCore;
 using DungeonCore;
 using InheritanceCore;
 
@@ -21,6 +22,39 @@ namespace Exploration.Bridge
             int had = _record.Dream.Light;
             _record = _record.WithDream(_record.Dream.Gain(light));
             return _record.Dream.Light - had;
+        }
+
+        public int LanternLight => Dreams ? TechniqueRecord.Dream.Light : 0;
+
+        public void GiveLight(int light)
+        {
+            SyncLife();
+            for (int i = 0; i < light; i++) _record = _record.WithDream(_record.Dream.SpendLight());
+        }
+
+        public bool CanGlimpse(int layer) => BossMove(layer, out _) != null;
+
+        public string Glimpse(int layer)
+        {
+            string move = BossMove(layer, out string boss);
+            Write(boss, move);
+            return ExplorationText.Glimpsed(Enemies.ById(boss).Name, Enemies.ById(boss).Actions[move].Name);
+        }
+
+        /// <summary>The first move of the layer's boss the journal lacks, or null.</summary>
+        private string BossMove(int layer, out string boss)
+        {
+            string id = boss = LayerEncounters.Of(layer).Boss[0].EnemyIds.First();
+            IReadOnlyList<string> seen = Moves.TryGetValue(id, out IReadOnlyList<string> had) ? had : new string[0];
+            return Enemies.Find(id)?.Actions.Keys.FirstOrDefault(m => !seen.Contains(m));
+        }
+
+        private void Write(string enemyId, string move)
+        {
+            var moves = _moves.ToDictionary(m => m.Key, m => m.Value, System.StringComparer.Ordinal);
+            moves[enemyId] = (moves.TryGetValue(enemyId, out IReadOnlyList<string> had) ? had : new string[0]).Append(move).ToList();
+            _moves = moves;
+            OpenPagesOfMoves();
         }
 
         public bool CanLightLantern => Dreams && TechniqueRecord.Dream.Light > 0 && Session.CanLightLantern;
@@ -104,8 +138,7 @@ namespace Exploration.Bridge
             string move = DreamRules.Unread(Moves, enemyId).FirstOrDefault();
             if (move == null) return false;
             _record = _record.WithDream(_record.Dream.Read());
-            _moves = _moves.ToDictionary(m => m.Key, m => m.Key == enemyId ? m.Value.Append(move).ToList() : m.Value, System.StringComparer.Ordinal);
-            OpenPagesOfMoves();
+            Write(enemyId, move);
             return true;
         }
     }

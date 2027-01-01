@@ -107,7 +107,7 @@ namespace Exploration
         // js: bridge/explorationScript/ExplorationScreenBuilder.js:216
         private static EventKind? ArrivalEvent(ExplorationSession session, MapNode node)
         {
-            if (!session.ResolvesEvents || node.Kind != NodeKind.Event || session.State.HasResolved(node.Id)) return null;
+            if (!session.ResolvesEvents || session.EventsAsk || node.Kind != NodeKind.Event || session.State.HasResolved(node.Id)) return null;
             var kind = session.EventAt(node.Id);
             return kind == EventKind.Spring ? kind : null;
         }
@@ -231,11 +231,51 @@ namespace Exploration
                 : $"（最大の {ExplorationReducer.InterludeHpPercent}%）";
         }
 
+        /// <summary>The event card of a life that fights with techniques: the scene, and the deeds to choose from (encounters_and_rewards_v4.md §5).</summary>
+        private static ScreenCard DeedCard(ExplorationSession session)
+        {
+            ExplorationState state = session.State;
+            EventKind kind = session.PendingEvent.Kind;
+            MapNode node = state.Map.Node(session.PendingEvent.NodeId);
+            EventForm form = EventForm.At(state.Map, node.Id);
+            string name = ExplorationText.EventName(kind);
+            var lines = new List<string> { ExplorationText.EventScene(kind, state.Map.IsWild ? PlaceName(state, node.Id) : name) };
+            if (form.Turn > 0) lines.Add(ExplorationText.FormLine(kind, form.Turn));
+            if (kind == EventKind.HeavyChest) lines.Add(ExplorationText.ChestContents(ExplorationReducer.ChestContents(state, node.Id), true));
+            if (kind == EventKind.Shrine && state.Loadout.Consumables.Count == 0) lines.Add(ExplorationText.ShrineNothing);
+
+            string Note(ExplorationState after, params string[] more)
+            {
+                var all = ChangeLines(state, after).Concat(more.Where(m => m != null)).ToList();
+                return all.Count > 0 ? string.Join("　", all) : ExplorationText.NothingChanges;
+            }
+
+            var deeds = new List<CardButton>();
+            if (kind != EventKind.Shrine)
+                deeds.Add(new CardButton(ExplorationText.Deed(kind), ScreenAction.AcceptEvent, null,
+                    Note(ExplorationReducer.ApplyEvent(state, kind, true), kind == EventKind.HeavyChest ? ExplorationText.ChestLoud : null)));
+            if (kind == EventKind.Spring && session.CanGlimpse) deeds.Add(new CardButton(ExplorationText.LookLabel, ScreenAction.LookIntoWater, null, ExplorationText.LookNote));
+            var carried = state.Loadout.Consumables;
+            for (int i = 0; kind != EventKind.Spring && i < carried.Count; i++)
+            {
+                if (carried.Take(i).Any(c => c.Id == carried[i].Id)) continue; // two of one kind are one choice
+                string gain = kind == EventKind.Shrine ? ExplorationText.ShrineNote(form.Gift(carried[i]), true)
+                    : kind == EventKind.HeavyChest ? ExplorationText.ChestQuiet : ExplorationText.OfferNote(kind);
+                deeds.Add(new CardButton(ExplorationText.DeedWith(kind, ExplorationText.ItemName(carried[i].Id)), ScreenAction.OfferItem,
+                    i.ToString(CultureInfo.InvariantCulture), Note(ExplorationReducer.ApplyEvent(state, kind, true, i), gain)));
+            }
+            if (kind == EventKind.Shrine && session.CanOfferLight)
+                deeds.Add(new CardButton(ExplorationText.LightLabel(LayerEvents.ShrineLightCost), ScreenAction.OfferLight, null, ExplorationText.ShrineNote(LayerEvents.ShrineLightGift, true)));
+            deeds.Add(new CardButton(ExplorationText.LeaveEvent, ScreenAction.DeclineEvent, null, ExplorationText.NothingChanges));
+            return new ScreenCard(CardKind.EventChoice, name, lines, deeds);
+        }
+
         /// <summary>The cards that wait on a choice, before the layer's or the life's end. Null when none waits.</summary>
         // js: bridge/explorationScript/ExplorationScreenBuilder.js:420
         private static ScreenCard TrialCard(ExplorationSession session)
         {
             var state = session.State;
+            if (session.HasPendingEvent && session.EventsAsk) return DeedCard(session);
             if (session.HasPendingEvent)
             {
                 var waiting = session.PendingEvent;

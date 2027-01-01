@@ -61,6 +61,7 @@ namespace Trial.Meta
             _breathing.Clear();
             _header.SetHp(_stay.Hp, _stay.MaxHp);
             _header.SetStamina(_stay.Stamina, _stay.MaxStamina);
+            _header.SetLight(HeaderBand.LightOf(_stay.Dream));
             foreach (Focusable f in _header.Focusables) _scope.Add(f);
 
             BoxGraphic.Make(_plain, "background: #0b0c0e;", 0f, 0f, MetaUtil.W, MetaUtil.H, "ground");
@@ -171,7 +172,7 @@ namespace Trial.Meta
         private void OpenStone()
         {
             _sound.Play("uiClick");
-            _stone = new StoneView(_over, _stay, _clock, _sound, () => _header.SetHp(_stay.Hp, _stay.MaxHp), () => _header.SetStamina(_stay.Stamina, _stay.MaxStamina), () =>
+            _stone = new StoneView(_over, _stay, _clock, _sound, () => _header.SetHp(_stay.Hp, _stay.MaxHp), () => _header.SetStamina(_stay.Stamina, _stay.MaxStamina), () => _header.SetLight(HeaderBand.LightOf(_stay.Dream)), () =>
             {
                 _stone?.Destroy();
                 _stone = null;

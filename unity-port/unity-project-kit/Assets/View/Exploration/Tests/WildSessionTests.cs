@@ -151,6 +151,37 @@ namespace Exploration.Tests
             Assert.Fail("no rest was found");
         }
 
+        private static void WalkToShrine(ExplorationSession s)
+        {
+            int shrine = s.State.Map.Wood.Places.First(p => p.Scene == EventKind.Shrine).Id;
+            while (!s.HasPendingEvent || s.PendingEvent.Kind != EventKind.Shrine)
+            {
+                if (s.HasPendingEvent || s.HasPendingBattle) Clear(s);
+                int next = TowardOf(s.State.Map, s.State.CurrentNodeId, shrine);
+                Assert.That(s.Step(next), Is.True);
+                if (s.DoorNode >= 0) s.Step(s.DoorNode);
+                if (s.HasPendingBattle) Clear(s);
+            }
+        }
+
+        [TestCase(1, false)]
+        [TestCase(5, true)]
+        public void TheShrineTakesLight_ForATechnique(int light, bool takes)
+        {
+            ExplorationSession s = Enter(1);
+            var keeper = new TrialKeeper { FightsWithCommands = true, LanternLight = light };
+            s.Keeper = keeper;
+            WalkToShrine(s);
+            int node = s.PendingEvent.NodeId;
+            keeper.Chests.Clear();
+            Assert.That(s.Screen().Card.Buttons.Any(b => b.Action == ScreenAction.OfferLight), Is.EqualTo(takes));
+            Assert.That(s.Act(ScreenAction.OfferLight), Is.EqualTo(takes));
+            if (!takes) return;
+            Assert.That(keeper.LanternLight, Is.EqualTo(light - LayerEvents.ShrineLightCost));
+            Assert.That(keeper.Chests, Is.EqualTo(new[] { (1, node, LayerEvents.ShrineLightGift) }));
+            Assert.That(s.Events.Last().Lines, Has.Member(ExplorationText.FoundTechnique("影牙")));
+        }
+
         [Test]
         public void TheShrineTakesAnOfferForACardOrAPage_OrNothing()
         {
@@ -158,15 +189,7 @@ namespace Exploration.Tests
             for (ulong seed = 1; seed <= 40 && given.Count < 2; seed++)
             {
                 ExplorationSession s = Enter(seed);
-                int shrine = s.State.Map.Wood.Places.First(p => p.Scene == EventKind.Shrine).Id;
-                while (!s.HasPendingEvent || s.PendingEvent.Kind != EventKind.Shrine)
-                {
-                    if (s.HasPendingEvent || s.HasPendingBattle) Clear(s);
-                    int next = TowardOf(s.State.Map, s.State.CurrentNodeId, shrine);
-                    Assert.That(s.Step(next), Is.True);
-                    if (s.DoorNode >= 0) s.Step(s.DoorNode);
-                    if (s.HasPendingBattle) Clear(s);
-                }
+                WalkToShrine(s);
                 string id = seed % 2 == 0 ? "haidama" : "koi_hoshiniku";
                 int slot = s.State.Loadout.Consumables.Count;
                 if (slot == RunLoadout.ConsumableSlots) continue;

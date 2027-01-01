@@ -228,6 +228,6 @@ namespace Exploration
         private static ScreenCard EndCard(CardKind kind, string title, string line, ExplorationState state) =>
             new ScreenCard(kind, title,
                 new[] { line, $"{(state.Clock != null ? ClockText.Label(state.Clock) : "暦 " + CalendarText.DaysLabel(state.DaysLeft))} ／ HP {state.Hp} / {state.MaxHp}" },
-                new[] { new CardButton("新しい生で潜り直す", ScreenAction.NewLife) });
+                new[] { new CardButton(state.Lantern != null ? ExplorationText.BackToDream : "新しい生で潜り直す", ScreenAction.NewLife) });
     }
 }

@@ -26,11 +26,15 @@ namespace Trial.Battle
 
     public sealed class CommandStroke
     {
-        /// <summary>Width is against the plain line's; Twin: how far the two thin lines beside it run; Sparks thrown at the join, and how far.</summary>
+        private enum Veil { None, Smoke, Flame }
+
+        /// <summary>Width is against the plain line's; Edge: a light round the stroke in place of the dark one; Sparks thrown at the join, and how far.</summary>
         private sealed class Hand
         {
             public Rgba Color, Hot;
-            public float Width, Twin, Far = 20f;
+            public Rgba? Edge;
+            public Veil Veil;
+            public float Width, Far = 20f;
             public int Sparks;
             /// <summary>How far the stroke leaves its path, (px along it, ms).</summary>
             public Func<float, float, float> Way;
@@ -39,12 +43,16 @@ namespace Trial.Battle
         private static readonly Hand Plain = new Hand { Color = Rgba.Hex(0xf4e6c4), Hot = Rgba.Hex(0xf4e6c4), Sparks = 7 };
         private static readonly Dictionary<string, Hand> Hands = new Dictionary<string, Hand>
         {
-            ["shadow"] = new Hand { Color = Rgba.Hex(0x9c8ee6), Hot = Rgba.Hex(0xeae4ff), Width = .8f, Twin = 9f, Sparks = 5 },
+            ["shadow"] = new Hand
+            {
+                Color = Rgba.Hex(0x4a3590), Hot = Rgba.Hex(0x140a2b), Edge = Rgba.Hex(0xa892ff), Veil = Veil.Smoke, Width = 1.7f, Sparks = 7,
+                Way = (x, ms) => Mathf.Sin(x / 38f - ms / 420f) * 5f,
+            },
             ["iron"] = new Hand { Color = Rgba.Hex(0xa9b6bf), Hot = Rgba.Hex(0xf2f6f8), Width = 1.55f, Sparks = 9 },
             ["water"] = new Hand { Color = Rgba.Hex(0x4fc0b8), Hot = Rgba.Hex(0xdcfff9), Width = 1f, Way = (x, ms) => Mathf.Sin(x / 17f - ms / 150f) * 5f },
             ["moon"] = new Hand
             {
-                Color = Rgba.Hex(0xf0642e), Hot = Rgba.Hex(0xffe0a0), Width = 1.1f, Sparks = 12, Far = 34f,
+                Color = Rgba.Hex(0xf0642e), Hot = Rgba.Hex(0xffe9b0), Veil = Veil.Flame, Width = 1.1f, Sparks = 12, Far = 34f,
                 Way = (x, ms) => (Mathf.Abs((x / 30f + Mathf.Floor(ms / 70f) * .37f) % 1f - .5f) - .25f) * 20f,
             },
         };
@@ -56,7 +64,7 @@ namespace Trial.Battle
         private static readonly Rgba Dark = Rgba.Hex(0x0a0c0a), Bone = Rgba.Hex(0xddd5c0), Gold = Rgba.Hex(0xf0a93c), Bright = Rgba.Hex(0xfff3cf),
             Loose = Rgba.Hex(0xe9e2cf), Gem = Rgba.Hex(0xffc861), Spark = Rgba.Hex(0xfffbe8);
 
-        private readonly VectorGraphic _graphic;
+        private readonly VectorGraphic _smoke, _fire, _graphic;
         private readonly Func<float> _now;
         private readonly List<(Vec2 At, float Since, string Lineage)> _points = new List<(Vec2, float, string)>();
         private readonly List<(ChainMark Mark, float Since)> _marks = new List<(ChainMark, float)>();
@@ -67,6 +75,9 @@ namespace Trial.Battle
         public CommandStroke(RectTransform layer, Func<float> now)
         {
             _now = now;
+            _smoke = VectorGraphic.Draw(layer, 0f, 0f, L.W, L.H, (mesh, box, feather) => PaintVeil(mesh, Veil.Smoke), "command-stroke-smoke");
+            _fire = VectorGraphic.Draw(layer, 0f, 0f, L.W, L.H, (mesh, box, feather) => PaintVeil(mesh, Veil.Flame), "command-stroke-fire");
+            _fire.ScreenBlend = true;
             _graphic = VectorGraphic.Draw(layer, 0f, 0f, L.W, L.H, (mesh, box, feather) => Paint(mesh), "command-stroke");
         }
 
@@ -114,12 +125,14 @@ namespace Trial.Battle
             if (!_live || !_graphic) return;
             if (_freed >= 0f && _now() - _freed > RunMs + FadeMs) Clear();
             _live = _points.Count > 0;
+            _smoke.SetGeometryDirty();
+            _fire.SetGeometryDirty();
             _graphic.SetGeometryDirty();
         }
 
         public void Destroy()
         {
-            if (_graphic) Ui.Remove(_graphic);
+            foreach (VectorGraphic part in new[] { _smoke, _fire, _graphic }) if (part) Ui.Remove(part);
         }
 
         private static float Out(float t) => 1f - (float)Math.Pow(1f - Mathf.Clamp01(t), 3);
@@ -157,15 +170,15 @@ namespace Trial.Battle
             }
         }
 
-        /// <summary>A band along the path, `off` px beside it and as far again as the hand sways, meeting the path at both ends.</summary>
-        private static void Band(MeshBuilder mesh, Vec2 a, Vec2 b, float to, float w, Rgba color, Hand hand, float off, float now)
+        /// <summary>A band along the path, as far beside it as the hand sways, meeting the path at both ends.</summary>
+        private static void Band(MeshBuilder mesh, Vec2 a, Vec2 b, float to, float w, Rgba color, Hand hand, float now)
         {
             const int n = 40;
             float dx = b.X - a.X, dy = b.Y - a.Y, d = Math.Max(1f, (float)Math.Sqrt(dx * dx + dy * dy)), nx = -dy / d, ny = dx / d;
             Vec2 At(float v)
             {
                 Vec2 p = On(a, b, v);
-                float o = ((hand.Way != null ? hand.Way(v * d, CssTime.ReducedMotion ? 0f : now) : 0f) + off) * Mathf.Sin(Mathf.PI * v);
+                float o = hand.Way != null ? hand.Way(v * d, CssTime.ReducedMotion ? 0f : now) * Mathf.Sin(Mathf.PI * v) : 0f;
                 return new Vec2(p.X + nx * o, p.Y + ny * o);
             }
             if (to < .01f) return;
@@ -189,14 +202,106 @@ namespace Trial.Battle
         private static void Own(MeshBuilder mesh, Vec2 a, Vec2 b, float to, Hand hand, float fade, float now)
         {
             const float w = 2.6f;
-            Band(mesh, a, b, to, w * hand.Width * 2f + 4f, Fade(Dark, .6f * fade), hand, 0f, now);
-            if (hand.Twin > 0f)
+            Band(mesh, a, b, to, w * hand.Width * 2f + 4f, Fade(hand.Edge ?? Dark, (hand.Edge.HasValue ? .5f : .6f) * fade), hand, now);
+            Band(mesh, a, b, to, w * hand.Width * 2f, Fade(hand.Color, fade), hand, now);
+            Band(mesh, a, b, to, w * hand.Width * .7f, Fade(hand.Hot, fade), hand, now);
+        }
+
+        // Smoke of shadow that curls off the line and thins out, and tongues of fire that rise from it with sparks. Every puff is
+        // a function of the time, so nothing is kept between frames. Each is a round of three colours: middle, `Knee`, rim.
+        private const float CalmMs = 400f;
+        private const int MostPuffs = 90;
+        private static readonly Puff Shade = new Puff(.45f, new Rgba(8f / 255f, 3f / 255f, 20f / 255f, 1f), new Rgba(16f / 255f, 7f / 255f, 38f / 255f, .82f), new Rgba(30f / 255f, 14f / 255f, 70f / 255f, 0f)),
+            Haze = new Puff(.5f, new Rgba(134f / 255f, 104f / 255f, 1f, .55f), new Rgba(122f / 255f, 92f / 255f, 242f / 255f, .275f), new Rgba(110f / 255f, 80f / 255f, 230f / 255f, 0f)),
+            Flare = new Puff(.35f, new Rgba(1f, 246f / 255f, 200f / 255f, 1f), new Rgba(1f, 186f / 255f, 70f / 255f, .85f), new Rgba(1f, 90f / 255f, 10f / 255f, 0f)),
+            Ember = new Puff(.5f, new Rgba(1f, 120f / 255f, 30f / 255f, .9f), new Rgba(226f / 255f, 54f / 255f, 10f / 255f, .5f), new Rgba(150f / 255f, 20f / 255f, 0f, 0f));
+
+        private sealed class Puff
+        {
+            public readonly float Knee;
+            public readonly Rgba Mid, Ring, Rim;
+
+            public Puff(float knee, Rgba mid, Rgba ring, Rgba rim)
             {
-                Band(mesh, a, b, to, 1.6f, Fade(hand.Color, .75f * fade), hand, hand.Twin, now);
-                Band(mesh, a, b, to, 1.6f, Fade(hand.Color, .4f * fade), hand, -hand.Twin, now);
+                Knee = knee;
+                Mid = mid;
+                Ring = ring;
+                Rim = rim;
             }
-            Band(mesh, a, b, to, w * hand.Width * 2f, Fade(hand.Color, fade), hand, 0f, now);
-            Band(mesh, a, b, to, w * hand.Width * .7f, Fade(hand.Hot, fade), hand, 0f, now);
+        }
+
+        private static void Dot(MeshBuilder mesh, Puff puff, float x, float y, float w, float h, float alpha)
+        {
+            if (alpha <= .01f) return;
+            const int n = 10;
+            alpha = Math.Min(1f, alpha);
+            Rgba ring = Fade(puff.Ring, alpha), rim = Fade(puff.Rim, alpha);
+            int mid = mesh.AddVertex(new Vec2(x, y), Fade(puff.Mid, alpha));
+            for (int i = 0; i <= n; i++)
+            {
+                float a = 2f * Mathf.PI * i / n, c = Mathf.Cos(a) * w / 2f, s = Mathf.Sin(a) * h / 2f;
+                int v = mesh.AddVertex(new Vec2(x + c * puff.Knee, y + s * puff.Knee), ring);
+                mesh.AddVertex(new Vec2(x + c, y + s), rim);
+                if (i == 0) continue;
+                mesh.AddTri(mid, v - 2, v);
+                mesh.AddTri(v - 2, v - 1, v);
+                mesh.AddTri(v - 1, v + 1, v);
+            }
+        }
+
+        private static float Seed(int i)
+        {
+            double v = Math.Sin(i * 127.1 + 11.7) * 43758.5453;
+            return (float)(v - Math.Floor(v));
+        }
+
+        private static float Turn(float ms, float length, int seed) => (ms / length + Seed(seed)) % 1f;
+
+        private static int Puffs(Vec2 a, Vec2 b, float every)
+        {
+            float dx = b.X - a.X, dy = b.Y - a.Y;
+            return Math.Min(MostPuffs, Mathf.CeilToInt((float)Math.Sqrt(dx * dx + dy * dy) / every));
+        }
+
+        private static void Flames(MeshBuilder mesh, Vec2 a, Vec2 b, float to, float fade, float ms)
+        {
+            int n = Puffs(a, b, 6f);
+            for (int i = 0; i < n; i++)
+            {
+                float s = Seed(i + 50), q = Turn(ms, 360f + 260f * s, i + 9), rise = q * (38f + 44f * s), w = (24f + 15f * s) * (1f - q * .75f), sway = Mathf.Sin(ms / 110f + i * 1.7f) * 7f * q;
+                Vec2 p = On(a, b, to * (i + Seed(i)) / n);
+                Dot(mesh, Ember, p.X + sway, p.Y - rise, w * 1.5f, w * 2.3f, fade * .62f * (1f - q));
+                if (q < .6f) Dot(mesh, Flare, p.X + sway * .6f, p.Y - rise * .7f, w * .8f, w * 1.35f, fade * .75f * (1f - q / .6f));
+                if (s > .78f) Dot(mesh, Flare, p.X + sway * 2.4f, p.Y - q * 110f, 6f, 6f, fade * (1f - q));
+            }
+        }
+
+        private static void Smoke(MeshBuilder mesh, Vec2 a, Vec2 b, float to, float fade, float ms, Puff puff, float size, float strength)
+        {
+            int n = Puffs(a, b, 9f);
+            for (int i = 0; i < n; i++)
+            {
+                float s = Seed(i + 30), q = Turn(ms, 900f + 700f * s, i + 3), side = s < .5f ? -1f : 1f, off = q * (26f + 30f * s), w = (26f + 34f * q + 12f * s) * size, curl = Mathf.Sin(ms / 300f + i) * 12f * q;
+                Vec2 p = On(a, b, to * (i + Seed(i)) / n);
+                Dot(mesh, puff, p.X - q * 30f + curl, p.Y + side * off - q * 16f, w * 1.3f, w, fade * strength * Mathf.Sin(Mathf.PI * Math.Min(1f, q + .18f)));
+            }
+        }
+
+        private void PaintVeil(MeshBuilder mesh, Veil veil)
+        {
+            float now = _now(), ms = CssTime.ReducedMotion ? CalmMs : now, fade = FadeAt(now);
+            for (int i = 1; i < _points.Count; i++)
+            {
+                if (HandOf(_points[i].Lineage).Veil != veil) continue;
+                Vec2 a = _points[i - 1].At, b = _points[i].At;
+                float to = Out((now - _points[i].Since) / JoinMs);
+                if (veil == Veil.Flame) Flames(mesh, a, b, to, fade, ms);
+                else
+                {
+                    Smoke(mesh, a, b, to, fade, ms, Haze, 1.8f, .55f);
+                    Smoke(mesh, a, b, to, fade, ms, Shade, 1f, .85f);
+                }
+            }
         }
 
         /// <summary>The shape that opens where a technique joins: a crescent, a square frame, ripples, or the plain ring.</summary>
@@ -285,10 +390,12 @@ namespace Trial.Battle
             return g;
         }
 
+        private float FadeAt(float now) => _freed >= 0f ? 1f - Mathf.Clamp01((now - _freed - RunMs) / FadeMs) : 1f;
+
         private void Paint(MeshBuilder mesh)
         {
             if (_points.Count == 0) return;
-            float now = _now(), fade = _freed >= 0f ? 1f - Mathf.Clamp01((now - _freed - RunMs) / FadeMs) : 1f;
+            float now = _now(), fade = FadeAt(now);
             Vec2 end = _points[_points.Count - 1].At;
             if (_tail.HasValue)
             {

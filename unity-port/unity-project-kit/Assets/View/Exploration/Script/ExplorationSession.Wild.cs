@@ -76,7 +76,7 @@ namespace Exploration
         {
             EventOutcome done = Events.FirstOrDefault(e => e.Layer == State.Profile.Layer && e.NodeId == id);
             _met.TryGetValue(id, out Encounter met);
-            return new WildStep(id, State.Map.Node(id).Kind, done?.Kind, done != null && done.Accepted, met?.EnemyIds.ToList());
+            return new WildStep(id, State.Map.Node(id).Kind, done?.Kind, done != null && done.Accepted, met?.EnemyIds.ToList()) { Quiet = done != null && done.Quiet };
         }).ToList();
 
         /// <summary>

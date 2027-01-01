@@ -207,6 +207,15 @@ namespace Trial.Bridge
         /// <summary>False in the command battle, which counts the stamina under the band (CommandStamina).</summary>
         public bool ShowsStamina = true;
 
+        /// <summary>The lantern's light, right of the stamina (Koudai-san, 2027-01-02: on every screen); null for who carries no lantern, the card battle's explorer.</summary>
+        public HeaderFigure? Light;
+
+        public HeaderContent WithLight(HeaderFigure? light)
+        {
+            Light = light;
+            return this;
+        }
+
         /// <summary>The deck's count on the owned cards' corner.</summary>
         public int DeckCount;
 
@@ -259,10 +268,11 @@ namespace Trial.Bridge
             AtTheBase(HeaderScreen.Table, calendar, maxHp, maxStamina, deckCount);
 
         /// <summary>The command battle's preparation: the table's band without the cards it has none of, and without the stamina its fights count themselves.</summary>
-        public static HeaderContent ForPrep(int maxHp)
+        public static HeaderContent ForPrep(int maxHp, HeaderFigure? light = null)
         {
             HeaderContent c = AtTheBase(HeaderScreen.Table, null, maxHp, 0, 0);
             c.Tags = new[] { PrepTable.Tag };
+            c.Light = light;
             c.ShowsStamina = false;
             c.OwnedCards = HeaderButtonState.Hidden;
             return c;
@@ -276,11 +286,13 @@ namespace Trial.Bridge
             return c;
         }
 
-        /// <summary>灰の夢: the body as it stands, and what brought the explorer there.</summary>
+        /// <summary>灰の夢: the body as it stands, and the rest that brought the explorer there; a fall is not named (Koudai-san, 2027-01-02).</summary>
         public static HeaderContent ForDream(DreamStay stay)
         {
             HeaderContent c = Body(HeaderScreen.Base, DreamTable.PlaceName, HeaderPlaceArt.Base, null, stay.Hp, stay.MaxHp, stay.Stamina, stay.MaxStamina, 0);
-            c.Tags = new[] { DreamTable.TagOf(stay.Arrival) };
+            string tag = DreamTable.TagOf(stay.Arrival);
+            if (tag.Length > 0) c.Tags = new[] { tag };
+            c.Light = HeaderBand.LightOf(stay.Dream);
             c.OwnedCards = HeaderButtonState.Hidden;
             return c;
         }
@@ -323,6 +335,7 @@ namespace Trial.Bridge
             HeaderContent c = Body(HeaderScreen.Battle, battle.PlaceName, battle.PlaceArt, battle.Calendar, battle.Hp, battle.MaxHp, battle.Stamina, battle.MaxStamina, battle.DeckCount);
             c.Tags = battle.Tags;
             c.ShowsStamina = battle.ShowsStamina;
+            c.Light = battle.Light;
             foreach (HeaderButtonKind kind in HeaderBand.Buttons)
                 c.SetState(kind, battle.StateOf(kind).Shown ? HeaderButtonState.Off : HeaderButtonState.Hidden);
             c.Map = HeaderButtonState.Open;

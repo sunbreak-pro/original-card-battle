@@ -1,5 +1,5 @@
-// 灯の石板 over 灰の夢 (dungeon_exploration_v4.md §3.6): one band of the stone at a time, the lantern at its foot, the chosen mark
-// on the panel and 「灯す」. Lighting a mark sends the flame from the lantern up the groove. The look and the movement are the
+// 灯の石板 over 灰の夢 (dungeon_exploration_v4.md §3.6): one band of the stone at a time, the fire at its foot, the chosen mark
+// on the panel and 「灯す」. Lighting a mark sends the flame from the fire up the groove. The look and the movement are the
 // page's the stone was drawn with (the project's lantern/slab/src/page.html); places and words are Trial.Bridge's StoneTable.
 using System;
 using System.Collections.Generic;
@@ -18,7 +18,7 @@ namespace Trial.Meta
         private readonly DreamStay _stay;
         private readonly SceneClock _clock;
         private readonly MetaSound _sound;
-        private readonly Action _leave, _popKeys;
+        private readonly Action _leave, _popKeys, _lightSpent;
         private readonly Action[] _grown;
         private readonly RectTransform _root, _window, _side;
         private readonly FocusScope _scope;
@@ -26,14 +26,18 @@ namespace Trial.Meta
         private int _mark, _band;
         private string _said = "";
         private bool _busy, _alive = true;
+        private FlameSheet _fire;
+        private UiNode _fireGlow;
+        private readonly IDisposable _offFrame;
 
-        public StoneView(RectTransform parent, DreamStay stay, SceneClock clock, MetaSound sound, Action hpGrown, Action staminaGrown, Action leave)
+        public StoneView(RectTransform parent, DreamStay stay, SceneClock clock, MetaSound sound, Action hpGrown, Action staminaGrown, Action lightSpent, Action leave)
         {
             _stay = stay;
             _clock = clock;
             _sound = sound;
             _leave = leave;
             _grown = new[] { hpGrown, staminaGrown };
+            _lightSpent = lightSpent;
             _scope = Focus.PushScope("stone");
             _root = Ui.Div(parent, "ocbg-meta-stone", 0f, 0f, MetaUtil.W, MetaUtil.H);
             BoxGraphic.Make(_root, "background: #14181a;", 0f, 0f, MetaUtil.W, MetaUtil.H, "ground").raycastTarget = true;
@@ -48,6 +52,12 @@ namespace Trial.Meta
             _band = LanternStone.BandOf(_mark);
             Draw();
             _popKeys = KeyStack.Push(OnKey);
+            _offFrame = clock.OnFrame((dt, _) =>
+            {
+                if (_fire == null || !_fire.Node) return;
+                _fire.Step(dt);
+                _fireGlow.Scale = _fire.Flicker;
+            });
         }
 
         private int Lit(StoneColumn column) => _stay.Dream.Lit[(int)column];
@@ -72,9 +82,10 @@ namespace Trial.Meta
                     foreach (TableBox cut in StoneTable.Grooves(c, m)) LayLit(_window, cut);
                     LayLit(_window, StoneTable.MarkCut(c, m));
                 }
-            TableBox glow = StoneTable.Glow, lamp = StoneTable.Lamp;
-            GradientGraphic.Css(_window, "radial-gradient(closest-side, rgba(232,168,76,.4), rgba(232,168,76,.13) 45%, rgba(232,168,76,0))", glow.X, glow.Y, glow.W, glow.H, ellipse: true, name: "glow");
-            ArtImage.Lay(_window, ArtImage.Load("Hub/lamp"), lamp.X, lamp.Y, lamp.W, lamp.H, 0f, 0f, 1f, 1f, "lamp");
+            TableBox glow = StoneTable.Glow, fire = StoneTable.Fire;
+            _fireGlow = UiNode.Of(GradientGraphic.Css(_window, "radial-gradient(closest-side, rgba(232,168,76,.4), rgba(232,168,76,.13) 45%, rgba(232,168,76,0))", glow.X, glow.Y, glow.W, glow.H, ellipse: true, name: "glow"));
+            _fireGlow.SetOrigin(.5f, .5f);
+            _fire = new FlameSheet(_window, fire.X, fire.Y, fire.W, fire.H);
 
             TextStyle sub = StoneArt.Display(22f, StoneArt.Dim);
             if (!open) Centred(_window, StoneTable.Band(_band).Note, sub, w.W / 2f, _band == LanternStone.Bands - 1 ? StoneTable.TopNoteY : StoneTable.NoteY);
@@ -237,6 +248,7 @@ namespace Trial.Meta
                 return;
             }
             _stay.Pour();
+            _lightSpent?.Invoke();
             _sound.Play("uiConfirm");
             _said = StoneTable.PouredLine(light);
             Later();
@@ -268,7 +280,7 @@ namespace Trial.Meta
             }).Forget();
         }
 
-        /// <summary>The flame leaves the lantern, runs up what is lit, fills the new groove and then the mark.</summary>
+        /// <summary>A flame leaves the fire, runs up what is lit, fills the new groove and then the mark.</summary>
         private async Promise Burn(StoneColumn column, int mark)
         {
             int c = (int)column;
@@ -369,6 +381,7 @@ namespace Trial.Meta
 
         public void Destroy()
         {
+            _offFrame.Dispose();
             _alive = false;
             _popKeys?.Invoke();
             _scope.Dispose();

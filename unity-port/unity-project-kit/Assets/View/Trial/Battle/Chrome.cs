@@ -43,6 +43,34 @@ namespace Trial.Battle
             }).Then(() => el.Remove());
         }
 
+        private const string EliteBandCss = "background: linear-gradient(90deg, transparent, rgba(10,12,15,.92) 25%, rgba(10,12,15,.92) 75%, transparent);";
+        private const string EliteRuleCss = "background: linear-gradient(90deg, transparent, #b48cff, transparent);";
+        private const float EliteY = 250f, EliteH = 224f, EliteRuleX = 480f;
+        private static readonly Rgba EliteKicker = Rgba.Hex(0xcdb4ff);
+
+        /// <summary>The name of a 精鋭's company over a darkened screen (battle-visual-v1.md §4.15).</summary>
+        public static Promise PlayEliteBanner(BattleViewEnv env, string kicker, string name)
+        {
+            RectTransform el = Ui.Div(env.Layer.Over, "ocbg-battle-elite", 0f, 0f, L.W, L.H);
+            UiNode node = UiNode.Of(el);
+            node.PointerEvents = PointerEvents.None;
+            node.Opacity = 0f;
+            BoxGraphic.Make(el, "background: rgba(5,7,11,.5);", 0f, 0f, L.W, L.H, "shade").raycastTarget = false;
+            BoxGraphic.Make(el, EliteBandCss, 0f, EliteY, L.W, EliteH, "band").raycastTarget = false;
+            foreach (float y in new[] { EliteY, EliteY + EliteH - 3f })
+                BoxGraphic.Make(el, EliteRuleCss, EliteRuleX, y, L.W - 2f * EliteRuleX, 3f, "rule").raycastTarget = false;
+            TextStyle small = StoneArt.Display(30f, EliteKicker), large = StoneArt.Display(74f, StoneArt.Ink);
+            small.LetterSpacingEm = .3f;
+            large.LetterSpacingEm = .14f;
+            float top = EliteY + (EliteH - small.LineHeight - large.LineHeight) / 2f;
+            Label.Make(el, kicker, small, (L.W - Ocb.TextWidth(kicker, small)) / 2f, top, null, null, "kicker");
+            Label.Make(el, name, large, (L.W - Ocb.TextWidth(name, large)) / 2f, top + small.LineHeight, null, null, "name");
+            return env.Clock.Run(EliteFight.InMs, Ease.Out, t => { if (node) node.Opacity = Fixed(t, 3); })
+                .Then(() => env.Clock.Wait(EliteFight.HoldMs))
+                .Then(() => env.Clock.Run(EliteFight.OutMs, Ease.In, t => { if (node) node.Opacity = Fixed(1f - t, 3); }))
+                .Then(() => { if (el) Ui.Remove(el); });
+        }
+
         /// <summary>Number.prototype.toFixed(digits) read back as a number (the style string the JS writes).</summary>
         internal static float Fixed(float x, int digits) => (float)Math.Round((double)x, digits, MidpointRounding.AwayFromZero);
     }
