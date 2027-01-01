@@ -988,6 +988,8 @@ namespace Trial.Boot
             Lineage lineage = _carryOver ? Inheritance.CarryingOver(Save.Lineage) : Save.Lineage;
             Lineage recorded = Inheritance.RecordEnd(lineage, null, place, raw.Mastery, journal, opts);
             LifeClose close = Trial.Bridge.Life.CloseLife(recorded, state, () => Inheritance.NewLineage(NewSeed(), _carryOver));
+            // A lost fight has no card of its own to tell what it taught.
+            IReadOnlyList<string> taught = state.Phase == RunPhase.Fallen ? raw.TaughtByFight : Array.Empty<string>();
             if (close.WorldEnded) Save = TrialSave.Fresh(close.Next, Save);
             else Save.Lineage = close.Next;
             Save.Life = null;
@@ -997,7 +999,7 @@ namespace Trial.Boot
             _screen = "ending";
             Show(host => EndingScene.Mount(host, Base(new EndingCtx
             {
-                Ending = Inheritance.EndingView(close.Recorded),
+                Ending = Trial.Script.MetaLines.WithTaught(Inheritance.EndingView(close.Recorded), taught),
                 Lineage = close.Recorded,
                 OnHall = ToHall,
             })), "ocbg-ending");

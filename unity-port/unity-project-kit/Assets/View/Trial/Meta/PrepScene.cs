@@ -127,7 +127,12 @@ namespace Trial.Meta
             y = _boardY + PrepTable.BoardH;
             SchoolEntry own = schools.First(s => s.Id == _prep.Lineage);
             y = DrawTechniques(own.Name + "の技", PrepTable.MarkOf(own.Id), own.Own, y + 27f);
-            return DrawTechniques(PrepTable.CommonHead, null, _ctx.Prep.Common, y + PrepTable.SectionGap);
+            y = DrawTechniques(PrepTable.CommonHead, null, _ctx.Prep.Common, y + PrepTable.SectionGap);
+            IReadOnlyList<string> feats = CommandText.FeatsLeft(_ctx.Prep.Common.Where(t => t.Held).Select(t => t.Id).ToList());
+            if (feats.Count == 0) return y;
+            y = Words(PrepTable.FeatsHead, Plain(StoneArt.Dim), y + 24f) + 6f;
+            foreach (string feat in feats) y = Words(feat, Plain(StoneArt.Ink), y) + 4f;
+            return Words(PrepTable.FeatsNote, Plain(StoneArt.Dim), y);
         }
 
         private static TextStyle Plain(Rgba color) => new TextStyle { Family = Family.Body, Weight = 400, Size = 22.5f, LineHeight = 36f, Color = color, WhiteSpace = WhiteSpace.PreLine };

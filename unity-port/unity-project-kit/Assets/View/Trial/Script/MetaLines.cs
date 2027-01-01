@@ -40,6 +40,9 @@ namespace Trial.Script
                 : life.TraceLine;
         }
 
+        public static EndingView WithTaught(EndingView view, IReadOnlyList<string> techniques) => techniques.Count == 0 ? view
+            : new EndingView(view.Ending, view.Title, view.Sentence, view.HeirLine, view.Lines.Concat(techniques.Select(MetaText.TechFound)), view.NextLine, view.Button);
+
         /// <summary>
         /// A layer shows one trace, the oldest untaken one (INHERITANCE.md 試作で決めたこと 4, NodeKind.Trace),
         /// so a life that ends on a layer where an older trace still lies leaves a trace that waits: the next

@@ -30,6 +30,14 @@ namespace Trial.Script.Tests
         private static string Visit(int layer) => InheritanceText.TraceVisit(layer, InheritanceRules.LegacyPicks);
 
         [Test]
+        public void WhatTheLastFightTaught_IsSaidUnderTheEnding()
+        {
+            EndingView view = Inheritance.EndingView(DieAt(Inheritance.NewLineage(7UL), 7));
+            Assert.That(MetaLines.WithTaught(view, new string[0]), Is.SameAs(view));
+            Assert.That(MetaLines.WithTaught(view, new[] { "突き" }).Lines, Is.EqualTo(view.Lines.Append("戦いの中で、新しい技「突き」を見つけた")));
+        }
+
+        [Test]
         public void TheFirstTraceOnALayer_KeepsEndingViewsVisitLine()
         {
             Lineage l = DieAt(Inheritance.NewLineage(7UL), 7);

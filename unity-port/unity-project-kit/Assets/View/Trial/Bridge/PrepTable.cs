@@ -26,6 +26,8 @@ namespace Trial.Bridge
         /// <summary>Under the techniques of one role: how many of the 流派's are still to be found on the road.</summary>
         public static string Unfound(int count) => "まだ見つけていない技 " + count;
 
+        public const string FeatsHead = "共通の技が見つかる条件", FeatsNote = "探索で見つかることもあります。";
+
         public static string Taught(IEnumerable<string> names) => string.Join("、", names) + "を基本技として覚えました。持っていくには、アタックの枠を1つ使います。";
 
         /// <summary>The header's tag.</summary>
