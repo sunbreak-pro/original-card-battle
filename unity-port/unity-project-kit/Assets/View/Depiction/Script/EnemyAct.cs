@@ -187,6 +187,8 @@ namespace Depiction
         public float PeriodMs;
         /// <summary>0 = the kind's own length (ActPlayer.LengthOf).</summary>
         public float LengthMs;
+        /// <summary>From here on the figure has spent, or filled, what ActPlayer.Empty is about; 0 = it does not.</summary>
+        public float SpendsMs, FillsMs;
         /// <summary>The figure is no more once it is over, and does not come back.</summary>
         public bool Gone;
 
@@ -254,13 +256,16 @@ namespace Depiction
         public ActPiece[] Pieces = Array.Empty<ActPiece>();
         public ActLayer Layer;
         public ActOrbit Orbit;
+        /// <summary>It is drawn as a jointed puppet, not from its one standing picture: it then has no bends, pieces or layer.</summary>
+        public FoePuppet Puppet;
         /// <summary>The colour of its glow.</summary>
         public AuraColor GlowColor = new AuraColor(255, 255, 255);
-        /// <summary>Kick: its attack for an action of the 打 system, null = Attack for all. Cast: what helps or guards itself.</summary>
-        public FoeAct Idle, Attack, Kick, Cast, Hit, Charge, Fall;
+        /// <summary>Kick: its attack for an action of the 打 system, null = Attack for all. Cast: what helps or guards itself. Load: it fills what its attack spent.</summary>
+        public FoeAct Idle, Attack, Kick, Cast, Load, Hit, Charge, Fall;
 
-        public int Channels => Body + 3 * (Bends.Length + (Layer != null ? 1 : 0)) + (Orbit != null ? 2 : 0);
+        public int Channels => Body + 3 * (Bends.Length + (Layer != null ? 1 : 0)) + (Orbit != null ? 2 : 0) + (Puppet != null ? Puppet.Channels.Count : 0);
         public int OrbitChannel => Orbit != null ? Channels - 2 : -1;
+        public int PuppetChannel => Puppet != null ? Body : -1;
         public int LayerChannel => Layer != null ? Body + 3 * Bends.Length : -1;
 
         /// <summary>Of the body's channels only.</summary>
@@ -277,6 +282,12 @@ namespace Depiction
         /// <summary>The cut pictures from the back to the front; empty when the figure is drawn from its one standing picture.</summary>
         public string[] PartNames()
         {
+            if (Puppet != null)
+            {
+                var pictures = new string[Puppet.Parts.Count];
+                for (int i = 0; i < pictures.Length; i++) pictures[i] = Puppet.Parts[i].Picture;
+                return pictures;
+            }
             if (Pieces.Length == 0 && Layer == null) return Array.Empty<string>();
             var names = new List<string>();
             foreach (ActPiece p in Pieces) if (!p.Front) names.Add(p.Name);
@@ -329,6 +340,9 @@ namespace Depiction
                 if (name == part + "X") return Body + 3 * j + 1;
                 if (name == part + "Y") return Body + 3 * j + 2;
             }
+            if (Puppet != null)
+                for (int j = 0; j < Puppet.Channels.Count; j++)
+                    if (name == Puppet.Channels[j]) return PuppetChannel + j;
             if (Orbit != null && name == "orbit") return OrbitChannel;
             if (Orbit != null && name == "orbitR") return OrbitChannel + 1;
             throw new ArgumentException("No part is called \"" + name + "\".", nameof(name));
@@ -501,7 +515,7 @@ namespace Depiction
         }
     }
 
-    public enum ActKind { Rest, Attack, Kick, Cast, Hit, Charge, Fall }
+    public enum ActKind { Rest, Attack, Kick, Cast, Load, Hit, Charge, Fall }
 
     /// <summary>One enemy's motions in time: what it is doing now, laid over its idle, without a jump where one takes over from another.</summary>
     public sealed class ActPlayer
@@ -542,6 +556,8 @@ namespace Depiction
         public bool Striking => (Kind == ActKind.Attack || Kind == ActKind.Kick) && !GoingHome;
         /// <summary>It burst (FoeAct.Gone) and is no longer there.</summary>
         public bool Gone { get; private set; }
+        /// <summary>It shot its bolt and has not laid the next one yet (FoeAct.SpendsMs, FillsMs).</summary>
+        public bool Empty { get; private set; }
         /// <summary>The idle does not move (reduced motion).</summary>
         public bool Still;
 
@@ -558,6 +574,7 @@ namespace Depiction
                 case ActKind.Attack: return Foe.Attack;
                 case ActKind.Kick: return Foe.Kick;
                 case ActKind.Cast: return Foe.Cast;
+                case ActKind.Load: return Foe.Load;
                 case ActKind.Hit: return Foe.Hit;
                 case ActKind.Charge: return Foe.Charge;
                 case ActKind.Fall: return Foe.Fall;
@@ -597,7 +614,7 @@ namespace Depiction
         /// <summary>An attack held, or still on its way, goes back to rest over `ms`.</summary>
         public void SendHome(float ms)
         {
-            if (Kind != ActKind.Cast && !Striking || Act.Gone) return;
+            if (Kind != ActKind.Cast && Kind != ActKind.Load && !Striking || Act.Gone) return;
             if (GoingHome) return;
             _homeMs = 0f;
             _homeLength = Math.Max(1f, ms);
@@ -609,6 +626,7 @@ namespace Depiction
             Kind = ActKind.Rest;
             Ms = 0f;
             Gone = false;
+            Empty = false;
             _swollen = false;
             _homeMs = -1f;
             _sinceMs = BlendMs;
@@ -627,7 +645,9 @@ namespace Depiction
                 Ms += dtSceneMs;
                 if (GoingHome) _homeMs += dtSceneMs;
                 // Nothing in the battle's beats waits for a cast, so it ends by itself.
-                if (Kind == ActKind.Cast && Ms >= LengthOf(Kind)) SendHome(HomeMs);
+                if ((Kind == ActKind.Cast || Kind == ActKind.Load) && Ms >= LengthOf(Kind)) SendHome(HomeMs);
+                if (Act.SpendsMs > 0f && Ms >= Act.SpendsMs) Empty = true;
+                if (Act.FillsMs > 0f && Ms >= Act.FillsMs) Empty = false;
                 if (Kind == ActKind.Attack && Foe.Attack.Gone && _act[FoeActs.Fade] <= 0f) Gone = true;
                 if (Kind == ActKind.Charge && Ms >= LengthOf(ActKind.Charge))
                 {

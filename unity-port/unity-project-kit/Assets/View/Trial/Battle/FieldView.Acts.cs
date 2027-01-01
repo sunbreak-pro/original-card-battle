@@ -41,7 +41,14 @@ namespace Trial.Battle
             arts = new RawImage[names.Length];
             for (int i = 0; i < names.Length; i++)
             {
-                arts[i] = ArtImage.Lay(f.Art, sprites[i], r.X, r.Y, r.W, r.H, 0f, 0f, 1f, 1f, "ocbg-battle-part-" + names[i]);
+                ArtRect at = r;
+                if (acts.Puppet != null)
+                {
+                    PuppetPart p = acts.Puppet.Parts[i];
+                    float k = r.W / acts.Puppet.ArtWidth;
+                    at = new ArtRect(r.X + p.X * k, r.Y + p.Y * k, p.W * k, p.H * k);
+                }
+                arts[i] = ArtImage.Lay(f.Art, sprites[i], at.X, at.Y, at.W, at.H, 0f, 0f, 1f, 1f, "ocbg-battle-part-" + names[i]);
                 ArtFilter.On(arts[i]);
                 if (names[i] == FoeActs.BodyPart) f.Picture = arts[i];
             }
@@ -90,6 +97,11 @@ namespace Trial.Battle
             if (deed == EnemyDeed.Cast && acts.Foe.Cast != null)
             {
                 acts.Start(ActKind.Cast);
+                return _clock.Wait(Math.Max(ms, ActPlayer.WindUpMs));
+            }
+            if (deed == EnemyDeed.Load && acts.Foe.Load != null)
+            {
+                acts.Start(ActKind.Load);
                 return _clock.Wait(Math.Max(ms, ActPlayer.WindUpMs));
             }
             // An attack that steps in is for blows alone; one from where it stands also carries what it lays on the hero. An
