@@ -25,14 +25,13 @@ namespace Trial.Explore
         private sealed class TechniqueChoice
         {
             public string Picture, Name = "", Text = "";
-            public bool Off;
 
             public RectTransform El;
             public BoxGraphic Box;
             public bool Hover, Focus;
         }
 
-        /// <summary>The choices of a card: a picture, a name and what it gives. One that is Off is shown and cannot be chosen.</summary>
+        /// <summary>The choices of a card: a picture, a name and what it gives.</summary>
         private ResultsBlock TechChoices(RectTransform plate, float innerW, IReadOnlyList<TechniqueChoice> choices, Func<int> chosen, Action<int> select, Rgba ink)
         {
             RectTransform body = Ui.Div(plate, "ocbg-explore-tech-choices");
@@ -60,11 +59,6 @@ namespace Trial.Explore
                     UiNode node = UiNode.Of(choice.El);
                     node.Place(c * (w + TechColumnGap), y, w, h);
                     y += h + TechGap;
-                    if (choice.Off)
-                    {
-                        node.Opacity = .5f;
-                        continue;
-                    }
                     ClickArea area = ClickArea.On(choice.Box);
                     area.Click += _ => select(at);
                     area.HoverChanged += on =>
@@ -90,16 +84,11 @@ namespace Trial.Explore
                 choices[i].Box.SetCss(ResTrainRowCss + (choices[i].Hover || choices[i].Focus ? ResTrainRowHoverCss : "") + (i == chosen ? ResTrainRowChosenCss : ""));
         }
 
-        /// <summary>The next choice that may be chosen, from <paramref name="at"/> (−1: none yet) by one step.</summary>
+        /// <summary>The next choice, from <paramref name="at"/> (−1: none yet) by one step.</summary>
         private static int TechNext(IReadOnlyList<TechniqueChoice> choices, int at, int step)
         {
-            int next = at < 0 && step < 0 ? 0 : at;
-            for (int k = 0; k < choices.Count; k++)
-            {
-                next = (next + step + choices.Count) % choices.Count;
-                if (!choices[next].Off) return next;
-            }
-            return at;
+            int from = at < 0 && step < 0 ? 0 : at;
+            return (from + step + choices.Count) % choices.Count;
         }
 
         private static int TechStep(KeyEvent e) =>
@@ -128,8 +117,8 @@ namespace Trial.Explore
                 },
                 new TechniqueChoice
                 {
-                    Picture = reward.ItemId, Name = ExplorationText.ItemName(reward.ItemId), Off = !reward.Both && !Expedition.CanTakeItem,
-                    Text = reward.Both || Expedition.CanTakeItem ? ExplorationText.ItemNote(reward.ItemId) : ExploreText.ItemNoRoom,
+                    Picture = reward.ItemId, Name = ExplorationText.ItemName(reward.ItemId),
+                    Text = ExplorationText.ItemNote(reward.ItemId) + (Session.State.Loadout.ConsumableSlotsFull ? ExploreText.ItemSwaps : ""),
                 },
             };
         }

@@ -62,8 +62,7 @@ namespace Exploration.Bridge
             }
         }
 
-        /// <summary>Whether a slot is free for the reward's item.</summary>
-        public bool CanTakeItem => Reward is { Both: false } && !Session.State.IsOver && !Session.State.Loadout.ConsumableSlotsFull;
+        public bool CanTakeItem => Reward is { Both: false } && !Session.State.IsOver;
 
         /// <summary>
         /// The record with what the fight under way has set off so far, for the chains the screen may show and for the
@@ -87,6 +86,7 @@ namespace Exploration.Bridge
             return true;
         }
 
+        /// <summary>Takes the reward's item in place of the shards. With every slot full it waits for the swap or 「諦める」, as a found one does.</summary>
         public bool TakeItem()
         {
             if (!CanTakeItem) return false;

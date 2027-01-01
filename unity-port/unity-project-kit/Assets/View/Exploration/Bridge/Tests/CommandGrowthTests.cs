@@ -50,7 +50,7 @@ namespace Exploration.Bridge.Tests
         }
 
         [Test]
-        public void TheItem_GoesIntoAFreeSlot_AndCannotBeTakenWithoutOne()
+        public void TheItem_GoesIntoAFreeSlot()
         {
             Expedition ex = New();
             Fight(ex, GameResult.Won);
@@ -58,11 +58,28 @@ namespace Exploration.Bridge.Tests
             Assert.That(ex.TakeItem(), Is.True);
             Assert.That(ex.Session.State.Loadout.Consumables.Select(c => c.Id), Is.EqualTo(new[] { id }));
             Assert.That(ex.TechniqueRecord.Shards, Is.Zero);
+        }
 
-            Expedition full = New(consumables: new[] { "wasuremizu", "haidama", "wasuremizu" });
-            Fight(full, GameResult.Won);
-            Assert.That((full.CanTakeItem, full.TakeItem(), full.Reward != null), Is.EqualTo((false, false, true)));
-            Assert.That(full.TakeShards(), Is.True);
+        [TestCase(NodeKind.Boss, true)]
+        [TestCase(NodeKind.Boss, false)]
+        [TestCase(NodeKind.Battle, true)]
+        public void WithEverySlotFull_TheItemAsksForASwap(NodeKind kind, bool swaps)
+        {
+            Expedition ex = New();
+            if (kind == NodeKind.Boss) TrialTestKit.WalkTo(ex, n => n.Kind == NodeKind.Boss);
+            while (!ex.Session.State.Loadout.ConsumableSlotsFull) Assert.That(ex.Session.TakeConsumable(RunStart.Consumable("haidama")), Is.True);
+            List<string> held = ex.Session.State.Loadout.Consumables.Select(c => c.Id).ToList();
+            Fight(ex, GameResult.Won);
+            string id = ex.Reward.ItemId;
+            Assert.That(ex.TakeItem(), Is.True);
+            ScreenCard card = ex.Session.Screen().Card;
+            Assert.That(card.Kind, Is.EqualTo(CardKind.Swap));
+            Assert.That(card.Buttons.Last().Action, Is.EqualTo(ScreenAction.LeaveFound), "going on without it");
+
+            Assert.That(ex.Session.Act(swaps ? ScreenAction.TakeFound : ScreenAction.LeaveFound, "1"), Is.True);
+            if (swaps) held[1] = id;
+            Assert.That(ex.Session.State.Loadout.Consumables.Select(c => c.Id), Is.EqualTo(held));
+            Assert.That(ex.Session.PendingFound, Is.Empty);
         }
 
         [TestCase(0)]
