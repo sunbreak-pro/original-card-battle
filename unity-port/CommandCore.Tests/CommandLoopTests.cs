@@ -69,7 +69,7 @@ namespace CommandCore.Tests
                     Assert.That(deck, Has.Count.EqualTo(3 * CommandRules.SlotsPerKind), lineage.Id);
                     Assert.That(CommandRules.OverfullKinds(deck), Is.Empty, lineage.Id);
                     Assert.That(lineage.First, Has.Count.EqualTo(7).And.SubsetOf(lineage.Commands), lineage.Id);
-                    Assert.That(lineage.Commands.Concat(LineageCatalog.Common).Count(), Is.EqualTo(lineage.Id == "moon" ? 15 : 16), lineage.Id);
+                    Assert.That(lineage.Commands.Concat(LineageCatalog.Common).Count(), Is.EqualTo(lineage.Id switch { "moon" => 15, "water" => 18, _ => 16 }), lineage.Id);
                     Assert.That(CommandRules.OverfullKinds(lineage.First), Is.Empty, lineage.Id);
                     Assert.That(LineageCatalog.DeckOf(lineage, Array.Empty<string>()), Is.EquivalentTo(lineage.First), lineage.Id);
                 }
@@ -391,6 +391,25 @@ namespace CommandCore.Tests
                 Assert.That(unit.Body.Cracks, Is.Zero);
                 Assert.That(unit.Body.Hp, Is.EqualTo(unit.Body.MaxHp));
             });
+        }
+
+        [TestCase("divert")]
+        [TestCase("surge")]
+        public void AnEnemyThatCannotBePushedDrivesTheUserBack(string id)
+        {
+            foreach ((int size, int foeCell, int cell) in new[] { (1, 7, 4), (2, 5, 2) })
+            {
+                var open = Boards.Open("wait", 1, 4, new[] { id });
+                var foe = open.Core.Enemies[0].Body;
+                var step = CommandLoop.Use(open with { Core = open.Core.WithEnemy(0, foe with { Size = size }) }, id, new SeededRng(1));
+                Assert.Multiple(() =>
+                {
+                    Assert.That(step.State.Core.Enemies[0].Body.Cell, Is.EqualTo(foeCell), $"size {size}: enemy");
+                    Assert.That(step.State.Core.Player.Cell, Is.EqualTo(cell), $"size {size}: user");
+                    Assert.That(step.State.Core.Player.Stamina, Is.EqualTo(CommandRules.MaxStamina - 1), "it costs nothing more");
+                    Assert.That(step.State.JustMoved, Is.False, "not a step of the user's own");
+                });
+            }
         }
 
         [Test]

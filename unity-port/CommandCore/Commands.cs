@@ -137,6 +137,9 @@ namespace CommandCore
         /// <summary>HP it takes, never the last one. Nothing while its 光る条件 holds.</summary>
         public int HpCost { get; init; }
 
+        /// <summary>command_battle_v1 §2: an enemy that cannot be pushed drives the user back by as many cells, so the gap grows all the same.</summary>
+        public bool Yields { get; init; }
+
         /// <summary>For a skill or a guard, only its push, 鈍足 and ひび are read, on the target.</summary>
         public BlowEffects Blow { get; init; } = BlowEffects.None;
         public LitWhen LitWhen { get; init; }

@@ -40,7 +40,7 @@ namespace Depiction
 
         public static IReadOnlyList<string> Kinds { get; } = new[]
         {
-            "mist", "haze", "shade", "stomp", "blaze", "embers", "stone", "clash", "dust", "slam", "glow", "drop", "ring", "lift", "fling", "swirl", "step",
+            "mist", "haze", "shade", "stomp", "blaze", "embers", "stone", "clash", "dust", "slam", "glow", "drop", "ring", "lift", "fling", "swirl", "step", "wave",
         };
 
         /// <summary>"0.11 mist; 0.3 ring 380" as the table has them.</summary>
@@ -135,6 +135,15 @@ namespace Depiction
             if (burst.Kind == "lift" || swirl) Drops(24, x, 0f, r * 0.8f, 760f, 0f);
             if (burst.Kind == "fling") Drops(30, x + 60f * k, 90f * k, 50f * k, 640f, -520f);
             if (burst.Kind == "step") Drops(16, x, 0f, 60f * k, 560f, 0f);
+            if (burst.Kind == "wave")
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    float at = x + (90f + i * 92f) * k;
+                    Ring(at, r * 0.8f, 0.62f, i * 0.062f);
+                    Drops(15, at, 0f, 46f * k, 520f - i * 50f, 430f);
+                }
+            }
             if (swirl) Many(26, a => B(Look.Circle, x, y, 0f, 0f, r, 1.4f));
         }
 

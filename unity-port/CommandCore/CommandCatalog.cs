@@ -58,9 +58,13 @@ namespace CommandCore
             Attack("skip", "水切り", 1, 2, 8) with { Hits = 4, HitsAll = true, LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Power: 1) },
             Skill("ford", "流れ足") with { Guard = 3, SeekGap = 4, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
             Skill("still", "澄まし") with { Guard = 4, Tide = 1, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 3) },
-            Guard("divert", "流し", 5) with
+            Guard("divert", "押し流し", 5) with
             {
-                Blow = new BlowEffects(Push: 1), LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Guard: 3),
+                Blow = new BlowEffects(Push: 2), Yields = true, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Guard: 3),
+            },
+            Attack("surge", "返し波", 7, 0, 2) with
+            {
+                Blow = new BlowEffects(Push: 2), Yields = true, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Power: 4),
             },
             Guard("calm", "凪の受け", 7) with { LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 4) },
 
@@ -79,6 +83,7 @@ namespace CommandCore
             Attack("drop", "打ち下ろし", 13, 0, 1) with { LitWhen = LitWhen.BankAtLeast, LitThreshold = 10, Lit = new LitBonus(Power: 5) },
             Attack("rain", "雨垂れ", 1, 3, 7) with { Hits = 6, LitWhen = LitWhen.DropsAtLeast, LitThreshold = 4, Lit = new LitBonus(Power: 1) },
             Skill("float", "浮き身") with { Move = -1, Guard = 2, Tide = 1, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
+            Skill("wade", "瀬渡り") with { Move = 2, Guard = 3, LitWhen = LitWhen.GapAtLeast, LitThreshold = 4, Lit = new LitBonus(Guard: 3) },
             Guard("eddy", "淀み受け", 5) with
             {
                 Blow = new BlowEffects(Slows: true), LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 3),
@@ -209,8 +214,8 @@ namespace CommandCore
             new LineageDef(
                 "water", "明水流", CommandStance.Water,
                 new[] { "c_flash", "c_retreat", "g_hien", "g_ebb", "g_mirror" },
-                new[] { "throw", "skip", "leap", "still", "ford", "divert", "calm", "rain", "float", "eddy" },
-                new[] { "throw", "skip", "leap", "still", "float", "divert", "calm" }),
+                new[] { "throw", "skip", "surge", "leap", "still", "ford", "wade", "divert", "calm", "rain", "float", "eddy" },
+                new[] { "throw", "skip", "surge", "leap", "still", "divert", "calm" }),
             new LineageDef(
                 "moon", "烈火流", CommandStance.Moon,
                 new[] { "c_split", "c_crush", "c_three", "c_oni", "g_fall", "g_heaven", "g_blaze", "g_sun" },

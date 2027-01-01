@@ -43,7 +43,7 @@ namespace Trial.Battle
         private static readonly IReadOnlyDictionary<string, string> Like = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["remain"] = "yield", ["veil"] = "parry", ["duck"] = "walk", ["brush"] = "deflect", ["brace"] = "iron", ["draw"] = "yield",
-            ["skip"] = "throw", ["still"] = "breath", ["divert"] = "deflect", ["calm"] = "iron", ["step"] = "shadow", ["kindle"] = "focus",
+            ["skip"] = "throw", ["still"] = "breath", ["divert"] = "deflect", ["surge"] = "sweep", ["wade"] = "yield", ["calm"] = "iron", ["step"] = "shadow", ["kindle"] = "focus",
             ["close"] = "walk", ["press"] = "knot", ["sew"] = "shadow", ["root"] = "iron", ["ford"] = "yield", ["flurry"] = "sweep",
             ["fang"] = "thrust", ["haze"] = "leap", ["drop"] = "over", ["rain"] = "throw", ["float"] = "yield", ["eddy"] = "deflect",
             ["spark"] = "rise", ["scorch"] = "focus", ["ember"] = "parry",

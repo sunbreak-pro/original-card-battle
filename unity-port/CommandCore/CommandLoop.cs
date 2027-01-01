@@ -262,6 +262,7 @@ namespace CommandCore
                 turn.Shift(def, target);
                 after = after with { Core = turn.Core };
             }
+            if (def.Yields && turn.GiveWay(def, target)) after = after with { Core = turn.Core };
             if (def.Tide > 0)
             {
                 after = after with { Tide = Math.Min(CommandRules.TideMax, after.Tide + def.Tide) };
@@ -540,6 +541,15 @@ namespace CommandCore
                     Push: push, Reach: new Reach(0, Constants.MoveStepMax * 8),
                     Statuses: slows ? new[] { new StatusGrant(StatusKind.Slow, SlowStacks) } : null);
                 Play(new CardDef(def.Id + "_shift", def.Name, BattleAttribute.Skill, 1, face, Targets: TargetKind.One, FixedCost: 0), target);
+            }
+
+            /// <summary>The user is driven back by the push the target refused. It is not a step of the user's own: 光る条件 that ask for one do not count it.</summary>
+            public bool GiveWay(CommandDef def, int target)
+            {
+                if (Core.Result != GameResult.Ongoing || !IsStanding(Core, target) || Core.Player.Statuses.Has(StatusKind.Binding)) return false;
+                if (!Events.OfType<PushRefused>().Any(r => r.Actor == Actor.Enemy && r.Unit == target)) return false;
+                Play(new CardDef(def.Id + "_yield", def.Name, BattleAttribute.None, 1, new Face(Move: -def.Blow.Push), Targets: TargetKind.Self, FixedCost: 0), target);
+                return true;
             }
 
             public void Crack(int unit)
