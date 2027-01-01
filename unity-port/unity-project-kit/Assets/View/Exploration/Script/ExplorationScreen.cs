@@ -573,6 +573,9 @@ namespace Exploration
         /// <summary>The time spent on the layer, which the band shows in place of the days (dungeon_exploration_v4.md §3.5); null in a run by the calendar.</summary>
         public LayerClock Clock { get; init; }
 
+        /// <summary>The layer's boss is down, so its time no longer runs towards anything.</summary>
+        public bool TimeStands { get; init; }
+
         /// <summary>「残り 312 日」.</summary>
         public string DaysLabel { get; init; }
 

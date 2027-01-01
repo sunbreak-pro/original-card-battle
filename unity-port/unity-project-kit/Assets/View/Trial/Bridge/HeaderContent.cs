@@ -122,7 +122,7 @@ namespace Trial.Bridge
 
         /// <summary>The band's calendar on a screen of the exploration: its layer's time, or the days of a life by the calendar.</summary>
         public static HeaderCalendar Of(global::Exploration.ExplorationScreen screen) => screen.Clock != null
-            ? new HeaderCalendar { Clock = screen.Clock, Note = global::Exploration.ClockText.Left(screen.Clock) }
+            ? new HeaderCalendar { Clock = screen.Clock, Note = screen.TimeStands ? "" : global::Exploration.ClockText.Left(screen.Clock) }
             : Of(screen.DaysLeft, screen.CalendarFrozen, screen.CalendarNote);
 
         /// <summary>「2 日目の夜」 or 「残り 87 日」.</summary>
@@ -149,7 +149,7 @@ namespace Trial.Bridge
         /// runs under the buttons on the longest layer title (#1074).
         /// </summary>
         public HeaderCalendar Shortened() => Clock != null
-            ? new HeaderCalendar { Clock = Clock, Note = global::Exploration.ClockText.ShortLeft(Clock) }
+            ? new HeaderCalendar { Clock = Clock, Note = string.IsNullOrEmpty(Note) ? "" : global::Exploration.ClockText.ShortLeft(Clock) }
             : Of(DaysLeft, Frozen);
 
         /// <summary>The same days without a note, where not even the short one fits: the days' steel still says they stand still.</summary>

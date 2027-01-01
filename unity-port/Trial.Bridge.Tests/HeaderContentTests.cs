@@ -177,6 +177,9 @@ namespace Trial.Bridge.Tests
             Assert.That(battle.ShownNote, Is.EqualTo("あと 2 回"));
             Assert.That(battle.Figure.Text, Is.EqualTo(map.Figure.Text));
             Assert.That(map.WithoutNote().Figure.Text, Is.EqualTo(map.Figure.Text));
+            HeaderCalendar won = HeaderCalendar.Of(new global::Exploration.ExplorationScreen { Clock = new DungeonCore.LayerClock(18), TimeStands = true });
+            Assert.That(won.ShownNote, Is.Empty, "no boss comes any more");
+            Assert.That(won.Shortened().ShownNote, Is.Empty);
         }
 
         [Test]

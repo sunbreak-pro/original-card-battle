@@ -165,6 +165,9 @@ namespace Trial.Bridge.Tests
             (LifeStartData start, Expedition raw, RecordedExpedition ex) = Asleep(new CommandRecord(dream: strong), DreamCause.Boss);
             var stay = new RestStay(ex);
             Assert.That((stay.Arrival, stay.EmbersWaiting.Single()), Is.EqualTo((DreamArrival.Boss, Stag)));
+            global::Exploration.ExplorationScreen won = raw.Session.Screen();
+            Assert.That(won.Clock, Is.Not.Null);
+            Assert.That((HeaderCalendar.Of(won).ShownNote, won.Signs.Any(s => s.Text.Contains("階層ボスが"))), Is.EqualTo(("", false)), "the boss is down: none is coming");
             Opened(DreamTable.CardOf(DreamSpot.Stone, stay)).Act(new[] { "Swords" });
             Assert.That((stay.Dream.OpenBands, stay.Dream.SwordsPerRest, stay.EmbersWaiting.Count), Is.EqualTo((2, 2, 0)));
             stay.Rest();

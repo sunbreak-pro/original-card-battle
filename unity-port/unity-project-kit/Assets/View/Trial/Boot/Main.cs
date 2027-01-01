@@ -249,7 +249,7 @@ namespace Trial.Boot
         {
             string map = MusicOf.Exploring((_screen == "explore" || _screen == "prep") && Live?.Raw.Session.State.Clock is { IsNight: true });
             if (_screen == "title") _audio?.SetMusic(MusicOf.Title, MusicOf.Dream);
-            else _audio?.SetMusic(_screen == "dream" ? MusicOf.Dream : map, map);
+            else _audio?.SetMusic(_screen == "dream" || _screen == "hall" && DreamsAtBase ? MusicOf.Dream : map, map);
         }
 
         // js: app/main.js:73

@@ -163,7 +163,7 @@ namespace Trial.Kit
             TextStyle style = st.Style ?? new TextStyle();
             st.Text = text ?? "";
             string shown = Prepare(st.Text, style.WhiteSpace);
-            if (style.AutoPhrase) shown = Wrap.JaPhrases(shown);
+            if (style.AutoPhrase) shown = Phrases.Mark(shown, style.LetterSpacingEm);
             t.text = shown;
             Relayout(t);
         }

@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using TMPro;
+using Trial.Geometry;
 using UnityEngine;
 
 namespace Trial.Kit
@@ -64,7 +65,7 @@ namespace Trial.Kit
         private static string Shown(string text, TextStyle style)
         {
             string s = Label.Prepare(text ?? "", style.WhiteSpace);
-            return style.AutoPhrase ? Wrap.JaPhrases(s) : s;
+            return style.AutoPhrase ? Phrases.Mark(s, style.LetterSpacingEm) : s;
         }
 
         /// <summary>The max-content width of the text (no wrapping but at its newlines), in px.</summary>
