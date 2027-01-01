@@ -26,7 +26,8 @@ namespace Trial.Battle
             public CommandTile Of;
             public StageBox Box;
             public RectTransform El;
-            public ArtPlate Plate;
+            public ArtPlate Plate, Fittings;
+            public int Rank;
             public StonePlate Shown;
             public RectTransform Words;
             public string Key = "";
@@ -150,7 +151,7 @@ namespace Trial.Battle
             {
                 StageBox b = boxes[i];
                 RectTransform el = Ui.Div(_board, "command " + tiles[i].Id, b.X, b.Y, b.W, b.H);
-                _tiles.Add(new Tile { Of = tiles[i], Box = b, El = el, Plate = CommandArt.LayPlate(el, StonePlate.Plain, b.W, b.H) });
+                _tiles.Add(new Tile { Of = tiles[i], Box = b, El = el, Plate = CommandArt.LayPlate(el, StonePlate.Plain, b.W, b.H), Fittings = CommandArt.LayRank(el, b.W, b.H) });
             }
         }
 
@@ -159,10 +160,13 @@ namespace Trial.Battle
             bool joined = Line.Contains(now.Id);
             StonePlate plate = joined ? StonePlate.Hot : !now.Usable ? StonePlate.Off : now.ChainName.Length > 0 ? StonePlate.Pale
                 : _hovered == now.Id ? StonePlate.Hot : now.Lit ? StonePlate.Lit : StonePlate.Plain;
-            if (plate != tile.Shown)
+            if (plate != tile.Shown || now.Rank != tile.Rank)
             {
                 tile.Shown = plate;
+                tile.Rank = now.Rank;
                 tile.Plate.Art = CommandArt.Plate(plate);
+                tile.Fittings.Art = CommandArt.Rank(now.Rank, plate);
+                UiNode.Of(tile.Fittings).Opacity = plate == StonePlate.Off ? .45f : 1f;
             }
             // What was chosen keeps the words it was chosen by; only its plate tells it is on the line.
             if (joined) return;
@@ -179,11 +183,11 @@ namespace Trial.Battle
             if (now.Number.Length > 0)
             {
                 float w = Ocb.TextWidth(now.Number, number);
-                right -= w;
-                Label.Make(tile.Words, now.Number, number, right, (tile.Box.H - number.LineHeight) / 2f, w + 2f, number.LineHeight);
-                right -= TileIcon + 4f;
-                CommandArt.LayIcon(tile.Words, now.Icon, !now.Usable ? IconInk.Grey : paper ? IconInk.Paper : IconInk.Color, right, (tile.Box.H - TileIcon) / 2f, TileIcon);
+                right -= w + 4f;
+                Label.Make(tile.Words, now.Number, number, right + 4f, (tile.Box.H - number.LineHeight) / 2f, w + 2f, number.LineHeight);
             }
+            right -= TileIcon;
+            CommandArt.LayIcon(tile.Words, now.Icon, !now.Usable ? IconInk.Grey : paper ? IconInk.Paper : IconInk.Color, right, (tile.Box.H - TileIcon) / 2f, TileIcon);
             Fitted(tile.Words, now.Name, CommandArt.Display(24f, ink), TilePad, right - 4f - TilePad, tile.Box.H);
         }
 

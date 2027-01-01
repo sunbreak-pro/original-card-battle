@@ -8,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Depiction;
-using Depiction.Bridge;
 using Trial.Geometry;
 using Trial.Kit;
 using UnityEngine;
@@ -167,13 +166,10 @@ namespace Trial.Battle
                 }
                 // Not a status of the DS's table: the mark of UnitFrame.Broken.
                 _statusIds[BrokenLabel] = new HudStatusIcon("broken", false);
-                // The command battle's own words (Depiction.Bridge.CommandChips).
-                _statusIds[CommandChips.Stalled] = new HudStatusIcon("broken", false);
-                _statusIds[CommandChips.Rest] = new HudStatusIcon("rest", true);
             }
             if (label != null && _statusIds.TryGetValue(label, out HudStatusIcon hit)) return hit;
-            // A boss's word has a picture and no line icon to fall back on.
-            string boss = BattleIcons.BossWordId(label);
+            // A boss's word, or the command battle's, has a picture and no line icon to fall back on.
+            string boss = BattleIcons.BossWordId(label) ?? BattleIcons.CommandWordId(label);
             return boss != null && ArtImage.Load(BattleIcons.PathOf(boss)) ? new HudStatusIcon(boss, false) : (HudStatusIcon?)null;
         }
 

@@ -34,10 +34,18 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheIds_AreOnceEach_AndNameTheirFiles()
         {
-            Assert.That(BattleIcons.Ids.Count, Is.EqualTo(31));
-            Assert.That(BattleIcons.Ids.Distinct().Count(), Is.EqualTo(31));
+            Assert.That(BattleIcons.Ids.Count, Is.EqualTo(36));
+            Assert.That(BattleIcons.Ids.Distinct().Count(), Is.EqualTo(36));
             Assert.That(BattleIcons.PathOf("bleed"), Is.EqualTo("BattleIcon/bleed"));
             Assert.That(BattleIcons.PathOf("bleed", miss: true), Is.EqualTo("BattleIcon/bleed-grey"));
+        }
+
+        [Test]
+        public void EveryWordOnlyTheCommandBattlePutsOnABody_HasAPicture()
+        {
+            foreach (string word in new[] { Depiction.Bridge.CommandChips.Stalled, Depiction.Bridge.CommandChips.Rest, Depiction.Bridge.CommandChips.Cracks, Depiction.Bridge.CommandChips.Drops,
+                         Depiction.Bridge.CommandChips.Blunted, Depiction.Bridge.CommandChips.Sewn })
+                Assert.That(BattleIcons.Ids, Has.Member(BattleIcons.CommandWordId(word) ?? BattleIcons.BossWordId(word)), word);
         }
     }
 }
