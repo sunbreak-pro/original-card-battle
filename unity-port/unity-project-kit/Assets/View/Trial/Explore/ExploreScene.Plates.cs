@@ -783,7 +783,6 @@ namespace Trial.Explore
                 else if (action == ScreenAction.ChooseSurvey) Sfx("infoGained");
                 else if (action is ScreenAction.AcceptEvent or ScreenAction.OfferItem or ScreenAction.LookIntoWater or ScreenAction.OfferLight) Sfx("eventResolve");
                 else Sfx("uiCancel");
-                if (action == ScreenAction.DeclineEvent && Session.EventsAsk) EventMusic(false);
                 Render();
                 if (action == ScreenAction.ChooseSurvey) NoteBanner(ExploreText.SurveyKicker, ExplorationScreenBuilder.SurveyLine(Session.Raw), "Survey");
                 Proceed().Forget();

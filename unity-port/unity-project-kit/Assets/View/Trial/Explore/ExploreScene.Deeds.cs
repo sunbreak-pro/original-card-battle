@@ -85,7 +85,6 @@ namespace Trial.Explore
                 CardButton b = card.Buttons[i];
                 DeedButton(el, b.Label, b.Note, top + i * (h + DeedGap), h, () => act(b));
             }
-            EventMusic(true);
             Heard(EventSounds.Of(Session.PendingEvent?.Kind), "uiClick");
         }
 
@@ -128,7 +127,6 @@ namespace Trial.Explore
                 if (closed) return;
                 closed = true;
                 Expedition.CloseResult();
-                EventMusic(false);
                 Persist();
                 ClosePlate();
                 Render();
@@ -153,13 +151,6 @@ namespace Trial.Explore
             try { heard = Audio != null && recorded != null && Audio.Play(recorded); }
             catch (Exception) { /* sound is optional */ }
             if (!heard) Sfx(instead);
-        }
-
-        private void EventMusic(bool on)
-        {
-            string map = MusicOf.Exploring(Session.State.Clock is { IsNight: true });
-            try { Audio?.SetMusic(on ? MusicOf.Event : map, map); }
-            catch (Exception) { /* sound is optional */ }
         }
     }
 }
