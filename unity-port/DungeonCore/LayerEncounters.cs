@@ -109,7 +109,7 @@ namespace DungeonCore
 
         public int Layer { get; }
 
-        /// <summary>通常戦闘 with one enemy, all of them. Also what a 死亡地点の痕跡 would replace, once #106 fills it.</summary>
+        /// <summary>通常戦闘 with one enemy, as a run without a clock draws them (<see cref="Weak"/> and <see cref="Strong"/> are the clock's). Also what a 死亡地点の痕跡 would replace, once #106 fills it.</summary>
         public IReadOnlyList<Encounter> Normal { get; }
 
         /// <summary>
@@ -171,7 +171,7 @@ namespace DungeonCore
         private const string PolearmWarped = "polearm_warped";        // 錆槍の竜兵, layers 1〜2
         private const string ShadowHound = "shadow_hound";            // 瘴牙の走竜, layers 1〜2
         private const string RustedRevenant = "rusted_revenant";      // 瘴甲の竜兵, layers 2〜4
-        private const string CrossbowHunter = "crossbow_hunter";      // 灰弩の竜兵, layers 2〜3
+        private const string CrossbowHunter = "crossbow_hunter";      // 灰弩の竜兵, layers 1〜3
         private const string MistArcher = "mist_archer";              // 燐弓の竜兵, layers 4〜6
         private const string TwinBladeWarped = "twin_blade_warped";   // 燐刃の竜兵, layers 4〜7
         private const string PolearmCrystal = "polearm_crystal";      // 晶槍の竜兵, layers 3〜4
@@ -236,9 +236,10 @@ namespace DungeonCore
 
         private static LayerEncounterTable[] BuildTables() => new[]
         {
-            // Layer 1. 錆槍, 走竜 and 捕り花 win the most fights alone, so they are the strong pool's, and have others beside them
+            // Layer 1. 錆槍, 走竜, 捕り花 and 灰弩 cost the most HP alone, so they are the strong pool's, and have others beside them
             // only as an elite (こうだいさん, 2027-01-02). No fight holds two of the enemies that come alone (2026-12-30), and §9
             // having no elite here, the elite is one at full HP with help.
+            // 灰弩 is in the strong pool only: the normals are what a run without a clock draws, and its saves replay that draw.
             // The boss is §17's, which wins over §9's boss column until the three domains are made.
             new LayerEncounterTable(1,
                 Singles(PolearmWarped, ShadowHound, SproutStag, MushroomFolk, ForestSlime, SnareBloom, GreatMoth),
@@ -246,13 +247,14 @@ namespace DungeonCore
                 {
                     Helped(PolearmWarped, ForestPiper), Helped(TwigImp, ForestSlime), Helped(ShadowHound, ForestPiper),
                     Helped(TwigImp, TwigImp, MushroomFolk), Helped(SnareBloom, ForestPiper), Helped(TwigImp, TwigImp, GreatMoth),
+                    Helped(TwigImp, CrossbowHunter),
                 },
                 new[] { Single(VineCrownStag, standIn: false) },
                 weak: Singles(SproutStag, MushroomFolk, ForestSlime, GreatMoth).Concat(new[]
                 {
                     Group(100, TwigImp, TwigImp), Group(100, TwigImp, ForestPelter), Group(100, TwigImp, ForestPiper),
                 }).ToArray(),
-                strong: Singles(PolearmWarped, ShadowHound, SnareBloom).Concat(new[]
+                strong: Singles(PolearmWarped, ShadowHound, SnareBloom, CrossbowHunter).Concat(new[]
                 {
                     Group(100, TwigImp, TwigImp, TwigImp), Group(100, TwigImp, TwigImp, ForestPiper), Group(100, TwigImp, ForestPelter, ForestPiper),
                     Group(GroupHpPercent, TwigImp, MushroomFolk), Group(GroupHpPercent, TwigImp, GreatMoth),

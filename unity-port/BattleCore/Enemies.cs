@@ -187,18 +187,23 @@ namespace BattleCore
                 new EnemyActionDef(
                     "bolt", "弩の一射", BattleAttribute.Attack, 3,
                     new Face(Power: 15, Reach: new Reach(2, 5), Statuses: new[] { Foe(StatusKind.Intimidate, 1) }),
-                    Description: "間合い 2〜5 に届く。威圧を 1 付与する"),
+                    Description: "間合い 2〜5 に届く。威圧を 1 付与する", Then: "load"),
                 new EnemyActionDef(
                     "backstep", "退き撃ち", BattleAttribute.Attack, 2,
                     new Face(Power: 6, Move: -1, Reach: new Reach(1, 2)),
                     Reserve(4, TraitEffect.GuardBonus, 3),
-                    Description: "間合い 1〜2 に届く。撃ってから後ろへ 1。温存: 残 4 以上で Guard +3"),
+                    Description: "間合い 1〜2 に届く。撃ってから後ろへ 1。温存: 残 4 以上で Guard +3", Then: "load"),
                 new EnemyActionDef(
                     "kick_off", "蹴り離し", BattleAttribute.Attack, 2,
                     new Face(Power: 6, Push: 2, Reach: Reach.Only(0)),
-                    Description: "間合い 0 に届く。相手を 2 マス押す"),
+                    Description: "間合い 0 に届く。相手を 2 マス押す", NotTwiceRunning: true),
                 new EnemyActionDef(
-                    "brace", "盾を構える", BattleAttribute.Guard, 1,
+                    "load", "つがえ直す", BattleAttribute.Guard, 1,
+                    new Face(Guard: 3),
+                    Targets: TargetKind.Self,
+                    Description: "Guard 3"),
+                new EnemyActionDef(
+                    "brace", "弩で受ける", BattleAttribute.Guard, 1,
                     new Face(Guard: 3),
                     Targets: TargetKind.Self,
                     Description: "Guard 3"),

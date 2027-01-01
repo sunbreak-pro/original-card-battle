@@ -16,6 +16,7 @@ namespace Depiction.Bridge
         private const string Ally = "最大 HP がいちばん高い味方";
         public const string FuseLine = "次のターンに自爆する。先に倒せば爆発しない";
         public const string SelfDestructLine = "自爆する。当たっても外れても、この敵は倒れる";
+        public const string ReloadLine = "次のターンは、必ず矢をつがえ直す";
         public const string OutOfReachLine = "いまの間合いには届かない";
 
         /// <summary>
@@ -56,6 +57,7 @@ namespace Depiction.Bridge
                 lines.Add(grant.Kind.ToLabel() + "：" + StatusChipText.Effect(grant.Kind, grant.Stacks, atTurnEnd));
             }
             if (action.Fuse) lines.Add(FuseLine);
+            if (action.Then != null) lines.Add(ReloadLine);
             if (action.SelfDestruct) lines.Add(SelfDestructLine);
             if (face.StopStance) lines.Add("あなたがいちばん後に置いたスタンスを、次のターンの終わりまで止める");
             if (face.Stance != null) lines.Add("戦闘のあいだ効き続ける構え：" + StanceOf(face.Stance));

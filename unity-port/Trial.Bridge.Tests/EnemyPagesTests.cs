@@ -301,7 +301,7 @@ namespace Trial.Bridge.Tests
             string J(object v) => InheritanceCore.Json.Stringify(v);
             // The browser trial never got layer 1's own enemies, so there is no JS page to compare theirs with
             // (J2 reads them against the roster).
-            // 錆槍の竜兵 and 瘴牙の走竜 were retuned after the trial (roster v5.9), so their lines in the file are the C# ones.
+            // 錆槍の竜兵 and 瘴牙の走竜 were retuned after the trial (roster v5.9) and 灰弩の竜兵 loads after a shot (v5.20), so their lines in the file are the C# ones.
             var ids = EnemyPages.Ids.Where(id => Enemies.ById(id).Parasite == null && !new[] { "mushroom_folk", "forest_slime", "snare_bloom", "great_moth", "twig_imp", "forest_pelter", "forest_piper" }.Contains(id)).ToList();
             var lines = new List<string> { "ids|" + J(ids.Cast<object>().ToList()) };
             foreach (string id in ids)

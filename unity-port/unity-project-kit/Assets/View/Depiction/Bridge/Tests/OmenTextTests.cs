@@ -52,6 +52,13 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
+        public void TheBolt_SaysTheNextTurnIsForLoading()
+        {
+            Assert.That(OmenText.Lines(Enemies.CrossbowHunter.Actions["bolt"], null).Last(), Is.EqualTo(OmenText.ReloadLine));
+            Assert.That(OmenText.Lines(Enemies.CrossbowHunter.Actions["load"], null), Is.EqualTo(new[] { "Guard を 3 得る" }));
+        }
+
+        [Test]
         public void ARest_SaysNothingComes()
         {
             Assert.That(OmenText.Lines(null, null), Is.EqualTo(new[] { OmenText.RestLine }));

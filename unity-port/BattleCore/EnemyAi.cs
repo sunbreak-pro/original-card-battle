@@ -170,6 +170,19 @@ namespace BattleCore
             return barred;
         }
 
+        /// <summary>
+        /// The action the enemy's latest one leaves it bound to (<see cref="EnemyActionDef.Then"/>), or null.
+        /// <paramref name="executed"/> is what it has taken this battle, in order.
+        /// </summary>
+        public static EnemyActionDef? Following(EnemyDef def, IReadOnlyList<string> executed, TreeSwitch? active = null)
+        {
+            if (def == null) throw new ArgumentNullException(nameof(def));
+            if (executed == null) throw new ArgumentNullException(nameof(executed));
+            if (executed.Count == 0 || !def.Actions.ContainsKey(executed[executed.Count - 1])) return null;
+            string? then = ActionOf(def, executed[executed.Count - 1], active).Then;
+            return then == null ? null : ActionOf(def, then, active);
+        }
+
         private static IReadOnlyList<string> BarredAfter(
             EnemyDef def, StatusSet foe, StatusSet self, int ticks, IReadOnlyList<EnemyActionDef> queued, TreeSwitch? active, StatusSet warded)
         {

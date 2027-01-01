@@ -33,7 +33,10 @@ namespace BattleCore
                 enemy.Def, state.Player.Statuses, beforeFoeTurn: true, active: active, warded: state.Tools.WardedStacks,
                 self: enemy.Body.Statuses, alone: AllyOf(state, unit) < 0));
             skip.AddRange(EnemyAi.RanBefore(enemy.Def, enemy.ThisPhaseActions, active));
-            var omen = EnemyAi.DecideOmen(enemy.Def, gap, stamina, skip, active);
+            var bound = EnemyAi.Following(enemy.Def, enemy.ExecutedActions, active);
+            var omen = bound == null
+                ? EnemyAi.DecideOmen(enemy.Def, gap, stamina, skip, active)
+                : EnemyAi.OmenOf(Combat.CanPay(bound.Cost, stamina) ? bound : null);
             events.Add(new OmenSet(Actor.Enemy, omen, Decided: true) { Unit = unit });
 
             // §17.6 F11 (#50): an elite or a boss shows its second step too, as a 予定.

@@ -156,6 +156,7 @@ namespace BattleCore.Tests
                 if (omen.ActionId == EnemyAi.RestActionId) continue;
                 var first = EnemyAi.ActionOf(def, omen.ActionId, active);
                 Saw(first, scene + ", first");
+                Saw(EnemyAi.Following(def, new[] { first.Id }, active), scene + ", bound");
                 if (def.ActionsPerPhase < 2) continue;
 
                 // §17.6 F11: the 予定 shown beside the omen.

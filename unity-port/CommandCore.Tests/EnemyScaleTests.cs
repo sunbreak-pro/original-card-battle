@@ -81,6 +81,23 @@ namespace CommandCore.Tests
         }
 
         [Test]
+        public void TheCrossbowKeepsNothingOfTheCardBattlesIntimidateAndReserve()
+        {
+            var hunter = EnemyScale.Normal.Apply(Enemies.CrossbowHunter);
+            var (bolt, back, load, brace) = (hunter.Actions["bolt"], hunter.Actions["backstep"], hunter.Actions["load"], hunter.Actions["brace"]);
+            Assert.Multiple(() =>
+            {
+                Assert.That(hunter.MaxHp, Is.EqualTo(140));
+                Assert.That((bolt.Face.Power, bolt.Face.Reach, bolt.Description), Is.EqualTo((30, new Reach(3, 8), "間合い 3〜8 に届く")));
+                Assert.That((back.Face.Power, back.Face.Move, back.Face.Reach, back.Description), Is.EqualTo((18, -2, new Reach(1, 3), "間合い 1〜3 に届く。撃ってから後ろへ 2")));
+                Assert.That((hunter.Actions["kick_off"].Face.Power, load.Face.Guard, brace.Face.Guard), Is.EqualTo((11, 8, 13)));
+                Assert.That(bolt.Face.StatusList, Is.Empty);
+                Assert.That(back.Trait, Is.Null);
+                Assert.That(bolt.Then, Is.EqualTo("load"));
+            });
+        }
+
+        [Test]
         public void WhatTheTimeOnALayerAddsIsKeptOnTopOfThem()
         {
             int Bite(EnemyDef def) => EnemyScale.Normal.Apply(def).Actions["bite"].Face.Power;

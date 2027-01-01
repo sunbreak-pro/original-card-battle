@@ -588,6 +588,9 @@ namespace Depiction
         /// </summary>
         public bool Swatch;
 
+        /// <summary>roster §2.4 灰弩の竜兵: it has shot and not loaded again yet, so its weapon is drawn empty.</summary>
+        public bool Unloaded;
+
         /// <summary>battle_ui_ux_v2 §1.4: the stripe direction of the enemy at <paramref name="index"/> (0, 1, 2; a fourth and on repeat upright).</summary>
         public static int DirectionOf(int index) => index <= 0 ? 0 : index >= 2 ? 2 : 1;
 
@@ -990,6 +993,8 @@ namespace Depiction
         public bool SelfDestruct;
         /// <summary>EnemyAction only (roster §2.14): the enemy swells; its next action is the blast.</summary>
         public bool Fuse;
+        /// <summary>EnemyAction only: the id of the action (roster §2), for a body that moves differently for each (灰弩の竜兵: bolt, backstep, kick_off, load, brace). "" for a rest.</summary>
+        public string ActionId = "";
         /// <summary>A PlayCard of the command battle: no card leaves a hand, so the beat starts with what the technique does.</summary>
         public bool Technique;
 

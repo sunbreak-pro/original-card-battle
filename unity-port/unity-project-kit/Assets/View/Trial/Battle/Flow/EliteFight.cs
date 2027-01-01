@@ -21,6 +21,7 @@ namespace Trial.Battle
             [Key("twig_imp", "twig_imp", "mushroom_folk")] = "茸の輪の主",
             [Key("snare_bloom", "forest_piper")] = "歌う花",
             [Key("twig_imp", "twig_imp", "great_moth")] = "灯に集う翅",
+            [Key("twig_imp", "crossbow_hunter")] = "物陰の弩",
         };
 
         private static string Key(params string[] ids) => string.Join("+", ids.OrderBy(id => id, StringComparer.Ordinal));

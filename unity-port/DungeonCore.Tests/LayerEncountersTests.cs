@@ -10,7 +10,7 @@ namespace DungeonCore.Tests
             ["polearm_warped"] = (1, 2),
             ["shadow_hound"] = (1, 2),
             ["rusted_revenant"] = (2, 4),
-            ["crossbow_hunter"] = (2, 3),
+            ["crossbow_hunter"] = (1, 3),
             ["mist_archer"] = (4, 6),
             ["twin_blade_warped"] = (4, 7),
             ["polearm_crystal"] = (3, 4),
@@ -64,7 +64,7 @@ namespace DungeonCore.Tests
         // enemy_roster_v4.md §9, one row per layer, one array per column.
         private static readonly string[][] SectionNineNormal =
         {
-            new[] { "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime", "snare_bloom", "great_moth" },
+            new[] { "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime", "snare_bloom", "great_moth", "crossbow_hunter" },
             new[] { "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter" },
             new[] { "rusted_revenant", "crossbow_hunter", "polearm_crystal" },
             new[] { "rusted_revenant", "mist_archer", "twin_blade_warped", "polearm_crystal" },
@@ -83,7 +83,7 @@ namespace DungeonCore.Tests
                 "twig_imp+forest_pelter+forest_piper", "polearm_warped+forest_pelter", "shadow_hound+forest_pelter",
                 "forest_slime+forest_pelter", "twig_imp+sprout_stag",
                 "twig_imp+mushroom_folk", "snare_bloom+forest_pelter", "twig_imp+great_moth",
-                "twig_imp+twig_imp+polearm_warped",
+                "twig_imp+twig_imp+polearm_warped", "twig_imp+crossbow_hunter",
             },
             new[] { ThePair },
             new[] { ThePair },
@@ -150,7 +150,7 @@ namespace DungeonCore.Tests
             // encounters_and_rewards_v4.md §2.1. "+" = on the field together.
             var expected = new[]
             {
-                ("polearm_warped | shadow_hound | sprout_stag | mushroom_folk | forest_slime | snare_bloom | great_moth", "polearm_warped+forest_piper | twig_imp+forest_slime | shadow_hound+forest_piper | twig_imp+twig_imp+mushroom_folk | snare_bloom+forest_piper | twig_imp+twig_imp+great_moth", "vine_crown_stag"),
+                ("polearm_warped | shadow_hound | sprout_stag | mushroom_folk | forest_slime | snare_bloom | great_moth", "polearm_warped+forest_piper | twig_imp+forest_slime | shadow_hound+forest_piper | twig_imp+twig_imp+mushroom_folk | snare_bloom+forest_piper | twig_imp+twig_imp+great_moth | twig_imp+crossbow_hunter", "vine_crown_stag"),
                 ("polearm_warped | shadow_hound | rusted_revenant | crossbow_hunter", ThePair, "rusted_revenant"),
                 ("rusted_revenant | crossbow_hunter | polearm_crystal", ThePair, "miasma_priest"),
                 (
@@ -263,15 +263,15 @@ namespace DungeonCore.Tests
         {
             // §2.1 (こうだいさん, 2026-12-30): an enemy strong enough alone is never beside another such.
             var table = LayerEncounters.Of(1);
-            var strong = table.Normal.SelectMany(e => e.EnemyIds).ToHashSet();
+            var strong = table.Weak.Concat(table.Strong).Where(e => e.EnemyIds.Count() == 1).SelectMany(e => e.EnemyIds).ToHashSet();
             Assert.That(strong.Overlaps(new[] { "twig_imp", "forest_pelter", "forest_piper" }), Is.False, "the lesser ones never come alone");
             foreach (var encounter in table.Groups) Assert.That(encounter.EnemyIds.Count(strong.Contains), Is.LessThanOrEqualTo(1), encounter.ToString());
             foreach (var encounter in table.Elite) Assert.That(encounter.EnemyIds.Count(strong.Contains), Is.EqualTo(1), encounter.ToString());
-            // 2027-01-02: the ones that win the most alone have others beside them only as an elite.
-            var hardest = new[] { "polearm_warped", "shadow_hound", "snare_bloom" };
+            // 2027-01-02: the ones that cost the most HP alone have others beside them only as an elite.
+            var hardest = new[] { "polearm_warped", "shadow_hound", "snare_bloom", "crossbow_hunter" };
             Assert.That(table.Groups.SelectMany(e => e.EnemyIds).Intersect(hardest), Is.Empty);
             Assert.That(table.Weak.SelectMany(e => e.EnemyIds).Intersect(hardest), Is.Empty);
-            Assert.That(table.Weak.Concat(table.Strong).Where(e => e.EnemyIds.Count() == 1), Is.EquivalentTo(table.Normal));
+            Assert.That(table.Weak.Concat(table.Strong).Where(e => e.EnemyIds.Count() == 1), Is.EquivalentTo(table.Normal.Concat(table.Strong.Where(e => e.ToString() == "crossbow_hunter"))), "灰弩 only comes where the time counts");
         }
 
         [Test]

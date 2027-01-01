@@ -204,6 +204,7 @@ namespace Depiction.Bridge
                 if (unit != null) track.Model.CopyFrom(unit.Body, track.Def);
                 track.Omen = unit?.Omen;
                 track.Plan = unit?.Plan;
+                track.Unloaded = unit != null && EnemyAi.Following(unit.Def, unit.ExecutedActions) != null;
                 track.PlanVisible = false;
                 track.PlanChanged = false;
                 track.OmenVisible = false;

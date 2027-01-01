@@ -65,6 +65,7 @@ namespace Depiction.Bridge
                     // battle_ui_ux_v2 §1.4: 45°, −45°, upright, and the swatch once there are two or more.
                     StripeDirection = EnemyFrame.DirectionOf(k),
                     Swatch = _tracks.Count >= 2,
+                    Unloaded = track.Unloaded,
                 };
                 if (track.OmenVisible && after.Enemies.Count > k)
                 {

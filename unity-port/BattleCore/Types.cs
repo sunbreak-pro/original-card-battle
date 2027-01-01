@@ -624,7 +624,8 @@ namespace BattleCore
         bool NotTwiceRunning = false,
         bool ForAlly = false,
         bool SelfDestruct = false,
-        bool Fuse = false)
+        bool Fuse = false,
+        string? Then = null)
     {
         public int Cost => Columns.CostOf(Column);
 
@@ -655,6 +656,9 @@ namespace BattleCore
         // (<see cref="SelfDestructed"/>). An enemy felled before it acts does nothing.
         //
         // Fuse: the enemy's next action is its SelfDestruct one. The tree sees to that; the flag only lets the omen say so a turn ahead.
+        //
+        // Then (roster §2.4 灰弩の竜兵): the action the enemy has to take after this one, at any gap. A phase in which it
+        // rests or is stalled leaves it still to be taken. See EnemyAi.Following.
     }
 
     /// <summary>

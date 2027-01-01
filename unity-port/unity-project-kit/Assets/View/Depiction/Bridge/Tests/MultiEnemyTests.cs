@@ -49,7 +49,7 @@ namespace Depiction.Bridge.Tests
             "OmenFrame.ActionId", // an omen read further, told from the next one
             "CardFace.ArtId", // #1023: the picture is the same for every copy of a card
             "CardFace.TargetWord", "CardFace.KindWord", "CardValue.Before", "CardValue.After", // the values are rows of the text
-            "DepictionEvent.SelfDestruct", "DepictionEvent.Fuse", // roster §2.14: the blast and the turn before it
+            "DepictionEvent.SelfDestruct", "DepictionEvent.Fuse", "DepictionEvent.ActionId", "EnemyFrame.Unloaded", // roster §2.4, §2.14: the blast and the turn before it
             "DepictionEvent.Technique", "DepictionEvent.ChainId", "DepictionEvent.ChainTier", "DepictionEvent.ChainFound", "DepictionEvent.ChainParts", // the command battle's chains
         };
 

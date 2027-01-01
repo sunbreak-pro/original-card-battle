@@ -314,6 +314,8 @@ namespace Depiction.Bridge
             ev.Title = executed.Action.Name;
             ev.SelfDestruct = executed.Action.SelfDestruct;
             ev.Fuse = executed.Action.Fuse;
+            ev.ActionId = executed.Action.Id;
+            _tracks[executed.Unit].Unloaded = executed.Action.Then != null;
             _strike = CoreText.SystemOf(executed.Action);
             _traitLit = false;
             _traitPower = 0;
