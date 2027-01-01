@@ -112,7 +112,7 @@ namespace CommandCore
                 events);
         }
 
-        private static int MissedByGap(IReadOnlyList<BattleEvent> events)
+        internal static int MissedByGap(IReadOnlyList<BattleEvent> events)
         {
             int missed = 0;
             EnemyActionDef? action = null;

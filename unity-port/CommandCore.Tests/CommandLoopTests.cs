@@ -56,7 +56,7 @@ namespace CommandCore.Tests
                     var deck = LineageCatalog.DeckOf(lineage);
                     Assert.That(deck, Has.Count.EqualTo(3 * CommandRules.SlotsPerKind), lineage.Id);
                     Assert.That(CommandRules.OverfullKinds(deck), Is.Empty, lineage.Id);
-                    Assert.That(lineage.First, Has.Count.LessThanOrEqualTo(7), lineage.Id);
+                    Assert.That(lineage.First, Has.Count.EqualTo(7).And.SubsetOf(lineage.Commands), lineage.Id);
                     Assert.That(lineage.Commands.Concat(LineageCatalog.Common).Count(), Is.EqualTo(15), lineage.Id);
                     Assert.That(CommandRules.OverfullKinds(lineage.First), Is.Empty, lineage.Id);
                     Assert.That(LineageCatalog.DeckOf(lineage, Array.Empty<string>()), Is.EquivalentTo(lineage.First), lineage.Id);
@@ -264,10 +264,10 @@ namespace CommandCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(lacking, Has.Count.EqualTo(8));
-                Assert.That(lacking, Does.Contain("spark").And.Not.Contains("over").And.Not.Contains("rain"));
+                Assert.That(lacking, Does.Contain("kindle").And.Contain("kesa").And.Not.Contains("over").And.Not.Contains("rain"));
                 Assert.That(LineageCatalog.Lacking(one, lacking), Is.Empty);
                 Assert.That(LineageCatalog.IsHeld(one, "rain", new[] { "rain" }), Is.False, "another lineage's");
-                Assert.That(LineageCatalog.DeckOf(LineageCatalog.Get("moon"), new[] { "spark" }), Does.Contain("spark"));
+                Assert.That(LineageCatalog.DeckOf(LineageCatalog.Get("moon"), new[] { "kindle" }), Does.Contain("kindle"));
             });
         }
 

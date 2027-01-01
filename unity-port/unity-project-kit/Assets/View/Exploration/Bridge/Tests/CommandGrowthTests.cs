@@ -95,11 +95,11 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void TheTechniquesUsed_AreCounted_AndRaiseTheNextFight()
         {
-            CommandRecord record = CommandGrowth.After(CommandRecord.Empty.WithPractice(Enumerable.Repeat("kesa", 9)),
-                new BattleEvent[] { new CommandUsed(CommandCatalog.Get("kesa"), false), new CommandUsed(CommandCatalog.Get("yield"), false) });
-            Assert.That(record.Practice, Is.EquivalentTo(new Dictionary<string, int> { ["kesa"] = 10, ["yield"] = 1 }));
-            CommandBattleSource fight = CommandBattleSource.Start(new BattleLaunch { EnemyId = "shadow_hound", StartGap = 1 }.BuildSetup(), CommandGrowth.KitFor(record.WithChoice(new[] { "shadow" }, new[] { "kesa", "yield" }), 1), 7);
-            Assert.That(fight.Commands.Tiles(-1).Select(t => (t.Id, t.Rank)), Is.EquivalentTo(new[] { ("kesa", 1), ("yield", 0) }));
+            CommandRecord record = CommandGrowth.After(CommandRecord.Empty.WithPractice(Enumerable.Repeat("rise", 9)),
+                new BattleEvent[] { new CommandUsed(CommandCatalog.Get("rise"), false), new CommandUsed(CommandCatalog.Get("veil"), false) }, 1);
+            Assert.That(record.Practice, Is.EquivalentTo(new Dictionary<string, int> { ["rise"] = 10, ["veil"] = 1 }));
+            CommandBattleSource fight = CommandBattleSource.Start(new BattleLaunch { EnemyId = "shadow_hound", StartGap = 1 }.BuildSetup(), CommandGrowth.KitFor(record.WithChoice(new[] { "shadow" }, new[] { "rise", "veil" }), 1), 7);
+            Assert.That(fight.Commands.Tiles(-1).Select(t => (t.Id, t.Rank)), Is.EquivalentTo(new[] { ("rise", 1), ("veil", 0) }));
         }
 
         [Test]
@@ -118,12 +118,12 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void ARest_OffersToTeach_OnlyWithAChainReady_AndWhatItTeachesIsCarried()
         {
-            CommandRecord chosen(CommandRecord r) => r.WithChoice(new[] { "moon" }, new[] { "kesa", "focus" });
+            CommandRecord chosen(CommandRecord r) => r.WithChoice(new[] { "moon" }, new[] { "over", "focus" });
             Expedition ready = New(chosen(Found(("c_split", 3)))), none = New(chosen(Found(("c_split", 2))));
             Assert.That((ready.Session.TechniquesToLearn(), none.Session.TechniquesToLearn()), Is.EqualTo((1, 0)));
             TrialTestKit.WalkTo(ready, n => n.Kind == NodeKind.Rest, RestChoice.Train);
             Assert.That(ready.LearnChain("c_split"), Is.True);
-            Assert.That(ready.Commands.Commands, Is.EqualTo(new[] { "kesa", "focus", "c_split" }));
+            Assert.That(ready.Commands.Commands, Is.EqualTo(new[] { "over", "focus", "c_split" }));
             Assert.That(ready.Session.TechniquesToLearn(), Is.Zero);
         }
 
@@ -139,7 +139,7 @@ namespace Exploration.Bridge.Tests
             Assert.That(ex.ChooseCommands(new[] { "iron" }, fire), Is.False, "another 流派's techniques");
             Assert.That(ex.ChooseCommands(new[] { "moon", "iron" }, fire), Is.False, "one 流派 on layer 1");
             Assert.That(ex.ChooseCommands(new[] { "moon" }, fire.Append("c_split").ToList()), Is.False, "not learned");
-            Assert.That(ex.ChooseCommands(new[] { "moon" }, fire.Append("spark").ToList()), Is.False, "not found");
+            Assert.That(ex.ChooseCommands(new[] { "moon" }, fire.Append("kindle").ToList()), Is.False, "not found");
             Assert.That(ex.ChooseCommands(new[] { "moon" }, fire), Is.True);
             CommandKit chosen = ex.HandIn().Commands;
             Assert.That((chosen.Stance, chosen.Commands.SequenceEqual(fire)), Is.EqualTo((CommandStance.Moon, true)));
@@ -204,7 +204,27 @@ namespace Exploration.Bridge.Tests
 
             ChestFind none = ex.TakeChest(1, 9, one);
             Assert.That((none.Technique, none.Consumables.Count), Is.EqualTo(((string)null, 1)));
-            Assert.That(ex.ChooseCommands(new[] { "moon" }, new[] { "spark", "kesa" }), Is.True);
+            Assert.That(ex.ChooseCommands(new[] { "moon" }, new[] { "kindle", "kesa" }), Is.True);
+        }
+
+        [Test]
+        public void WhatIsDoneInAFight_TeachesACommonTechnique_Once()
+        {
+            Expedition ex = New(CommandRecord.Empty.WithChoice(new[] { "moon" }, LineageCatalog.Get("moon").First));
+            IReadOnlyList<BattleEvent> five = new[] { "close", "over", "press", "trip", "step" }.Select(id => (BattleEvent)new CommandUsed(CommandCatalog.Get(id), false)).ToList();
+            EncounterBattle battle = ex.StartEncounter();
+            Assert.That(ex.TechniquesDuring(five).Techniques, Is.EqualTo(new[] { "knot" }));
+            Assert.That(ex.TechniqueRecord.Techniques, Is.Empty, "a look finds nothing");
+            while (!battle.Over)
+            {
+                BattleState state = battle.StartNext().State;
+                battle.Finish(state with { Result = GameResult.Lost, Player = state.Player with { Hp = 0 } }, five);
+            }
+            ex.Return();
+            Assert.That(ex.TechniqueRecord.Techniques, Is.EqualTo(new[] { "knot" }), "a lost fight teaches too");
+            Assert.That(ex.TechniqueRecord.Carried, Does.Contain("knot"));
+            Assert.That(ex.TaughtByFight, Is.EqualTo(new[] { "結び受け" }));
+            Assert.That(CommandGrowth.After(ex.TechniqueRecord, five, 1).Techniques, Has.Count.EqualTo(1));
         }
 
         [Test]

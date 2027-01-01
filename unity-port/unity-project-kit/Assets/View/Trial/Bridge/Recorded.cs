@@ -357,6 +357,7 @@ namespace Trial.Bridge
         public IReadOnlyList<string> ProofsWon => Raw.ProofsWon;
         public CommandRecord TechniqueRecord => Raw.TechniqueRecord;
         public CommandReward Reward => Raw.Reward;
+        public IReadOnlyList<string> TaughtByFight => Raw.TaughtByFight;
         public bool FightsWithCommands => Raw.FightsWithCommands;
         public bool CanTakeItem => Raw.CanTakeItem;
         public IReadOnlyDictionary<string, ProofUse> ProofUses => Raw.ProofUses;

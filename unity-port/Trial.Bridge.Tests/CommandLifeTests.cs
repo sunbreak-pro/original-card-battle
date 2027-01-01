@@ -45,9 +45,9 @@ namespace Trial.Bridge.Tests
         {
             LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(8));
             var few = new string[12];
-            (few[0], few[5], few[6], few[11]) = ("kesa", "over", "focus", "press");
+            (few[0], few[5], few[6], few[11]) = ("trip", "over", "focus", "press");
             LifeStartData start = Clone(Life.MakeStart(ls, Plain(ls), "moon", few));
-            Assert.That(Life.LifeSetup(start).Expedition.Commands.Commands, Is.EqualTo(new[] { "kesa", "over", "focus", "press" }));
+            Assert.That(Life.LifeSetup(start).Expedition.Commands.Commands, Is.EqualTo(new[] { "trip", "over", "focus", "press" }));
             JsonObject json = start.ToJson();
             json["lineage"] = "water";
             Assert.Throws<SaveFormatException>(() => LifeStartData.FromJson(json));

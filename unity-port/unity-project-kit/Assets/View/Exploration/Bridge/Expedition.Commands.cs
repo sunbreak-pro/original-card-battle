@@ -66,8 +66,8 @@ namespace Exploration.Bridge
         {
             SyncLife();
             if (_record == null) return null;
-            IEnumerable<BattleEvent> earlier = Battle == null ? Enumerable.Empty<BattleEvent>() : Battle.Fought.SelectMany(f => f.History);
-            return CommandGrowth.After(_record, earlier.Concat(history).ToList());
+            CommandRecord record = Battle == null ? _record : After(Battle);
+            return CommandGrowth.After(record, history, Session.State.Profile.Layer);
         }
 
         public bool TakeShards()
@@ -120,6 +120,12 @@ namespace Exploration.Bridge
             return CommandCatalog.Get(found.Techniques[found.Techniques.Count - 1]).Name;
         }
 
+        /// <summary>The names of the techniques the encounter fought last taught by what was done in it (§7.3), won or lost.</summary>
+        public IReadOnlyList<string> TaughtByFight { get; private set; } = new string[0];
+
+        private CommandRecord After(EncounterBattle battle) =>
+            battle.Fought.Aggregate(_record, (record, fought) => CommandGrowth.After(record, fought.History, battle.HandIn.Layer));
+
         private void CloseReward()
         {
             _reward = null;
@@ -129,7 +135,9 @@ namespace Exploration.Bridge
         /// <summary>Return's part: the chains and the uses of every fight, won or lost, and the reward of a won encounter.</summary>
         private void GrowCommands(EncounterBattle battle)
         {
-            _record = CommandGrowth.After(_record, battle.Fought.SelectMany(f => f.History).ToList());
+            int had = _record.Techniques.Count;
+            _record = After(battle);
+            TaughtByFight = _record.Techniques.Skip(had).Select(id => CommandCatalog.Get(id).Name).ToList();
             if (!battle.Won) return;
             BattleHandIn handIn = battle.HandIn;
             var rng = new DungeonCore.SeededRng(RewardSeed(Session.RunSeed, handIn.Layer, Session.PendingBattleNode));

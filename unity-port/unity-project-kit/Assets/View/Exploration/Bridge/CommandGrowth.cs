@@ -21,9 +21,15 @@ namespace Exploration.Bridge
         public static IEnumerable<string> ChainsIn(IEnumerable<BattleEvent> history) =>
             history.OfType<ChainSetOff>().Select(e => e.Chain.Id);
 
-        /// <summary>The record once the chains of these events are found and their techniques counted (§6, §6.2).</summary>
-        public static CommandRecord After(CommandRecord record, IReadOnlyCollection<BattleEvent> history) =>
-            record.WithUses(ChainsIn(history)).WithPractice(history.OfType<CommandUsed>().Select(e => e.Command.Id));
+        /// <summary>
+        /// The record after the events of one fight: its chains found, its techniques counted (§6, §6.2), and the common
+        /// techniques it earned found (§7.3), each carried at once where its kind has a place left.
+        /// </summary>
+        public static CommandRecord After(CommandRecord record, IReadOnlyList<BattleEvent> fight, int layer)
+        {
+            record = record.WithUses(ChainsIn(fight)).WithPractice(fight.OfType<CommandUsed>().Select(e => e.Command.Id));
+            return CommandFeats.Earned(fight).Where(id => !record.Techniques.Contains(id)).ToList().Aggregate(record, (r, id) => WithFound(r, id, layer));
+        }
 
         /// <summary>The 派生技 that came out often enough to be learned and are not learned yet, in the order found.</summary>
         public static IReadOnlyList<string> Ready(CommandRecord record) =>
@@ -99,9 +105,11 @@ namespace Exploration.Bridge
         {
             IReadOnlyList<string> lacking = LineageCatalog.Lacking(LineagesOf(record, layer), record.Techniques);
             if (lacking.Count == 0) return null;
-            string id = lacking[(int)(rng.NextDouble() * lacking.Count)];
-            return record.WithTechnique(id, record.Carried.Count > 0 && CommandRules.OverfullKinds(KitFor(record, layer).Commands.Append(id)).Count == 0);
+            return WithFound(record, lacking[(int)(rng.NextDouble() * lacking.Count)], layer);
         }
+
+        private static CommandRecord WithFound(CommandRecord record, string id, int layer) =>
+            record.WithTechnique(id, record.Carried.Count > 0 && CommandRules.OverfullKinds(KitFor(record, layer).Commands.Append(id)).Count == 0);
 
         /// <summary>
         /// The record's last choice as a fight on <paramref name="layer"/> takes it. On a layer that allows one 流派 the

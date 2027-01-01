@@ -2,6 +2,7 @@
 // CommandCatalog (the prototype's own sentences); CommandTextTests holds the two together.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CommandCore;
 
 namespace Depiction.Bridge
@@ -113,6 +114,19 @@ namespace Depiction.Bridge
             [CommandStance.Shifting] = ("変幻の構え", "敵の攻撃を間合いで外すたびに「残像」が付く（最大 3）。次のターンの攻撃は、残像 1 つにつき、1 撃ごとに +3"),
             [CommandStance.Moon] = ("烈火の構え", "スタミナを 1 以上残してターンを終えると、次の攻撃が +5。「次の攻撃」の強化が、消えずに重なる（最大 +24）"),
         };
+
+        private static readonly IReadOnlyDictionary<string, string> Feats = new Dictionary<string, string>
+        {
+            ["kesa"] = "移動した直後の攻撃で、敵を倒す",
+            ["thrust"] = $"1 つの技で、敵 1 体の HP を {CommandFeats.ThrustHp} 以上減らす",
+            ["breath"] = $"1 つの戦いで {CommandFeats.BreathTurns} 回、スタミナを使い切ってターンを終える",
+            ["yield"] = $"1 つの戦いで {CommandFeats.YieldMisses} 回、敵の攻撃を間合いで外す",
+            ["knot"] = $"1 ターンに {CommandFeats.KnotTechniques} つの技を使う",
+        };
+
+        /// <summary>What to do in a fight to find the common techniques still lacking (command_battle_v1 §7.3). The screen never says which one it gives.</summary>
+        public static IReadOnlyList<string> FeatsLeft(IReadOnlyCollection<string> found) =>
+            LineageCatalog.Common.Where(id => !found.Contains(id)).Select(id => Feats[id]).ToList();
 
         public static string Of(string commandId) => Techniques[commandId].Does;
 

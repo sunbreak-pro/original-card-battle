@@ -30,11 +30,13 @@ namespace Depiction.Bridge.Tests
             LineageDef iron = LineageCatalog.Get("iron");
             var prep = new TechniquePrep("iron", found: new[] { "drop" });
             Assert.That(prep.Techniques, Is.EquivalentTo(iron.First.Append("drop")));
-            Assert.That(prep.Toggle("deflect") || prep.Stand("deflect", 11), Is.False);
+            Assert.That(prep.Toggle("draw") || prep.Stand("draw", 11), Is.False);
             SchoolEntry school = prep.Schools.Single(s => s.Id == "iron");
-            Assert.That((school.Techniques, school.AllTechniques), Is.EqualTo((8, 15)));
-            Assert.That(school.Own.Where(t => t.Held).Select(t => t.Id), Is.EquivalentTo(new[] { "pommel", "brace", "iron", "parry", "walk", "drop" }));
-            Assert.That(prep.Common.Where(t => t.Held).Select(t => t.Id), Is.EquivalentTo(new[] { "kesa", "breath" }));
+            Assert.That((school.Techniques, school.AllTechniques), Is.EqualTo((8, 10)));
+            Assert.That(school.Own.Where(t => t.Held).Select(t => t.Id), Is.EquivalentTo(new[] { "pommel", "brush", "brace", "iron", "parry", "deflect", "walk", "drop" }));
+            Assert.That(prep.Common.Where(t => t.Held), Is.Empty, "no 流派 starts with a common one");
+            Assert.That(new TechniquePrep("iron", found: new[] { "kesa" }).Common.Where(t => t.Held).Select(t => t.Id), Is.EqualTo(new[] { "kesa" }));
+            Assert.That(CommandText.FeatsLeft(new[] { "kesa", "drop" }), Has.Count.EqualTo(4).And.None.Contains("倒す"));
 
             var kept = new Dictionary<string, IReadOnlyList<string>> { ["iron"] = new TechniquePrep("iron").Seats };
             Assert.That(new TechniquePrep("iron", kept, found: new[] { "drop" }).Seats, Is.EqualTo(prep.Seats), "places holding what is not in hand are filled anew");
@@ -141,6 +143,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(prep.Lacks, Does.Contain("前へ出る技"));
             prep.Toggle("kesa");
             Assert.That(prep.Lacks, Is.Empty);
+            foreach (LineageDef l in LineageCatalog.All) Assert.That(new TechniquePrep(l.Id, found: new string[0]).Lacks, Is.Empty, l.Id + " with what it starts with");
         }
 
         [Test]

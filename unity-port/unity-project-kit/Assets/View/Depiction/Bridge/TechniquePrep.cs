@@ -32,7 +32,7 @@ namespace Depiction.Bridge
         /// <summary>The 派生技 of this 流派 found so far, out of all it has.</summary>
         public int Found, Chains;
 
-        /// <summary>The basic techniques in hand, common ones among them, out of all the 流派 may use.</summary>
+        /// <summary>The 流派's own basic techniques in hand, out of all it has; the common ones are not counted (§7.3).</summary>
         public int Techniques, AllTechniques;
         public IReadOnlyList<TechniqueEntry> Own = Array.Empty<TechniqueEntry>();
     }
@@ -40,6 +40,9 @@ namespace Depiction.Bridge
     public sealed class TechniquePrep
     {
         public const int SeatsPerRole = CommandRules.SlotsPerKind;
+
+        /// <summary>A blow reaching this gap does in place of a step forward: 明水流 starts with none.</summary>
+        private const int FarBlow = 6;
 
         private static readonly IReadOnlyDictionary<string, (string Way, string SuitedTo)> Words = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
         {
@@ -134,7 +137,7 @@ namespace Depiction.Bridge
         /// <summary>Why the fight cannot be entered yet; "" when it can.</summary>
         public string Lacks =>
             CountOf(CommandRole.Attack) == 0 ? "アタックを1つ以上選んでください。"
-            : !Techniques.Select(CommandCatalog.Get).Any(c => c.Move > 0 || c.Dash > 0) ? "前へ出る技がありません。袈裟斬りなどを入れてください。"
+            : !Techniques.Select(CommandCatalog.Get).Any(c => c.Move > 0 || c.Dash > 0 || c.ReachMax >= FarBlow) ? "前へ出る技か、遠くへ届く技を入れてください。"
             : "";
 
         public CommandKit Kit() => KitOf(Lineage, _seats, _known, _uses);
@@ -148,7 +151,7 @@ namespace Depiction.Bridge
             Id = l.Id, Name = l.Name, Way = Words[l.Id].Way, SuitedTo = Words[l.Id].SuitedTo,
             Stance = CommandText.StanceName(l.Stance) + ": " + CommandText.StanceText(l.Stance),
             OwnNames = string.Join("・", l.Commands.Where(id => MayTake(l.Id, id, _found)).Select(CommandText.NameOf)),
-            Techniques = l.Commands.Concat(LineageCatalog.Common).Count(id => MayTake(l.Id, id, _found)), AllTechniques = l.Commands.Count + LineageCatalog.Common.Count,
+            Techniques = l.Commands.Count(id => MayTake(l.Id, id, _found)), AllTechniques = l.Commands.Count,
             Found = l.Chains.Count(_known.Contains), Chains = l.Chains.Count,
             Own = l.Commands.Concat(LearnedOf(l.Id)).Select(id => Entry(id, l.Id)).ToList(),
         }).ToList();

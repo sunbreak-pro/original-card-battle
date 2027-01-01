@@ -13,6 +13,11 @@ namespace Depiction.Bridge.Tests
         private static CommandBattleSource Fight(string enemy, string lineage = "shadow", int seed = 7, IEnumerable<string> known = null, int gap = 1) =>
             CommandBattleSource.Start(new BattleLaunch { EnemyId = enemy, StartGap = gap }.BuildSetup(), CommandKit.Of(lineage, known), seed);
 
+        /// <summary>月影流 with 袈裟斬り found, which 影斬り takes, in place of 散らし斬り.</summary>
+        private static CommandBattleSource WithKesa(IEnumerable<string> known = null) =>
+            CommandBattleSource.Start(new BattleLaunch { EnemyId = "shadow_hound", StartGap = 3 }.BuildSetup(),
+                new CommandKit(new[] { "shadow" }, LineageCatalog.DeckOf(LineageCatalog.Get("shadow")).Select(id => id == "flurry" ? "kesa" : id).ToList(), known), 7);
+
         private static List<DepictionEvent> Play(CommandBattleSource source, string id)
         {
             CardFace face = source.Frame.Hand.Single(f => f.Id == id);
@@ -42,7 +47,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void AChainIsAnEventOfItsOwnAndIsFoundOnce()
         {
-            CommandBattleSource source = Opened(Fight("shadow_hound", gap: 3));
+            CommandBattleSource source = Opened(WithKesa());
             Play(source, "shadow");
             List<DepictionEvent> events = Play(source, "kesa");
             Assert.That(events.Select(e => e.Kind), Is.EqualTo(new[] { DepictionEventKind.PlayCard, DepictionEventKind.Chain }));
@@ -53,7 +58,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(source.Commands.Found(-1).Select(c => c.Name), Is.EqualTo(new[] { "影斬り" }));
             Assert.That(source.Commands.Found(-1)[0].Refusal, Is.EqualTo("このターンは使った"));
 
-            CommandBattleSource again = Opened(Fight("shadow_hound", gap: 3, known: new[] { "c_shadow" }));
+            CommandBattleSource again = Opened(WithKesa(new[] { "c_shadow" }));
             Play(again, "shadow");
             Assert.That(Play(again, "kesa")[1].ChainFound, Is.False);
         }
@@ -62,8 +67,8 @@ namespace Depiction.Bridge.Tests
         public void ThePredictionKeepsAnUnknownChainToItself()
         {
             string[] line = { "shadow", "kesa" };
-            TracePlan blind = Opened(Fight("shadow_hound", gap: 3)).Commands.Plan(line, -1);
-            TracePlan told = Opened(Fight("shadow_hound", gap: 3, known: new[] { "c_shadow" })).Commands.Plan(line, -1);
+            TracePlan blind = Opened(WithKesa()).Commands.Plan(line, -1);
+            TracePlan told = Opened(WithKesa(new[] { "c_shadow" })).Commands.Plan(line, -1);
             Assert.That(blind.Marks, Is.Empty);
             Assert.That(told.Marks.Select(m => (m.From, m.To, m.Name)), Is.EqualTo(new[] { (0, 1, "影斬り") }));
             Assert.That(told.Damage, Is.GreaterThan(blind.Damage));
@@ -73,7 +78,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void ThePredictionIsWhatHappens()
         {
-            CommandBattleSource source = Opened(Fight("shadow_hound", gap: 3, known: ChainCatalog.All.Select(c => c.Id)));
+            CommandBattleSource source = Opened(WithKesa(ChainCatalog.All.Select(c => c.Id)));
             string[] line = { "shadow", "kesa", "sweep" };
             TracePlan plan = source.Commands.Plan(line, -1);
             foreach (string id in line) Play(source, id);

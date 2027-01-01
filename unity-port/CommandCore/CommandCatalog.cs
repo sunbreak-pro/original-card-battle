@@ -200,22 +200,22 @@ namespace CommandCore
                 "shadow", "月影流", CommandStance.Shifting,
                 new[] { "c_shadow", "c_swallow", "c_whirl", "c_arc", "c_moon", "g_storm", "g_eclipse", "g_sakuya", "g_fall" },
                 new[] { "rise", "sweep", "shadow", "remain", "sew", "veil", "duck", "flurry", "fang", "haze" },
-                new[] { "kesa", "rise", "sweep", "shadow", "breath", "veil", "yield" }),
+                new[] { "rise", "sweep", "flurry", "shadow", "remain", "veil", "duck" }),
             new LineageDef(
                 "iron", "鋼鉄流", CommandStance.IronWall,
                 new[] { "c_after", "c_hilt", "c_toss", "c_pierce", "g_crag", "g_fudo", "g_kongo" },
                 new[] { "pommel", "brush", "brace", "draw", "root", "iron", "parry", "deflect", "walk", "drop" },
-                new[] { "kesa", "pommel", "brace", "breath", "iron", "parry", "walk" }),
+                new[] { "pommel", "brush", "brace", "iron", "parry", "deflect", "walk" }),
             new LineageDef(
                 "water", "明水流", CommandStance.Water,
                 new[] { "c_flash", "c_retreat", "g_hien", "g_ebb", "g_mirror" },
                 new[] { "throw", "skip", "leap", "still", "ford", "divert", "calm", "rain", "float", "eddy" },
-                new[] { "kesa", "thrust", "throw", "leap", "still", "calm", "yield" }),
+                new[] { "throw", "skip", "leap", "still", "float", "divert", "calm" }),
             new LineageDef(
                 "moon", "烈火流", CommandStance.Moon,
                 new[] { "c_split", "c_crush", "c_three", "c_oni", "g_fall", "g_heaven", "g_blaze", "g_sun" },
                 new[] { "over", "trip", "step", "kindle", "focus", "close", "press", "spark", "scorch", "ember" },
-                new[] { "kesa", "over", "trip", "focus", "step", "close", "press" }),
+                new[] { "over", "trip", "spark", "step", "focus", "close", "press" }),
         };
 
         public static readonly IReadOnlyList<string> Common = new[] { "kesa", "thrust", "breath", "yield", "knot" };
