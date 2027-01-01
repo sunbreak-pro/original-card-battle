@@ -1,8 +1,7 @@
 // The drawn line under the buttons: a stroke like a sword's cut from each joined technique to the next, gold where a found chain
-// runs, a loose end to the pointer, and a light that runs along it as it is let go. Each 流派 draws the part that leads to its own
-// technique in its own way, and opens a shape of its own where it joins: 月影流 and 烈火流 draw no stroke at all, the thread itself is
-// a rope of shadow or a line of fire (2027-01-02 Koudai-san). The look and the times are the prototype's
-// (command-battle/game/chain.js).
+// runs, a loose end to the pointer, and a light that runs along it as it is let go. The part that leads to a 流派's own technique is
+// no stroke but that school's thread, drawn where no button covers it: a haze of shadow with a violet thread, grains of iron, a thin
+// stream, small flames (2027-01-02 Koudai-san). The look and the times are the prototype's (command-battle/game/chain.js).
 using System;
 using System.Collections.Generic;
 using Depiction;
@@ -27,26 +26,24 @@ namespace Trial.Battle
 
     public sealed class CommandStroke
     {
-        private enum Rope { None, Shadow, Fire }
+        private enum Rope { None, Shadow, Iron, Water, Fire }
 
-        /// <summary>Width is against the plain line's; Sparks thrown at the join, and how far.</summary>
+        /// <summary>Sparks thrown at the join, and how far.</summary>
         private sealed class Hand
         {
             public Rgba Color, Hot;
             public Rope Rope;
-            public float Width, Far = 20f;
+            public float Far = 20f;
             public int Sparks;
-            /// <summary>How far the stroke leaves its path, (px along it, ms).</summary>
-            public Func<float, float, float> Way;
         }
 
         private static readonly Hand Plain = new Hand { Color = Rgba.Hex(0xf4e6c4), Hot = Rgba.Hex(0xf4e6c4), Sparks = 7 };
         private static readonly Dictionary<string, Hand> Hands = new Dictionary<string, Hand>
         {
-            ["shadow"] = new Hand { Color = Rgba.Hex(0x7a62d0), Hot = Rgba.Hex(0x1a0d36), Rope = Rope.Shadow, Sparks = 7 },
-            ["iron"] = new Hand { Color = Rgba.Hex(0xa9b6bf), Hot = Rgba.Hex(0xf2f6f8), Width = 1.55f, Sparks = 9 },
-            ["water"] = new Hand { Color = Rgba.Hex(0x4fc0b8), Hot = Rgba.Hex(0xdcfff9), Width = 1f, Way = (x, ms) => Mathf.Sin(x / 17f - ms / 150f) * 5f },
-            ["moon"] = new Hand { Color = Rgba.Hex(0xf0642e), Hot = Rgba.Hex(0xffe9b0), Rope = Rope.Fire, Sparks = 12, Far = 34f },
+            ["shadow"] = new Hand { Color = Rgba.Hex(0x7a62d0), Hot = Rgba.Hex(0x8f7ad6), Rope = Rope.Shadow, Sparks = 4 },
+            ["iron"] = new Hand { Color = Rgba.Hex(0xa9b6bf), Hot = Rgba.Hex(0xf2f6f8), Rope = Rope.Iron, Sparks = 5 },
+            ["water"] = new Hand { Color = Rgba.Hex(0x4fc0b8), Hot = Rgba.Hex(0xdcfff9), Rope = Rope.Water },
+            ["moon"] = new Hand { Color = Rgba.Hex(0xf0642e), Hot = Rgba.Hex(0xffe9b0), Rope = Rope.Fire, Sparks = 5, Far = 34f },
         };
 
         private static Hand HandOf(string lineage) => Hands.TryGetValue(lineage, out Hand own) ? own : Plain;
@@ -67,7 +64,7 @@ namespace Trial.Battle
         public CommandStroke(RectTransform layer, Func<float> now)
         {
             _now = now;
-            _fire = VectorGraphic.Draw(layer, 0f, 0f, L.W, L.H, (mesh, box, feather) => Ropes((a, b, to, size, gold, alpha, ms) => Embers(mesh, a, b, to, size, gold, alpha, ms), Rope.Fire), "command-stroke-fire");
+            _fire = VectorGraphic.Draw(layer, 0f, 0f, L.W, L.H, (mesh, box, feather) => PaintEmbers(mesh), "command-stroke-fire");
             _fire.ScreenBlend = true;
             _graphic = VectorGraphic.Draw(layer, 0f, 0f, L.W, L.H, (mesh, box, feather) => Paint(mesh), "command-stroke");
         }
@@ -160,52 +157,17 @@ namespace Trial.Battle
             }
         }
 
-        /// <summary>A band along the path, as far beside it as the hand sways, meeting the path at both ends.</summary>
-        private static void Band(MeshBuilder mesh, Vec2 a, Vec2 b, float to, float w, Rgba color, Hand hand, float now)
-        {
-            const int n = 40;
-            float dx = b.X - a.X, dy = b.Y - a.Y, d = Math.Max(1f, (float)Math.Sqrt(dx * dx + dy * dy)), nx = -dy / d, ny = dx / d;
-            Vec2 At(float v)
-            {
-                Vec2 p = On(a, b, v);
-                float o = hand.Way != null ? hand.Way(v * d, CssTime.ReducedMotion ? 0f : now) * Mathf.Sin(Mathf.PI * v) : 0f;
-                return new Vec2(p.X + nx * o, p.Y + ny * o);
-            }
-            if (to < .01f) return;
-            int last = -1;
-            for (int i = 0; i <= n; i++)
-            {
-                float v = to * i / n;
-                Vec2 p = At(v), from = At(Math.Max(0f, v - to / n)), next = At(Math.Min(to, v + to / n));
-                float tx = next.X - from.X, ty = next.Y - from.Y, l = Math.Max(.001f, (float)Math.Sqrt(tx * tx + ty * ty)), hx = -ty / l * w / 2f, hy = tx / l * w / 2f;
-                int at = mesh.AddVertex(new Vec2(p.X + hx, p.Y + hy), color);
-                mesh.AddVertex(new Vec2(p.X - hx, p.Y - hy), color);
-                if (last >= 0)
-                {
-                    mesh.AddTri(last, last + 1, at);
-                    mesh.AddTri(last + 1, at + 1, at);
-                }
-                last = at;
-            }
-        }
+        // Every part of a thread is a function of the time, so nothing is kept between frames. `gold`: how far the line has become part
+        // of a 派生技: the shadow and the iron turn to gold, the fire grows.
+        private const float CalmMs = 400f, LooseAlpha = .75f;
 
-        private static void Own(MeshBuilder mesh, Vec2 a, Vec2 b, float to, Hand hand, float fade, float now)
-        {
-            const float w = 2.6f;
-            Band(mesh, a, b, to, w * hand.Width * 2f + 4f, Fade(Dark, .6f * fade), hand, now);
-            Band(mesh, a, b, to, w * hand.Width * 2f, Fade(hand.Color, fade), hand, now);
-            Band(mesh, a, b, to, w * hand.Width * .7f, Fade(hand.Hot, fade), hand, now);
-        }
+        /// <summary>A little of the thread goes under the buttons' edges.</summary>
+        private const float Lap = 7f;
+        private const int MostSpots = 220, MostVertices = 60000;
 
-        // Every part of a rope is a function of the time, so nothing is kept between frames. `size`: 1 for a joined line, less for the
-        // one that follows the pointer. `gold`: how far the line has become part of a 派生技: the shadow takes a golden edge, the fire grows.
-        private const float CalmMs = 400f;
-        private const int MostSteps = 90;
-        private const float LooseSize = .6f, JointSize = 1.15f, Joint = 9f;
-
-        private static readonly Puff Shade = new Puff(.5f, Of(8, 3, 20, .9f), Of(14, 6, 34, .6f), Of(26, 12, 60, 0f)), Haze = new Puff(.5f, Of(140, 108, 255, .6f), Of(125, 94, 243, .3f), Of(110, 80, 230, 0f)),
-            Ember = new Puff(.5f, Of(255, 110, 24, .8f), Of(210, 44, 8, .4f), Of(140, 16, 0, 0f)), Flying = new Puff(.4f, Of(255, 248, 210, 1f), Of(255, 180, 60, .9f), Of(255, 90, 10, 0f));
-        private static readonly Rgba Edge = Rgba.Hex(0x8d74e6), GoldEdge = Rgba.Hex(0xe0a24a), Body = Rgba.Hex(0x0b0518), Vein = Rgba.Hex(0x5b41b4), GoldVein = Rgba.Hex(0xffd58a);
+        private static readonly Puff Haze = new Puff(.45f, Of(126, 92, 214, .55f), Of(88, 58, 172, .34f), Of(56, 32, 124, 0f)), Murk = new Puff(.5f, Of(20, 10, 44, .85f), Of(26, 14, 56, .45f), Of(30, 16, 64, 0f)),
+            Warm = new Puff(.5f, Of(255, 190, 96, .5f), Of(247, 170, 68, .25f), Of(240, 150, 40, 0f)), Ember = new Puff(.5f, Of(255, 110, 24, .8f), Of(210, 44, 8, .4f), Of(140, 16, 0, 0f)),
+            Flying = new Puff(.4f, Of(255, 248, 210, 1f), Of(255, 180, 60, .9f), Of(255, 90, 10, 0f)), Drop = new Puff(.8f, Of(168, 239, 233, 1f), Of(168, 239, 233, 1f), Of(168, 239, 233, 0f));
 
         private static Rgba Of(float r, float g, float b, float a) => new Rgba(r / 255f, g / 255f, b / 255f, a);
 
@@ -223,42 +185,88 @@ namespace Trial.Battle
         /// <summary>One of the three rows of flames: a leaf that bends to its tip, on the prototype's 64 x 128 picture.</summary>
         private sealed class Tongue
         {
-            public readonly float High, Wide, Foot, Fat, Knee;
+            public readonly float High, Wide, Foot, Fat, Knee, Alpha;
             public readonly Rgba Low, Mid, Tip;
             public readonly float[] Bends;
 
-            public Tongue(float high, float wide, float foot, float fat, float knee, Rgba low, Rgba mid, Rgba tip, params float[] bends)
+            public Tongue(float high, float wide, float foot, float fat, float knee, float alpha, Rgba low, Rgba mid, Rgba tip, params float[] bends)
             {
-                (High, Wide, Foot, Fat, Knee, Low, Mid, Tip, Bends) = (high, wide, foot, fat, knee, low, mid, tip, bends);
+                (High, Wide, Foot, Fat, Knee, Alpha, Low, Mid, Tip, Bends) = (high, wide, foot, fat, knee, alpha, low, mid, tip, bends);
             }
         }
 
-        private static readonly Tongue Red = new Tongue(46f, 27f, 7f, 19f, .45f, Of(216, 48, 6, .95f), Of(228, 66, 10, .9f), Of(150, 20, 0, .25f), -15f, 11f, -6f, 16f),
-            Golden = new Tongue(31f, 21f, 5f, 14f, .5f, Of(255, 196, 70, 1f), Of(255, 138, 26, .95f), Of(240, 80, 10, .2f), -11f, 9f, -5f, 12f),
-            Pale = new Tongue(15f, 21f, 2f, 9f, .55f, Of(255, 255, 236, 1f), Of(255, 232, 140, .95f), Of(255, 190, 60, .1f), -6f, 5f, -3f, 7f);
+        private static readonly Tongue Red = new Tongue(36f, 19f, 5f, 19f, .45f, .75f, Of(216, 48, 6, .95f), Of(228, 66, 10, .9f), Of(150, 20, 0, .25f), -15f, 11f, -6f, 16f),
+            Golden = new Tongue(21f, 13f, 3f, 14f, .5f, .7f, Of(255, 196, 70, 1f), Of(255, 138, 26, .95f), Of(240, 80, 10, .2f), -11f, 9f, -5f, 12f),
+            Pale = new Tongue(8f, 11f, 1f, 9f, .55f, .55f, Of(255, 255, 236, 1f), Of(255, 232, 140, .95f), Of(255, 190, 60, .1f), -6f, 5f, -3f, 7f);
 
-        private delegate void RopeBrush(Vec2 a, Vec2 b, float to, float size, float gold, float alpha, float ms);
+        /// <summary>A point of a thread: where, the way across it, how far along, and how full it is (less at both ends).</summary>
+        private readonly struct Spot
+        {
+            public readonly float X, Y, Nx, Ny, S, Full;
 
-        /// <summary>The ropes of one kind: between the joined, over each of them, and to the pointer.</summary>
-        private void Ropes(RopeBrush draw, Rope rope)
+            public Spot(float x, float y, float nx, float ny, float s, float full)
+            {
+                (X, Y, Nx, Ny, S, Full) = (x, y, nx, ny, s, full);
+            }
+        }
+
+        private static readonly List<Spot> Spots = new List<Spot>();
+
+        private static bool Under(Vec2 button, Vec2 p) =>
+            Math.Abs(p.X - button.X) < CommandLayout.TileW / 2f - Lap && Math.Abs(p.Y - button.Y) < CommandLayout.TileH / 2f - Lap;
+
+        /// <summary>The part of the way no button covers, as points about `step` apart.</summary>
+        private static List<Spot> Open(Vec2 a, Vec2 b, bool toButton, float grown, float step)
+        {
+            const int m = 90;
+            Spots.Clear();
+            int i = 0, j = m;
+            while (i < m && Under(a, On(a, b, (float)i / m))) i++;
+            while (toButton && j > i && Under(b, On(a, b, (float)j / m))) j--;
+            float from = (float)i / m, to = Math.Min(grown, (float)j / m);
+            if (to <= from) return Spots;
+            float len = Length(a, b) * (to - from);
+            int n = Mathf.Clamp(Mathf.RoundToInt(len / step), 1, MostSpots);
+            for (int k = 0; k <= n; k++)
+            {
+                float v = from + (to - from) * k / n;
+                Vec2 p = On(a, b, v), q = On(a, b, v + .01f);
+                float l = Math.Max(.001f, Length0(p, q));
+                Spots.Add(new Spot(p.X, p.Y, -(q.Y - p.Y) / l, (q.X - p.X) / l, k * len / n, Math.Min(1f, .35f + .3f * Math.Min(k, n - k))));
+            }
+            return Spots;
+        }
+
+        private static void Thread(MeshBuilder mesh, Rope rope, Vec2 a, Vec2 b, bool toButton, float grown, float gold, float alpha, float ms)
+        {
+            int seed = Mathf.RoundToInt(a.X * 3f + b.X);
+            switch (rope)
+            {
+                case Rope.Shadow: Shadow(mesh, Open(a, b, toButton, grown, 6f), seed, gold, alpha, ms); break;
+                case Rope.Iron: Iron(mesh, Open(a, b, toButton, grown, 10.5f), seed, gold, alpha, ms); break;
+                case Rope.Water: Water(mesh, Open(a, b, toButton, grown, 4f), seed, gold, alpha, ms); break;
+                case Rope.Fire: Fire(mesh, Open(a, b, toButton, grown, 7f), seed, gold, alpha, ms); break;
+            }
+        }
+
+        private float ThreadMs => CssTime.ReducedMotion ? CalmMs : _now() % 1e6f;
+
+        /// <summary>The fire's own light and its sparks, which brighten what is under them.</summary>
+        private void PaintEmbers(MeshBuilder mesh)
         {
             if (_points.Count == 0) return;
-            float now = _now(), ms = CssTime.ReducedMotion ? CalmMs : now, fade = FadeAt(now);
-            if (_tail.HasValue && HandOf(_points[_points.Count - 1].Lineage).Rope == rope) draw(_points[_points.Count - 1].At, _tail.Value, 1f, LooseSize, 0f, .9f, ms);
+            float now = _now(), ms = ThreadMs, fade = FadeAt(now);
+            Vec2 end = _points[_points.Count - 1].At;
+            if (_tail.HasValue && HandOf(_points[_points.Count - 1].Lineage).Rope == Rope.Fire) Embers(mesh, Open(end, _tail.Value, false, 1f, 7f), 0f, LooseAlpha, ms);
             for (int i = 1; i < _points.Count; i++)
-                if (HandOf(_points[i].Lineage).Rope == rope) draw(_points[i - 1].At, _points[i].At, Out((now - _points[i].Since) / JoinMs), 1f, Gild(i, now), fade, ms);
-            for (int i = 0; i < _points.Count; i++)
-            {
-                Vec2 p = _points[i].At;
-                if (HandOf(_points[i].Lineage).Rope == rope)
-                    draw(new Vec2(p.X - Joint, p.Y), new Vec2(p.X + Joint, p.Y), 1f, JointSize, Math.Max(Gild(i, now), Gild(i + 1, now)), fade, ms);
-            }
+                if (HandOf(_points[i].Lineage).Rope == Rope.Fire)
+                    Embers(mesh, Open(_points[i - 1].At, _points[i].At, true, Out((now - _points[i].Since) / JoinMs), 7f), Gild(i, now), fade, ms);
         }
 
         private static void Dot(MeshBuilder mesh, Puff puff, float x, float y, float w, float h, float alpha)
         {
-            if (alpha <= .01f) return;
-            const int n = 10;
+            if (alpha <= .01f || mesh.VertexCount > MostVertices) return;
+            const int n = 9;
             alpha = Math.Min(1f, alpha);
             Rgba ring = Fade(puff.Ring, alpha), rim = Fade(puff.Rim, alpha);
             int mid = mesh.AddVertex(new Vec2(x, y), Fade(puff.Mid, alpha));
@@ -288,49 +296,39 @@ namespace Trial.Battle
             return Seed(i) + (Seed(i + 1) - Seed(i)) * f * f * (3f - 2f * f);
         }
 
-        private static float Length(Vec2 a, Vec2 b)
+        private static float Length0(Vec2 a, Vec2 b)
         {
             float dx = b.X - a.X, dy = b.Y - a.Y;
-            return Math.Max(1f, (float)Math.Sqrt(dx * dx + dy * dy));
+            return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 
-        private static int SeedOf(Vec2 a, Vec2 b) => Mathf.RoundToInt(a.X * 3f + b.X);
+        private static float Length(Vec2 a, Vec2 b) => Math.Max(1f, Length0(a, b));
 
-        private static int FireSteps(Vec2 a, Vec2 b, float to) => Mathf.Clamp(Mathf.CeilToInt(Length(a, b) * to / 8f), 2, MostSteps);
+        private static float FireSize(float gold) => .66f + .16f * gold;
 
-        private static float FireSize(float size, float gold) => size * (1.38f + .2f * gold);
-
-        private static void Embers(MeshBuilder mesh, Vec2 a, Vec2 b, float to, float size, float gold, float alpha, float ms)
+        private static void Embers(MeshBuilder mesh, List<Spot> way, float gold, float alpha, float ms)
         {
-            int n = FireSteps(a, b, to);
-            float big = FireSize(size, gold);
-            for (int i = 0; i <= n; i += 2)
+            float big = FireSize(gold);
+            for (int i = 0; i < way.Count; i += 2) Dot(mesh, Ember, way[i].X, way[i].Y - 4f, 40f * big, 34f * big, alpha * .3f);
+            for (int i = 1; i < way.Count; i += 5)
             {
-                Vec2 p = On(a, b, to * i / n);
-                Dot(mesh, Ember, p.X, p.Y - 8f * big, 70f * big, 62f * big, alpha * .34f);
-            }
-            for (int i = 0; i < n; i += 3)
-            {
-                float q = (ms / (520f + 420f * Seed(i + 5)) + Seed(i + 9)) % 1f;
-                Vec2 p = On(a, b, to * (i + Seed(i)) / n);
-                Dot(mesh, Flying, p.X + Mathf.Sin(ms / 130f + i) * 11f * q, p.Y - 12f - q * 78f * big, 6f * big, 6f * big, alpha * (1f - q));
+                float v = (ms / (900f + 500f * Seed(i + 5)) + Seed(i + 9)) % 1f;
+                Dot(mesh, Flying, way[i].X + Mathf.Sin(ms / 190f + i) * 6f * v, way[i].Y - 6f - v * 24f, 3.4f, 3.4f, alpha * .8f * (1f - v));
             }
         }
 
-        private static void Fire(MeshBuilder mesh, Vec2 a, Vec2 b, float to, float size, float gold, float alpha, float ms)
+        private static void Fire(MeshBuilder mesh, List<Spot> way, int seed, float gold, float alpha, float ms)
         {
-            int n = FireSteps(a, b, to), seed = SeedOf(a, b);
-            float big = FireSize(size, gold);
+            float big = FireSize(gold);
             foreach (Tongue row in new[] { Red, Golden, Pale })
             {
-                int own = seed + (int)row.High;
-                float high = row.High + (row == Pale ? 5f * gold : 0f);
-                for (int i = 0; i <= n; i++)
+                float high = row.High + (row == Pale ? 4f * gold : 0f);
+                for (int i = 0; i < way.Count; i++)
                 {
-                    Vec2 p = On(a, b, to * Math.Min(1f, (i + 1.6f * Seed(i * 5 + own)) / n));
-                    float s = Seed(i * 3 + own), lick = .3f + 1.05f * Soft(ms % 1e6f / (95f + 60f * s) + i * 7.3f + row.High);
-                    float lean = Mathf.Sin(ms / 190f + i * .55f) * .2f + (s - .5f) * .35f;
-                    Lick(mesh, row, row.Bends[(i + seed) & 3], new Vec2(p.X, p.Y + row.Foot * big), row.Wide * big * (.8f + .35f * s), high * big * lick, lean, alpha);
+                    Spot q = way[i];
+                    float s = Seed(i * 3 + seed + (int)row.High), gust = Soft(i / 3f + seed - ms / 420f);
+                    float h = high * big * q.Full * (.3f + .55f * Soft(ms / (130f + 70f * s) + i * 7.3f + row.High) + .6f * gust * gust);
+                    Lick(mesh, row, row.Bends[(i + seed) & 3], new Vec2(q.X + (s - .5f) * 5f, q.Y + row.Foot * big), row.Wide * big, h, Mathf.Sin(ms / 240f + i * .55f) * .16f + (s - .5f) * .3f, alpha * row.Alpha);
                 }
             }
         }
@@ -339,6 +337,7 @@ namespace Trial.Battle
 
         private static void Lick(MeshBuilder mesh, Tongue row, float bend, Vec2 foot, float w, float h, float lean, float alpha)
         {
+            if (mesh.VertexCount > MostVertices) return;
             float cos = Mathf.Cos(lean), sin = Mathf.Sin(lean);
             int last = -1;
             void Across(float left, float right, float y)
@@ -372,75 +371,138 @@ namespace Trial.Battle
             Across(32f - .45f * row.Fat, 32f + .45f * row.Fat, 118f);
         }
 
-        /// <summary>Its two edges wander apart, and thin wisps tear off it and curl back along the line.</summary>
-        private static void Shadow(MeshBuilder mesh, Vec2 a, Vec2 b, float to, float size, float gold, float alpha, float ms)
+        /// <summary>A thin haze like the one 影踏み leaves: it drifts along the way, thickens and thins and lets go upwards, with a fine thread in it.</summary>
+        private static void Shadow(MeshBuilder mesh, List<Spot> way, int seed, float gold, float alpha, float ms)
         {
-            float len = Length(a, b), nx = -(b.Y - a.Y) / len, ny = (b.X - a.X) / len, big = size * (1.3f + .18f * gold), slow = ms % 1e6f;
-            int n = Mathf.Clamp(Mathf.CeilToInt(len * to / 7f), 3, MostSteps), seed = SeedOf(a, b);
-            var at = new Vec2[n + 1];
-            var left = new float[n + 1];
-            var right = new float[n + 1];
-            for (int i = 0; i <= n; i++)
-            {
-                float v = to * i / n, ends = Math.Min(1f, .55f + Math.Min(i, n - i) * .2f), sway = Mathf.Sin(v * len / 42f - ms / 380f) * 5f * Mathf.Sin(Mathf.PI * v);
-                Vec2 p = On(a, b, v);
-                at[i] = new Vec2(p.X + nx * sway, p.Y + ny * sway);
-                left[i] = (4.5f + 8f * Soft(i * .62f + seed - slow / 210f)) * ends * big;
-                right[i] = (4.5f + 8f * Soft(i * .62f + seed + 400 - slow / 210f)) * ends * big;
-            }
-            for (int i = 0; i <= n; i += 2) Dot(mesh, Haze, at[i].X, at[i].Y, 74f * big, 60f * big, alpha * .5f);
-            for (int i = 0; i <= n; i += 2)
-            {
-                float s = (ms / (1100f + 600f * Seed(i)) + Seed(i + 3)) % 1f, side = Seed(i + 30) < .5f ? -1f : 1f;
-                Dot(mesh, Shade, at[i].X + nx * side * 24f * s, at[i].Y + ny * side * 24f * s - 14f * s, (30f + 30f * s) * big, (26f + 24f * s) * big, alpha * .8f * Mathf.Sin(Mathf.PI * Math.Min(1f, s + .2f)));
-            }
             bool gilt = gold > .05f;
-            void Whole(float grow, Rgba ink)
+            for (int i = 0; i < way.Count; i++)
             {
+                Spot q = way[i];
+                float w = Mathf.Sin(q.S / 26f - ms / 620f + seed) * 3f, thick = Soft(i * .32f + seed - ms / 640f), k = (.45f + .75f * thick) * q.Full, x = q.X + q.Nx * w, y = q.Y + q.Ny * w;
+                Dot(mesh, Haze, x, y, 38f * k + 8f, 27f * k + 6f, alpha * (.35f + .6f * thick));
+                Dot(mesh, Murk, x, y, 17f * k + 4f, 11f * k + 3f, alpha * .6f * thick);
+                if (gilt) Dot(mesh, Warm, x, y, 15f * k, 10f * k, alpha * .42f * Math.Min(1f, gold));
+            }
+            for (int i = 1; i < way.Count; i += 2)
+            {
+                float v = (ms / (1700f + 900f * Seed(i + 5)) + Seed(i + 9)) % 1f, k = 14f + 20f * v;
+                Dot(mesh, Haze, way[i].X + Mathf.Sin(ms / 700f + i) * 9f * v, way[i].Y - 3f - 17f * v, k * 1.4f, k, alpha * .6f * Mathf.Sin(Mathf.PI * v));
+            }
+            void Strand(float w, int color, float a, float sway, float phase)
+            {
+                Rgba ink = Fade(Rgba.Hex(color), alpha * a);
                 int last = -1;
-                for (int i = 0; i <= n; i++)
+                foreach (Spot q in way)
                 {
-                    int v = mesh.AddVertex(new Vec2(at[i].X + nx * (left[i] + grow), at[i].Y + ny * (left[i] + grow)), ink);
-                    mesh.AddVertex(new Vec2(at[i].X - nx * (right[i] + grow), at[i].Y - ny * (right[i] + grow)), ink);
-                    if (last >= 0) Quad(mesh, last, v);
-                    last = v;
-                }
-                for (int i = 2; i < n - 1; i += 3)
-                {
-                    float s = (ms / (760f + 520f * Seed(i + 71)) + Seed(i + 77)) % 1f, side = (i & 1) == 1 ? -1f : 1f, far = (16f + 30f * Seed(i + 5)) * big * Mathf.Sin(Mathf.PI * s);
-                    Wisp(mesh, at[i], nx * side, ny * side, ny, -nx, (side > 0f ? left[i] : right[i]) * .5f, far, (4.2f * (1f - s * .5f) + grow * .7f) * big, ink);
+                    float o = (Mathf.Sin(q.S / 21f - ms / 430f + seed + phase) + .5f * Mathf.Sin(q.S / 9f + ms / 610f + phase)) * sway;
+                    last = Across(mesh, last, q, o + w / 2f, o - w / 2f, ink);
                 }
             }
-            Whole(2.2f, Fade(gilt ? GoldEdge : Edge, (gilt ? .9f : .75f) * alpha));
-            Whole(0f, Fade(Body, alpha));
-            Rgba vein = Fade(gilt ? GoldVein : Vein, .55f * alpha);
-            foreach (float k in new[] { 0f, 2.1f })
+            Strand(1f, gilt ? 0xd9a860 : 0x7d5ce0, .7f, 4.2f, 2.4f);
+            Strand(5f, gilt ? 0xc98a30 : 0x7a4cf0, .3f, 2.6f, 0f);
+            Strand(1.7f, gilt ? 0xffdc9a : 0xb79cff, .95f, 2.6f, 0f);
+        }
+
+        /// <summary>The next pair of a band's edges, `left` and `right` px across the way.</summary>
+        private static int Across(MeshBuilder mesh, int last, Spot q, float left, float right, Rgba ink)
+        {
+            int v = mesh.AddVertex(new Vec2(q.X + q.Nx * left, q.Y + q.Ny * left), ink);
+            mesh.AddVertex(new Vec2(q.X + q.Nx * right, q.Y + q.Ny * right), ink);
+            if (last >= 0) Quad(mesh, last, v);
+            return v;
+        }
+
+        private static readonly List<Vec2> Grain = new List<Vec2>(), Facet = new List<Vec2>(), Scrap = new List<Vec2>();
+
+        /// <summary>Small angular grains on a thread, no two cut alike; a glint runs along them now and then.</summary>
+        private static void Iron(MeshBuilder mesh, List<Spot> way, int seed, float gold, float alpha, float ms)
+        {
+            bool gilt = gold > .05f;
+            int last = -1;
+            foreach (Spot q in way) last = Across(mesh, last, q, .8f, -.8f, Fade(Rgba.Hex(0x4c565c), alpha * .8f));
+            Rgba dark = Fade(Rgba.Hex(0x0b0e10), alpha), side = Fade(Rgba.Hex(gilt ? 0xa07a3c : 0x66727a), alpha), lit = Fade(Rgba.Hex(gilt ? 0xf3cf86 : 0xaebac1), alpha), foot = Fade(Rgba.Hex(0x2c3439), alpha * .6f);
+            for (int i = 0; i < way.Count; i++)
             {
-                Vec2 was = default;
-                for (int i = 0; i <= n; i++)
+                Spot q = way[i];
+                float Own(int k) => Seed(i * 7 + k + seed);
+                float r = 4.1f + 1.5f * Own(1) + .5f * Math.Min(1f, gold), turn = Own(3) * 6.3f;
+                int n = Own(2) > .5f ? 6 : 5;
+                void Cut(float grow)
                 {
-                    float o = Mathf.Sin(i * .55f - ms / 170f + k) * (left[i] + right[i]) * .26f;
-                    var p = new Vec2(at[i].X + nx * o, at[i].Y + ny * o);
-                    if (i > 0) Line(mesh, was, p, 1.6f * big, vein);
-                    was = p;
+                    Grain.Clear();
+                    for (int k = 0; k < n; k++)
+                    {
+                        float w = turn + Mathf.PI * 2f * (k + .3f * Own(k + 10)) / n;
+                        Grain.Add(new Vec2(q.X + Mathf.Cos(w) * (r * 1.08f + grow), q.Y + Mathf.Sin(w) * (r * .95f + grow)));
+                    }
                 }
+                Cut(1.4f);
+                Fan(mesh, Grain, dark);
+                Cut(0f);
+                Fan(mesh, Grain, side);
+                var mid = new Vec2(q.X + r * (Own(4) - .2f), q.Y - r * .1f);
+                Facet.Clear();
+                Facet.AddRange(Grain);
+                Keep(Facet, mid, new Vec2(q.X + r * 1.3f, q.Y - r * 1.3f));
+                Keep(Facet, new Vec2(q.X - r * 1.3f, q.Y + r * .35f), mid);
+                Fan(mesh, Facet, lit);
+                Facet.Clear();
+                Facet.AddRange(Grain);
+                Keep(Facet, new Vec2(q.X + r, q.Y + r * .45f), new Vec2(q.X - r, q.Y + r * .45f));
+                Fan(mesh, Facet, foot);
+                float glint = 1f - Math.Abs((ms / 9f + seed * 31f) % 520f - q.S) / 16f;
+                if (glint > 0f) Fan(mesh, Grain, Fade(Rgba.White, alpha * glint));
             }
         }
 
-        /// <summary>From a broad foot on the rope to a point: out along n, and back against t.</summary>
-        private static void Wisp(MeshBuilder mesh, Vec2 at, float nx, float ny, float tx, float ty, float off, float far, float w, Rgba ink)
+        /// <summary>Cuts a convex shape along the line from a to b and keeps what is above it as it runs to the right.</summary>
+        private static void Keep(List<Vec2> shape, Vec2 a, Vec2 b)
         {
-            const int n = 6;
-            float bx = at.X + nx * off, by = at.Y + ny * off, back = far * 1.25f;
-            float ex = bx + nx * far - tx * back, ey = by + ny * far - ty * back, cx = bx + nx * far * 1.05f - tx * back * .2f, cy = by + ny * far * 1.05f - ty * back * .2f;
-            int last = -1;
-            for (int i = 0; i <= n; i++)
+            float Side(Vec2 p) => (b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X);
+            Scrap.Clear();
+            for (int i = 0; i < shape.Count; i++)
             {
-                float t = (float)i / n, u = 1f - t, k = 2f * u * t;
-                int v = mesh.AddVertex(new Vec2(u * u * (bx + tx * w * 1.6f) + k * (cx + nx * w * .5f) + t * t * ex, u * u * (by + ty * w * 1.6f) + k * (cy + ny * w * .5f) + t * t * ey), ink);
-                mesh.AddVertex(new Vec2(u * u * (bx - tx * w * 1.6f) + k * (cx - nx * w) + t * t * ex, u * u * (by - ty * w * 1.6f) + k * (cy - ny * w) + t * t * ey), ink);
-                if (last >= 0) Quad(mesh, last, v);
-                last = v;
+                Vec2 p = shape[i], q = shape[(i + 1) % shape.Count];
+                float s = Side(p), t = Side(q);
+                if (s <= 0f) Scrap.Add(p);
+                if (s < 0f && t > 0f || s > 0f && t < 0f) Scrap.Add(new Vec2(p.X + (q.X - p.X) * s / (s - t), p.Y + (q.Y - p.Y) * s / (s - t)));
+            }
+            shape.Clear();
+            shape.AddRange(Scrap);
+        }
+
+        private static void Fan(MeshBuilder mesh, List<Vec2> shape, Rgba ink)
+        {
+            if (shape.Count < 3 || mesh.VertexCount > MostVertices) return;
+            int first = mesh.VertexCount;
+            foreach (Vec2 p in shape) mesh.AddVertex(p, ink);
+            for (int i = 2; i < shape.Count; i++) mesh.AddTri(first, first + i - 1, first + i);
+        }
+
+        /// <summary>One thin stream: its edges swell and narrow as it runs, light lies on its upper side, and a few drops leave it.</summary>
+        private static void Water(MeshBuilder mesh, List<Spot> way, int seed, float gold, float alpha, float ms)
+        {
+            bool gilt = gold > .05f;
+            float Sway(Spot q) => Mathf.Sin(q.S / 19f - ms / 210f + seed) * 3.2f * q.Full;
+            float Half(Spot q) => (2.3f + 2.1f * Soft(q.S / 13f - ms / 170f + seed)) * (.5f + .5f * q.Full);
+            void Fill(float grow, int color, float a)
+            {
+                int last = -1;
+                foreach (Spot q in way) last = Across(mesh, last, q, Sway(q) + Half(q) + grow, Sway(q) - Half(q) - grow, Fade(Rgba.Hex(color), alpha * a));
+            }
+            Fill(2.6f, 0x2f8f96, .28f);
+            Fill(0f, gilt ? 0x6fb3a0 : 0x3aa7a8, .85f);
+            Rgba light = Fade(Rgba.Hex(gilt ? 0xffe2a0 : 0xd9fbf6), alpha * .85f);
+            int lit = -1;
+            foreach (Spot q in way)
+            {
+                float o = Sway(q) - .4f * Half(q);
+                lit = Soft(q.S / 15f - ms / 170f + 40f + seed) > .36f ? Across(mesh, lit, q, o + .6f, o - .6f, light) : -1;
+            }
+            for (int i = 4; i < way.Count; i += 9)
+            {
+                float v = (ms / (800f + 500f * Seed(i)) + Seed(i + 3)) % 1f, z = 1.9f * (1f - v * .5f), o = Sway(way[i]);
+                Dot(mesh, Drop, way[i].X + way[i].Nx * o + (Seed(i + 6) - .5f) * 20f * v, way[i].Y + way[i].Ny * o - 20f * v + 30f * v * v, 2f * z * .85f + .8f, 2f * z * 1.15f + .8f, alpha * .8f * (1f - v));
             }
         }
 
@@ -542,9 +604,11 @@ namespace Trial.Battle
         private void Paint(MeshBuilder mesh)
         {
             if (_points.Count == 0) return;
-            float now = _now(), fade = FadeAt(now);
+            float now = _now(), ms = ThreadMs, fade = FadeAt(now);
             Vec2 end = _points[_points.Count - 1].At;
-            if (_tail.HasValue && HandOf(_points[_points.Count - 1].Lineage).Rope == Rope.None)
+            Rope loose = HandOf(_points[_points.Count - 1].Lineage).Rope;
+            if (_tail.HasValue && loose != Rope.None) Thread(mesh, loose, end, _tail.Value, false, 1f, 0f, LooseAlpha, ms);
+            else if (_tail.HasValue)
             {
                 Cut(mesh, end, _tail.Value, 1f, 4.5f, Fade(Dark, .5f));
                 Cut(mesh, end, _tail.Value, 1f, 2.2f, Fade(Loose, .75f));
@@ -553,20 +617,18 @@ namespace Trial.Battle
             {
                 Vec2 a = _points[i - 1].At, b = _points[i].At;
                 float u = Out((now - _points[i].Since) / JoinMs), g = Gild(i, now);
-                Hand hand = HandOf(_points[i].Lineage);
-                if (hand.Rope != Rope.None) continue;
-                if (hand != Plain) Own(mesh, a, b, u, hand, fade, now);
-                else
+                Rope rope = HandOf(_points[i].Lineage).Rope;
+                if (rope != Rope.None)
                 {
-                    Cut(mesh, a, b, u, 6.5f + g, Fade(Dark, .7f * fade));
-                    Cut(mesh, a, b, u, 4f, Fade(Bone, fade));
+                    Thread(mesh, rope, a, b, true, u, g, fade, ms);
+                    continue;
                 }
+                Cut(mesh, a, b, u, 6.5f + g, Fade(Dark, .7f * fade));
+                Cut(mesh, a, b, u, 4f, Fade(Bone, fade));
                 if (g <= 0f) continue;
                 Cut(mesh, a, b, Math.Min(1f, g), 4f + 1.6f * g, Fade(Gold, fade));
                 Cut(mesh, a, b, Math.Min(1f, g), 1.4f + .6f * g, Fade(Bright, fade));
             }
-            Ropes((a, b, to, size, gold, alpha, ms) => Shadow(mesh, a, b, to, size, gold, alpha, ms), Rope.Shadow);
-            Ropes((a, b, to, size, gold, alpha, ms) => Fire(mesh, a, b, to, size, gold, alpha, ms), Rope.Fire);
             for (int i = 0; i < _points.Count; i++)
             {
                 Vec2 p = _points[i].At;

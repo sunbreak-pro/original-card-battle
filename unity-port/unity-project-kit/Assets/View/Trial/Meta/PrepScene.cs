@@ -211,8 +211,8 @@ namespace Trial.Meta
                 _sound.Play("uiConfirm");
                 Changed();
             });
-            var mark = ArtImage.Lay(el, StoneArt.Part(PrepTable.MarkOf(school.Id)), PrepTable.MarkX, (h - PrepTable.MarkSize) / 2f, PrepTable.MarkSize, PrepTable.MarkSize, 0f, 0f, 1f, 1f, "mark");
-            if (mark && on) mark.color = Materials.VertexColor(Rgba.Hex(0x6b6b6b));   // the prototype's brightness(.42), light enough to keep the carving
+            string mark = PrepTable.MarkOf(school.Id);   // on the pale slab its colours are the darker ones
+            ArtImage.Lay(el, StoneArt.Part(on ? mark + "-paper" : mark), PrepTable.MarkX, (h - PrepTable.MarkSize) / 2f, PrepTable.MarkSize, PrepTable.MarkSize, 0f, 0f, 1f, 1f, "mark");
 
             Label.Make(el, school.Name, name, PrepTable.NameX, (h - name.LineHeight) / 2f, PrepTable.SchoolW - PrepTable.NameX - 12f, name.LineHeight);
         }
