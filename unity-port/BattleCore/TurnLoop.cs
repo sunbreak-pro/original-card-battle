@@ -336,7 +336,16 @@ namespace BattleCore
             }
             else
             {
-                state = Execute(state, unit, action, rng, events, out bool fell);
+                bool fell = false;
+                if (enemy.Body.Stalled)
+                {
+                    state = state.WithEnemy(unit, enemy.Body with { Stalled = false });
+                    events.Add(new ActionStalled(Actor.Enemy, enemy.Omen!) { Unit = unit });
+                }
+                else
+                {
+                    state = Execute(state, unit, action, rng, events, out fell);
+                }
                 if (fell) return AfterOwnFall(state, unit, events);
 
                 // roster §1.3 (#189), §17.6 F11 (#50): an elite or a boss takes a second action. The
@@ -363,7 +372,7 @@ namespace BattleCore
             // The stance's turn-end effect, then 構え, which works for the enemy too (roster §1.2).
             state = StanceAtTurnEnd(state, Actor.Enemy, unit, events);
             state = CheckReserve(state, Actor.Enemy, unit, events);
-            state = state.WithEnemy(unit, state.Enemies[unit].Body with { Played = null, Moved = false, LastMove = 0, FollowUp = 0 });
+            state = state.WithEnemy(unit, state.Enemies[unit].Body with { Played = null, Moved = false, LastMove = 0, FollowUp = 0, Dulled = 0, Stalled = false });
 
             // Step 11.
             state = CheckDefeat(state, Actor.Enemy, unit, events);

@@ -114,6 +114,9 @@ export function buildSyncPlan({ repoRoot, projectPath, noPolyfill = false }) {
     // The inheritance rules core (engine-free, like DungeonCore) -> Assets/InheritanceCore
     ...csFiles(`${repoRoot}/unity-port/InheritanceCore`).map((src) => [src, `${projectPath}/Assets/InheritanceCore/${basename(src)}`]),
     [`${kit}/Assets/InheritanceCore/InheritanceCore.asmdef`, `${projectPath}/Assets/InheritanceCore/InheritanceCore.asmdef`],
+    // The command battle's rules (engine-free, on top of BattleCore) -> Assets/CommandCore
+    ...csFiles(`${repoRoot}/unity-port/CommandCore`).map((src) => [src, `${projectPath}/Assets/CommandCore/${basename(src)}`]),
+    [`${kit}/Assets/CommandCore/CommandCore.asmdef`, `${projectPath}/Assets/CommandCore/CommandCore.asmdef`],
   ];
 }
 
@@ -134,6 +137,7 @@ export const OWNED_ROOTS = [
   { folder: "Assets/View/Journal", recursive: true },
   { folder: "Assets/View/Trial", recursive: true },
   { folder: "Assets/InheritanceCore", recursive: false },
+  { folder: "Assets/CommandCore", recursive: false },
 ];
 
 const OWNED_KINDS = [".cs", ".asmdef"];

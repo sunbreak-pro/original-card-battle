@@ -26,7 +26,7 @@ namespace BattleCore
             var self = Get(state, actor, unit);
 
             events.Add(new GuardCleared(actor, self.Guard) { Unit = unit });
-            self = self with { Guard = 0, Played = null, Moved = false, LastMove = 0, FreeStep = false };
+            self = self with { Guard = 0, Played = null, Moved = false, LastMove = 0, FreeStep = false, Riposte = 0 };
 
             // §4 (v4.4): every turn-start stance on the list fires on its own, so two of one work twice.
             var firing = new List<StanceEntry>();

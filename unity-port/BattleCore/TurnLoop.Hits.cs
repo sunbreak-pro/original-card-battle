@@ -169,6 +169,17 @@ namespace BattleCore
                 events.Add(new Reflected(victim, attacker, raw, soaked, damage, striker.Guard, striker.Hp) { Unit = enemyUnit });
             }
 
+            hurt = Get(state, victim, victimUnit);
+            if (hurt.Riposte > 0)
+            {
+                state = Set(state, victim, victimUnit, hurt with { Riposte = 0 });
+                var striker = Get(state, attacker, attackerUnit);
+                var (damage, guardAfter, soaked) = Combat.ApplyGuard(hurt.Riposte, striker.Guard);
+                striker = striker with { Guard = guardAfter, Hp = Math.Max(0, striker.Hp - damage) };
+                state = Set(state, attacker, attackerUnit, striker);
+                events.Add(new Reflected(victim, attacker, hurt.Riposte, soaked, damage, striker.Guard, striker.Hp) { Unit = enemyUnit });
+            }
+
             // §4 (v4.4): each OnHit stance on the list reacts on its own; OncePerTurn is counted per entry.
             int entries = Get(state, victim, victimUnit).StanceList.Count;
             for (int i = 0; i < entries; i++)

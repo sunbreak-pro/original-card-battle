@@ -317,6 +317,9 @@ namespace BattleCore
     /// <summary>§9.2: the player used the consumable in slot Index. What it did follows as its own events.</summary>
     public sealed record ItemUsed(Actor Actor, BattleItem Item, int Index) : BattleEvent(Actor);
 
+    /// <summary>command_battle_v1 §3: the declared action was stopped by <see cref="CombatantState.Stalled"/>. Nothing is paid.</summary>
+    public sealed record ActionStalled(Actor Actor, Omen Declared) : BattleEvent(Actor);
+
     /// <summary>One move of the loop: the state it left and what happened on the way there.</summary>
     public sealed record StepResult(BattleState State, IReadOnlyList<BattleEvent> Events);
 }
