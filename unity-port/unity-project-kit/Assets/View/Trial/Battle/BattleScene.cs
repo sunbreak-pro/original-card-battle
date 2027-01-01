@@ -249,7 +249,7 @@ namespace Trial.Battle
                 // §1.4 / §3.4: the enemy a Tab at rest chose (the floor's N) is where a selection starts (−1: the card's own target).
                 RestingUnit = () => PlayerCore != null ? PlayerCore.RestingUnit : -1,
             };
-            HandView = desk != null ? new CommandPad(env, hand, desk) : (IHand)Hand.Create(env, hand);
+            HandView = desk != null ? new CommandPad(env, hand, desk, () => ctx.Source.Frame) : (IHand)Hand.Create(env, hand);
             // js: scenes/battle/BattleScene.js:183
             PlayerCore = new BattlePlayer(env, HandView, FieldModule, HudView, BattleScene.FlowCtxOf(ctx, env));
 

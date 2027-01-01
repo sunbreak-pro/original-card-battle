@@ -419,14 +419,14 @@ namespace Trial.Battle.Flow.Tests
         {
             const int slots = 3;
             float right = L.EndTurn.X + L.EndTurn.W;
-            Assert.That(ItemPlace.Cards.Left(0), Is.EqualTo(L.EndTurn.X));
-            Assert.That(ItemPlace.Cards.Left(slots - 1) + ItemPlace.Cards.Size, Is.EqualTo(right));
-            Assert.That(ItemPlace.Cards.Y + ItemPlace.Cards.Size, Is.LessThan(L.EndTurn.Y - 20f), "clear of the plate's own hollow");
-            Assert.That(ItemPlace.Cards.TipX + ItemPlace.TipW, Is.EqualTo(right));
+            Assert.That(ItemPlace.CardBattle.Left(0), Is.EqualTo(L.EndTurn.X));
+            Assert.That(ItemPlace.CardBattle.Left(slots - 1) + ItemPlace.CardBattle.Size, Is.EqualTo(right));
+            Assert.That(ItemPlace.CardBattle.Y + ItemPlace.CardBattle.Size, Is.LessThan(L.EndTurn.Y - 20f), "clear of the plate's own hollow");
+            Assert.That(ItemPlace.CardBattle.TipX + ItemPlace.TipW, Is.EqualTo(right));
             for (int i = 0; i < slots; i++)
             {
-                Assert.That(ItemPlace.Cards.ArrowLeft(i, -1), Is.GreaterThan(ItemPlace.FollowUpRight));
-                Assert.That(ItemPlace.Cards.ArrowLeft(i, 1) + ItemPlace.ArrowW, Is.LessThanOrEqualTo(right));
+                Assert.That(ItemPlace.CardBattle.ArrowLeft(i, -1), Is.GreaterThan(ItemPlace.FollowUpRight));
+                Assert.That(ItemPlace.CardBattle.ArrowLeft(i, 1) + ItemPlace.ArrowW, Is.LessThanOrEqualTo(right));
             }
         }
 

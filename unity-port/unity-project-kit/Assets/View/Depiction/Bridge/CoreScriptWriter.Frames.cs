@@ -82,7 +82,7 @@ namespace Depiction.Bridge
             frame.Player.NextRecovery = TurnLoop.PreviewRecovery(AsShown(after));
             frame.Floor = FloorOf(after, frame.Enemies[focus], focus);
             // battle-visual-v1 §4.7 (#455): the piles' counts, as the move left them.
-            frame.Piles = new PileFrame { Shown = !Commands, Draw = after.DrawPile.Count, Discard = after.DiscardPile.Count, Exile = after.Exiled.Count };
+            frame.Piles = new PileFrame { Shown = true, Draw = after.DrawPile.Count, Discard = after.DiscardPile.Count, Exile = after.Exiled.Count };
             // battle_ui_ux_v2 §1.1 C4 (#455): what each pile holds, for the list a click on it opens.
             PileCards.Fill(frame.Piles, after);
             // battle-visual-v1 §4.6 (#455): both sides' stance lists, from the stances the models hold.

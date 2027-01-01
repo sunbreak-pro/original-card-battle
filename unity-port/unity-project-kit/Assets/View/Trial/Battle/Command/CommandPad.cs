@@ -43,6 +43,7 @@ namespace Trial.Battle
         private readonly BattleViewEnv _env;
         private readonly HandOpts _opts;
         private readonly ICommandDesk _desk;
+        private readonly Func<DepictionFrame> _frame;
         private readonly RectTransform _ground, _board, _foundRow;
         private readonly CommandStroke _stroke;
         private readonly CommandStrip _strip;
@@ -70,11 +71,12 @@ namespace Trial.Battle
         private RectTransform _tip, _explain, _fire, _quit, _say, _refusal;
         private float _sayUntil, _refusalUntil;
 
-        public CommandPad(BattleViewEnv env, HandOpts opts, ICommandDesk desk)
+        public CommandPad(BattleViewEnv env, HandOpts opts, ICommandDesk desk, Func<DepictionFrame> frame)
         {
             _env = env ?? throw new ArgumentNullException(nameof(env));
             _opts = opts ?? throw new ArgumentNullException(nameof(opts));
             _desk = desk ?? throw new ArgumentNullException(nameof(desk));
+            _frame = frame ?? throw new ArgumentNullException(nameof(frame));
             _ground = BoxGraphic.Make(env.Layer.Panels, BoardCss, 0f, CommandLayout.BoardTop, L.W, L.H - CommandLayout.BoardTop, "command-ground").rectTransform;
             UiNode.Of(_ground).Z = -5;
             BoxGraphic.Make(_ground, "background: #e8a84c66;", 0f, 0f, L.W, 2f, "edge");
@@ -318,7 +320,7 @@ namespace Trial.Battle
         /// <summary>The traced techniques as one held card: what they cost, the HP they take, and the cell they end on.</summary>
         private CardFace HeldOf(IReadOnlyList<string> line, TracePlan plan)
         {
-            DepictionFrame frame = _env.Geom.FrameNow?.Invoke();
+            DepictionFrame frame = _frame();
             CardFace last = DepictionText.Find(_faces, line[line.Count - 1]);
             var face = new CardFace { Id = last?.Id ?? "", Name = last?.Name ?? "", Aim = CardAim.Self, Cost = line.Count, Kind = last?.Kind ?? CardKind.Skill };
             if (frame != null)
