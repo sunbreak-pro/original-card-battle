@@ -117,6 +117,8 @@ namespace Depiction.Bridge
             frame.StanceHint = "";
             frame.Player.Stances = new List<StanceRow>();
             frame.Player.Statuses.InsertRange(0, CommandChips.OfPlayer(battle));
+            frame.Player.Strengthened = battle.Focus > 0;
+            frame.Player.Tone = battle.Stance == CommandStance.Water ? StrengthTone.Water : battle.Stance == CommandStance.Shifting ? StrengthTone.Moon : StrengthTone.Ember;
             for (int k = 0; k < frame.Enemies.Count && k < battle.Core.Enemies.Count; k++)
             {
                 CombatantState body = (answered != null && answered.Contains(k) ? _command : battle).Core.Enemies[k].Body;

@@ -1,9 +1,9 @@
 // The command battle's preparation: what to set out to, the 流派, and the techniques to take (ui-design-base-v1 §6.8). The page is
 // the prototype's first one (command-battle/game: game.js prep, next.js); its words and places are PrepTable's, its rules are
-// TechniquePrep's. A choice redraws the whole page at the same scroll.
+// TechniquePrep's. Nothing scrolls, and a choice redraws the whole page.
 //
-// The board of the twelve places lies over the page, in its own place until that is scrolled past and then at the top. A
-// technique is moved by pulling it there, from the board or from the list, or by pressing it and then the other place.
+// A technique is moved by pulling it to a place, from the board or from the list, or by pressing it and then the other place.
+// What one does is said on the board's last line while the pointer is on it.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,9 +23,8 @@ namespace Trial.Meta
         private readonly PrepCtx _ctx;
         private readonly TechniquePrep _prep;
         private readonly MetaSound _sound;
-        private readonly RectTransform _root, _content, _foot;
+        private readonly RectTransform _root, _content, _foot, _pop;
         private readonly SceneClock _clock;
-        private readonly ScrollArea _scroll;
         private readonly HeaderBar _header;
         private readonly FocusScope _scope;
         private readonly Styler _fade;
@@ -34,9 +33,18 @@ namespace Trial.Meta
         private PrepGoal _goal;
         private bool _alive = true, _busy, _rules;
 
+        private enum Leaf
+        {
+            None,
+            How,
+            Find,
+        }
+
+        /// <summary>The panel opened by one of the upper right's buttons.</summary>
+        private Leaf _leaf;
+
         private readonly RectTransform _board, _pullLayer;
         private readonly List<(TechniquePlate Plate, string Id)> _seats = new List<(TechniquePlate, string)>();
-        private float _boardY;
         private TextMeshProUGUI _hint;
 
         /// <summary>The technique pressed on the board, which waits for the place to change with.</summary>
@@ -66,13 +74,10 @@ namespace Trial.Meta
             BoxGraphic.Make(_root, "background: #25292c;", page.X, page.Y, page.W, page.H, "ground");
             float shown = page.H / MetaUtil.H;
             ArtImage.Lay(_root, StoneArt.Part("stone-wide"), page.X, page.Y, page.W, page.H, 0f, (1f - shown) / 2f, 1f, shown, "stone");
-            _scroll = ScrollArea.Make(_root, "ocbg-meta-prep-page", page.X, page.Y, page.W, page.H);
-            _content = _scroll.Content;
-            _board = BoxGraphic.Make(_scroll.Viewport, "background: #23272a; box-shadow: 0 15px 21px -12px #000c;", PrepTable.BoardX, 0f, PrepTable.BoardW, PrepTable.BoardH, "ocbg-meta-prep-board").rectTransform;
-            _board.GetComponent<BoxGraphic>().raycastTarget = true;   // the list under it takes no press through it
-            _scroll.Scrolled += PlaceBoard;
+            _content = Ui.Div(_root, "ocbg-meta-prep-page", page.X, page.Y, page.W, page.H);
+            _board = BoxGraphic.Make(_root, "background: #23272a; box-shadow: 0 15px 21px -12px #000c;", page.X + PrepTable.BoardX, page.Y + PrepTable.BoardY, PrepTable.BoardW, PrepTable.BoardH, "ocbg-meta-prep-board").rectTransform;
             _foot = Ui.Div(_root, "ocbg-meta-prep-foot", 0f, 0f, MetaUtil.W, MetaUtil.H);
-
+            _pop = Ui.Div(_root, "ocbg-meta-prep-pop", page.X, page.Y, page.W, page.H);
             _pullLayer = Ui.Div(_root, "ocbg-meta-prep-pull", 0f, 0f, MetaUtil.W, MetaUtil.H);
             UiNode.Of(_pullLayer).PointerEvents = PointerEvents.None;
 
@@ -80,6 +85,7 @@ namespace Trial.Meta
             if (ctx.OnJournal == null) _header.SetButton(HeaderButtonKind.Journal, HeaderButtonState.Off);
             if (ctx.OnSettings == null) _header.SetButton(HeaderButtonKind.Settings, HeaderButtonState.Off);
 
+            if (ctx.Taught.Count > 0) _said = PrepTable.Taught(ctx.Taught.Select(CommandText.NameOf));
             Draw();
             _fade = Styler.Of(MetaStyle.Fade(_root), o: 1f);
             _clock.Tween(_fade, "o", 0f, 420f, Ease.Out).Forget();
@@ -101,86 +107,96 @@ namespace Trial.Meta
             _seats.Clear();
             _rules = _ctx.Settings?.TraceWaits ?? true;
 
-            float y = DrawPage(PrepTable.PadTop) + PrepTable.PadBottom;
-            _content.sizeDelta = new Vector2(PrepTable.Page.W, y);
-            _scroll.ScrollHeight = y;
-            _scroll.Refresh();
-            PlaceBoard();
-            DrawNext();
-            if (focused >= 0 && focused < _scope.Items.Count) Focus.Set(_scope.Items[focused]);
-        }
-
-        private float DrawPage(float y)
-        {
-            y = Words(PrepTable.Title, StoneArt.Display(69f, StoneArt.Ink), y) + 21f;
-            y = DrawGoals(y) + 6f;
-            foreach (string rule in PrepTable.Rules(_rules)) y = Words(rule, Plain(StoneArt.Ink), y) + 10f;
-            if (_ctx.Taught.Count > 0) y = Words(PrepTable.Taught(_ctx.Taught.Select(CommandText.NameOf)), Plain(StoneArt.Amber), y) + 10f;
-
-            y = Words(PrepTable.SchoolsHead, StoneArt.Display(33f, StoneArt.Ink), y + PrepTable.SectionGap) + 10f;
-            y = Words(PrepTable.SchoolsNote(_goal), Plain(StoneArt.Ink), y) + 10f;
+            DrawHead();
             IReadOnlyList<SchoolEntry> schools = _prep.Schools;
-            foreach (SchoolEntry school in schools) y = DrawSchool(school, y) + PrepTable.RowGap;
-
-            _boardY = y + PrepTable.SectionGap - PrepTable.RowGap;
+            for (int i = 0; i < schools.Count; i++) DrawSchool(schools[i], PrepTable.SchoolX(i));
+            DrawDetails(schools.First(s => s.Id == _prep.Lineage));
             DrawBoard();
-            y = _boardY + PrepTable.BoardH;
-            SchoolEntry own = schools.First(s => s.Id == _prep.Lineage);
-            y = DrawTechniques(own.Name + "の技", PrepTable.MarkOf(own.Id), own.Own, y + 27f);
-            y = DrawTechniques(PrepTable.CommonHead, null, _ctx.Prep.Common, y + PrepTable.SectionGap);
-            IReadOnlyList<string> feats = CommandText.FeatsLeft(_ctx.Prep.Common.Where(t => t.Held).Select(t => t.Id).ToList());
-            if (feats.Count == 0) return y;
-            y = Words(PrepTable.FeatsHead, Plain(StoneArt.Dim), y + 24f) + 6f;
-            foreach (string feat in feats) y = Words(feat, Plain(StoneArt.Ink), y) + 4f;
-            return Words(PrepTable.FeatsNote, Plain(StoneArt.Dim), y);
+            for (int i = 0; i < PrepTable.Columns.Count; i++) DrawColumn(i);
+            DrawNext();
+            DrawPop();
+            if (focused >= 0 && focused < _scope.Items.Count) Focus.Set(_scope.Items[focused]);
         }
 
         private static TextStyle Plain(Rgba color) => new TextStyle { Family = Family.Body, Weight = 400, Size = 22.5f, LineHeight = 36f, Color = color, WhiteSpace = WhiteSpace.PreLine };
 
-        /// <summary>A heading or a paragraph down the page's left side; the y under it.</summary>
-        private float Words(string text, TextStyle style, float y)
+        private void DrawHead()
         {
-            float h = Ocb.TextHeight(text, style, PrepTable.TextW);
-            Label.Make(_content, text, style, PrepTable.Left, y, PrepTable.TextW, h);
-            return y + h;
-        }
-
-        private float DrawGoals(float y)
-        {
-            TextStyle name = StoneArt.Display(28.5f, StoneArt.Ink), note = Small(StoneArt.Dim);
-            float inner = PrepTable.GoalW - 2f * PrepTable.CardPadX;
-            PrepGoal[] goals = { PrepGoal.Explore, PrepGoal.Serpent };
-            float h = goals.Max(g => Ocb.TextHeight(PrepTable.GoalNote(g), note, inner)) + name.LineHeight + 2f * PrepTable.CardPadY;
-            for (int i = 0; i < goals.Length; i++)
+            const float mid = PrepTable.HeadY + PrepTable.HeadH / 2f;
+            TextStyle title = StoneArt.Display(45f, StoneArt.Ink);
+            Label.Make(_content, PrepTable.Title, title, PrepTable.Left, mid - title.LineHeight / 2f, null, null);
+            float x = PrepTable.GoalX;
+            foreach (PrepGoal goal in new[] { PrepGoal.Explore, PrepGoal.Serpent })
             {
-                PrepGoal goal = goals[i];
                 bool on = goal == _goal;
-                RectTransform el = Slab(PrepTable.Left + i * (PrepTable.GoalW + PrepTable.GoalGap), y, PrepTable.GoalW, h, on, false, null, () =>
+                TextStyle name = StoneArt.Display(25.5f, on ? StoneArt.Paper : StoneArt.Ink);
+                float tw = Ocb.TextWidth(PrepTable.GoalName(goal), name), w = tw + 2f * PrepTable.ButtonPadX;
+                RectTransform el = Slab(_content, x, mid - PrepTable.ButtonH / 2f, w, PrepTable.ButtonH, on, () =>
                 {
                     if (goal == _goal) return;
                     _goal = goal;
                     _sound.Play("uiClick");
                     Later(Draw);
                 });
-                Label.Make(el, PrepTable.GoalName(goal), name.WithColor(on ? StoneArt.Paper : StoneArt.Ink), PrepTable.CardPadX, PrepTable.CardPadY, inner, name.LineHeight);
-                Label.Make(el, PrepTable.GoalNote(goal), note.WithColor(on ? StoneArt.PaperDim : StoneArt.Dim), PrepTable.CardPadX, PrepTable.CardPadY + name.LineHeight, inner, h - name.LineHeight - 2f * PrepTable.CardPadY);
+                Label.Make(el, PrepTable.GoalName(goal), name, PrepTable.ButtonPadX, (PrepTable.ButtonH - name.LineHeight) / 2f, tw + 2f, name.LineHeight);
+                x += w + PrepTable.ButtonGap;
             }
-            return y + h;
+        }
+
+        // The buttons of the explanations and the one that is open, over the whole page: a press anywhere else closes it.
+        private void DrawPop()
+        {
+            Ui.Clear(_pop);
+            if (_leaf != Leaf.None) ClickArea.On(Ui.Div(_pop, "elsewhere", 0f, 0f, PrepTable.Page.W, PrepTable.Page.H)).Down += _ => Open(Leaf.None);
+            float right = PrepTable.Left + PrepTable.Width;
+            var buttons = new List<(string Word, bool On, Action Press)>
+            {
+                (PrepTable.HowWord, _leaf == Leaf.How, () => Open(Leaf.How)),
+                (PrepTable.FindWord, _leaf == Leaf.Find, () => Open(Leaf.Find)),
+            };
+            if (_ctx.OnJournal != null) buttons.Add((PrepTable.JournalWord, false, OpenJournal));
+            TextStyle words = Small(StoneArt.Ink);
+            float x = right - buttons.Sum(b => Ocb.TextWidth(b.Word, words) + 2f * PrepTable.ButtonPadX) - (buttons.Count - 1) * PrepTable.ButtonGap;
+            foreach ((string word, bool on, Action press) in buttons)
+            {
+                float tw = Ocb.TextWidth(word, words), w = tw + 2f * PrepTable.ButtonPadX;
+                RectTransform el = Slab(_pop, x, PrepTable.HeadY + (PrepTable.HeadH - PrepTable.ButtonH) / 2f, w, PrepTable.ButtonH, on, press);
+                Label.Make(el, word, words.WithColor(on ? StoneArt.Paper : StoneArt.Ink), PrepTable.ButtonPadX, (PrepTable.ButtonH - words.LineHeight) / 2f, tw + 2f, words.LineHeight);
+                x += w + PrepTable.ButtonGap;
+            }
+            if (_leaf == Leaf.None) return;
+
+            IReadOnlyList<TechniqueEntry> common = _prep.Common;
+            List<string> held = common.Where(t => t.Held).Select(t => t.Id).ToList();
+            IReadOnlyList<string> lines = _leaf == Leaf.How ? PrepTable.Rules(_rules) : PrepTable.Finding(held.Count, common.Count, CommandText.FeatsLeft(held));
+            TextStyle body = Plain(StoneArt.Ink);
+            float inner = PrepTable.PopW - 2f * PrepTable.PopPadX, h = lines.Sum(l => Ocb.TextHeight(l, body, inner) + 9f) - 9f + 2f * PrepTable.PopPadY, y = PrepTable.PopPadY;
+            BoxGraphic panel = BoxGraphic.Make(_pop, "box-sizing: border-box; background: #1a1e20; border: 3px solid #8b938f; box-shadow: 0 18px 39px #000c;", right - PrepTable.PopW, PrepTable.PopY, PrepTable.PopW, h, "panel");
+            panel.raycastTarget = true;   // a press on it does not close it
+            foreach (string line in lines)
+            {
+                float lh = Ocb.TextHeight(line, body, inner);
+                Label.Make(panel.rectTransform, line, body, PrepTable.PopPadX, y, inner, lh);
+                y += lh + 9f;
+            }
+        }
+
+        private void Open(Leaf leaf)
+        {
+            _sound.Play("uiClick");
+            _leaf = _leaf == leaf ? Leaf.None : leaf;
+            Later(Draw);
         }
 
         private static TextStyle Small(Rgba color) => new TextStyle { Family = Family.Body, Weight = 400, Size = 21f, LineHeight = 31.5f, Color = color, WhiteSpace = WhiteSpace.PreLine };
 
-        // One 流派 to a row, so that each is read by itself.
-        private float DrawSchool(SchoolEntry school, float y)
+        private void DrawSchool(SchoolEntry school, float x)
         {
             bool on = school.Id == _prep.Lineage;
             Rgba ink = on ? StoneArt.Paper : StoneArt.Ink;
-            TextStyle name = StoneArt.Display(42f, ink), tell = Plain(ink), names = tell.WithColor(ink);
-            tell.LineHeight = names.LineHeight = 35f;
-            names.Weight = 700;
-            float stanceH = Ocb.TextHeight(school.Stance, tell, PrepTable.TellW), ownH = Ocb.TextHeight(school.OwnNames, names, PrepTable.TellW);
-            float h = tell.LineHeight + stanceH + ownH + 2f * PrepTable.RowPadY;
-            RectTransform el = Slab(PrepTable.Left, y, PrepTable.Width, h, on, true, null, () =>
+            const float h = PrepTable.SchoolH;
+            TextStyle name = StoneArt.Display(34f, ink), way = Small(ink);
+            RectTransform el = Slab(_content, x, PrepTable.SchoolY, PrepTable.SchoolW, h, on, () =>
             {
                 if (!_prep.Choose(school.Id)) return;
                 _held = null;
@@ -190,25 +206,26 @@ namespace Trial.Meta
             var mark = ArtImage.Lay(el, StoneArt.Part(PrepTable.MarkOf(school.Id)), PrepTable.MarkX, (h - PrepTable.MarkSize) / 2f, PrepTable.MarkSize, PrepTable.MarkSize, 0f, 0f, 1f, 1f, "mark");
             if (mark && on) mark.color = Materials.VertexColor(Rgba.Hex(0x6b6b6b));   // the prototype's brightness(.42), light enough to keep the carving
 
-            float nameY = (h - name.LineHeight - tell.LineHeight) / 2f;
-            Label.Make(el, school.Name, name, PrepTable.NameX, nameY, PrepTable.NameW, name.LineHeight);
-            Label.Make(el, school.Way, tell, PrepTable.NameX, nameY + name.LineHeight, PrepTable.NameW, tell.LineHeight);
-            float ty = PrepTable.RowPadY;
-            Label.Make(el, school.SuitedTo, tell.WithColor(on ? Rgba.Hex(0x5a3208) : StoneArt.Amber), PrepTable.TellX, ty, PrepTable.TellW, tell.LineHeight);
-            Label.Make(el, school.Stance, tell, PrepTable.TellX, ty + tell.LineHeight, PrepTable.TellW, stanceH);
-            Label.Make(el, school.OwnNames, names, PrepTable.TellX, ty + tell.LineHeight + stanceH, PrepTable.TellW, ownH);
-            string[] counts = { PrepTable.TechniquesLead + school.Techniques + "/" + school.AllTechniques, PrepTable.ChainsLead + school.Found + "/" + school.Chains };
-            for (int i = 0; i < counts.Length; i++)
-            {
-                float w = Ocb.TextWidth(counts[i], tell) + 2f;
-                Label.Make(el, counts[i], tell, PrepTable.Width - PrepTable.ChainsRight - w, h / 2f + (i - 1) * tell.LineHeight, w, tell.LineHeight);
-            }
-            return y + h;
+            float y = (h - name.LineHeight - way.LineHeight) / 2f, w = PrepTable.SchoolW - PrepTable.NameX - 12f;
+            Label.Make(el, school.Name, name, PrepTable.NameX, y, w, name.LineHeight);
+            Label.Make(el, school.Way, way, PrepTable.NameX, y + name.LineHeight, w, way.LineHeight);
+            if (PrepTable.SuitedTo(_goal) != school.Id) return;
+            TextStyle suited = StoneArt.Body(18f, on ? Rgba.Hex(0x5a3208) : StoneArt.Gold);
+            float sw = Ocb.TextWidth(PrepTable.NextFoe, suited) + 2f;
+            Label.Make(el, PrepTable.NextFoe, suited, PrepTable.SchoolW - 18f - sw, 12f, sw, suited.LineHeight);
         }
 
-        // ================================================================================ the board
+        private void DrawDetails(SchoolEntry school)
+        {
+            TextStyle text = new TextStyle { Family = Family.Body, Weight = 400, Size = 21.75f, LineHeight = PrepTable.DetailLine, Color = StoneArt.Ink, WhiteSpace = WhiteSpace.PreLine, RichText = true };
+            string counts = PrepTable.Counts(school.Techniques, school.AllTechniques, school.Found, school.Chains);
+            Label.Make(_content, Colored(PrepTable.Suits(school.SuitedTo), StoneArt.Gold) + "　" + Colored(counts, StoneArt.Dim) + "\n" + Colored(school.StanceName, StoneArt.Gold) + "　" + school.Stance,
+                text, PrepTable.Left + 6f, PrepTable.DetailY, PrepTable.Width - 12f, PrepTable.DetailH);
+        }
 
-        private void PlaceBoard() => UiNode.Of(_board).Y = Mathf.Max(0f, _boardY - _scroll.ScrollTop);
+        private static string Colored(string text, Rgba color) => Materials.ColorTag(color) + text + "</color>";
+
+        // ================================================================================ the board
 
         private void DrawBoard()
         {
@@ -232,7 +249,10 @@ namespace Trial.Meta
                 PrepTable.SeatsY + CommandSeats.RingY * k, CommandSeats.RingW * k, CommandSeats.RingH * k, "ring");
             for (int i = 0; i < CommandSeats.Count; i++) DrawSeat(i);
 
-            _hint = Label.Make(_board, "", Plain(StoneArt.Ink), PrepTable.BoardPadX, PrepTable.HintY, PrepTable.Width, PrepTable.HintH);
+            TextStyle line = Plain(StoneArt.Ink).WithOverflow(TextOverflow.Ellipsis);
+            line.WhiteSpace = WhiteSpace.NoWrap;
+            line.RichText = true;
+            _hint = Label.Make(_board, "", line, PrepTable.BoardPadX, PrepTable.HintY, PrepTable.Width, PrepTable.HintH);
             Tell(null);
         }
 
@@ -314,8 +334,8 @@ namespace Trial.Meta
         private void Tell(string id)
         {
             if (!_hint) return;
-            TechniqueEntry entry = id == null ? null : TechniquePrep.Entry(id);
-            MetaUtil.SetText(_hint, entry != null ? entry.Name + "　" + entry.Text : _said.Length > 0 ? _said
+            TechniqueEntry entry = id == null ? null : _prep.Mine(id);
+            MetaUtil.SetText(_hint, entry != null ? entry.Name + "　" + entry.Text + Colored(PrepTable.LitWords(entry.Lit), StoneArt.Gold) + Colored(PrepTable.GrowWords(entry.ToGrow), StoneArt.Dim) : _said.Length > 0 ? _said
                 : _held != null ? PrepTable.HeldHint(CommandText.NameOf(_held)) : PrepTable.BoardHint);
         }
 
@@ -426,8 +446,7 @@ namespace Trial.Meta
 
         private int SeatAt(Vector2 at)
         {
-            float x = at.x - PrepTable.Page.X - PrepTable.BoardX, y = at.y - PrepTable.Page.Y - UiNode.Of(_board).Y;
-            if (at.y < PrepTable.Page.Y) return -1;
+            float x = at.x - PrepTable.Page.X - PrepTable.BoardX, y = at.y - PrepTable.Page.Y - PrepTable.BoardY;
             for (int i = 0; i < CommandSeats.Count; i++)
             {
                 TableBox b = PrepTable.Seat(i);
@@ -438,68 +457,68 @@ namespace Trial.Meta
 
         // ================================================================================ the list
 
-        private float DrawTechniques(string title, string mark, IReadOnlyList<TechniqueEntry> entries, float y)
+        private void DrawColumn(int column)
         {
-            TextStyle head = StoneArt.Display(36f, StoneArt.Ink);
-            float x = PrepTable.Left;
-            if (mark != null && ArtImage.Lay(_content, StoneArt.Part(mark), x, y - 3f, 54f, 54f, 0f, 0f, 1f, 1f, "mark")) x += 72f;
-            Label.Make(_content, title, head, x, y, null, null);
-            y += head.LineHeight + 9f;
-            BoxGraphic.Make(_content, "background: #ffffff2b;", PrepTable.Left, y, PrepTable.Width, 1.5f, "rule");
-            y += 16f;
-            float bottom = y;
-            for (int i = 0; i < _roles.Length; i++)
+            CommandRole role = PrepTable.Columns[column];
+            TextStyle head = Small(StoneArt.Dim), lack = StoneArt.Body(19.5f, StoneArt.Dim);
+            head.Weight = 600;
+            float x = PrepTable.ColumnX(column);
+            Label.Make(_content, PrepTable.RoleWord(role), head, x, PrepTable.ListY, null, null);
+            int unfound = _prep.Unfound(role);
+            if (unfound > 0)
             {
-                float cx = PrepTable.Left + PrepTable.ColumnX(i), cy = y;
-                TextStyle kind = Plain(StoneArt.Dim);
-                kind.Weight = 600;
-                Label.Make(_content, PrepTable.RoleWord(_roles[i]), kind, cx, cy, PrepTable.ColumnW, kind.LineHeight);
-                cy += kind.LineHeight + 10f;
-                foreach (TechniqueEntry entry in entries.Where(e => e.Held && e.Role == _roles[i])) cy = DrawTechnique(entry, cx, cy) + PrepTable.CardGap;
-                int unfound = entries.Count(e => !e.Held && e.Role == _roles[i]);
-                if (unfound > 0)
-                {
-                    TextStyle lack = Plain(StoneArt.Dim);
-                    Label.Make(_content, PrepTable.Unfound(unfound), lack, cx, cy, PrepTable.ColumnW, lack.LineHeight);
-                    cy += lack.LineHeight + PrepTable.CardGap;
-                }
-                bottom = Mathf.Max(bottom, cy - PrepTable.CardGap);
+                float w = Ocb.TextWidth(PrepTable.Unfound(unfound), lack) + 2f;
+                Label.Make(_content, PrepTable.Unfound(unfound), lack, x + PrepTable.ColumnW - w, PrepTable.ListY + 1f, w, lack.LineHeight);
             }
-            return bottom;
+            IReadOnlyList<TechniqueEntry> entries = _prep.InHand(role);
+            bool full = _prep.CountOf(role) >= TechniquePrep.SeatsPerRole && (_held == null || TechniquePrep.Entry(_held).Role != role);
+            for (int i = 0; i < entries.Count; i++) DrawChip(entries[i], PrepTable.Chip(column, i, entries.Count), full);
         }
 
-        private float DrawTechnique(TechniqueEntry entry, float x, float y)
+        private void DrawChip(TechniqueEntry entry, TableBox b, bool full)
         {
-            bool on = _prep.Has(entry.Id), full = !on && _prep.CountOf(entry.Role) >= TechniquePrep.SeatsPerRole;
-            float w = PrepTable.ColumnW, inner = w - 2f * PrepTable.CardPadX;
-            TextStyle name = StoneArt.Display(28.5f, on ? StoneArt.Paper : StoneArt.Ink), text = Small(on ? StoneArt.PaperDim : StoneArt.Dim);
-            string body = entry.Text + (entry.Lit.Length > 0 ? "\n" + PrepTable.LitLead + entry.Lit : "");
-            float bodyH = Ocb.TextHeight(body, text, inner), h = name.LineHeight + bodyH + 2f * PrepTable.CardPadY;
-            RectTransform el = Slab(x, y, w, h, on, false, entry.Id, () => PressInList(entry));
-            if (full) UiNode.Of(el).Opacity = .5f;
-            Label.Make(el, entry.Name, name, PrepTable.CardPadX, PrepTable.CardPadY, inner, name.LineHeight);
-            Label.Make(el, body, text, PrepTable.CardPadX, PrepTable.CardPadY + name.LineHeight, inner, bodyH);
-            return y + h;
+            bool on = _prep.Has(entry.Id);
+            RectTransform el = Ui.Div(_content, "technique", b.X, b.Y, b.W, b.H);
+            if (full && !on) UiNode.Of(el).Opacity = .5f;
+            TechniquePlate plate = TechniquePlate.Lay(el, entry.Lineage, entry.Corners, b.W, b.H);
+            StoneState state = on ? StoneState.Chosen : StoneState.Plain;
+            plate.Show(state, _prep.RankOf(entry.Id));
+            TextStyle st = StoneArt.Display(24f, TechniquePlate.DarkWords(entry.Lineage, state) ? StoneArt.Paper : StoneArt.Ink);
+            float room = b.W - 18f, w = Ocb.TextWidth(entry.Name, st);
+            if (w > room)
+            {
+                st = st.WithSize(st.Size * room / w, st.LineHeight);
+                w = room;
+            }
+            Label.Make(el, entry.Name, st, (b.W - w) / 2f, (b.H - st.LineHeight) / 2f, w + 4f, st.LineHeight);
+            if (entry.New)
+            {
+                BoxGraphic tag = BoxGraphic.Make(el, "background: #ffd89a;", b.W - 24f, -9f, 30f, 27f, "new");
+                TextStyle word = StoneArt.Body(18f, StoneArt.Paper, 700);
+                float tw = Ocb.TextWidth(PrepTable.NewMark, word);
+                Label.Make(tag.rectTransform, PrepTable.NewMark, word, (30f - tw) / 2f, (27f - word.LineHeight) / 2f, tw + 2f, word.LineHeight);
+            }
+            void Light(bool lit)
+            {
+                plate.Show(on ? StoneState.Chosen : lit ? StoneState.Hot : StoneState.Plain, _prep.RankOf(entry.Id));
+                Tell(lit ? entry.Id : null);
+            }
+            Grip(el, entry.Id, () => PressInList(entry), Light);
+            _scope.Add(el, () => Press(() => PressInList(entry)), Light);
         }
 
         /// <summary>A stone to press: pale while it is the one chosen, its rim lit under the pointer or the focus.</summary>
-        private RectTransform Slab(float x, float y, float w, float h, bool on, bool large, string id, Action press)
+        private RectTransform Slab(RectTransform parent, float x, float y, float w, float h, bool on, Action press)
         {
-            RectTransform el = Ui.Div(_content, "slab", x, y, w, h);
+            RectTransform el = Ui.Div(parent, "slab", x, y, w, h);
             StonePlate plain = on ? StonePlate.Pale : StonePlate.Plain;
-            ArtPlate plate = large ? StoneArt.LayPanel(el, plain, w, h, PrepTable.Corner) : StoneArt.LayPlate(el, plain, w, h, PrepTable.Corner);
+            ArtPlate plate = StoneArt.LayPlate(el, plain, w, h);
             void Light(bool lit)
             {
-                StonePlate now = lit && !on ? StonePlate.Hot : plain;
-                if (plate) plate.Art = large ? StoneArt.Panel(now) : StoneArt.Plate(now);
+                if (plate) plate.Art = StoneArt.Plate(lit && !on ? StonePlate.Hot : plain);
             }
-            Grip(el, id, press, Light);
-            float over = 20f + (id == null ? 0f : PrepTable.BoardH);   // the list lies under the board
-            _scope.Add(el, () => Press(press), ring =>
-            {
-                Light(ring);
-                if (ring) _scroll.ScrollIntoView(y - over, h + over + 20f, true);
-            });
+            Grip(el, null, press, Light);
+            _scope.Add(el, () => Press(press), Light);
             return el;
         }
 
@@ -592,7 +611,8 @@ namespace Trial.Meta
                     return true;
                 case "Escape":
                     if (e.Repeat) return true;
-                    if (_held == null) OpenSettings();
+                    if (_leaf != Leaf.None) Open(Leaf.None);
+                    else if (_held == null) OpenSettings();
                     else
                     {
                         _held = null;
@@ -603,12 +623,6 @@ namespace Trial.Meta
                 case "J":
                     if (!e.Repeat) OpenJournal();
                     return true;
-                case "ArrowDown": _scroll.ScrollBy(100f, true); return true;
-                case "ArrowUp": _scroll.ScrollBy(-100f, true); return true;
-                case "PageDown": _scroll.ScrollBy(PrepTable.Page.H - 120f, true); return true;
-                case "PageUp": _scroll.ScrollBy(120f - PrepTable.Page.H, true); return true;
-                case "Home": _scroll.ScrollTo(0f, true); return true;
-                case "End": _scroll.ScrollTo(_scroll.MaxScroll, true); return true;
                 default: return false;
             }
         }

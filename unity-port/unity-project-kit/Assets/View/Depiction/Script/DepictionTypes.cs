@@ -373,6 +373,9 @@ namespace Depiction
         /// <summary>The gap N on the tag at the unit's feet ("2"). Required when <see cref="HasRange"/>.</summary>
         public string RangeGlyph = "";
         public List<StatusChip> Statuses = new List<StatusChip>();
+        /// <summary>command_battle_v1 §5.2.3: the next attack is strengthened, which lights the hero from behind, in this tone.</summary>
+        public bool Strengthened;
+        public StrengthTone Tone;
         /// <summary>
         /// Whose art the figure wears (#288): the enemy's id, as the art folder is named
         /// (<see cref="CharacterArt"/>). Empty, or an id with no art, keeps the placeholder silhouette.

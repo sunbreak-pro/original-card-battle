@@ -130,9 +130,9 @@ namespace Depiction
         internal sealed class Motion
         {
             public readonly Key[] Keys;
-            public readonly float Blow, Held, TrailFrom, TrailUntil, TrailSeconds;
+            public readonly float Blow, Held, TrailFrom, TrailUntil, TrailSeconds, Light, LightUntil, GatherUntil;
 
-            public Motion(Key[] keys, float blow, float held, float trailFrom, float trailUntil, float trailSeconds)
+            public Motion(Key[] keys, float blow, float held, float trailFrom, float trailUntil, float trailSeconds, float light = 0f, float lightUntil = 0f, float gatherUntil = 0f)
             {
                 Keys = keys;
                 Blow = blow;
@@ -140,6 +140,9 @@ namespace Depiction
                 TrailFrom = trailFrom;
                 TrailUntil = trailUntil;
                 TrailSeconds = trailSeconds;
+                Light = light;
+                LightUntil = lightUntil;
+                GatherUntil = gatherUntil;
             }
         }
 
@@ -262,6 +265,12 @@ namespace Depiction
 
         /// <summary>The light behind the blade, oldest first; empty but for the cut itself.</summary>
         public IReadOnlyList<RigTrailPoint> Trail => _trail;
+
+        /// <summary>How strong the light round him is in the motion that plays (StrengthLight), 0 when it has none of its own now.</summary>
+        public float Light => _motion != null && _time < _motion.LightUntil ? _motion.Light : 0f;
+
+        /// <summary>The blade draws motes of light in.</summary>
+        public bool Gathers => _motion != null && _time < _motion.GatherUntil;
 
         /// <summary>A wind-up is hurried at most this much to meet the blow's beat; what is left of it is not shown.</summary>
         private const float MostHurry = 2.5f;

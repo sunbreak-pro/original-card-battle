@@ -23,7 +23,16 @@ namespace Trial.Kit
         public OcbElement MoveFrame { get; internal set; }
         /// <summary>The command battle's cell: a thin leaning outline, red where an omen aims and gold where the hero will stand.</summary>
         public bool Leaning { get; internal set; }
+        /// <summary>The leaning cell's own outline, and the brighter one of a cell the hero can go to; null on the card battle's tile.</summary>
+        internal PathGraphic Cell, OpenCell;
         private float _clipHidden = -1f;
+
+        /// <summary>It lies before the nearest enemy, and stands out a little more.</summary>
+        public void SetOpen(bool open)
+        {
+            if (Cell) Cell.enabled = !open;
+            if (OpenCell) OpenCell.enabled = open;
+        }
 
         /// <summary>The reach light and its bar together (floor.js drawReach sets both).</summary>
         public float ReachOpacity
@@ -93,8 +102,9 @@ namespace Trial.Kit
             return el;
         }
 
-        // The prototype's .cell, .cell.aim and .cell.to (command-battle/game/index.html).
+        // The prototype's .cell, .cell.free, .cell.aim and .cell.to (command-battle/game/index.html).
         private static readonly Rgba CellFill = Rgba.Hex(0xffffff).WithAlpha(0x0d / 255f), CellEdge = Rgba.Hex(0xffffff).WithAlpha(0.2f),
+            OpenFill = Rgba.Hex(0xffffff).WithAlpha(0x1f / 255f), OpenEdge = Rgba.Hex(0xffffff).WithAlpha(0x73 / 255f),
             AimFill = Rgba.Hex(0xff1f4f).WithAlpha(0.5f), AimEdge = Rgba.Hex(0xff1f4f), GoalFill = Rgba.Hex(0xf0b44e).WithAlpha(0x88 / 255f), GoalEdge = Rgba.Hex(0xe8a84c);
         private const float Lean = 0.4452f;   // tan 24°
 
@@ -105,7 +115,9 @@ namespace Trial.Kit
             el.Leaning = true;
             el.Node.W = w;
             el.Node.H = h;
-            LeaningCell(el.Root, w, h, CellFill, CellEdge, 1f);
+            el.Cell = LeaningCell(el.Root, w, h, CellFill, CellEdge, 1f);
+            el.OpenCell = LeaningCell(el.Root, w, h, OpenFill, OpenEdge, 1f);
+            el.SetOpen(false);
             el.ThreatBox = El(el.Root, "threat-box");
             UiNode.Of(el.ThreatBox).Place(0f, 0f, w, h);
             el.Reach = Make<OcbElement>(el.Root, "ocb-tile-reach", "position: absolute;");
@@ -116,13 +128,14 @@ namespace Trial.Kit
             return el;
         }
 
-        private static void LeaningCell(RectTransform parent, float w, float h, Rgba fill, Rgba edge, float line)
+        private static PathGraphic LeaningCell(RectTransform parent, float w, float h, Rgba fill, Rgba edge, float line)
         {
             float lean = Lean * h / 2f, i = line / 2f;
             string d = "M" + Num(lean + i) + " " + Num(i) + "H" + Num(w + lean - i) + "L" + Num(w - lean - i) + " " + Num(h - i) + "H" + Num(i - lean) + "Z";
             PathGraphic g = PathGraphic.Make(parent, 0f, 0f, w, h, "cell");
             g.AddFill(d, fill);
             g.AddStroke(d, edge, line);
+            return g;
         }
 
         /// <summary>How red an aimed cell is, and one that meets a boundary (battle-visual-v1 §4.2).</summary>

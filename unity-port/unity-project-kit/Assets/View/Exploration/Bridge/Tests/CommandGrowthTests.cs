@@ -250,7 +250,8 @@ namespace Exploration.Bridge.Tests
             Assert.That((fallen.Techniques.Count, fallen.Lapsed), Is.EqualTo((0, (IReadOnlyList<string>)new[] { "fang", "knot", "root" })));
             Assert.That(CommandGrowth.KitFor(fallen, 1).Commands, Is.EquivalentTo(LineageCatalog.Get("shadow").First));
 
-            TechniqueEntry fang = CommandGrowth.PrepFor(fallen, "shadow", null).Schools[0].Own.Single(t => t.Id == "fang");
+            TechniquePrep prep = CommandGrowth.PrepFor(fallen, "shadow", null);
+            TechniqueEntry fang = prep.OutOfUse(Depiction.CommandRole.Attack).Single(t => t.Id == "fang");
             Assert.That((fang.Held, fang.Condition), Is.EqualTo((false, CommandText.ConditionOf("fang"))));
 
             var five = Enumerable.Repeat((BattleEvent)new CommandUsed(CommandCatalog.Get("veil"), false), 5);

@@ -10,10 +10,10 @@ namespace Depiction
     {
         private readonly struct Row
         {
-            public readonly float Wound, Blow, Held, Home, TrailFrom, TrailUntil, TrailSeconds;
+            public readonly float Wound, Blow, Held, Home, TrailFrom, TrailUntil, TrailSeconds, Light, LightUntil, GatherUntil;
             public readonly string Keys;
 
-            public Row(float wound, float blow, float held, float home, float trailFrom, float trailUntil, float trailSeconds, string keys)
+            public Row(float wound, float blow, float held, float home, float trailFrom, float trailUntil, float trailSeconds, float light, float lightUntil, float gatherUntil, string keys)
             {
                 Wound = wound;
                 Blow = blow;
@@ -22,6 +22,9 @@ namespace Depiction
                 TrailFrom = trailFrom;
                 TrailUntil = trailUntil;
                 TrailSeconds = trailSeconds;
+                Light = light;
+                LightUntil = lightUntil;
+                GatherUntil = gatherUntil;
                 Keys = keys;
             }
         }
@@ -63,7 +66,7 @@ namespace Depiction
             string[] parts = row.Keys.Split(';');
             var keys = new FigureRig.Key[parts.Length];
             for (int i = 0; i < parts.Length; i++) keys[i] = KeyOf(parts[i].Trim().Split(' '));
-            return Read[name] = new FigureRig.Motion(keys, row.Blow, row.Held, row.TrailFrom, row.TrailUntil, row.TrailSeconds);
+            return Read[name] = new FigureRig.Motion(keys, row.Blow, row.Held, row.TrailFrom, row.TrailUntil, row.TrailSeconds, row.Light, row.LightUntil, row.GatherUntil);
         }
 
         private static FigureRig.Key KeyOf(string[] words)

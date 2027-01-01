@@ -18,6 +18,8 @@
 //
 // Departs from the JS (2026-12-31 Koudai-san): an aimed cell is solid red, not striped once per enemy, and with two or three
 // enemies the face of each stands on every cell it aims at.
+//
+// In the command battle (Ocb.LeaningTile) a cell a living enemy stands on is not drawn (2027-01-01 Koudai-san).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -119,6 +121,8 @@ namespace Trial.Battle
             public Rgba Fill;
             public Rgba Rule;
             public bool Threat;
+            /// <summary>A living enemy stands on it.</summary>
+            public bool Held;
             public int Fade;
             /// <summary>The faces over the cell, in front of the feet that stand on it; null without one.</summary>
             public UiNode Marks;
@@ -143,6 +147,7 @@ namespace Trial.Battle
             public int Unit;
             public OcbFace Face;
             public bool Down;
+            public int Cell, Size;
             public List<int> AimCells = NoCells;
             public List<int> DenseCells = NoCells;
             public List<int> MoveCells = NoCells;
@@ -163,6 +168,8 @@ namespace Trial.Battle
                     Unit = k,
                     Face = faces[k],
                     Down = e.Unit != null && e.Unit.Down,
+                    Cell = e.Cell,
+                    Size = e.Size,
                     AimCells = e.AimCells ?? NoCells,
                     DenseCells = e.DenseCells ?? NoCells,
                     MoveCells = e.MoveCells ?? NoCells,
@@ -408,6 +415,7 @@ namespace Trial.Battle
             // nowhere and stayed red through its whole fall.
             bool several = enemies.Count > 1;
             List<Foe> foes = FoesOf(floor, enemies, several);
+            if (_leaning) ShowCells(floor, enemies);
             for (int i = 0; i < _tiles.Count; i++)
             {
                 TileState t = _tiles[i];
@@ -501,6 +509,26 @@ namespace Trial.Battle
             ApplyLine();
         }
 
+        // command_battle_v1 §5.2.3: a cell a living enemy stands on is not drawn, and the ones before the nearest stand out.
+        private void ShowCells(FloorFrame floor, List<EnemyCells> enemies)
+        {
+            var standing = new List<(int Cell, int Size)>();
+            foreach (EnemyCells e in enemies)
+                if (e != null && !e.Down && e.Cell > 0 && !_retiredUnits.Contains(e.Unit) && !(_soloRetired && enemies.Count == 1)) standing.Add((e.Cell, e.Size));
+            if (enemies.Count == 0 && floor.EnemyCell > 0 && !_soloRetired) standing.Add((floor.EnemyCell, floor.EnemySize));
+            int nearest = int.MaxValue;
+            foreach ((int cell, int _) in standing) nearest = Math.Min(nearest, cell);
+            for (int i = 0; i < _tiles.Count; i++)
+            {
+                TileState t = _tiles[i];
+                int c = i + 1;
+                t.Held = standing.Exists(s => c >= s.Cell && c < s.Cell + Math.Max(1, s.Size));
+                t.El.Node.Visible = !t.Held;
+                if (t.Marks) t.Marks.Visible = !t.Held;
+                t.El.SetOpen(c < nearest);
+            }
+        }
+
         /// <summary>
         /// The standing enemies bind draws (floor.js:244-246): none once the aim is retired; each enemy of the frame's list that is
         /// not down nor retired (nor the retired one enemy of a one-enemy list); else the frame's one enemy at 45°, unless it is
@@ -576,6 +604,7 @@ namespace Trial.Battle
             t.Marks = UiNode.Of(row);
             t.Marks.Place(_camera.TileLeft(c), AimIcons.Top(size));
             t.Marks.Z = MarksZ;
+            t.Marks.Visible = !t.Held;
             for (int k = 0; k < threats.Count; k++)
             {
                 RectTransform el = Ocb.Face(row, threats[k].Face, size, AimIcons.Rim, AimIcons.Edge);
@@ -757,6 +786,8 @@ namespace Trial.Battle
             Unit = e.Unit,
             Face = e.Face,
             Down = e.Down,
+            Cell = e.Cell,
+            Size = e.Size,
             AimCells = aim,
             DenseCells = dense,
             MoveCells = move,

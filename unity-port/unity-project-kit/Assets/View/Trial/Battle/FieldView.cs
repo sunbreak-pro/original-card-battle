@@ -1081,6 +1081,11 @@ namespace Trial.Battle
             Dress(p, FieldArt.SilhouetteOf(UnitSide.Player, playerArt, _sizePlayer), playerPicture,
                 _camera.HeroHeight, "");
             SetDown(UnitSide.Player, frame.Player != null && frame.Player.Down);
+            if (p.Rig != null && frame.Player != null)
+            {
+                p.Rig.Strengthened = frame.Player.Strengthened && !p.Falling;
+                p.Rig.Tone = frame.Player.Tone;
+            }
             // ApplyFloor: the player stands on its cells now; each enemy's home is its cells (the next return or snap moves it).
             p.HomeX = fl != null && _floor.Shown ? StandX(p, fl.PlayerCell, _sizePlayer) : NoFloorXPlayer;
             p.T[(int)Ch.Pos]++;

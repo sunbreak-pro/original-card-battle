@@ -1,11 +1,14 @@
 using System.Collections.Generic;
+using System.Linq;
+using CommandCore;
 using Depiction;
+using Depiction.Bridge;
 using NUnit.Framework;
 using Trial.Bridge;
 
 namespace Trial.Bridge.Tests
 {
-    /// <summary>The preparation page's fixed places: the board's twelve places stand on the board and apart, clear of its heading and its hint.</summary>
+    /// <summary>The preparation page's fixed places: the board's twelve places stand on the board and apart, and nothing runs off the screen.</summary>
     [TestFixture]
     public class PrepTableTests
     {
@@ -26,10 +29,28 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void TheBoard_LeavesRoomForTheListUnderIt()
+        public void ThePage_IsOnTheScreenAtOnce_WithEveryTechniqueInHand()
         {
             Assert.That(PrepTable.BoardX + PrepTable.BoardW, Is.LessThanOrEqualTo(1920f));
-            Assert.That(PrepTable.BoardH, Is.LessThan(PrepTable.Page.H / 2f));
+            Assert.That(PrepTable.BoardY + PrepTable.BoardH, Is.LessThanOrEqualTo(PrepTable.ListY));
+            TableBox go = new TableBox(PrepTable.Next.X, PrepTable.Next.Y - PrepTable.Top, PrepTable.Next.W, PrepTable.Next.H);
+            foreach (LineageDef lineage in LineageCatalog.All)
+            {
+                var prep = new TechniquePrep(lineage.Id, found: CommandCatalog.Basic.Concat(CommandCatalog.Learned).Select(c => c.Id));
+                for (int column = 0; column < PrepTable.Columns.Count; column++)
+                {
+                    int count = prep.InHand(PrepTable.Columns[column]).Count;
+                    Assert.That(count, Is.GreaterThan(0));
+                    for (int i = 0; i < count; i++)
+                    {
+                        TableBox chip = PrepTable.Chip(column, i, count);
+                        Assert.That(chip.Right, Is.LessThanOrEqualTo(PrepTable.Left + PrepTable.Width), lineage.Id);
+                        Assert.That(chip.Bottom, Is.LessThanOrEqualTo(PrepTable.Page.H), lineage.Id + " " + PrepTable.Columns[column] + " " + count);
+                        Assert.That(chip.Overlaps(go), Is.False, lineage.Id);
+                        if (column + 1 < PrepTable.Columns.Count) Assert.That(chip.Right, Is.LessThan(PrepTable.ColumnX(column + 1)), lineage.Id);
+                    }
+                }
+            }
         }
 
         [Test]

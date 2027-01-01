@@ -26,6 +26,8 @@ namespace Trial.Battle
         private readonly Part[] _parts;
         private readonly RigTrailView _trail;
         private readonly RigSheet _sheet;
+        private readonly StrengthLight _light = new StrengthLight();
+        private readonly SoftDots _dots;
         /// <summary>A walk that follows the blow takes the step in over; the stride lets go of it at this rate (stage px per ms).</summary>
         private const float LetGo = 0.2f;
 
@@ -33,8 +35,9 @@ namespace Trial.Battle
         private bool _walked;
         private float _frozen;
 
-        private FigureRigView(FigureRig rig, Part[] parts, RigTrailView trail, RigSheet sheet)
+        private FigureRigView(FigureRig rig, Part[] parts, RigTrailView trail, RigSheet sheet, SoftDots dots)
         {
+            _dots = dots;
             _sheet = sheet;
             _rig = rig;
             _parts = parts;
@@ -54,6 +57,7 @@ namespace Trial.Battle
             float kx = picture.W / FigureRig.PictureW, ky = picture.H / FigureRig.PictureH;
             var parts = new Part[sprites.Length];
             RigTrailView trail = null;
+            SoftDots dots = SoftDots.Make(art, picture.X, picture.Y, picture.W, picture.H, FigureRig.PictureW, FigureRig.PictureH, "ocbg-battle-strength");   // before the parts: behind them
             for (int i = 0; i < parts.Length; i++)
             {
                 RigPart p = FigureRig.Parts[i];
@@ -73,7 +77,7 @@ namespace Trial.Battle
             }
             var arts = new RawImage[parts.Length];
             for (int i = 0; i < arts.Length; i++) arts[i] = parts[i].Art;
-            return new FigureRigView(rig, parts, trail, RigSheet.Make(art, arts, new ArtRect(picture.X - picture.W * 0.5f, picture.Y, picture.W * 2f, picture.H * 1.1f)));
+            return new FigureRigView(rig, parts, trail, RigSheet.Make(art, arts, new ArtRect(picture.X - picture.W * 0.5f, picture.Y, picture.W * 2f, picture.H * 1.1f)), dots);
         }
 
         /// <summary>The body's picture: what stands for the figure's one picture.</summary>
@@ -100,6 +104,10 @@ namespace Trial.Battle
         /// <summary>The motion of the blows to come (TechniqueMotions), or null for the one cut.</summary>
         public string Motion { get; set; }
 
+        /// <summary>The next attack is strengthened, and the colour of the light that shows it.</summary>
+        public bool Strengthened { get; set; }
+        public StrengthTone Tone { get; set; }
+
         /// <summary>Plays Motion at once, at footX (stage px), and goes home by itself.</summary>
         public void Act(float footX)
         {
@@ -124,6 +132,7 @@ namespace Trial.Battle
         {
             if (CssTime.ReducedMotion) return false;
             _frozen = 0f;
+            Strengthened = false;
             _rig.Down(ms / 1000f);
             return true;
         }
@@ -135,6 +144,8 @@ namespace Trial.Battle
         {
             Fading = false;
             _rig.Rest();
+            _light.Clear();
+            _dots.Changed();
             Draw(true);
         }
 
@@ -155,6 +166,12 @@ namespace Trial.Battle
             _carried = _walked ? Math.Max(0f, _carried - LetGo * dtSceneMs) : footX - _strodeFrom;
             _rig.Step(dtSceneMs / 1000f, _breath, footX / scale, _carried / scale);
             Draw(flashShown);
+            bool lit = _light.Shown;
+            _light.Step(dtSceneMs / 1000f, _rig.Light > 0f ? _rig.Light : Strengthened ? StrengthLight.Held : 0f, _rig.Gathers, Tone, _rig.Moved);
+            if (!lit && !_light.Shown) return;
+            _dots.Dots.Clear();
+            _dots.Dots.AddRange(_light.Dots);
+            _dots.Changed();
         }
 
         public void Tint(Rgba color)
