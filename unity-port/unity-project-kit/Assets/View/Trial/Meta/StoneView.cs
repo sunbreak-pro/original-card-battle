@@ -153,6 +153,7 @@ namespace Trial.Meta
             }
             TextStyle title = StoneArt.Display(34f, StoneArt.Ink), label = StoneArt.Body(23f, StoneArt.Dim), value = StoneArt.Body(28f, StoneArt.Ink, 700);
             title.WhiteSpace = WhiteSpace.PreLine;
+            title.AutoPhrase = true;
             Text(StoneTable.KindOf(_column, _mark), StoneArt.Body(23f, StoneArt.Dim), x, w, 8f);
             Text(mark.Title, title, x, w, 30f);
             foreach ((string word, string what) in new[] { (StoneTable.BeforeWord, mark.Before), (StoneTable.AfterWord, mark.After) })

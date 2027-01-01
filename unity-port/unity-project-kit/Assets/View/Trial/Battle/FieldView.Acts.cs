@@ -101,8 +101,9 @@ namespace Trial.Battle
             }
             if (deed == EnemyDeed.Load && acts.Foe.Load != null)
             {
+                // The loading is the whole action: no blow follows it that could go on while the figure still moves.
                 acts.Start(ActKind.Load);
-                return _clock.Wait(Math.Max(ms, ActPlayer.WindUpMs));
+                return _clock.Wait(Math.Max(ms, acts.LengthOf(ActKind.Load)));
             }
             // An attack that steps in is for blows alone; one from where it stands also carries what it lays on the hero. An
             // attack that ends the figure is the self-destruction's.

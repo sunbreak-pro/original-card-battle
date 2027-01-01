@@ -1372,8 +1372,13 @@ namespace Trial.Battle
             SetPose(side, FigurePose.Idle, f.Unit);
             // One that swells for its next turn stays swollen, one that has burst stays gone.
             ActPlayer acts = ActsOf(f);
-            if (acts != null && !acts.Gone && (acts.Kind == ActKind.Attack || acts.Kind == ActKind.Kick || acts.Kind == ActKind.Cast || acts.Kind == ActKind.Load)) acts.Reset();
-            SetUnloaded(f);
+            if (acts != null && !acts.Gone && (acts.Kind == ActKind.Attack || acts.Kind == ActKind.Kick || acts.Kind == ActKind.Cast || acts.Kind == ActKind.Load))
+            {
+                // The last frame is from before the action: what the motion did to the weapon stands until the next one.
+                bool empty = acts.Empty;
+                acts.Reset();
+                acts.Empty = empty;
+            }
             Render();
         }
 
