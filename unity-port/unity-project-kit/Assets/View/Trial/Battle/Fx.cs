@@ -164,7 +164,7 @@ namespace Trial.Battle
         // ---- the CSS of the floats (field.css:99-110; the DS rules are Ocb.Float*Css, bundle.css:159-163) ----------------
 
         /// <summary>field.css:105 <c>.ocbg-battle .ocbg-battle-float</c>, with the DS tag's row and none of its panel (battle-visual-v1 §5.5).</summary>
-        private const string FloatSceneCss = "position: absolute; z-index: 1; will-change: transform, opacity; display: flex; align-items: center;";
+        private const string FloatSceneCss = "position: absolute; z-index: 1; will-change: transform, opacity; display: flex; align-items: center; gap: 6px;";
         /// <summary>field.css:108: a miss is struck through in this.</summary>
         private const string MissToken = "miss";
         private const float FloatEdge = 3f;
@@ -556,11 +556,11 @@ namespace Trial.Battle
         // ---- floating text (DepictionFx.FloatText, dressed as the DS FloatNum) ------------------------
 
         /// <summary>
-        /// A float is its number or its word alone, with a dark edge and no panel, icon or label (battle-visual-v1 §5.5,
-        /// 2026-12-31 Koudai-san; the JS wears the DS FloatNum tag). Red is HP lost, on either side. Built in layer.float (appended last).
+        /// A float is its number or its word, with a dark edge and no panel or label (battle-visual-v1 §5.5, 2026-12-31
+        /// Koudai-san; the JS wears the DS FloatNum tag); the Guard gained has its shield in the sign's place. Red is HP lost, on either side. Built in layer.float (appended last).
         /// </summary>
         // js: scenes/battle/field/fx.js:507
-        private UiNode DressFloat(string text, FxRole role, float fontSize, bool struck, bool plain)
+        private UiNode DressFloat(string text, FxRole role, float fontSize, bool struck, bool plain, string icon)
         {
             bool number = !plain && !struck && NumberOnly.IsMatch(text);
             Rgba ink;
@@ -575,6 +575,7 @@ namespace Trial.Battle
                 default: ink = Col("ink"); break;
             }
             RectTransform rt = Ocb.El(LayerFloat, "ocbg-battle-float" + (number ? "" : " is-word"), FloatSceneCss);
+            if (icon != null) Ocb.EdgedIcon(rt, icon, fontSize, ink, FloatEdge);
             TextStyle style = number ? Ocb.EdgedNumber(fontSize, FloatEdge, ink) : Ocb.EdgedWord(fontSize, ink);
             if (struck)
             {
@@ -609,7 +610,7 @@ namespace Trial.Battle
         public Promise FloatText(StagePoint at, string text, FxRole role, float fontSize, FloatOpts o = null)
         {
             if (o == null) o = new FloatOpts();
-            UiNode el = DressFloat(text ?? "", role, fontSize, o.Struck, o.Plain);
+            UiNode el = DressFloat(text ?? "", role, fontSize, o.Struck, o.Plain, o.Icon);
             el.Place(at.X, at.Y);
             el.SetTransform(0f, 0f, PopScale, PopScale, 0f, -0.5f, -0.5f);   // translate(-50%, -50%) scale(1.35)
             el.Z = 1;   // .ocbg-battle-float { z-index: 1 } (appended last: the newest of the raised)

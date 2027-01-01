@@ -1,4 +1,5 @@
 // The rows of a unit's numbers (Battle/Flow/StatusRows.cs, #1081).
+using BattleCore;
 using Depiction;
 using NUnit.Framework;
 
@@ -52,10 +53,10 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(CommandRows.Hp(50, 0), Is.EqualTo("50"));
             Assert.That(CommandRows.Hp(50, 12), Is.EqualTo("50 → 38"));
             Assert.That(CommandRows.Hp(5, 12), Is.EqualTo("5 → 0"));
-            Assert.That(CommandRows.Count("剣気", 2), Is.EqualTo("2"));
-            Assert.That(CommandRows.Count("刃こぼれ", 3), Is.EqualTo("−3"));
-            Assert.That(CommandRows.Count("ひび", 3), Is.EqualTo("3"));
-            Assert.That(CommandRows.Count("影縫い", 0), Is.Empty);
+            Assert.That(CommandRows.Count(2), Is.EqualTo("2"));
+            Assert.That(CommandRows.CountInk(Depiction.ChipKind.OnSelf, "剣気"), Is.Not.EqualTo(CommandRows.CountInk(Depiction.ChipKind.OnFoe, "刃こぼれ")));
+            Assert.That(CommandRows.MorningMist, Is.EqualTo(StatusKind.MorningMist.ToLabel()));
+            Assert.That(CommandRows.Count(0), Is.Empty);
             Assert.That(CommandRows.Top + CommandRows.RowTop + 2f * CommandRows.RowH, Is.LessThan(CommandLayout.BoardTop));
         }
     }

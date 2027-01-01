@@ -161,6 +161,9 @@ namespace Trial.Meta
         /// </summary>
         public Action<DepartureChoice> OnSetOut;
 
+        /// <summary>The explorer fights with commands: the table shows the supplies alone.</summary>
+        public bool Commands;
+
         /// <summary>The header band's 「拠点へ戻る」 chip (#1074), and Esc while there is no <see cref="OnSettings"/>.</summary>
         public Action OnBack;
 

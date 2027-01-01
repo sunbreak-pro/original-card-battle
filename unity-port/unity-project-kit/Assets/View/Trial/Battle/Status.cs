@@ -488,10 +488,10 @@ namespace Trial.Battle
             }
             if (stance) Picture("stance");
             if (known.HasValue && (!stance || c.Stacks > 0)) Picture(known.Value.Id);
-            string count = CommandRows.Count(c.Label, c.Stacks);
+            string count = CommandRows.Count(c.Stacks);
             if (count.Length > 0)
             {
-                TextStyle st = CommandNumber(CommandRows.CountPx, Rgba.Hex(0xffe3ac), CommandRows.Icon);
+                TextStyle st = CommandNumber(CommandRows.CountPx, Rgba.Hex(CommandRows.CountInk(c.Kind, c.Label)), CommandRows.Icon);
                 float w = Ocb.TextWidth(count, st);
                 Label.Make(box, count, st, x, 0f, w + 2f, CommandRows.Icon);
                 x += w + CommandRows.IconGap;

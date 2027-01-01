@@ -205,6 +205,37 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
+        public void AnEnemyThatBleedsOutAtTheTurnsEnd_LeavesNoTurnToAnnounce()
+        {
+            DepictionFrame won = Frame(50, 0);
+            won.Outcome = BattleOutcome.Won;
+            var script = new DepictionScript { Opening = Frame() };
+            script.Events.Add(TurnStart(1, Frame()));
+            script.Events.Add(new DepictionEvent
+            {
+                Order = 2, Kind = DepictionEventKind.TurnEnd, After = won,
+                Cues = { new Cue { Kind = CueKind.HpChange, Target = UnitSide.Enemy, Text = "出血", Amount = -6, HpAfter = 0 } },
+            });
+            Rig rig = Scripted(script);
+            Assert.That(rig.RunUntil(() => rig.Hud.ResultUpAt >= 0, 60_000f), Is.True);
+            Assert.That(rig.Hud.Banners, Has.None.EqualTo((DepictionText.EnemyTurn, BannerSide.Enemy)));
+            Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));
+        }
+
+        [Test]
+        public void TheGuardGained_FloatsAsItsShieldAndNumber_WithoutASign()
+        {
+            var script = new DepictionScript { Opening = Frame() };
+            script.Events.Add(TurnStart(1, Frame(),
+                new Cue { Kind = CueKind.GuardGain, Target = UnitSide.Player, Amount = 5, GuardAfter = 5 },
+                new Cue { Kind = CueKind.StanceCue, Target = UnitSide.Player, Amount = 3, Text = "+3", GuardAfter = 8 }));
+            Rig rig = Scripted(script);
+            Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Over, 60_000f), Is.True);
+            Assert.That(rig.Field.Floats.Where(f => f.Role == FxRole.Guard).Select(f => f.Text), Is.EqualTo(new[] { "5", "3" }));
+            Assert.That(rig.Field.Floats.Where(f => f.Role == FxRole.Guard).Select(f => f.O?.Icon), Is.All.EqualTo("shield"));
+        }
+
+        [Test]
         public void ABlowThroughGuard_BreaksTheShieldAndTakesTheHpAtOnce_AndTheBodyGivesAfterTheFreeze()
         {
             var script = new DepictionScript { Opening = Frame() };

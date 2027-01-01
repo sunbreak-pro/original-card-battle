@@ -721,6 +721,10 @@ namespace Depiction
             return switches.WaitMs(EffectId.StripeDraw, cells);
         }
 
+        /// <summary>No enemy is left to act when the turn's end itself decided the battle (the last one bled out).</summary>
+        public static bool HandsTheTurnOver(DepictionEvent ev) =>
+            ev.Kind == DepictionEventKind.TurnEnd && (ev.After == null || ev.After.Outcome == BattleOutcome.Ongoing);
+
         /// <summary>§5.8 実行 (#766): from the end of the enemy's action until its stripes are gone.</summary>
         public static float StripeFadeMs(EffectSwitches switches)
         {
@@ -742,7 +746,7 @@ namespace Depiction
                 AddSteps(steps, ev, cue);
                 while (owners.Count < steps.Count) owners.Add(cue);
             }
-            if (ev.Kind == DepictionEventKind.TurnEnd) steps.Add(new EffectStep(EffectId.EnemyTurnBanner, 1));
+            if (HandsTheTurnOver(ev)) steps.Add(new EffectStep(EffectId.EnemyTurnBanner, 1));
             // §5.4 順 0 / §5.9 順 1 (#499): a trait that fires before the first face is shown as the card
             // is released, beside the card's flight, so the release holds nothing of its own.
             if (ev.Kind == DepictionEventKind.PlayCard && !ev.Technique && steps.Count > 1 && steps[1].Id == EffectId.TraitFire)

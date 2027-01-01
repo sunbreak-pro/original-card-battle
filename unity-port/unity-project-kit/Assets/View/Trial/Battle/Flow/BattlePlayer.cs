@@ -798,7 +798,7 @@ namespace Trial.Battle
             return new FloatOpts
             {
                 Rise = o.Rise, Struck = o.Struck, Plain = o.Plain, Track = o.Track, Avoid = o.Avoid, AvoidGap = o.AvoidGap,
-                Lowest = o.Lowest,
+                Lowest = o.Lowest, Icon = o.Icon,
             };
         }
 
@@ -1427,8 +1427,9 @@ namespace Trial.Battle
             {
                 Sfx("foeTurn");
                 // battle-visual-v1 §4.9 / §5.5 (review 19): the enemy's turn begins with its banner.
-                if (ev.After == null || ev.After.Outcome == BattleOutcome.Ongoing) ShowEnemyTurn(true);
-                await HoldBeat(EffectId.EnemyTurnBanner, () => _hud.Banner(DepictionText.EnemyTurn, BannerSide.Enemy, Ms(EffectId.EnemyTurnBanner)), null);
+                if (EffectPlan.HandsTheTurnOver(ev)) ShowEnemyTurn(true);
+                // Departs from the JS, whose banner comes up on a decided battle too.
+                if (EffectPlan.HandsTheTurnOver(ev)) await HoldBeat(EffectId.EnemyTurnBanner, () => _hud.Banner(DepictionText.EnemyTurn, BannerSide.Enemy, Ms(EffectId.EnemyTurnBanner)), null);
             }
             // §4.2: with a floor, home is each enemy's cell after the event, so the step back carries it there.
             bool floorShown = ev.After != null && ev.After.Floor != null && ev.After.Floor.Cells > 0;
@@ -1616,7 +1617,7 @@ namespace Trial.Battle
                     await HoldBeat(EffectId.GuardGain, () =>
                     {
                         _field.Burst(chest, FxRole.Guard, 220 + 40 * cue.Intensity);
-                        _field.FloatText(numberAt, "+" + Str(cue.Amount), FxRole.Guard, BattleLayout.NumberFont(cue.Intensity), Copy(under));
+                        _field.FloatText(numberAt, Str(cue.Amount), FxRole.Guard, BattleLayout.NumberFont(cue.Intensity), GuardFloat(under));
                         return S.PopGuard(cue.GuardAfter, Ms(EffectId.GuardGain));
                     }, () => S.SetGuard(cue.GuardAfter));
                     break;
@@ -1654,7 +1655,7 @@ namespace Trial.Battle
                     {
                         await _hud.EndTurn.Pop(BattlePacing.StanceCuePopMs);
                         _field.Burst(chest, FxRole.Guard, 300);
-                        Unawaited(_field.FloatText(numberAt, cue.Text, FxRole.Guard, 48, under));
+                        Unawaited(_field.FloatText(numberAt, Str(cue.Amount), FxRole.Guard, 48, GuardFloat(under)));
                         // Unity (2026-11-02, BattlePacing): the badge's pop takes what the slower beat leaves after the button's (JS 260).
                         await S.PopGuard(cue.GuardAfter, Math.Max(260f, Ms(EffectId.StanceCue) - BattlePacing.StanceCuePopMs));
                     }, () => S.SetGuard(cue.GuardAfter));
@@ -1822,6 +1823,14 @@ namespace Trial.Battle
             if (moved == null || by == null || box == null) return DepictionText.Pushed;
             float to = box.Value.X + box.Value.W / 2;
             return Math.Abs(to - by.HomeX) < Math.Abs(moved.HomeX - by.HomeX) ? PulledWord : DepictionText.Pushed;
+        }
+
+        /// <summary>The Guard gained floats as a shield and its number, without the JS's 「+」 (2027-01-01 Koudai-san).</summary>
+        private static FloatOpts GuardFloat(FloatOpts under)
+        {
+            FloatOpts o = Copy(under);
+            o.Icon = "shield";
+            return o;
         }
 
         // js: scenes/battle/player.js:1386

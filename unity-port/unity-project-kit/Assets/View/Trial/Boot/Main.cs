@@ -517,6 +517,7 @@ namespace Trial.Boot
             return Base(new DepartureCtx
             {
                 LifeStart = lifeStart,
+                Commands = _settings.Lineage != TrialSettings.CardBattles,
                 // The starter's eleven plus the starter deck's kinds (Expedition owns its start deck's kinds too, #1038),
                 // and under the carry-over the kinds the explorer learned in earlier lives (#1025).
                 Owned = DeckBuilder.WithStarterKinds(Expedition.InitialKinds

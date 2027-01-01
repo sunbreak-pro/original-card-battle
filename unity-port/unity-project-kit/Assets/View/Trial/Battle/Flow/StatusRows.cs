@@ -23,26 +23,17 @@ namespace Trial.Battle
         /// <summary>Half a Guard shield stands out of the bar's left end, so two bars on neighbouring cells stay that and 9 px apart.</summary>
         public static float Width(float cellWidth) => cellWidth > 0f ? Math.Min(230f, cellWidth - ShieldW / 2f - 9f) : 150f;
 
-        /// <summary>What stands beside a status's picture: how much it adds, takes off or counts; "" where it only holds or does not.</summary>
-        public static string Count(string word, int stacks)
-        {
-            if (stacks <= 0) return "";
-            switch (word)
-            {
-                case CommandChips.Dulled:
-                case CommandChips.Blunted:
-                    return "−" + stacks;
-                case CommandChips.Focus:
-                case CommandChips.Cracks:
-                case CommandChips.Drops:
-                case CommandChips.Riposte:
-                case "変幻の構え":
-                case "水の構え":
-                    return stacks.ToString();
-                default:
-                    return "+" + stacks;
-            }
-        }
+        /// <summary>A status is its picture and its number, without a sign (2027-01-01 Koudai-san); "" where it only holds or does not.</summary>
+        public static string Count(int stacks) => stacks > 0 ? stacks.ToString() : "";
+
+        /// <summary>With no sign, the number's colour says which side a status is good for: 強化 amber, 弱体 violet (command_battle §3.2).</summary>
+        public const int Gain = 0xffe3ac, Harm = 0xcdb4ff;
+
+        /// <summary>The one boss's word that helps its bearer.</summary>
+        public const string MorningMist = "朝霧";
+
+        public static int CountInk(Depiction.ChipKind kind, string word) =>
+            kind == Depiction.ChipKind.OnSelf || kind == Depiction.ChipKind.Lasting || word == MorningMist ? Gain : Harm;
 
         public static string Hp(int hp, int loss) => loss > 0 && hp > 0 ? hp + " → " + Math.Max(0, hp - loss) : hp.ToString();
     }

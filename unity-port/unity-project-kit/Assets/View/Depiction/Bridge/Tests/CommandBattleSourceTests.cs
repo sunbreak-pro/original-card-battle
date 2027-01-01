@@ -147,6 +147,25 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
+        public void BleedingOutIsDecidedInTheTurnEndsOwnFrame()
+        {
+            int ended = 0;
+            for (int hp = 1; hp <= 50; hp++)
+            {
+                var launch = new BattleLaunch { EnemyId = "shadow_hound", StartGap = 1, StartHp = hp };
+                CommandBattleSource source = CommandBattleSource.Start(launch.BuildSetup(), CommandKit.Of("iron"), 7);
+                while (!source.Finished)
+                {
+                    DepictionEvent ev = source.WaitingForPlayer ? source.EndTurn() : source.AdvanceAuto();
+                    if (!ev.Cues.Any(c => c.Kind == CueKind.HpChange && c.Text == "出血" && c.HpAfter == 0)) continue;
+                    Assert.That(ev.After.Outcome, Is.EqualTo(BattleOutcome.Lost));
+                    ended++;
+                }
+            }
+            Assert.That(ended, Is.Positive);
+        }
+
+        [Test]
         public void TheRaisedAttackIsCalled剣気_AndThePanelSaysWhatItMeans()
         {
             foreach (CommandDef def in CommandCatalog.Basic.Where(def => def.Focus > 0)) Assert.That(CommandText.Of(def.Id), Does.Contain("剣気 " + def.Focus), def.Id);

@@ -506,6 +506,8 @@ namespace Trial.Battle
         public float AvoidGap;
         /// <summary>lowest: the floor line its path stays over (null: none).</summary>
         public float? Lowest;
+        /// <summary>The picture before the number, as tall as it: what a number that is not HP counts (battle-visual-v1 §5.5).</summary>
+        public string Icon;
     }
 
     /// <summary>field.ghost's o: { kind, ms, ease, card }.</summary>
