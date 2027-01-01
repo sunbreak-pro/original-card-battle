@@ -342,6 +342,7 @@ namespace Trial.Battle
         {
             if (ev.SelfDestruct) return EnemyDeed.Burst;
             if (ev.Fuse) return EnemyDeed.Fuse;
+            if (ev.ActionId == "load") return EnemyDeed.Load;
             if (system != StrikeSystem.Shield && system != StrikeSystem.Step) return EnemyDeed.Blow;
             var deed = EnemyDeed.Cast;
             foreach (Cue c in ev.Cues)

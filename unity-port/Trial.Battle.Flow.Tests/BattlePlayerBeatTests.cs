@@ -271,9 +271,12 @@ namespace Trial.Battle.Flow.Tests
             script.Events.Add(swell);
             script.Events.Add(burst);
             script.Events.Add(EnemyAction(4, "突き", Frame(), Windup()));
+            DepictionEvent load = EnemyAction(5, "つがえ直す", Frame(), Windup());
+            load.ActionId = "load";
+            script.Events.Add(load);
             Rig rig = Scripted(script);
-            Assert.That(rig.RunUntil(() => rig.Field.Deeds.Count == 3, 60_000f), Is.True);
-            Assert.That(rig.Field.Deeds, Is.EqualTo(new[] { EnemyDeed.Fuse, EnemyDeed.Burst, EnemyDeed.Blow }));
+            Assert.That(rig.RunUntil(() => rig.Field.Deeds.Count == 4, 60_000f), Is.True);
+            Assert.That(rig.Field.Deeds, Is.EqualTo(new[] { EnemyDeed.Fuse, EnemyDeed.Burst, EnemyDeed.Blow, EnemyDeed.Load }));
         }
 
         [Test]

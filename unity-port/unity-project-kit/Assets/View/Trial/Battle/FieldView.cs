@@ -1117,6 +1117,7 @@ namespace Trial.Battle
                 // Unity: the JS has no parasites (battle_core_v4 §7.5). One comes up on its own cell, not where its host lay; the second of two is a new figure.
                 bool rises = (joins || f.Down) && !e.U.Down;
                 SetDown(UnitSide.Enemy, e.U.Down, e.Unit);
+                SetUnloaded(f);
                 f.HomeX = fl != null && _floor.Shown && e.Cell > 0 ? StandX(f, e.Cell, e.Size) : NoFloorXEnemy;
                 if (first || rises)
                 {
@@ -1371,7 +1372,8 @@ namespace Trial.Battle
             SetPose(side, FigurePose.Idle, f.Unit);
             // One that swells for its next turn stays swollen, one that has burst stays gone.
             ActPlayer acts = ActsOf(f);
-            if (acts != null && !acts.Gone && (acts.Kind == ActKind.Attack || acts.Kind == ActKind.Kick || acts.Kind == ActKind.Cast)) acts.Reset();
+            if (acts != null && !acts.Gone && (acts.Kind == ActKind.Attack || acts.Kind == ActKind.Kick || acts.Kind == ActKind.Cast || acts.Kind == ActKind.Load)) acts.Reset();
+            SetUnloaded(f);
             Render();
         }
 

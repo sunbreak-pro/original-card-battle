@@ -556,8 +556,8 @@ namespace Depiction
         public bool Striking => (Kind == ActKind.Attack || Kind == ActKind.Kick) && !GoingHome;
         /// <summary>It burst (FoeAct.Gone) and is no longer there.</summary>
         public bool Gone { get; private set; }
-        /// <summary>It shot its bolt and has not laid the next one yet (FoeAct.SpendsMs, FillsMs).</summary>
-        public bool Empty { get; private set; }
+        /// <summary>It shot its bolt and has not laid the next one yet: its own motions change it (FoeAct.SpendsMs, FillsMs), and at rest the View sets what the battle says.</summary>
+        public bool Empty { get; set; }
         /// <summary>The idle does not move (reduced motion).</summary>
         public bool Still;
 

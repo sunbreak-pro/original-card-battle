@@ -112,6 +112,15 @@ namespace Trial.Battle
             return _clock.Wait(Math.Max(ms, ActPlayer.WindUpMs));
         }
 
+        /// <summary>Whether its weapon is empty, as the last frame has it. A shot or a loading that still plays changes it in its own time.</summary>
+        private void SetUnloaded(Fig f)
+        {
+            ActPlayer acts = ActsOf(f);
+            if (acts == null || acts.Kind == ActKind.Attack || acts.Kind == ActKind.Load) return;
+            List<EnemyFrame> foes = _lastFrame?.Enemies;
+            acts.Empty = foes != null && f.Unit >= 0 && f.Unit < foes.Count && foes[f.Unit] != null && foes[f.Unit].Unloaded;
+        }
+
         /// <summary>The step in as the blow comes is part of the attack already running; without a windup before it, the attack begins here.</summary>
         private Promise OwnLunge(Fig f, float ms)
         {
