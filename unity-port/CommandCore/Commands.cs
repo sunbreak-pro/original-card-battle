@@ -200,11 +200,12 @@ namespace CommandCore
         /// <summary>command_battle_v1 §3: the map's stamina from which a battle opens with one more, and up to which it opens with one less.</summary>
         public const int FreshFrom = 8, TiredTo = 3;
 
-        /// <summary>The battle's maximum moves as the map's does from its base, and stays within these.</summary>
-        public const int MaxStaminaLeast = 4, MaxStaminaMost = 8;
+        /// <summary>How far a run's rests, meals and chests move the battle's maximum, and where growth ends (dungeon_exploration_v4 §3.6).</summary>
+        public const int RunSwing = 2, GrownMaxStamina = 10;
 
-        public static int MaxStaminaFor(int mapMax) =>
-            Math.Clamp(MaxStamina + mapMax - Constants.BaseMaxStamina, MaxStaminaLeast, MaxStaminaMost);
+        /// <summary><paramref name="grown"/> is the part of the map's maximum that stays from run to run; only it is counted whole.</summary>
+        public static int MaxStaminaFor(int mapMax, int grown = 0) =>
+            Math.Min(GrownMaxStamina, MaxStamina + grown + Math.Clamp(mapMax - Constants.BaseMaxStamina - grown, -RunSwing, RunSwing));
 
         /// <summary>Turn 1's stamina for what the map left. Null, a battle with no map before it, is the usual.</summary>
         public static int FirstTurnFor(int? mapStamina) =>

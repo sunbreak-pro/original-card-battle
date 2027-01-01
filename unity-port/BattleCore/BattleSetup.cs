@@ -36,6 +36,9 @@ namespace BattleCore
         /// <summary>§9.2: the consumables the player may use in this battle, in slot order.</summary>
         public IReadOnlyList<BattleItem> Items { get; init; } = Array.Empty<BattleItem>();
 
+        /// <summary>How much of PlayerMaxStamina was grown between runs. Only a command battle reads it (command_battle_v1 §3).</summary>
+        public int GrownStamina { get; init; }
+
         /// <summary>
         /// §12 連戦 (#191): the HP and the current stamina the player carries in from the battle
         /// before; null is full. HP above max is kept to max and stamina to 0..max. A carried HP of 0

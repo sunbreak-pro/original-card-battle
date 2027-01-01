@@ -28,7 +28,7 @@ namespace CommandCore
             if (foreign != null) throw new ArgumentException($"\"{foreign}\" is not of the chosen lineages.", nameof(commands));
 
             // Turn 1 recovers like any other turn, so the battle opens that much short.
-            int most = CommandRules.MaxStaminaFor(setup.PlayerMaxStamina);
+            int most = CommandRules.MaxStaminaFor(setup.PlayerMaxStamina, setup.GrownStamina);
             var core = TurnLoop.Start(
                 setup with
                 {

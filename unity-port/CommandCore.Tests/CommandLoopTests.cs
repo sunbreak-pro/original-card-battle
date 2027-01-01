@@ -126,10 +126,14 @@ namespace CommandCore.Tests
         [TestCase(12, 12, 5, 8)]
         [TestCase(8, 8, 4, 4)]
         [TestCase(20, 20, 5, 8)]
-        public void WhatTheMapLeftSetsTheFirstTurnAndTheMaximum(int? left, int mapMax, int first, int most)
+        [TestCase(11, 11, 5, 7, 1)]
+        [TestCase(14, 14, 5, 10, 4)]
+        [TestCase(16, 16, 5, 10, 4)]
+        [TestCase(12, 12, 5, 8, 4)]
+        public void WhatTheMapLeftSetsTheFirstTurnAndTheMaximum(int? left, int mapMax, int first, int most, int grown = 0)
         {
             var rng = new SeededRng(1);
-            var setup = new BattleSetup(Enemies.MushroomFolk, Array.Empty<CardInstance>(), FieldCells: 8, PlayerMaxStamina: mapMax, PlayerStartStamina: left);
+            var setup = new BattleSetup(Enemies.MushroomFolk, Array.Empty<CardInstance>(), FieldCells: 8, PlayerMaxStamina: mapMax, PlayerStartStamina: left) { GrownStamina = grown };
             var player = CommandLoop.BeginTurn(CommandLoop.Start(setup, Nine, rng).State, rng).State.Core.Player;
             Assert.That((player.Stamina, player.MaxStamina), Is.EqualTo((Math.Min(first, most), most)));
         }

@@ -40,9 +40,11 @@ namespace Exploration.Bridge
             IReadOnlyList<BattleItem> items = null,
             IReadOnlyDictionary<string, IReadOnlyList<string>> moves = null,
             EnemyStrength strength = null,
-            CommandKit commands = null)
+            CommandKit commands = null,
+            int grownStamina = 0)
         {
             Commands = commands;
+            GrownStamina = grownStamina;
             Encounter = encounter ?? throw new ArgumentNullException(nameof(encounter));
             FieldCells = fieldCells ?? throw new ArgumentNullException(nameof(fieldCells));
             Disclosure = disclosure ?? throw new ArgumentNullException(nameof(disclosure));
@@ -91,6 +93,9 @@ namespace Exploration.Bridge
 
         /// <summary>The exploration's max stamina (DungeonCore.ExplorationState.MaxStamina): the base and the temporary changes.</summary>
         public int MaxStamina { get; }
+
+        /// <summary>How much of <see cref="MaxStamina"/> was grown between runs, over the map's base.</summary>
+        public int GrownStamina { get; }
 
         /// <summary>The journal's 開示度 by enemy id, for every enemy of the encounter (−1〜2).</summary>
         public IReadOnlyDictionary<string, int> Disclosure { get; }
@@ -288,6 +293,7 @@ namespace Exploration.Bridge
                 Deck = new List<CardInstance>(HandIn.Deck),
                 PlayerMaxHp = HandIn.MaxHp,
                 MaxStamina = HandIn.MaxStamina,
+                GrownStamina = HandIn.GrownStamina,
                 StartHp = _hp ?? HandIn.Hp,
                 StartStamina = _stamina ?? HandIn.Stamina,
                 StartStaminaBonus = tools.StartStaminaBonus,

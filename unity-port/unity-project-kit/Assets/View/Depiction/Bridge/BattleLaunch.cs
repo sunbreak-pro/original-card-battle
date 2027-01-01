@@ -107,6 +107,9 @@ namespace Depiction.Bridge
         /// </summary>
         public int MaxStamina = Constants.BaseMaxStamina;
 
+        /// <summary>How much of <see cref="MaxStamina"/> was grown between runs (BattleSetup.GrownStamina).</summary>
+        public int GrownStamina;
+
         /// <summary>The HP the player walks in with; null is full.</summary>
         public int? StartHp;
 
@@ -171,6 +174,7 @@ namespace Depiction.Bridge
                 PlayerStartStaminaBonus: StartStaminaBonus, FirstHitGuard: FirstHitGuard, BossWordWard: BossWordWard)
             {
                 Items = Items ?? Array.Empty<BattleItem>(),
+                GrownStamina = GrownStamina,
             };
         }
 
