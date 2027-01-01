@@ -109,7 +109,7 @@ namespace Trial.Boot
             _screen = "battle";
             _audio?.SetAmbience(stay.Layer, 1200);
             _audio?.DuckAmbience(BattleDuck);
-            _audio?.SetMusic(MusicOf.Fighting(node, new[] { enemyId }), MusicOf.Fight);
+            _audio?.SetMusic(FightMusic(node, new[] { enemyId }), MusicOf.Fight);
             var finished = new PromiseSource();
             BattleLaunch launch = PracticeFight.Launch(enemyId, kit, stay, 1 + (int)(_random.NextDouble() * (int.MaxValue - 1)));
             Show(host => BattleScene.MountBattleScene(host, new BattleSceneCtx
