@@ -68,6 +68,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public BattleState State => _inner.State;
         public IReadOnlyList<BattleEvent> History => _inner.History;
         public string AutoCardId => _inner.AutoCardId;
+        public ICommandDesk Commands => _inner.Commands;
 
         public DepictionEvent AdvanceAuto()
         {

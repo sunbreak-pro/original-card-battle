@@ -117,6 +117,7 @@ export function buildSyncPlan({ repoRoot, projectPath, noPolyfill = false }) {
     // The command battle's rules (engine-free, on top of BattleCore) -> Assets/CommandCore
     ...csFiles(`${repoRoot}/unity-port/CommandCore`).map((src) => [src, `${projectPath}/Assets/CommandCore/${basename(src)}`]),
     [`${kit}/Assets/CommandCore/CommandCore.asmdef`, `${projectPath}/Assets/CommandCore/CommandCore.asmdef`],
+    [`${kit}/Assets/Core/csc.rsp`, `${projectPath}/Assets/CommandCore/csc.rsp`],
   ];
 }
 

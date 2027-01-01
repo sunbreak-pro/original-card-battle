@@ -24,6 +24,7 @@ namespace Depiction.Bridge
         // js: CoreScriptWriter.js:493
         private void ApplyEvent(BattleEvent e, DepictionEvent ev)
         {
+            if (Commands && ApplyCommandEvent(e, ev)) return;
             switch (e)
             {
                 case GuardCleared cleared:
@@ -278,8 +279,9 @@ namespace Depiction.Bridge
             _strike = CoreText.SystemOf(played.Card.Def);
             _traitLit = false;
             _traitPower = 0;
-            ev.Systems.Clear();
-            ev.Systems.AddRange(CardSystems.Of(played.Card.Def));
+            // A technique can be several cards of the core's (a dash, then the blow); they are one play on screen.
+            if (!Commands) ev.Systems.Clear();
+            foreach (FxSystem system in CardSystems.Of(played.Card.Def)) if (!Commands || !ev.Systems.Contains(system)) ev.Systems.Add(system);
             _playedPower = -1;
             _playedUnit = played.Unit;
         }

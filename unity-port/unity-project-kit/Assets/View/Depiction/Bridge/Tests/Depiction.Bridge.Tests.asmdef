@@ -3,6 +3,7 @@
   "rootNamespace": "Depiction.Bridge.Tests",
   "references": [
     "BattleCore",
+    "CommandCore",
     "Depiction.Script",
     "Depiction.Bridge",
     "UnityEngine.TestRunner",

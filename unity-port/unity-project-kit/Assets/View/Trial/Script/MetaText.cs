@@ -149,6 +149,12 @@ namespace Trial.Script
         public const string ShortFxOn = "入れる";
         public const string ShortFxOff = "切る";
         public const string ShortFxNote = "演出短縮を入れると、速さに関わらず演出が縮みます。";
+        public const string Lineage = "流派";
+        public const string LineageCards = "カード";
+        public const string LineageNote = "次に降りるときから変わります。「カード」を選ぶと、これまでのカードで戦います。";
+        public const string LineWaits = "技の出し方";
+        public const string LineWaitsOn = "「発動」を押す";
+        public const string LineWaitsOff = "離すとすぐ";
         public const string Volume = "音の大きさ";
         public const string Master = "全体";
         public const string Effects = "効果音";

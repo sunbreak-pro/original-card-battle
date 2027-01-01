@@ -237,6 +237,7 @@ namespace Depiction.Bridge
             if (events == null) throw new ArgumentNullException(nameof(events));
             if (after == null) throw new ArgumentNullException(nameof(after));
             EnsureTracks(after);
+            if (Commands) events = OneBlowEach(events);
 
             var written = new List<DepictionEvent>();
             DepictionEvent current = null;

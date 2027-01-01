@@ -51,7 +51,7 @@ namespace Trial.Bridge.Tests
             int guard = 0;
             while (!source.Finished)
             {
-                if (++guard > 20000) throw new AssertionException("fight did not end");
+                if (++guard > 20000) throw new AssertionException("fight did not end: turn " + source.State.Turn + ", player " + source.State.Player.Hp + " at " + source.State.Player.Cell + ", " + string.Join(" / ", source.State.Enemies.Select(e => e.Def.Id + " " + e.Body.Hp + " at " + e.Body.Cell)));
                 SuggestedStep(source, assertAccepted: true);
             }
         }

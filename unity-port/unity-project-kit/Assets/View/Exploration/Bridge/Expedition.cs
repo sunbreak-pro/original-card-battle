@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using Depiction.Bridge;
 using Depiction;
 using DungeonContent;
 using DungeonCore;
@@ -106,6 +107,7 @@ namespace Exploration.Bridge
             InheritedPages = _startPages;
             // Trial extension (#1025): what the explorer carries in from earlier lives.
             _startMastery = options?.StartMastery?.Where(c => c != null).ToList() ?? new List<CardMastery>();
+            _startCommands = Commands = options?.Commands;
             _startMoves = options?.StartMoves?.Where(p => Enemies.Find(p.Key) != null).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
             _startProofs = options?.StartProofs ?? Array.Empty<string>();
             _startOwned = options?.StartOwned?.Where(id => !string.IsNullOrEmpty(id)).ToList() ?? new List<string>();
@@ -247,6 +249,11 @@ namespace Exploration.Bridge
             }
         }
 
+        /// <summary>The techniques this life fights with and the chains it has found; null when it fights with the deck.</summary>
+        public CommandKit Commands { get; private set; }
+
+        private readonly CommandKit _startCommands;
+
         /// <summary>The encounter being fought, or null.</summary>
         public EncounterBattle Battle { get; private set; }
 
@@ -292,7 +299,7 @@ namespace Exploration.Bridge
                 state.Hp, state.MaxHp, state.Stamina, state.MaxStamina,
                 disclosure, Mastery.MasteredDeck(_deck), Tools, seed, _limits, // Trial extension: the life's limits, the items, the moves seen
                 BattleItems.Of(state.Loadout), Trial ? Moves : null,
-                ExplorationReducer.StrengthOn(state, session.PendingBattleNode));
+                ExplorationReducer.StrengthOn(state, session.PendingBattleNode), Commands);
         }
 
         /// <summary>Starts the battle of the node that waits on one. Null when none waits.</summary>
@@ -356,6 +363,7 @@ namespace Exploration.Bridge
         {
             EncounterBattle battle = Battle ?? throw new InvalidOperationException("Expedition: no battle is being fought.");
             if (!battle.Over) throw new InvalidOperationException("Expedition: the encounter has fights left.");
+            Commands = battle.CommandsAfter;
             Battle = null;
             // Trial extension: the 開示度 before the encounter, so the result card names only what rose.
             Dictionary<string, int> was = Trial ? DisclosureBefore(battle) : null;
@@ -592,6 +600,7 @@ namespace Exploration.Bridge
             _owned.UnionWith(_startDeck.Select(c => c.Def.Id));
             _journal.Clear();
             foreach (var pair in _startJournal) _journal[pair.Key] = pair.Value;
+            Commands = _startCommands;
             _offer = new List<string>();
             _raises.Clear();
             _consumables.Clear();

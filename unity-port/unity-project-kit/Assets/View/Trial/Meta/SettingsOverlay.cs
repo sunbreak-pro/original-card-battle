@@ -9,7 +9,9 @@
 // chevrons from BattleSpeed, the stored values from TrialSettings (Trial.Bridge).
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Depiction;
+using Depiction.Bridge;
 using TMPro;
 using Trial.Audio;
 using Trial.Bridge;
@@ -153,6 +155,8 @@ namespace Trial.Meta
 
         private readonly TrialSettings _game;
         private BattleSpeedStep _speed;
+        private string _lineage;
+        private bool _traceWaits;
         private bool _shortFx;
         private readonly Vol _vol;
 
@@ -177,6 +181,8 @@ namespace Trial.Meta
 
             _game = ctx.Settings != null ? ctx.Settings.Clone() : new TrialSettings();   // { ...(ctx.settings || {}) }
             _speed = StepOf(_game.Speed);
+            _lineage = _game.Lineage;
+            _traceWaits = _game.TraceWaits;
             _shortFx = _game.ShortFx;
             // the audio's own settings; without an audio, the game's (or the defaults when there is none)
             _vol = _audio != null
@@ -206,6 +212,11 @@ namespace Trial.Meta
             SegRow(MetaText.Speed, speeds, () => _speed, v => { _speed = v; Emit(); });
             SegRow(MetaText.ShortFx, new[] { new SegOption<bool>(true, MetaText.ShortFxOn), new SegOption<bool>(false, MetaText.ShortFxOff) },
                 () => _shortFx, v => { _shortFx = v; Emit(); }, MetaText.ShortFxNote);
+
+            var styles = CommandKit.All.Select(l => new SegOption<string>(l.Id, l.Name)).Append(new SegOption<string>(TrialSettings.CardBattles, MetaText.LineageCards)).ToArray();
+            SegRow(MetaText.Lineage, styles, () => _lineage, v => { _lineage = v; Emit(); }, MetaText.LineageNote);
+            SegRow(MetaText.LineWaits, new[] { new SegOption<bool>(true, MetaText.LineWaitsOn), new SegOption<bool>(false, MetaText.LineWaitsOff) },
+                () => _traceWaits, v => { _traceWaits = v; Emit(); });
 
             // ---- volumes ----
             float h3y = Next(1f + 16f + 20f + 6f, 12f, 0f);
@@ -275,6 +286,8 @@ namespace Trial.Meta
             next.Muted = _vol.Muted;
             next.Speed = TrialSettings.SpeedOf(_speed);   // speed: BattleSpeed.Multiplier(speed), speedStep: speed
             next.ShortFx = _shortFx;
+            next.Lineage = _lineage;
+            next.TraceWaits = _traceWaits;
             if (_vol.Reverb.HasValue) next.Reverb = _vol.Reverb.Value;
             _ctx.OnChange?.Invoke(next);
         }

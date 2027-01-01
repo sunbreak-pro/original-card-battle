@@ -312,6 +312,7 @@ namespace Trial.Bridge
 
         public IReadOnlyList<CardInstance> Deck => Raw.Deck;
         public IReadOnlyCollection<string> Owned => Raw.Owned;
+        public CommandKit Commands => Raw.Commands;
         public MasteryBook Mastery => Raw.Mastery;
         public Departure Tools => Raw.Tools;
         public IReadOnlyList<string> Offer => Raw.Offer;
@@ -574,6 +575,7 @@ namespace Trial.Bridge
         public int HpAfter => Raw.HpAfter;
         public int StaminaAfter => Raw.StaminaAfter;
         public BattleLaunch NextLaunch() => Raw.NextLaunch();
+        public CommandKit CommandsAfter => Raw.CommandsAfter;
         public IReadOnlyDictionary<string, IReadOnlyList<string>> MovesAfter(int fights) => Raw.MovesAfter(fights);
         public IReadOnlyDictionary<string, IReadOnlyList<string>> MovesDuring(IReadOnlyList<BattleEvent> history) => Raw.MovesDuring(history);
     }
@@ -651,6 +653,7 @@ namespace Trial.Bridge
         public BattleState State => Raw.State;
         public IReadOnlyList<BattleEvent> History => Raw.History;
         public string AutoCardId => Raw.AutoCardId;
+        public ICommandDesk Commands => Raw.Commands;
         public int TargetFor(string cardId) => Raw.TargetFor(cardId);
         public PlayVerdict Inspect(string cardId) => Raw.Inspect(cardId);
         public PlayVerdict Inspect(string cardId, int target) => Raw.Inspect(cardId, target);
@@ -738,6 +741,7 @@ namespace Trial.Bridge
             public BattleState State => Inner.State;
             public IReadOnlyList<BattleEvent> History => Inner.History;
             public string AutoCardId => Inner.AutoCardId;
+            public ICommandDesk Commands => Inner.Commands;
 
             public DepictionEvent AdvanceAuto() => Then(Inner.AdvanceAuto());
             public DepictionEvent EndTurn() => Then(Inner.EndTurn());
