@@ -77,7 +77,7 @@ namespace CommandCore
         public static readonly BlowEffects None = new BlowEffects();
     }
 
-    /// <summary>What a technique gives on top while its 光る条件 holds.</summary>
+    /// <summary>What a technique gives on top while its 光る条件 holds. Power is for each cut, as the technique's own is.</summary>
     public sealed record LitBonus(int Power = 0, int Guard = 0, int Focus = 0, int Riposte = 0)
     {
         public static readonly LitBonus None = new LitBonus();
@@ -92,7 +92,7 @@ namespace CommandCore
     {
         public int Power { get; init; }
 
-        /// <summary>command_battle_v1 §3.1: the cuts the power is shared out among.</summary>
+        /// <summary>command_battle_v1 §3.1: how many times Power lands.</summary>
         public int Hits { get; init; } = 1;
         public int ReachMin { get; init; }
         public int? ReachMax { get; init; }
@@ -149,13 +149,13 @@ namespace CommandCore
     /// <summary>
     /// command_battle_v1 §4: a 派生技. Parts are technique ids, or chain ids for a chain set off by chains.
     /// Its blow comes at no cost once the last part is done, and lands up to gap Far.
-    /// Stays: the last technique's step back is not taken. GuardedBonus: more power on a target that held Guard before the last technique.
+    /// Stays: the last technique's step back is not taken. GuardedBonus: more power for each cut on a target that held Guard before the last technique.
     /// </summary>
     public sealed record ChainDef(string Id, string Name, IReadOnlyList<string> Parts, int Power, int Far)
     {
         public bool HitsAll { get; init; }
 
-        /// <summary>command_battle_v1 §3.1: the cuts the power is shared out among.</summary>
+        /// <summary>command_battle_v1 §3.1: how many times Power lands.</summary>
         public int Hits { get; init; } = 1;
         public int Guard { get; init; }
         public bool Stays { get; init; }

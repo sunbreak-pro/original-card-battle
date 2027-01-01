@@ -174,7 +174,7 @@ namespace CommandCore
             int power = 0;
             if (def.Power > 0)
             {
-                power = def.Power + grown + (buff * CutsOf(def, last)) + battle.Bank + bonus.Power
+                power = ((def.Power + bonus.Power) * def.Hits) + grown + (buff * CutsOf(def, last)) + battle.Bank
                     + (def.ChainId != null ? LineageCatalog.PowerFor(battle.Stance, def.ChainId) : 0);
             }
             int guard = 0;
@@ -371,7 +371,7 @@ namespace CommandCore
             turn.Events.Add(new ChainSetOff(chain, from, turn.Battle.UsedThisTurn) { Unit = target });
             if (turn.Core.Result != GameResult.Ongoing) return;
 
-            int power = chain.Power + LineageCatalog.PowerFor(turn.Battle.Stance, chain.Id) + bonus + (ChainCatalog.Flatten(chain).Sum(turn.Battle.RankOf) * CommandRules.RankAdd);
+            int power = ((chain.Power + bonus) * chain.Hits) + LineageCatalog.PowerFor(turn.Battle.Stance, chain.Id) + (ChainCatalog.Flatten(chain).Sum(turn.Battle.RankOf) * CommandRules.RankAdd);
             var near = turn.Core.Living.Where(u => turn.Core.GapTo(u) <= chain.Far).OrderBy(u => turn.Core.GapTo(u)).ToList();
             if (near.Count > 0)
             {

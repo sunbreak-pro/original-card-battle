@@ -124,9 +124,9 @@ namespace CommandCore.Tests
             var battle = Boards.Open("wait", 1, 1, new[] { "focus", "shadow", "kesa" });
             foreach (string id in new[] { "focus", "shadow" }) battle = CommandLoop.Use(battle, id, rng).State;
 
-            // 袈裟斬り right after a move 8 + 4, 集中 5; 影斬り 9 in two cuts, the second with the 5 again.
+            // 袈裟斬り right after a move 8 + 4, 集中 5; 影斬り 5 in each of two cuts, the second with the 5 again.
             var blows = CommandLoop.Use(battle, "kesa", rng).Events.OfType<DamageDealt>().Select(d => d.Damage);
-            Assert.That(blows, Is.EqualTo(new[] { 17, 4, 10 }));
+            Assert.That(blows, Is.EqualTo(new[] { 17, 5, 10 }));
         }
 
         [Test]
