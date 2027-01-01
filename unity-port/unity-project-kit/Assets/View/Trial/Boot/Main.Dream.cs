@@ -99,7 +99,7 @@ namespace Trial.Boot
             };
         }
 
-        /// <summary>A lost practice fight takes nothing, so its end is short.</summary>
+        /// <summary>A lost practice fight takes nothing, so its end is silent.</summary>
         private FallTold FallInPractice(string button) => new FallTold { Word = FallWords.Beaten, Button = button, Light = true, Hush = () => _audio?.SetMusic(null) };
 
         /// <summary>One fight with an enemy's shade, at full strength: nothing of it is saved, counted or given.</summary>

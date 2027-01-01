@@ -2712,7 +2712,7 @@ namespace Trial.Battle
                 Effect(EffectId.OmenSpend, () => _hud.RetireOmens(Ms(EffectId.OmenSpend)), () => Unawaited(_hud.RetireOmens(0))).Forget();
                 Effect(EffectId.OmenSpend, () => _field.RetireAim(Ms(EffectId.OmenSpend)), () => Unawaited(_field.RetireAim(0))).Forget();
             }
-            if (outcome != BattleOutcome.Ongoing) Sfx(outcome == BattleOutcome.Lost ? "sfx_fall" : _ctx.NodeKind == BattleNodeKind.Boss ? "sfx_boss_win" : "sfx_win");
+            if (outcome != BattleOutcome.Ongoing) Sfx(outcome == BattleOutcome.Lost ? _ctx.Fall != null && !_ctx.Fall.Light ? FallShow.ComeSound : "sfx_fall" : _ctx.NodeKind == BattleNodeKind.Boss ? "sfx_boss_win" : "sfx_win");
             // Review fix: a lost battle is the player's fall (the script never marks the player Down).
             if (outcome == BattleOutcome.Lost && _ctx.Fall != null)
             {
@@ -2800,10 +2800,10 @@ namespace Trial.Battle
             _resultSkip = _hud.HurryFall;
             await _hud.FallCurtain(told, atOnce, () =>
             {
-                if (!told.Light) Sfx(FallShow.BellSound);
-                told.Mourn?.Invoke();
+                if (!told.Light) Sfx(FallShow.OverSound);
             }, Press);
             if (!_alive) return;
+            told.Mourn?.Invoke();
             _resultUpAt = _real.Now;
             var pressed = new PromiseSource();
             _resultSkip = () => pressed.TryResolve();
