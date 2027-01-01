@@ -258,6 +258,16 @@ namespace Trial.Bridge
         public static HeaderContent ForTable(HeaderCalendar calendar, int maxHp, int maxStamina, int deckCount) =>
             AtTheBase(HeaderScreen.Table, calendar, maxHp, maxStamina, deckCount);
 
+        /// <summary>The command battle's preparation: the table's band without the cards it has none of, and without the stamina its fights count themselves.</summary>
+        public static HeaderContent ForPrep(int maxHp)
+        {
+            HeaderContent c = AtTheBase(HeaderScreen.Table, null, maxHp, 0, 0);
+            c.Tags = new[] { PrepTable.Tag };
+            c.ShowsStamina = false;
+            c.OwnedCards = HeaderButtonState.Hidden;
+            return c;
+        }
+
         /// <summary>The exploration: the layer's title (ExplorationScreen.LayerTitle) and the body as it stands.</summary>
         public static HeaderContent ForExplore(string layerTitle, HeaderCalendar calendar, int hp, int maxHp, int stamina, int maxStamina,
             int deckCount, bool canOpenCards, bool canOpenSettings = true)

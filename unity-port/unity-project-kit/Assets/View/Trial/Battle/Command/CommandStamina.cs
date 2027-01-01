@@ -26,7 +26,7 @@ namespace Trial.Battle
             _el = Ui.Div(env.Layer.Hud, "command-stamina", X, Y, 320f, 62f);
             UiNode.Of(_el).PointerEvents = PointerEvents.None;
             CommandArt.LayIcon(_el, Depiction.CommandIcon.Stamina, IconInk.Color, 0f, (62f - Gem) / 2f, Gem);
-            TextStyle st = CommandArt.Number(48f, CommandArt.Ink).WithOutline(3f, Edge).WithAlign(TextAlign.Center);
+            TextStyle st = StoneArt.Number(48f, StoneArt.Ink).WithOutline(3f, Edge).WithAlign(TextAlign.Center);
             _number = Label.Make(_el, "", st, Gem + 6f, 0f, 42f, 62f);
         }
 

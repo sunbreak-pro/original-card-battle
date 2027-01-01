@@ -112,6 +112,21 @@ namespace Trial.Meta
         public Action<string, ProofUse> OnExchangeProof;
     }
 
+    /// <summary>The command battle's preparation (PrepScene): what is chosen goes back through <see cref="OnChange"/> as it changes.</summary>
+    public sealed class PrepCtx : MetaCtx
+    {
+        public global::Depiction.Bridge.TechniquePrep Prep;
+        public PrepGoal Goal;
+        public int MaxHp;
+
+        /// <summary>The 派生技 found so far are kept somewhere, so their count says something.</summary>
+        public bool CountsChains;
+
+        public Action OnChange;
+        public Action<PrepGoal> OnGo;
+        public Action OnBack, OnSettings, OnJournal;
+    }
+
     // js: app/main.js:277 (toDeparture), scenes/meta/departure.js:92
     /// <summary>
     /// mountDeparture's ctx: { stage, audio, settings, lifeStart, owned, savedDeck?, seed?, onSetOut(choice), onBack(),

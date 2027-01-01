@@ -26,7 +26,7 @@ namespace Trial.Battle
         public void Name(string text, int tier)
         {
             if (_name) Ui.Remove(_name);
-            TextStyle st = CommandArt.Display(tier > 0 ? 64f + 8f * tier : 42f, tier > 0 ? CommandArt.Gold : CommandArt.Ink)
+            TextStyle st = StoneArt.Display(tier > 0 ? 64f + 8f * tier : 42f, tier > 0 ? StoneArt.Gold : StoneArt.Ink)
                 .WithShadows(new TextShadow(0f, 2f, 10f, Rgba.Hex(0x000000)), new TextShadow(0f, 0f, 4f, Rgba.Hex(0x000000)));
             float w = Ocb.TextWidth(text, st);
             RectTransform el = Label.Make(_env.Layer.Float, text, st, (L.W - w) / 2f, NameY, w + 4f, st.LineHeight).rectTransform;
@@ -50,11 +50,11 @@ namespace Trial.Battle
             _tablet = el;
             UiNode root = UiNode.Of(el);
             root.PointerEvents = PointerEvents.None;
-            ArtImage.Lay(el, CommandArt.Part("relic"), 0f, 0f, TabletW, TabletH, 0f, 0f, 1f, 1f, "tablet");
-            Centered(el, tier + "を見つけた", CommandArt.Display(30f, CommandArt.Ink), 118f);
-            Centered(el, ev.ChainParts, CommandArt.Display(28f, CommandArt.Dim), 352f);
+            ArtImage.Lay(el, StoneArt.Part("relic"), 0f, 0f, TabletW, TabletH, 0f, 0f, 1f, 1f, "tablet");
+            Centered(el, tier + "を見つけた", StoneArt.Display(30f, StoneArt.Ink), 118f);
+            Centered(el, ev.ChainParts, StoneArt.Display(28f, StoneArt.Dim), 352f);
 
-            TextStyle cold = CommandArt.Display(100f, Rgba.Hex(0x0c0f10)), hot = cold.WithColor(CommandArt.Gold)
+            TextStyle cold = StoneArt.Display(100f, Rgba.Hex(0x0c0f10)), hot = cold.WithColor(StoneArt.Gold)
                 .WithShadows(new TextShadow(0f, 0f, 18f, Rgba.Hex(0xe8a84c)));
             float x = (TabletW - Ocb.TextWidth(ev.Title, cold)) / 2f;
             var letters = new List<UiNode>();

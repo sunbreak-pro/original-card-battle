@@ -68,7 +68,7 @@ namespace Trial.Battle
             UiNode.Of(el).Opacity = _stone ? 1f : Empty;
             BattleHitTag.Mark(el);
             var slot = new Slot { El = el, Box = el.GetComponent<BoxGraphic>() };
-            if (_stone) slot.Stone = ArtPlate.Make(el, CommandArt.Part("slot"), 0f, 0f, _at.Size, _at.Size, name: "stone");
+            if (_stone) slot.Stone = ArtPlate.Make(el, StoneArt.Part("slot"), 0f, 0f, _at.Size, _at.Size, name: "stone");
             ClickArea area = ClickArea.On(el);
             area.Enter += _ => { _hover = index; ShowTip(); Light(); };
             area.Exit += _ =>
@@ -166,7 +166,7 @@ namespace Trial.Battle
                 Slot s = _slots[i];
                 bool lit = s.Item != null && s.Item.Usable && (_hover == i || _open == i);
                 if (s.Box) s.Box.SetCss(SlotRule(lit));
-                if (s.Stone) s.Stone.Art = CommandArt.Part(lit ? "slot-hot" : s.Item != null && s.Item.Usable ? "slot" : "slot-off");
+                if (s.Stone) s.Stone.Art = StoneArt.Part(lit ? "slot-hot" : s.Item != null && s.Item.Usable ? "slot" : "slot-off");
             }
         }
 

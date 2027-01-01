@@ -10,7 +10,7 @@ namespace Trial.Battle.Flow.Tests
     {
         private static readonly IReadOnlyList<(string Id, StageBox Box)> Tiles =
             new[] { CommandRole.Guard, CommandRole.Skill, CommandRole.Attack }
-                .SelectMany(r => Enumerable.Range(0, 4).Select(i => (r.ToString()[0].ToString() + i, CommandLayout.Box(r, i)))).ToList();
+                .SelectMany(r => Enumerable.Range(0, 4).Select(i => (r.ToString()[0].ToString() + i, CommandLayout.Seat(CommandSeats.Home(r, i))))).ToList();
 
         private float _now;
 
@@ -114,8 +114,8 @@ namespace Trial.Battle.Flow.Tests
                     StageBox a = boxes[i], b = boxes[j];
                     Assert.That(a.X + a.W <= b.X || b.X + b.W <= a.X || a.Y + a.H <= b.Y || b.Y + b.H <= a.Y, Is.True, i + " over " + j);
                 }
-            Assert.That(CommandLayout.Box(CommandRole.Guard, 0), Is.EqualTo(new StageBox(22f, 910f, 200f, 54f)));
-            Assert.That(CommandLayout.Box(CommandRole.Attack, 3), Is.EqualTo(new StageBox(1442f, 986f, 200f, 54f)));
+            Assert.That(CommandLayout.Seat(0), Is.EqualTo(new StageBox(22f, 910f, 200f, 54f)));
+            Assert.That(CommandLayout.Seat(11), Is.EqualTo(new StageBox(1442f, 986f, 200f, 54f)));
         }
     }
 }

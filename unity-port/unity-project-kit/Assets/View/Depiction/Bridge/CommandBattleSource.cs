@@ -17,10 +17,13 @@ namespace Depiction.Bridge
         private readonly HashSet<string> _known;
         private CommandBattle _command;
 
+        private readonly IReadOnlyList<string> _seats;
+
         private CommandBattleSource(BattleSetup setup, CommandKit kit, Opening opening, int seed, bool suggestCards, int stopAfterTurns, int chainIndex,
             int chainTotal, int disclosure, IReadOnlyList<int> disclosures, IReadOnlyDictionary<string, IReadOnlyList<string>> moves)
             : base(setup, new SeededRng(seed), opening.Open, suggestCards, stopAfterTurns, chainIndex, chainTotal, disclosure, disclosures, moves)
         {
+            _seats = kit.Seats;
             _command = opening.Battle;
             _known = new HashSet<string>(kit.Known, StringComparer.Ordinal);
             Writer.Commands = true;
@@ -213,10 +216,17 @@ namespace Depiction.Bridge
 
         /// <param name="shown">The battle as the player knows it: its numbers.</param>
         /// <param name="truth">The battle as it is: whether the technique can be used.</param>
-        private List<CommandTile> TilesOf(CommandBattle shown, CommandBattle truth, int preferred) =>
-            shown.Commands.Select(CommandCatalog.Get)
+        private List<CommandTile> TilesOf(CommandBattle shown, CommandBattle truth, int preferred)
+        {
+            List<CommandTile> tiles = shown.Commands.Select(CommandCatalog.Get)
                 .OrderBy(def => def.Kind == CommandKind.Guard ? 0 : def.Kind == CommandKind.Skill ? 1 : 2).ThenBy(def => def.Move)
                 .Select(def => TileOf(shown, truth, def, preferred)).ToList();
+            IReadOnlyList<string> seats = TechniquePrep.SeatsOf(_seats, tiles.Select(t => t.Id));
+            foreach (CommandTile tile in tiles)
+                for (int i = 0; i < seats.Count; i++)
+                    if (seats[i] == tile.Id) tile.Seat = i;
+            return tiles;
+        }
 
         private CommandTile TileOf(CommandBattle shown, CommandBattle truth, CommandDef def, int preferred)
         {
@@ -226,7 +236,7 @@ namespace Depiction.Bridge
             int rank = shown.RankOf(def.Id);
             var tile = new CommandTile
             {
-                Id = def.Id, Name = def.Name, Rank = rank, Role = RoleOf(def.Kind), Target = target,
+                Id = def.Id, Name = def.Name, Rank = rank, Lineage = TechniquePrep.LineageOf(def.Id), Role = RoleOf(def.Kind), Target = target,
                 Lit = look.Lit, ChainName = look.Chain?.Name ?? "", Verdict = VerdictOf(refusal), Refusal = RefusalWord(VerdictOf(refusal)),
                 Text = CommandText.Of(def.Id), LitText = CommandText.LitOf(def.Id),
             };

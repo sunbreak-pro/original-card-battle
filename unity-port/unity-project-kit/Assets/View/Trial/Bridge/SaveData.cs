@@ -294,6 +294,9 @@ namespace Trial.Bridge
         /// <summary>The 流派 the life fights with (command_battle_v1), or null: its battles are fought with the deck. Written only when set.</summary>
         public string Lineage { get; set; }
 
+        /// <summary>The technique in each of the board's places for the descent (TechniquePrep.Seats, null for an empty one), or null: the ones <see cref="Lineage"/> starts with. Written only when set.</summary>
+        public List<string> Techniques { get; set; }
+
         /// <summary>The bosses' 証 the explorer sets out with (BossProofs), or null: none. Written only when set.</summary>
         public List<BossProof> Proofs { get; set; }
 
@@ -342,6 +345,7 @@ namespace Trial.Bridge
             if (DayAndNight) o["dayAndNight"] = true;
             if (DeepWoods) o["deepWoods"] = true;
             if (Lineage != null) o["lineage"] = Lineage;
+            if (Techniques != null) o["techniques"] = Techniques.Cast<object>().ToList();
             if (Proofs != null && Proofs.Count > 0)
                 o["proofs"] = Proofs.Select(p => (object)new JsonObject { ["boss"] = p.BossId, ["use"] = p.Use?.ToString() }).ToList();
             if (Commands != null) o["commands"] = Commands.ToJson();
@@ -400,6 +404,11 @@ namespace Trial.Bridge
             s.DeepWoods = JsonNumber.Truthy(o["deepWoods"]);
             s.Lineage = o["lineage"] as string;
             if (s.Lineage != null && !CommandKit.IsLineage(s.Lineage)) throw new SaveFormatException("bad save: lineage");
+            if (o["techniques"] is IList techniques)
+            {
+                s.Techniques = techniques.Cast<object>().Select(t => t as string).ToList();
+                if (!TechniquePrep.MayCarry(s.Lineage ?? "", s.Techniques)) throw new SaveFormatException("bad save: techniques");
+            }
             object proofs = o["proofs"];
             if (proofs != null)
             {
