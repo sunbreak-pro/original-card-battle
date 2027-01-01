@@ -129,7 +129,7 @@ namespace Trial.Meta
             return DrawTechniques(PrepTable.CommonHead, null, TechniquePrep.Common, y + PrepTable.SectionGap);
         }
 
-        private static TextStyle Plain(Rgba color) => new TextStyle { Family = Family.Body, Weight = 400, Size = 22.5f, LineHeight = 36f, Color = color };
+        private static TextStyle Plain(Rgba color) => new TextStyle { Family = Family.Body, Weight = 400, Size = 22.5f, LineHeight = 36f, Color = color, WhiteSpace = WhiteSpace.PreLine };
 
         /// <summary>A heading or a paragraph down the page's left side; the y under it.</summary>
         private float Words(string text, TextStyle style, float y)
@@ -162,7 +162,7 @@ namespace Trial.Meta
             return y + h;
         }
 
-        private static TextStyle Small(Rgba color) => new TextStyle { Family = Family.Body, Weight = 400, Size = 21f, LineHeight = 31.5f, Color = color };
+        private static TextStyle Small(Rgba color) => new TextStyle { Family = Family.Body, Weight = 400, Size = 21f, LineHeight = 31.5f, Color = color, WhiteSpace = WhiteSpace.PreLine };
 
         // One 流派 to a row, so that each is read by itself.
         private float DrawSchool(SchoolEntry school, float y)
