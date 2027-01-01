@@ -617,6 +617,12 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:645
         void SetPose(UnitSide side, FigurePose pose, int unit = -1);
 
+        /// <summary>
+        /// The player's next blows are made in this motion (TechniqueMotions.NameOf), null for the one cut of the cards. `now`: no
+        /// blow follows, so it plays at once.
+        /// </summary>
+        void SetMotion(string motion, bool now = false);
+
         /// <summary>setDown(side, down, unit) = FigureView.SetDown: gone or standing, at rest either way.</summary>
         // js: scenes/battle/field.js:653
         void SetDown(UnitSide side, bool down, int unit = -1);

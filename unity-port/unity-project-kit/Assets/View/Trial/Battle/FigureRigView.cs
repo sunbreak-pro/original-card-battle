@@ -85,11 +85,9 @@ namespace Trial.Battle
             if (CssTime.ReducedMotion) return;
             if (pose == FigurePose.Act)
             {
-                _rig.Attack(contactMs / 1000f);
-                _strodeFrom = footX;
-                _carried = 0f;
-                _walked = false;
-                _frozen = 0f;
+                if (Motion == null) _rig.Attack(contactMs / 1000f);
+                else _rig.Attack(Motion, contactMs / 1000f);
+                StandAt(footX);
             }
             else if (pose == FigurePose.Hit)
             {
@@ -97,6 +95,25 @@ namespace Trial.Battle
                 _rig.Hit();
             }
             else if (pose == FigurePose.Idle) _rig.SendHome();
+        }
+
+        /// <summary>The motion of the blows to come (TechniqueMotions), or null for the one cut.</summary>
+        public string Motion { get; set; }
+
+        /// <summary>Plays Motion at once, at footX (stage px), and goes home by itself.</summary>
+        public void Act(float footX)
+        {
+            if (CssTime.ReducedMotion || Motion == null) return;
+            _rig.Act(Motion);
+            StandAt(footX);
+        }
+
+        private void StandAt(float footX)
+        {
+            _strodeFrom = footX;
+            _carried = 0f;
+            _walked = false;
+            _frozen = 0f;
         }
 
         /// <summary>The whole figure stands still for the next `ms` of the battle's time, the light behind the blade with it.</summary>

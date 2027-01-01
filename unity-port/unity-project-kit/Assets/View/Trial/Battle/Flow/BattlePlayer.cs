@@ -506,6 +506,7 @@ namespace Trial.Battle
         private float _lastPressAt = float.NegativeInfinity;
         private float _turnOpenedAt = float.NegativeInfinity;
         private float _askedAt = float.NegativeInfinity;
+        private int _playerCell;
         private bool _turnStarted;
         private bool _snapPanels = true;
         private string _nothingKey = "";
@@ -1038,6 +1039,7 @@ namespace Trial.Battle
         private void ApplyFrame(DepictionFrame frame, bool first = false)
         {
             if (frame == null) return;
+            _playerCell = frame.Floor != null ? frame.Floor.PlayerCell : 0;
             // Review 21 (§5.12): while an action is held across its events, its badge keeps the omen it acts on.
             HeldAction held = _heldEnd ?? _carried;
             _hud.ApplyFrame(frame, first, held != null ? held.Unit : -1);
@@ -1395,6 +1397,7 @@ namespace Trial.Battle
             // §5.5: the screen comes back up as the event that ends the enemy's turn starts.
             if (ev.After != null && !EnemyTurnOf(ev.After)) ShowEnemyTurn(false);
             if (ev.Kind == DepictionEventKind.Chain) await Safe(() => _hand.ShowChain(ev));
+            MoveAs(ev);
             if (ev.Kind == DepictionEventKind.TurnStart)
             {
                 _playedThisTurn = 0;
@@ -2063,6 +2066,13 @@ namespace Trial.Battle
             return neg ? -n : n;
         }
 
+        /// <summary>A technique or a chain is made in its own motion, not the one cut every card shares.</summary>
+        private void MoveAs(DepictionEvent ev)
+        {
+            (string motion, bool now) = TechniqueMotions.For(ev, _playerCell);
+            _field.SetMotion(motion, now);
+        }
+
         // js: scenes/battle/player.js:1584
         private async Promise PlayAccepted(string cardId, DepictionEvent ev, CardFace face)
         {
@@ -2087,6 +2097,7 @@ namespace Trial.Battle
                 rel = _hand.Release(cardId, ev, to, new ReleaseOpts { FiredText = firedCue != null ? firedCue.Text : "" });
                 return rel?.Done;
             }, null, 1, () => Released(cardId, ev, rel));
+            MoveAs(ev);
             // The move that went nowhere leans its 40 ms where the move would have played: after the stamina is paid.
             int stuck = StuckMoveOf(face, ev);
             void Lean()

@@ -99,9 +99,16 @@ namespace Depiction
         /// move seen from the chest, the sword's turn, and each foot's move and turn. Kneel (0 to 1) bends the legs sideways only and lets the cloth lie on the ground; Cane
         /// (0 to 1) holds the sword's tip on its spot on the ground, the grip following.
         /// </summary>
-        private struct Pose
+        internal struct Pose
         {
             public float X, Y, Lean, Nod, GripX, GripY, Blade, BackX, BackY, BackTurn, FrontX, FrontY, FrontTurn, Kneel, Cane;
+
+            /// <summary>
+            /// The whole figure after it is posed: carried over and into the air (px), tumbling about the hip and turned past the
+            /// viewer (degrees), stretched upward (a fraction). HandX and HandY take the front hand off the grip, BladeShort is how much
+            /// shorter the blade looks as it points past the viewer, Cape swings the cape by itself.
+            /// </summary>
+            public float Over, Air, Tumble, Yaw, Stretch, HandX, HandY, BladeShort, Cape;
 
             public static Pose Mix(in Pose a, in Pose b, float t) => new Pose
             {
@@ -110,12 +117,33 @@ namespace Depiction
                 BackX = Lerp(a.BackX, b.BackX, t), BackY = Lerp(a.BackY, b.BackY, t), BackTurn = Lerp(a.BackTurn, b.BackTurn, t),
                 FrontX = Lerp(a.FrontX, b.FrontX, t), FrontY = Lerp(a.FrontY, b.FrontY, t), FrontTurn = Lerp(a.FrontTurn, b.FrontTurn, t),
                 Kneel = Lerp(a.Kneel, b.Kneel, t), Cane = Lerp(a.Cane, b.Cane, t),
+                Over = Lerp(a.Over, b.Over, t), Air = Lerp(a.Air, b.Air, t), Tumble = Lerp(a.Tumble, b.Tumble, t), Yaw = Lerp(a.Yaw, b.Yaw, t),
+                Stretch = Lerp(a.Stretch, b.Stretch, t), HandX = Lerp(a.HandX, b.HandX, t), HandY = Lerp(a.HandY, b.HandY, t),
+                BladeShort = Lerp(a.BladeShort, b.BladeShort, t), Cape = Lerp(a.Cape, b.Cape, t),
             };
         }
 
-        private enum Way { Linear, In, Out, InOut, SoftIn, SoftOut }
+        /// <summary>How a pose is reached from the one before. Cut: it stands until the time comes, then jumps.</summary>
+        internal enum Way { Linear, In, Out, InOut, SoftIn, SoftOut, Cut }
 
-        private readonly struct Key
+        /// <summary>A motion that strikes: the blow's time, how long its last pose may be held, and when the blade leaves light.</summary>
+        internal sealed class Motion
+        {
+            public readonly Key[] Keys;
+            public readonly float Blow, Held, TrailFrom, TrailUntil, TrailSeconds;
+
+            public Motion(Key[] keys, float blow, float held, float trailFrom, float trailUntil, float trailSeconds)
+            {
+                Keys = keys;
+                Blow = blow;
+                Held = held;
+                TrailFrom = trailFrom;
+                TrailUntil = trailUntil;
+                TrailSeconds = trailSeconds;
+            }
+        }
+
+        internal readonly struct Key
         {
             public readonly float At;
             public readonly Way Way;
@@ -140,6 +168,8 @@ namespace Depiction
             new Key(0.94f, Way.SoftOut, new Pose { X = 14, Y = 12, Lean = 4, Nod = -1, GripX = 44, GripY = 2, Blade = 26 }),
             new Key(AttackLength, Way.InOut, default),
         };
+
+        private static readonly Motion Cutting = new Motion(AttackKeys, ContactAt, HoldAt, TrailFrom, TrailUntil, TrailSeconds);
 
         private static readonly Key[] HitKeys =
         {
@@ -187,6 +217,7 @@ namespace Depiction
             {
                 case Way.In: return t * t * t;
                 case Way.Out: return 1f - (1f - t) * (1f - t) * (1f - t);
+                case Way.Cut: return t < 1f ? 0f : 1f;
                 case Way.InOut: return t * t * (3f - 2f * t);
                 case Way.SoftIn: return (t * t + t) / 2f;
                 case Way.SoftOut: return 1f - ((1f - t) * (1f - t) + 1f - t) / 2f;
@@ -197,7 +228,8 @@ namespace Depiction
         // ---- the state ------------------------------------------------------------------------------------------
 
         private Key[] _keys;
-        private float _time, _contact = ContactAt, _blend = 1f, _breath, _carried, _downRate = 1f;
+        private Motion _motion;
+        private float _time, _rate = 1f, _blend = 1f, _breath, _carried, _downRate = 1f;
         private bool _sentHome, _struck;
         private Pose _pose, _from;
         private readonly Spring[] _cape = { new Spring(17f, 0.32f), new Spring(12f, 0.26f), new Spring(9f, 0.22f) };
@@ -205,11 +237,13 @@ namespace Depiction
         private float _hipX = float.NaN, _neckX;
         private readonly List<(float At, SwayPoint Tip, SwayPoint Inner)> _path = new List<(float, SwayPoint, SwayPoint)>();
         private readonly List<RigTrailPoint> _trail = new List<RigTrailPoint>();
-        private float _now;
+        private float _now, _stays = TrailSeconds;
 
         private enum Bone { Torso, Low, ThighL, ShinL, FootL, ThighR, ShinR, FootR, Cape0, Cape1, Cape2, Count }
 
         private readonly Affine[] _bones = new Affine[(int)Bone.Count];
+        private Affine _whole;
+        private bool _wholeMoves;
         private Affine _headMove, _swordMove, _lanternMove, _upperL, _upperR, _foreL, _foreR;
 
         public FigureRig() { Solve(); }
@@ -229,11 +263,31 @@ namespace Depiction
         /// <summary>The light behind the blade, oldest first; empty but for the cut itself.</summary>
         public IReadOnlyList<RigTrailPoint> Trail => _trail;
 
+        /// <summary>A wind-up is hurried at most this much to meet the blow's beat; what is left of it is not shown.</summary>
+        private const float MostHurry = 2.5f;
+
         /// <summary>Winds up, strides in and cuts, the blade meeting the enemy `contact` seconds from now, then holds until SendHome.</summary>
-        public void Attack(float contact)
+        public void Attack(float contact) => Strike(Cutting, contact);
+
+        /// <summary>As Attack, in the motion of this name (TechniqueMotions.NameOf).</summary>
+        public void Attack(string motion, float contact) => Strike(TechniqueMotions.Of(motion), contact);
+
+        /// <summary>The motion of this name at its own pace and home again: a technique that strikes no one.</summary>
+        public void Act(string motion)
         {
-            Start(AttackKeys);
-            _contact = Math.Max(0.01f, contact);
+            Strike(TechniqueMotions.Of(motion), 0f);
+            _rate = 1f;
+            _time = 0f;
+            _sentHome = true;
+        }
+
+        private void Strike(Motion motion, float contact)
+        {
+            Start(motion.Keys);
+            _motion = motion;
+            contact = Math.Max(0.01f, contact);
+            if (motion != Cutting) _time = Math.Max(0f, motion.Blow - contact * MostHurry);
+            _rate = (motion.Blow - _time) / contact;
             _struck = false;
             _sentHome = false;
         }
@@ -253,6 +307,7 @@ namespace Depiction
         public void Rest()
         {
             _keys = null;
+            _motion = null;
             _pose = _from = default;
             _carried = 0f;
             _blend = 1f;
@@ -275,6 +330,7 @@ namespace Depiction
             _carried = 0f;
             _blend = 0f;
             _keys = keys;
+            _motion = null;
             _time = 0f;
             _path.Clear();
         }
@@ -286,13 +342,13 @@ namespace Depiction
         /// </summary>
         public void Step(float seconds, float breath, float footX, float carried)
         {
-            _carried = _keys == AttackKeys ? carried : 0f;
+            _carried = _motion != null ? carried : 0f;
             if (!(seconds > 0f)) return;
             float dt = Math.Min(seconds, MostSeconds);
             int n = Math.Max(1, (int)Math.Round(dt / SpringStep));
             for (int i = 1; i <= n; i++) StepOnce(dt / n, breath - dt + dt * i / n, footX);
             _trail.Clear();
-            _path.RemoveAll(p => _now - p.At >= TrailSeconds);
+            _path.RemoveAll(p => _now - p.At >= _stays);
             if (_path.Count < 2) return;
             for (int i = 0; i < _path.Count; i++) _trail.Add(new RigTrailPoint(_path[i].Tip, _path[i].Inner, (float)i / (_path.Count - 1)));
         }
@@ -317,20 +373,21 @@ namespace Depiction
             _lantern.Step(Clamp(v * 0.0012f, 0.6f) + Sin(turn + 0.6f) * 0.02f, dt);
             _hair.Step(Clamp(vn * 0.0005f, 0.3f), dt);
 
-            if (_keys == AttackKeys && _time >= TrailFrom && _time <= TrailUntil)
-                _path.Add((_now, _swordMove.Of(BladeTip), _swordMove.Of(BladeInner)));
+            if (_motion == null || _time < _motion.TrailFrom || _time > _motion.TrailUntil || _motion.TrailUntil <= 0f) return;
+            _stays = _motion.TrailSeconds;
+            _path.Add((_now, Moved(Sword, BladeTip), Moved(Sword, BladeInner)));
         }
 
         private void Advance(float dt)
         {
             if (_keys == null) { _pose = default; return; }
-            bool attack = _keys == AttackKeys;
+            bool attack = _motion != null;
             // Up to the blow the motion is hurried or slowed to meet it on the battle's beat.
-            _time += attack && !_struck ? dt * ContactAt / _contact : _keys == DownKeys ? dt * _downRate : dt;
-            if (attack && _time >= ContactAt) _struck = true;
-            if (attack && !_sentHome) _time = Math.Min(_time, HoldAt);
+            _time += attack && !_struck ? dt * _rate : _keys == DownKeys ? dt * _downRate : dt;
+            if (attack && _time >= _motion.Blow) _struck = true;
+            if (attack && !_sentHome) _time = Math.Min(_time, _motion.Held);
             if (_keys == DownKeys) _time = Math.Min(_time, DownLength);
-            else if (_time >= _keys[_keys.Length - 1].At) { _keys = null; _pose = default; _blend = 1f; return; }
+            else if (_time >= _keys[_keys.Length - 1].At) { _keys = null; _motion = null; _pose = default; _blend = 1f; return; }
             _pose = At(_keys, _time);
             if (_blend >= 1f) return;
             _blend = Math.Min(1f, _blend + dt / BlendSeconds);
@@ -350,17 +407,27 @@ namespace Depiction
             _bones[(int)Bone.Torso] = torso;
             _bones[(int)Bone.Low] = low;
             ArmL.Reach(torso.Of(ArmL.Root), _swordMove.Of(ArmL.End), 1f, out _upperL, out _foreL);
-            ArmR.Reach(torso.Of(ArmR.Root), _swordMove.Of(ArmR.End), 1f, out _upperR, out _foreR);
+            ArmR.Reach(torso.Of(ArmR.Root), P(_swordMove.Of(ArmR.End).X + q.HandX, _swordMove.Of(ArmR.End).Y + q.HandY), 1f, out _upperR, out _foreR);
+            if (q.BladeShort != 0f) _swordMove = Affine.Along(Grip, BladeTip, 1f - q.BladeShort).Then(_swordMove);
             Leg(LegL, low, q.BackX, q.BackY, q.BackTurn, q.Kneel, Bone.ThighL);
             Leg(LegR, low, q.FrontX, q.FrontY, q.FrontTurn, q.Kneel, Bone.ThighR);
 
-            Affine c0 = Affine.Turn(CapeJoints[0], CapeTurn(_cape[0].Angle));
-            Affine c1 = Affine.Turn(CapeJoints[1], CapeTurn(_cape[1].Angle) * 0.6f).Then(c0);
-            Affine c2 = Affine.Turn(CapeJoints[2], CapeTurn(_cape[2].Angle) * 0.6f).Then(c1);
+            Affine c0 = Affine.Turn(CapeJoints[0], CapeTurn(_cape[0].Angle) + q.Cape * 0.55f);
+            Affine c1 = Affine.Turn(CapeJoints[1], (CapeTurn(_cape[1].Angle) + q.Cape * 0.6f) * 0.6f).Then(c0);
+            Affine c2 = Affine.Turn(CapeJoints[2], (CapeTurn(_cape[2].Angle) + q.Cape * 0.5f) * 0.6f).Then(c1);
             _bones[(int)Bone.Cape0] = c0.Then(low);
             _bones[(int)Bone.Cape1] = c1.Then(low);
             _bones[(int)Bone.Cape2] = c2.Then(low);
             _lanternMove = Affine.Carry(LanternRing, _lantern.Angle + lean * 0.1f, low.Of(LanternRing));
+            _wholeMoves = q.Over != 0f || q.Air != 0f || q.Tumble != 0f || q.Yaw != 0f || q.Stretch != 0f;
+            if (_wholeMoves) _whole = WholeMove(q, P(Hip.X + hipMove.X, Hip.Y + hipMove.Y));
+        }
+
+        /// <summary>Stretched and turned on the ground, or about the hip in the air, then tumbled about the hip and carried off.</summary>
+        private static Affine WholeMove(in Pose q, SwayPoint hip)
+        {
+            float tall = 1f + q.Stretch, wide = (float)Math.Cos(Radians(q.Yaw)) / (float)Math.Sqrt(tall);
+            return Affine.Scale(P(hip.X, q.Air > 1f ? hip.Y : CanePoint.Y), wide, tall).Then(Affine.Turn(hip, Radians(q.Tumble))).Moved(q.Over, -q.Air);
         }
 
         private static Affine SwordMove(in Pose q, SwayPoint grip)
@@ -387,7 +454,11 @@ namespace Depiction
         // ---- where the points lie -------------------------------------------------------------------------------
 
         /// <summary>Where a point of `part` painted at `at` lies now.</summary>
-        public SwayPoint Moved(int part, SwayPoint at)
+        public SwayPoint Moved(int part, SwayPoint at) => Whole(Posed(part, at));
+
+        private SwayPoint Whole(SwayPoint at) => _wholeMoves ? _whole.Of(at) : at;
+
+        private SwayPoint Posed(int part, SwayPoint at)
         {
             if (part == Body) return Shared(at, SharesOf(at));
             switch (part)
@@ -414,7 +485,7 @@ namespace Depiction
             for (int r = 0, i = 0; r <= p.Rows; r++)
                 for (int c = 0; c <= p.Columns; c++, i++)
                 {
-                    SwayPoint at = PointOf(p, c, r), to = part == Body ? Shared(at, BodyShares[i]) : Moved(part, at);
+                    SwayPoint at = PointOf(p, c, r), to = Whole(part == Body ? Shared(at, BodyShares[i]) : Posed(part, at));
                     moves[2 * i] = (to.X - at.X) / p.W;
                     moves[2 * i + 1] = (to.Y - at.Y) / p.H;
                 }
@@ -517,6 +588,18 @@ namespace Depiction
             public static Affine Carry(SwayPoint from, float angle, SwayPoint to) => Fixed((float)Math.Cos(angle), Sin(angle), -Sin(angle), (float)Math.Cos(angle), from, to);
 
             public Affine Moved(float x, float y) => new Affine(_a, _b, _c, _d, _x + x, _y + y);
+
+            /// <summary>`x` times as wide and `y` times as tall about `about`.</summary>
+            public static Affine Scale(SwayPoint about, float x, float y) => Fixed(x, 0f, 0f, y, about, about);
+
+            /// <summary>`share` times as long along the line from `from` towards `to`.</summary>
+            public static Affine Along(SwayPoint from, SwayPoint to, float share)
+            {
+                float ux = to.X - from.X, uy = to.Y - from.Y, l = (float)Math.Sqrt(ux * ux + uy * uy), k = share - 1f;
+                ux /= l;
+                uy /= l;
+                return Fixed(1f + k * ux * ux, k * ux * uy, k * ux * uy, 1f + k * uy * uy, from, from);
+            }
 
             /// <summary>This move, then `next`.</summary>
             public Affine Then(in Affine next) => new Affine(

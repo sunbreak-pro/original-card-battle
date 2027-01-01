@@ -10,6 +10,13 @@ namespace Depiction.Bridge.Tests
         private static readonly CommandRole[] Roles = { CommandRole.Guard, CommandRole.Skill, CommandRole.Attack };
 
         [Test]
+        public void EveryTechniqueAndChain_HasItsMotion()
+        {
+            IEnumerable<string> ids = CommandCatalog.Basic.Concat(CommandCatalog.Learned).Select(c => c.Id).Concat(ChainCatalog.All.Select(c => c.Id));
+            Assert.That(ids.Where(id => TechniqueMotions.NameOf(id) == null), Is.Empty);
+        }
+
+        [Test]
         public void OnlyWhatIsInHand_CanBeTaken()
         {
             LineageDef iron = LineageCatalog.Get("iron");
