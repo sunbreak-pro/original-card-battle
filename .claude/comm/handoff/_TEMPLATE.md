@@ -24,4 +24,4 @@ related: <関連する Issue / PR の番号。無ければ空>
 
 ## DoD の案
 
-<機械で確かめられる形。npm run build exit 0 / dotnet test 緑 / 実測値 など>
+<機械で確かめられる形。dotnet test 緑 / 実測値 など>

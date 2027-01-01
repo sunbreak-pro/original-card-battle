@@ -16,7 +16,6 @@ const OUTSIDE_LEDGER = [
   'art_document/briefs/',
   'handover/',
   'known-issues/',
-  'code-explanation/',
   'INDEX.md',
   'SOURCES.md',
 ];
