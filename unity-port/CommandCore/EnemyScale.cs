@@ -25,14 +25,14 @@ namespace CommandCore
         private static readonly Regex PrintedPower = new Regex(@"(?<=威力 \+)\d+");
 
         // Not 「Guard が 0 なら」 or a number of the player's Guard being read (「Guard 5 以上」).
-        private static readonly Regex PrintedGuard = new Regex(@"(?<=Guard \+?)\d+(?! ?以[上下])(?!\d)");
+        internal static readonly Regex PrintedGuard = new Regex(@"(?<=Guard \+?)\d+(?! ?以[上下])(?!\d)");
 
         public EnemyDef Apply(EnemyDef def)
         {
             if (def == null) throw new ArgumentNullException(nameof(def));
             def = FarReach.Apply(def);
             int percent = PowerShare.TryGetValue(def.Id, out int share) ? PowerPercent * share / 100 : PowerPercent;
-            return def with
+            return TunedFoes.Apply(def with
             {
                 MaxHp = Scaled(def.MaxHp, HpPercent),
                 Actions = def.Actions.ToDictionary(a => a.Key, a => Apply(a.Value, percent), StringComparer.Ordinal),
@@ -43,7 +43,7 @@ namespace CommandCore
                     Overrides = s.Overrides?.Select(a => Apply(a, percent)).ToList(),
                 }).ToList(),
                 Parasite = def.Parasite == null ? null : Apply(def.Parasite),
-            };
+            });
         }
 
         public BattleSetup Apply(BattleSetup setup)

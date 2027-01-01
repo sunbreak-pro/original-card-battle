@@ -19,7 +19,7 @@ namespace CommandCore
         private const int ShotFrom = 4, ShotAdd = 3, StepAdd = 2, StepMax = 4, NearAdd = 2, TipAdd = 4, MaxGap = CommandRules.FieldCells - 2;
 
         private static readonly Regex PrintedReach = new Regex(@"間合い \d+(〜\d+)?(?= に届く)");
-        private static readonly Regex PrintedStep = new Regex(@"(?<=前へ )\d+");
+        internal static readonly Regex PrintedStep = new Regex(@"(?<=前へ )\d+");
 
         public static EnemyDef Apply(EnemyDef def)
         {
@@ -65,7 +65,7 @@ namespace CommandCore
             return reach == null ? far : Reaching(far, new Reach(reach.Min + NearAdd, Math.Min(MaxGap, reach.Max + TipAdd)));
         }
 
-        private static EnemyActionDef Reaching(EnemyActionDef action, Reach reach) =>
+        internal static EnemyActionDef Reaching(EnemyActionDef action, Reach reach) =>
             action with { Face = action.Face with { Reach = reach }, Description = PrintedReach.Replace(action.Description, $"間合い {reach.Min}〜{reach.Max}", 1) };
     }
 }
