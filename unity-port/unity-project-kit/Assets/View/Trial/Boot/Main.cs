@@ -921,6 +921,7 @@ namespace Trial.Boot
                 // the encounter holds it and its 段 can be read before Return writes them.
                 RaisedOnWin = () => RaisedCards.OfLastFight(raw),
                 Fall = raw.FightsWithCommands ? FallOnTheRoad(battle) : null,
+                HushMusic = () => _audio?.SetMusic(null),
                 Light = raw.FightsWithCommands ? HeaderBand.LightOf(raw.TechniqueRecord.Dream) : (HeaderFigure?)null,
             };
         }

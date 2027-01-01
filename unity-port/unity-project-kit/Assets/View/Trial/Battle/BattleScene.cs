@@ -82,6 +82,8 @@ namespace Trial.Battle
         public Func<IReadOnlyList<Trial.Bridge.RaisedCard>> RaisedOnWin;
         /// <summary>What a loss says and where it leads, for who fights with techniques (BattleCtx.Fall); null in a card battle.</summary>
         public FallTold Fall;
+        /// <summary>Stops the fight's music, so that the boss's win sound is heard alone; null: it plays on.</summary>
+        public Action HushMusic;
         /// <summary>The lantern's light in the header band (HeaderBand.LightOf); null: none to show.</summary>
         public HeaderFigure? Light;
         /// <summary>Where the scene's console.error goes (null: Debug.LogError / Debug.LogException).</summary>
@@ -401,6 +403,7 @@ namespace Trial.Battle
                 Auto = ctx.Auto,
                 RaisedOnWin = ctx.RaisedOnWin,
                 Fall = ctx.Fall,
+                HushMusic = ctx.HushMusic,
             };
         }
 
