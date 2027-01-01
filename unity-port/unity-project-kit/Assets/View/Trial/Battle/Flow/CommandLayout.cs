@@ -1,5 +1,6 @@
-// Where the command battle's board stands (ui-design-base-v1 §7): twelve techniques on one flat oval (CommandSeats), and the
-// found chains in a row inside it.
+// Where the command battle's board stands (ui-design-base-v1 §6.9): twelve techniques on one flat oval in CommandSeats' order, and
+// the found chains in a row inside it. The buttons are 1.18 times the preparation's and the oval a little taller for them (the
+// prototype's BIG and WIDE, command-battle/game/game.js).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,15 +10,21 @@ namespace Trial.Battle
 {
     public static class CommandLayout
     {
-        public const float BoardTop = 874f;
+        public const float BoardTop = 856f;
 
-        // The board's own origin: the places are CommandSeats'.
-        private const float BoardX = 0f, SeatsTop = 871f, MidX = CommandSeats.W / 2f;
+        /// <summary>A button against the preparation's.</summary>
+        public const float Big = 1.18f;
 
-        public static readonly StageBox Ring = new StageBox(BoardX + CommandSeats.RingX, SeatsTop + CommandSeats.RingY, CommandSeats.RingW, CommandSeats.RingH);
+        private const float SeatsTop = 853f, MidX = CommandSeats.W / 2f, Across = 224f;
+        private const float TileW = CommandSeats.TileW * Big, TileH = CommandSeats.TileH * Big;
+
+        /// <summary>From the outer column in, as <see cref="CommandSeats.Ring"/> counts them.</summary>
+        private static readonly (float Aside, float Down)[] Oval = { (709f, 64f), (430f, 45f), (145f, 34f) };
+
+        public static readonly StageBox Ring = new StageBox(CommandSeats.RingX, SeatsTop + 34f, CommandSeats.RingW, 156f);
 
         public const int FoundMax = 8;
-        private const float FoundY = 953f, FoundH = 44f, FoundW = 158f, FoundGap = 12f, FoundSpan = 1050f;
+        private const float FoundY = 943f, FoundH = 44f, FoundW = 158f, FoundGap = 12f, FoundSpan = 1050f;
 
         public static readonly StageBox EndTurn = new StageBox(1690f, 988f, 194f, 66f);
 
@@ -32,8 +39,24 @@ namespace Trial.Battle
         /// <summary>A place's button.</summary>
         public static StageBox Seat(int seat)
         {
-            (float x, float y) = CommandSeats.Center(seat);
-            return new StageBox(BoardX + x - CommandSeats.TileW / 2f, SeatsTop + y - CommandSeats.TileH / 2f, CommandSeats.TileW, CommandSeats.TileH);
+            (int ring, int side, bool low) = CommandSeats.Ring(seat);
+            (float aside, float down) = Oval[ring];
+            return new StageBox(MidX + side * aside - TileW / 2f, SeatsTop + (low ? Across - down : down) - TileH / 2f, TileW, TileH);
+        }
+
+        /// <summary>The slab with a button's words (the prototype's say.js): its width, the line it stands on above the board, its gap over a lower button.</summary>
+        public const float SlabW = 540f, SlabFoot = 844f;
+        private const float SlabGap = 13f, SlabEdge = 16f, NoseEdge = 40f;
+
+        /// <summary>A button of the lower row, or a found chain: its slab stands over the upper row.</summary>
+        public static bool Low(StageBox button) => button.Y > 900f && button.X < MidX * 2f;
+
+        /// <summary>The slab's left and foot over a button, and its point's distance from its left. 「発動」 stays clear of a technique's slab.</summary>
+        public static (float X, float Foot, float Nose) Slab(StageBox button, bool armed)
+        {
+            float mid = button.X + button.W / 2f, right = (armed && mid < MidX * 2f ? Fire.X : L.W) - SlabEdge;
+            float x = Math.Min(Math.Max(mid - SlabW / 2f, SlabEdge), right - SlabW);
+            return (x, Low(button) ? button.Y - SlabGap : SlabFoot, Math.Min(Math.Max(mid - x, NoseEdge), SlabW - NoseEdge));
         }
 
         /// <summary>The found chains' boxes for <paramref name="count"/> of them (at most <see cref="FoundMax"/>), left to right.</summary>

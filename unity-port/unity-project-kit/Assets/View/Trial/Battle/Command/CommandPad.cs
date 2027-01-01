@@ -18,7 +18,7 @@ namespace Trial.Battle
         private const string BoardCss = "background: linear-gradient(#14181a, #191e20);";
         private const string OvalCss = "border: 2px solid #000000aa; border-radius: 50%; box-shadow: 0 1px 0 #ffffff1f;";
         private const string SayCss = "background: #2a0f0d; border: 1px solid #d9574a;", SayOkCss = "background: #1b1f1c; border: 1px solid #8b9384;";
-        private const float TileName = 24f, LongName = .8f, FoundIcon = 20f;
+        private const float TileName = 24f * CommandLayout.Big, LongName = .8f, FoundIcon = 20f;
         private const float EnemyTurnAlpha = .5f, FoundTracingAlpha = .22f, FoundArmedAlpha = .4f;
 
         private sealed class Tile
@@ -57,6 +57,8 @@ namespace Trial.Battle
         private bool _drawing;
         private TracePlan _plan;
         private CommandTile _told;
+        private readonly SlabWords _words = new SlabWords();
+        private SlabWords.Words _said;
         private CardFace _held;
         private readonly List<string> _queue = new List<string>();
         private List<string> _running = new List<string>();
@@ -67,7 +69,7 @@ namespace Trial.Battle
         private Action _onTry, _onGrab;
         private StagePoint _pointer = new StagePoint(-9999f, -9999f);
         private string _hovered;
-        private RectTransform _tip, _explain, _fire, _quit, _say, _refusal;
+        private RectTransform _slab, _fire, _quit, _say, _refusal;
         private float _sayUntil, _refusalUntil;
 
         public CommandPad(BattleViewEnv env, HandOpts opts, ICommandDesk desk, Func<DepictionFrame> frame)
@@ -171,8 +173,8 @@ namespace Trial.Battle
             if (tile.Words) Ui.Remove(tile.Words);
             tile.Words = Ui.Div(tile.El, "words", 0f, 0f, tile.Box.W, tile.Box.H);
             Rgba ink = !now.Usable ? StoneArt.Dim : paper ? StoneArt.Paper : now.Lit ? StoneArt.Gold : StoneArt.Ink;
-            float room = TechniqueBadge.Lay(tile.Words, CommandArt.NameOf(now.Icon), now.Number, tile.Box.W, tile.Box.H, !now.Usable, paper);
-            Fitted(tile.Words, now.Name, StoneArt.Display(now.Name.Length >= 5 ? TileName * LongName : TileName, ink), TechniqueBadge.Pad, room, tile.Box.H);
+            float room = TechniqueBadge.Lay(tile.Words, CommandArt.NameOf(now.Icon), now.Number, tile.Box.W, tile.Box.H, !now.Usable, paper, CommandLayout.Big);
+            Fitted(tile.Words, now.Name, StoneArt.Display(now.Name.Length >= 5 ? TileName * LongName : TileName, ink), TechniqueBadge.Pad * CommandLayout.Big, room, tile.Box.H);
         }
 
         /// <summary>A name on one line, smaller when it is longer than its place.</summary>
@@ -224,6 +226,8 @@ namespace Trial.Battle
             if (_drawing) _trace.Due(now);
             if (_shownRest != Rest && _trace == null && _queue.Count == 0) Refresh();
             _stroke.Frame();
+            _words.Due(now);
+            Slab();
             foreach (Tile t in _tiles) t.Plate.Frame(now);
             if (_say && now > _sayUntil) Gone(ref _say);
             if (_refusal && now > _refusalUntil) HideRefusal();
@@ -327,6 +331,8 @@ namespace Trial.Battle
             Play("grab");
             Gone(ref _fire);
             Gone(ref _quit);
+            Gone(ref _slab);
+            _said = null;
             _fire = Button(CommandLayout.Fire, "発動", 38f, StonePlate.Pale, StoneArt.Paper);
             _quit = Button(CommandLayout.Quit, "やめる", 24f, StonePlate.Plain, StoneArt.Ink);
             Draw();
@@ -379,7 +385,7 @@ namespace Trial.Battle
             _env.Grabbing = false;
             Gone(ref _fire);
             Gone(ref _quit);
-            Gone(ref _explain);
+            Explain();
         }
 
         private void StopRun()
@@ -403,38 +409,37 @@ namespace Trial.Battle
             _sayUntil = _env.Real.Now + (ok ? 700f : 1100f);
         }
 
-        /// <summary>The technique joined last, as it stood when it was joined, on the hero's left.</summary>
-        private void Explain()
+        /// <summary>The technique joined last, as it stood when it was joined.</summary>
+        private void Explain() => _words.Choose(_told == null ? null : new SlabWords.Words(_told.Id, _told, _tiles.First(t => t.Of.Id == _told.Id).Box),
+            _env.Real.Now, _drawing);
+
+        private void Slab()
         {
-            Gone(ref _explain);
-            if (_told == null) return;
-            FigureGeom hero = _env.Geom.Figure?.Invoke(UnitSide.Player, -1);
-            float right = (hero != null ? hero.X : 620f) - 100f, w = Mathf.Clamp(right - 16f, 270f, 420f);
-            _explain = CommandPanel.Of(_env.Layer.Held, _told, w, w);
-            UiNode.Of(_explain).Place(Math.Max(16f, right - w), Math.Max(200f, L.FeetY - 30f - UiNode.Of(_explain).H));
+            SlabWords.Words now = _words.Shown;
+            if (now == _said) return;
+            _said = now;
+            Gone(ref _slab);
+            if (now == null) return;
+            _slab = now.Of is FoundChain chain ? CommandPanel.Of(_env.Layer.Over, chain, now.Box, Armed) : CommandPanel.Of(_env.Layer.Over, (CommandTile)now.Of, now.Box, Armed);
         }
 
         private void HoverOver(StagePoint p, bool on)
         {
             bool reads = on && !_blocked && !_drawing && _queue.Count == 0;
-            Tile tile = reads ? _tiles.FirstOrDefault(t => Within(t.Box, p) && !Line.Contains(t.Of.Id)) : null;
+            Tile tile = reads ? _tiles.FirstOrDefault(t => Within(t.Box, p)) : null;
             Chain chain = reads && tile == null && _trace == null ? _found.FirstOrDefault(c => Within(c.Box, p)) : null;
             string id = tile?.Of.Id ?? chain?.Of.Id;
             if (id == _hovered) return;
             _hovered = id;
-            Gone(ref _tip);
+            _words.Hover(tile != null ? new SlabWords.Words(id, tile.Of, tile.Box) : chain != null ? new SlabWords.Words(id, chain.Of, chain.Box) : null,
+                _env.Real.Now, _drawing);
             Refresh();
             if (_trace == null && _interactable)
             {
                 IReadOnlyList<string> line = tile != null && tile.Of.Usable ? new[] { tile.Of.Id } : chain != null && chain.Of.Refusal.Length == 0 ? chain.Of.Commands : null;
                 Hold(line != null ? HeldOf(line, _desk.Plan(line, Rest)) : null);
             }
-            if (id == null) return;
-            Play("hover");
-            _tip = tile != null ? CommandPanel.Of(_env.Layer.Over, tile.Of, 380f, 560f) : CommandPanel.Of(_env.Layer.Over, chain.Of, 380f, 560f);
-            StageBox b = tile != null ? tile.Box : chain.Box;
-            UiNode n = UiNode.Of(_tip);
-            n.Place(Mathf.Clamp(b.X + b.W / 2f - n.W / 2f, 16f, L.W - 16f - n.W), Math.Max(92f, b.Y - 10f - n.H));
+            if (id != null) Play("hover");
         }
 
         // ---- input ----------------------------------------------------------------------------------------------
@@ -443,6 +448,7 @@ namespace Trial.Battle
         {
             var at = new StagePoint(p.X, p.Y);
             _pointer = at;
+            _words.Move(at, _env.Real.Now, _drawing);
             if (p.Button != 0)
             {
                 Drop();
@@ -488,8 +494,13 @@ namespace Trial.Battle
         {
             _drawing = true;
             _env.Grabbing = true;
+            Unhover();
+        }
+
+        private void Unhover()
+        {
             _hovered = null;
-            Gone(ref _tip);
+            _words.Hover(null, _env.Real.Now, true);
         }
 
         private bool TakeChain(int index)
@@ -501,8 +512,7 @@ namespace Trial.Battle
                 ShowRefusal(chain.Refusal);
                 return false;
             }
-            Gone(ref _tip);
-            _hovered = null;
+            Unhover();
             if (_trace != null) Drop(false);
             _trace = NewTrace();
             _trace.Take(chain.Commands);
@@ -516,6 +526,7 @@ namespace Trial.Battle
         public void OnPointerMove(BattlePointer p)
         {
             _pointer = new StagePoint(p.X, p.Y);
+            _words.Move(_pointer, _env.Real.Now, _drawing);
             if (!_drawing)
             {
                 HoverOver(_pointer, !p.Outside && p.Layer != BattleLayer.Over);
@@ -595,8 +606,7 @@ namespace Trial.Battle
             _interactable = on;
             if (!on)
             {
-                Gone(ref _tip);
-                _hovered = null;
+                Unhover();
                 if (_trace != null) Drop(false);
                 else Hold(null);
             }
@@ -694,8 +704,7 @@ namespace Trial.Battle
             _stroke.Destroy();
             _strip.Clear();
             _notice.Destroy();
-            Gone(ref _tip);
-            Gone(ref _explain);
+            Gone(ref _slab);
             Gone(ref _say);
             Gone(ref _refusal);
             if (_ground) Ui.Remove(_ground);

@@ -14,7 +14,7 @@ namespace Trial.Battle
     {
         public const float Top = 772f;
         public const float BarH = 20f, Round = 10f, NumberPx = 21f;
-        public const float RowTop = 26f, RowH = 32f, NamePx = 25f, FadedRow = .28f;
+        public const float RowTop = 25f, RowH = 29f, NamePx = 25f, FadedRow = .28f;
         public const float Icon = 28f, IconGap = 2f, ChipGap = 5f, CountPx = 23f;
         public const float ShieldW = 34f, ShieldH = 37f, ShieldPx = 20f;
         public const string Shield = "M17 0L34 5.2V20.4L17 37L0 20.4V5.2Z";

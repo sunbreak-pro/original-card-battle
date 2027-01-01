@@ -114,8 +114,10 @@ namespace Trial.Battle.Flow.Tests
                     StageBox a = boxes[i], b = boxes[j];
                     Assert.That(a.X + a.W <= b.X || b.X + b.W <= a.X || a.Y + a.H <= b.Y || b.Y + b.H <= a.Y, Is.True, i + " over " + j);
                 }
-            Assert.That(CommandLayout.Seat(0), Is.EqualTo(new StageBox(22f, 910f, 200f, 54f)));
-            Assert.That(CommandLayout.Seat(11), Is.EqualTo(new StageBox(1442f, 986f, 200f, 54f)));
+            Assert.That(boxes.All(b => b.X >= 0f && b.X + b.W <= L.W && b.Y >= CommandLayout.BoardTop && b.Y + b.H <= L.H), Is.True);
+            StageBox first = CommandLayout.Seat(0), last = CommandLayout.Seat(11);
+            Assert.That((first.X, first.W), Is.EqualTo((5f, 236f)).Within(.01f));
+            Assert.That((last.X, last.Y + last.H / 2f), Is.EqualTo((1423f, 1013f)).Within(.01f));
         }
     }
 }
