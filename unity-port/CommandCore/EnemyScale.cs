@@ -27,6 +27,10 @@ namespace CommandCore
         // Not 「Guard が 0 なら」 or a number of the player's Guard being read (「Guard 5 以上」).
         internal static readonly Regex PrintedGuard = new Regex(@"(?<=Guard \+?)\d+(?! ?以[上下])(?!\d)");
 
+        /// <summary>A scaled enemy's action as it stands from <see cref="CommandRules.FarGap"/> on, or null when distance changes nothing.</summary>
+        public static EnemyActionDef? FromAfar(EnemyDef scaled, string actionId) =>
+            scaled.Switches?.FirstOrDefault(s => s.Id == FarReach.Far)?.Overrides?.FirstOrDefault(a => a.Id == actionId);
+
         public EnemyDef Apply(EnemyDef def)
         {
             if (def == null) throw new ArgumentNullException(nameof(def));

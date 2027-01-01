@@ -14,7 +14,7 @@ namespace CommandCore
     internal static class FarReach
     {
         /// <summary>The id of the switch for an enemy's own tree, and the end of those that go with its other switches.</summary>
-        private const string Far = "far";
+        internal const string Far = "far";
 
         private const int ShotFrom = 4, ShotAdd = 3, StepAdd = 2, StepMax = 4, NearAdd = 2, TipAdd = 4, MaxGap = CommandRules.FieldCells - 2;
 

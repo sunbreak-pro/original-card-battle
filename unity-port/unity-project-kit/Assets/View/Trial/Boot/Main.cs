@@ -336,7 +336,7 @@ namespace Trial.Boot
             },
             // journal.js imports EnemyPages itself; Trial.Script cannot, so the drawer is handed it.
             HasEnemyPage = EnemyPages.Has,
-            EnemyPage = (id, level) => EnemyPages.Page(id, level, Live?.Raw.Moves),
+            EnemyPage = (id, level) => EnemyPages.Page(id, level, Live?.Raw.Moves, Live?.Raw.FightsWithCommands ?? false),
             // The shelf is Trial.Battle's, which Trial.Meta does not reference.
             EnemyPicture = FigureArtShelf.IdleOf,
         });
@@ -852,7 +852,7 @@ namespace Trial.Boot
                 OpenJournal = (host, opts) =>
                 {
                     MetaJournalCtx ctx = JournalCtx("battle");
-                    ctx.EnemyPage = (id, level) => EnemyPages.Page(id, level, battle.Raw.MovesDuring(fight.Source.History));
+                    ctx.EnemyPage = (id, level) => EnemyPages.Page(id, level, battle.Raw.MovesDuring(fight.Source.History), raw.FightsWithCommands);
                     if (opts != null)
                     {
                         ctx.EnemyIds = opts.EnemyIds;

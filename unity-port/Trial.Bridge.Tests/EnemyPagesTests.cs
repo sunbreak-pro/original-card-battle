@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using BattleCore;
+using CommandCore;
 using Journal;
 using NUnit.Framework;
 
@@ -362,6 +363,35 @@ namespace Trial.Bridge.Tests
                     Assert.That(page.Rows.Any(r => r.Label == EnemyPages.MoveLabel(a.Name) && !string.IsNullOrEmpty(r.Text)), Is.True, def.Id + "/" + a.Id);
                 Assert.That(page.Rows.Any(r => r.Label == EnemyPages.UnseenMovesLabel), Is.False);
             }
+        }
+
+        [Test]
+        public void EveryAction_HasALineOfItsLook()
+        {
+            foreach (EnemyDef def in Enemies.All)
+            foreach (EnemyActionDef a in def.Actions.Values)
+                Assert.That(EnemyMoveLooks.Of(def.Id, a.Id), Is.Not.Null.And.EndsWith("。"), def.Id + "/" + a.Id);
+        }
+
+        [Test]
+        public void InACommandBattle_ThePageTellsItsNumbers()
+        {
+            JournalPage page = EnemyPages.Page("shadow_hound", 2, null, commands: true);
+            EnemyDef scaled = EnemyScale.For(EnemyRank.Normal).Apply(Enemies.ShadowHound);
+            Assert.That(page.Rows.Single(r => r.Label == EnemyPages.MaxHpLabel).Text, Is.EqualTo(scaled.MaxHp.ToString()));
+            string bite = page.Rows.Single(r => r.Label == EnemyPages.MoveLabel("噛みつき")).Text;
+            Assert.That(bite, Does.StartWith("首を低く伸ばし、牙で噛みつく。\n間合い 0〜1 に届く攻撃。威力 " + scaled.Actions["bite"].Face.Power));
+            string lunge = page.Rows.Single(r => r.Label == EnemyPages.MoveLabel("跳びかかり")).Text;
+            Assert.That(lunge, Does.EndWith("\n間合い 5 以上のとき：間合い 2〜6 に届く攻撃。威力 " + EnemyScale.FromAfar(scaled, "lunge_in").Face.Power + "。前へ 4 マス動く"));
+            Assert.That(lunge, Does.Not.Contain("+"));
+        }
+
+        [Test]
+        public void InACommandBattle_TheSpecialRowKeepsOnlyABosssOwnStatuses()
+        {
+            Assert.That(EnemyPages.Page("armored_warden", 2, null, commands: true).Rows.Any(r => r.Label == EnemyPages.SpecialLabel), Is.False);
+            string stag = EnemyPages.Page("vine_crown_stag", 2, null, commands: true).Rows.Single(r => r.Label == EnemyPages.SpecialLabel).Text;
+            Assert.That(stag, Is.EqualTo(EnemyPages.SpecialText("vine_crown_stag")));
         }
     }
 }

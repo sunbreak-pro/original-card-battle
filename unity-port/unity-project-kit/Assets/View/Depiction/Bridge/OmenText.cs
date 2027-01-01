@@ -3,6 +3,7 @@
 // for an enemy the journal has not read. Pure C#: BattleCore + Depiction.Script.
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using BattleCore;
 
 namespace Depiction.Bridge
@@ -82,14 +83,17 @@ namespace Depiction.Bridge
             return "あなたを " + cells + (action.Face.Push > 0 ? " マス押す" : " マス引き寄せる");
         }
 
+        /// <summary>command_battle_v1 §3.2: an amount is told in words, with no sign.</summary>
+        private static readonly Regex Gains = new Regex(@"(?<what>威力|Guard ?|スタミナ回復) ?\+(?<by>\d+)");
+
         /// <summary>CoreText's clause is a player card's, so its 敵 is the player here.</summary>
         private static string StanceOf(StanceDef stance)
         {
             if (stance.Hook == StanceHook.AttackBonus && stance.When == StanceWhen.GapAtLeast)
             {
-                return "間合い " + stance.Threshold + " 以上で 威力 +" + stance.Power;
+                return "間合い " + stance.Threshold + " 以上で、威力が " + stance.Power + " 増える";
             }
-            return CoreText.StanceText(stance).Replace("敵", "あなた");
+            return Gains.Replace(CoreText.StanceText(stance).Replace("敵", "あなた"), "${what}が ${by} 増える");
         }
 
         private static string ConditionOf(Trait trait)
@@ -115,10 +119,10 @@ namespace Depiction.Bridge
         {
             switch (trait.Effect)
             {
-                case TraitEffect.PowerBonus: return "威力 +" + trait.Amount;
-                case TraitEffect.GuardBonus: return "Guard +" + trait.Amount;
-                case TraitEffect.NextTurnRecovery: return "次のターンのスタミナ回復 +" + trait.Amount;
-                case TraitEffect.BreakBonus: return "減らすスタミナ +" + trait.Amount;
+                case TraitEffect.PowerBonus: return "威力が " + trait.Amount + " 増える";
+                case TraitEffect.GuardBonus: return "Guard が " + trait.Amount + " 増える";
+                case TraitEffect.NextTurnRecovery: return "次のターンのスタミナ回復が " + trait.Amount + " 増える";
+                case TraitEffect.BreakBonus: return "減らすスタミナが " + trait.Amount + " 増える";
                 case TraitEffect.Status when trait.Grant != null:
                     return (trait.Grant.OnSelf ? "この敵に" : "あなたに") + trait.Grant.Kind.ToLabel() + " " + trait.Grant.Stacks + " も付ける";
                 default:

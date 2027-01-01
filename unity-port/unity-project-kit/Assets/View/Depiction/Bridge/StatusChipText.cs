@@ -3,6 +3,7 @@
 // the View prints the panel and computes nothing. Pure C#: BattleCore + Depiction.Script.
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using BattleCore;
 
 namespace Depiction.Bridge
@@ -16,7 +17,7 @@ namespace Depiction.Bridge
         public const string BrokenLabel = "崩し中";
 
         // command_battle_v1 §3.2.
-        private static readonly string BleedAtTurnEnd = "あなたのターンの終わりに HP −" + Constants.BleedPerStack + "×スタック";
+        private static readonly string BleedAtTurnEnd = "あなたのターンの終わりに、HP がスタックの " + Constants.BleedPerStack + " 倍減る";
         private static readonly string SlowAtTurnEnd = "自分が動くマスと、自分が押す / 引くマスが " + Statuses.SlowCellsPerMove + " 減る";
         private const string DecayAtTurnEnd = "付いた側のターンの終わりに 1 減る";
 
@@ -131,9 +132,25 @@ namespace Depiction.Bridge
         /// <param name="atTurnEnd">BattleState.TicksAtTurnEnd of the battle it is read in.</param>
         public static string Effect(StatusKind kind, int stacks, bool atTurnEnd = false)
         {
-            if (atTurnEnd && kind == StatusKind.Bleed) return BleedAtTurnEnd + "（いまは −" + Constants.BleedPerStack * stacks + "）";
+            if (atTurnEnd && kind == StatusKind.Bleed) return BleedAtTurnEnd + "（いまは " + Constants.BleedPerStack * stacks + "）";
             if (atTurnEnd && kind == StatusKind.Slow) return SlowAtTurnEnd;
             if (atTurnEnd && kind == StatusKind.Festering) return "出血が減らない";
+            string text = CardText(kind, stacks);
+            return atTurnEnd ? Unsigned(text) : text;
+        }
+
+        /// <summary>command_battle_v1 §3.2: a command battle tells every amount in words, with no sign.</summary>
+        private static string Unsigned(string text)
+        {
+            text = Regex.Replace(text, @"HP ([+−])(\d+)×スタック（いまは [+−](\d+)）", m => "HP がスタックの " + m.Groups[2].Value + " 倍" + Word(m) + "（いまは " + m.Groups[3].Value + "）");
+            text = Regex.Replace(text, @"HP ([+−])(\d+)×スタック", m => "HP がスタックの " + m.Groups[2].Value + " 倍" + Word(m));
+            return Regex.Replace(text, @"(が|HP) ([+−])(\d+)", m => (m.Groups[1].Value == "が" ? "が " : "HP が ") + m.Groups[3].Value + (m.Groups[2].Value == "+" ? " 増える" : " 減る"));
+
+            string Word(Match m) => m.Groups[1].Value == "+" ? "増える" : "減る";
+        }
+
+        private static string CardText(StatusKind kind, int stacks)
+        {
             switch (kind)
             {
                 case StatusKind.Bleed:

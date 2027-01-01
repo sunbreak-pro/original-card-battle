@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using BattleCore;
+using CommandCore;
 using Depiction.Bridge;
 using Journal;
 
@@ -450,21 +451,45 @@ namespace Trial.Bridge
         /// <summary>
         /// <see cref="Page(string, int)"/> of a journal that writes the enemy's actions one by one: under the roster's rows, a
         /// row for each action seen (<paramref name="moves"/>, by enemy id), named and worded as its omen's hover, and how
-        /// many are still to be seen. At 開示度 2 every action stands there.
+        /// many are still to be seen. At 開示度 2 every action stands there. With <paramref name="commands"/> the numbers are the
+        /// command battle's (EnemyScale), and the 特殊行動 row keeps only the boss's own statuses: its actions' numbers are the
+        /// card battle's, and each has its own row below.
         /// </summary>
         public static JournalPage Page(string enemyId, int disclosure, IReadOnlyDictionary<string, IReadOnlyList<string>> moves, bool commands = false)
         {
             JournalPage page = Page(enemyId, disclosure);
-            IReadOnlyDictionary<string, EnemyActionDef> all = Enemies.ById(enemyId).Actions;
+            EnemyDef def = commands ? EnemyScale.For(Enemies.ById(enemyId).Rank).Apply(Enemies.ById(enemyId)) : Enemies.ById(enemyId);
+            IReadOnlyDictionary<string, EnemyActionDef> all = def.Actions;
             IReadOnlyList<string> seen = null;
             moves?.TryGetValue(enemyId, out seen);
             List<EnemyActionDef> known = all.Values
                 .Where(a => disclosure >= AtObservation || (seen != null && seen.Contains(a.Id))).ToList();
-            IEnumerable<JournalRow> rows = page.Rows
-                .Concat(known.Select(a => new JournalRow(MoveLabel(a.Name), string.Join("\n", OmenText.Lines(a, null, commands)))));
+            IEnumerable<JournalRow> rows = (commands ? page.Rows.Select(r => InCommands(r, def)).Where(r => r != null) : page.Rows)
+                .Concat(known.Select(a => new JournalRow(MoveLabel(a.Name), MoveText(def, a, commands))));
             if (known.Count < all.Count) rows = rows.Append(new JournalRow(UnseenMovesLabel, UnseenMoves(all.Count - known.Count)));
             return new JournalPage(page.Id, page.Tab, page.Title, rows.ToList(), page.Disclosure);
         }
+
+        private static JournalRow InCommands(JournalRow row, EnemyDef def)
+        {
+            if (row.Label == MaxHpLabel) return new JournalRow(row.Label, def.MaxHp.ToString(CultureInfo.InvariantCulture), row.NeedsDisclosure);
+            if (row.Label != SpecialLabel) return row;
+            List<EnemySpecial> own = Entry(def.Id).Special.Where(s => s.Status != null).ToList();
+            return own.Count == 0 ? null : new JournalRow(row.Label, string.Join("\n", own.Select(SpecialLine)), row.NeedsDisclosure);
+        }
+
+        /// <summary>What the action looks like, then what it does; then what changes when it starts from far off, in a command battle.</summary>
+        private static string MoveText(EnemyDef def, EnemyActionDef action, bool commands)
+        {
+            List<string> does = OmenText.Lines(action, null, commands);
+            string look = EnemyMoveLooks.Of(def.Id, action.Id);
+            string text = (look == null ? "" : look + "\n") + string.Join("\n", does);
+            EnemyActionDef far = commands ? EnemyScale.FromAfar(def, action.Id) : null;
+            List<string> other = far == null ? new List<string>() : OmenText.Lines(far, null, commands).Except(does).ToList();
+            return other.Count == 0 ? text : text + "\n" + FarLabel + string.Join("。", other);
+        }
+
+        public static readonly string FarLabel = "間合い " + CommandRules.FarGap.ToString(CultureInfo.InvariantCulture) + " 以上のとき：";
 
         /// <summary>The pages of every enemy a journal knows (開示度 ≥ 1), in roster order.</summary>
         public static IReadOnlyList<JournalPage> Known(Func<string, int> levelOf, IReadOnlyDictionary<string, IReadOnlyList<string>> moves, bool commands = false) =>

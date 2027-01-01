@@ -19,6 +19,7 @@ namespace Depiction.Bridge.Tests
             {
                 List<string> lines = OmenText.Lines(action, null);
                 Assert.That(lines, Is.Not.Empty, action.Id);
+                Assert.That(OmenText.Lines(action, null, atTurnEnd: true).Select(l => l.Replace("−", "+")), Has.None.Contains("+"), action.Id + ": a command battle's amounts have no sign");
                 Assert.That(lines.Select(l => l.Replace("この敵", "")), Has.None.Contains("敵"), action.Id + ": the player is あなた here");
             }
         }
@@ -31,7 +32,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(OmenText.Lines(action, new OmenPreview(8, 8, Lands: true, Rests: false)), Is.EqualTo(new[]
             {
                 "間合い 1〜2 に届く攻撃。威力 8（もとは 5）",
-                "間合いが 2 以上なら、威力 +3",
+                "間合いが 2 以上なら、威力が 3 増える",
             }));
             Assert.That(OmenText.Lines(action, new OmenPreview(5, 0, Lands: false, Rests: false)), Does.Contain(OmenText.OutOfReachLine));
         }
