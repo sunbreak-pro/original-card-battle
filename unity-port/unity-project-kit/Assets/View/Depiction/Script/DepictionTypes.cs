@@ -808,6 +808,9 @@ namespace Depiction
 
         /// <summary>A consumable used in the player's turn (battle_core_v4 §9.2). Like <see cref="FreeStep"/> it lists only its cues' own steps.</summary>
         ItemUse,
+
+        /// <summary>A chain of techniques goes off by itself (command_battle_v1 §4), after the technique that completed it. It waits for no release.</summary>
+        Chain,
     }
 
     public enum CueKind
@@ -984,6 +987,12 @@ namespace Depiction
         public bool SelfDestruct;
         /// <summary>EnemyAction only (roster §2.14): the enemy swells; its next action is the blast.</summary>
         public bool Fuse;
+        /// <summary>Chain only: the chain's id, its tier (1 派生技 〜 4 神技), and whether the player sees it for the first time.</summary>
+        public string ChainId = "";
+        public int ChainTier;
+        public bool ChainFound;
+        /// <summary>The techniques that set it off, by name.</summary>
+        public string ChainParts = "";
 
         public bool WaitsForDrag => Kind == DepictionEventKind.PlayCard;
     }
@@ -1017,6 +1026,8 @@ namespace Depiction
         /// Only the core-driven source answers this; the View treats it as any other refusal.
         /// </summary>
         Bound,
+        /// <summary>command_battle_v1 §3: the technique was the last one used this turn.</summary>
+        JustUsed,
     }
 
     /// <summary>Zones and strings the screen shows as given. Shared by every source.</summary>

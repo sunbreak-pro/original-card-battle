@@ -534,7 +534,7 @@ namespace Trial.Boot
                     Save.Lineage = lifeStart.Lineage;             // the life is now in progress
                     Save.Life = LifeSave.Departing(before);
                     if (choice != null && !string.IsNullOrEmpty(choice.DeckSave)) Save.DeckSave = choice.DeckSave;
-                    LifeStartData start = Trial.Bridge.Life.MakeStart(lifeStart, choice);
+                    LifeStartData start = Trial.Bridge.Life.MakeStart(lifeStart, choice, Settings.Lineage == TrialSettings.CardBattles ? null : Settings.Lineage);
                     // the heir's own memo sheet starts empty; a survivor's journal comes in through start.journal
                     // (its pages, 開示度 and 走り書き, the survivor's memo among them: Inheritance.HeirJournal). Under the
                     // carry-over (#1025) the explorer picks up their own sheet again (LifeStart.Memo).

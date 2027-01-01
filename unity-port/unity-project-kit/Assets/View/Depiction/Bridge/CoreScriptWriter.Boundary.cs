@@ -1,5 +1,6 @@
 // CoreScriptWriter (see CoreScriptWriter.cs): where a screen event begins.
 using BattleCore;
+using CommandCore;
 
 namespace Depiction.Bridge
 {
@@ -23,7 +24,13 @@ namespace Depiction.Bridge
                     _enemyTurn = false;
                     return NewEvent(DepictionEventKind.TurnStart, "ターン開始");
 
-                case CardPlayed played:
+                case CommandUsed used:
+                    return OpenCommand(used);
+
+                case ChainSetOff off:
+                    return OpenChain(off);
+
+                case CardPlayed played when !Commands:
                 {
                     DepictionEvent ev = NewEvent(DepictionEventKind.PlayCard, played.Card.Def.Name);
                     ev.CardId = played.Card.InstanceId;

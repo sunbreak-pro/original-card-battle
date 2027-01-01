@@ -124,6 +124,9 @@ namespace Depiction.Bridge
         /// <summary>battle_core_v4 §9.2: the consumables carried in, one per slot. Null is none.</summary>
         public IReadOnlyList<BattleItem> Items;
 
+        /// <summary>What a command battle is fought with (command_battle_v1); null for a battle of cards. With it the deck is not read.</summary>
+        public CommandKit Commands;
+
         /// <summary>Which battle of a back-to-back encounter this is, for the header (1 of 1 for a lone battle).</summary>
         public int ChainIndex = 1;
         public int ChainTotal = 1;
@@ -204,6 +207,8 @@ namespace Depiction.Bridge
                     perEnemy.Add(OmenDisclosure.Clamp(level));
                 }
             }
+            if (Commands != null)
+                return CommandBattleSource.Start(BuildSetup(), Commands, Seed, AutoPlay, StopAfterTurns, ChainIndex, ChainTotal, OmenDisclosure.Clamp(Disclosure), perEnemy, Moves);
             return new CoreBattleSource(BuildSetup(), Seed, AutoPlay, StopAfterTurns, ChainIndex, ChainTotal, OmenDisclosure.Clamp(Disclosure), perEnemy, Moves);
         }
 

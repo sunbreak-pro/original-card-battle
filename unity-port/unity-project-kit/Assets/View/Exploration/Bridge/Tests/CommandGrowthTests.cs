@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
 using CommandCore;
+using Depiction.Bridge;
 using DungeonCore;
 using InheritanceCore;
 using NUnit.Framework;
@@ -44,7 +45,7 @@ namespace Exploration.Bridge.Tests
             Assert.That(ex.PendingResult, Is.Not.Null);
 
             Assert.That(ex.TakeShards(), Is.True);
-            Assert.That((ex.Commands.Shards, ex.Reward, ex.PendingResult), Is.EqualTo((1, (CommandReward)null, (ResultCard)null)));
+            Assert.That((ex.TechniqueRecord.Shards, ex.Reward, ex.PendingResult), Is.EqualTo((1, (CommandReward)null, (ResultCard)null)));
             Assert.That(ex.TakeShards() || ex.TakeItem(), Is.False, "one of the two, once");
         }
 
@@ -56,7 +57,7 @@ namespace Exploration.Bridge.Tests
             string id = ex.Reward.ItemId;
             Assert.That(ex.TakeItem(), Is.True);
             Assert.That(ex.Session.State.Loadout.Consumables.Select(c => c.Id), Is.EqualTo(new[] { id }));
-            Assert.That(ex.Commands.Shards, Is.Zero);
+            Assert.That(ex.TechniqueRecord.Shards, Is.Zero);
 
             Expedition full = New(consumables: new[] { "wasuremizu", "haidama", "wasuremizu" });
             Fight(full, GameResult.Won);
@@ -69,11 +70,11 @@ namespace Exploration.Bridge.Tests
         {
             Expedition ex = New();
             TrialTestKit.WalkTo(ex, n => n.Kind == NodeKind.Boss);
-            int had = ex.Commands.Shards;
+            int had = ex.TechniqueRecord.Shards;
             Fight(ex, GameResult.Won);
             Assert.That(ex.Reward.Shards, Is.EqualTo(2));
             ex.CloseResult();
-            Assert.That((ex.Reward, ex.Commands.Shards), Is.EqualTo(((CommandReward)null, had)));
+            Assert.That((ex.Reward, ex.TechniqueRecord.Shards), Is.EqualTo(((CommandReward)null, had)));
         }
 
         [Test]
@@ -81,34 +82,34 @@ namespace Exploration.Bridge.Tests
         {
             Expedition ex = New(Found(("c_split", 2)));
             EncounterBattle battle = ex.StartEncounter();
-            Assert.That(ex.CommandsDuring(Chains("c_shadow")).Found.Select(f => f.ChainId), Is.EqualTo(new[] { "c_split", "c_shadow" }));
-            Assert.That(ex.Commands.Found.Count, Is.EqualTo(1), "a look counts nothing");
+            Assert.That(ex.TechniquesDuring(Chains("c_shadow")).Found.Select(f => f.ChainId), Is.EqualTo(new[] { "c_split", "c_shadow" }));
+            Assert.That(ex.TechniqueRecord.Found.Count, Is.EqualTo(1), "a look counts nothing");
             ex.Abandon();
 
             Fight(ex, GameResult.Lost, "c_shadow", "c_split", "c_shadow");
-            Assert.That(ex.Commands.Found.Select(f => (f.ChainId, f.Uses)), Is.EqualTo(new[] { ("c_split", 3), ("c_shadow", 2) }));
+            Assert.That(ex.TechniqueRecord.Found.Select(f => (f.ChainId, f.Uses)), Is.EqualTo(new[] { ("c_split", 3), ("c_shadow", 2) }));
             Assert.That(ex.Reward, Is.Null);
-            Assert.That(CommandGrowth.Ready(ex.Commands), Is.EqualTo(new[] { "c_split" }));
+            Assert.That(CommandGrowth.Ready(ex.TechniqueRecord), Is.EqualTo(new[] { "c_split" }));
         }
 
         [Test]
         public void AtARest_OneReadyChainIsLearned_InPlaceOfTheFire()
         {
             Expedition ex = New(Found(("c_split", 3), ("c_crush", 3), ("c_moon", 9), ("c_oni", 2)));
-            Assert.That(CommandGrowth.Ready(ex.Commands), Is.EqualTo(new[] { "c_split", "c_crush" }), "月落とし is never learned");
+            Assert.That(CommandGrowth.Ready(ex.TechniqueRecord), Is.EqualTo(new[] { "c_split", "c_crush" }), "月落とし is never learned");
             Assert.That(ex.LearnChain("c_split"), Is.False, "not without a rest");
             TrialTestKit.WalkTo(ex, n => n.Kind == NodeKind.Rest, RestChoice.Train);
             Assert.That(ex.LearnChain("c_oni"), Is.False);
             Assert.That(ex.LearnChain("c_split"), Is.True);
             Assert.That(ex.LearnChain("c_crush"), Is.False, "one a rest");
-            Assert.That(ex.Commands.Learned, Is.EqualTo(new[] { "c_split" }));
+            Assert.That(ex.TechniqueRecord.Learned, Is.EqualTo(new[] { "c_split" }));
         }
 
         [Test]
         public void TheChoice_IsWhatTheNextFightIsEnteredWith()
         {
             Expedition ex = New();
-            CommandLoadout first = ex.HandIn().Commands;
+            CommandKit first = ex.HandIn().Commands;
             Assert.That(first.Lineages, Is.EqualTo(new[] { LineageCatalog.All[0].Id }));
             Assert.That(first.Commands, Is.EquivalentTo(LineageCatalog.DeckOf(LineageCatalog.All[0])));
 
@@ -117,7 +118,7 @@ namespace Exploration.Bridge.Tests
             Assert.That(ex.ChooseCommands(new[] { "moon", "iron" }, fire), Is.False, "one 流派 on layer 1");
             Assert.That(ex.ChooseCommands(new[] { "moon" }, fire.Append("c_split").ToList()), Is.False, "not learned");
             Assert.That(ex.ChooseCommands(new[] { "moon" }, fire), Is.True);
-            CommandLoadout chosen = ex.HandIn().Commands;
+            CommandKit chosen = ex.HandIn().Commands;
             Assert.That((chosen.Stance, chosen.Commands.SequenceEqual(fire)), Is.EqualTo((CommandStance.Moon, true)));
         }
 
@@ -128,8 +129,8 @@ namespace Exploration.Bridge.Tests
             var mixed = new[] { "over", "trip", "pommel", "step", "focus", "iron", "parry" };
             Assert.That(CommandGrowth.MayChoose(CommandRecord.Empty, both, mixed, CommandRules.TwoLineagesFrom), Is.True);
             CommandRecord record = CommandRecord.Empty.WithChoice(both, mixed);
-            Assert.That(CommandGrowth.LoadoutFor(record, CommandRules.TwoLineagesFrom).Commands, Is.EqualTo(mixed));
-            CommandLoadout one = CommandGrowth.LoadoutFor(record, 1);
+            Assert.That(CommandGrowth.KitFor(record, CommandRules.TwoLineagesFrom).Commands, Is.EqualTo(mixed));
+            CommandKit one = CommandGrowth.KitFor(record, 1);
             Assert.That(one.Lineages, Is.EqualTo(new[] { "moon" }));
             Assert.That(one.Commands.All(c => LineageCatalog.MayTake(one.Lineages, c)), Is.True);
             Assert.That(CommandRules.OverfullKinds(one.Commands), Is.Empty);
@@ -141,7 +142,7 @@ namespace Exploration.Bridge.Tests
         {
             var old = new CommandRecord(new[] { new ChainUse("c_gone", 5) }, new[] { "c_gone" }, new[] { "gone" }, new[] { "gone", "c_gone" });
             Assert.That(CommandGrowth.Ready(old), Is.Empty);
-            Assert.That(CommandGrowth.LoadoutFor(old, 1).Commands, Is.Not.Empty);
+            Assert.That(CommandGrowth.KitFor(old, 1).Commands, Is.Not.Empty);
         }
 
         [Test]
@@ -166,7 +167,7 @@ namespace Exploration.Bridge.Tests
             Expedition ex = TrialTestKit.Trial(5, picksGrowth: true);
             Assert.That(ex.HandIn().Commands, Is.Null);
             TrialTestKit.Win(ex);
-            Assert.That((ex.Commands, ex.Reward, ex.TakeShards(), ex.TakeItem(), ex.Offer.Count > 0), Is.EqualTo(((CommandRecord)null, (CommandReward)null, false, false, true)));
+            Assert.That((ex.TechniqueRecord, ex.Reward, ex.TakeShards(), ex.TakeItem(), ex.Offer.Count > 0), Is.EqualTo(((CommandRecord)null, (CommandReward)null, false, false, true)));
         }
     }
 }

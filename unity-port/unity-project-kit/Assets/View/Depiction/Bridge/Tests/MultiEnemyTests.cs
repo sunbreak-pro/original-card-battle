@@ -50,6 +50,7 @@ namespace Depiction.Bridge.Tests
             "CardFace.ArtId", // #1023: the picture is the same for every copy of a card
             "CardFace.TargetWord", "CardFace.KindWord", "CardValue.Before", "CardValue.After", // the values are rows of the text
             "DepictionEvent.SelfDestruct", "DepictionEvent.Fuse", // roster §2.14: the blast and the turn before it
+            "DepictionEvent.ChainId", "DepictionEvent.ChainTier", "DepictionEvent.ChainFound", "DepictionEvent.ChainParts", // the command battle's chains
         };
 
         // ======================================================================= 1. one enemy, as before
@@ -1282,7 +1283,8 @@ namespace Depiction.Bridge.Tests
                         foreach (CardFace face in source.Frame.Hand)
                         {
                             var refusals = new SortedDictionary<string, object>(StringComparer.Ordinal);
-                            foreach (PlayVerdict v in verdicts) refusals[v.ToString()] = source.RefusalText(face.Id, v);
+                            foreach (PlayVerdict v in verdicts.Where(v => v != PlayVerdict.JustUsed)) // a card is never refused with it
+                                refusals[v.ToString()] = source.RefusalText(face.Id, v);
                             hand.Add(Bag("Id", face.Id, "Inspect", source.Inspect(face.Id), "PreviewFor", source.PreviewFor(face.Id), "Refusals", refusals));
                         }
                         at["Hand"] = hand;

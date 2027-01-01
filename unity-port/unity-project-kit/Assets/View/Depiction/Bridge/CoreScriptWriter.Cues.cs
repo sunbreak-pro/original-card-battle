@@ -249,7 +249,7 @@ namespace Depiction.Bridge
         // js: CoreScriptWriter.js:881
         private bool InPlay(DepictionEvent ev)
         {
-            return ev.Kind == DepictionEventKind.PlayCard || (ev.Kind == DepictionEventKind.EnemyAction && _enemyActed);
+            return ev.Kind == DepictionEventKind.PlayCard || ev.Kind == DepictionEventKind.Chain || (ev.Kind == DepictionEventKind.EnemyAction && _enemyActed);
         }
 
         /// <summary>js: CoreScriptWriter.js:886 — the display name of a stance's source: a card for the player, an action of the enemy's.</summary>

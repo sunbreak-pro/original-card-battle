@@ -24,6 +24,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using BattleCore;
+using Depiction.Bridge;
 using DungeonContent;
 using DungeonCore;
 using Exploration;
@@ -241,7 +242,7 @@ namespace Trial.Bridge
         /// needs and nothing that changes as the lineage moves on.
         /// </summary>
         // js: app/life.js:55
-        public static LifeStartData MakeStart(LifeStart lifeStart, DepartureChoice choice)
+        public static LifeStartData MakeStart(LifeStart lifeStart, DepartureChoice choice, string lineage = null)
         {
             if (lifeStart == null) throw new ArgumentNullException(nameof(lifeStart));
             return new LifeStartData
@@ -258,6 +259,7 @@ namespace Trial.Bridge
                 TraceLayers = lifeStart.TraceLayers.ToList(),
                 CarvingKnown = lifeStart.CarvingKnown,
                 DeepWoods = true,
+                Lineage = lineage,
                 Woods = lifeStart.Lineage.Player.Woods,
                 // The journal the heir carries (INHERITANCE.md R-13): a survivor's whole journal, its memo turned into
                 // that survivor's 走り書き so the heir starts on a sheet of their own (Inheritance.HeirJournal).
@@ -404,6 +406,7 @@ namespace Trial.Bridge
                 // The carry-over (#1025): the 段 and the kinds earlier lives grew; none for a life of the generations.
                 StartMastery = start.Mastery,
                 StartOwned = start.Owned,
+                Commands = start.Lineage != null ? CommandKit.Of(start.Lineage) : null,
                 StartProofs = start.Proofs?.Select(p => p.BossId).ToList(),
                 StartMoves = Inheritance.JournalFromJson(start.Journal).Moves,
                 StartCommands = start.Commands,

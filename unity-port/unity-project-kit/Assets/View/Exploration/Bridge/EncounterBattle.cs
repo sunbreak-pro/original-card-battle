@@ -40,8 +40,9 @@ namespace Exploration.Bridge
             IReadOnlyList<BattleItem> items = null,
             IReadOnlyDictionary<string, IReadOnlyList<string>> moves = null,
             EnemyStrength strength = null,
-            CommandLoadout commands = null)
+            CommandKit commands = null)
         {
+            Commands = commands;
             Encounter = encounter ?? throw new ArgumentNullException(nameof(encounter));
             FieldCells = fieldCells ?? throw new ArgumentNullException(nameof(fieldCells));
             Disclosure = disclosure ?? throw new ArgumentNullException(nameof(disclosure));
@@ -63,14 +64,13 @@ namespace Exploration.Bridge
             Items = items ?? Array.Empty<BattleItem>();
             Moves = moves;
             Strength = strength ?? EnemyStrength.Plain;
-            Commands = commands;
         }
+
+        /// <summary>What a command battle is fought with (command_battle_v1); null for a battle of cards.</summary>
+        public CommandKit Commands { get; }
 
         /// <summary>What the time spent on the layer made of every enemy (LayerClock).</summary>
         public EnemyStrength Strength { get; }
-
-        /// <summary>What the fights are entered with in the command battle; null in the card battle, which reads <see cref="Deck"/>.</summary>
-        public CommandLoadout Commands { get; }
 
         /// <summary>The floor: 1〜7.</summary>
         public int Layer { get; }
@@ -300,8 +300,12 @@ namespace Exploration.Bridge
                 // 45-card deck) ride to the launch, which holds the deck to them (BattleLaunch.BuildDeck). Null: §8's.
                 Limits = HandIn.Limits,
                 Moves = MovesAfter(_fought.Count),
+                Commands = CommandsAfter,
             };
         }
+
+        /// <summary>The techniques handed in, with the chains the fights so far set off found; null for a battle of cards.</summary>
+        public CommandKit CommandsAfter => HandIn.Commands?.After(_fought.SelectMany(f => f.History));
 
         /// <summary>
         /// Trial extension: the enemies' actions known once <paramref name="fights"/> fights of the encounter were fought,
@@ -373,17 +377,15 @@ namespace Exploration.Bridge
             _fought.Add(new FoughtBattle(HandIn.Encounter.Fights[Index], finished, history.ToList()));
             var carried = BattleCore.Chain.Carry(finished);
             _hp = carried.Hp;
-            _stamina = carried.Stamina;
+            // A command battle has a stamina of its own (command_battle_v1 §3), so the exploration's stays as it was.
+            if (HandIn.Commands == null) _stamina = carried.Stamina;
             _items = finished.Items;
         }
 
         /// <summary>HP after the last fight (0 when it was lost), or the HP handed in before any fight.</summary>
         public int HpAfter => _fought.Count == 0 ? HandIn.Hp : Lost ? 0 : _hp ?? HandIn.Hp;
 
-        /// <summary>
-        /// Current stamina after the last fight, or the stamina handed in before any fight. A command battle has a stamina
-        /// of its own (command_battle_v1.md §3), so the exploration's stays as it was.
-        /// </summary>
-        public int StaminaAfter => HandIn.Commands != null ? HandIn.Stamina : _stamina ?? HandIn.Stamina;
+        /// <summary>Current stamina after the last fight, or the stamina handed in before any fight.</summary>
+        public int StaminaAfter => _stamina ?? HandIn.Stamina;
     }
 }

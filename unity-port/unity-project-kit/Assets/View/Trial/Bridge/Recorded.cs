@@ -68,7 +68,7 @@ namespace Trial.Bridge
         {
             "Screen", "CanOpen", "DisclosureOf", "HandIn", "PreviewFor", "Inspect", "RefusalText", "HasPlayableCard",
             "toJSON", "equals", "constructor", "NextLaunch", "TryDescend", "MapOf", "SyncLife", "CanUseSlot", "EventAt", "CanTeleport", "TargetFor",
-            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph", "MovesAfter", "MovesDuring", "MasteryAfterRaise", "MasteryOfOffer", "CommandsDuring",
+            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph", "MovesAfter", "MovesDuring", "MasteryAfterRaise", "MasteryOfOffer", "TechniquesDuring",
         });
 
         /// <summary>The calls the facades log, as "Tag.Method" (app.md §2.4; rules.md §7.2).</summary>
@@ -349,12 +349,13 @@ namespace Trial.Bridge
 
         public IReadOnlyList<CardInstance> Deck => Raw.Deck;
         public IReadOnlyCollection<string> Owned => Raw.Owned;
+        public CommandKit Commands => Raw.Commands;
         public MasteryBook Mastery => Raw.Mastery;
         public Departure Tools => Raw.Tools;
         public IReadOnlyList<string> Offer => Raw.Offer;
         public IReadOnlyList<bool> OfferFits => Raw.OfferFits;
         public IReadOnlyList<string> ProofsWon => Raw.ProofsWon;
-        public CommandRecord Commands => Raw.Commands;
+        public CommandRecord TechniqueRecord => Raw.TechniqueRecord;
         public CommandReward Reward => Raw.Reward;
         public bool FightsWithCommands => Raw.FightsWithCommands;
         public bool CanTakeItem => Raw.CanTakeItem;
@@ -384,7 +385,7 @@ namespace Trial.Bridge
         public IReadOnlyList<LegacyPage> InheritedLegacyPages => Raw.InheritedLegacyPages;
         public int DisclosureOf(string enemyId) => Raw.DisclosureOf(enemyId);
         public BattleHandIn HandIn() => Raw.HandIn();
-        public CommandRecord CommandsDuring(IReadOnlyList<BattleEvent> history) => Raw.CommandsDuring(history);
+        public CommandRecord TechniquesDuring(IReadOnlyList<BattleEvent> history) => Raw.TechniquesDuring(history);
 
         /// <summary>A read (the JS logs it when called through its Proxy, so its screens read it on the raw Expedition).</summary>
         public string EnemyName(string enemyId) => Raw.EnemyName(enemyId);
@@ -616,6 +617,7 @@ namespace Trial.Bridge
         public int HpAfter => Raw.HpAfter;
         public int StaminaAfter => Raw.StaminaAfter;
         public BattleLaunch NextLaunch() => Raw.NextLaunch();
+        public CommandKit CommandsAfter => Raw.CommandsAfter;
         public IReadOnlyDictionary<string, IReadOnlyList<string>> MovesAfter(int fights) => Raw.MovesAfter(fights);
         public IReadOnlyDictionary<string, IReadOnlyList<string>> MovesDuring(IReadOnlyList<BattleEvent> history) => Raw.MovesDuring(history);
     }
@@ -693,6 +695,7 @@ namespace Trial.Bridge
         public BattleState State => Raw.State;
         public IReadOnlyList<BattleEvent> History => Raw.History;
         public string AutoCardId => Raw.AutoCardId;
+        public ICommandDesk Commands => Raw.Commands;
         public int TargetFor(string cardId) => Raw.TargetFor(cardId);
         public PlayVerdict Inspect(string cardId) => Raw.Inspect(cardId);
         public PlayVerdict Inspect(string cardId, int target) => Raw.Inspect(cardId, target);
@@ -780,6 +783,7 @@ namespace Trial.Bridge
             public BattleState State => Inner.State;
             public IReadOnlyList<BattleEvent> History => Inner.History;
             public string AutoCardId => Inner.AutoCardId;
+            public ICommandDesk Commands => Inner.Commands;
 
             public DepictionEvent AdvanceAuto() => Then(Inner.AdvanceAuto());
             public DepictionEvent EndTurn() => Then(Inner.EndTurn());

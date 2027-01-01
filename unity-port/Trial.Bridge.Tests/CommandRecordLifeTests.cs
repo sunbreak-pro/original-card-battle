@@ -63,8 +63,8 @@ namespace Trial.Bridge.Tests
             Assert.That(ex.ChooseCommands(new[] { "moon" }, new[] { "over", "c_split", "kindle", "press" }), Is.True);
             Assert.That(ex.ChooseCommands(new[] { "iron" }, new[] { "over" }), Is.False);
             Expedition back = Replayed(start, ex.Log);
-            Assert.That(back.Commands.Shards, Is.EqualTo(5));
-            Assert.That(Text(back.Commands), Is.EqualTo(Text(raw.Commands)));
+            Assert.That(back.TechniqueRecord.Shards, Is.EqualTo(5));
+            Assert.That(Text(back.TechniqueRecord), Is.EqualTo(Text(raw.TechniqueRecord)));
         }
 
         private static Expedition Replayed(LifeStartData start, LifeLog log)
@@ -82,7 +82,7 @@ namespace Trial.Bridge.Tests
             ExplorationState end = Walk(Recorder.RecordExpedition(raw), (open, st) => open[0], new WalkOptions());
             Lineage next = Inheritance.RecordEnd(ls.Lineage, null, Inheritance.PlaceFromState(end), raw.Mastery,
                 Names.LifeJournal(raw, ""), Names.EndOptions(raw, end));
-            Assert.That(Text(next.Carryover.Commands), Is.EqualTo(Text(raw.Commands)));
+            Assert.That(Text(next.Carryover.Commands), Is.EqualTo(Text(raw.TechniqueRecord)));
             Assert.That(next.Carryover.Commands.Shards, Is.EqualTo(4));
             Assert.That(Life.MakeStart(Inheritance.StartLife(next), Plain(ls)).Commands, Is.SameAs(next.Carryover.Commands));
         }

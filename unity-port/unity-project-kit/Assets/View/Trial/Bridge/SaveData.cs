@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using DungeonCore;
+using Depiction.Bridge;
 using InheritanceCore;
 
 namespace Trial.Bridge
@@ -290,6 +291,9 @@ namespace Trial.Bridge
         /// <summary>The layers under the first are woods too (WildMap); a life begun before keeps MapGenerator's maps there, which its saved steps were taken on. Written only when set.</summary>
         public bool DeepWoods { get; set; }
 
+        /// <summary>The 流派 the life fights with (command_battle_v1), or null: its battles are fought with the deck. Written only when set.</summary>
+        public string Lineage { get; set; }
+
         /// <summary>The bosses' 証 the explorer sets out with (BossProofs), or null: none. Written only when set.</summary>
         public List<BossProof> Proofs { get; set; }
 
@@ -337,6 +341,7 @@ namespace Trial.Bridge
             if (PicksGrowth) o["picksGrowth"] = true;
             if (DayAndNight) o["dayAndNight"] = true;
             if (DeepWoods) o["deepWoods"] = true;
+            if (Lineage != null) o["lineage"] = Lineage;
             if (Proofs != null && Proofs.Count > 0)
                 o["proofs"] = Proofs.Select(p => (object)new JsonObject { ["boss"] = p.BossId, ["use"] = p.Use?.ToString() }).ToList();
             if (Commands != null) o["commands"] = Commands.ToJson();
@@ -393,6 +398,8 @@ namespace Trial.Bridge
             s.PicksGrowth = JsonNumber.Truthy(o["picksGrowth"]);
             s.DayAndNight = JsonNumber.Truthy(o["dayAndNight"]);
             s.DeepWoods = JsonNumber.Truthy(o["deepWoods"]);
+            s.Lineage = o["lineage"] as string;
+            if (s.Lineage != null && !CommandKit.IsLineage(s.Lineage)) throw new SaveFormatException("bad save: lineage");
             object proofs = o["proofs"];
             if (proofs != null)
             {

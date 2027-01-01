@@ -24,20 +24,20 @@ namespace Exploration.Bridge
 
     public sealed partial class Expedition
     {
-        private readonly CommandRecord _startCommands;
-        private CommandRecord _commands;
+        private readonly CommandRecord _startRecord;
+        private CommandRecord _record;
         private CommandReward _reward;
 
         /// <summary>The fights are fought with techniques, so nothing here deals, raises or teaches a card.</summary>
-        public bool FightsWithCommands => _startCommands != null;
+        public bool FightsWithCommands => _startRecord != null;
 
-        /// <summary>What the explorer's techniques grew to so far; null in the card battle.</summary>
-        public CommandRecord Commands
+        /// <summary>What the explorer's techniques grew to so far; null without ExpeditionOptions.StartCommands.</summary>
+        public CommandRecord TechniqueRecord
         {
             get
             {
                 SyncLife();
-                return _commands;
+                return _record;
             }
         }
 
@@ -61,18 +61,18 @@ namespace Exploration.Bridge
         /// The record with what the fight under way has set off so far, for the chains the screen may show and for the
         /// journal opened in the middle of it. <paramref name="history"/> is that fight's events.
         /// </summary>
-        public CommandRecord CommandsDuring(IReadOnlyList<BattleEvent> history)
+        public CommandRecord TechniquesDuring(IReadOnlyList<BattleEvent> history)
         {
             SyncLife();
-            if (_commands == null) return null;
+            if (_record == null) return null;
             IEnumerable<BattleEvent> earlier = Battle == null ? Enumerable.Empty<BattleEvent>() : Battle.Fought.SelectMany(f => f.History);
-            return _commands.WithUses(CommandGrowth.ChainsIn(earlier.Concat(history)));
+            return _record.WithUses(CommandGrowth.ChainsIn(earlier.Concat(history)));
         }
 
         public bool TakeShards()
         {
             if (Reward == null) return false;
-            _commands = _commands.WithShards(_commands.Shards + _reward.Shards);
+            _record = _record.WithShards(_record.Shards + _reward.Shards);
             CloseReward();
             return true;
         }
@@ -95,9 +95,9 @@ namespace Exploration.Bridge
         public bool LearnChain(string chainId)
         {
             SyncLife();
-            if (_commands == null || chainId == null || !CommandGrowth.CanLearn(_commands, chainId)) return false;
+            if (_record == null || chainId == null || !CommandGrowth.CanLearn(_record, chainId)) return false;
             if (!Session.SpendTrainingMark()) return false;
-            _commands = _commands.WithLearned(chainId);
+            _record = _record.WithLearned(chainId);
             return true;
         }
 
@@ -105,8 +105,8 @@ namespace Exploration.Bridge
         public bool ChooseCommands(IReadOnlyList<string> lineages, IReadOnlyList<string> commands)
         {
             SyncLife();
-            if (_commands == null || Battle != null || !CommandGrowth.MayChoose(_commands, lineages, commands, Session.State.Profile.Layer)) return false;
-            _commands = _commands.WithChoice(lineages, commands);
+            if (_record == null || Battle != null || !CommandGrowth.MayChoose(_record, lineages, commands, Session.State.Profile.Layer)) return false;
+            _record = _record.WithChoice(lineages, commands);
             return true;
         }
 
@@ -119,7 +119,7 @@ namespace Exploration.Bridge
         /// <summary>Return's part: the chains of every fight, won or lost, and the reward of a won encounter.</summary>
         private void GrowCommands(EncounterBattle battle)
         {
-            _commands = _commands.WithUses(CommandGrowth.ChainsIn(battle.Fought.SelectMany(f => f.History)));
+            _record = _record.WithUses(CommandGrowth.ChainsIn(battle.Fought.SelectMany(f => f.History)));
             if (!battle.Won) return;
             BattleHandIn handIn = battle.HandIn;
             var rng = new DungeonCore.SeededRng(RewardSeed(Session.RunSeed, handIn.Layer, Session.PendingBattleNode));

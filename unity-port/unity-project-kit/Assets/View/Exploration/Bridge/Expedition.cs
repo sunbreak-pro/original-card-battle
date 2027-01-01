@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using Depiction.Bridge;
 using Depiction;
 using DungeonContent;
 using DungeonCore;
@@ -106,10 +107,11 @@ namespace Exploration.Bridge
             InheritedPages = _startPages;
             // Trial extension (#1025): what the explorer carries in from earlier lives.
             _startMastery = options?.StartMastery?.Where(c => c != null).ToList() ?? new List<CardMastery>();
+            _startKit = options?.Commands;
             _startMoves = options?.StartMoves?.Where(p => Enemies.Find(p.Key) != null).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
             _startProofs = options?.StartProofs ?? Array.Empty<string>();
             _startOwned = options?.StartOwned?.Where(id => !string.IsNullOrEmpty(id)).ToList() ?? new List<string>();
-            _startCommands = options?.StartCommands;
+            _startRecord = options?.StartCommands;
             BeginLife();
         }
 
@@ -248,6 +250,22 @@ namespace Exploration.Bridge
             }
         }
 
+        /// <summary>
+        /// The techniques the next fight is entered with and the chains found so far; null when the life fights with the
+        /// deck. A life with a <see cref="TechniqueRecord"/> takes them from it, as its layer allows.
+        /// </summary>
+        public CommandKit Commands
+        {
+            get
+            {
+                SyncLife();
+                return _record != null ? CommandGrowth.KitFor(_record, Session.State.Profile.Layer) : _kit;
+            }
+        }
+
+        private readonly CommandKit _startKit;
+        private CommandKit _kit;
+
         /// <summary>The encounter being fought, or null.</summary>
         public EncounterBattle Battle { get; private set; }
 
@@ -293,8 +311,7 @@ namespace Exploration.Bridge
                 state.Hp, state.MaxHp, state.Stamina, state.MaxStamina,
                 disclosure, Mastery.MasteredDeck(_deck), Tools, seed, _limits, // Trial extension: the life's limits, the items, the moves seen
                 BattleItems.Of(state.Loadout), Trial ? Moves : null,
-                ExplorationReducer.StrengthOn(state, session.PendingBattleNode),
-                _commands == null ? null : CommandGrowth.LoadoutFor(_commands, layer));
+                ExplorationReducer.StrengthOn(state, session.PendingBattleNode), Commands);
         }
 
         /// <summary>Starts the battle of the node that waits on one. Null when none waits.</summary>
@@ -358,6 +375,7 @@ namespace Exploration.Bridge
         {
             EncounterBattle battle = Battle ?? throw new InvalidOperationException("Expedition: no battle is being fought.");
             if (!battle.Over) throw new InvalidOperationException("Expedition: the encounter has fights left.");
+            _kit = battle.CommandsAfter;
             Battle = null;
             // Trial extension: the 開示度 before the encounter, so the result card names only what rose.
             Dictionary<string, int> was = Trial ? DisclosureBefore(battle) : null;
@@ -597,6 +615,7 @@ namespace Exploration.Bridge
             _owned.UnionWith(_startDeck.Select(c => c.Def.Id));
             _journal.Clear();
             foreach (var pair in _startJournal) _journal[pair.Key] = pair.Value;
+            _kit = _startKit;
             _offer = new List<string>();
             _raises.Clear();
             _consumables.Clear();
@@ -606,7 +625,7 @@ namespace Exploration.Bridge
             _pileDeals = 0;
             _pileRng = null;
             _learnedCopies = 0;
-            _commands = _startCommands;
+            _record = _startRecord;
             _reward = null;
             Battle = null;
             Mastery = MasteryBook.Begin();

@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using BattleCore;
+using CommandCore;
+using NUnit.Framework;
+
+namespace Depiction.Bridge.Tests
+{
+    public class CommandBattleSourceTests
+    {
+        private static CommandBattleSource Fight(string enemy, string lineage = "shadow", int seed = 7, IEnumerable<string> known = null, int gap = 1) =>
+            CommandBattleSource.Start(new BattleLaunch { EnemyId = enemy, StartGap = gap }.BuildSetup(), CommandKit.Of(lineage, known), seed);
+
+        private static List<DepictionEvent> Play(CommandBattleSource source, string id)
+        {
+            CardFace face = source.Frame.Hand.Single(f => f.Id == id);
+            Assert.That(source.TryPlay(id, DepictionText.RequiredZone(face.Aim), source.TargetFor(id), out DepictionEvent played), Is.EqualTo(PlayVerdict.Accepted), id);
+            var events = new List<DepictionEvent> { played };
+            while (!source.WaitingForPlayer && !source.Finished) events.Add(source.AdvanceAuto());
+            return events;
+        }
+
+        private static CommandBattleSource Opened(CommandBattleSource source)
+        {
+            while (!source.WaitingForPlayer) source.AdvanceAuto();
+            return source;
+        }
+
+        [Test]
+        public void TheHandHoldsTheTechniquesAndNoPile()
+        {
+            CommandBattleSource source = Opened(Fight("shadow_hound"));
+            Assert.That(source.Frame.Hand.Select(f => f.Id), Is.EquivalentTo(LineageCatalog.DeckOf(LineageCatalog.Get("shadow"))));
+            Assert.That(source.Commands.Tiles(-1).Select(t => t.Role), Is.Ordered);
+            Assert.That(source.Frame.Piles.Shown, Is.False);
+            Assert.That(source.Frame.Player.Stamina, Is.EqualTo(CommandRules.FirstTurnStamina));
+            Assert.That(source.Frame.Player.Statuses.Select(c => c.Label), Does.Contain("変幻の構え"));
+        }
+
+        [Test]
+        public void AChainIsAnEventOfItsOwnAndIsFoundOnce()
+        {
+            CommandBattleSource source = Opened(Fight("shadow_hound", gap: 3));
+            Play(source, "shadow");
+            List<DepictionEvent> events = Play(source, "kesa");
+            Assert.That(events.Select(e => e.Kind), Is.EqualTo(new[] { DepictionEventKind.PlayCard, DepictionEventKind.Chain }));
+            Assert.That(events[0].CardId, Is.EqualTo("kesa"));
+            Assert.That((events[1].Title, events[1].ChainTier, events[1].ChainFound), Is.EqualTo(("影斬り", 1, true)));
+            Assert.That(events[1].Cues.Count(c => c.Kind == CueKind.Slash), Is.EqualTo(1), "two cuts are one motion and one number");
+            Assert.That(events[1].After.Enemy.Hp, Is.EqualTo(source.State.Enemies[0].Body.Hp));
+            Assert.That(source.Commands.Found(-1).Select(c => c.Name), Is.EqualTo(new[] { "影斬り" }));
+            Assert.That(source.Commands.Found(-1)[0].Refusal, Is.EqualTo("このターンは使った"));
+
+            CommandBattleSource again = Opened(Fight("shadow_hound", gap: 3, known: new[] { "c_shadow" }));
+            Play(again, "shadow");
+            Assert.That(Play(again, "kesa")[1].ChainFound, Is.False);
+        }
+
+        [Test]
+        public void ThePredictionKeepsAnUnknownChainToItself()
+        {
+            string[] line = { "shadow", "kesa" };
+            TracePlan blind = Opened(Fight("shadow_hound", gap: 3)).Commands.Plan(line, -1);
+            TracePlan told = Opened(Fight("shadow_hound", gap: 3, known: new[] { "c_shadow" })).Commands.Plan(line, -1);
+            Assert.That(blind.Marks, Is.Empty);
+            Assert.That(told.Marks.Select(m => (m.From, m.To, m.Name)), Is.EqualTo(new[] { (0, 1, "影斬り") }));
+            Assert.That(told.Damage, Is.GreaterThan(blind.Damage));
+            Assert.That(blind.StaminaAfter, Is.EqualTo(CommandRules.FirstTurnStamina - 2));
+        }
+
+        [Test]
+        public void ThePredictionIsWhatHappens()
+        {
+            CommandBattleSource source = Opened(Fight("shadow_hound", gap: 3, known: ChainCatalog.All.Select(c => c.Id)));
+            string[] line = { "shadow", "kesa", "sweep" };
+            TracePlan plan = source.Commands.Plan(line, -1);
+            foreach (string id in line) Play(source, id);
+            Assert.That(source.Frame.Enemy.Hp, Is.EqualTo(plan.EnemyHpAfter[0]));
+            Assert.That(source.Frame.Player.Stamina, Is.EqualTo(plan.StaminaAfter));
+            Assert.That(source.Frame.Floor.PlayerCell, Is.EqualTo(plan.PlayerCellAfter));
+        }
+
+        [Test]
+        public void ATechniqueIsRefusedRightAfterItself()
+        {
+            CommandBattleSource source = Opened(Fight("shadow_hound"));
+            string id = source.Commands.Tiles(-1).First(t => t.Usable && t.Role == CommandRole.Guard).Id;
+            Play(source, id);
+            Assert.That(source.Inspect(id), Is.EqualTo(PlayVerdict.JustUsed));
+            Assert.That(source.Commands.Tiles(-1).Single(t => t.Id == id).Refusal, Is.EqualTo("続けては出せない"));
+        }
+
+        [Test]
+        public void EveryFightOfTheFirstLayerEndsAndTheFramesFollowTheCore(
+            [Values("shadow_hound", "mushroom_folk", "vine_crown_stag")] string enemy, [Values("shadow", "iron", "water", "moon")] string lineage)
+        {
+            CommandBattleSource source = Fight(enemy, lineage);
+            int guard = 0;
+            while (!source.Finished && guard++ < 3000)
+            {
+                DepictionEvent ev;
+                if (!source.WaitingForPlayer) ev = source.AdvanceAuto();
+                else if (source.AutoCardId.Length > 0)
+                {
+                    string id = source.AutoCardId;
+                    source.TryPlay(id, DepictionText.RequiredZone(source.Frame.Hand.Single(f => f.Id == id).Aim), source.TargetFor(id), out ev);
+                }
+                else ev = source.EndTurn();
+                Assert.That(ev.After, Is.Not.Null);
+                Assert.That(EffectPlan.BlockingMs(ev, EffectSwitches.AllOn()), Is.LessThanOrEqualTo(4000), ev.Kind + " " + ev.Title);
+                if (source.WaitingForPlayer)
+                {
+                    Assert.That(source.Frame.Player.Hp, Is.EqualTo(source.State.Player.Hp));
+                    Assert.That(source.Frame.Player.Guard, Is.EqualTo(source.State.Player.Guard));
+                    Assert.That(source.Frame.Enemies.Select(e => (Math.Max(0, e.Unit.Hp), e.Unit.Guard)), Is.EqualTo(source.State.Enemies.Select(e => (Math.Max(0, e.Body.Hp), e.Body.Guard))));
+                }
+            }
+            Assert.That(source.Finished, Is.True);
+        }
+
+        [Test]
+        public void TheWordsPrintTheCataloguesNumbers()
+        {
+            foreach (CommandDef def in CommandCatalog.Basic.Concat(CommandCatalog.Learned))
+            {
+                string does = CommandText.Of(def.Id), lit = CommandText.LitOf(def.Id);
+                void Prints(string text, int number, string what)
+                {
+                    if (number != 0) Assert.That(Regex.Matches(text, @"\d+").Select(m => int.Parse(m.Value)), Does.Contain(number), def.Id + " " + what);
+                }
+                Prints(does, def.Power, "power");
+                Prints(does, def.Guard ?? 0, "guard");
+                Prints(does, def.Focus, "focus");
+                Prints(does, def.Riposte, "riposte");
+                Prints(does, Math.Abs(def.Move), "move");
+                Prints(lit, def.Lit.Power, "lit power");
+                Prints(lit, def.Lit.Guard, "lit guard");
+                Prints(lit, def.Lit.Focus, "lit focus");
+                Prints(lit, def.Lit.Riposte, "lit riposte");
+            }
+            foreach (ChainDef chain in ChainCatalog.All) Assert.That(CommandText.OfChain(chain.Id), Does.Contain(chain.Power + " ダメージ"), chain.Id);
+        }
+    }
+}

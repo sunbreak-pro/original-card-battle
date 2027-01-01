@@ -6,27 +6,12 @@ using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
 using CommandCore;
+using Depiction.Bridge;
 using DungeonCore;
 using InheritanceCore;
 
 namespace Exploration.Bridge
 {
-    /// <summary>The 流派, the stance and the techniques a fight starts with: CommandLoop.Start's arguments.</summary>
-    public sealed class CommandLoadout
-    {
-        internal CommandLoadout(IReadOnlyList<string> lineages, IReadOnlyList<string> commands)
-        {
-            Lineages = lineages;
-            Commands = commands;
-        }
-
-        public IReadOnlyList<string> Lineages { get; }
-
-        public IReadOnlyList<string> Commands { get; }
-
-        public CommandStance Stance => LineageCatalog.Get(Lineages[0]).Stance;
-    }
-
     public static class CommandGrowth
     {
         /// <summary>石板のかけら of a won encounter (§6.1; the amounts are provisional).</summary>
@@ -79,7 +64,7 @@ namespace Exploration.Bridge
         /// second stays behind, and the slots it leaves are filled as the first one starts out. With nothing chosen
         /// yet, the first 流派 of the catalogue as it starts out.
         /// </summary>
-        public static CommandLoadout LoadoutFor(CommandRecord record, int layer)
+        public static CommandKit KitFor(CommandRecord record, int layer)
         {
             List<string> lineages = record.Lineages.Where(IsLineage).Take(CommandRules.LineagesAt(layer)).ToList();
             if (lineages.Count == 0) lineages.Add(LineageCatalog.All[0].Id);
@@ -91,7 +76,7 @@ namespace Exploration.Bridge
                     if (!commands.Contains(id) && CommandRules.OverfullKinds(commands.Append(id)).Count == 0) commands.Add(id);
                 }
             }
-            return new CommandLoadout(lineages, commands);
+            return new CommandKit(lineages, commands, record.Found.Select(f => f.ChainId));
         }
 
         private static CommandRecord RecordAtBase(Lineage lineage)

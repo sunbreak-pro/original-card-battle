@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Depiction;
+using Depiction.Bridge;
 using InheritanceCore;
 
 namespace Trial.Bridge
@@ -88,7 +89,7 @@ namespace Trial.Bridge
 
         /// <summary>The stored keys, in the JS order.</summary>
         public static readonly IReadOnlyList<string> Keys =
-            Array.AsReadOnly(new[] { "speed", "shortFx", "master", "effects", "ambience", "muted" });
+            Array.AsReadOnly(new[] { "speed", "shortFx", "master", "effects", "ambience", "muted", "lineage", "traceWaits" });
 
         /// <summary>The battle speed as the multiplier (1, 1.25 or 1.5; anything else reads as the default step).</summary>
         public double Speed { get; set; } = DefaultSpeed;
@@ -97,6 +98,16 @@ namespace Trial.Bridge
         public double Effects { get; set; } = DefaultEffects;
         public double Ambience { get; set; } = DefaultAmbience;
         public bool Muted { get; set; } = DefaultMuted;
+
+        /// <summary>The 流派 the next descent fights with (command_battle_v1 §7), or <see cref="CardBattles"/>.</summary>
+        public string Lineage { get; set; } = DefaultLineage;
+        public const string DefaultLineage = "shadow";
+
+        /// <summary><see cref="Lineage"/>'s value for battles fought with the deck.</summary>
+        public const string CardBattles = "cards";
+
+        /// <summary>Whether a traced line waits for 「発動」; otherwise it goes off as the button is released.</summary>
+        public bool TraceWaits { get; set; } = true;
 
         /// <summary>The audio's reverb send (never stored).</summary>
         public double Reverb { get; set; } = DefaultReverb;
@@ -149,6 +160,8 @@ namespace Trial.Bridge
             if (partial.TryGet("effects", out object effects) && JsonNumber.TryDouble(effects, out double e)) Effects = e;
             if (partial.TryGet("ambience", out object ambience) && JsonNumber.TryDouble(ambience, out double a)) Ambience = a;
             if (partial.TryGet("muted", out object muted) && muted is bool mu) Muted = mu;
+            if (partial.TryGet("lineage", out object lineage) && lineage is string l && (l == CardBattles || CommandKit.IsLineage(l))) Lineage = l;
+            if (partial.TryGet("traceWaits", out object waits) && waits is bool w) TraceWaits = w;
         }
 
         /// <summary>Object.assign(settings, other): every value, Reverb included.</summary>
@@ -161,6 +174,8 @@ namespace Trial.Bridge
             Effects = other.Effects;
             Ambience = other.Ambience;
             Muted = other.Muted;
+            Lineage = other.Lineage;
+            TraceWaits = other.TraceWaits;
             Reverb = other.Reverb;
         }
 
@@ -183,6 +198,8 @@ namespace Trial.Bridge
             o["effects"] = Effects;
             o["ambience"] = Ambience;
             o["muted"] = Muted;
+            o["lineage"] = Lineage;
+            o["traceWaits"] = TraceWaits;
             return o;
         }
     }
@@ -382,8 +399,8 @@ namespace Trial.Bridge
                 foreach (string k in TrialSettings.Keys)
                 {
                     if (!s.TryGet(k, out object v)) continue;
-                    bool wantsBool = k == "shortFx" || k == "muted";
-                    if (wantsBool ? v is bool : Json.IsNumber(v)) output[k] = v;
+                    bool wantsBool = k == "shortFx" || k == "muted" || k == "traceWaits";
+                    if (k == "lineage" ? v is string : wantsBool ? v is bool : Json.IsNumber(v)) output[k] = v;
                 }
                 return output;
             }
