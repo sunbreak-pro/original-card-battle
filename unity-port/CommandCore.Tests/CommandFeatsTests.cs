@@ -52,11 +52,21 @@ namespace CommandCore.Tests
         {
             Assert.Multiple(() =>
             {
-                Assert.That(Earned(Rest(0), Rest(1), Rest(0)), Is.Empty);
-                Assert.That(Earned(Rest(0), Rest(1), Rest(0), Rest(0)), Is.EqualTo(new[] { "breath" }));
+                Assert.That(Earned(Use("over"), Rest(0), Rest(1), Rest(0)), Is.Empty);
+                Assert.That(Earned(Use("over"), Rest(0), Rest(1), Rest(0), Rest(0)), Is.EqualTo(new[] { "breath" }));
                 BattleEvent[] four = new[] { "over", "trip", "over", "trip" }.Select(Use).ToArray();
                 Assert.That(Earned(four.Concat(new[] { Turn(2), Use("over") }).ToArray()), Does.Not.Contain("knot"));
                 Assert.That(Earned(four.Append(Use("over")).ToArray()), Is.EqualTo(new[] { "knot", "draw" }));
+            });
+        }
+
+        [Test]
+        public void Focus_ComesOfTwoTurnsEndedWithoutAnAttack()
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(Earned(Turn(1), Use("press"), Rest(1), Turn(2), Use("over"), Rest(1)), Is.Empty);
+                Assert.That(Earned(Turn(1), Use("press"), Rest(1), Turn(2), Use("over"), Rest(0), Turn(3), Rest(1)), Is.EqualTo(new[] { "focus" }));
             });
         }
 
@@ -125,10 +135,8 @@ namespace CommandCore.Tests
                 BattleEvent Focus(int after) => new FocusGained(after);
                 Assert.That(Earned(Focus(5), Use("over"), Hit(5), Fell), Is.EqualTo(new[] { "scorch" }));
                 Assert.That(Earned(Focus(5), Use("trip"), Use("over"), Hit(5), Fell), Is.Empty, "the first attack spent it");
-                Assert.That(Earned(Focus(14)), Is.Empty);
-                Assert.That(Earned(Focus(15)), Is.EqualTo(new[] { "kindle" }));
-                Assert.That(Earned(Rest(1), Rest(2), Rest(0)), Is.Empty);
-                Assert.That(Earned(Rest(1), Rest(2), Rest(0), Rest(1)), Is.EqualTo(new[] { "ember" }));
+                Assert.That(Earned(Use("over"), Rest(1), Rest(2), Rest(0)), Is.Empty);
+                Assert.That(Earned(Use("over"), Rest(1), Rest(2), Rest(0), Rest(1)), Is.EqualTo(new[] { "ember" }));
             });
         }
 
@@ -148,7 +156,7 @@ namespace CommandCore.Tests
                     all.AddRange(done.Events);
                 }
             }
-            Assert.That(CommandFeats.Earned(all), Is.EqualTo(new[] { "breath", "yield", "sew" }));
+            Assert.That(CommandFeats.Earned(all), Is.EqualTo(new[] { "focus", "breath", "yield", "sew" }));
         }
     }
 }

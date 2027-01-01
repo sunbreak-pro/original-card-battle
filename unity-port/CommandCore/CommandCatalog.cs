@@ -214,11 +214,11 @@ namespace CommandCore
             new LineageDef(
                 "moon", "烈火流", CommandStance.Moon,
                 new[] { "c_split", "c_crush", "c_three", "c_oni", "g_fall", "g_heaven", "g_blaze", "g_sun" },
-                new[] { "over", "trip", "step", "kindle", "focus", "close", "press", "spark", "scorch", "ember" },
-                new[] { "over", "trip", "spark", "step", "focus", "close", "press" }),
+                new[] { "over", "trip", "step", "kindle", "close", "press", "spark", "scorch", "ember" },
+                new[] { "over", "trip", "spark", "step", "kindle", "close", "press" }),
         };
 
-        public static readonly IReadOnlyList<string> Common = new[] { "kesa", "thrust", "breath", "yield", "knot" };
+        public static readonly IReadOnlyList<string> Common = new[] { "kesa", "thrust", "focus", "breath", "yield", "knot" };
 
         /// <summary>The chains that join two 流派: both hold them, and they come only in a fight with both.</summary>
         public static readonly IReadOnlyList<string> Joint = new[] { "g_fall" };

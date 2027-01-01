@@ -118,12 +118,12 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void ARest_OffersToTeach_OnlyWithAChainReady_AndWhatItTeachesIsCarried()
         {
-            CommandRecord chosen(CommandRecord r) => r.WithChoice(new[] { "moon" }, new[] { "over", "focus" });
+            CommandRecord chosen(CommandRecord r) => r.WithChoice(new[] { "moon" }, new[] { "over", "kindle" });
             Expedition ready = New(chosen(Found(("c_split", 3)))), none = New(chosen(Found(("c_split", 2))));
             Assert.That((ready.Session.TechniquesToLearn(), none.Session.TechniquesToLearn()), Is.EqualTo((1, 0)));
             TrialTestKit.WalkTo(ready, n => n.Kind == NodeKind.Rest, RestChoice.Train);
             Assert.That(ready.LearnChain("c_split"), Is.True);
-            Assert.That(ready.Commands.Commands, Is.EqualTo(new[] { "over", "focus", "c_split" }));
+            Assert.That(ready.Commands.Commands, Is.EqualTo(new[] { "over", "kindle", "c_split" }));
             Assert.That(ready.Session.TechniquesToLearn(), Is.Zero);
         }
 
@@ -139,7 +139,7 @@ namespace Exploration.Bridge.Tests
             Assert.That(ex.ChooseCommands(new[] { "iron" }, fire), Is.False, "another 流派's techniques");
             Assert.That(ex.ChooseCommands(new[] { "moon", "iron" }, fire), Is.False, "one 流派 on layer 1");
             Assert.That(ex.ChooseCommands(new[] { "moon" }, fire.Append("c_split").ToList()), Is.False, "not learned");
-            Assert.That(ex.ChooseCommands(new[] { "moon" }, fire.Append("kindle").ToList()), Is.False, "not found");
+            Assert.That(ex.ChooseCommands(new[] { "moon" }, fire.Append("scorch").ToList()), Is.False, "not found");
             Assert.That(ex.ChooseCommands(new[] { "moon" }, fire), Is.True);
             CommandKit chosen = ex.HandIn().Commands;
             Assert.That((chosen.Stance, chosen.Commands.SequenceEqual(fire)), Is.EqualTo((CommandStance.Moon, true)));
@@ -149,7 +149,7 @@ namespace Exploration.Bridge.Tests
         public void TwoLineages_LeaveTheSecondBehind_OnALayerThatAllowsOne()
         {
             var both = new[] { "moon", "iron" };
-            var mixed = new[] { "over", "trip", "pommel", "step", "focus", "iron", "parry" };
+            var mixed = new[] { "over", "trip", "pommel", "step", "kindle", "iron", "parry" };
             Assert.That(CommandGrowth.MayChoose(CommandRecord.Empty, both, mixed, CommandRules.TwoLineagesFrom), Is.True);
             CommandRecord record = CommandRecord.Empty.WithChoice(both, mixed);
             Assert.That(CommandGrowth.KitFor(record, CommandRules.TwoLineagesFrom).Commands, Is.EqualTo(mixed));
@@ -269,7 +269,7 @@ namespace Exploration.Bridge.Tests
         {
             CommandRecord record = Holding("fang").AfterFall(0);
             var rng = new DungeonCore.SeededRng(4);
-            for (int i = 0; i < 7; i++) record = CommandGrowth.FindTechnique(record, 1, rng);
+            for (int i = 0; i < 8; i++) record = CommandGrowth.FindTechnique(record, 1, rng);
             Assert.That(record.Lapsed, Is.EqualTo(new[] { "fang" }));
             record = CommandGrowth.FindTechnique(record, 1, rng);
             Assert.That((record.Lapsed.Count, record.Techniques.Last()), Is.EqualTo((0, "fang")));

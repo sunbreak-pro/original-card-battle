@@ -109,9 +109,9 @@ namespace Depiction.Bridge
 
         private static readonly IReadOnlyDictionary<CommandStance, (string Name, string Does)> Stances = new Dictionary<CommandStance, (string, string)>
         {
-            [CommandStance.Water] = ("水の構え", "間合い 2 以上で始まるターンに、スタミナの回復 +1、流れが 1 たまる（最大 3）。流れ 1 つにつき、ターンの始めに Guard +5、間合い 2 以上からの攻撃が 1 撃ごとに +1。1 撃当てるたびに相手に「しずく」が付き、7 個で弾けて 15 ダメージ"),
-            [CommandStance.IronWall] = ("鉄壁の構え", "各ターンの最初のガードに Guard +4。Guard で受けた分の半分が「受けた力」としてたまり、攻撃のダメージに 1 回だけ足される（最大 +25）。押されても 1 マスで踏みとどまる。攻撃を Guard で受け切ると、相手に「刃こぼれ」が付く（攻撃 -3、3 回まで。戦いの間ずっと続く）"),
-            [CommandStance.Shifting] = ("変幻の構え", "敵の攻撃を間合いで外すたびに「残像」が付く（最大 3）。次のターンの攻撃は、残像 1 つにつき、1 撃ごとに +3"),
+            [CommandStance.Water] = ("水の構え", "間合い 2 以上で始まるターンに、スタミナの回復が 1 増え、流れが 1 たまる（最大 3）。流れ 1 つにつき、ターンの始めに Guard 5、間合い 2 以上からの攻撃が 1 撃ごとに 1 増える。1 撃当てるたびに相手に「しずく」が付き、7 個で弾けて 15 ダメージ"),
+            [CommandStance.IronWall] = ("鉄壁の構え", "各ターンの最初のガードは、Guard が 4 増える。Guard で受けた分の半分が「受けた力」としてたまり、攻撃のダメージに 1 回だけ足される（最大 25）。押されても 1 マスで踏みとどまる。攻撃を Guard で受け切ると、相手に「刃こぼれ」が付く（攻撃のダメージが 3 減る。3 回まで。戦いの間ずっと続く）"),
+            [CommandStance.Shifting] = ("変幻の構え", "敵の攻撃を間合いで外すたびに「残像」が付く（最大 3）。次のターンの攻撃は、残像 1 つにつき、1 撃ごとに 3 増える"),
             [CommandStance.Moon] = ("烈火の構え", "スタミナを 1 以上残してターンを終えると、剣気 5。剣気が、消えずに重なる（最大 24）"),
         };
 
@@ -119,6 +119,7 @@ namespace Depiction.Bridge
         {
             ["kesa"] = "移動した直後の攻撃で、敵を倒す",
             ["thrust"] = $"1 つの技で、敵 1 体の HP を {CommandFeats.ThrustHp} 以上減らす",
+            ["focus"] = $"1 つの戦いで {CommandFeats.FocusTurns} 回、アタックの技を使わずにターンを終える",
             ["breath"] = $"1 つの戦いで {CommandFeats.BreathTurns} 回、スタミナを使い切ってターンを終える",
             ["yield"] = $"1 つの戦いで {CommandFeats.YieldMisses} 回、敵の攻撃を間合いで外す",
             ["knot"] = $"1 ターンに {CommandFeats.KnotTechniques} つの技を使う",
@@ -132,7 +133,6 @@ namespace Depiction.Bridge
             ["ford"] = $"間合い {CommandFeats.FordGap} 以上の敵に攻撃を当てる",
             ["eddy"] = $"流れを {CommandFeats.EddyTide} までためる",
             ["scorch"] = "剣気をのせた攻撃で、敵を倒す",
-            ["kindle"] = $"剣気を {CommandFeats.KindleFocus} 以上ためる",
             ["ember"] = $"1 つの戦いで {CommandFeats.EmberTurns} 回、スタミナを残してターンを終える",
         };
 
@@ -168,7 +168,7 @@ namespace Depiction.Bridge
         {
             ("剣気", "攻撃のダメージが、1 撃ごとにその数だけ増える。攻撃すると消える"),
             ("威圧", "敵の攻撃のダメージがその数だけ減る。敵が攻撃すると消える"),
-            ("残像", $"攻撃のダメージが、残像 1 つにつき、1 撃ごとに +{CommandRules.EchoPower}。次のターンの終わりまで残る"),
+            ("残像", $"攻撃のダメージが、残像 1 つにつき、1 撃ごとに {CommandRules.EchoPower} 増える。次のターンの終わりまで残る"),
         };
 
         public static string LitOf(string commandId) => Techniques[commandId].Lit;

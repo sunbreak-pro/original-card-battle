@@ -84,11 +84,11 @@ namespace Depiction.Bridge.Tests
             SchoolEntry school = prep.Schools.Single(s => s.Id == "iron");
             Assert.That((school.Techniques, school.AllTechniques), Is.EqualTo((8, 10)));
             Assert.That(Roles.SelectMany(prep.InHand).Select(t => t.Id), Is.EquivalentTo(new[] { "pommel", "brush", "brace", "iron", "parry", "deflect", "walk", "drop" }));
-            Assert.That(Roles.Sum(prep.Unfound), Is.EqualTo(2 + 5));
+            Assert.That(Roles.Sum(prep.Unfound), Is.EqualTo(2 + 6));
             Assert.That(Roles.SelectMany(prep.InHand).Where(t => t.New).Select(t => t.Id), Is.EqualTo(new[] { "drop" }), "found and not used yet");
             Assert.That(prep.Common.Where(t => t.Held), Is.Empty, "no 流派 starts with a common one");
             Assert.That(new TechniquePrep("iron", found: new[] { "kesa" }).Common.Where(t => t.Held).Select(t => t.Id), Is.EqualTo(new[] { "kesa" }));
-            Assert.That(CommandText.FeatsLeft(new[] { "kesa", "drop" }), Has.Count.EqualTo(4).And.None.Contains("倒す"));
+            Assert.That(CommandText.FeatsLeft(new[] { "kesa", "drop" }), Has.Count.EqualTo(5).And.None.Contains("倒す"));
 
             var kept = new Dictionary<string, IReadOnlyList<string>> { ["iron"] = new TechniquePrep("iron").Seats };
             Assert.That(new TechniquePrep("iron", kept, found: new[] { "drop" }).Seats, Is.EqualTo(prep.Seats), "places holding what is not in hand are filled anew");

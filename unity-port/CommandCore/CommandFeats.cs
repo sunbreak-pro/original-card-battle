@@ -22,10 +22,10 @@ namespace CommandCore
         public const int RainBursts = 2;
         public const int FordGap = 5;
         public const int EddyTide = CommandRules.TideMax;
-        public const int KindleFocus = 15;
+        public const int FocusTurns = 2;
         public const int EmberTurns = 3;
 
-        private static readonly string[] Schools = { "sew", "fang", "haze", "drop", "draw", "root", "rain", "ford", "eddy", "scorch", "kindle", "ember" };
+        private static readonly string[] Schools = { "sew", "fang", "haze", "drop", "draw", "root", "rain", "ford", "eddy", "scorch", "ember" };
 
         /// <summary>The techniques earned by the events of one fight so far, of every 流派: first the common ones, in the order of <see cref="LineageCatalog.Common"/>.</summary>
         public static IReadOnlyList<string> Earned(IReadOnlyList<BattleEvent> fight)
@@ -36,7 +36,7 @@ namespace CommandCore
             CommandDef? technique = null;
             EnemyActionDef? action = null;
             bool movedBefore = false, moved = false, focused = false, hit = false;
-            int used = 0, attacks = 0, cells = 0, gap = 0, bank = 0, focus = 0, dry = 0, left = 0, blocks = 0, bursts = 0;
+            int used = 0, attacks = 0, cells = 0, gap = 0, bank = 0, focus = 0, dry = 0, left = 0, calm = 0, blocks = 0, bursts = 0;
             foreach (var e in fight)
             {
                 switch (e)
@@ -91,7 +91,6 @@ namespace CommandCore
                         break;
                     case FocusGained gain:
                         focus = gain.FocusAfter;
-                        if (focus >= KindleFocus) earned.Add("kindle");
                         break;
                     case StanceCharged { Stance: CommandStance.IronWall } charge:
                         bank = charge.Held;
@@ -107,6 +106,7 @@ namespace CommandCore
                         break;
                     case ReserveChecked { Actor: Actor.Player } end:
                         technique = null; // what follows is the enemies' phase
+                        if (attacks == 0 && ++calm >= FocusTurns) earned.Add("focus");
                         if (end.StaminaLeft < 1 && ++dry >= BreathTurns) earned.Add("breath");
                         if (end.StaminaLeft > 0 && ++left >= EmberTurns) earned.Add("ember");
                         break;
