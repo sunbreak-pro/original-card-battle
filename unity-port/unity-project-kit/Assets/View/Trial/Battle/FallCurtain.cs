@@ -14,6 +14,9 @@ namespace Trial.Battle
     {
         private const float IrisSize = 4400f, GlowSize = 900f;
 
+        /// <summary>Where the lantern hangs on him while he stands, as a share of his height (FigureRig's picture).</summary>
+        private const float LanternUp = .4f;
+
         private readonly BattleViewEnv _env;
         private RectTransform _root;
         private FallShow _show;
@@ -37,9 +40,9 @@ namespace Trial.Battle
         {
             Destroy();
             FigureGeom hero = _env.Geom.Figure?.Invoke(UnitSide.Player, -1);
-            _hero = hero != null ? (hero.X, hero.FeetY - 70f) : (600f, 760f);
+            _hero = hero != null ? (hero.X, hero.FeetY - hero.Height * LanternUp) : (600f, 700f);
             IReadOnlyList<string> lines = (told.Lines?.Invoke() ?? Array.Empty<string>()).Take(FallShow.MostLines).ToList();
-            _show = new FallShow(told.Word.Length, lines.Count, told.Light);
+            _show = new FallShow(told.Word.Length, lines.Count);
             _onWord = onWord;
             _at = atOnce ? _show.ReadyAt : 0f;
             _rate = 1f;

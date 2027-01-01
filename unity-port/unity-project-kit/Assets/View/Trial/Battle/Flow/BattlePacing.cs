@@ -41,10 +41,10 @@ namespace Trial.Battle
         public const float TargetRecoilMs = 200f, HpDrainMs = 260f;
 
         /// <summary>
-        /// The player's fall (catalog Defeat 800, +1200): he goes down on a knee, leans on his sword and bows his head
+        /// The player's fall (catalog Defeat 800, +700): he goes down on a knee, leans on his sword and bows his head
         /// (Depiction.FigureRig). Enemies, and a player whose parts are missing, keep Defeat's own length.
         /// </summary>
-        public const float PlayerDownMs = 2000f;
+        public const float PlayerDownMs = 1500f;
 
         /// <summary>GuardGain: the Guard badge's pop (catalog 260, +240).</summary>
         public const float GuardGainMs = 500f;
