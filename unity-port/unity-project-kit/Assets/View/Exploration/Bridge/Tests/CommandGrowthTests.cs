@@ -247,7 +247,8 @@ namespace Exploration.Bridge.Tests
         public void AFall_PutsTheFoundTechniquesOutOfUse_AndAConditionGivesOneBack()
         {
             CommandRecord fallen = Holding("fang", "knot", "root").AfterFall(0);
-            Assert.That((fallen.Techniques.Count, fallen.Lapsed), Is.EqualTo((0, (IReadOnlyList<string>)new[] { "fang", "knot", "root" })));
+            Assert.That(fallen.Techniques, Is.Empty);
+            Assert.That(fallen.Lapsed, Is.EqualTo(new[] { "fang", "knot", "root" }));
             Assert.That(CommandGrowth.KitFor(fallen, 1).Commands, Is.EquivalentTo(LineageCatalog.Get("shadow").First));
 
             TechniquePrep prep = CommandGrowth.PrepFor(fallen, "shadow", null);
@@ -283,7 +284,8 @@ namespace Exploration.Bridge.Tests
             CommandRecord fallen = held.AfterFall(2);
             Assert.That(fallen.Techniques, Is.Empty);
             CommandRecord kept = CommandRecord.FromJson(fallen.Keeping(new[] { "fang" }, 2).Keeping(new[] { "root", "knot" }, 2).ToJson());
-            Assert.That((kept.Techniques, kept.Lapsed), Is.EqualTo(((IReadOnlyList<string>)new[] { "root", "knot" }, (IReadOnlyList<string>)new[] { "fang" })));
+            Assert.That(kept.Techniques, Is.EqualTo(new[] { "root", "knot" }));
+            Assert.That(kept.Lapsed, Is.EqualTo(new[] { "fang" }));
             Assert.Throws<InheritanceRuleException>(() => fallen.Keeping(held.Techniques, 2));
             Assert.Throws<InheritanceRuleException>(() => kept.AfterFall(0).Keeping(new[] { "fang" }, 2), "it was not in hand in the last life");
             Assert.That(kept.AfterReturn().Techniques, Is.EqualTo(kept.Techniques), "a return keeps them all");

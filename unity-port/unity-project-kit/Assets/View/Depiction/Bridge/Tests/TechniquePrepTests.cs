@@ -52,7 +52,8 @@ namespace Depiction.Bridge.Tests
             prep.Choose("water");
             Assert.That(prep.Set, Is.EqualTo(0));
             var again = new TechniquePrep("iron", prep.Kept, sets: prep.SetsInUse);
-            Assert.That((again.Set, again.Seats), Is.EqualTo((1, (IReadOnlyList<string>)second)));
+            Assert.That(again.Set, Is.EqualTo(1));
+            Assert.That(again.Seats, Is.EqualTo(second));
             again.Open(0);
             Assert.That(again.Seats, Is.EqualTo(first));
             Assert.That(prep.Kept.Keys.All(TechniquePrep.IsKey) && !TechniquePrep.IsKey("iron#4"), Is.True);

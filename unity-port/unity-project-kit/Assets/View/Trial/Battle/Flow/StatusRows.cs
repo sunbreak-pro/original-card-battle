@@ -32,6 +32,7 @@ namespace Trial.Battle
                 case CommandChips.Dulled:
                 case CommandChips.Blunted:
                     return "−" + stacks;
+                case CommandChips.Focus:
                 case CommandChips.Cracks:
                 case CommandChips.Drops:
                 case CommandChips.Riposte:
