@@ -39,7 +39,8 @@ namespace Exploration.Bridge
             DeckLimits limits = null,
             IReadOnlyList<BattleItem> items = null,
             IReadOnlyDictionary<string, IReadOnlyList<string>> moves = null,
-            EnemyStrength strength = null)
+            EnemyStrength strength = null,
+            CommandLoadout commands = null)
         {
             Encounter = encounter ?? throw new ArgumentNullException(nameof(encounter));
             FieldCells = fieldCells ?? throw new ArgumentNullException(nameof(fieldCells));
@@ -62,10 +63,14 @@ namespace Exploration.Bridge
             Items = items ?? Array.Empty<BattleItem>();
             Moves = moves;
             Strength = strength ?? EnemyStrength.Plain;
+            Commands = commands;
         }
 
         /// <summary>What the time spent on the layer made of every enemy (LayerClock).</summary>
         public EnemyStrength Strength { get; }
+
+        /// <summary>What the fights are entered with in the command battle; null in the card battle, which reads <see cref="Deck"/>.</summary>
+        public CommandLoadout Commands { get; }
 
         /// <summary>The floor: 1〜7.</summary>
         public int Layer { get; }
@@ -375,7 +380,10 @@ namespace Exploration.Bridge
         /// <summary>HP after the last fight (0 when it was lost), or the HP handed in before any fight.</summary>
         public int HpAfter => _fought.Count == 0 ? HandIn.Hp : Lost ? 0 : _hp ?? HandIn.Hp;
 
-        /// <summary>Current stamina after the last fight, or the stamina handed in before any fight.</summary>
-        public int StaminaAfter => _stamina ?? HandIn.Stamina;
+        /// <summary>
+        /// Current stamina after the last fight, or the stamina handed in before any fight. A command battle has a stamina
+        /// of its own (command_battle_v1.md §3), so the exploration's stays as it was.
+        /// </summary>
+        public int StaminaAfter => HandIn.Commands != null ? HandIn.Stamina : _stamina ?? HandIn.Stamina;
     }
 }

@@ -225,7 +225,10 @@ namespace Trial.Bridge.Tests
         public void TheTrialTable_IsTheStandardOne_WithTheExpeditionsTrialCalls_AndTheSharedOneIsLeftAlone()
         {
             ReplayTable t = Recorder.TrialTable();
-            Assert.That(t.Keys.Except(ReplayTable.Standard().Keys), Is.EqualTo(new[] { "E.CloseResult", "E.CloseTaken", "E.Inherit", "E.Raise", "E.ShowTaken" }));
+            Assert.That(t.Keys.Except(ReplayTable.Standard().Keys), Is.EqualTo(new[]
+            {
+                "E.ChooseCommands", "E.CloseResult", "E.CloseTaken", "E.Inherit", "E.LearnChain", "E.Raise", "E.ShowTaken", "E.TakeItem", "E.TakeShards",
+            }));
             Assert.That(ReplayTable.Shared.Has("E", "Inherit"), Is.False);
             ReplayTable shared = Recorder.Register(ReplayTable.Shared);
             Assert.That(shared, Is.SameAs(ReplayTable.Shared));

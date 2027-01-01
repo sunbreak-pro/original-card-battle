@@ -1082,7 +1082,7 @@ namespace InheritanceCore
                 lineage.Survivor,
                 PlayerAfter(lineage, journal, where, opts, alive, rootDefeated: cleared),
                 lineage.Calendar,
-                new Carryover(cards, owned, book, proofs));
+                new Carryover(cards, owned, book, proofs, opts?.Commands ?? carried.Commands));
         }
 
         /// <summary>RecordDeath or RecordSurvival by the place's Ending (a finished ExplorationState's Phase).</summary>

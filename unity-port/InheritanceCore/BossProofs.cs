@@ -79,7 +79,7 @@ namespace InheritanceCore
             if (carried == null || proof == null) throw new InheritanceRuleException($"no proof of {bossId}");
             if (proof.Use.HasValue) throw new InheritanceRuleException($"the proof of {bossId} is exchanged already");
             return lineage.WithCarryover(new Carryover(carried.Cards, carried.Owned, carried.Journal,
-                carried.Proofs.Select(p => p.BossId == bossId ? new BossProof(bossId, use) : p)));
+                carried.Proofs.Select(p => p.BossId == bossId ? new BossProof(bossId, use) : p), carried.Commands));
         }
     }
 }

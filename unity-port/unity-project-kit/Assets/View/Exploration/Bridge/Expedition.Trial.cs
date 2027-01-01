@@ -86,10 +86,10 @@ namespace Exploration.Bridge
             bool spent = false;
             if (contents.Cards > 0)
             {
-                cards = CardPile.DealChest(layer, _owned, rng);
+                if (!FightsWithCommands) cards = CardPile.DealChest(layer, _owned, rng);
                 if (cards.Count == 0)
                 {
-                    spent = true;
+                    spent = !FightsWithCommands;
                     consumables.Add(BattleRewards.DrawConsumable(layer, rng));
                 }
             }
@@ -163,6 +163,7 @@ namespace Exploration.Bridge
             _eventsClosed = Session.Events.Count;
             _offer.Clear();
             _raises.Clear();
+            _reward = null;
             return true;
         }
 

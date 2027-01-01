@@ -68,13 +68,14 @@ namespace Trial.Bridge
         {
             "Screen", "CanOpen", "DisclosureOf", "HandIn", "PreviewFor", "Inspect", "RefusalText", "HasPlayableCard",
             "toJSON", "equals", "constructor", "NextLaunch", "TryDescend", "MapOf", "SyncLife", "CanUseSlot", "EventAt", "CanTeleport", "TargetFor",
-            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph", "MovesAfter", "MovesDuring", "MasteryAfterRaise", "MasteryOfOffer",
+            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph", "MovesAfter", "MovesDuring", "MasteryAfterRaise", "MasteryOfOffer", "CommandsDuring",
         });
 
         /// <summary>The calls the facades log, as "Tag.Method" (app.md §2.4; rules.md §7.2).</summary>
         public static readonly IReadOnlyList<string> Logged = Array.AsReadOnly(new[]
         {
             "E.StartEncounter", "E.Return", "E.Abandon", "E.Learn", "E.Raise", "E.Train", "E.CloseResult", "E.ShowTaken", "E.CloseTaken", "E.Inherit",
+            "E.TakeShards", "E.TakeItem", "E.LearnChain", "E.ChooseCommands",
             "S.Step", "S.Jump", "S.UseConsumable", "S.Act", "S.Escape", "S.Toggle", "S.OpenTraining", "S.PutOffTraining",
             "B.StartNext", "B.Finish",
             "C.AdvanceAuto", "C.EndTurn", "C.TryPlay", "C.TakeFreeStep", "C.UseItem",
@@ -128,6 +129,10 @@ namespace Trial.Bridge
             if (table == null) throw new ArgumentNullException(nameof(table));
             table.Add("E", "Inherit", (c, a) => c.Expedition.Inherit(TakenOf(a)));
             table.Add("E", "Raise", (c, a) => c.Expedition.Raise(a.String(0)));
+            table.Add("E", "TakeShards", (c, a) => c.Expedition.TakeShards());
+            table.Add("E", "TakeItem", (c, a) => c.Expedition.TakeItem());
+            table.Add("E", "LearnChain", (c, a) => c.Expedition.LearnChain(a.String(0)));
+            table.Add("E", "ChooseCommands", (c, a) => c.Expedition.ChooseCommands(IdsOf(a.String(0)), IdsOf(a.String(1))));
             table.Add("E", "CloseResult", (c, a) => c.Expedition.CloseResult());
             table.Add("E", "ShowTaken", (c, a) => c.Expedition.ShowTaken(ReceiptOf(a)));
             table.Add("E", "CloseTaken", (c, a) => c.Expedition.CloseTaken());
@@ -164,6 +169,9 @@ namespace Trial.Bridge
             if (source == null) throw new ArgumentNullException(nameof(source));
             return new SettlingFight(source, () => battle.Finish(source), onSettled);
         }
+
+        // The ids are words, so a list is logged as one text with commas between them.
+        private static IReadOnlyList<string> IdsOf(string text) => text.Split(',');
 
         private static TakenLegacy TakenOf(ReplayArgs a)
         {
@@ -275,6 +283,35 @@ namespace Trial.Bridge
             return r;
         }
 
+        public bool TakeShards()
+        {
+            bool r = Raw.TakeShards();
+            _rec.Logged("E", "TakeShards");
+            return r;
+        }
+
+        public bool TakeItem()
+        {
+            bool r = Raw.TakeItem();
+            _rec.Logged("E", "TakeItem");
+            return r;
+        }
+
+        public bool LearnChain(string chainId)
+        {
+            bool r = Raw.LearnChain(chainId);
+            _rec.Logged("E", "LearnChain", chainId);
+            return r;
+        }
+
+        /// <summary>Expedition.ChooseCommands. A refused choice changes nothing, so it is not logged.</summary>
+        public bool ChooseCommands(IReadOnlyList<string> lineages, IReadOnlyList<string> commands)
+        {
+            bool r = Raw.ChooseCommands(lineages, commands);
+            if (r) _rec.Logged("E", "ChooseCommands", string.Join(",", lineages), string.Join(",", commands));
+            return r;
+        }
+
         public bool CloseResult()
         {
             bool r = Raw.CloseResult();
@@ -317,6 +354,10 @@ namespace Trial.Bridge
         public IReadOnlyList<string> Offer => Raw.Offer;
         public IReadOnlyList<bool> OfferFits => Raw.OfferFits;
         public IReadOnlyList<string> ProofsWon => Raw.ProofsWon;
+        public CommandRecord Commands => Raw.Commands;
+        public CommandReward Reward => Raw.Reward;
+        public bool FightsWithCommands => Raw.FightsWithCommands;
+        public bool CanTakeItem => Raw.CanTakeItem;
         public IReadOnlyDictionary<string, ProofUse> ProofUses => Raw.ProofUses;
         public bool PicksGrowth => Raw.PicksGrowth;
 
@@ -343,6 +384,7 @@ namespace Trial.Bridge
         public IReadOnlyList<LegacyPage> InheritedLegacyPages => Raw.InheritedLegacyPages;
         public int DisclosureOf(string enemyId) => Raw.DisclosureOf(enemyId);
         public BattleHandIn HandIn() => Raw.HandIn();
+        public CommandRecord CommandsDuring(IReadOnlyList<BattleEvent> history) => Raw.CommandsDuring(history);
 
         /// <summary>A read (the JS logs it when called through its Proxy, so its screens read it on the raw Expedition).</summary>
         public string EnemyName(string enemyId) => Raw.EnemyName(enemyId);

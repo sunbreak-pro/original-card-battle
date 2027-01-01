@@ -1,0 +1,172 @@
+// The command battle's growth and rewards (command_battle_v1.md §6, §6.1, §7). Runs under `dotnet test` and in Unity's
+// EditMode runner. No fight is played: its end is reported with the chains it set off.
+using System.Collections.Generic;
+using System.Linq;
+using BattleCore;
+using CommandCore;
+using DungeonCore;
+using InheritanceCore;
+using NUnit.Framework;
+
+namespace Exploration.Bridge.Tests
+{
+    public class CommandGrowthTests
+    {
+        private static Expedition New(CommandRecord record = null, IReadOnlyList<string> consumables = null, ulong seed = 5) =>
+            TrialTestKit.Trial(seed, consumables: consumables, picksGrowth: true, commands: record ?? CommandRecord.Empty);
+
+        private static IReadOnlyList<BattleEvent> Chains(params string[] ids) =>
+            ids.Select(id => (BattleEvent)new ChainSetOff(ChainCatalog.Get(id), 1, 2)).ToList();
+
+        private static BattleReturn Fight(Expedition ex, GameResult result, params string[] chains)
+        {
+            EncounterBattle battle = ex.StartEncounter();
+            while (!battle.Over)
+            {
+                BattleState state = battle.StartNext().State;
+                battle.Finish(state with { Result = result, Player = state.Player with { Hp = result == GameResult.Won ? 30 : 0, Stamina = 1 } },
+                    battle.Fought.Count == 0 ? Chains(chains) : Chains());
+            }
+            return ex.Return();
+        }
+
+        private static CommandRecord Found(params (string Id, int Uses)[] found) => new CommandRecord(found.Select(f => new ChainUse(f.Id, f.Uses)));
+
+        [Test]
+        public void AWin_GivesShardsOrAnItem_AndNoCards()
+        {
+            Expedition ex = New();
+            int owned = ex.Owned.Count, stamina = ex.Session.State.Stamina;
+            BattleReturn back = Fight(ex, GameResult.Won);
+            Assert.That((ex.Offer.Count, ex.Raises.Count, ex.Owned.Count, back.Reward.Consumables.Count), Is.EqualTo((0, 0, owned, 0)));
+            Assert.That(ex.Session.State.Stamina, Is.GreaterThanOrEqualTo(stamina), "the fight's own stamina is not the exploration's");
+            Assert.That(ex.Reward.Shards, Is.EqualTo(1));
+            Assert.That(ex.PendingResult, Is.Not.Null);
+
+            Assert.That(ex.TakeShards(), Is.True);
+            Assert.That((ex.Commands.Shards, ex.Reward, ex.PendingResult), Is.EqualTo((1, (CommandReward)null, (ResultCard)null)));
+            Assert.That(ex.TakeShards() || ex.TakeItem(), Is.False, "one of the two, once");
+        }
+
+        [Test]
+        public void TheItem_GoesIntoAFreeSlot_AndCannotBeTakenWithoutOne()
+        {
+            Expedition ex = New();
+            Fight(ex, GameResult.Won);
+            string id = ex.Reward.ItemId;
+            Assert.That(ex.TakeItem(), Is.True);
+            Assert.That(ex.Session.State.Loadout.Consumables.Select(c => c.Id), Is.EqualTo(new[] { id }));
+            Assert.That(ex.Commands.Shards, Is.Zero);
+
+            Expedition full = New(consumables: new[] { "wasuremizu", "haidama", "wasuremizu" });
+            Fight(full, GameResult.Won);
+            Assert.That((full.CanTakeItem, full.TakeItem(), full.Reward != null), Is.EqualTo((false, false, true)));
+            Assert.That(full.TakeShards(), Is.True);
+        }
+
+        [Test]
+        public void TheBoss_GivesTwoShards_AndClosingTheCardGivesThemUp()
+        {
+            Expedition ex = New();
+            TrialTestKit.WalkTo(ex, n => n.Kind == NodeKind.Boss);
+            int had = ex.Commands.Shards;
+            Fight(ex, GameResult.Won);
+            Assert.That(ex.Reward.Shards, Is.EqualTo(2));
+            ex.CloseResult();
+            Assert.That((ex.Reward, ex.Commands.Shards), Is.EqualTo(((CommandReward)null, had)));
+        }
+
+        [Test]
+        public void TheChainsOfAFight_AreCounted_LostOrWon()
+        {
+            Expedition ex = New(Found(("c_split", 2)));
+            EncounterBattle battle = ex.StartEncounter();
+            Assert.That(ex.CommandsDuring(Chains("c_shadow")).Found.Select(f => f.ChainId), Is.EqualTo(new[] { "c_split", "c_shadow" }));
+            Assert.That(ex.Commands.Found.Count, Is.EqualTo(1), "a look counts nothing");
+            ex.Abandon();
+
+            Fight(ex, GameResult.Lost, "c_shadow", "c_split", "c_shadow");
+            Assert.That(ex.Commands.Found.Select(f => (f.ChainId, f.Uses)), Is.EqualTo(new[] { ("c_split", 3), ("c_shadow", 2) }));
+            Assert.That(ex.Reward, Is.Null);
+            Assert.That(CommandGrowth.Ready(ex.Commands), Is.EqualTo(new[] { "c_split" }));
+        }
+
+        [Test]
+        public void AtARest_OneReadyChainIsLearned_InPlaceOfTheFire()
+        {
+            Expedition ex = New(Found(("c_split", 3), ("c_crush", 3), ("c_moon", 9), ("c_oni", 2)));
+            Assert.That(CommandGrowth.Ready(ex.Commands), Is.EqualTo(new[] { "c_split", "c_crush" }), "月落とし is never learned");
+            Assert.That(ex.LearnChain("c_split"), Is.False, "not without a rest");
+            TrialTestKit.WalkTo(ex, n => n.Kind == NodeKind.Rest, RestChoice.Train);
+            Assert.That(ex.LearnChain("c_oni"), Is.False);
+            Assert.That(ex.LearnChain("c_split"), Is.True);
+            Assert.That(ex.LearnChain("c_crush"), Is.False, "one a rest");
+            Assert.That(ex.Commands.Learned, Is.EqualTo(new[] { "c_split" }));
+        }
+
+        [Test]
+        public void TheChoice_IsWhatTheNextFightIsEnteredWith()
+        {
+            Expedition ex = New();
+            CommandLoadout first = ex.HandIn().Commands;
+            Assert.That(first.Lineages, Is.EqualTo(new[] { LineageCatalog.All[0].Id }));
+            Assert.That(first.Commands, Is.EquivalentTo(LineageCatalog.DeckOf(LineageCatalog.All[0])));
+
+            IReadOnlyList<string> fire = LineageCatalog.DeckOf(LineageCatalog.Get("moon"));
+            Assert.That(ex.ChooseCommands(new[] { "iron" }, fire), Is.False, "another 流派's techniques");
+            Assert.That(ex.ChooseCommands(new[] { "moon", "iron" }, fire), Is.False, "one 流派 on layer 1");
+            Assert.That(ex.ChooseCommands(new[] { "moon" }, fire.Append("c_split").ToList()), Is.False, "not learned");
+            Assert.That(ex.ChooseCommands(new[] { "moon" }, fire), Is.True);
+            CommandLoadout chosen = ex.HandIn().Commands;
+            Assert.That((chosen.Stance, chosen.Commands.SequenceEqual(fire)), Is.EqualTo((CommandStance.Moon, true)));
+        }
+
+        [Test]
+        public void TwoLineages_LeaveTheSecondBehind_OnALayerThatAllowsOne()
+        {
+            var both = new[] { "moon", "iron" };
+            var mixed = new[] { "over", "trip", "pommel", "step", "focus", "iron", "parry" };
+            Assert.That(CommandGrowth.MayChoose(CommandRecord.Empty, both, mixed, CommandRules.TwoLineagesFrom), Is.True);
+            CommandRecord record = CommandRecord.Empty.WithChoice(both, mixed);
+            Assert.That(CommandGrowth.LoadoutFor(record, CommandRules.TwoLineagesFrom).Commands, Is.EqualTo(mixed));
+            CommandLoadout one = CommandGrowth.LoadoutFor(record, 1);
+            Assert.That(one.Lineages, Is.EqualTo(new[] { "moon" }));
+            Assert.That(one.Commands.All(c => LineageCatalog.MayTake(one.Lineages, c)), Is.True);
+            Assert.That(CommandRules.OverfullKinds(one.Commands), Is.Empty);
+            Assert.That(one.Commands.Count, Is.EqualTo(LineageCatalog.DeckOf(LineageCatalog.Get("moon")).Count));
+        }
+
+        [Test]
+        public void AnIdThisBuildDoesNotKnow_IsSkipped()
+        {
+            var old = new CommandRecord(new[] { new ChainUse("c_gone", 5) }, new[] { "c_gone" }, new[] { "gone" }, new[] { "gone", "c_gone" });
+            Assert.That(CommandGrowth.Ready(old), Is.Empty);
+            Assert.That(CommandGrowth.LoadoutFor(old, 1).Commands, Is.Not.Empty);
+        }
+
+        [Test]
+        public void AtTheBase_EveryReadyChainCanBeLearned_ButNotDuringALife()
+        {
+            Lineage lineage = Inheritance.NewLineage(7, carryOver: true);
+            Assert.Throws<InheritanceRuleException>(() => CommandGrowth.LearnAtBase(lineage, "c_split"), "a card battler");
+            lineage = lineage.WithCarryover(lineage.Carryover.WithCommands(Found(("c_split", 3), ("c_crush", 4), ("c_oni", 1))));
+            Lineage learned = CommandGrowth.LearnAtBase(CommandGrowth.LearnAtBase(lineage, "c_split"), "c_crush");
+            Assert.That(learned.Carryover.Commands.Learned, Is.EqualTo(new[] { "c_split", "c_crush" }));
+            Assert.Throws<InheritanceRuleException>(() => CommandGrowth.LearnAtBase(learned, "c_oni"));
+            Assert.Throws<InheritanceRuleException>(() => CommandGrowth.LearnAtBase(Inheritance.StartLife(lineage, 7).Lineage, "c_split"));
+
+            Lineage chosen = CommandGrowth.ChooseAtBase(learned, new[] { "moon" }, new[] { "c_split", "over" });
+            Assert.That(chosen.Carryover.Commands.Carried, Is.EqualTo(new[] { "c_split", "over" }));
+            Assert.Throws<InheritanceRuleException>(() => CommandGrowth.ChooseAtBase(learned, new[] { "iron" }, new[] { "c_split" }));
+        }
+
+        [Test]
+        public void WithoutTheOption_TheCardsPlayAsBefore()
+        {
+            Expedition ex = TrialTestKit.Trial(5, picksGrowth: true);
+            Assert.That(ex.HandIn().Commands, Is.Null);
+            TrialTestKit.Win(ex);
+            Assert.That((ex.Commands, ex.Reward, ex.TakeShards(), ex.TakeItem(), ex.Offer.Count > 0), Is.EqualTo(((CommandRecord)null, (CommandReward)null, false, false, true)));
+        }
+    }
+}

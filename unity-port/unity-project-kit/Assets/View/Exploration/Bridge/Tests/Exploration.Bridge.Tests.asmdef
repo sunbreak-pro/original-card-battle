@@ -9,6 +9,7 @@
     "InheritanceCore",
     "Journal.Script",
     "BattleCore",
+    "CommandCore",
     "Depiction.Script",
     "Depiction.Bridge",
     "UnityEngine.TestRunner",

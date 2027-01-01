@@ -293,6 +293,9 @@ namespace Trial.Bridge
         /// <summary>The bosses' 証 the explorer sets out with (BossProofs), or null: none. Written only when set.</summary>
         public List<BossProof> Proofs { get; set; }
 
+        /// <summary>The command battle's record the explorer sets out with, or null: the life is fought with cards. Written only when set.</summary>
+        public CommandRecord Commands { get; set; }
+
         /// <summary>The seed as the number the cores take (JS BigInt(start.seed)). Throws <see cref="SaveFormatException"/> when it is not a decimal u64.</summary>
         public ulong SeedValue
         {
@@ -336,6 +339,7 @@ namespace Trial.Bridge
             if (DeepWoods) o["deepWoods"] = true;
             if (Proofs != null && Proofs.Count > 0)
                 o["proofs"] = Proofs.Select(p => (object)new JsonObject { ["boss"] = p.BossId, ["use"] = p.Use?.ToString() }).ToList();
+            if (Commands != null) o["commands"] = Commands.ToJson();
             return o;
         }
 
@@ -401,6 +405,14 @@ namespace Trial.Bridge
                     if (p["use"] is string name) use = Enum.TryParse(name, out ProofUse of) ? of : throw new SaveFormatException("bad save: proofs");
                     s.Proofs.Add(new BossProof(boss, use));
                 }
+            }
+            try
+            {
+                s.Commands = CommandRecord.FromJson(o["commands"]);
+            }
+            catch (InheritanceRuleException e)
+            {
+                throw new SaveFormatException("bad save: commands (" + e.Message + ")", e);
             }
             if (o["owned"] != null) s.Owned = DroppedCards.Kinds(ChoiceData.Strings(o["owned"], "owned"));
             return s;
