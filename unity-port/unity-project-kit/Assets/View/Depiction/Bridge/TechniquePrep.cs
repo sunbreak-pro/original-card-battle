@@ -20,6 +20,9 @@ namespace Depiction.Bridge
         /// <summary>In hand: one the 流派 starts with or one found on the road.</summary>
         public bool Held = true;
 
+        /// <summary>For a found one that a fall put out of use (§7.4): what to do in a fight to have it back. "" for any other.</summary>
+        public string Condition = "";
+
         /// <summary>What it does, and the gap it reaches when it is aimed.</summary>
         public string Text = "";
     }
@@ -49,12 +52,13 @@ namespace Depiction.Bridge
             ["shadow"] = ("かわして、何度も斬る", "敵が2体以上の戦いに向く"),
             ["iron"] = ("受け切って、重い一撃", "大きく打ってくる強敵との長い戦いに向く"),
             ["water"] = ("離れて、数で削る", "近づきたくない相手との戦いに向く"),
-            ["moon"] = ("強化を重ね、守りを崩す", "1体を早く倒したい戦いに向く"),
+            ["moon"] = ("剣気を重ね、守りを崩す", "1体を早く倒したい戦いに向く"),
         };
 
         private readonly Dictionary<string, IReadOnlyList<string>> _seatsOf = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         private readonly HashSet<string> _known;
         private readonly HashSet<string> _found;
+        private readonly HashSet<string> _lapsed;
         private readonly IReadOnlyDictionary<string, int> _uses;
         private string[] _seats;
 
@@ -62,9 +66,11 @@ namespace Depiction.Bridge
         /// <param name="known">The 派生技 found so far.</param>
         /// <param name="found">The basic techniques found on the road (CommandRecord.Techniques) and the 派生技 learned; null to choose from all the basic ones.</param>
         /// <param name="uses">How many times each technique was used, which gives its 段 in the fight.</param>
+        /// <param name="lapsed">The found ones a fall put out of use (CommandRecord.Lapsed).</param>
         public TechniquePrep(string lineage, IReadOnlyDictionary<string, IReadOnlyList<string>> seats = null, IEnumerable<string> known = null,
-            IEnumerable<string> found = null, IReadOnlyDictionary<string, int> uses = null)
+            IEnumerable<string> found = null, IReadOnlyDictionary<string, int> uses = null, IEnumerable<string> lapsed = null)
         {
+            _lapsed = new HashSet<string>(lapsed ?? Array.Empty<string>(), StringComparer.Ordinal);
             _uses = uses;
             _found = found == null ? null : new HashSet<string>(found, StringComparer.Ordinal);
             _known = new HashSet<string>(known ?? Array.Empty<string>(), StringComparer.Ordinal);
@@ -166,6 +172,7 @@ namespace Depiction.Bridge
         {
             TechniqueEntry entry = Entry(id);
             entry.Held = MayTake(lineage, id, _found);
+            if (_lapsed.Contains(id)) entry.Condition = CommandText.ConditionOf(id);
             return entry;
         }
 

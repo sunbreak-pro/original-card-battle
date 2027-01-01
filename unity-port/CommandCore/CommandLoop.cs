@@ -86,8 +86,8 @@ namespace CommandCore
                 bank = Math.Min(CommandRules.BankMax, bank + events.OfType<DamageDealt>().Where(d => d.Actor == Actor.Enemy).Sum(d => d.Absorbed * CommandRules.BankPercent / 100));
                 if (bank != battle.Bank) events = new List<BattleEvent>(events) { new StanceCharged(battle.Stance, bank) };
             }
-            int echo = battle.Stance == CommandStance.Shifting ? Math.Min(CommandRules.EchoMax, MissedByGap(events)) : 0;
-            if (echo > 0) events = new List<BattleEvent>(events) { new StanceCharged(battle.Stance, echo) };
+            int echo = Math.Min(CommandRules.EchoMax, battle.KeptEcho + (battle.Stance == CommandStance.Shifting ? MissedByGap(events) : 0));
+            if (echo > battle.KeptEcho) events = new List<BattleEvent>(events) { new StanceCharged(CommandStance.Shifting, echo) };
             int focus = battle.Focus;
             if (battle.Stance == CommandStance.Moon && battle.Core.Player.Stamina > 0 && step.State.Result == GameResult.Ongoing)
             {
@@ -107,6 +107,7 @@ namespace CommandCore
                     GuardedThisTurn = false,
                     JustMoved = false,
                     Echo = echo,
+                    KeptEcho = 0,
                     Bank = bank,
                 },
                 events);
@@ -188,7 +189,7 @@ namespace CommandCore
             }
             return new CommandLook(
                 lit, power, guard,
-                Focus: def.Heft > 0 ? Math.Min(def.Heft, (core.Player.Guard / 2) + grown) : def.Focus > 0 ? def.Focus + grown + bonus.Focus : 0,
+                Focus: def.Heft > 0 ? Math.Min(def.Heft, (core.Player.Guard / 2) + grown) : def.Focus + bonus.Focus > 0 ? def.Focus + grown + bonus.Focus : 0,
                 Riposte: def.Riposte > 0 ? def.Riposte + grown + bonus.Riposte : 0,
                 Dulls: def.Dulls > 0 ? def.Dulls + battle.RankOf(commandId) : 0,
                 last,
@@ -240,6 +241,11 @@ namespace CommandCore
             {
                 after = after with { Tide = Math.Min(CommandRules.TideMax, after.Tide + def.Tide) };
                 turn.Events.Add(new StanceCharged(CommandStance.Water, after.Tide));
+            }
+            if (def.Echo > 0)
+            {
+                after = after with { Echo = Math.Min(CommandRules.EchoMax, after.Echo + def.Echo), KeptEcho = Math.Min(CommandRules.EchoMax, after.KeptEcho + def.Echo) };
+                turn.Events.Add(new StanceCharged(CommandStance.Shifting, after.Echo));
             }
             if (def.HpCost > 0 && !look.Lit)
             {
@@ -389,6 +395,7 @@ namespace CommandCore
                 LitWhen.Never => false,
                 LitWhen.JustMoved => battle.JustMoved,
                 LitWhen.FoeNotAttacking => !Shown(core, target).Any(IsAttack),
+                LitWhen.FoeAttacking => Shown(core, target).Any(IsAttack),
                 LitWhen.FoeMoving => Shown(core, target).Any(a => a.Face.Move != 0),
                 LitWhen.FoeGuarded => core.Enemies[target].Body.Guard > 0,
                 LitWhen.FoeCracked => core.Enemies[target].Body.Cracks > 0,
@@ -407,7 +414,7 @@ namespace CommandCore
             };
         }
 
-        private static bool IsAttack(EnemyActionDef action) => action.Attribute == BattleAttribute.Attack;
+        internal static bool IsAttack(EnemyActionDef action) => action.Attribute == BattleAttribute.Attack;
 
         /// <summary>The actions an enemy shows for its next phase, less the one that is stopped.</summary>
         private static IEnumerable<EnemyActionDef> Shown(BattleState core, int unit)

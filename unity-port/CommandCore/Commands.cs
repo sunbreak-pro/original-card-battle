@@ -23,6 +23,9 @@ namespace CommandCore
         /// <summary>The target shows no attack.</summary>
         FoeNotAttacking,
 
+        /// <summary>The target shows an attack, whether or not it reaches.</summary>
+        FoeAttacking,
+
         /// <summary>The target shows a move.</summary>
         FoeMoving,
 
@@ -126,6 +129,9 @@ namespace CommandCore
 
         /// <summary>水の構え's 流れ, gained at once.</summary>
         public int Tide { get; init; }
+
+        /// <summary>変幻の構え's 残像, gained at once in any stance. It lasts through the next turn.</summary>
+        public int Echo { get; init; }
 
         /// <summary>HP it takes, never the last one. Nothing while its 光る条件 holds.</summary>
         public int HpCost { get; init; }

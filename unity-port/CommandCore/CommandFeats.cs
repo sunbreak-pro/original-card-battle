@@ -1,4 +1,5 @@
-// command_battle_v1 §7.3: the common techniques a fight teaches by what is done in it. It only reads the fight's events, so
+// command_battle_v1 §7.3 and §7.4: what is done in a fight finds a common technique, and gives back one that a fall put out of
+// use. Each 流派 asks for what its own way of fighting does. It only reads the fight's events, so
 // whoever keeps the record of a life asks it once the fight is over, or in the middle of it.
 using System;
 using System.Collections.Generic;
@@ -13,51 +14,108 @@ namespace CommandCore
         public const int BreathTurns = 3;
         public const int YieldMisses = 2;
         public const int KnotTechniques = 5;
+        public const int SewMisses = 3;
+        public const int FangCells = 4;
+        public const int DropBank = 10;
+        public const int DrawAttacks = 3;
+        public const int RootBlocks = 3;
+        public const int RainBursts = 2;
+        public const int FordGap = 5;
+        public const int EddyTide = CommandRules.TideMax;
+        public const int KindleFocus = 15;
+        public const int EmberTurns = 3;
 
-        /// <summary>The common techniques earned by the events of one fight so far, in the order of <see cref="LineageCatalog.Common"/>.</summary>
+        private static readonly string[] Schools = { "sew", "fang", "haze", "drop", "draw", "root", "rain", "ford", "eddy", "scorch", "kindle", "ember" };
+
+        /// <summary>The techniques earned by the events of one fight so far, of every 流派: first the common ones, in the order of <see cref="LineageCatalog.Common"/>.</summary>
         public static IReadOnlyList<string> Earned(IReadOnlyList<BattleEvent> fight)
         {
             if (fight == null) throw new ArgumentNullException(nameof(fight));
             var earned = new HashSet<string>(StringComparer.Ordinal);
             var taken = new Dictionary<int, int>();
             CommandDef? technique = null;
-            bool movedBefore = false, moved = false;
-            int used = 0, dry = 0;
+            EnemyActionDef? action = null;
+            bool movedBefore = false, moved = false, focused = false, hit = false;
+            int used = 0, attacks = 0, cells = 0, gap = 0, bank = 0, focus = 0, dry = 0, left = 0, blocks = 0, bursts = 0;
             foreach (var e in fight)
             {
                 switch (e)
                 {
                     case TurnStarted { Actor: Actor.Player }:
-                        used = 0;
-                        moved = false;
+                        used = attacks = cells = 0;
+                        moved = hit = false;
                         technique = null;
                         break;
                     case CommandUsed use:
                         technique = use.Command;
                         movedBefore = moved;
                         moved = false;
+                        gap = 0;
                         taken.Clear();
                         if (++used >= KnotTechniques) earned.Add("knot");
+                        focused = focus > 0;
+                        if (technique.Kind != CommandKind.Attack) break;
+                        if (++attacks >= DrawAttacks) earned.Add("draw");
+                        if (bank >= DropBank) earned.Add("drop");
+                        focus = bank = 0;
                         break;
-                    case CellsMoved { Actor: Actor.Player, Pushed: false }:
+                    case ChainSetOff _:
+                        focus = bank = 0;
+                        break;
+                    case CardPlayed { Actor: Actor.Player } played:
+                        gap = Math.Max(gap, played.GapBefore);
+                        break;
+                    case CellsMoved { Actor: Actor.Player, Pushed: false } step:
                         moved = true;
+                        cells += Math.Abs(step.To - step.From);
+                        if (cells >= FangCells) earned.Add("fang");
                         break;
-                    case DamageDealt { Actor: Actor.Player } hit when technique != null:
-                        taken[hit.Unit] = (taken.TryGetValue(hit.Unit, out int sum) ? sum : 0) + hit.Damage;
-                        if (taken[hit.Unit] >= ThrustHp) earned.Add("thrust");
+                    case DamageDealt { Actor: Actor.Player } blow when technique != null:
+                        taken[blow.Unit] = (taken.TryGetValue(blow.Unit, out int sum) ? sum : 0) + blow.Damage;
+                        if (taken[blow.Unit] >= ThrustHp) earned.Add("thrust");
+                        if (technique.Kind != CommandKind.Attack) break;
+                        hit = true;
+                        if (gap >= FordGap) earned.Add("ford");
+                        break;
+                    case DamageDealt { Actor: Actor.Enemy, Damage: 0 } blow when blow.Absorbed > 0:
+                        if (++blocks >= RootBlocks) earned.Add("root");
                         break;
                     case EnemyDefeated _:
                     case HostFell _:
-                        if (movedBefore && technique is { Kind: CommandKind.Attack }) earned.Add("kesa");
+                        if (technique is not { Kind: CommandKind.Attack }) break;
+                        if (movedBefore) earned.Add("kesa");
+                        if (focused) earned.Add("scorch");
+                        break;
+                    case DropsBurst _:
+                        if (++bursts >= RainBursts) earned.Add("rain");
+                        break;
+                    case FocusGained gain:
+                        focus = gain.FocusAfter;
+                        if (focus >= KindleFocus) earned.Add("kindle");
+                        break;
+                    case StanceCharged { Stance: CommandStance.IronWall } charge:
+                        bank = charge.Held;
+                        break;
+                    case StanceCharged { Stance: CommandStance.Water } charge:
+                        if (charge.Held >= EddyTide) earned.Add("eddy");
+                        break;
+                    case ActionExecuted executed:
+                        action = executed.Action;
+                        break;
+                    case ActionWhiffed _:
+                        if (hit && action != null && CommandLoop.IsAttack(action)) earned.Add("haze");
                         break;
                     case ReserveChecked { Actor: Actor.Player } end:
                         technique = null; // what follows is the enemies' phase
                         if (end.StaminaLeft < 1 && ++dry >= BreathTurns) earned.Add("breath");
+                        if (end.StaminaLeft > 0 && ++left >= EmberTurns) earned.Add("ember");
                         break;
                 }
             }
-            if (CommandLoop.MissedByGap(fight) >= YieldMisses) earned.Add("yield");
-            return LineageCatalog.Common.Where(earned.Contains).ToList();
+            int missed = CommandLoop.MissedByGap(fight);
+            if (missed >= YieldMisses) earned.Add("yield");
+            if (missed >= SewMisses) earned.Add("sew");
+            return LineageCatalog.Common.Concat(Schools).Where(earned.Contains).ToList();
         }
     }
 }

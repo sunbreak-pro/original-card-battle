@@ -79,6 +79,17 @@ namespace InheritanceCore.Tests
         private static EndOptions Beat(params string[] bosses) => new EndOptions { Proofs = bosses };
 
         [Test]
+        public void AFall_TakesTheFoundTechniquesOutOfUse_ApartFromThoseTheTabletLetsThrough()
+        {
+            CommandRecord After(int kept) => Fall(Carrying(), Book(), opts: new EndOptions
+            {
+                Commands = CommandRecord.Empty.WithTechnique("fang", false).WithTechnique("knot", false), TechniquesKept = kept,
+            }).Carryover!.Commands!;
+            Assert.That((After(0).Techniques.Count, After(1).Techniques.Count, After(2).Techniques.Count), Is.EqualTo((0, 0, 2)));
+            Assert.That((After(0).Lapsed, After(1).Lost), Is.EqualTo((After(0).Lost, After(0).Lost)));
+        }
+
+        [Test]
         public void AProofExchangedOnTheWay_StaysExchanged()
         {
             var opts = Beat("vine_crown_stag");

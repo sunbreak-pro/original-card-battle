@@ -1073,6 +1073,8 @@ namespace InheritanceCore
                 .Select(id => new BossProof(id, opts!.ProofUses != null && opts.ProofUses.TryGetValue(id, out ProofUse use) ? use : (ProofUse?)null)));
 
             var closed = current.Closed(where.Ending, where.Layer, where.NodeId, where.NodeKind, null);
+            CommandRecord? commands = opts?.Commands ?? carried.Commands;
+            commands = alive ? commands?.AfterReturn() : commands?.AfterFall(opts?.TechniquesKept ?? 0);
             return new Lineage(
                 lineage.Version,
                 lineage.Seed,
@@ -1082,7 +1084,7 @@ namespace InheritanceCore
                 lineage.Survivor,
                 PlayerAfter(lineage, journal, where, opts, alive, rootDefeated: cleared),
                 lineage.Calendar,
-                new Carryover(cards, owned, book, proofs, opts?.Commands ?? carried.Commands));
+                new Carryover(cards, owned, book, proofs, commands));
         }
 
         /// <summary>RecordDeath or RecordSurvival by the place's Ending (a finished ExplorationState's Phase).</summary>

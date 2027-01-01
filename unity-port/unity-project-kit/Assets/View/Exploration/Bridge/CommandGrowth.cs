@@ -22,13 +22,16 @@ namespace Exploration.Bridge
             history.OfType<ChainSetOff>().Select(e => e.Chain.Id);
 
         /// <summary>
-        /// The record after the events of one fight: its chains found, its techniques counted (§6, §6.2), and the common
-        /// techniques it earned found (§7.3), each carried at once where its kind has a place left.
+        /// The record after the events of one fight: its chains found, its techniques counted (§6, §6.2), and what it earned:
+        /// the common techniques not found yet (§7.3) and the lapsed ones of the 流派 in use (§7.4), each carried at once where
+        /// its kind has a place left.
         /// </summary>
         public static CommandRecord After(CommandRecord record, IReadOnlyList<BattleEvent> fight, int layer)
         {
             record = record.WithUses(ChainsIn(fight)).WithPractice(fight.OfType<CommandUsed>().Select(e => e.Command.Id));
-            return CommandFeats.Earned(fight).Where(id => !record.Techniques.Contains(id)).ToList().Aggregate(record, (r, id) => WithFound(r, id, layer));
+            List<string> lineages = LineagesOf(record, layer);
+            return CommandFeats.Earned(fight).Where(id => record.Lapsed.Contains(id) ? LineageCatalog.MayTake(lineages, id)
+                : LineageCatalog.Common.Contains(id) && !record.Techniques.Contains(id)).ToList().Aggregate(record, (r, id) => WithFound(r, id, layer));
         }
 
         /// <summary>The 派生技 that came out often enough to be learned and are not learned yet, in the order found.</summary>
@@ -56,7 +59,7 @@ namespace Exploration.Bridge
 
         /// <summary>What a life is being prepared with (§7): the techniques of the record, on the places kept for each 流派.</summary>
         public static TechniquePrep PrepFor(CommandRecord record, string lineage, IReadOnlyDictionary<string, IReadOnlyList<string>> seats) =>
-            new TechniquePrep(lineage, seats, record.Found.Select(f => f.ChainId), record.Techniques.Concat(record.Learned).ToList(), record.Practice);
+            new TechniquePrep(lineage, seats, record.Found.Select(f => f.ChainId), record.Techniques.Concat(record.Learned).ToList(), record.Practice, record.Lapsed);
 
         /// <summary>
         /// Learns a ready 派生技 at the base, as many as are ready one after another (§6). Throws while a life is in
@@ -68,6 +71,10 @@ namespace Exploration.Bridge
             if (!CanLearn(record, chainId)) throw new InheritanceRuleException($"{chainId} cannot be learned yet");
             return lineage.WithCarryover(lineage.Carryover.WithCommands(record.WithLearned(chainId)));
         }
+
+        /// <summary>Chooses at the base which of the techniques lost by the last fall 灯の石板 lets through (§7.4), again as often as wanted until the life begins.</summary>
+        public static Lineage KeepAtBase(Lineage lineage, IReadOnlyCollection<string> commandIds, int keeps) =>
+            lineage.WithCarryover(lineage.Carryover.WithCommands(RecordAtBase(lineage).Keeping(commandIds, keeps)));
 
         /// <summary>Keeps the choice made at the base for the life about to begin, which starts on <paramref name="layer"/>.</summary>
         public static Lineage ChooseAtBase(Lineage lineage, IReadOnlyList<string> lineages, IReadOnlyList<string> commands, int layer = 1)
@@ -98,13 +105,15 @@ namespace Exploration.Bridge
         }
 
         /// <summary>
-        /// The record with one basic technique more, drawn from those the 流派 in use do not hold yet (§7.3), or null when
-        /// they hold them all. It is carried at once where its kind has a place left.
+        /// The record with one basic technique more, drawn from those the 流派 in use have never held (§7.3), from the lapsed
+        /// ones when there is none such, or null when they hold them all. It is carried at once where its kind has a place left.
         /// </summary>
         public static CommandRecord FindTechnique(CommandRecord record, int layer, DungeonCore.IRng rng)
         {
             IReadOnlyList<string> lacking = LineageCatalog.Lacking(LineagesOf(record, layer), record.Techniques);
             if (lacking.Count == 0) return null;
+            List<string> unseen = lacking.Where(id => !record.Lapsed.Contains(id)).ToList();
+            if (unseen.Count > 0) lacking = unseen;
             return WithFound(record, lacking[(int)(rng.NextDouble() * lacking.Count)], layer);
         }
 

@@ -1155,6 +1155,9 @@ namespace InheritanceCore
         /// <summary>The command record the life ended with; null keeps the one carried in. Read only under the carry-over.</summary>
         public CommandRecord? Commands { get; set; }
 
+        /// <summary>How many found techniques 灯の石板 lets through a fall (command_battle_v1 §7.4).</summary>
+        public int TechniquesKept { get; set; }
+
         /// <summary>What the life exchanged those of <see cref="Proofs"/> for that it exchanged on the way.</summary>
         public IReadOnlyDictionary<string, ProofUse>? ProofUses { get; set; }
 

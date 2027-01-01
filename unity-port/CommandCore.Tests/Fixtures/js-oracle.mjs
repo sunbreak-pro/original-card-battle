@@ -27,7 +27,7 @@ function run(name, omen, cell, seq, { rank = {}, stance = null, guard = 0, twin 
   });
   s.st = 0; // 烈火の構え reads what is left; the C# side spends it to keep the core's 構え out
   CB.end(s);
-  Object.assign(row, { hpAfterTurn: s.hp, foeHpAfterTurn: s.en.map((e) => e.hp), foeCellAfterTurn: s.en.map((e) => e.cell), bank: s.bank, echo: s.echo, blunted: s.en.map((e) => e.chip * CB.CHIP), playerCellAfterTurn: s.cell, tide: s.tide, guardNextTurn: s.guard });
+  Object.assign(row, { hpAfterTurn: s.hp, foeHpAfterTurn: s.en.map((e) => e.hp), foeCellAfterTurn: s.en.map((e) => e.cell), bank: s.bank, echo: s.echo, blunted: s.en.map((e) => e.chip * CB.R.CHIP), playerCellAfterTurn: s.cell, tide: s.tide, guardNextTurn: s.guard });
   s.st = 6;
   for (const id of then) if (CB.look(s, id, 0).why) return;
     else CB.use(s, id, 0);
@@ -49,6 +49,7 @@ for (const c of [...CB.COMBOS, ...CB.GRANDS]) {
 }
 for (const stance of ["water", "wall", "change", "moon"]) for (const seq of [["iron", "parry"], ["shadow", "kesa"], ["kesa"], ["leap", "throw"], ["trip", "press"], ["trip", "kindle"], ["kindle", "over"], ["still", "throw"], ["remain", "veil"], ["walk", "thrust", "over"], ["rise", "sweep"]])
   for (const cell of [2, 3, 4]) run(`${stance} ${seq}@${cell}`, "hit", cell, seq, { stance });
+for (const stance of [null, "change"]) for (const seq of [["haze"], ["haze", "rise"], ["haze", "flurry"]]) for (const cell of [3, 4]) run(`${stance} ${seq}@${cell} then`, "near", cell, seq, { stance, then: ["shadow", "sweep"] });
 for (const l of CB.LINES) for (const id of l.has) {
   run(`${l.id} ${id}`, "hit", 3, CB.flat([...CB.COMBOS, ...CB.GRANDS].find((c) => c.id === id)), { stance: l.stance });
   if (CB.SOLOS.some((k) => k.id === id)) run(`${l.id} learned ${id}`, "hit", 4, [id], { stance: l.stance });

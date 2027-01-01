@@ -126,6 +126,15 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
+        public void TheRaisedAttackIsCalled剣気_AndThePanelSaysWhatItMeans()
+        {
+            foreach (CommandDef def in CommandCatalog.Basic.Where(def => def.Focus > 0)) Assert.That(CommandText.Of(def.Id), Does.Contain("剣気 +" + def.Focus), def.Id);
+            Assert.That(CommandText.NotesOf(CommandText.Of("focus")), Has.Count.EqualTo(1).And.Some.StartWith("剣気: "));
+            Assert.That(CommandText.NotesOf(CommandText.Of("deflect")), Has.Count.EqualTo(1).And.Some.StartWith("威圧: "));
+            Assert.That(CommandText.NotesOf(CommandText.Of("kesa")), Is.Empty);
+        }
+
+        [Test]
         public void TheWordsPrintTheCataloguesNumbers()
         {
             foreach (CommandDef def in CommandCatalog.Basic.Concat(CommandCatalog.Learned))
@@ -159,7 +168,7 @@ namespace Depiction.Bridge.Tests
                 Assert.That(changed, Is.EqualTo(grows), def.Id + ": " + grown);
             }
             Assert.That(CommandText.Of("brush", 2), Is.EqualTo("11 ダメージ。Guard 6"));
-            Assert.That(CommandText.Of("deflect", 1), Does.Contain("Guard 6").And.Contain("-4"));
+            Assert.That(CommandText.Of("deflect", 1), Does.Contain("Guard 6").And.Contain("威圧 4"));
         }
     }
 }

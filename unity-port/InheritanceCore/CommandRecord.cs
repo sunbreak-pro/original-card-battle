@@ -29,7 +29,8 @@ namespace InheritanceCore
     {
         public CommandRecord(IEnumerable<ChainUse>? found = null, IEnumerable<string>? learned = null,
             IEnumerable<string>? lineages = null, IEnumerable<string>? carried = null, int shards = 0,
-            IEnumerable<KeyValuePair<string, int>>? practice = null, IEnumerable<string>? techniques = null)
+            IEnumerable<KeyValuePair<string, int>>? practice = null, IEnumerable<string>? techniques = null,
+            IEnumerable<string>? lapsed = null, IEnumerable<string>? lost = null)
         {
             Found = Frozen.List(found ?? Array.Empty<ChainUse>());
             if (Found.Select(f => f.ChainId).Distinct(StringComparer.Ordinal).Count() != Found.Count)
@@ -38,6 +39,9 @@ namespace InheritanceCore
             Lineages = Ids(lineages, "a chosen lineage");
             Carried = Ids(carried, "a carried technique");
             Techniques = Ids(techniques, "a found technique");
+            Lapsed = Ids(lapsed, "a lapsed technique");
+            Lost = Ids(lost, "a lost technique");
+            if (Lapsed.Any(Techniques.Contains)) throw new InheritanceRuleException("a technique is both in hand and lapsed");
             Shards = Inheritance.RequireInt(shards, "shards", 0);
             var counts = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var used in practice ?? Array.Empty<KeyValuePair<string, int>>())
@@ -63,8 +67,14 @@ namespace InheritanceCore
         /// <summary>The techniques chosen last. Empty until some are chosen.</summary>
         public IReadOnlyList<string> Carried { get; }
 
-        /// <summary>The basic techniques found on the road (§7.3), in that order, whichever 流派 they are of. What a 流派 starts with is not in it.</summary>
+        /// <summary>The found basic techniques that may be used (§7.3), whichever 流派 they are of. What a 流派 starts with is not in it.</summary>
         public IReadOnlyList<string> Techniques { get; }
+
+        /// <summary>The found ones a fall put out of use (§7.4): their names and conditions are shown, and a condition met in a fight gives one back.</summary>
+        public IReadOnlyList<string> Lapsed { get; }
+
+        /// <summary>What was in hand at the last fall: the ones 灯の石板 may let through to the life after it. Empty after a return.</summary>
+        public IReadOnlyList<string> Lost { get; }
 
         /// <summary>石板のかけら.</summary>
         public int Shards { get; }
@@ -84,7 +94,7 @@ namespace InheritanceCore
                 if (at < 0) found.Add(new ChainUse(id, 1));
                 else found[at] = new ChainUse(id, found[at].Uses + 1);
             }
-            return new CommandRecord(found, Learned, Lineages, Carried, Shards, Practice, Techniques);
+            return With(found: found);
         }
 
         /// <summary>The record with each of these techniques used once more; one named twice was used twice.</summary>
@@ -92,19 +102,44 @@ namespace InheritanceCore
         {
             var counts = Practice.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
             foreach (string id in commandIds) counts[id] = (counts.TryGetValue(id, out int n) ? n : 0) + 1;
-            return new CommandRecord(Found, Learned, Lineages, Carried, Shards, counts, Techniques);
+            return With(practice: counts);
         }
 
-        public CommandRecord WithLearned(string chainId) => new CommandRecord(Found, Learned.Concat(new[] { chainId }), Lineages, Carried, Shards, Practice, Techniques);
+        public CommandRecord WithLearned(string chainId) => With(learned: Learned.Append(chainId));
 
         public CommandRecord WithChoice(IEnumerable<string> lineages, IEnumerable<string> carried) =>
-            new CommandRecord(Found, Learned, lineages, carried, Shards, Practice, Techniques);
+            With(lineages: lineages, carried: carried);
 
-        public CommandRecord WithShards(int shards) => new CommandRecord(Found, Learned, Lineages, Carried, shards, Practice, Techniques);
+        public CommandRecord WithShards(int shards) => With(shards: shards);
 
-        /// <summary>The record with a technique found. It joins the ones carried where <paramref name="carry"/> says there is room.</summary>
+        /// <summary>The record with a technique found, or a lapsed one given back. It joins the ones carried where <paramref name="carry"/> says there is room.</summary>
         public CommandRecord WithTechnique(string commandId, bool carry) =>
-            new CommandRecord(Found, Learned, Lineages, carry ? Carried.Concat(new[] { commandId }) : Carried, Shards, Practice, Techniques.Concat(new[] { commandId }));
+            With(carried: carry && !Carried.Contains(commandId) ? Carried.Append(commandId) : Carried, techniques: Techniques.Append(commandId), lapsed: Lapsed.Where(id => id != commandId));
+
+        /// <summary>
+        /// The record after a fall (§7.4): every found technique lapses. When no more were in hand than 灯の石板 lets through,
+        /// those stay without being chosen.
+        /// </summary>
+        public CommandRecord AfterFall(int keeps)
+        {
+            var fallen = With(techniques: Array.Empty<string>(), lapsed: Lapsed.Concat(Techniques), lost: Techniques);
+            return Techniques.Count <= keeps ? fallen.Keeping(Techniques, keeps) : fallen;
+        }
+
+        public CommandRecord AfterReturn() => With(lost: Array.Empty<string>());
+
+        /// <summary>The record with these of <see cref="Lost"/> in hand again in place of those chosen before.</summary>
+        public CommandRecord Keeping(IReadOnlyCollection<string> commandIds, int keeps)
+        {
+            if (commandIds.Count > keeps || !commandIds.All(Lost.Contains)) throw new InheritanceRuleException("these techniques cannot be kept");
+            return With(techniques: commandIds, lapsed: Lapsed.Concat(Techniques).Where(id => !commandIds.Contains(id)));
+        }
+
+        private CommandRecord With(IEnumerable<ChainUse>? found = null, IEnumerable<string>? learned = null, IEnumerable<string>? lineages = null,
+            IEnumerable<string>? carried = null, int? shards = null, IEnumerable<KeyValuePair<string, int>>? practice = null,
+            IEnumerable<string>? techniques = null, IEnumerable<string>? lapsed = null, IEnumerable<string>? lost = null) =>
+            new CommandRecord(found ?? Found, learned ?? Learned, lineages ?? Lineages, carried ?? Carried, shards ?? Shards, practice ?? Practice,
+                techniques ?? Techniques, lapsed ?? Lapsed, lost ?? Lost);
 
         public JsonObject ToJson()
         {
@@ -119,16 +154,19 @@ namespace InheritanceCore
                 ["Shards"] = Shards,
                 ["Practice"] = practice,
                 ["Techniques"] = Techniques.Cast<object?>().ToList(),
+                ["Lapsed"] = Lapsed.Cast<object?>().ToList(),
+                ["Lost"] = Lost.Cast<object?>().ToList(),
             };
         }
 
-        /// <summary>A saved record. Absent or null: null, an explorer of the card battle. A save from before the uses were counted, or before techniques were found, has none.</summary>
+        /// <summary>A saved record. Absent or null: null, an explorer of the card battle. A save from before the uses were counted, before techniques were found or before a fall made them lapse, has none.</summary>
         public static CommandRecord? FromJson(object? json)
         {
             if (Js.IsNullish(json)) return null;
             if (!(json is JsonObject)) throw new InheritanceRuleException("bad save: the command record");
             IEnumerable<string> Strings(string key) => Js.List(Js.Get(json, key), key).Select(id =>
                 id is string s ? s : throw new InheritanceRuleException($"bad save: {key}"));
+            IEnumerable<string>? Later(string key) => Js.IsNullish(Js.Get(json, key)) ? null : Strings(key);
             return new CommandRecord(
                 Js.List(Js.Get(json, "Found"), "found chains").Select(f => Js.Get(f, "Chain") is string id
                     ? new ChainUse(id, Js.RequireInt(Js.Get(f, "Uses"), $"uses of {id}", 1))
@@ -136,7 +174,7 @@ namespace InheritanceCore
                 Strings("Learned"), Strings("Lineages"), Strings("Carried"),
                 Js.RequireInt(Js.Get(json, "Shards"), "shards", 0),
                 (Js.Get(json, "Practice") as JsonObject)?.Select(p => new KeyValuePair<string, int>(p.Key, Js.RequireInt(p.Value, $"uses of {p.Key}", 1))),
-                Js.IsNullish(Js.Get(json, "Techniques")) ? null : Strings("Techniques"));
+                Later("Techniques"), Later("Lapsed"), Later("Lost"));
         }
 
         private static IReadOnlyList<string> Ids(IEnumerable<string>? ids, string what)

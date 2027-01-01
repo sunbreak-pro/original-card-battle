@@ -52,7 +52,7 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(CommandRows.Hp(50, 0), Is.EqualTo("50"));
             Assert.That(CommandRows.Hp(50, 12), Is.EqualTo("50 → 38"));
             Assert.That(CommandRows.Hp(5, 12), Is.EqualTo("5 → 0"));
-            Assert.That(CommandRows.Count("集中", 2), Is.EqualTo("+2"));
+            Assert.That(CommandRows.Count("剣気", 2), Is.EqualTo("+2"));
             Assert.That(CommandRows.Count("刃こぼれ", 3), Is.EqualTo("−3"));
             Assert.That(CommandRows.Count("ひび", 3), Is.EqualTo("3"));
             Assert.That(CommandRows.Count("影縫い", 0), Is.Empty);

@@ -19,6 +19,7 @@ namespace Trial.Battle
             string kind = tile.Role == CommandRole.Attack ? "アタック" : tile.Role == CommandRole.Guard ? "ガード" : "スキル";
             var lines = new List<(string, Rgba)> { (tile.Text, StoneArt.Ink) };
             if (tile.LitText.Length > 0) lines.Add((tile.LitText, tile.Lit ? StoneArt.Gold : StoneArt.Dim));
+            foreach (string note in tile.Notes) lines.Add((note, StoneArt.Dim));
             if (tile.ChainName.Length > 0) lines.Add(("つながる派生技: " + tile.ChainName, StoneArt.Gold));
             if (tile.Refusal.Length > 0) lines.Add((tile.Refusal, StoneArt.Refusal));
             return Build(parent, tile.Name, kind, tile.Facts, lines, minW, maxW);

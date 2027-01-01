@@ -240,6 +240,54 @@ namespace Exploration.Bridge.Tests
             Assert.That(CommandRecord.FromJson(old).Techniques, Is.Empty);
         }
 
+        private static CommandRecord Holding(params string[] ids) =>
+            ids.Aggregate(CommandRecord.Empty.WithChoice(new[] { "shadow" }, LineageCatalog.Get("shadow").First), (r, id) => r.WithTechnique(id, true));
+
+        [Test]
+        public void AFall_PutsTheFoundTechniquesOutOfUse_AndAConditionGivesOneBack()
+        {
+            CommandRecord fallen = Holding("fang", "knot", "root").AfterFall(0);
+            Assert.That((fallen.Techniques.Count, fallen.Lapsed), Is.EqualTo((0, (IReadOnlyList<string>)new[] { "fang", "knot", "root" })));
+            Assert.That(CommandGrowth.KitFor(fallen, 1).Commands, Is.EquivalentTo(LineageCatalog.Get("shadow").First));
+
+            TechniqueEntry fang = CommandGrowth.PrepFor(fallen, "shadow", null).Schools[0].Own.Single(t => t.Id == "fang");
+            Assert.That((fang.Held, fang.Condition), Is.EqualTo((false, CommandText.ConditionOf("fang"))));
+
+            var five = Enumerable.Repeat((BattleEvent)new CommandUsed(CommandCatalog.Get("veil"), false), 5);
+            var blocks = Enumerable.Repeat((BattleEvent)new DamageDealt(Actor.Enemy, Actor.Player, 9, 9, 0, 0, 50), 3);
+            CommandRecord back = CommandGrowth.After(fallen, five.Concat(blocks).Append(new CellsMoved(Actor.Player, 1, 5, false)).ToList(), 1);
+            Assert.That(back.Techniques, Is.EquivalentTo(new[] { "knot", "fang" }), "root is of a 流派 not in use");
+            Assert.That(back.Lapsed, Is.EqualTo(new[] { "root" }));
+            Assert.That(CommandGrowth.KitFor(back, 1).Commands, Does.Contain("fang"));
+            Assert.That(CommandGrowth.After(CommandRecord.Empty, new BattleEvent[] { new CellsMoved(Actor.Player, 1, 5, false) }, 1).Techniques, Is.Empty, "one never found is not given by its condition");
+        }
+
+        [Test]
+        public void AnEvent_GivesALapsedTechnique_OnlyWhenNoneIsUnseen()
+        {
+            CommandRecord record = Holding("fang").AfterFall(0);
+            var rng = new DungeonCore.SeededRng(4);
+            for (int i = 0; i < 7; i++) record = CommandGrowth.FindTechnique(record, 1, rng);
+            Assert.That(record.Lapsed, Is.EqualTo(new[] { "fang" }));
+            record = CommandGrowth.FindTechnique(record, 1, rng);
+            Assert.That((record.Lapsed.Count, record.Techniques.Last()), Is.EqualTo((0, "fang")));
+            Assert.That(CommandGrowth.FindTechnique(record, 1, rng), Is.Null);
+        }
+
+        [Test]
+        public void TheTablet_LetsSomeThrough_ChosenOnlyWhenThereAreMore()
+        {
+            CommandRecord held = Holding("fang", "knot", "root");
+            Assert.That(held.AfterFall(3).Techniques, Is.EqualTo(held.Techniques));
+            CommandRecord fallen = held.AfterFall(2);
+            Assert.That(fallen.Techniques, Is.Empty);
+            CommandRecord kept = CommandRecord.FromJson(fallen.Keeping(new[] { "fang" }, 2).Keeping(new[] { "root", "knot" }, 2).ToJson());
+            Assert.That((kept.Techniques, kept.Lapsed), Is.EqualTo(((IReadOnlyList<string>)new[] { "root", "knot" }, (IReadOnlyList<string>)new[] { "fang" })));
+            Assert.Throws<InheritanceRuleException>(() => fallen.Keeping(held.Techniques, 2));
+            Assert.Throws<InheritanceRuleException>(() => kept.AfterFall(0).Keeping(new[] { "fang" }, 2), "it was not in hand in the last life");
+            Assert.That(kept.AfterReturn().Techniques, Is.EqualTo(kept.Techniques), "a return keeps them all");
+        }
+
         [Test]
         public void WithoutTheOption_TheCardsPlayAsBefore()
         {

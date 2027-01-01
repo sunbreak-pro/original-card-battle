@@ -43,7 +43,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void EveryWordOnlyTheCommandBattlePutsOnABody_HasAPicture()
         {
-            foreach (string word in new[] { Depiction.Bridge.CommandChips.Stalled, Depiction.Bridge.CommandChips.Rest, Depiction.Bridge.CommandChips.Cracks, Depiction.Bridge.CommandChips.Drops,
+            foreach (string word in new[] { Depiction.Bridge.CommandChips.Focus, Depiction.Bridge.CommandChips.Stalled, Depiction.Bridge.CommandChips.Rest, Depiction.Bridge.CommandChips.Cracks, Depiction.Bridge.CommandChips.Drops,
                          Depiction.Bridge.CommandChips.Blunted, Depiction.Bridge.CommandChips.Sewn })
                 Assert.That(BattleIcons.Ids, Has.Member(BattleIcons.CommandWordId(word) ?? BattleIcons.BossWordId(word)), word);
         }

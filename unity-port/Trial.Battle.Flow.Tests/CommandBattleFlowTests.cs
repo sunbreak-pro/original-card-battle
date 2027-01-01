@@ -17,7 +17,7 @@ namespace Trial.Battle.Flow.Tests
             Commands = CommandKit.Of(lineage),
         }.CreateSource();
 
-        /// <summary>The usable technique that leaves the enemies the least HP, or the one that leaves the hero the most Guard.</summary>
+        /// <summary>The usable technique that leaves the enemies the least HP, or the one that leaves the hero nearer and with more Guard. Without the nearness a school of stepping guards waits out of reach for ever.</summary>
         private static BattleAuto Auto() => new BattleAuto
         {
             FreeStep = _ => 0,
@@ -30,7 +30,7 @@ namespace Trial.Battle.Flow.Tests
                 foreach (CommandTile tile in desk.Tiles(-1).Where(t => t.Usable))
                 {
                     TracePlan plan = desk.Plan(new List<string> { tile.Id }, -1);
-                    int worth = plan.Damage * 10 + plan.PlayerGuardAfter;
+                    int worth = plan.Damage * 10 + plan.PlayerGuardAfter + plan.PlayerCellAfter * 10;
                     if (worth > score) (best, score) = (tile, worth);
                 }
                 return best == null ? null : new BattleAutoPick(best.Id, desk.AimAt(best.Id, -1));

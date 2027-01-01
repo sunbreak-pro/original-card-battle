@@ -55,8 +55,80 @@ namespace CommandCore.Tests
                 Assert.That(Earned(Rest(0), Rest(1), Rest(0)), Is.Empty);
                 Assert.That(Earned(Rest(0), Rest(1), Rest(0), Rest(0)), Is.EqualTo(new[] { "breath" }));
                 BattleEvent[] four = new[] { "over", "trip", "over", "trip" }.Select(Use).ToArray();
-                Assert.That(Earned(four.Concat(new[] { Turn(2), Use("over") }).ToArray()), Is.Empty);
-                Assert.That(Earned(four.Append(Use("over")).ToArray()), Is.EqualTo(new[] { "knot" }));
+                Assert.That(Earned(four.Concat(new[] { Turn(2), Use("over") }).ToArray()), Does.Not.Contain("knot"));
+                Assert.That(Earned(four.Append(Use("over")).ToArray()), Is.EqualTo(new[] { "knot", "draw" }));
+            });
+        }
+
+        private static readonly BattleEvent Whiff = new ActionWhiffed(Actor.Enemy, "bite", 3, new Reach(0, 1));
+        private static readonly BattleEvent Fell = new EnemyDefeated(Actor.Enemy);
+
+        private static BattleEvent Strikes() => new ActionExecuted(Actor.Enemy, Enemies.All.SelectMany(e => e.Actions.Values).First(a => a.Attribute == BattleAttribute.Attack), 3);
+
+        private static BattleEvent Blocked(int damage = 0) => new DamageDealt(Actor.Enemy, Actor.Player, 9 + damage, 9, damage, 0, 50);
+
+        private static BattleEvent Walk(int cells) => new CellsMoved(Actor.Player, 2, 2 + cells, false);
+
+        [Test]
+        public void TheShadowSchool_AsksForMissedBlowsAndSteps()
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(Earned(Strikes(), Whiff, Strikes(), Whiff), Does.Not.Contain("sew"));
+                Assert.That(Earned(Strikes(), Whiff, Strikes(), Whiff, Strikes(), Whiff), Does.Contain("sew").And.Not.Contain("haze"));
+                Assert.That(Earned(Turn(1), Use("shadow"), Walk(3), Use("rise"), Walk(-1)), Is.EqualTo(new[] { "fang" }));
+                Assert.That(Earned(Turn(1), Walk(3), Turn(2), Walk(1)), Is.Empty, "over two turns");
+                Assert.That(Earned(Turn(1), Use("rise"), Hit(5), Rest(1), Strikes(), Whiff), Is.EqualTo(new[] { "haze" }));
+                Assert.That(Earned(Turn(1), Use("rise"), Hit(5), Rest(1), Turn(2), Rest(1), Strikes(), Whiff), Is.Empty, "the turn before");
+            });
+        }
+
+        [Test]
+        public void TheIronSchool_AsksForWhatItTook()
+        {
+            Assert.Multiple(() =>
+            {
+                BattleEvent Held(int bank) => new StanceCharged(CommandStance.IronWall, bank);
+                Assert.That(Earned(Held(9), Use("pommel")), Is.Empty);
+                Assert.That(Earned(Held(10), Use("iron"), Use("pommel")), Is.EqualTo(new[] { "drop" }));
+                Assert.That(Earned(Held(10), new ChainSetOff(ChainCatalog.All[0], 0, 1), Use("pommel")), Is.Empty, "the chain spent it");
+                Assert.That(Earned(Turn(1), Use("brush"), Use("pommel"), Use("brush")), Is.EqualTo(new[] { "draw" }));
+                Assert.That(Earned(Turn(1), Use("brush"), Use("pommel"), Turn(2), Use("brush")), Is.Empty);
+                Assert.That(Earned(Blocked(), Blocked(), Blocked(1)), Is.Empty);
+                Assert.That(Earned(Blocked(), Blocked(), Blocked()), Is.EqualTo(new[] { "root" }));
+            });
+        }
+
+        [Test]
+        public void TheWaterSchool_AsksForDropsDistanceAndTide()
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(Earned(new DropsBurst()), Is.Empty);
+                Assert.That(Earned(new DropsBurst(), new DropsBurst()), Is.EqualTo(new[] { "rain" }));
+                Assert.That(Earned(new StanceCharged(CommandStance.Water, 2)), Is.Empty);
+                Assert.That(Earned(new StanceCharged(CommandStance.Water, 3)), Is.EqualTo(new[] { "eddy" }));
+            });
+
+            foreach ((int gap, bool far) in new[] { (4, false), (5, true) })
+            {
+                var battle = Boards.Open("near", 1, 1, new[] { "throw", "leap", "calm" }, foeCell: gap + 2);
+                Assert.That(CommandFeats.Earned(CommandLoop.Use(battle, "throw", new SeededRng(1)).Events).Contains("ford"), Is.EqualTo(far), $"gap {gap}");
+            }
+        }
+
+        [Test]
+        public void TheFireSchool_AsksForFocusAndStaminaLeft()
+        {
+            Assert.Multiple(() =>
+            {
+                BattleEvent Focus(int after) => new FocusGained(after);
+                Assert.That(Earned(Focus(5), Use("over"), Hit(5), Fell), Is.EqualTo(new[] { "scorch" }));
+                Assert.That(Earned(Focus(5), Use("trip"), Use("over"), Hit(5), Fell), Is.Empty, "the first attack spent it");
+                Assert.That(Earned(Focus(14)), Is.Empty);
+                Assert.That(Earned(Focus(15)), Is.EqualTo(new[] { "kindle" }));
+                Assert.That(Earned(Rest(1), Rest(2), Rest(0)), Is.Empty);
+                Assert.That(Earned(Rest(1), Rest(2), Rest(0), Rest(1)), Is.EqualTo(new[] { "ember" }));
             });
         }
 
@@ -76,7 +148,7 @@ namespace CommandCore.Tests
                     all.AddRange(done.Events);
                 }
             }
-            Assert.That(CommandFeats.Earned(all), Is.EqualTo(new[] { "breath", "yield" }));
+            Assert.That(CommandFeats.Earned(all), Is.EqualTo(new[] { "breath", "yield", "sew" }));
         }
     }
 }

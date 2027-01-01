@@ -238,14 +238,14 @@ namespace Depiction.Bridge
             {
                 Id = def.Id, Name = def.Name, Rank = rank, Lineage = TechniquePrep.LineageOf(def.Id), Corners = TechniquePrep.CornersOf(def.Id), Role = RoleOf(def.Kind), Target = target,
                 Lit = look.Lit, ChainName = look.Chain?.Name ?? "", Verdict = VerdictOf(refusal), Refusal = RefusalWord(VerdictOf(refusal)),
-                Text = CommandText.Of(def.Id, rank), LitText = CommandText.LitOf(def.Id),
+                Text = CommandText.Of(def.Id, rank), LitText = CommandText.LitOf(def.Id), Notes = CommandText.NotesOf(CommandText.Of(def.Id) + CommandText.LitOf(def.Id)),
             };
             int steps = CommandLoop.MoveOf(shown.Core, def);
             (tile.Icon, tile.Number) = BadgeOf(def, look, steps);
             tile.Facts.Add(new CommandFact { Icon = CommandIcon.Stamina, Word = "スタミナ", Number = CommandRules.CommandCost.ToString() });
             if (look.Power > 0) tile.Facts.Add(new CommandFact { Icon = CommandIcon.Attack, Word = "ダメージ", Number = (look.Power + look.Extra).ToString() });
             if (look.Guard > 0) tile.Facts.Add(new CommandFact { Icon = CommandIcon.Guard, Word = "Guard", Number = look.Guard.ToString() });
-            if (look.Focus > 0) tile.Facts.Add(new CommandFact { Icon = CommandIcon.Focus, Word = "次の攻撃", Number = "+" + look.Focus });
+            if (look.Focus > 0) tile.Facts.Add(new CommandFact { Icon = CommandIcon.Focus, Word = CommandChips.Focus, Number = "+" + look.Focus });
             if (steps == 0) steps = def.Dash;
             if (steps != 0) tile.Facts.Add(new CommandFact { Icon = steps > 0 ? CommandIcon.Forward : CommandIcon.Back, Word = steps > 0 ? "前へ" : "後ろへ", Number = Math.Abs(steps).ToString() });
             if (def.ReachMax != null) tile.Facts.Add(new CommandFact { HasIcon = false, Word = "届く間合い", Number = ReachText(def) });

@@ -82,7 +82,7 @@ namespace Trial.Bridge.Tests
             ExplorationState end = Walk(Recorder.RecordExpedition(raw), (open, st) => open[0], new WalkOptions());
             Lineage next = Inheritance.RecordEnd(ls.Lineage, null, Inheritance.PlaceFromState(end), raw.Mastery,
                 Names.LifeJournal(raw, ""), Names.EndOptions(raw, end));
-            Assert.That(Text(next.Carryover.Commands), Is.EqualTo(Text(raw.TechniqueRecord)));
+            Assert.That(Text(next.Carryover.Commands), Is.EqualTo(Text(raw.TechniqueRecord.AfterFall(0))));
             Assert.That(next.Carryover.Commands.Shards, Is.EqualTo(4));
             Assert.That(Text(Life.MakeStart(Inheritance.StartLife(next), Plain(ls), "moon").Commands), Is.EqualTo(Text(next.Carryover.Commands)));
         }

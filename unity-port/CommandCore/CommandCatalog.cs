@@ -19,8 +19,8 @@ namespace CommandCore
         {
             Attack("kesa", "袈裟斬り", 8, 0, 2) with { Dash = 1, LitWhen = LitWhen.JustMoved, Lit = new LitBonus(Power: 4) },
             Attack("over", "大上段", 7, 0, 1) with { Hits = 2, LitWhen = LitWhen.FoeNotAttacking, Lit = new LitBonus(Power: 7) },
-            Attack("rise", "斬上げ", 6, 0, 2) with { Hits = 2, Move = -1, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Power: 3) },
-            Attack("sweep", "横薙ぎ", 6, 0, 3) with { Hits = 3, HitsAll = true, LitWhen = LitWhen.FoesInReach, LitThreshold = 2, Lit = new LitBonus(Power: 3) },
+            Attack("rise", "斬上げ", 9, 0, 2) with { Move = -1, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Power: 3) },
+            Attack("sweep", "横薙ぎ", 6, 0, 2) with { Hits = 3, HitsAll = true, LitWhen = LitWhen.FoesInReach, LitThreshold = 2, Lit = new LitBonus(Power: 3) },
             Attack("thrust", "突き", 6, 1, 2) with { LitWhen = LitWhen.GapIs, LitThreshold = 2, Lit = new LitBonus(Power: 5) },
             Attack("pommel", "柄当て", 11, 0, 0) with
             {
@@ -41,14 +41,14 @@ namespace CommandCore
             Guard("knot", "結び受け", 3) with { GuardPerUsed = 3, LitWhen = LitWhen.UsedBefore, LitThreshold = 3 },
 
             Skill("focus", "集中") with { Focus = 5 },
-            Skill("shadow", "影踏み") with { Move = 3, Guard = 2, LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Guard: 4) },
+            Skill("shadow", "影踏み") with { Move = 3, LitWhen = LitWhen.FoeAttacking, Lit = new LitBonus(Focus: 5) },
             Skill("leap", "後ろ跳び") with { Move = -3, Guard = 2, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Guard: 4) },
             Skill("breath", "息継ぎ") with { NextRecovery = 1, Guard = 0, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 4) },
 
-            Skill("remain", "残り身") with { Move = -1, Focus = 2, Guard = 2, LitWhen = LitWhen.GapAtMost, LitThreshold = 1, Lit = new LitBonus(Guard: 3) },
-            Skill("sew", "影縫い") with { Guard = 2, Sews = true, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
-            Guard("veil", "影の受け", 4) with { LitWhen = LitWhen.JustMoved, Lit = new LitBonus(Guard: 5) },
-            Guard("duck", "くぐり受け", 3) with { Move = 2, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
+            Skill("remain", "残り身") with { Move = -1, Focus = 3, Guard = 2, LitWhen = LitWhen.GapAtMost, LitThreshold = 1, Lit = new LitBonus(Guard: 5) },
+            Skill("sew", "影縫い") with { Guard = 5, Sews = true, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 5) },
+            Guard("veil", "影の受け", 4) with { LitWhen = LitWhen.JustMoved, Lit = new LitBonus(Guard: 6) },
+            Guard("duck", "くぐり受け", 3) with { Move = 2, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 5) },
 
             Attack("brush", "打ち払い", 9, 0, 1) with { Guard = 4, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
             Skill("brace", "踏ん張り") with { Guard = 4, Focus = 3, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
@@ -73,9 +73,9 @@ namespace CommandCore
             Guard("press", "押さえ受け", 7) with { LitWhen = LitWhen.FoeCracked, Lit = new LitBonus(Guard: 5) },
 
             // Found on the road only; no derived technique is built on these.
-            Attack("flurry", "散らし斬り", 5, 0, 2) with { Hits = 3, LitWhen = LitWhen.EchoHeld, Lit = new LitBonus(Power: 4) },
-            Attack("fang", "影牙", 6, 2, 5) with { Hits = 2, Dash = 3, LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Power: 3) },
-            Guard("haze", "霞退き", 3) with { Move = -2, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
+            Attack("flurry", "散らし斬り", 4, 0, 2) with { Hits = 3, LitWhen = LitWhen.EchoHeld, Lit = new LitBonus(Power: 4) },
+            Attack("fang", "影牙", 5, 1, 3) with { Hits = 2, Dash = 2, LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Power: 4) },
+            Guard("haze", "霞退き", 4) with { Move = -2, Echo = 1, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 4) },
             Attack("drop", "打ち下ろし", 13, 0, 1) with { LitWhen = LitWhen.BankAtLeast, LitThreshold = 10, Lit = new LitBonus(Power: 5) },
             Attack("rain", "雨垂れ", 6, 3, 7) with { Hits = 6, LitWhen = LitWhen.DropsAtLeast, LitThreshold = 4, Lit = new LitBonus(Power: 3) },
             Skill("float", "浮き身") with { Move = -1, Guard = 2, Tide = 1, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },

@@ -8,7 +8,7 @@ namespace Depiction.Bridge
 {
     public static class CommandChips
     {
-        public const string Focus = "集中";
+        public const string Focus = "剣気";
         public const string Riposte = "見切り";
         public const string Dulled = "威圧";
         public const string Stalled = "崩し";
@@ -28,7 +28,7 @@ namespace Depiction.Bridge
                     : battle.Stance == CommandStance.Water ? battle.Tide : 0;
                 chips.Add(Chip(name, held, ChipKind.Lasting, CommandText.StanceText(battle.Stance), "戦闘が終わるまで続く"));
             }
-            if (battle.Focus > 0) chips.Add(Chip(Focus, battle.Focus, ChipKind.OnSelf, "次の攻撃 +" + battle.Focus, "攻撃すると消える"));
+            if (battle.Focus > 0) chips.Add(Chip(Focus, battle.Focus, ChipKind.OnSelf, "攻撃のダメージが、1 撃ごとに +" + battle.Focus, "攻撃すると消える"));
             if (battle.Core.Player.Riposte > 0)
                 chips.Add(Chip(Riposte, battle.Core.Player.Riposte, ChipKind.OnSelf, "攻撃されたら " + battle.Core.Player.Riposte + " ダメージを返す", "1 回返すと消える"));
             if (battle.Core.Player.NextTurnRecoveryBonus > 0)
@@ -39,7 +39,7 @@ namespace Depiction.Bridge
         public static List<StatusChip> OfEnemy(CombatantState body)
         {
             var chips = new List<StatusChip>();
-            if (body.Dulled > 0) chips.Add(Chip(Dulled, body.Dulled, ChipKind.OnFoe, "次の攻撃 −" + body.Dulled, "攻撃すると消える"));
+            if (body.Dulled > 0) chips.Add(Chip(Dulled, body.Dulled, ChipKind.OnFoe, "攻撃のダメージ −" + body.Dulled, "攻撃すると消える"));
             if (body.Cracks > 0) chips.Add(Chip(Cracks, body.Cracks, ChipKind.OnFoe, "受ける攻撃が 1 撃ごとに +" + (body.Cracks * CommandRules.CrackPower), "戦闘が終わるまで続く"));
             if (body.Drops > 0) chips.Add(Chip(Drops, body.Drops, ChipKind.OnFoe, CommandRules.BurstAt + " 個で弾けて " + CommandRules.BurstPower + " ダメージ", "戦闘が終わるまで続く"));
             if (body.Blunted > 0) chips.Add(Chip(Blunted, body.Blunted, ChipKind.OnFoe, "攻撃 −" + body.Blunted, "戦闘が終わるまで続く"));

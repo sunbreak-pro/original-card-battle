@@ -37,8 +37,11 @@ namespace CommandCore
         public bool GuardedThisTurn { get; init; }
         public bool JustMoved { get; init; }
 
-        /// <summary>変幻の構え: 残像, 0〜<see cref="CommandRules.EchoMax"/>, from the last enemy phase. Gone when the turn ends.</summary>
+        /// <summary>変幻の構え: 残像, 0〜<see cref="CommandRules.EchoMax"/>, from the last enemy phase and from techniques. Gone when the turn ends, but for <see cref="KeptEcho"/>.</summary>
         public int Echo { get; init; }
+
+        /// <summary>The 残像 techniques gave this turn, which the next turn still has.</summary>
+        public int KeptEcho { get; init; }
 
         /// <summary>鉄壁の構え: what Guard took, for the next blow. Stays from turn to turn.</summary>
         public int Bank { get; init; }

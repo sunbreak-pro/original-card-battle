@@ -35,7 +35,7 @@ namespace Trial.Geometry
         // What the command battle puts on a body (Depiction.Bridge.CommandChips), and the stances that count something.
         private static readonly Dictionary<string, string> ByCommandWord = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            { "ひび", "crack" }, { "しずく", "drops" }, { "刃こぼれ", "chip" }, { "変幻の構え", "echo" }, { "水の構え", "tide" }, { "崩し", "broken" }, { "息継ぎ", "rest" },
+            { "剣気", "focus" }, { "ひび", "crack" }, { "しずく", "drops" }, { "刃こぼれ", "chip" }, { "変幻の構え", "echo" }, { "水の構え", "tide" }, { "崩し", "broken" }, { "息継ぎ", "rest" },
         };
 
         /// <summary>Every picture's id, once each; its grey twin is <see cref="PathOf"/> with miss.</summary>

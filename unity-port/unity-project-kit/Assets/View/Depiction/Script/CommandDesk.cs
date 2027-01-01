@@ -67,6 +67,8 @@ namespace Depiction
         public string Text = "";
         /// <summary>What it gives while <see cref="Lit"/>; empty for a technique without a condition.</summary>
         public string LitText = "";
+        /// <summary>What the named statuses in <see cref="Text"/> mean, one line each.</summary>
+        public IReadOnlyList<string> Notes = new string[0];
         /// <summary>The enemy it would go to now, or −1 when none stands.</summary>
         public int Target = -1;
 
