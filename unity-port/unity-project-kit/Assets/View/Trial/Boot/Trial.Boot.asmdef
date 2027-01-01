@@ -2,6 +2,7 @@
     "name": "Trial.Boot",
     "rootNamespace": "Trial.Boot",
     "references": [
+        "CommandCore",
         "Trial.Async",
         "Trial.Geometry",
         "Trial.Kit",
