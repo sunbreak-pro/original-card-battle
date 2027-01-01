@@ -318,6 +318,9 @@ namespace Trial.Boot
             if (refresh) _scene?.Refresh();
         }
 
+        /// <summary>The expedition's own way of fighting; at the base, the one the settings choose for the next.</summary>
+        private bool WithCommands => Live?.Raw != null ? Live.Raw.FightsWithCommands : _settings.Lineage != TrialSettings.CardBattles;
+
         // js: app/main.js:110
         /// <summary>journalCtx(mode): the running life's journal (its expedition, memo and 走り書き) and the saved lineage.</summary>
         private MetaJournalCtx JournalCtx(string mode) => Base(new MetaJournalCtx
@@ -325,7 +328,7 @@ namespace Trial.Boot
             Expedition = Live?.Raw,
             Lineage = Save?.Lineage,
             Mode = mode,
-            Commands = Live?.Raw != null ? Live.Raw.FightsWithCommands : _settings.Lineage != TrialSettings.CardBattles,
+            Commands = WithCommands,
             Memo = Live != null ? Live.Memo : "",
             Scribbles = Live != null ? (IReadOnlyList<Scribble>)Live.Scribbles : Array.Empty<Scribble>(),
             OnMemo = text =>
@@ -336,7 +339,7 @@ namespace Trial.Boot
             },
             // journal.js imports EnemyPages itself; Trial.Script cannot, so the drawer is handed it.
             HasEnemyPage = EnemyPages.Has,
-            EnemyPage = (id, level) => EnemyPages.Page(id, level, Live?.Raw.Moves, Live?.Raw.FightsWithCommands ?? false),
+            EnemyPage = (id, level) => EnemyPages.Page(id, level, Live?.Raw.Moves, WithCommands),
             // The shelf is Trial.Battle's, which Trial.Meta does not reference.
             EnemyPicture = FigureArtShelf.IdleOf,
         });

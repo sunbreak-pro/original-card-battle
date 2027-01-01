@@ -44,13 +44,20 @@ namespace Trial.Bridge
 
         private const float TextGap = 14f, NameLine = 24f, EffectLine = 22f;
         public const int EffectLines = 2;
-        public const string EffectCss = "font: 400 16px/22px var(--font-body);";
+        public const string EffectCss = "font: 400 16px/22px var(--font-body); text-wrap: balance;";
 
         private static readonly float TextX = SocketX + DepartTable.SocketSize + TextGap;
         private static readonly float TextY = (CellH - NameLine - 4f - EffectLines * EffectLine) / 2f;
 
-        public static readonly TableBox ItemName = new TableBox(TextX, TextY, CellW - TextX - SocketX, NameLine);
-        public static readonly TableBox ItemEffect = new TableBox(TextX, ItemName.Bottom + 4f, ItemName.W, EffectLines * EffectLine);
+        private static readonly float TextW = CellW - TextX - SocketX;
+        private const float CountW = 28f;
+
+        public static readonly TableBox ItemName = new TableBox(TextX, TextY, TextW - CountW, NameLine);
+
+        /// <summary>×n, at the end of the name's line: at the socket's corner it ran into the name.</summary>
+        public static readonly TableBox ItemCount = new TableBox(ItemName.Right, TextY, CountW, NameLine);
+
+        public static readonly TableBox ItemEffect = new TableBox(TextX, ItemName.Bottom + 4f, TextW, EffectLines * EffectLine);
 
         // ---- the pack, moved up over the pile's place, its reading panel down over the preset decks' ----
 

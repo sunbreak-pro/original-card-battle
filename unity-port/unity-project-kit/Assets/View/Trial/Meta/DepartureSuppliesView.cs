@@ -134,7 +134,13 @@ namespace Trial.Meta
             }
 
             TextStyle cs = MetaStyle.Text(TableCss.ItemCount);
-            item.Count = Label.Make(item.Button.Root, "", cs, sx + DepartTable.SocketSize - 4f, sy - 2f, null, null, "count");
+            if (_s.SuppliesOnly)
+            {
+                TableBox count = SupplyTable.ItemCount;
+                cs.Align = TextAlign.Right;
+                item.Count = Label.Make(item.Button.Root, "", cs, count.X, count.Y + (count.H - cs.LineHeightPx) / 2f, count.W, cs.LineHeightPx, "count");
+            }
+            else item.Count = Label.Make(item.Button.Root, "", cs, sx + DepartTable.SocketSize - 4f, sy - 2f, null, null, "count");
 
             item.Button.Area.HoverChanged += on =>
             {

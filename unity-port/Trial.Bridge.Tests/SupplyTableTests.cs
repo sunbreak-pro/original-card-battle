@@ -30,7 +30,7 @@ namespace Trial.Bridge.Tests
         public void ACell_HoldsThePictureTheNameAndTheWholeEffect()
         {
             var cell = new TableBox(0f, 0f, SupplyTable.CellW, SupplyTable.CellH);
-            AssertApartInside(cell, new TableBox(SupplyTable.SocketX, SupplyTable.SocketY, DepartTable.SocketSize, DepartTable.SocketSize), SupplyTable.ItemName, SupplyTable.ItemEffect);
+            AssertApartInside(cell, new TableBox(SupplyTable.SocketX, SupplyTable.SocketY, DepartTable.SocketSize, DepartTable.SocketSize), SupplyTable.ItemName, SupplyTable.ItemCount, SupplyTable.ItemEffect);
             foreach (ItemDef item in ItemCatalogue.Tools.Concat(ItemCatalogue.Consumables))
             {
                 // A full-width letter is as wide as its size; a phrase carried to the next line leaves up to four behind.
