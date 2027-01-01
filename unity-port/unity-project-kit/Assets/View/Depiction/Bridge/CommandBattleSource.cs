@@ -236,7 +236,7 @@ namespace Depiction.Bridge
             int rank = shown.RankOf(def.Id);
             var tile = new CommandTile
             {
-                Id = def.Id, Name = def.Name, Rank = rank, Lineage = TechniquePrep.LineageOf(def.Id), Role = RoleOf(def.Kind), Target = target,
+                Id = def.Id, Name = def.Name, Rank = rank, Lineage = TechniquePrep.LineageOf(def.Id), Corners = TechniquePrep.CornersOf(def.Id), Role = RoleOf(def.Kind), Target = target,
                 Lit = look.Lit, ChainName = look.Chain?.Name ?? "", Verdict = VerdictOf(refusal), Refusal = RefusalWord(VerdictOf(refusal)),
                 Text = CommandText.Of(def.Id, rank), LitText = CommandText.LitOf(def.Id),
             };

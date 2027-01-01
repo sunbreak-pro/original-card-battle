@@ -17,6 +17,14 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
+        public void AButton_TellsHowHighATechniqueIs_AndItsGrowth()
+        {
+            Assert.That(new[] { "kesa", "c_split" }.Select(TechniquePrep.CornersOf), Is.EqualTo(new[] { 4, 8 }));
+            var prep = new TechniquePrep("iron", uses: new Dictionary<string, int> { ["kesa"] = 30, ["pommel"] = 9 });
+            Assert.That(new[] { "kesa", "pommel", "breath" }.Select(prep.RankOf), Is.EqualTo(new[] { 2, 0, 0 }));
+        }
+
+        [Test]
         public void OnlyWhatIsInHand_CanBeTaken()
         {
             LineageDef iron = LineageCatalog.Get("iron");

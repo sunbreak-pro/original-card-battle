@@ -14,6 +14,9 @@ namespace Depiction.Bridge
         public string Id = "", Name = "", Lit = "", Lineage = "";
         public CommandRole Role;
 
+        /// <summary>As CommandTile.Corners.</summary>
+        public int Corners = 4;
+
         /// <summary>In hand: one the 流派 starts with or one found on the road.</summary>
         public bool Held = true;
 
@@ -193,12 +196,22 @@ namespace Depiction.Bridge
             return LineageCatalog.All.FirstOrDefault(l => chain == null ? l.Commands.Contains(id) : l.Chains.Contains(chain))?.Id ?? "";
         }
 
+        /// <summary>CommandTile.Corners.</summary>
+        public static int CornersOf(string id)
+        {
+            string chain = CommandCatalog.Get(id).ChainId;
+            return chain == null ? 4 : CommandText.TierOf(ChainCatalog.Get(chain)) > 1 ? 12 : 8;
+        }
+
+        /// <summary>The 段 its uses have brought a technique to.</summary>
+        public int RankOf(string id) => _uses != null && _uses.TryGetValue(id, out int uses) ? CommandRules.RankAt(uses) : 0;
+
         /// <summary>What the list says of a technique.</summary>
         public static TechniqueEntry Entry(string id)
         {
             CommandDef def = CommandCatalog.Get(id);
             string reach = def.ReachMax == null ? "" : "　間合い " + (def.ReachMin == def.ReachMax ? def.ReachMin.ToString() : def.ReachMin + "〜" + def.ReachMax);
-            return new TechniqueEntry { Id = id, Name = def.Name, Role = RoleOf(id), Text = CommandText.Of(id) + reach, Lit = CommandText.LitOf(id), Lineage = LineageOf(id) };
+            return new TechniqueEntry { Id = id, Name = def.Name, Role = RoleOf(id), Text = CommandText.Of(id) + reach, Lit = CommandText.LitOf(id), Lineage = LineageOf(id), Corners = CornersOf(id) };
         }
 
         private string[] SeatsFor(string lineage) =>

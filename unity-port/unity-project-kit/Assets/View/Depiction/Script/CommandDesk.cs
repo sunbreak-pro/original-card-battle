@@ -52,6 +52,8 @@ namespace Depiction
         public int Seat;
         /// <summary>The 流派 whose plate it is carved on; empty for a technique any 流派 may take.</summary>
         public string Lineage = "";
+        /// <summary>How high it is, as its button's corners tell it: 4 a 基本技, 8 a learned 派生技, 12 a learned 奥義.</summary>
+        public int Corners = 4;
         public CommandIcon Icon;
         public string Number = "";
         /// <summary>Its 光る条件 holds now.</summary>

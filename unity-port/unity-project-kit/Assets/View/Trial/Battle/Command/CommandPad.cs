@@ -26,9 +26,7 @@ namespace Trial.Battle
             public CommandTile Of;
             public StageBox Box;
             public RectTransform El;
-            public ArtPlate Plate, Fittings;
-            public int Rank;
-            public StonePlate Shown;
+            public TechniquePlate Plate;
             public RectTransform Words;
             public string Key = "";
         }
@@ -151,27 +149,22 @@ namespace Trial.Battle
             {
                 StageBox b = CommandLayout.Seat(tiles[i].Seat);
                 RectTransform el = Ui.Div(_board, "command " + tiles[i].Id, b.X, b.Y, b.W, b.H);
-                _tiles.Add(new Tile { Of = tiles[i], Box = b, El = el, Plate = StoneArt.LayPlate(el, StonePlate.Plain, b.W, b.H), Fittings = CommandArt.LayRank(el, b.W, b.H) });
+                _tiles.Add(new Tile { Of = tiles[i], Box = b, El = el, Plate = TechniquePlate.Lay(el, tiles[i].Lineage, tiles[i].Corners, b.W, b.H) });
             }
         }
 
         private void Show(Tile tile, CommandTile now)
         {
             bool joined = Line.Contains(now.Id);
-            StonePlate plate = joined ? StonePlate.Hot : !now.Usable ? StonePlate.Off : now.ChainName.Length > 0 ? StonePlate.Pale
-                : _hovered == now.Id ? StonePlate.Hot : now.Lit ? StonePlate.Lit : StonePlate.Plain;
-            if (plate != tile.Shown || now.Rank != tile.Rank)
-            {
-                tile.Shown = plate;
-                tile.Rank = now.Rank;
-                tile.Plate.Art = StoneArt.Plate(plate, now.Lineage);
-                tile.Fittings.Art = CommandArt.Rank(now.Rank, plate);
-                UiNode.Of(tile.Fittings).Opacity = plate == StonePlate.Off ? .45f : 1f;
-            }
-            // What was chosen keeps the words it was chosen by; only its plate tells it is on the line.
-            if (joined) return;
-            tile.Of = now;
-            bool paper = plate == StonePlate.Pale;
+            // What was chosen keeps the stone and the words it was chosen by; only the light around it tells it is on the line.
+            if (joined) now = tile.Of;
+            else tile.Of = now;
+            bool bright = now.Usable && now.ChainName.Length > 0;
+            StoneState state = joined ? StoneState.Joined : !now.Usable ? StoneState.Off : bright ? StoneState.Chosen : _hovered == now.Id ? StoneState.Hot
+                : now.Lit ? StoneState.Lit : StoneState.Plain;
+            tile.Plate.Show(state, now.Rank, bright);
+            if (joined && tile.Words) return;
+            bool paper = TechniquePlate.DarkWords(now.Lineage, state, bright);
             string key = now.Name + "|" + now.Number + "|" + now.Icon + "|" + (now.Usable ? paper ? 2 : now.Lit ? 3 : 1 : 0);
             if (key == tile.Key) return;
             tile.Key = key;
@@ -195,7 +188,7 @@ namespace Trial.Battle
         {
             switch (icon)
             {
-                case CommandIcon.Attack: return paper ? StoneArt.PaperLoss : StoneArt.Loss;
+                case CommandIcon.Attack: return paper ? StoneArt.PaperLoss : StoneArt.LossOnStone;
                 case CommandIcon.Guard: return paper ? StoneArt.PaperGuard : StoneArt.Guard;
                 default: return paper ? StoneArt.PaperGain : StoneArt.Gain;
             }
@@ -250,6 +243,7 @@ namespace Trial.Battle
             if (_drawing) _trace.Due(now);
             if (_shownRest != Rest && _trace == null && _queue.Count == 0) Refresh();
             _stroke.Frame();
+            foreach (Tile t in _tiles) t.Plate.Frame(now);
             if (_say && now > _sayUntil) Gone(ref _say);
             if (_refusal && now > _refusalUntil) HideRefusal();
             if (_queue.Count == 0 || !_interactable || _blocked) return;
@@ -278,7 +272,9 @@ namespace Trial.Battle
             var trace = new TraceLine(_tiles.Select(t => (t.Of.Id, t.Box)).ToList(), (line, id) => _tiles.First(t => t.Of.Id == id).Of.Refusal);
             trace.Joined += id =>
             {
-                _told = _tiles.First(t => t.Of.Id == id).Of;
+                Tile tile = _tiles.First(t => t.Of.Id == id);
+                _told = tile.Of;
+                tile.Plate.Press(_env.Real.Now);
                 Play("frameIn");
                 LineChanged();
             };
@@ -316,7 +312,7 @@ namespace Trial.Battle
 
         private void Draw()
         {
-            List<Vec2> points = Line.Select(id => Middle(_tiles.First(t => t.Of.Id == id).Box)).Select(p => new Vec2(p.X, p.Y)).ToList();
+            List<StrokePoint> points = Line.Select(id => _tiles.First(t => t.Of.Id == id)).Select(t => new StrokePoint(Middle(t.Box), t.Of.Lineage)).ToList();
             Vec2? tail = _drawing && _trace.Loose ? new Vec2(_trace.X, _trace.Y) : (Vec2?)null;
             _stroke.Set(points, _plan != null ? (IReadOnlyList<ChainMark>)_plan.Marks : Array.Empty<ChainMark>(), tail);
         }

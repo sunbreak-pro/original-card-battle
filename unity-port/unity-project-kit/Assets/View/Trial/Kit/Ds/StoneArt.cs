@@ -26,14 +26,10 @@ namespace Trial.Kit
 
         public static readonly Rgba Ink = Rgba.Hex(0xecebe4), Dim = Rgba.Hex(0xaab0b2), Gold = Rgba.Hex(0xffd89a), Amber = Rgba.Hex(0xe8a84c),
             Guard = Rgba.Hex(0x86cdf0), Gain = Rgba.Hex(0xffae55), Loss = Rgba.Hex(0xff7088), Refusal = Rgba.Hex(0xff9a8c), Paper = Rgba.Hex(0x1f1a12),
-            PaperDim = Rgba.Hex(0x4a2f17), PaperGuard = Rgba.Hex(0x17506b), PaperGain = Rgba.Hex(0x7d3f05), PaperLoss = Rgba.Hex(0x9c1431);
+            PaperDim = Rgba.Hex(0x4a2f17), PaperGuard = Rgba.Hex(0x17506b), PaperGain = Rgba.Hex(0x7d3f05), PaperLoss = Rgba.Hex(0x9c1431),
+            LossOnStone = Rgba.Hex(0xff93a4);
 
-        /// <summary>A button's plate, carved the way of <paramref name="lineage"/> when that 流派 has one of its own.</summary>
-        public static Sprite Plate(StonePlate plate, string lineage = "")
-        {
-            Sprite own = string.IsNullOrEmpty(lineage) ? null : Cut("plate-" + lineage, plate);
-            return own ? own : Cut("plate", plate);
-        }
+        public static Sprite Plate(StonePlate plate) => Cut("plate", plate);
 
         /// <summary>A large board's stone, whose grain is not drawn out. It is only carved Plain, Hot and Pale.</summary>
         public static Sprite Panel(StonePlate plate) => Cut("panel", plate);
@@ -41,8 +37,8 @@ namespace Trial.Kit
         private static Sprite Cut(string name, StonePlate plate) =>
             ArtImage.Load(Folder + (plate == StonePlate.Plain ? name : name + "-" + plate.ToString().ToLowerInvariant()));
 
-        public static ArtPlate LayPlate(RectTransform parent, StonePlate plate, float w, float h, float corner = PlateCorner, string lineage = "") =>
-            ArtPlate.Make(parent, Plate(plate, lineage), 0f, 0f, w, h, corner, PlateSlice, sliceV: PlateSliceV);
+        public static ArtPlate LayPlate(RectTransform parent, StonePlate plate, float w, float h, float corner = PlateCorner) =>
+            ArtPlate.Make(parent, Plate(plate), 0f, 0f, w, h, corner, PlateSlice, sliceV: PlateSliceV);
 
         public static ArtPlate LayPanel(RectTransform parent, StonePlate plate, float w, float h, float corner) =>
             ArtPlate.Make(parent, Panel(plate), 0f, 0f, w, h, corner, PanelSlice, sliceV: PanelSliceV);

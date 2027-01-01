@@ -35,7 +35,7 @@ namespace Trial.Meta
         private bool _alive = true, _busy, _rules;
 
         private readonly RectTransform _board, _pullLayer;
-        private readonly List<(ArtPlate Plate, string Id)> _seats = new List<(ArtPlate, string)>();
+        private readonly List<(TechniquePlate Plate, string Id)> _seats = new List<(TechniquePlate, string)>();
         private float _boardY;
         private TextMeshProUGUI _hint;
 
@@ -260,7 +260,7 @@ namespace Trial.Meta
             TableBox b = PrepTable.Seat(seat);
             string id = _prep.Seats[seat];
             RectTransform el = Ui.Div(_board, "seat " + seat, b.X, b.Y, b.W, b.H);
-            ArtPlate plate = null;
+            TechniquePlate plate = null;
             BoxGraphic empty = null;
             if (id == null)
             {
@@ -283,23 +283,26 @@ namespace Trial.Meta
         private const string EmptyCss = "box-sizing: border-box; background: #14181a99; border: 2px dashed; ";
 
         // A technique's button as the battle has it, with the picture of its kind in the number's place.
-        private static ArtPlate LayTechnique(RectTransform el, TechniqueEntry entry, float w, float h, bool held)
+        private TechniquePlate LayTechnique(RectTransform el, TechniqueEntry entry, float w, float h, bool held)
         {
             const float icon = 28f, pad = 15f;
-            ArtPlate plate = StoneArt.LayPlate(el, held ? StonePlate.Pale : StonePlate.Plain, w, h, lineage: entry.Lineage);
-            TextStyle st = StoneArt.Display(25f, held ? StoneArt.Paper : StoneArt.Ink);
+            TechniquePlate plate = TechniquePlate.Lay(el, entry.Lineage, entry.Corners, w, h);
+            StoneState state = held ? StoneState.Chosen : StoneState.Plain;
+            plate.Show(state, _prep.RankOf(entry.Id));
+            bool dark = TechniquePlate.DarkWords(entry.Lineage, state);
+            TextStyle st = StoneArt.Display(25f, dark ? StoneArt.Paper : StoneArt.Ink);
             float room = w - 2f * pad - icon - 6f, wide = Ocb.TextWidth(entry.Name, st);
             if (wide > room) st = st.WithSize(st.Size * room / wide, st.LineHeight);
             Label.Make(el, entry.Name, st, pad, (h - st.LineHeight) / 2f, room + 4f, st.LineHeight);
             string kind = entry.Role == CommandRole.Attack ? "i-attack" : entry.Role == CommandRole.Guard ? "i-guard" : "i-focus";
-            ArtImage.Lay(el, StoneArt.Part(held ? kind + "-paper" : kind), w - pad - icon, (h - icon) / 2f, icon, icon, 0f, 0f, 1f, 1f, "icon");
+            ArtImage.Lay(el, StoneArt.Part(dark ? kind + "-paper" : kind), w - pad - icon, (h - icon) / 2f, icon, icon, 0f, 0f, 1f, 1f, "icon");
             return plate;
         }
 
         private void LightSeat(int seat, bool on)
         {
-            (ArtPlate plate, string id) = _seats[seat];
-            if (plate) plate.Art = StoneArt.Plate(id == _held ? StonePlate.Pale : on ? StonePlate.Hot : StonePlate.Plain, TechniquePrep.LineageOf(id));
+            (TechniquePlate plate, string id) = _seats[seat];
+            plate?.Show(id == _held ? StoneState.Chosen : on ? StoneState.Hot : StoneState.Plain, _prep.RankOf(id));
         }
 
         /// <summary>The line under the board: what a technique does, why the last press did nothing, or how the board is used.</summary>
