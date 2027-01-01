@@ -47,5 +47,13 @@ namespace Trial.Bridge.Tests
                          Depiction.Bridge.CommandChips.Blunted, Depiction.Bridge.CommandChips.Sewn })
                 Assert.That(BattleIcons.Ids, Has.Member(BattleIcons.CommandWordId(word) ?? BattleIcons.BossWordId(word)), word);
         }
+
+        [Test]
+        public void EveryStanceOfA流派_HasThe流派sOwnMark()
+        {
+            foreach (CommandCore.LineageDef l in CommandCore.LineageCatalog.All)
+                Assert.That(BattleIcons.MarkOfStance(Depiction.Bridge.CommandText.StanceName(l.Stance)), Is.EqualTo(Trial.Bridge.PrepTable.MarkOf(l.Id)), l.Id);
+            Assert.That(BattleIcons.MarkOfStance("剣気"), Is.Null);
+        }
     }
 }

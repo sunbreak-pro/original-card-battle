@@ -481,7 +481,10 @@ namespace Trial.Battle
             float x = 0f;
             void Picture(string id)
             {
-                RectTransform art = Ocb.GameIcon(box, id, CommandRows.Icon);
+                RectTransform art = null;
+                Sprite mark = id == "stance" ? StoneArt.Part(BattleIcons.MarkOfStance(c.Label) ?? "") : null;
+                if (mark) art = ArtPlate.Make(box, mark, 0f, 0f, CommandRows.Icon, CommandRows.Icon, name: "mark").rectTransform;
+                else art = Ocb.GameIcon(box, id, CommandRows.Icon);
                 if (art) Ui.Place(art, x, 0f);
                 else Ui.Place(Ocb.EdgedIcon(box, id, CommandRows.Icon, DsTokens.Ink, NumberEdge).rectTransform, x, 0f);
                 x += CommandRows.Icon + CommandRows.IconGap;

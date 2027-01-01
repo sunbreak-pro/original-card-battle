@@ -65,6 +65,8 @@ namespace Trial.Bridge
 
         public static string SetTaken(int set) => "配置" + (set + 1) + "にしました。";
 
+        public static string ReachWord(string reach) => "間合い " + reach;
+
         public static string HeldHint(string name) => "「" + name + "」を置く場所か、入れ替える技を押してください。";
 
         public static string LitWords(string lit) => lit.Length == 0 ? "" : "　光る条件: " + lit;
@@ -137,6 +139,9 @@ namespace Trial.Bridge
 
         /// <summary>A panel opened by one of the upper right's buttons.</summary>
         public const float PopW = 930f, PopY = HeadY + HeadH + 3f, PopPadX = 30f, PopPadY = 24f;
+
+        /// <summary>The gap a technique reaches: under its name on the board, beside it in the list (the prototype's .rc).</summary>
+        public const float SeatReachPx = 14.5f * SeatScale, SeatReachGap = 3f * SeatScale, ChipReachPx = 17f, ChipReachGap = 6f;
 
         /// <summary>The button that moves on, in the same place on every screen that has one (px of the whole stage).</summary>
         public static readonly TableBox Next = new TableBox(1672f, 980f, 232f, 82f);

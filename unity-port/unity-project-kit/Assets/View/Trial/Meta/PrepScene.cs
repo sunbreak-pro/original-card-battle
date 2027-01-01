@@ -347,7 +347,12 @@ namespace Trial.Meta
             TextStyle st = StoneArt.Display(25f * (entry.Name.Length >= 5 ? .8f : 1f), dark ? StoneArt.Paper : StoneArt.Ink);
             float room = TechniqueBadge.Lay(el, entry.Icon.ToString().ToLowerInvariant(), entry.Number, w, h, false, dark, PrepTable.SeatScale), wide = Ocb.TextWidth(entry.Name, st);
             if (wide > room) st = st.WithSize(st.Size * room / wide, st.LineHeight);
-            Label.Make(el, entry.Name, st, pad, (h - st.LineHeight) / 2f, room + 4f, st.LineHeight);
+            TextStyle far = StoneArt.Body(PrepTable.SeatReachPx, st.Color, 600);
+            far = far.WithSize(far.Size, far.Size * 1.1f);
+            bool aimed = entry.Reach.Length > 0;
+            float nameH = aimed ? st.Size * 1.05f : st.LineHeight, top = (h - nameH - (aimed ? PrepTable.SeatReachGap + far.LineHeight : 0f)) / 2f;
+            Label.Make(el, entry.Name, st.WithSize(st.Size, nameH), pad, top, room + 4f, nameH);
+            if (aimed) Label.Make(el, PrepTable.ReachWord(entry.Reach), far, pad, top + nameH + PrepTable.SeatReachGap, room + 4f, far.LineHeight);
             return plate;
         }
 
@@ -517,13 +522,17 @@ namespace Trial.Meta
             StoneState state = !entry.Held ? StoneState.Off : on ? StoneState.Chosen : StoneState.Plain;
             plate.Show(state, _prep.RankOf(entry.Id));
             TextStyle st = StoneArt.Display(24f, !entry.Held ? StoneArt.Dim : TechniquePlate.DarkWords(entry.Lineage, state) ? StoneArt.Paper : StoneArt.Ink);
-            float room = b.W - 18f, w = Ocb.TextWidth(entry.Name, st);
+            TextStyle far = StoneArt.Body(PrepTable.ChipReachPx, st.Color, 600);
+            float farW = entry.Reach.Length > 0 ? Ocb.TextWidth(entry.Reach, far) : 0f, beside = farW > 0f ? farW + PrepTable.ChipReachGap : 0f;
+            float room = b.W - 18f - beside, w = Ocb.TextWidth(entry.Name, st);
             if (w > room)
             {
                 st = st.WithSize(st.Size * room / w, st.LineHeight);
                 w = room;
             }
-            Label.Make(el, entry.Name, st, (b.W - w) / 2f, (b.H - st.LineHeight) / 2f, w + 4f, st.LineHeight);
+            float x = (b.W - w - beside) / 2f;
+            Label.Make(el, entry.Name, st, x, (b.H - st.LineHeight) / 2f, w + 4f, st.LineHeight);
+            if (farW > 0f) Label.Make(el, entry.Reach, far, x + w + PrepTable.ChipReachGap, (b.H - far.LineHeight) / 2f, farW + 2f, far.LineHeight);
             if (entry.New)
             {
                 BoxGraphic tag = BoxGraphic.Make(el, "background: #ffd89a;", b.W - 24f, -3f, 30f, 27f, "new");

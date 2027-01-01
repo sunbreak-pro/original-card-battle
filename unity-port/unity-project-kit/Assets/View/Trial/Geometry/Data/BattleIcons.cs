@@ -38,6 +38,15 @@ namespace Trial.Geometry
             { "剣気", "focus" }, { "ひび", "crack" }, { "しずく", "drops" }, { "刃こぼれ", "chip" }, { "変幻の構え", "echo" }, { "水の構え", "tide" }, { "崩し", "broken" }, { "息継ぎ", "rest" },
         };
 
+        // The stance of a 流派 → that 流派's own mark, in Resources/Trial/Command (2027-01-02 Koudai-san, in place of one flag for all).
+        private static readonly Dictionary<string, string> ByStance = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "変幻の構え", "mark-moon" }, { "鉄壁の構え", "mark-iron" }, { "水の構え", "mark-water" }, { "烈火の構え", "mark-fire" },
+        };
+
+        /// <summary>The mark of the 流派 a stance belongs to, or null.</summary>
+        public static string MarkOfStance(string word) => word != null && ByStance.TryGetValue(word, out string id) ? id : null;
+
         /// <summary>Every picture's id, once each; its grey twin is <see cref="PathOf"/> with miss.</summary>
         public static readonly IReadOnlyList<string> Ids = AllIds();
 
