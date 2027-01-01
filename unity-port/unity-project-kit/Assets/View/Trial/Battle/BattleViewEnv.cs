@@ -92,12 +92,12 @@ namespace Trial.Battle
         private bool _contextPinned;
 
         internal BattleViewEnv(IBattleSettings settings, IBattleAudio audio, int layer, BattleNodeKind nodeKind, int backdrop,
-            IBattleLog log, TrialStage stage)
+            IBattleLog log, TrialStage stage, bool painted = true)
             : base(settings, audio, layer, nodeKind, log, backdrop)
         {
             Stage = stage;
             Layer = new BattleViewLayers();
-            Frame = BattleFrame.Load(BackdropNo);
+            Frame = painted ? BattleFrame.Load(BackdropNo) : null;
         }
 
         /// <summary>env.root: the scene root (.ocbg-battle), 1920×1080 at (0, 0) of the host.</summary>

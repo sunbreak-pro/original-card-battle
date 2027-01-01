@@ -734,7 +734,7 @@ namespace Depiction
             var steps = new List<EffectStep>();
             // The cue each step was planned for (null for the banners), so the turn start can find its rows.
             var owners = new List<Cue>();
-            if (ev.Kind == DepictionEventKind.PlayCard) steps.Add(new EffectStep(EffectId.CardRelease, 1));
+            if (ev.Kind == DepictionEventKind.PlayCard && !ev.Technique) steps.Add(new EffectStep(EffectId.CardRelease, 1));
             if (ev.Kind == DepictionEventKind.TurnStart) steps.Add(new EffectStep(EffectId.TurnBanner, 1));
             while (owners.Count < steps.Count) owners.Add(null);
             foreach (Cue cue in ev.Cues)
@@ -745,7 +745,7 @@ namespace Depiction
             if (ev.Kind == DepictionEventKind.TurnEnd) steps.Add(new EffectStep(EffectId.EnemyTurnBanner, 1));
             // §5.4 順 0 / §5.9 順 1 (#499): a trait that fires before the first face is shown as the card
             // is released, beside the card's flight, so the release holds nothing of its own.
-            if (ev.Kind == DepictionEventKind.PlayCard && steps.Count > 1 && steps[1].Id == EffectId.TraitFire)
+            if (ev.Kind == DepictionEventKind.PlayCard && !ev.Technique && steps.Count > 1 && steps[1].Id == EffectId.TraitFire)
             {
                 steps[0] = new EffectStep(EffectId.CardRelease, 1, leadMs: 0f);
             }

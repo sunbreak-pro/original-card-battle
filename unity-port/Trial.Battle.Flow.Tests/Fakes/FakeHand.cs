@@ -141,6 +141,10 @@ namespace Trial.Battle.Flow.Tests.Fakes
             };
         }
 
+        public Promise ShowChain(DepictionEvent ev) => Promise.Resolved();
+
+        public bool MoreToCome => false;
+
         public object GhostCard(CardFace face) => face;
 
         public void DropCard(string cardId)
