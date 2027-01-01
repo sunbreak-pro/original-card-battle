@@ -285,12 +285,12 @@ namespace Trial.Meta
         // A technique's button as the battle has it, with the picture of its kind in the number's place.
         private TechniquePlate LayTechnique(RectTransform el, TechniqueEntry entry, float w, float h, bool held)
         {
-            const float icon = 28f, pad = 15f;
+            const float icon = 36f * PrepTable.SeatScale, pad = 15f;
             TechniquePlate plate = TechniquePlate.Lay(el, entry.Lineage, entry.Corners, w, h);
             StoneState state = held ? StoneState.Chosen : StoneState.Plain;
             plate.Show(state, _prep.RankOf(entry.Id));
             bool dark = TechniquePlate.DarkWords(entry.Lineage, state);
-            TextStyle st = StoneArt.Display(25f, dark ? StoneArt.Paper : StoneArt.Ink);
+            TextStyle st = StoneArt.Display(25f * (entry.Name.Length >= 5 ? .8f : 1f), dark ? StoneArt.Paper : StoneArt.Ink);
             float room = w - 2f * pad - icon - 6f, wide = Ocb.TextWidth(entry.Name, st);
             if (wide > room) st = st.WithSize(st.Size * room / wide, st.LineHeight);
             Label.Make(el, entry.Name, st, pad, (h - st.LineHeight) / 2f, room + 4f, st.LineHeight);
