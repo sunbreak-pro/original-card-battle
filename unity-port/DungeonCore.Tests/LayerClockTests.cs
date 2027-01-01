@@ -19,7 +19,7 @@ namespace DungeonCore.Tests
         private static int Next(ExplorationState state) => state.ReachableUnresolved().First(id => state.Map.Node(id).Kind != NodeKind.Boss);
 
         [Test]
-        public void ADayIsFourMoves_ANightThree_AndThreeDaysAreTheLimit()
+        public void ADayIsFourMoves_ANightThree_AndTheThirdNightIsTheLimit()
         {
             LayerClock clock = LayerClock.Start(false);
             Assert.That((clock.Day, clock.IsNight, clock.Left), Is.EqualTo((1, false, 4)));
@@ -27,10 +27,10 @@ namespace DungeonCore.Tests
             Assert.That((clock.Day, clock.IsNight, clock.Left), Is.EqualTo((1, true, 3)));
             clock = new LayerClock(7);
             Assert.That((clock.Day, clock.IsNight, clock.Left), Is.EqualTo((2, false, 4)));
-            clock = new LayerClock(20);
-            Assert.That((clock.Day, clock.IsLastNight, clock.Left, clock.IsOver), Is.EqualTo((3, true, 1, false)));
+            clock = new LayerClock(17);
+            Assert.That((clock.Day, clock.IsNight, clock.IsLastDay, clock.Left, clock.IsOver), Is.EqualTo((3, false, true, 1, false)));
             clock = clock.Tick();
-            Assert.That((clock.IsOver, clock.Left, clock.Tick().Moves), Is.EqualTo((true, 0, 21)));
+            Assert.That((clock.IsOver, clock.Day, clock.IsNight, clock.Left, clock.Tick().Moves), Is.EqualTo((true, 3, true, 0, 18)));
         }
 
         [Test]
@@ -72,8 +72,8 @@ namespace DungeonCore.Tests
         {
             ExplorationState start = Entered();
             int next = Next(start);
-            Assert.That(ExplorationReducer.BossComes(At(start, 19), next), Is.False);
-            ExplorationState last = At(start, 20);
+            Assert.That(ExplorationReducer.BossComes(At(start, 16), next), Is.False);
+            ExplorationState last = At(start, 17);
             Assert.That(ExplorationReducer.BossComes(last, next), Is.True);
             ExplorationState met = ExplorationReducer.Step(last, next);
             Assert.That(met.CurrentNodeId, Is.EqualTo(met.Map.BossId));
@@ -92,9 +92,9 @@ namespace DungeonCore.Tests
                 EnemyStrength s = new LayerClock(moves).StrengthOf(kind, false);
                 return (s.HpPercent, s.Attack);
             }
-            Assert.That(new[] { Of(0), Of(4), Of(7), Of(11), Of(14), Of(18) },
-                Is.EqualTo(new[] { (100, 0), (105, 0), (110, 1), (115, 1), (120, 2), (125, 2) }));
-            Assert.That(Of(18, NodeKind.Boss), Is.EqualTo((100, 0)));
+            Assert.That(new[] { Of(0), Of(4), Of(7), Of(11), Of(14), Of(17) },
+                Is.EqualTo(new[] { (100, 0), (105, 0), (110, 1), (115, 1), (120, 2), (120, 2) }));
+            Assert.That((Of(17, NodeKind.Boss), Of(18, NodeKind.Boss)), Is.EqualTo(((100, 0), (150, 5))));
         }
 
         [Test]
@@ -127,8 +127,28 @@ namespace DungeonCore.Tests
             Assert.That(night[NodeKind.Battle], Is.GreaterThan(day[NodeKind.Battle]));
             Assert.That(night[NodeKind.Elite], Is.GreaterThan(day[NodeKind.Elite]));
             Assert.That(late[NodeKind.Event], Is.EqualTo(day[NodeKind.Event] * 180 / 100));
-            Encounter pair = LayerEncounters.Of(1).Groups.First();
-            Assert.That(WildRules.FightWeight(pair, place, none, night: true), Is.GreaterThan(WildRules.FightWeight(pair, place, none)));
+        }
+
+        [Test]
+        public void TheFirstTwoDaysMeetTheWeakPool_TheNightsAndTheThirdDayTheStrong()
+        {
+            WildPlace place = WildMap.Of(1, 5UL).Wood.Places.OrderByDescending(p => p.Row).First();
+            var table = LayerEncounters.Of(1);
+            Assert.That(table.Weak.Intersect(table.Strong), Is.Empty);
+            var rng = new SeededRng(3);
+            for (int moves = 0; moves < 18; moves++)
+            {
+                bool weak = moves is < 4 or >= 7 and < 11;
+                for (int i = 0; i < 40; i++)
+                    Assert.That((weak ? table.Weak : table.Strong), Does.Contain(WildRules.DrawEncounter(NodeKind.Battle, 1, place, new WildStep[0], rng, new LayerClock(moves))), $"{moves}");
+            }
+            for (int i = 0; i < 40; i++)
+            {
+                Encounter entry = LayerEncounters.PickEntry(1, rng);
+                Assert.That(table.Weak.Contains(entry) && entry.EnemyIds.Count() == 1, Is.True, entry.ToString());
+            }
+            Assert.That(LayerEncounters.Of(2).Weak, Is.SameAs(LayerEncounters.Of(2).Normal));
+            Assert.That(LayerEncounters.Of(2).Strong, Is.SameAs(LayerEncounters.Of(2).Normal));
         }
 
         [Test]

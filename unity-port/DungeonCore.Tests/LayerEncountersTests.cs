@@ -246,11 +246,9 @@ namespace DungeonCore.Tests
             var table = LayerEncounters.Of(1);
             Assert.That(table.Groups.Select(e => $"{e}@{e.Fights[0].HpPercent}"), Is.EqualTo(new[]
             {
-                "twig_imp+twig_imp+twig_imp@100", "twig_imp+forest_pelter+forest_pelter@100", "twig_imp+twig_imp+forest_piper@100",
-                "twig_imp+forest_pelter+forest_piper@100", "polearm_warped+forest_pelter@70", "polearm_warped+forest_piper@70",
-                "shadow_hound+forest_pelter@70", "shadow_hound+forest_piper@70", "forest_slime+forest_pelter@70",
-                "twig_imp+sprout_stag@70", "twig_imp+mushroom_folk@70", "snare_bloom+forest_pelter@70",
-                "twig_imp+great_moth@70", "twig_imp+twig_imp+polearm_warped@70",
+                "twig_imp+twig_imp@100", "twig_imp+forest_pelter@100", "twig_imp+forest_piper@100",
+                "twig_imp+twig_imp+twig_imp@100", "twig_imp+twig_imp+forest_piper@100", "twig_imp+forest_pelter+forest_piper@100",
+                "twig_imp+mushroom_folk@70", "twig_imp+great_moth@70", "twig_imp+sprout_stag@70", "forest_slime+forest_pelter@70",
             }));
             Assert.That(table.Elite.Select(e => e.Fights[0].HpPercent), Is.All.EqualTo(100));
             Assert.That(table.Normal.Select(e => e.Fights[0].HpPercent), Is.All.EqualTo(100));
@@ -269,6 +267,11 @@ namespace DungeonCore.Tests
             Assert.That(strong.Overlaps(new[] { "twig_imp", "forest_pelter", "forest_piper" }), Is.False, "the lesser ones never come alone");
             foreach (var encounter in table.Groups) Assert.That(encounter.EnemyIds.Count(strong.Contains), Is.LessThanOrEqualTo(1), encounter.ToString());
             foreach (var encounter in table.Elite) Assert.That(encounter.EnemyIds.Count(strong.Contains), Is.EqualTo(1), encounter.ToString());
+            // 2027-01-02: the ones that win the most alone have others beside them only as an elite.
+            var hardest = new[] { "polearm_warped", "shadow_hound", "snare_bloom" };
+            Assert.That(table.Groups.SelectMany(e => e.EnemyIds).Intersect(hardest), Is.Empty);
+            Assert.That(table.Weak.SelectMany(e => e.EnemyIds).Intersect(hardest), Is.Empty);
+            Assert.That(table.Weak.Concat(table.Strong).Where(e => e.EnemyIds.Count() == 1), Is.EquivalentTo(table.Normal));
         }
 
         [Test]
