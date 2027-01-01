@@ -43,7 +43,7 @@ namespace Trial.Boot
             {
                 Prep = prep,
                 Against = EnemyPages.EncounterName(raw.Session.PendingEncounter, raw.DisclosureOf),
-                Band = HeaderContent.ForPrepOnTheRoad(screen.LayerTitle, HeaderCalendar.Of(screen), screen.Hp, screen.MaxHp, screen.Stamina, screen.MaxStamina),
+                Band = HeaderContent.ForPrepOnTheRoad(screen.LayerTitle, HeaderCalendar.Of(screen), screen.Hp, screen.MaxHp, screen.Stamina, screen.MaxStamina).WithLight(HeaderBand.LightOf(raw.TechniqueRecord.Dream)),
                 OnChange = Keep,
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings),
                 OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),

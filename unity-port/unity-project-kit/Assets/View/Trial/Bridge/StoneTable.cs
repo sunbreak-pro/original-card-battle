@@ -151,7 +151,8 @@ namespace Trial.Bridge
         /// <summary>The lantern's groove leaves it here.</summary>
         public const float LampX = 518f;
 
-        public static readonly TableBox Lamp = new TableBox(482f, 718f, 72f, 162f);
+        /// <summary>The fire in the niche at the stone's foot (Koudai-san, 2027-01-02: a moving flame, where the lantern hung).</summary>
+        public static readonly TableBox Fire = new TableBox(472f, 728f, 92f, 147f);
         public static readonly TableBox Glow = new TableBox(328f, 610f, 380f, 380f);
 
         public const float CountY = 912f, MarkR = 54f, NameGap = 112f;

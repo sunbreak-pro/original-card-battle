@@ -473,10 +473,15 @@ namespace Trial.Bridge
         private static JournalRow InCommands(JournalRow row, EnemyDef def)
         {
             if (row.Label == MaxHpLabel) return new JournalRow(row.Label, def.MaxHp.ToString(CultureInfo.InvariantCulture), row.NeedsDisclosure);
+            if (row.Label == WeaknessLabel) return new JournalRow(row.Label, InTechniques(row.Text), row.NeedsDisclosure);
             if (row.Label != SpecialLabel) return row;
             List<EnemySpecial> own = Entry(def.Id).Special.Where(s => s.Status != null).ToList();
             return own.Count == 0 ? null : new JournalRow(row.Label, string.Join("\n", own.Select(SpecialLine)), row.NeedsDisclosure);
         }
+
+        /// <summary>The roster's advice speaks of cards in a hand; a command battle has techniques and stamina.</summary>
+        private static string InTechniques(string text) => text.Replace("前へ出る札を 1 枚は手札に残す", "前へ出る技のスタミナを残しておく").Replace("届く札とスタミナを残して", "届く技のスタミナを残して")
+            .Replace("届く札を残して", "届く技のスタミナを残して").Replace('札', '技');
 
         /// <summary>What the action looks like, then what it does; then what changes when it starts from far off, in a command battle.</summary>
         private static string MoveText(EnemyDef def, EnemyActionDef action, bool commands)

@@ -12,7 +12,7 @@ namespace Trial.Script
         public const string Sound = "音";
         public const string Music = "曲";
 
-        public const string LineWaitsNote = "「「発動」を押す」では、離しても線が残ります。つないだ技を押し直すと続きから、別の技を押すと最初から選び直せます。";
+        public const string LineWaitsNote = "「発動」で出す形では、離しても線が残ります。つないだ技を押し直すと続きから、別の技を押すと最初から選び直せます。";
         public const string SpeedNote = "技と敵の動きの速さです。";
         public const string MasterNote = "すべての音に効きます。";
         public const string MusicNote = "探索の曲と戦闘の曲、どちらにも効きます。";
@@ -33,7 +33,7 @@ namespace Trial.Script
             ("押したままなぞり、技の上で少し止まるか曲がる", "技をつなぐ"),
             ("つないだ技で少し止まる", "その技から後ろを取り消す"),
             ("右クリック / Esc", "選んだ技をすべて取り消す"),
-            ("Enter", "発動する（「「発動」を押す」のとき）"),
+            ("Enter", "発動する（「発動」で出す形のとき）"),
             ("Space / X", "ターンを終える"),
             ("Tab", "狙う敵を替える"),
             ("1〜8", "見つけた派生技を出す"),

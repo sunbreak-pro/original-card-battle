@@ -236,7 +236,12 @@ namespace Trial.Boot
         }
 
         /// <summary>The music of the screens outside a fight; a fight sets its own as it opens.</summary>
-        private void TuneMusic() => _audio?.SetMusic(MusicOf.Exploring((_screen == "explore" || _screen == "prep") && Live?.Raw.Session.State.Clock is { IsNight: true }));
+        private void TuneMusic()
+        {
+            string map = MusicOf.Exploring((_screen == "explore" || _screen == "prep") && Live?.Raw.Session.State.Clock is { IsNight: true });
+            if (_screen == "title") _audio?.SetMusic(MusicOf.Title, MusicOf.Dream);
+            else _audio?.SetMusic(_screen == "dream" ? MusicOf.Dream : map, map);
+        }
 
         // js: app/main.js:73
         /// <summary>
@@ -565,6 +570,7 @@ namespace Trial.Boot
                 Prep = prep,
                 Goal = goal,
                 MaxHp = DepartGate.MaxHpOf(lifeStart.Lineage, true),
+                Light = DepartGate.LightOf(lifeStart.Lineage),
                 OnChange = () =>
                 {
                     _settings.Lineage = prep.Lineage;
@@ -609,6 +615,7 @@ namespace Trial.Boot
                 BackdropLayer = layer,
                 LayerTitle = PrepTable.GoalName(PrepGoal.Serpent),
                 NodeKind = BattleNodeKind.Boss,
+                Fall = FallInPractice(FallWords.ToTable),
                 SettingsInBattle = true,
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.LineageSave),
                 OnError = err =>
@@ -714,6 +721,11 @@ namespace Trial.Boot
             if (Live.Raw.Session.InDream)
             {
                 ToDream();
+                return;
+            }
+            if (FellWithTechniques)
+            {
+                EndLife();
                 return;
             }
             _screen = "explore";
@@ -825,7 +837,7 @@ namespace Trial.Boot
             RecordedBattle battle = ex.Battle ?? ex.StartEncounter();
             if (battle == null) return;
             _audio?.DuckAmbience(BattleDuck);
-            _audio?.SetMusic(MusicOf.Fighting(battle.HandIn.Kind, battle.HandIn.Encounter.EnemyIds));
+            _audio?.SetMusic(MusicOf.Fighting(battle.HandIn.Kind, battle.HandIn.Encounter.EnemyIds), MusicOf.Fight);
             while (!battle.Over)
             {
                 // The fight is finished and saved the moment the core decides it, before the fall and the result
@@ -899,6 +911,8 @@ namespace Trial.Boot
                 // #910: the fight is settled the moment the core decides it (SettleWhenDecided), so by the win result card
                 // the encounter holds it and its 段 can be read before Return writes them.
                 RaisedOnWin = () => RaisedCards.OfLastFight(raw),
+                Fall = raw.FightsWithCommands ? FallOnTheRoad(battle) : null,
+                Light = raw.FightsWithCommands ? HeaderBand.LightOf(raw.TechniqueRecord.Dream) : (HeaderFigure?)null,
             };
         }
 
@@ -1010,6 +1024,7 @@ namespace Trial.Boot
             if (Live == null || !InSync()) return;         // another instance holds a newer save: this death or survival is not recorded here
             Expedition raw = Live.Raw;
             ExplorationState state = raw.Session.State;
+            bool toDream = FellWithTechniques;   // the curtain has told the end already
             if (!state.IsOver || state.Phase == RunPhase.Exploring) return;
             LifePlace place = Inheritance.PlaceFromState(state);
             var journal = Names.LifeJournal(raw, Live);
@@ -1026,6 +1041,11 @@ namespace Trial.Boot
             Live = null;
             Persist();
             _audio?.SetAmbience("hall", 2000);
+            if (toDream && !close.WorldEnded)
+            {
+                ToHall();
+                return;
+            }
             _screen = "ending";
             Show(host => EndingScene.Mount(host, Base(new EndingCtx
             {

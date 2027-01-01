@@ -33,6 +33,9 @@ namespace Depiction.Bridge
         /// <summary>The uses that still bring it to its next 段 (command_battle_v1 §6.2); 0 at the last one.</summary>
         public int ToGrow;
 
+        /// <summary>The gap it reaches, 「0〜2」; "" for one that is not aimed.</summary>
+        public string Reach = "";
+
         /// <summary>What it does, and the gap it reaches when it is aimed.</summary>
         public string Text = "";
     }
@@ -278,8 +281,8 @@ namespace Depiction.Bridge
         public static TechniqueEntry Entry(string id)
         {
             CommandDef def = CommandCatalog.Get(id);
-            string reach = def.ReachMax == null ? "" : "　間合い " + (def.ReachMin == def.ReachMax ? def.ReachMin.ToString() : def.ReachMin + "〜" + def.ReachMax);
-            return new TechniqueEntry { Id = id, Name = def.Name, Role = RoleOf(id), Text = CommandText.Of(id) + reach, Lit = CommandText.LitOf(id), Lineage = LineageOf(id), Corners = CornersOf(id) };
+            string reach = def.ReachMax == null ? "" : def.ReachMin == def.ReachMax ? def.ReachMin.ToString() : def.ReachMin + "〜" + def.ReachMax;
+            return new TechniqueEntry { Id = id, Name = def.Name, Role = RoleOf(id), Reach = reach, Text = CommandText.Of(id) + (reach.Length > 0 ? "　間合い " + reach : ""), Lit = CommandText.LitOf(id), Lineage = LineageOf(id), Corners = CornersOf(id) };
         }
 
         // A kept arrangement that no longer fits (a fall took a technique out of use) keeps what still does and is filled up with what is in hand.

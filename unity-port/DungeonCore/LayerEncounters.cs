@@ -235,8 +235,7 @@ namespace DungeonCore
                 {
                     Group(100, TwigImp, TwigImp, TwigImp), Group(100, TwigImp, ForestPelter, ForestPelter),
                     Group(100, TwigImp, TwigImp, ForestPiper), Group(100, TwigImp, ForestPelter, ForestPiper),
-                    Group(GroupHpPercent, PolearmWarped, ForestPelter), Group(GroupHpPercent, PolearmWarped, ForestPiper),
-                    Group(GroupHpPercent, ShadowHound, ForestPelter), Group(GroupHpPercent, ShadowHound, ForestPiper),
+                    Group(GroupHpPercent, PolearmWarped, ForestPelter), Group(GroupHpPercent, ShadowHound, ForestPelter),
                     Group(GroupHpPercent, ForestSlime, ForestPelter), Group(GroupHpPercent, TwigImp, SproutStag),
                     Group(GroupHpPercent, TwigImp, MushroomFolk), Group(GroupHpPercent, SnareBloom, ForestPelter),
                     Group(GroupHpPercent, TwigImp, GreatMoth), Group(GroupHpPercent, TwigImp, TwigImp, PolearmWarped),

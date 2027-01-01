@@ -5,7 +5,11 @@ using System.Linq;
 namespace DungeonCore
 {
     /// <summary>One new place entered on a wood, in the order the life walked: what it held and how it went.</summary>
-    public sealed record WildStep(int NodeId, NodeKind Kind, EventKind? Event = null, bool Accepted = false, IReadOnlyList<string>? Enemies = null);
+    public sealed record WildStep(int NodeId, NodeKind Kind, EventKind? Event = null, bool Accepted = false, IReadOnlyList<string>? Enemies = null)
+    {
+        /// <summary>A 重い宝箱 opened with an item in place of force: nothing hears it (encounters_and_rewards_v4.md §5).</summary>
+        public bool Quiet { get; init; }
+    }
 
     /// <summary>What the walk so far has done to the wood. The screen says these in words, never as numbers.</summary>
     public enum WildSign
@@ -16,7 +20,7 @@ namespace DungeonCore
         /// <summary>The last place held no fight: more fights next, and elites.</summary>
         Stirring,
 
-        /// <summary>A 重い宝箱 was opened: elites come to the sound for the rest of the layer.</summary>
+        /// <summary>A 重い宝箱 was forced open: elites come to the sound for the rest of the layer.</summary>
         ChestHeard,
 
         /// <summary>A 走竜 is down: the 芽鹿 it hunted come out.</summary>
@@ -88,7 +92,7 @@ namespace DungeonCore
             return n;
         }
 
-        private static bool Took(IReadOnlyList<WildStep> path, EventKind kind) => path.Any(s => s.Event == kind && s.Accepted);
+        private static bool Took(IReadOnlyList<WildStep> path, EventKind kind) => path.Any(s => s.Event == kind && s.Accepted && !s.Quiet);
 
         private static int Beaten(IReadOnlyList<WildStep> path, string enemy) => path.Count(s => s.Enemies != null && s.Enemies.Contains(enemy));
 

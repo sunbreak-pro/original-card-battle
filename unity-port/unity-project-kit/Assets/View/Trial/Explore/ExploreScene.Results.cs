@@ -220,6 +220,7 @@ namespace Trial.Explore
                 src.Resolve();
                 return src.Promise;
             }
+            if (Session.EventsAsk) return DeedResult(outcome);
             var book = Expedition.Mastery;
             IReadOnlyList<string> pile = Expedition.Offer;
             List<string> offer = outcome.Cards.Count > 0 && pile.Count > 0 && outcome.Cards.All(id => pile.Contains(id))
@@ -354,8 +355,9 @@ namespace Trial.Explore
             IReadOnlyList<BattleCore.RankUp> raises = Expedition.Raises;
             int count = raises.Count + offer.Count;
             List<TechniqueChoice> gifts = Expedition.Reward != null ? RewardChoices() : null;
+            bool both = Expedition.Reward is { Both: true };
             if (gifts != null) count = gifts.Count;
-            int? chosen = count > 0 ? -1 : (int?)null;
+            int? chosen = both ? 0 : count > 0 ? -1 : (int?)null;
             bool closed = false;
             var picks = new List<ResultsPick>();
             OcbgButton learnBtn = null;
@@ -384,6 +386,7 @@ namespace Trial.Explore
 
             void Select(int i)
             {
+                if (both) return;
                 chosen = i;
                 if (gifts != null)
                 {
@@ -441,7 +444,7 @@ namespace Trial.Explore
                 Kind = ExploreStyle.PlateResult,
                 HidesCarried = either,
                 Keys = Keys,
-                Legend = gifts != null ? new[] { LegendEntry.Of("↑↓", ExploreText.KeySelect), LegendEntry.Of(ExploreText.KeyEnter, ExploreText.TakeButton) }
+                Legend = both ? new[] { LegendEntry.Of(ExploreText.KeyEnter, ExploreText.TakeButton) } : gifts != null ? new[] { LegendEntry.Of("↑↓", ExploreText.KeySelect), LegendEntry.Of(ExploreText.KeyEnter, ExploreText.TakeButton) }
                     : count > 0
                     ? new[] { LegendEntry.Of("←→", ExploreText.KeySelect), LegendEntry.Of(ExploreText.KeyEnter, either ? ExploreText.KeyTake : ExploreText.LearnButton), LegendEntry.Of("Esc", ExploreText.SkipButton) }
                     : new[] { LegendEntry.Of(ExploreText.KeyEnter, ExploreText.BackToMap) },
@@ -527,7 +530,7 @@ namespace Trial.Explore
 
             var blocks = new List<ResultsBlock> { ResHead(el, innerW, bk.Won ? ExploreText.BattleWon : ExploreText.BattleLost, true, ink) };
             foreach (string taught in Expedition.TaughtByFight) blocks.Add(ResTextBlock(el, innerW, "lead", Trial.Script.MetaLines.TechFound(taught), ResFont(ResSidePCss, ink), false, true));
-            if (gifts != null) blocks.Add(TechReward(el, innerW, gifts, () => chosen ?? -1, Select, ink));
+            if (gifts != null) blocks.Add(TechReward(el, innerW, gifts, () => both ? -1 : chosen ?? -1, Select, ink));
             if (compact)
             {
                 blocks.Add(ResCompactSide(el, innerW, side, true));
@@ -554,7 +557,7 @@ namespace Trial.Explore
             if (gifts != null)
             {
                 learnBtn = ResPlateButton(row, ExploreText.TakeButton, true, false, true, () => Finish(true));
-                learnBtn.Disabled = true;
+                learnBtn.Disabled = !both;
                 buttons = new[] { learnBtn };
             }
             else if (count > 0)

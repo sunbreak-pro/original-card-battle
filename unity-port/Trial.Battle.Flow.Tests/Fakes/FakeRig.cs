@@ -190,9 +190,9 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public readonly List<(int Index, float At)> EventEnds = new List<(int, float)>();
 
         /// <param name="source">The battle: a trial source is wrapped in a RecordingSource (Source); any other (a fixed script) is handed as it is.</param>
-        public Rig(IDepictionSource source, BattleAuto auto = null, BattleChain chain = null, BattleSettings settings = null)
+        public Rig(IDepictionSource source, BattleAuto auto = null, BattleChain chain = null, BattleSettings settings = null, BattleNodeKind kind = BattleNodeKind.Battle)
         {
-            Env = new BattleEnv(settings ?? new BattleSettings(), Audio, 1, BattleNodeKind.Battle, Log);
+            Env = new BattleEnv(settings ?? new BattleSettings(), Audio, 1, kind, Log);
             Hand = new FakeHand(Env);
             Field = new FakeField(Env);
             Hud = new FakeHud(Env);
@@ -202,6 +202,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
                 Source = (IDepictionSource)Source ?? source,
                 Chain = chain,
                 Auto = auto,
+                NodeKind = kind,
                 OnFinished = () => Finished++,
                 OnError = e => SourceErrors.Add(e),
             };

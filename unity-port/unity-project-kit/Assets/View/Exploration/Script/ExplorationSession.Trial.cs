@@ -208,6 +208,18 @@ namespace Exploration
                     return true;
                 }
 
+                case ScreenAction.LookIntoWater:
+                case ScreenAction.OfferLight:
+                {
+                    bool look = action == ScreenAction.LookIntoWater;
+                    if (!HasPendingEvent || PendingEvent.Kind != (look ? EventKind.Spring : EventKind.Shrine) || !(look ? CanGlimpse : CanOfferLight)) return false;
+                    var waiting = PendingEvent;
+                    PendingEvent = null;
+                    if (look) Keep(waiting.NodeId, waiting.Kind, new[] { Keeper.Glimpse(State.Profile.Layer) }, ChestFind.None);
+                    else OfferLight(waiting.NodeId);
+                    return true;
+                }
+
                 case ScreenAction.OfferItem:
                 {
                     if (!HasPendingEvent || !SlotOf(arg, out int offer) || offer < 0 || offer >= State.Loadout.Consumables.Count) return false;
@@ -440,7 +452,7 @@ namespace Exploration
             }
             if (at < 0) return false;
             var record = e.Record.Where((_, i) => i != at).ToList();
-            var next = new EventOutcome(e.Layer, e.NodeId, e.Kind, e.Name, e.Accepted, e.Lines, e.Cards, e.Consumables, e.Pages, record);
+            var next = new EventOutcome(e.Layer, e.NodeId, e.Kind, e.Name, e.Accepted, e.Lines, e.Cards, e.Consumables, e.Pages, record) { Quiet = e.Quiet };
             Events = Events.Select((x, i) => i == eventIndex ? next : x).ToList();
             return true;
         }
@@ -461,6 +473,31 @@ namespace Exploration
             if (InDream) Dreamt?.Invoke();
         }
 
+        /// <summary>The life fights with techniques: each event is asked about, and a 泉 and a 石の祭壇 have one answer more (encounters_and_rewards_v4.md §5).</summary>
+        public bool EventsAsk => Trial && Keeper != null && Keeper.FightsWithCommands;
+
+        public bool CanGlimpse => EventsAsk && Keeper.CanGlimpse(State.Profile.Layer);
+
+        public bool CanOfferLight => EventsAsk && Keeper.LanternLight >= LayerEvents.ShrineLightCost;
+
+        private void OfferLight(int nodeId)
+        {
+            Keeper.GiveLight(LayerEvents.ShrineLightCost);
+            ChestFind found = Keeper.TakeChest(State.Profile.Layer, nodeId, LayerEvents.ShrineLightGift, forLight: true);
+            var lines = new List<string> { ExplorationText.LightOffered(LayerEvents.ShrineLightCost) };
+            if (found.Technique != null) lines.Add(ExplorationText.FoundTechnique(found.Technique));
+            lines.AddRange(found.Consumables.Select(id => ExplorationText.FoundConsumable(ExplorationText.ItemName(id))));
+            Keep(nodeId, EventKind.Shrine, lines, found);
+        }
+
+        /// <summary>Records an event the core changes nothing for.</summary>
+        private void Keep(int nodeId, EventKind kind, IReadOnlyList<string> lines, ChestFind found)
+        {
+            Events = Events.Append(new EventOutcome(State.Profile.Layer, nodeId, kind, ExplorationText.EventName(kind), true, lines, found.Cards, found.Consumables, found.Pages)).ToList();
+            Receive(found.Consumables, Events.Count - 1);
+            EventState = State;
+        }
+
         /// <summary>An event happens — the core's effect, a chest's finds through the Keeper, the record.</summary>
         // js: bridge/explorationScript/ExplorationSession.js:602
         private void ResolveEvent(int nodeId, EventKind kind, bool accept, int offerSlot = None)
@@ -469,7 +506,7 @@ namespace Exploration
             int layer = before.Profile.Layer;
             State = ExplorationReducer.ApplyEvent(before, kind, accept, offerSlot);
             var after = State;
-            if (accept && kind == EventKind.HeavyChest) ShutPath(nodeId, WildBlock.Rocks);
+            if (accept && kind == EventKind.HeavyChest && offerSlot == None) ShutPath(nodeId, WildBlock.Rocks);
 
             var found = ChestFind.None;
             if (accept && kind == EventKind.HeavyChest && Keeper != null)
@@ -542,7 +579,7 @@ namespace Exploration
             Events = Events.Concat(new[]
             {
                 new EventOutcome(layer, nodeId, kind, ExplorationText.EventName(kind), accept,
-                    lines, found.Cards, found.Consumables, found.Pages, record),
+                    lines, found.Cards, found.Consumables, found.Pages, record) { Quiet = kind == EventKind.HeavyChest && offerSlot != None },
             }).ToList();
             Receive(found.Consumables, Events.Count - 1);
             EventState = State;
@@ -614,7 +651,7 @@ namespace Exploration
             if (kind == NodeKind.Event)
             {
                 var happening = EventAt(nodeId);
-                if (happening != null && LayerEvents.HasChoice(happening.Value)) PendingEvent = new PendingEventInfo(nodeId, happening.Value);
+                if (happening != null && (EventsAsk || LayerEvents.HasChoice(happening.Value))) PendingEvent = new PendingEventInfo(nodeId, happening.Value);
                 else if (happening != null) ResolveEvent(nodeId, happening.Value, true);
             }
             if (!Trial) return;

@@ -32,7 +32,7 @@ namespace Exploration
             bool wild = state.Map.IsWild, door = session.DoorNode != ExplorationSession.None;
             string hint = entryWait ? EntryBattleHint : !mapLive ? "" : session.IsAiming ? (timed ? ClockText.AimHint : ExplorationText.AimHint)
                 : door ? (timed ? ClockText.DoorHint : WildText.DoorHint) : wild ? (timed ? ClockText.Hint : WildText.Hint)
-                : timed ? ClockText.GeneratedHint : "明るい枠のノードへ進めます。踏んだノードへは日数を使わずに移れます。";
+                : timed ? ClockText.GeneratedHint : "明るい枠の場所へ進めます。行った場所へは日数を使わずに移れます。";
             var (nextDays, daysForecast) = DaysAhead(session);
             MapLook look = wild ? MapLook.Strata : MapLooks.ForLayer(state.Profile.Layer);
             bool strata = look == MapLook.Strata;
@@ -280,12 +280,12 @@ namespace Exploration
 
         private static string NoteOf(ExplorationState state, NodeStanding standing) => standing switch
         {
-            NodeStanding.Current => "今いるノード",
+            NodeStanding.Current => "今いる場所",
             NodeStanding.Reachable when state.Clock != null => ClockText.ReachNote,
             NodeStanding.Revisit when state.Clock != null => state.Loadout.ShortHandover ? ClockText.RevisitFreeNote : ClockText.RevisitNote,
             NodeStanding.Reachable => "入ると暦が 1 日進む",
-            NodeStanding.Revisit => "踏んだノード。日数を使わずに移れる",
-            NodeStanding.Resolved => "踏んだノード",
+            NodeStanding.Revisit => "行った場所。日数を使わずに移れる",
+            NodeStanding.Resolved => "行った場所",
             _ => ExplorationText.FarNode,
         };
 

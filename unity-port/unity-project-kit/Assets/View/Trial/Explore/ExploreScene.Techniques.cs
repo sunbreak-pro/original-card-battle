@@ -109,7 +109,7 @@ namespace Trial.Explore
         private ResultsBlock TechReward(RectTransform plate, float innerW, IReadOnlyList<TechniqueChoice> choices, Func<int> chosen, Action<int> select, Rgba ink)
         {
             RectTransform body = Ui.Div(plate, "ocbg-explore-tech-reward");
-            ResultsBlock head = ResTextBlock(body, innerW, "h3", ExploreText.TechPickOne, ResFont(ResMainH3Css, ink), false, true);
+            ResultsBlock head = ResTextBlock(body, innerW, "h3", Expedition.Reward.Both ? ExploreText.TechTakeBoth : ExploreText.TechPickOne, ResFont(ResMainH3Css, ink), false, true);
             ResultsBlock list = TechChoices(body, innerW, choices, chosen, select, ink);
             UiNode.Of(list.El).Place(0f, head.H + 10f);
             float h = head.H + 10f + list.H;
@@ -128,8 +128,8 @@ namespace Trial.Explore
                 },
                 new TechniqueChoice
                 {
-                    Picture = reward.ItemId, Name = ExplorationText.ItemName(reward.ItemId), Off = !Expedition.CanTakeItem,
-                    Text = Expedition.CanTakeItem ? ExplorationText.ItemNote(reward.ItemId) : ExploreText.ItemNoRoom,
+                    Picture = reward.ItemId, Name = ExplorationText.ItemName(reward.ItemId), Off = !reward.Both && !Expedition.CanTakeItem,
+                    Text = reward.Both || Expedition.CanTakeItem ? ExplorationText.ItemNote(reward.ItemId) : ExploreText.ItemNoRoom,
                 },
             };
         }

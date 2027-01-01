@@ -74,7 +74,8 @@ namespace Trial.Explore
         /// </summary>
         private HeaderContent HeaderOf(ExplorationScreen s) => HeaderContent.ForExplore(s.LayerTitle,
             HeaderCalendar.Of(s), s.Hp, s.MaxHp, s.Stamina, s.MaxStamina,
-            Expedition.Deck.Count, s.CanOpenCards, s.CanOpenSettings, Expedition.FightsWithCommands);
+            Expedition.Deck.Count, s.CanOpenCards, s.CanOpenSettings, Expedition.FightsWithCommands)
+            .WithLight(Expedition.FightsWithCommands ? HeaderBand.LightOf(Expedition.Raw.TechniqueRecord.Dream) : (HeaderFigure?)null);
 
         // js: scenes/explore/ExploreScene.js:752
         /// <summary>drawBand(): the header again from Screen, through the setters of what changed.</summary>
@@ -86,6 +87,7 @@ namespace Trial.Explore
             if (!SameCalendar(want.Calendar, shown.Calendar)) TopHeader.SetCalendar(want.Calendar);
             if (want.Hp != shown.Hp || want.MaxHp != shown.MaxHp) TopHeader.SetHp(want.Hp, want.MaxHp);
             if (want.Stamina != shown.Stamina || want.MaxStamina != shown.MaxStamina) TopHeader.SetStamina(want.Stamina, want.MaxStamina);
+            if (want.Light?.Text != shown.Light?.Text) TopHeader.SetLight(want.Light);
             if (want.DeckCount != shown.DeckCount) TopHeader.SetDeckCount(want.DeckCount);
             foreach (HeaderButtonKind kind in HeaderButtons)
             {

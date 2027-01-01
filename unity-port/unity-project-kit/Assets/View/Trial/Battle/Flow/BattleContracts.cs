@@ -1207,6 +1207,9 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:590
         Promise ChainBanner(string title, string name, float scale, Action onOut);
 
+        /// <summary>A 精鋭 fight is announced: the company's name in a violet-ruled band, as long as EliteFight says.</summary>
+        Promise EliteBanner(string kicker, string name);
+
         /// <summary>lossWordOut(ms) (review 21): 「力尽きた」 fades as the result screen rises over it.</summary>
         // js: scenes/battle/hud.js:592
         Promise LossWordOut(float ms);
@@ -1242,6 +1245,15 @@ namespace Trial.Battle
         /// <summary>lossInk(word, inkMs, wordMs) (§5.19 順 2〜3): the ink floods up from the bottom over inkMs, then `word` comes in over wordMs.</summary>
         // js: scenes/battle/hud.js:641
         Promise LossInk(string word, float inkMs, float wordMs);
+
+        /// <summary>The end of a life of techniques (FallShow): resolved once its button stands; onWord() as the word rises.</summary>
+        Promise FallCurtain(FallTold told, bool atOnce, Action onWord, Action onButton);
+
+        /// <summary>A press before the button stands: the rest of the curtain runs by.</summary>
+        void HurryFall();
+
+        /// <summary>The flame swells and everything sinks into the dark.</summary>
+        Promise FallLeave(bool atOnce);
 
         /// <summary>setSpeedVisible(on): the header's owned cards, map and settings take a press or not. The JS's speed switch is gone: the settings change it (Koudai-san, 2026-12-31).</summary>
         // js: scenes/battle/hud.js:644

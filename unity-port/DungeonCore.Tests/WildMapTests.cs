@@ -383,6 +383,7 @@ public class WildMapTests
         WildPlace place = Place();
         int refused = WildRules.KindWeights(1, place, new[] { Met(2, EventKind.HeavyChest, false) })[NodeKind.Elite];
         Assert.That(WildRules.KindWeights(1, place, new[] { Met(2, EventKind.HeavyChest) })[NodeKind.Elite], Is.GreaterThan(refused));
+        Assert.That(WildRules.KindWeights(1, place, new[] { Met(2, EventKind.HeavyChest) with { Quiet = true } })[NodeKind.Elite], Is.EqualTo(refused));
     }
 
     [Test]
@@ -393,8 +394,8 @@ public class WildMapTests
         var rng = new SeededRng(7);
         for (int i = 0; i < draws; i++)
             if (WildRules.DrawEncounter(NodeKind.Battle, 1, Place(row: 1), None, rng)!.EnemyIds.Count() > 1) several++;
-        // fourteen groups at 8 beside seven enemies at 20
-        Assert.That(100.0 * several / draws, Is.EqualTo(100.0 * 112 / 252).Within(2.5));
+        // twelve groups at 8 beside seven enemies at 20
+        Assert.That(100.0 * several / draws, Is.EqualTo(100.0 * 96 / 236).Within(2.5));
         Assert.That(LayerEncounters.Of(1).Normal.All(e => e.EnemyIds.Count() == 1), Is.True, "the entry draws from here: one enemy");
     }
 

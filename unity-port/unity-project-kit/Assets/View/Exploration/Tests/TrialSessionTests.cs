@@ -1239,7 +1239,21 @@ namespace Exploration.Tests
 
         public bool FightsWithCommands { get; set; }
 
-        public ChestFind TakeChest(int layer, int nodeId, ChestContents contents)
+        public int LanternLight { get; set; }
+
+        public void GiveLight(int light) => LanternLight -= light;
+
+        public bool CanGlimpse(int layer) => Glimpsed.Count == 0;
+
+        public List<int> Glimpsed { get; } = new List<int>();
+
+        public string Glimpse(int layer)
+        {
+            Glimpsed.Add(layer);
+            return "手記";
+        }
+
+        public ChestFind TakeChest(int layer, int nodeId, ChestContents contents, bool forLight = false)
         {
             Chests.Add((layer, nodeId, contents));
             if (FightsWithCommands) return new ChestFind(null, null, contents.Pages, false, contents.Cards > 0 ? "影牙" : null);

@@ -247,8 +247,8 @@ namespace DungeonCore.Tests
             Assert.That(table.Groups.Select(e => $"{e}@{e.Fights[0].HpPercent}"), Is.EqualTo(new[]
             {
                 "twig_imp+twig_imp+twig_imp@100", "twig_imp+forest_pelter+forest_pelter@100", "twig_imp+twig_imp+forest_piper@100",
-                "twig_imp+forest_pelter+forest_piper@100", "polearm_warped+forest_pelter@70", "polearm_warped+forest_piper@70",
-                "shadow_hound+forest_pelter@70", "shadow_hound+forest_piper@70", "forest_slime+forest_pelter@70",
+                "twig_imp+forest_pelter+forest_piper@100", "polearm_warped+forest_pelter@70",
+                "shadow_hound+forest_pelter@70", "forest_slime+forest_pelter@70",
                 "twig_imp+sprout_stag@70", "twig_imp+mushroom_folk@70", "snare_bloom+forest_pelter@70",
                 "twig_imp+great_moth@70", "twig_imp+twig_imp+polearm_warped@70",
             }));

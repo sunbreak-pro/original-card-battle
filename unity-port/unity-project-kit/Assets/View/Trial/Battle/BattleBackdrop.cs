@@ -110,6 +110,9 @@ namespace Trial.Battle
         private bool _drawnStill;
         private Action _off;
 
+        /// <summary>A 精鋭 is fought in a darker, violet air (battle-visual-v1.md §4.15).</summary>
+        private const string EliteShadeCss = "background: rgba(12,7,26,.34);";
+
         private BattleBackdrop(BattleViewEnv env, int layerNo)
         {
             _env = env;
@@ -189,6 +192,7 @@ namespace Trial.Battle
 
             // ---- the horizon (layout.md: y 556) ----
             BoxGraphic.Make(_root, HorizonCss, 0f, HorizonTop, W, 1f, "ocbg-battle-horizon");
+            if (_env != null && _env.NodeKind == BattleNodeKind.Elite) BoxGraphic.Make(_root, EliteShadeCss, 0f, 0f, W, H, "ocbg-battle-elite-shade");
         }
 
         /// <summary>

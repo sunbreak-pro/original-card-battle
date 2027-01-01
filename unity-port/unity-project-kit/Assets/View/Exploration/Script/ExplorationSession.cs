@@ -452,6 +452,8 @@ namespace Exploration
                 case ScreenAction.AcceptEvent:
                 case ScreenAction.DeclineEvent:
                 case ScreenAction.OfferItem:
+                case ScreenAction.LookIntoWater:
+                case ScreenAction.OfferLight:
                 case ScreenAction.TakeFound:
                 case ScreenAction.LeaveFound:
                 case ScreenAction.ChooseSurvey:

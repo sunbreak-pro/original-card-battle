@@ -31,6 +31,26 @@ namespace Trial.Bridge.Tests
         // ---- after a fall ----
 
         [Test]
+        public void TheBand_ShowsTheLight_AndDoesNotNameTheFall()
+        {
+            DreamRecord two = DreamRecord.Empty.Gain(2);
+            HeaderContent band = HeaderContent.ForDream(Stay(Fallen(CommandRecord.Empty.WithDream(two))));
+            Assert.That((band.Light?.Text, band.Tags.Count), Is.EqualTo(("2/3", 0)));
+            Assert.That(HeaderContent.ForMapInBattle(HeaderContent.ForBattle("第 1 層", 1, 1, 1, null, 30, 30, 3, 3, hasMap: true, commands: true).WithLight(band.Light)).Light?.Text, Is.EqualTo("2/3"));
+            Assert.That(DepartGate.BandOf(0, null, commands: true).Light?.Text, Is.EqualTo("0/3"));
+            Assert.That(DepartGate.BandOf(20).Light, Is.Null, "the card battle's explorer carries no lantern");
+        }
+
+        [Test]
+        public void TheWordsOfAFall_TellWhatIsKept()
+        {
+            CommandRecord bare = CommandRecord.Empty, kept = bare.WithShards(1).WithDream(DreamRecord.Empty.Gain(2));
+            Assert.That(FallWords.ToDream, Is.EqualTo("再び夢の中へ"));
+            Assert.That(FallWords.Lines(1, "走竜", bare, new string[0]), Is.EqualTo(new[] { "第 1 層で、走竜に倒された。" }));
+            Assert.That(FallWords.Lines(1, "走竜", kept, new[] { "突き", "霞" }).Skip(1), Is.EqualTo(new[] { "灯 2つと、石板のかけら 1つは、失われない。", "戦いの中で、新しい技「突き」「霞」を見つけた。" }));
+        }
+
+        [Test]
         public void AfterAFall_EverySwordMayBePulled_AndTheFireWakesAtOnce()
         {
             FallStay stay = Stay(Fallen(new CommandRecord(new[] { new ChainUse("c_split", 3), new ChainUse("c_shadow", 1) })));

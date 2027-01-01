@@ -58,6 +58,9 @@ namespace Trial.Battle
         public HeaderCalendar Calendar;
 
         public int DeckCount;
+
+        /// <summary>The lantern's light, which a fight does not change; null: none to show.</summary>
+        public HeaderFigure? Light;
     }
 
     // js: scenes/battle/hud.js:105 (createHud)
@@ -229,6 +232,7 @@ namespace Trial.Battle
         private readonly HudPlayerPanel _playerFacade;
         private readonly HudResultCard _result;
         private readonly HudLossInk _lossInk;
+        private readonly HudFallCurtain _fall;
         private readonly HudChainBanner _chainBanner;
         private readonly OmenForwarder _omen;
         private readonly Action _offFrame;
@@ -293,7 +297,7 @@ namespace Trial.Battle
             _header = HeaderBar.Create(env.Layer.Hud,
                 HeaderContent.ForBattle(string.IsNullOrEmpty(h.LayerTitle) ? HudChrome.LayerWord(env.LayerNo) : h.LayerTitle,
                     0, _opts.ChainIndex, _opts.ChainTotal, h.Calendar, 0, 0, 0, 0,
-                    canOpenSettings: _opts.SettingsInBattle, hasMap: _opts.OnMap != null, deckCount: _opts.OnCards != null ? h.DeckCount : (int?)null, commands: _opts.Commands),
+                    canOpenSettings: _opts.SettingsInBattle, hasMap: _opts.OnMap != null, deckCount: _opts.OnCards != null ? h.DeckCount : (int?)null, commands: _opts.Commands).WithLight(h.Light),
                 new HeaderActions
                 {
                     OnOwnedCards = () => _opts.OnCards?.Invoke(),
@@ -345,6 +349,7 @@ namespace Trial.Battle
             _endTurn = HudEndTurn.Create(env, () => _opts.OnEndTurn?.Invoke(), opts.Commands);
             _result = HudResultCard.Create(env);
             _lossInk = HudLossInk.Create(env);
+            _fall = new HudFallCurtain(env);
             _chainBanner = HudChainBanner.Create(env);
 
             // ---- follow the figures: the frame's real time ----
@@ -1121,6 +1126,8 @@ namespace Trial.Battle
 
         /// <summary>§2.5 / §5.18 順 6 (review 21): a chain's next fight opens with 「n 戦目」 and its enemy's name over the dark board.</summary>
         // js: scenes/battle/hud.js:590
+        public Promise EliteBanner(string kicker, string name) => HudChrome.PlayEliteBanner(_env, kicker, name);
+
         public Promise ChainBanner(string title, string name, float scale, Action onOut) =>
             _chainBanner.Play(title, name, scale, onOut == null ? (Action<float>)null : _ => onOut());
 
@@ -1221,6 +1228,12 @@ namespace Trial.Battle
         /// <summary>battle_ui_ux_v2 §5.19 順 2〜3: the ink floods up from the bottom over `inkMs`, then `word` comes in over `wordMs`.</summary>
         // js: scenes/battle/hud.js:641
         public Promise LossInk(string word, float inkMs, float wordMs) => _lossInk.Show(word, inkMs, wordMs);
+
+        public Promise FallCurtain(FallTold told, bool atOnce, Action onWord, Action onButton) => _fall.Fall(told, atOnce, onWord, onButton);
+
+        public void HurryFall() => _fall.Hurry();
+
+        public Promise FallLeave(bool atOnce) => _fall.Leave(atOnce);
 
         /// <summary>The owned cards, the map and the settings take a press or not: off once the battle is over.</summary>
         // js: scenes/battle/hud.js:644
@@ -1393,6 +1406,7 @@ namespace Trial.Battle
             _header.Destroy();
             _result.Destroy();
             _lossInk.Destroy();
+            _fall.Destroy();
             _chainBanner.Destroy();
             foreach (RectTransform el in _flights) if (el) Ui.Remove(el);
             _flights.Clear();

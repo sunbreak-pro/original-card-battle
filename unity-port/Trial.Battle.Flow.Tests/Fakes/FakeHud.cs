@@ -245,6 +245,14 @@ namespace Trial.Battle.Flow.Tests.Fakes
             ResultUpAt = _env.Real.Now;
         }
 
+        public readonly List<string> EliteBanners = new List<string>();
+
+        public Promise EliteBanner(string kicker, string name)
+        {
+            EliteBanners.Add(name);
+            return Promise.Resolved();
+        }
+
         public Promise ChainBanner(string title, string name, float scale, Action onOut)
         {
             ChainBanners.Add((title, name, scale));
@@ -267,6 +275,25 @@ namespace Trial.Battle.Flow.Tests.Fakes
             LossWords.Add(word);
             return _env.Clock.Wait(inkMs + wordMs);
         }
+
+        public FallTold Fell;
+        public Action FallButton;
+        public IReadOnlyList<string> FellLines;
+        public int Hurried, LeftAt = -1;
+        private FallShow _fall;
+
+        public Promise FallCurtain(FallTold told, bool atOnce, Action onWord, Action onButton)
+        {
+            Fell = told;
+            FallButton = onButton;
+            FellLines = told.Lines?.Invoke() ?? new string[0];
+            _fall = new FallShow(told.Word.Length, FellLines.Count, told.Light);
+            _env.Real.Wait(atOnce ? 0f : _fall.WordAt).Then(() => onWord()).Forget();
+            return _env.Real.Wait(atOnce ? 0f : _fall.ReadyAt);
+        }
+
+        public void HurryFall() => Hurried++;
+        public Promise FallLeave(bool atOnce) => _env.Real.Wait(atOnce ? 0f : FallShow.LeaveMs).Then(() => LeftAt = (int)_env.Real.Now);
 
         public void SetSwitches(bool on) => SwitchesOn = on;
         public bool ClosePinned() => false;

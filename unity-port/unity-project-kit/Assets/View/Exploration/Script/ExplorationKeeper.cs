@@ -18,7 +18,20 @@ namespace Exploration
         /// A 重い宝箱 accepted on this node of this layer: draws what it holds (the card pile's deal, the
         /// consumables, the pages) and keeps it. The session puts the consumables into the slots.
         /// </summary>
-        ChestFind TakeChest(int layer, int nodeId, ChestContents contents);
+        /// <param name="forLight">At a 石の祭壇, 灯 was offered and not an item: it gives none back.</param>
+        ChestFind TakeChest(int layer, int nodeId, ChestContents contents, bool forLight = false);
+
+        /// <summary>灯 in the lantern; 0 in a life without one.</summary>
+        int LanternLight { get; }
+
+        /// <summary>Offers <paramref name="light"/> of the lantern's 灯.</summary>
+        void GiveLight(int light);
+
+        /// <summary>The journal lacks a move of this layer's boss.</summary>
+        bool CanGlimpse(int layer);
+
+        /// <summary>Writes the next move of this layer's boss into the journal and returns the line that says so.</summary>
+        string Glimpse(int layer);
 
         /// <summary>The fights are fought with techniques, so a chest holds one in place of a card (command_battle_v1 §7.3).</summary>
         bool FightsWithCommands { get; }

@@ -132,7 +132,7 @@ namespace Trial.Meta
             ArtImage.Lay(parent, StoneArt.Part(name), 0f, 0f, JournalBookOf.BookW, JournalBookOf.BookH, 0f, 0f, 1f, 1f, name);
 
         private static TextStyle Body(float size, Rgba color, int weight = 400, float line = 1.45f) =>
-            new TextStyle { Family = Family.Body, Weight = weight, Size = size, LineHeight = size * line, Color = color, WhiteSpace = WhiteSpace.PreLine };
+            new TextStyle { Family = Family.Body, Weight = weight, Size = size, LineHeight = size * line, Color = color, WhiteSpace = WhiteSpace.PreLine, AutoPhrase = true };
 
         private static TextStyle TextOf(string css) => MetaStyle.Text(WashiColorCss + css);
 
@@ -324,10 +324,13 @@ namespace Trial.Meta
         private static float GapOver(JournalBlock b) => b.Kind == JournalBlockKind.Heading ? 20f : b.Kind == JournalBlockKind.Entry ? 10f : 12f;
 
         private static readonly TextStyle TitleStyle = StoneArt.Display(50f, Ink).WithLineHeight(62f), HeadingStyle = StoneArt.Display(24f, Ink).WithLineHeight(30f),
-            EntryName = StoneArt.Display(26f, Ink).WithLineHeight(34f), EntryAside = Body(19f, Sub, 700), EntryText = Body(20f, Ink), EntryStrong = Body(20f, Rust, 700), Prose = Body(22f, Ink, 400, 1.55f);
+            EntryName = StoneArt.Display(26f, Ink).WithLineHeight(34f), EntryAside = Body(19f, Sub, 700), EntryText = Body(20f, Ink), EntryStrong = Body(20f, Rust, 700), Prose = Body(22f, Ink, 400, 1.55f), SchoolProse = Body(19f, Ink, 400, 1.4f);
         private const float EntryPadX = 14f, EntryPadY = 9f;
 
         private static float EntryTextW(JournalBlock b) => JournalBookOf.PageW - EntryPadX * 2f - (b.Icon.Length > 0 ? ItemSize + 14f : 0f);
+
+        // A 流派's page keeps its room for the frames under the words.
+        private TextStyle TextStyleHere => _spread.Ranks != null ? SchoolProse : Prose;
 
         private float HeightOf(JournalBlock b)
         {
@@ -335,7 +338,7 @@ namespace Trial.Meta
             {
                 case JournalBlockKind.Title: return TitleStyle.LineHeightPx;
                 case JournalBlockKind.Heading: return HeadingStyle.LineHeightPx + 8f;
-                case JournalBlockKind.Text: return Ocb.TextHeight(b.Text, Prose, JournalBookOf.PageW);
+                case JournalBlockKind.Text: return Ocb.TextHeight(b.Text, TextStyleHere, JournalBookOf.PageW);
                 case JournalBlockKind.Picture: return PictureOf(b) ? PictureH : 0f;
                 case JournalBlockKind.Link: return LinkH;
                 case JournalBlockKind.Memo: return LeavesY - JournalBookOf.PageTop;
@@ -370,7 +373,7 @@ namespace Trial.Meta
                     Head(words, b.Name, x, y, w);
                     return;
                 case JournalBlockKind.Text:
-                    Label.Make(words, b.Text, Prose, x, y, w, Ocb.TextHeight(b.Text, Prose, w));
+                    Label.Make(words, b.Text, TextStyleHere, x, y, w, Ocb.TextHeight(b.Text, TextStyleHere, w));
                     return;
                 case JournalBlockKind.Picture:
                 {
@@ -432,20 +435,24 @@ namespace Trial.Meta
         /// <summary>A 流派's 派生技: the four ranks side by side, two to a page, a dashed frame for each one not found yet.</summary>
         private void DrawRanks(RectTransform words)
         {
-            const float w = (JournalBookOf.PageW - RankGap) / 2f, inner = w - EntryPadX * 2f;
+            const float w = (JournalBookOf.PageW - RankGap) / 2f, inner = w - EntryPadX * 2f, foot = RanksY + 50f + 4f * RankRowH + 3f * RowGap;
+            // The frames begin under the words above them and share what is left, as low as the longest words push them.
+            float top = Math.Max(RanksY, Flow()[0].Max(b => b.Y + HeightOf(b.Block)) + 14f);
+            int most = Math.Max(4, _spread.Ranks.Max(r => r.Chains.Count));
+            float rowH = (foot - top - 50f - (most - 1) * RowGap) / most;
             for (int i = 0; i < _spread.Ranks.Count; i++)
             {
                 (string rank, IReadOnlyList<JournalBlock> chains) = _spread.Ranks[i];
-                float x = (i < 2 ? JournalBookOf.LeftX : JournalBookOf.RightX) + i % 2 * (w + RankGap), y = RanksY;
+                float x = (i < 2 ? JournalBookOf.LeftX : JournalBookOf.RightX) + i % 2 * (w + RankGap), y = top;
                 Head(words, rank, x, y, w);
                 y += HeadingStyle.LineHeightPx + 20f;
                 foreach (JournalBlock c in chains)
                 {
-                    RectTransform el = BoxGraphic.Make(words, c == null ? EmptyCss : FrameCss, x, y, w, RankRowH, c == null ? "unfound" : "chain").rectTransform;
-                    y += RankRowH + RowGap;
+                    RectTransform el = BoxGraphic.Make(words, c == null ? EmptyCss : FrameCss, x, y, w, rowH, c == null ? "unfound" : "chain").rectTransform;
+                    y += rowH + RowGap;
                     if (c == null) continue;
                     TextStyle aside = Body(16f, Sub, 700), strong = Body(17f, Rust, 700, 1.38f), text = Body(18f, Ink, 400, 1.38f);
-                    float asideW = c.Aside.Length == 0 ? 0f : Ocb.TextWidth(c.Aside, aside) + 2f, room = RankRowH - EntryPadY * 2f - 34f;
+                    float asideW = c.Aside.Length == 0 ? 0f : Ocb.TextWidth(c.Aside, aside) + 2f, room = rowH - EntryPadY * 2f - 34f;
                     Fitted(el, c.Name, EntryName, EntryPadX, EntryPadY, inner - (asideW > 0f ? asideW + 8f : 0f));
                     if (asideW > 0f) Label.Make(el, c.Aside, aside, w - EntryPadX - asideW, EntryPadY + 7f, asideW, aside.LineHeightPx);
                     float strongH = Lines(c.Strong, strong, inner);

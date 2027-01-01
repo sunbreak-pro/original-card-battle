@@ -5,6 +5,7 @@
 // DungeonCore, DungeonContent, Depiction.OmenDisclosure), so a rule that changes fails there until the text follows.
 // The pages carry no trait words (#1022 / #1039 take them off the screens) and no word for a life or a generation.
 using System.Collections.Generic;
+using System.Linq;
 using Journal;
 
 namespace Trial.Script
@@ -65,7 +66,7 @@ namespace Trial.Script
             new JournalRow("探索で減るもの",
                 "1 つの層には、3 日目の夜までいられる。昼は 4 回、夜は 3 回動くと終わり、通った場所へ戻る移動も 1 回と数える。残りは画面の上に出る。\n"
                 + "3 日目が終わると、次に動いたときに、強くなった階層ボスとの戦闘になる。先に階層ボスを倒して次の層へ降りると、また 1 日目の昼から始まる。\n"
-                + "地図で 1 回移動するたびに、スタミナが 1 減る。通ったノードへ戻るときも減る。0 になっても移動はできる。\n"
+                + "地図で 1 回移動するたびに、スタミナが 1 減る。通った場所へ戻るときも減る。0 になっても移動はできる。\n"
                 + "消耗品は、使うとなくなる。"),
             new JournalRow("昼と夜、過ごした時間",
                 "夜は敵に出会いやすい。そのかわり、夜に勝って選んだ新しい札は、1 段上がった状態で手に入る。\n"
@@ -139,7 +140,11 @@ namespace Trial.Script
             new JournalRow("昼と夜、過ごした時間",
                 "夜は敵に出会いやすい。\n"
                 + "時間がたつほど、敵の HP と攻撃が少しずつ上がり、良い出来事に出会いやすくなる。層の入口の敵だけは、いつもより弱い。"),
-            CarryRows[4],
+            new JournalRow("回復する手段",
+                "・戦闘に勝つたびに、スタミナが 5 戻る。\n"
+                + "・休める場所では、昼に休むとスタミナが最大まで戻り、最大スタミナも 2 増える。夜は灰の夢へ行き、火で休むと、HP が最大の 30% とスタミナの全部が戻って朝になる。光る剣を抜くと、戻らずに夜のまま目を覚ます。\n"
+                + "・階層ボスを倒したあとも、灰の夢で休める。\n"
+                + string.Join("\n", CarryRows[4].Text.Split('\n').Skip(3))),
         };
 
         public static readonly IReadOnlyList<JournalRow> CommandGrowthRows = new[]
@@ -152,7 +157,7 @@ namespace Trial.Script
             new JournalRow("派生技を覚える",
                 "派生技を 3 回出すと、覚えられるようになる。覚えるのは、休める場所か拠点。覚えた派生技は、スタミナ 1 で最後の一撃だけを出す技になり、アタックの枠を 1 つ使う。"),
             new JournalRow("勝ったあと",
-                "戦闘に勝つたびに、石板のかけらか、アイテム 1 つのどちらかを選ぶ。石板のかけらは、拠点で「灯の石板」を育てる素材で、倒れても残る。"),
+                "戦闘に勝つたびに、石板のかけらか、アイテム 1 つのどちらかを選ぶ。石板のかけらは、灰の夢にある石板を育てる素材で、倒れても残る。"),
             new JournalRow("倒れたとき",
                 "見つけた技は使えなくなり、はじめの 7 つと、覚えた派生技だけが残る。技の育ち具合も残る。"
                 + "使えなくなった技は、「戦いの支度」に出る条件を戦いの中で満たすと、次の支度からまた使える。探索で見つけ直してもよい。"),

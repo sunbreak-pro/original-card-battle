@@ -44,6 +44,11 @@ namespace DungeonCore
         /// <summary>§5 特殊な食事: 「代わりに HP が最大の 10% 減る」.</summary>
         public const int MealHpPercent = 10;
 
+        /// <summary>§5 石の祭壇: 灯 asked for in place of a consumable, and what it gives. Both are a first proposal, not measured in play.</summary>
+        public const int ShrineLightCost = 2;
+
+        public static readonly ChestContents ShrineLightGift = new ChestContents(1, 0, 0);
+
         private static readonly EventKind[] Order = { EventKind.Spring, EventKind.HeavyChest, EventKind.StrangeMeal };
 
         // §5's weights in EventKind order (泉 / 重い宝箱 / 特殊な食事), layer 1 first. Layers 4〜6 hold event nodes too

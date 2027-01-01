@@ -42,13 +42,13 @@ namespace Exploration
 
         public const string ReachNote = "進むと時間がたつ";
 
-        public const string RevisitNote = "踏んだノード。戻る移動でも時間がたつ";
+        public const string RevisitNote = "行った場所。戻る移動でも時間がたつ";
 
-        public const string RevisitFreeNote = "踏んだノード。帰り道の糸で、時間がたたずに戻れる";
+        public const string RevisitFreeNote = "行った場所。帰り道の糸で、時間がたたずに戻れる";
 
         public const string Hint = "矢印の方角か、印の付いた場所へ進めます。通った所へ戻る移動でも、時間がたちます。";
 
-        public const string GeneratedHint = "明るい枠のノードへ進めます。踏んだノードへ戻る移動でも、時間がたちます。";
+        public const string GeneratedHint = "明るい枠の場所へ進めます。行った場所へ戻る移動でも、時間がたちます。";
 
         public const string DoorHint = "休める場所が見つかりました。どうするかを選んでください。";
 
@@ -56,7 +56,7 @@ namespace Exploration
 
         public const string DeclineNote = "何も変わらない";
 
-        public const string AimHint = "標の石: 跳ぶ先の、まだ踏んでいないノードを選ぶ（1 回動いたことになる。Esc でやめる）";
+        public const string AimHint = "標の石: 跳ぶ先の、まだ行っていない場所を選ぶ（1 回動いたことになる。Esc でやめる）";
 
         public const string JumpNote = "標の石で跳べる。1 回動いたことになる";
 
