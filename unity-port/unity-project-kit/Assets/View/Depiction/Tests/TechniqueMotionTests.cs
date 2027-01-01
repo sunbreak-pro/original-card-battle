@@ -102,6 +102,9 @@ namespace Depiction.Tests
             Assert.That(TechniqueMotions.For(Technique("calm"), 3), Is.EqualTo(("calm", true)), "no blow: it plays at once");
             Assert.That(TechniqueMotions.For(Technique("ford", Walk(2)), 3).Motion, Is.EqualTo("ford_b"));
             Assert.That(TechniqueMotions.For(Technique("ford", Walk(4)), 3).Motion, Is.EqualTo("ford"));
+            Assert.That(TechniqueMotions.For(Technique("divert"), 3).Motion, Is.EqualTo("divert"));
+            Assert.That(TechniqueMotions.For(Technique("divert", Walk(1)), 3).Motion, Is.EqualTo("divert_x"), "driven back by what cannot be pushed");
+            Assert.That(TechniqueMotions.For(Technique("surge", blow, Walk(1)), 3), Is.EqualTo(("surge_x", false)));
             var chain = new DepictionEvent { Kind = DepictionEventKind.Chain, ChainId = "c_moon", Cues = new System.Collections.Generic.List<Cue> { blow } };
             Assert.That(TechniqueMotions.For(chain, 3), Is.EqualTo(("f_moon", false)));
             var card = new DepictionEvent { Kind = DepictionEventKind.PlayCard, CardId = "kesa", Cues = new System.Collections.Generic.List<Cue> { blow } };

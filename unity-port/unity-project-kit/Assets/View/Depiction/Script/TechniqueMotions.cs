@@ -44,6 +44,7 @@ namespace Depiction
         {
             if (id == null) return null;
             if (id == "ford" && stepsBack) return "ford_b";
+            if (stepsBack && Rows.ContainsKey(id + "_x")) return id + "_x"; // driven back by an enemy that cannot be pushed
             if (Finish.TryGetValue(id, out string finish)) return finish;
             return Rows.ContainsKey(id) ? id : null;
         }

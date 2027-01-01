@@ -128,6 +128,21 @@ namespace CommandCore.Tests
         }
 
         [Test]
+        public void TheWaterSchool_AsksForAWideningGap()
+        {
+            var rng = new SeededRng(1);
+            var battle = Boards.Open("near", 1, 6, new[] { "leap", "divert", "calm" }, foeCell: 7);
+            var leap = CommandLoop.Use(battle, "leap", rng);
+            Assert.That(CommandFeats.Earned(leap.Events), Does.Not.Contain("wade"), "three cells");
+            var push = CommandLoop.Use(leap.State, "divert", rng);
+            var turn = leap.Events.Concat(push.Events).ToList();
+            Assert.That(CommandFeats.Earned(turn), Does.Contain("wade"), "five cells");
+            Assert.That(CommandFeats.Earned(turn), Does.Not.Contain("float"));
+            var end = CommandLoop.EndTurn(push.State, rng);
+            Assert.That(CommandFeats.Earned(turn.Concat(end.Events).ToList()), Does.Contain("float"), "the blow fell short after a step back");
+        }
+
+        [Test]
         public void TheFireSchool_AsksForFocusAndStaminaLeft()
         {
             Assert.Multiple(() =>

@@ -21,11 +21,12 @@ namespace CommandCore
         public const int RootBlocks = 3;
         public const int RainBursts = 2;
         public const int FordGap = 5;
+        public const int WadeCells = 4;
         public const int EddyTide = CommandRules.TideMax;
         public const int FocusTurns = 2;
         public const int EmberTurns = 3;
 
-        private static readonly string[] Schools = { "sew", "fang", "haze", "drop", "draw", "root", "rain", "ford", "eddy", "scorch", "ember" };
+        private static readonly string[] Schools = { "sew", "fang", "haze", "drop", "draw", "root", "rain", "ford", "wade", "float", "eddy", "scorch", "ember" };
 
         /// <summary>The techniques earned by the events of one fight so far, of every 流派: first the common ones, in the order of <see cref="LineageCatalog.Common"/>.</summary>
         public static IReadOnlyList<string> Earned(IReadOnlyList<BattleEvent> fight)
@@ -35,22 +36,25 @@ namespace CommandCore
             var taken = new Dictionary<int, int>();
             CommandDef? technique = null;
             EnemyActionDef? action = null;
-            bool movedBefore = false, moved = false, focused = false, hit = false;
-            int used = 0, attacks = 0, cells = 0, gap = 0, bank = 0, focus = 0, dry = 0, left = 0, calm = 0, blocks = 0, bursts = 0;
+            bool movedBefore = false, moved = false, focused = false, hit = false, back = false;
+            int target = 0, used = 0, attacks = 0, cells = 0, gap = 0, bank = 0, focus = 0, dry = 0, left = 0, calm = 0, blocks = 0, bursts = 0, opened = 0, opening = 0;
             foreach (var e in fight)
             {
                 switch (e)
                 {
                     case TurnStarted { Actor: Actor.Player }:
-                        used = attacks = cells = 0;
-                        moved = hit = false;
+                        used = attacks = cells = opened = opening = 0;
+                        moved = hit = back = false;
                         technique = null;
                         break;
                     case CommandUsed use:
                         technique = use.Command;
+                        target = use.Unit;
                         movedBefore = moved;
                         moved = false;
                         gap = 0;
+                        opened += Math.Max(0, opening);
+                        opening = 0;
                         taken.Clear();
                         if (++used >= KnotTechniques) earned.Add("knot");
                         focused = focus > 0;
@@ -69,6 +73,14 @@ namespace CommandCore
                         moved = true;
                         cells += Math.Abs(step.To - step.From);
                         if (cells >= FangCells) earned.Add("fang");
+                        back |= step.To < step.From;
+                        if (technique == null) break;
+                        opening += step.From - step.To;
+                        if (opened + opening >= WadeCells) earned.Add("wade");
+                        break;
+                    case CellsMoved { Actor: Actor.Enemy, Pushed: true } push when technique != null && push.Unit == target:
+                        opening += push.To - push.From;
+                        if (opened + opening >= WadeCells) earned.Add("wade");
                         break;
                     case DamageDealt { Actor: Actor.Player } blow when technique != null:
                         taken[blow.Unit] = (taken.TryGetValue(blow.Unit, out int sum) ? sum : 0) + blow.Damage;
@@ -102,6 +114,7 @@ namespace CommandCore
                         action = executed.Action;
                         break;
                     case ActionWhiffed _:
+                        if (back && action != null && CommandLoop.IsAttack(action)) earned.Add("float");
                         if (hit && action != null && CommandLoop.IsAttack(action)) earned.Add("haze");
                         break;
                     case ReserveChecked { Actor: Actor.Player } end:
