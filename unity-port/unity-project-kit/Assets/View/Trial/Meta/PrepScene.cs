@@ -290,7 +290,7 @@ namespace Trial.Meta
         // A technique's button as the battle has it, with the picture of its kind in the number's place.
         private TechniquePlate LayTechnique(RectTransform el, TechniqueEntry entry, float w, float h, bool held)
         {
-            const float icon = 36f * PrepTable.SeatScale, pad = 15f;
+            const float icon = 36f * PrepTable.SeatScale, pad = 12f * PrepTable.SeatScale;
             TechniquePlate plate = TechniquePlate.Lay(el, entry.Lineage, entry.Corners, w, h);
             StoneState state = held ? StoneState.Chosen : StoneState.Plain;
             plate.Show(state, _prep.RankOf(entry.Id));

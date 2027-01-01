@@ -252,16 +252,16 @@ namespace Depiction.Bridge
             return tile;
         }
 
-        /// <summary>The one number of the button, and the picture that says what it counts.</summary>
+        /// <summary>The one number of the button, and the picture that says what it counts; no number has a sign (ui-design-base-v1 §6.1).</summary>
         private static (CommandIcon, string) BadgeOf(CommandDef def, CommandLook look, int steps)
         {
             if (look.Power > 0) return (CommandIcon.Attack, (look.Power + look.Extra).ToString());
-            if (look.Focus > 0 || def.Heft > 0) return (CommandIcon.Focus, "+" + look.Focus);
+            if (look.Focus > 0 || def.Heft > 0) return (CommandIcon.Focus, look.Focus.ToString());
             if (def.Sews) return (CommandIcon.Sew, "");
-            if (def.Tide > 0) return (CommandIcon.Tide, "+" + def.Tide);
+            if (def.Tide > 0) return (CommandIcon.Tide, def.Tide.ToString());
             if (def.Kind == CommandKind.Skill && steps != 0) return (steps > 0 ? CommandIcon.Forward : CommandIcon.Back, Math.Abs(steps).ToString());
             if (def.Pull > 0) return (CommandIcon.Back, def.Pull.ToString());
-            if (def.NextRecovery > 0) return (CommandIcon.Breath, "+" + def.NextRecovery);
+            if (def.NextRecovery > 0) return (CommandIcon.Breath, def.NextRecovery.ToString());
             return (CommandIcon.Guard, look.Guard > 0 ? look.Guard.ToString() : "");
         }
 
