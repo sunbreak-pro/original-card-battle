@@ -92,28 +92,36 @@ namespace DungeonCore
         }
     }
 
-    /// <summary>One layer's pools. Each pool is drawn from uniformly.</summary>
+    /// <summary>One layer's pools. Each is drawn from uniformly, but the normal fights of a wood by <see cref="WildRules.FightWeight"/>.</summary>
     public sealed class LayerEncounterTable
     {
-        public LayerEncounterTable(int layer, IReadOnlyList<Encounter> normal, IReadOnlyList<Encounter> elite, IReadOnlyList<Encounter> boss, IReadOnlyList<Encounter>? groups = null)
+        public LayerEncounterTable(int layer, IReadOnlyList<Encounter> normal, IReadOnlyList<Encounter> elite, IReadOnlyList<Encounter> boss, IReadOnlyList<Encounter>? weak = null, IReadOnlyList<Encounter>? strong = null)
         {
             if (layer < 1 || layer > Lair.LayerCount) throw new ArgumentOutOfRangeException(nameof(layer));
             Layer = layer;
             Normal = Freeze(normal, nameof(normal));
             Elite = Freeze(elite, nameof(elite));
             Boss = Freeze(boss, nameof(boss));
-            Groups = new ReadOnlyCollection<Encounter>((groups ?? Array.Empty<Encounter>()).ToArray());
+            Weak = weak == null ? Normal : Freeze(weak, nameof(weak));
+            Strong = strong == null ? Normal : Freeze(strong, nameof(strong));
+            Groups = new ReadOnlyCollection<Encounter>(Weak.Concat(Strong).Where(e => e.EnemyIds.Count() > 1).ToArray());
         }
 
         public int Layer { get; }
 
-        /// <summary>通常戦闘. Also what a 死亡地点の痕跡 would replace, once #106 fills it.</summary>
+        /// <summary>通常戦闘 with one enemy, all of them. Also what a 死亡地点の痕跡 would replace, once #106 fills it.</summary>
         public IReadOnlyList<Encounter> Normal { get; }
 
         /// <summary>
-        /// 通常戦闘 with several enemies at once. Drawn beside <see cref="Normal"/> on a place entered on the way
-        /// (<see cref="WildRules.DrawEncounter"/>), never on the layer's entry. Empty on the layers that have none.
+        /// 通常戦闘 by day until the last, singles and groups together (encounters_and_rewards_v4.md §2.1, 2027-01-02 Koudai-san).
+        /// A layer whose fights are not split has <see cref="Normal"/> here and in <see cref="Strong"/>.
         /// </summary>
+        public IReadOnlyList<Encounter> Weak { get; }
+
+        /// <summary>通常戦闘 by night and on the last day (<see cref="LayerClock.MeetsStrong"/>).</summary>
+        public IReadOnlyList<Encounter> Strong { get; }
+
+        /// <summary>The fights of <see cref="Weak"/> and <see cref="Strong"/> with several enemies at once.</summary>
         public IReadOnlyList<Encounter> Groups { get; }
 
         /// <summary>精鋭.</summary>
@@ -189,7 +197,7 @@ namespace DungeonCore
 
         /// <summary>
         /// §2.2: the HP of each enemy side by side, in percent: several strike each turn. GroupHpPercent is a normal group's that
-        /// holds a strong enemy, EliteGroupHpPercent that of an elite made of two normals (layer 4).
+        /// holds an enemy that also comes alone, EliteGroupHpPercent that of an elite made of two normals (layer 4).
         /// </summary>
         public const int GroupHpPercent = 70, EliteGroupHpPercent = 50;
 
@@ -218,10 +226,19 @@ namespace DungeonCore
             return pool[rng.NextInt(0, pool.Count)];
         }
 
+        /// <summary>The fight at a layer's entry where the time counts: one enemy of the weak pool, as the day is the first.</summary>
+        public static Encounter PickEntry(int layer, IRng rng)
+        {
+            if (rng == null) throw new ArgumentNullException(nameof(rng));
+            var pool = Of(layer).Weak.Where(e => e.EnemyIds.Count() == 1).ToList();
+            return pool[rng.NextInt(0, pool.Count)];
+        }
+
         private static LayerEncounterTable[] BuildTables() => new[]
         {
-            // Layer 1. No fight holds two of the enemies strong enough to come alone (こうだいさん, 2026-12-30): a group is one of
-            // them and lesser ones, or lesser ones only, and §9 having no elite here, the elite is one at full HP with help.
+            // Layer 1. 錆槍, 走竜 and 捕り花 win the most fights alone, so they are the strong pool's, and have others beside them
+            // only as an elite (こうだいさん, 2027-01-02). No fight holds two of the enemies that come alone (2026-12-30), and §9
+            // having no elite here, the elite is one at full HP with help.
             // The boss is §17's, which wins over §9's boss column until the three domains are made.
             new LayerEncounterTable(1,
                 Singles(PolearmWarped, ShadowHound, SproutStag, MushroomFolk, ForestSlime, SnareBloom, GreatMoth),
@@ -231,15 +248,16 @@ namespace DungeonCore
                     Helped(TwigImp, TwigImp, MushroomFolk), Helped(SnareBloom, ForestPiper), Helped(TwigImp, TwigImp, GreatMoth),
                 },
                 new[] { Single(VineCrownStag, standIn: false) },
-                new[]
+                weak: Singles(SproutStag, MushroomFolk, ForestSlime, GreatMoth).Concat(new[]
                 {
-                    Group(100, TwigImp, TwigImp, TwigImp), Group(100, TwigImp, ForestPelter, ForestPelter),
-                    Group(100, TwigImp, TwigImp, ForestPiper), Group(100, TwigImp, ForestPelter, ForestPiper),
-                    Group(GroupHpPercent, PolearmWarped, ForestPelter), Group(GroupHpPercent, ShadowHound, ForestPelter),
-                    Group(GroupHpPercent, ForestSlime, ForestPelter), Group(GroupHpPercent, TwigImp, SproutStag),
-                    Group(GroupHpPercent, TwigImp, MushroomFolk), Group(GroupHpPercent, SnareBloom, ForestPelter),
-                    Group(GroupHpPercent, TwigImp, GreatMoth), Group(GroupHpPercent, TwigImp, TwigImp, PolearmWarped),
-                }),
+                    Group(100, TwigImp, TwigImp), Group(100, TwigImp, ForestPelter), Group(100, TwigImp, ForestPiper),
+                }).ToArray(),
+                strong: Singles(PolearmWarped, ShadowHound, SnareBloom).Concat(new[]
+                {
+                    Group(100, TwigImp, TwigImp, TwigImp), Group(100, TwigImp, TwigImp, ForestPiper), Group(100, TwigImp, ForestPelter, ForestPiper),
+                    Group(GroupHpPercent, TwigImp, MushroomFolk), Group(GroupHpPercent, TwigImp, GreatMoth),
+                    Group(GroupHpPercent, TwigImp, SproutStag), Group(GroupHpPercent, ForestSlime, ForestPelter),
+                }).ToArray()),
 
             // Layer 2. The pair fills the elite slot: 141 HP over two cells, needing 7 cells — the
             // elite field of the layer. The boss is the sturdiest normal (瘴甲 87 HP).

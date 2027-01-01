@@ -13,7 +13,7 @@ namespace Exploration
         public static string Label(LayerClock clock) => $"{clock.Day} {Tail(clock)}";
 
         /// <summary>What the time left runs to: the night, the morning, or the boss.</summary>
-        private static string Until(LayerClock clock) => clock.IsLastNight ? "ボスが来る" : clock.IsNight ? "朝" : "夜";
+        private static string Until(LayerClock clock) => clock.IsNight ? "朝" : clock.IsLastDay ? "ボスが来る" : "夜";
 
         /// <summary>「夜まであと 2 回」. A move is one 回.</summary>
         public static string Left(LayerClock clock) => clock.IsOver ? Over : $"{Until(clock)}まであと {clock.Left} 回";
@@ -27,18 +27,16 @@ namespace Exploration
         public static string ForecastLine(LayerClock before, LayerClock after)
         {
             if (after.Moves == before.Moves) return "時間は進まない";
-            if (after.IsOver) return "時間 3 日目が終わる";
+            if (after.IsOver) return "時間 3 日目の夜になる";
             if (Label(after) != Label(before)) return $"時間 {Label(before)} → {Label(after)}";
             return $"時間 {Until(before)}まで {before.Left} → {after.Left} 回";
         }
 
-        public const string BossWarning = "3 日目が終わります。どこへ進んでも、強くなった階層ボスとの戦闘になります";
-
-        public const string LastSleepWarning = "眠ると 3 日目が終わります。次に動くと、強くなった階層ボスとの戦闘になります";
+        public const string BossWarning = "3 日目の夜になります。どこへ進んでも、休めずに、強くなった階層ボスとの戦闘になります";
 
         public const string BossKicker = "時間切れ";
 
-        public const string BossLine = "3 日目が終わり、強くなった階層ボスが現れた";
+        public const string BossLine = "3 日目の夜になり、強くなった階層ボスが現れた";
 
         public const string ReachNote = "進むと時間がたつ";
 
@@ -81,8 +79,6 @@ namespace Exploration
 
         public const string DayDreamNote = "夜に来ると、眠って灰の夢へ行ける";
 
-        public const string LastDreamWarning = "灰の夢の火で休むと、3 日目が終わります。次に動くと、強くなった階層ボスとの戦闘になります";
-
         /// <summary>A new layer starts its time over.</summary>
         public const string DescendNote = "次の層は、1 日目の昼から始まる";
 
@@ -90,8 +86,8 @@ namespace Exploration
         public static IReadOnlyList<SignRow> Signs(LayerClock clock, string land, bool commands = false, bool dreams = false, bool unlit = false)
         {
             var rows = new List<SignRow>();
-            if (clock.IsOver || clock.IsLastNight)
-                rows.Add(new SignRow("階層ボスが、こちらへ近づいている", "3 日目が終わると、強くなって襲ってくる"));
+            if (clock.IsLastDay)
+                rows.Add(new SignRow("階層ボスが、こちらへ近づいている", "夜になると、休めずに、強くなったボスと戦うことになる"));
             if (unlit) rows.Add(new SignRow($"夜の{land}は暗くて、先の様子が見えない", "灯をともすと、しばらく見えるようになる"));
             else if (clock.IsNight) rows.Add(new SignRow($"夜の{land}は、敵に出会いやすい", dreams ? "休める場所で眠ると、灰の夢へ行く" : commands ? "休める場所で眠ると、HP が戻る" : "勝って選んだ新しい札は、1 段上がっている"));
             if (clock.Day > 1) rows.Add(new SignRow("敵が強くなり、良い出来事も増えた", $"この層で {clock.Day - 1} 日を過ごした"));

@@ -501,9 +501,7 @@ namespace Exploration
             // dungeon_exploration_v4.md §6.4: the one warning left is the calendar running out on this node.
             var warnings = new List<string>();
             if (after.Phase == RunPhase.Expired) warnings.Add(CalendarText.ExpiryWarning);
-            if (after.Clock is { IsOver: true } && !after.IsOver)
-                warnings.Add(after.CurrentNodeId == nodeId && after.Phase == RunPhase.Exploring ? ClockText.LastSleepWarning : ClockText.BossWarning);
-            if (after.Dream != null && after.Clock.IsLastNight) warnings.Add(ClockText.LastDreamWarning);
+            if (after.Clock is { IsOver: true } && !after.IsOver) warnings.Add(ClockText.BossWarning);
             return new StepForecast(before, after, lines, warnings);
         }
 
