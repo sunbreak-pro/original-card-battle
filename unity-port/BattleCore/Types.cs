@@ -954,7 +954,7 @@ namespace BattleCore
         bool FreeStep = false,
         int LastMove = 0)
     {
-        // command_battle_v1 §3: three marks only the command battle sets. 0 / false leaves every card rule as it was.
+        // command_battle_v1 §3 and §7: marks only the command battle sets. 0 / false / null leaves every card rule as it was.
 
         /// <summary>Damage the player gives back to the next enemy whose attack lands, once; gone at the player's next turn start.</summary>
         public int Riposte { get; init; }
@@ -964,6 +964,29 @@ namespace BattleCore
 
         /// <summary>An enemy's next action does not happen. An enemy of two actions still takes its second.</summary>
         public bool Stalled { get; init; }
+
+        /// <summary>刃こぼれ: taken off each attack of an enemy, like <see cref="Dulled"/>, for the rest of the battle.</summary>
+        public int Blunted { get; init; }
+
+        /// <summary>鉄壁の構え: what an enemy's attack adds to its <see cref="Blunted"/> when the holder's Guard takes all of it, up to <see cref="BluntingMax"/>.</summary>
+        public int Blunting { get; init; }
+
+        public int BluntingMax { get; init; }
+
+        /// <summary>影縫い: the far end of an enemy's reach is this much nearer, never below its near end; gone when its phase ends.</summary>
+        public int ReachCut { get; init; }
+
+        /// <summary>鉄壁の構え: the most cells one push moves the holder; null for no limit.</summary>
+        public int? PushLimit { get; init; }
+
+        /// <summary>ひび. The command battle counts it here and adds it to its own cuts; no rule of the core reads it.</summary>
+        public int Cracks { get; init; }
+
+        /// <summary>しずく, counted here like <see cref="Cracks"/>.</summary>
+        public int Drops { get; init; }
+
+        /// <summary>A reach as this enemy has it now.</summary>
+        public Reach ReachNow(Reach reach) => ReachCut <= 0 ? reach : new Reach(reach.Min, Math.Max(reach.Min, reach.Max - ReachCut));
 
         /// <summary>The permanent effects held, oldest first; empty for none.</summary>
         public IReadOnlyList<StanceEntry> StanceList => Stances ?? Array.Empty<StanceEntry>();

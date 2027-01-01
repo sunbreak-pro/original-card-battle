@@ -204,6 +204,9 @@ namespace Trial.Bridge
 
         public int Hp, MaxHp, Stamina, MaxStamina;
 
+        /// <summary>False in the command battle, which counts the stamina under the band (CommandStamina).</summary>
+        public bool ShowsStamina = true;
+
         /// <summary>The deck's count on the owned cards' corner.</summary>
         public int DeckCount;
 
@@ -272,9 +275,10 @@ namespace Trial.Bridge
         /// <paramref name="deckCount"/> null leaves the owned cards out. The settings take a press only where the battle allows them. A frozen calendar always takes the short note (<see cref="HeaderCalendar.Shortened"/>).
         /// </summary>
         public static HeaderContent ForBattle(string layerTitle, int turn, int fightIndex, int fightCount, HeaderCalendar calendar,
-            int hp, int maxHp, int stamina, int maxStamina, bool canOpenSettings = true, bool hasMap = false, int? deckCount = null)
+            int hp, int maxHp, int stamina, int maxStamina, bool canOpenSettings = true, bool hasMap = false, int? deckCount = null, bool commands = false)
         {
             HeaderContent c = Body(HeaderScreen.Battle, layerTitle, HeaderPlaceArt.Layer, calendar?.Shortened(), hp, maxHp, stamina, maxStamina, deckCount ?? 0);
+            c.ShowsStamina = !commands;
             c.Tags = HeaderBand.BattleTags(turn, fightIndex, fightCount);
             c.OwnedCards = deckCount.HasValue ? OwnedCardsState(HeaderScreen.Battle, true) : HeaderButtonState.Hidden;
             c.Map = hasMap ? HeaderButtonState.Ready : HeaderButtonState.Hidden;
@@ -291,6 +295,7 @@ namespace Trial.Bridge
             if (battle == null) throw new ArgumentNullException(nameof(battle));
             HeaderContent c = Body(HeaderScreen.Battle, battle.PlaceName, battle.PlaceArt, battle.Calendar, battle.Hp, battle.MaxHp, battle.Stamina, battle.MaxStamina, battle.DeckCount);
             c.Tags = battle.Tags;
+            c.ShowsStamina = battle.ShowsStamina;
             foreach (HeaderButtonKind kind in HeaderBand.Buttons)
                 c.SetState(kind, battle.StateOf(kind).Shown ? HeaderButtonState.Off : HeaderButtonState.Hidden);
             c.Map = HeaderButtonState.Open;

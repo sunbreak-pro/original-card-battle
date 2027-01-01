@@ -93,6 +93,9 @@ namespace Trial.Battle
             ["forest_pelter"] = new ArtMarks(5f, 1286f, 410f, 800f, 1082f),
             // Between its root and its longest strands, so that they do not hang far over the next cell
             ["forest_piper"] = new ArtMarks(5f, 1061f, 600f, 926f, 1086f),
+            // It has no feet: the horns' tips, the floor under its chin, and the place on its head that stands in the middle of its two
+            // cells. The picture is cut at its top and right edges, which lie off the screen
+            ["miasma_priest"] = new ArtMarks(465f, 929f, 189f, 1624f, 1024f),
             ["swordsman"] = new ArtMarks(418f, 1434f, 524f, 1152f, 1536f),
         };
 
@@ -154,6 +157,10 @@ namespace Trial.Battle
             {
                 Width = 620f, Left = 4f, Right = 922f, Omen = new StagePoint(490f, 5f), Chest = new StagePoint(650f, 380f), Head = new StagePoint(447f, 125f),
             },
+            ["miasma_priest"] = new ArtBody
+            {
+                Width = 400f, Left = 110f, Right = 560f, Omen = new StagePoint(250f, 560f), Chest = new StagePoint(330f, 730f), Head = new StagePoint(290f, 760f),
+            },
             ["twig_imp_b"] = new ArtBody
             {
                 Width = 460f, Left = 5f, Right = 614f, Omen = new StagePoint(260f, 4f), Chest = new StagePoint(290f, 560f), Head = new StagePoint(190f, 210f),
@@ -176,6 +183,7 @@ namespace Trial.Battle
             ["twig_imp_b"] = new ArtFace(244f, 216f, 421f),
             ["forest_pelter"] = new ArtFace(390f, 430f, 740f),
             ["forest_piper"] = new ArtFace(447f, 125f, 360f),
+            ["miasma_priest"] = new ArtFace(300f, 745f, 400f),
         };
 
         /// <summary>

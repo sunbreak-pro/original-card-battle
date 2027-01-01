@@ -15,24 +15,25 @@ namespace Trial.Kit
     {
         [SerializeField] private Texture _texture;
         [SerializeField] private Rect _uv = new Rect(0f, 0f, 1f, 1f);
-        [SerializeField] private float _border, _slice;
+        [SerializeField] private float _border, _slice, _sliceV;
         [SerializeField] private bool _mirror;
         [SerializeField] private Color _tint = Color.white;
         private ColorFilter _filter = ColorFilter.None;
 
         /// <summary>
         /// <paramref name="art"/> over x, y, w × h of <paramref name="parent"/>. With a border (px of the box) and a slice
-        /// (that corner in fractions of the picture) the corners keep their size. It takes no pointer events, and a flex
+        /// (that corner in fractions of the picture's width; <paramref name="sliceV"/> of its height where it is not square) the corners keep their size. It takes no pointer events, and a flex
         /// row does not count it as an item.
         /// </summary>
         public static ArtPlate Make(RectTransform parent, Sprite art, float x, float y, float w, float h,
-            float border = 0f, float slice = 0f, bool mirror = false, string name = "plate")
+            float border = 0f, float slice = 0f, bool mirror = false, string name = "plate", float sliceV = 0f)
         {
             RectTransform rt = Ui.Div(parent, name, x, y, w, h);
             var p = rt.gameObject.AddComponent<ArtPlate>();
             p.raycastTarget = false;
             p._border = border;
             p._slice = slice;
+            p._sliceV = sliceV;
             p._mirror = mirror;
             p.Art = art;
             p.Tint = Rgba.White;
@@ -96,7 +97,7 @@ namespace Trial.Kit
             if (!_texture) return;
             Rect r = rectTransform.rect;
             Color32 c = Materials.Vertex(_filter.Apply(Tint));
-            foreach (SliceCell cell in NineSlice.Cells(r.width, r.height, _border, _slice, _mirror))
+            foreach (SliceCell cell in NineSlice.Cells(r.width, r.height, _border, _slice, _mirror, _sliceV))
             {
                 RectF b = cell.Box, u = cell.Uv;
                 int n = vh.currentVertCount;

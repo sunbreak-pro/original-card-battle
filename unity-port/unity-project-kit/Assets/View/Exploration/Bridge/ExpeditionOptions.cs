@@ -62,5 +62,11 @@ namespace Exploration.Bridge
 
         /// <summary>The bosses whose 証 the explorer already holds: beating them again leaves none. Null: none.</summary>
         public IReadOnlyList<string> StartProofs { get; set; }
+
+        /// <summary>
+        /// The command battle: the record the explorer sets out with (InheritanceCore.CommandRecord.Empty for a new one).
+        /// Its wins give 石板のかけら or an item in place of cards (command_battle_v1.md §6.1). Null: the card battle.
+        /// </summary>
+        public InheritanceCore.CommandRecord StartCommands { get; set; }
     }
 }

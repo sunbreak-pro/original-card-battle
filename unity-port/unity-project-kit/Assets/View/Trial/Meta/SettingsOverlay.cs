@@ -213,7 +213,7 @@ namespace Trial.Meta
             SegRow(MetaText.ShortFx, new[] { new SegOption<bool>(true, MetaText.ShortFxOn), new SegOption<bool>(false, MetaText.ShortFxOff) },
                 () => _shortFx, v => { _shortFx = v; Emit(); }, MetaText.ShortFxNote);
 
-            var styles = CommandKit.All.Select(l => new SegOption<string>(l.Id, l.Name)).Append(new SegOption<string>(TrialSettings.CardBattles, MetaText.LineageCards)).ToArray();
+            var styles = CommandKit.All.Select(l => new SegOption<string>(l.Id, l.Name.TrimEnd('流'))).Append(new SegOption<string>(TrialSettings.CardBattles, MetaText.LineageCards)).ToArray();
             SegRow(MetaText.Lineage, styles, () => _lineage, v => { _lineage = v; Emit(); }, MetaText.LineageNote);
             SegRow(MetaText.LineWaits, new[] { new SegOption<bool>(true, MetaText.LineWaitsOn), new SegOption<bool>(false, MetaText.LineWaitsOff) },
                 () => _traceWaits, v => { _traceWaits = v; Emit(); });

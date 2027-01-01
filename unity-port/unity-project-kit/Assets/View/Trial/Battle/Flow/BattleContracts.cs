@@ -306,6 +306,12 @@ namespace Trial.Battle
         // js: scenes/battle/hand.js:995
         ReleaseResult Release(string cardId, DepictionEvent ev, StagePoint? to, ReleaseOpts o);
 
+        /// <summary>The command battle: a chain goes off — its name over the field, and the first time the notice of a chain found. The cards' hand has none.</summary>
+        Promise ShowChain(DepictionEvent ev);
+
+        /// <summary>The command battle: techniques of a traced line still wait to go off, so the flow does not rest between them.</summary>
+        bool MoreToCome { get; }
+
         /// <summary>ghostCard(face) (addition): a fresh card view of `face` for the played card's ghost (GhostOpts.Card), or null.</summary>
         // js: scenes/battle/hand.js:1032
         object GhostCard(CardFace face);
@@ -425,6 +431,8 @@ namespace Trial.Battle
         public int Layer;
         /// <summary>opts.nodeKind.</summary>
         public BattleNodeKind NodeKind;
+        /// <summary>The command battle's floor.</summary>
+        public bool Commands;
         /// <summary>opts.onFreeStepPick(dir): a click on one of 俊敏's marks (−1 / 0 / +1).</summary>
         public Action<int> OnFreeStepPick;
         /// <summary>opts.onFreeStepFocus(dir): the pointer over a mark.</summary>
@@ -816,6 +824,8 @@ namespace Trial.Battle
         public Func<float, float, (int Unit, StageBox Box)?> AimIconAt;
         /// <summary>A consumable's slot was clicked (or an arrow over a move's): the slot, and the way (+1 forward, −1 back).</summary>
         public Action<int, int> OnItem;
+        /// <summary>The battle is fought with techniques: no piles, and the stamina, the items and the end-turn plate stand where CommandLayout puts them.</summary>
+        public bool Commands;
     }
 
     /// <summary>One enemy figure the panels and badges follow (hud.follow's o.units row).</summary>

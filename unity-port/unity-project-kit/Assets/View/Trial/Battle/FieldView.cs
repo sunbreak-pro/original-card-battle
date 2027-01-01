@@ -300,7 +300,7 @@ namespace Trial.Battle
             // js: scenes/battle/field.js:117-124
             _layerNo = layerNo;
             _backdrop = BattleBackdrop.Create(env, layerNo);
-            _floor = FieldFloor.Create(env, _backdrop.Tile);
+            _floor = FieldFloor.Create(env, _backdrop.Tile, _opts.Commands);
             _fx = FieldFx.Create(env);
             // 俊敏's choice on the floor (scene addition with the source's free step; field/freestep.js).
             _freeStep = FieldFreeStep.Create(env, new FreeStepOpts

@@ -815,6 +815,8 @@ namespace Depiction
                     new SwayWave { Ramp = StagLeaves(), Dy = 7f, Turns = 5, Lag = -0.3f, LagX = 0.011f, LagY = -0.006f },
                 },
             },
+            // 大黒蛇: nothing of the whole body moves; its neck is EnemyActs'
+            ["miasma_priest"] = new SwaySpec { ArtWidth = 1624f, ArtHeight = 1024f, LoopSeconds = 12f, MaxCells = 96, Lean = 0f, Rise = 0f },
         };
 
         private static SwayZone HoundNeck() => new SwayZone(100f, 170f, new SwayPoint(500f, 290f), new SwayPoint(400f, 290f),

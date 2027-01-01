@@ -58,7 +58,7 @@ namespace Depiction.Bridge
 
             public StepResult Open(BattleSetup setup, IRng rng)
             {
-                CommandStep step = CommandLoop.Start(setup, _kit.Commands, rng, _kit.Stance, _kit.Ranks, _kit.Lineages);
+                CommandStep step = CommandLoop.Start(setup, _kit.Commands, rng, _kit.Stance, _kit.Ranks, _kit.Lineages, _kit.Uses);
                 Battle = step.State;
                 return new StepResult(step.State.Core, step.Events);
             }
@@ -164,7 +164,7 @@ namespace Depiction.Bridge
             int aimed = target >= 0 ? target : AimAt(cardId, -1);
             if (Inspect(cardId, aimed) != PlayVerdict.Accepted) return "";
             CommandLook look = CommandLoop.Look(Now, cardId, aimed, _known);
-            return look.Power > 0 ? look.Power.ToString() : look.Guard > 0 ? look.Guard.ToString() : "";
+            return look.Power > 0 ? (look.Power + look.Extra).ToString() : look.Guard > 0 ? look.Guard.ToString() : "";
         }
 
         public override string GuideText => "";
@@ -226,27 +226,30 @@ namespace Depiction.Bridge
             int rank = shown.RankOf(def.Id);
             var tile = new CommandTile
             {
-                Id = def.Id, Name = def.Name + (rank > 0 ? "+" + rank : ""), Role = RoleOf(def.Kind), Target = target,
+                Id = def.Id, Name = def.Name, Rank = rank, Role = RoleOf(def.Kind), Target = target,
                 Lit = look.Lit, ChainName = look.Chain?.Name ?? "", Verdict = VerdictOf(refusal), Refusal = RefusalWord(VerdictOf(refusal)),
                 Text = CommandText.Of(def.Id), LitText = CommandText.LitOf(def.Id),
             };
-            (tile.Icon, tile.Number) = BadgeOf(def, look);
+            int steps = CommandLoop.MoveOf(shown.Core, def);
+            (tile.Icon, tile.Number) = BadgeOf(def, look, steps);
             tile.Facts.Add(new CommandFact { Icon = CommandIcon.Stamina, Word = "スタミナ", Number = CommandRules.CommandCost.ToString() });
-            if (look.Power > 0) tile.Facts.Add(new CommandFact { Icon = CommandIcon.Attack, Word = "ダメージ", Number = look.Power.ToString() });
+            if (look.Power > 0) tile.Facts.Add(new CommandFact { Icon = CommandIcon.Attack, Word = "ダメージ", Number = (look.Power + look.Extra).ToString() });
             if (look.Guard > 0) tile.Facts.Add(new CommandFact { Icon = CommandIcon.Guard, Word = "Guard", Number = look.Guard.ToString() });
             if (look.Focus > 0) tile.Facts.Add(new CommandFact { Icon = CommandIcon.Focus, Word = "次の攻撃", Number = "+" + look.Focus });
-            int steps = def.Move != 0 ? def.Move : def.Dash;
+            if (steps == 0) steps = def.Dash;
             if (steps != 0) tile.Facts.Add(new CommandFact { Icon = steps > 0 ? CommandIcon.Forward : CommandIcon.Back, Word = steps > 0 ? "前へ" : "後ろへ", Number = Math.Abs(steps).ToString() });
             if (def.ReachMax != null) tile.Facts.Add(new CommandFact { HasIcon = false, Word = "届く間合い", Number = ReachText(def) });
             return tile;
         }
 
         /// <summary>The one number of the button, and the picture that says what it counts.</summary>
-        private static (CommandIcon, string) BadgeOf(CommandDef def, CommandLook look)
+        private static (CommandIcon, string) BadgeOf(CommandDef def, CommandLook look, int steps)
         {
-            if (look.Power > 0) return (CommandIcon.Attack, look.Power.ToString());
-            if (look.Focus > 0) return (CommandIcon.Focus, "+" + look.Focus);
-            if (def.Kind == CommandKind.Skill && def.Move != 0) return (def.Move > 0 ? CommandIcon.Forward : CommandIcon.Back, Math.Abs(def.Move).ToString());
+            if (look.Power > 0) return (CommandIcon.Attack, (look.Power + look.Extra).ToString());
+            if (look.Focus > 0 || def.Heft > 0) return (CommandIcon.Focus, "+" + look.Focus);
+            if (def.Sews) return (CommandIcon.Sew, "");
+            if (def.Tide > 0) return (CommandIcon.Tide, "+" + def.Tide);
+            if (def.Kind == CommandKind.Skill && steps != 0) return (steps > 0 ? CommandIcon.Forward : CommandIcon.Back, Math.Abs(steps).ToString());
             if (def.Pull > 0) return (CommandIcon.Back, def.Pull.ToString());
             if (def.NextRecovery > 0) return (CommandIcon.Breath, "+" + def.NextRecovery);
             return (CommandIcon.Guard, look.Guard > 0 ? look.Guard.ToString() : "");

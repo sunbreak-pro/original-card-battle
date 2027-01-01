@@ -19,18 +19,18 @@ namespace CommandCore
         {
             Attack("kesa", "袈裟斬り", 8, 0, 2) with { Dash = 1, LitWhen = LitWhen.JustMoved, Lit = new LitBonus(Power: 4) },
             Attack("over", "大上段", 7, 0, 1) with { Hits = 2, LitWhen = LitWhen.FoeNotAttacking, Lit = new LitBonus(Power: 7) },
-            Attack("rise", "斬上げ", 6, 0, 1) with { Move = -1, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Power: 3) },
-            Attack("sweep", "横薙ぎ", 6, 0, 2) with { HitsAll = true, LitWhen = LitWhen.FoesInReach, LitThreshold = 2, Lit = new LitBonus(Power: 4) },
+            Attack("rise", "斬上げ", 6, 0, 2) with { Hits = 2, Move = -1, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Power: 3) },
+            Attack("sweep", "横薙ぎ", 6, 0, 3) with { Hits = 3, HitsAll = true, LitWhen = LitWhen.FoesInReach, LitThreshold = 2, Lit = new LitBonus(Power: 3) },
             Attack("thrust", "突き", 6, 1, 2) with { LitWhen = LitWhen.GapIs, LitThreshold = 2, Lit = new LitBonus(Power: 5) },
-            Attack("pommel", "柄当て", 5, 0, 0) with
+            Attack("pommel", "柄当て", 11, 0, 0) with
             {
                 Blow = new BlowEffects(Push: 1), LitWhen = LitWhen.GuardAtLeast, LitThreshold = 6, Lit = new LitBonus(Power: 5),
             },
-            Attack("throw", "投げ刃", 4, 1, 4) with { LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Power: 3) },
+            Attack("throw", "投げ刃", 6, 1, 5) with { Hits = 3, LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Power: 3) },
             Attack("trip", "足払い", 3, 0, 1) with
             {
                 Hits = 2,
-                Blow = new BlowEffects(Slows: true, Dulls: 2), LitWhen = LitWhen.FoeMoving, Lit = new LitBonus(Power: 5),
+                Blow = new BlowEffects(Slows: true, Cracks: 1), LitWhen = LitWhen.FoeMoving, Lit = new LitBonus(Power: 5),
             },
 
             Guard("iron", "鉄の受け", 8) with { LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
@@ -45,15 +45,18 @@ namespace CommandCore
             Skill("leap", "後ろ跳び") with { Move = -2, Guard = 2, LitWhen = LitWhen.GapIs, LitThreshold = 0, Lit = new LitBonus(Guard: 4) },
             Skill("breath", "息継ぎ") with { NextRecovery = 1, Guard = 0, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 4) },
 
-            Skill("remain", "残り身") with { Move = -1, Focus = 3, LitWhen = LitWhen.GapAtMost, LitThreshold = 1, Lit = new LitBonus(Focus: 3) },
+            Skill("remain", "残り身") with { Move = -1, Focus = 2, Guard = 2, LitWhen = LitWhen.GapAtMost, LitThreshold = 1, Lit = new LitBonus(Guard: 3) },
+            Skill("sew", "影縫い") with { Guard = 2, Sews = true, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
             Guard("veil", "影の受け", 4) with { LitWhen = LitWhen.JustMoved, Lit = new LitBonus(Guard: 5) },
             Guard("duck", "くぐり受け", 3) with { Move = 2, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
 
-            Attack("brush", "打ち払い", 5, 0, 1) with { Guard = 4, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
+            Attack("brush", "打ち払い", 9, 0, 1) with { Guard = 4, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
             Skill("brace", "踏ん張り") with { Guard = 4, Focus = 3, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
             Skill("draw", "引き寄せ") with { Guard = 3, Pull = 2, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 3) },
+            Skill("root", "据え腰") with { Heft = 12, LitWhen = LitWhen.GuardAtLeast, LitThreshold = 12 },
 
-            Attack("skip", "水切り", 4, 2, 5) with { HitsAll = true, LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Power: 3) },
+            Attack("skip", "水切り", 5, 2, 6) with { Hits = 4, HitsAll = true, LitWhen = LitWhen.GapAtLeast, LitThreshold = 3, Lit = new LitBonus(Power: 3) },
+            Skill("ford", "流れ足") with { Guard = 3, SeekGap = 3, LitWhen = LitWhen.UnderAttack, Lit = new LitBonus(Guard: 3) },
             Skill("still", "澄まし") with { Guard = 4, Tide = 1, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 3) },
             Guard("divert", "流し", 5) with
             {
@@ -62,12 +65,12 @@ namespace CommandCore
             Guard("calm", "凪の受け", 7) with { LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 4) },
 
             Skill("step", "大踏み") with { Move = 1, Focus = 3, LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Focus: 3) },
-            Skill("kindle", "焚きつけ") with { Focus = 10, HpCost = 1, LitWhen = LitWhen.FoeWeakened },
+            Skill("kindle", "焚きつけ") with { Focus = 10, HpCost = 1, LitWhen = LitWhen.FoeCracked },
             Guard("close", "詰め受け", 5) with
             {
-                Move = 1, Blow = new BlowEffects(Slows: true), LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 3),
+                Move = 1, Blow = new BlowEffects(Cracks: 1), LitWhen = LitWhen.GapAtLeast, LitThreshold = 2, Lit = new LitBonus(Guard: 3),
             },
-            Guard("press", "押さえ受け", 7) with { LitWhen = LitWhen.FoeWeakened, Lit = new LitBonus(Guard: 5) },
+            Guard("press", "押さえ受け", 7) with { LitWhen = LitWhen.FoeCracked, Lit = new LitBonus(Guard: 5) },
         };
 
         /// <summary>command_battle_v1 §6: a chain of §4.1 learned as a technique. It shares the chain's id, so it sets off what the chain would.</summary>
@@ -120,33 +123,33 @@ namespace CommandCore
         {
             Chain("c_shadow", "影斬り", 9, 2, "shadow", "kesa") with { Hits = 2, Blow = new BlowEffects(Pierces: true) },
             Chain("c_swallow", "燕返し", 9, 3, "kesa", "rise") with { Hits = 2 },
-            Chain("c_split", "兜割り", 11, 2, "focus", "over") with { Blow = new BlowEffects(CracksGuard: true) },
-            Chain("c_crush", "崩し袈裟", 11, 2, "trip", "kesa") with { Blow = new BlowEffects(Dulls: 5) },
-            Chain("c_flash", "一閃", 14, 3, "focus", "thrust"),
-            Chain("c_after", "後の先", 9, 2, "parry", "kesa") with { Guard = 3 },
-            Chain("c_hilt", "返し柄", 10, 2, "iron", "pommel") with { Blow = new BlowEffects(Push: 2, Dulls: 5) },
-            Chain("c_retreat", "退き刃", 8, 6, "leap", "throw") with { Hits = 3, Blow = new BlowEffects(Slows: true) },
+            Chain("c_split", "兜割り", 11, 2, "focus", "over") with { Blow = new BlowEffects(CracksGuard: true, Cracks: 1) },
+            Chain("c_crush", "崩し袈裟", 11, 2, "trip", "kesa") with { Blow = new BlowEffects(Cracks: 2) },
+            Chain("c_flash", "一閃", 14, 3, "still", "thrust") with { Hits = 4 },
+            Chain("c_after", "後の先", 14, 2, "parry", "kesa") with { Guard = 3 },
+            Chain("c_hilt", "返し柄", 15, 2, "iron", "pommel") with { Blow = new BlowEffects(Push: 2, Dulls: 5) },
+            Chain("c_retreat", "退き刃", 8, 6, "leap", "throw") with { Hits = 5, Blow = new BlowEffects(Slows: true) },
             Chain("c_whirl", "旋風", 6, 2, "shadow", "sweep") with { Hits = 2, HitsAll = true, Blow = new BlowEffects(Push: 1) },
             Chain("c_three", "三段崩し", 18, 3, "trip", "kindle", "over") with { Blow = new BlowEffects(Stalls: true) },
-            Chain("c_arc", "弧月", 6, 3, "sweep", "rise") with { Stays = true, GuardedBonus = 5 },
+            Chain("c_arc", "弧月", 6, 3, "sweep", "rise") with { Hits = 2, Stays = true, GuardedBonus = 5 },
             Chain("c_moon", "月落とし", 11, 3, "c_arc", "kesa") with { Blow = new BlowEffects(Pierces: true) },
-            Chain("c_toss", "跳ね上げ", 9, 3, "deflect", "brush") with { Blow = new BlowEffects(Slows: true, Dulls: 4) },
-            Chain("c_pierce", "貫き", 8, 3, "walk", "thrust") with { Blow = new BlowEffects(Pierces: true) },
+            Chain("c_toss", "跳ね上げ", 14, 3, "deflect", "brush") with { Blow = new BlowEffects(Slows: true, Dulls: 4) },
+            Chain("c_pierce", "貫き", 13, 3, "walk", "thrust") with { Blow = new BlowEffects(Pierces: true) },
             Chain("c_oni", "鬼断ち", 13, 2, "step", "over"),
 
             Chain("g_eclipse", "月蝕", 10, 3, "c_shadow", "c_moon") with { Hits = 2, Blow = new BlowEffects(Pierces: true) },
-            Chain("g_hien", "飛燕", 16, 4, "c_flash", "c_retreat") with { Hits = 3, Blow = new BlowEffects(Slows: true) },
+            Chain("g_hien", "飛燕", 16, 4, "c_flash", "c_retreat") with { Hits = 7, Blow = new BlowEffects(Slows: true) },
             Chain("g_fall", "燕落とし", 14, 3, "c_swallow", "c_split") with { Hits = 3, Blow = new BlowEffects(Dulls: 6) },
             Chain("g_storm", "黒嵐", 12, 2, "c_whirl", "c_shadow") with { Hits = 4, HitsAll = true },
             Chain("g_heaven", "天地断ち", 16, 3, "c_split", "c_oni"),
             Chain("g_sakuya", "朔夜", 22, 6, "g_eclipse", "shadow", "breath") with { Hits = 5, HitsAll = true, Blow = new BlowEffects(Pierces: true) },
-            Chain("g_ebb", "引き潮", 12, 6, "g_hien", "still") with { Hits = 3, Guard = 6 },
-            Chain("g_mirror", "明鏡", 22, 7, "g_ebb", "breath", "throw") with { Hits = 4, Blow = new BlowEffects(Stalls: true) },
+            Chain("g_ebb", "引き潮", 12, 6, "g_hien", "still") with { Hits = 6, Guard = 6 },
+            Chain("g_mirror", "明鏡", 22, 7, "g_ebb", "breath", "throw") with { Hits = 10, Blow = new BlowEffects(Stalls: true) },
             Chain("g_crag", "山崩し", 16, 3, "c_after", "c_toss") with { Blow = new BlowEffects(Dulls: 5) },
             Chain("g_fudo", "不動", 14, 4, "g_crag", "iron") with { Guard = 12 },
             Chain("g_kongo", "金剛", 40, 4, "g_fudo", "walk", "kesa") with { Guard = 12, Blow = new BlowEffects(Pierces: true) },
-            Chain("g_blaze", "火走り", 10, 4, "g_heaven", "trip") with { HitsAll = true, Unscaled = true, Blow = new BlowEffects(Dulls: 5) },
-            Chain("g_sun", "日輪", 22, 5, "g_blaze", "focus", "kesa") with { Hits = 3, Unscaled = true },
+            Chain("g_blaze", "火走り", 10, 4, "g_heaven", "trip") with { HitsAll = true, Blow = new BlowEffects(Cracks: 2) },
+            Chain("g_sun", "日輪", 22, 5, "g_blaze", "focus", "kesa") with { Hits = 3 },
         };
 
         private static readonly IReadOnlyDictionary<string, ChainDef> ById = All.ToDictionary(c => c.Id, StringComparer.Ordinal);
@@ -178,22 +181,22 @@ namespace CommandCore
             new LineageDef(
                 "shadow", "月影流", CommandStance.Shifting,
                 new[] { "c_shadow", "c_swallow", "c_whirl", "c_arc", "c_moon", "g_storm", "g_eclipse", "g_sakuya", "g_fall" },
-                new[] { "rise", "sweep", "shadow", "remain", "veil", "duck" }),
+                new[] { "rise", "sweep", "shadow", "remain", "sew", "veil", "duck" }),
             new LineageDef(
                 "iron", "鋼鉄流", CommandStance.IronWall,
                 new[] { "c_after", "c_hilt", "c_toss", "c_pierce", "g_crag", "g_fudo", "g_kongo" },
-                new[] { "pommel", "brush", "brace", "draw", "iron", "parry", "deflect", "walk" }),
+                new[] { "pommel", "brush", "brace", "draw", "root", "iron", "parry", "deflect", "walk" }),
             new LineageDef(
                 "water", "明水流", CommandStance.Water,
                 new[] { "c_flash", "c_retreat", "g_hien", "g_ebb", "g_mirror" },
-                new[] { "throw", "skip", "leap", "still", "divert", "calm" }),
+                new[] { "throw", "skip", "leap", "still", "ford", "divert", "calm" }),
             new LineageDef(
                 "moon", "烈火流", CommandStance.Moon,
                 new[] { "c_split", "c_crush", "c_three", "c_oni", "g_fall", "g_heaven", "g_blaze", "g_sun" },
-                new[] { "over", "trip", "step", "kindle", "close", "press" }),
+                new[] { "over", "trip", "step", "kindle", "focus", "close", "press" }),
         };
 
-        public static readonly IReadOnlyList<string> Common = new[] { "kesa", "thrust", "focus", "breath", "yield", "knot" };
+        public static readonly IReadOnlyList<string> Common = new[] { "kesa", "thrust", "breath", "yield", "knot" };
 
         /// <summary>The chains that join two 流派: both hold them, and they come only in a fight with both.</summary>
         public static readonly IReadOnlyList<string> Joint = new[] { "g_fall" };

@@ -124,7 +124,7 @@ namespace BattleCore
                 }
 
                 // A positive Push sends the opponent away from us, which is "away" from their foe (−).
-                var shift = Field.Move(state, foeSide, -Math.Sign(push) * cells, foe);
+                var shift = Field.Move(state, foeSide, -Math.Sign(push) * Math.Min(cells, other.PushLimit ?? cells), foe);
                 if (shift.To != shift.From)
                 {
                     other = other with { Cell = shift.To };

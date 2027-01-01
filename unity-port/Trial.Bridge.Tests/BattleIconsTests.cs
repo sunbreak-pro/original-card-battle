@@ -15,8 +15,8 @@ namespace Trial.Bridge.Tests
             foreach (string icon in new[] { "sword", "shield", "star", "flag", "rest", "seal", "back", "forward" })
                 Assert.That(BattleIcons.IdOf(icon), Is.Not.Null, icon);
             Assert.That(BattleIcons.IdOf("back"), Is.EqualTo(BattleIcons.IdOf("forward")), "the one pair of boots");
-            Assert.That(BattleIcons.Mirrored("forward"), Is.True);
-            Assert.That(BattleIcons.Mirrored("back"), Is.False);
+            Assert.That(BattleIcons.Mirrored("back"), Is.True);
+            Assert.That(BattleIcons.Mirrored("forward"), Is.False);
             Assert.That(BattleIcons.IdOf("heart"), Is.Null);
             Assert.That(BattleIcons.IdOf(null), Is.Null);
         }
@@ -34,10 +34,18 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheIds_AreOnceEach_AndNameTheirFiles()
         {
-            Assert.That(BattleIcons.Ids.Count, Is.EqualTo(31));
-            Assert.That(BattleIcons.Ids.Distinct().Count(), Is.EqualTo(31));
+            Assert.That(BattleIcons.Ids.Count, Is.EqualTo(36));
+            Assert.That(BattleIcons.Ids.Distinct().Count(), Is.EqualTo(36));
             Assert.That(BattleIcons.PathOf("bleed"), Is.EqualTo("BattleIcon/bleed"));
             Assert.That(BattleIcons.PathOf("bleed", miss: true), Is.EqualTo("BattleIcon/bleed-grey"));
+        }
+
+        [Test]
+        public void EveryWordOnlyTheCommandBattlePutsOnABody_HasAPicture()
+        {
+            foreach (string word in new[] { Depiction.Bridge.CommandChips.Stalled, Depiction.Bridge.CommandChips.Rest, Depiction.Bridge.CommandChips.Cracks, Depiction.Bridge.CommandChips.Drops,
+                         Depiction.Bridge.CommandChips.Blunted, Depiction.Bridge.CommandChips.Sewn })
+                Assert.That(BattleIcons.Ids, Has.Member(BattleIcons.CommandWordId(word) ?? BattleIcons.BossWordId(word)), word);
         }
     }
 }

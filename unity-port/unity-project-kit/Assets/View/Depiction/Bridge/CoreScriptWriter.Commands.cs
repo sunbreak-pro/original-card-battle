@@ -18,6 +18,7 @@ namespace Depiction.Bridge
         private DepictionEvent OpenCommand(CommandUsed used)
         {
             DepictionEvent ev = NewEvent(DepictionEventKind.PlayCard, used.Command.Name);
+            ev.Technique = true;
             ev.CardId = used.Command.Id;
             ev.Aim = CommandBattleSource.AimOf(used.Command);
             if (ev.Aim == CardAim.Single) ev.Unit = used.Unit;
@@ -42,6 +43,17 @@ namespace Depiction.Bridge
                 case CommandUsed _:
                 case ChainSetOff _:
                 case StanceCharged _:
+                case TechniqueGrown _:
+                case DropsBurst _:
+                    return true;
+                case FoeCracked rift:
+                    ev.Cues.Add(Word(UnitSide.Enemy, rift.Unit, CommandChips.Cracks, rift.Held));
+                    return true;
+                case FoeSewn sewn:
+                    ev.Cues.Add(Word(UnitSide.Enemy, sewn.Unit, CommandChips.Sewn, 0));
+                    return true;
+                case AttackBlunted blunted:
+                    ev.Cues.Add(Word(UnitSide.Enemy, blunted.Unit, CommandChips.Blunted, blunted.Amount));
                     return true;
                 case HpSpent spent:
                     SetHp(ev, Actor.Player, 0, -spent.Amount, spent.HpAfter, "");

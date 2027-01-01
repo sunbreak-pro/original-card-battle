@@ -320,6 +320,9 @@ namespace BattleCore
     /// <summary>command_battle_v1 §3: the declared action was stopped by <see cref="CombatantState.Stalled"/>. Nothing is paid.</summary>
     public sealed record ActionStalled(Actor Actor, Omen Declared) : BattleEvent(Actor);
 
+    /// <summary>command_battle_v1 §7 刃こぼれ: the enemy's attack was taken whole. Amount is what its attacks lose from now on.</summary>
+    public sealed record AttackBlunted(Actor Actor, int Amount) : BattleEvent(Actor);
+
     /// <summary>One move of the loop: the state it left and what happened on the way there.</summary>
     public sealed record StepResult(BattleState State, IReadOnlyList<BattleEvent> Events);
 }

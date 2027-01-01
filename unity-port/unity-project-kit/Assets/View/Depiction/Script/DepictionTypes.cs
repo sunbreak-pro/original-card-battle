@@ -987,6 +987,9 @@ namespace Depiction
         public bool SelfDestruct;
         /// <summary>EnemyAction only (roster §2.14): the enemy swells; its next action is the blast.</summary>
         public bool Fuse;
+        /// <summary>A PlayCard of the command battle: no card leaves a hand, so the beat starts with what the technique does.</summary>
+        public bool Technique;
+
         /// <summary>Chain only: the chain's id, its tier (1 派生技 〜 4 神技), and whether the player sees it for the first time.</summary>
         public string ChainId = "";
         public int ChainTier;

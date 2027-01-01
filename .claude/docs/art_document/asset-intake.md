@@ -334,11 +334,12 @@ model_id, weights_file, sha256, license, terms_url, terms_checked_on, notes
 
 ### 12.2 書体のライセンスの記録
 
-3 つの書体はどれも SIL Open Font License 1.1 で、ゲームへの同梱と商用の配布ができます。書体のファイル単体を売ることと、Reserved Font Name を改変版に使うことだけが禁止です。ゲームの配布物には、各書体の `OFL-<family>.txt` を同梱します。
+4 つの書体はどれも SIL Open Font License 1.1 で、ゲームへの同梱と商用の配布ができます。書体のファイル単体を売ることと、Reserved Font Name を改変版に使うことだけが禁止です。ゲームの配布物には、各書体の `OFL-<family>.txt` を同梱します。
 
 | 書体 | ファイル | 著作権表示 | 元の版 |
 | --- | --- | --- | --- |
 | Shippori Mincho | `ShipporiMincho-Bold.ttf` | Copyright 2021 The Shippori Mincho Project Authors | fontdasu/ShipporiMincho `63431fe` |
+| Kaisei Tokumin | `KaiseiTokumin-ExtraBold.ttf` | Copyright 2020 The Kaisei Project Authors | github.com/google/fonts の下の固定のコミット |
 | Zen Kaku Gothic New | `ZenKakuGothicNew-Regular.ttf` / `ZenKakuGothicNew-Bold.ttf` | Copyright 2022 The Zen Kaku Gothic Project Authors | googlefonts/zen-kakugothic `2705757` |
 | IBM Plex Mono | `IBMPlexMono-SemiBold.ttf` / `IBMPlexMono-Bold.ttf` | Copyright © 2017 IBM Corp. with Reserved Font Name "Plex" | googlefonts/plex `9ab3b5b` |
 

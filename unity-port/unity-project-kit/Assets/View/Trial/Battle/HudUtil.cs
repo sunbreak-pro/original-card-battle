@@ -168,8 +168,8 @@ namespace Trial.Battle
                 _statusIds[BrokenLabel] = new HudStatusIcon("broken", false);
             }
             if (label != null && _statusIds.TryGetValue(label, out HudStatusIcon hit)) return hit;
-            // A boss's word has a picture and no line icon to fall back on.
-            string boss = BattleIcons.BossWordId(label);
+            // A boss's word, or the command battle's, has a picture and no line icon to fall back on.
+            string boss = BattleIcons.BossWordId(label) ?? BattleIcons.CommandWordId(label);
             return boss != null && ArtImage.Load(BattleIcons.PathOf(boss)) ? new HudStatusIcon(boss, false) : (HudStatusIcon?)null;
         }
 

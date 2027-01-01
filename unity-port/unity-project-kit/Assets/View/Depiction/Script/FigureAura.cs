@@ -376,6 +376,34 @@ namespace Depiction
                     Color = new AuraColor(200, 245, 120), Rare = new AuraColor(140, 240, 212), Bud = new AuraColor(176, 230, 128),
                 },
             },
+            // 大黒蛇: the light in the crystals along its neck, the miasma that hangs about them, and what leaks from its mouth
+            ["miasma_priest"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(600f, 90f), Radius = 62f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(570f, 175f), Radius = 59f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(545f, 270f), Radius = 56f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(530f, 362f), Radius = 53f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(512f, 428f), Radius = 50f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(484f, 482f), Radius = 47f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(452f, 534f), Radius = 44f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(386f, 575f), Radius = 41f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(545f, 270f), Count = 12, Turns = 2, Drift = new SwayPoint(-120f, -40f), Rise = 190f, Sway = 30f, Spread = 130f, Tall = 360f,
+                        SizeFrom = 60f, SizeTo = 210f, Alpha = 0.3f, Colors = new[] { new AuraColor(74, 44, 120), new AuraColor(51, 32, 79), new AuraColor(107, 70, 160) },
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(150f, 815f), Count = 7, Turns = 3, Drift = new SwayPoint(-90f, 0f), Rise = 70f, Sway = 16f, Spread = 20f, Tall = 0f,
+                        SizeFrom = 20f, SizeTo = 100f, Alpha = 0.34f, Colors = new[] { new AuraColor(74, 44, 120), new AuraColor(51, 32, 79), new AuraColor(107, 70, 160) },
+                    },
+                },
+            },
         };
 
         /// <summary>Every art id with haze or lights, and its values.</summary>

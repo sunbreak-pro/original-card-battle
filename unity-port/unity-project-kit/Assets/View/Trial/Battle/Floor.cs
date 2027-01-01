@@ -187,6 +187,7 @@ namespace Trial.Battle
         private UiNode _rootNode;
         /// <summary>tileFill: rgba(tile) or null for the DS default.</summary>
         private readonly string _tileFill;
+        private readonly bool _leaning;
 
         private int _cells;
         private readonly List<TileState> _tiles = new List<TileState>();
@@ -221,8 +222,9 @@ namespace Trial.Battle
         private Func<int, bool> _unreadOf = _ => false;
         private bool _destroyed;
 
-        private FieldFloor(BattleViewEnv env, global::Backdrop.Rgba? tile)
+        private FieldFloor(BattleViewEnv env, global::Backdrop.Rgba? tile, bool leaning)
         {
+            _leaning = leaning;
             _env = env;
             _clock = env?.Clock;
             // js: scenes/battle/field/floor.js:42 (const tileFill = tile ? rgba(tile) : null; rgba is art.js's)
@@ -234,9 +236,9 @@ namespace Trial.Battle
             _rootNode = UiNode.Of(_root);
         }
 
-        /// <summary>createFloor(env, tile): the floor's root in layer.field; `tile` the layer's tile fill (null: the DS default).</summary>
+        /// <summary>createFloor(env, tile): the floor's root in layer.field; `tile` the layer's tile fill (null: the DS default); `leaning`: the command battle's cells (Ocb.LeaningTile).</summary>
         // js: scenes/battle/field/floor.js:38
-        public static FieldFloor Create(BattleViewEnv env, global::Backdrop.Rgba? tile) => new FieldFloor(env, tile);
+        public static FieldFloor Create(BattleViewEnv env, global::Backdrop.Rgba? tile, bool leaning = false) => new FieldFloor(env, tile, leaning);
 
         // ---- api ---------------------------------------------------------------------------------------------
 
@@ -270,10 +272,10 @@ namespace Trial.Battle
             float w = n > 0 ? _camera.TileWidth : 0f;
             for (int c = 1; c <= n; c++)
             {
-                OcbFloorTile el = Ocb.FloorTile(_root, w, L.FloorH);
+                OcbFloorTile el = _leaning ? Ocb.LeaningTile(_root, w, L.FloorH) : Ocb.FloorTile(_root, w, L.FloorH);
                 el.Root.name = "ocb-tile ocbg-battle-tile";
                 el.Node.Place(_camera.TileLeft(c), Top);
-                if (_tileFill != null && el.Box) el.Box.BackgroundColor = CssColor.Parse(_tileFill);
+                if (_tileFill != null && el.Box && !_leaning) el.Box.BackgroundColor = CssColor.Parse(_tileFill);
                 // the tiles stand before anything else the root holds (the wall edges)
                 el.Root.SetSiblingIndex(c - 1);
                 // field.css:21 (ReachLineCss): the reach bar 4 px in from the tile's padding box on both sides
@@ -305,7 +307,7 @@ namespace Trial.Battle
 
         private static void DrawLine(TileState t)
         {
-            if (t.El == null || !t.El.Alive || !t.El.Box) return;
+            if (t.El == null || !t.El.Alive || !t.El.Box || t.El.Leaning) return;
             t.El.Box.BackgroundColor = t.Fill.MulAlpha(t.LineA);
             t.El.Box.SetBorderColor(t.Rule.MulAlpha(t.LineA));
         }

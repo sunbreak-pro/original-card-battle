@@ -29,8 +29,8 @@ namespace CommandCore
         /// <summary>The target holds Guard.</summary>
         FoeGuarded,
 
-        /// <summary>The target's next attack is weakened, or it is slowed.</summary>
-        FoeWeakened,
+        /// <summary>The target has ひび.</summary>
+        FoeCracked,
 
         /// <summary>Some enemy's shown attack reaches the player where they stand.</summary>
         UnderAttack,
@@ -56,7 +56,8 @@ namespace CommandCore
         int Push = 0,
         int Dulls = 0,
         bool Slows = false,
-        bool Stalls = false)
+        bool Stalls = false,
+        int Cracks = 0)
     {
         public static readonly BlowEffects None = new BlowEffects();
     }
@@ -70,7 +71,7 @@ namespace CommandCore
     /// <summary>
     /// command_battle_v1 §2: one technique. It costs 1 stamina. Reach null is a technique aimed at nobody.
     /// Dash is taken before the blow, and only when there is a gap; Move after it (+ 前へ, − 後ろへ).
-    /// ChainId is set on a technique learned from a chain: it is the chain's last blow alone, and grows nothing by 段.
+    /// ChainId is set on a technique learned from a chain: it is the chain's last blow alone.
     /// </summary>
     public sealed record CommandDef(string Id, string Name, CommandKind Kind)
     {
@@ -102,13 +103,22 @@ namespace CommandCore
         /// <summary>A skill's draw: the target comes this many cells closer. A large enemy does not move, as with a push.</summary>
         public int Pull { get; init; }
 
+        /// <summary>据え腰: half the Guard held is added to the next blow, up to this. The Guard stays.</summary>
+        public int Heft { get; init; }
+
+        /// <summary>流れ足: steps toward this gap from the nearest enemy, up to <see cref="CommandRules.SeekSteps"/> cells; null for none.</summary>
+        public int? SeekGap { get; init; }
+
+        /// <summary>影縫い: the target's reach is a cell shorter in its next phase, and it is slowed.</summary>
+        public bool Sews { get; init; }
+
         /// <summary>水の構え's 流れ, gained at once.</summary>
         public int Tide { get; init; }
 
         /// <summary>HP it takes, never the last one. Nothing while its 光る条件 holds.</summary>
         public int HpCost { get; init; }
 
-        /// <summary>For a skill or a guard, only its push and 鈍足 are read, on the target.</summary>
+        /// <summary>For a skill or a guard, only its push, 鈍足 and ひび are read, on the target.</summary>
         public BlowEffects Blow { get; init; } = BlowEffects.None;
         public LitWhen LitWhen { get; init; }
         public int LitThreshold { get; init; }
@@ -122,7 +132,6 @@ namespace CommandCore
     /// command_battle_v1 §4: a 派生技. Parts are technique ids, or chain ids for a chain set off by chains.
     /// Its blow comes at no cost once the last part is done, and lands up to gap Far.
     /// Stays: the last technique's step back is not taken. GuardedBonus: more power on a target that held Guard before the last technique.
-    /// Unscaled: 烈火の構え does not multiply its power (§7), or one turn of 烈火流 would nearly always fell the layer's boss.
     /// </summary>
     public sealed record ChainDef(string Id, string Name, IReadOnlyList<string> Parts, int Power, int Far)
     {
@@ -133,7 +142,6 @@ namespace CommandCore
         public int Guard { get; init; }
         public bool Stays { get; init; }
         public int GuardedBonus { get; init; }
-        public bool Unscaled { get; init; }
         public BlowEffects Blow { get; init; } = BlowEffects.None;
     }
 
@@ -163,7 +171,12 @@ namespace CommandCore
         public const int SlotsPerKind = 4;
         public const int GuardGrowthMax = 3;
         public const int RankMax = 3;
-        public const int RankAdd = 2;
+        public const int RankAdd = 1;
+
+        /// <summary>command_battle_v1 §6.2: the uses that bring a technique to 段 1, 2 and 3.</summary>
+        public static readonly IReadOnlyList<int> UsesToGrow = new[] { 10, 30, 70 };
+
+        public static int RankAt(int uses) => UsesToGrow.Count(n => uses >= n);
 
         /// <summary>command_battle_v1 §6: a chain set off this many times can be learned at a rest or the base.</summary>
         public const int UsesToLearn = 3;
@@ -175,20 +188,33 @@ namespace CommandCore
         /// <summary>鉄壁の構え: what the player's Guard took is added to the next blow, up to this.</summary>
         public const int BankMax = 25;
 
-        /// <summary>変幻の構え: each move adds this to every cut of the next blow, up to FlowMax in a turn.</summary>
-        public const int FlowPower = 4;
-        public const int FlowMax = 8;
+        /// <summary>鉄壁の構え: one push moves the player no further.</summary>
+        public const int IronWallPush = 1;
+
+        /// <summary>鉄壁の構え: 刃こぼれ, off every attack of an enemy for each attack Guard took whole, up to ChipsMax of them.</summary>
+        public const int ChipPower = 3;
+        public const int ChipsMax = 3;
+
+        /// <summary>変幻の構え: 残像, one for each enemy attack the gap made miss; each adds EchoPower to every cut of the next turn.</summary>
+        public const int EchoPower = 2;
+        public const int EchoMax = 3;
 
         /// <summary>水の構え: a turn begun at WaterGap or more adds one 流れ, any other takes one.</summary>
         public const int TideMax = 3;
-        public const int TideGuard = 4;
-        public const int TidePower = 4;
+        public const int TideGuard = 5;
+        public const int TidePower = 1;
 
-        /// <summary>烈火の構え: a technique's blow on an enemy whose next attack is weakened or who is slowed.</summary>
-        public const int MoonPower = 5;
+        /// <summary>水の構え: しずく, one for each cut that lands; BurstAt of them burst for BurstPower past Guard.</summary>
+        public const int BurstAt = 10;
+        public const int BurstPower = 15;
 
-        /// <summary>烈火の構え: a chain's blow on such an enemy, in percent.</summary>
-        public const int MoonChainPercent = 175;
+        /// <summary>烈火の構え: 集中 adds up instead of being replaced, up to this.</summary>
+        public const int PileMax = 24;
+
+        /// <summary>ひび: each adds this to every cut on the enemy that has it, for the rest of the battle.</summary>
+        public const int CrackPower = 1;
+        public const int CracksMax = 5;
+        public const int SeekSteps = 2;
         public const int LineagePower = 3;
 
         /// <summary>command_battle_v1 §7: from this layer on a fight may use two 流派. The stance is the first one's.</summary>

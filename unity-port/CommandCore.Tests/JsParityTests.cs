@@ -53,7 +53,9 @@ namespace CommandCore.Tests
                 Assert.That(battle.Core.Player.Cell, Is.EqualTo(row.GetProperty("playerCell").GetInt32()), "cell");
                 Assert.That(battle.Core.Player.Guard, Is.EqualTo(row.GetProperty("playerGuard").GetInt32()), "Guard");
                 Assert.That(battle.Focus, Is.EqualTo(row.GetProperty("focus").GetInt32()), "集中");
-                Assert.That(battle.Flow, Is.EqualTo(row.GetProperty("flow").GetInt32()), "変幻の構え");
+                Assert.That(foes.Select(f => f.Cracks), Is.EqualTo(Ints(row, "cracks")), "ひび");
+                Assert.That(foes.Select(f => f.Drops), Is.EqualTo(Ints(row, "drops")), "しずく");
+                Assert.That(foes.Select(f => f.ReachCut > 0), Is.EqualTo(Bools(row, "sewn")), "影縫い");
                 Assert.That(battle.Core.Player.Riposte, Is.EqualTo(row.GetProperty("riposte").GetInt32()), "返し");
                 Assert.That(battle.Core.Player.Stamina, Is.EqualTo(row.GetProperty("stamina").GetInt32()), "stamina");
             });
@@ -68,6 +70,9 @@ namespace CommandCore.Tests
                 Assert.That(foes.Select(f => f.Hp + wall), Is.EqualTo(Ints(row, "foeHpAfterTurn")), "enemy HP after its phase");
                 Assert.That(foes.Select(f => f.Cell), Is.EqualTo(Ints(row, "foeCellAfterTurn")), "enemy cell after its phase");
                 Assert.That(battle.Bank, Is.EqualTo(row.GetProperty("bank").GetInt32()), "鉄壁の構え");
+                Assert.That(battle.Echo, Is.EqualTo(row.GetProperty("echo").GetInt32()), "残像");
+                Assert.That(foes.Select(f => f.Blunted), Is.EqualTo(Ints(row, "blunted")), "刃こぼれ");
+                Assert.That(battle.Core.Player.Cell, Is.EqualTo(row.GetProperty("playerCellAfterTurn").GetInt32()), "cell after the enemy phase");
             });
 
             battle = CommandLoop.BeginTurn(battle, rng).State;

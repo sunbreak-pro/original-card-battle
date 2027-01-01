@@ -14,9 +14,18 @@ public sealed class TurnPlanner(bool knowsChains, int depth = CommandRules.MaxSt
     private const double FoeGuardValue = 0.5;
     private const double UseCost = 0.01;
 
+    // On top of the 1 GreedyPlayer.Value gives it: one turn ahead is all the plan sees, and at par with the enemy's HP
+    // the strong blows of the 流派 always outweigh the Guard that the next turns need.
+    private const double OwnHpValue = 1;
+
     // What the stance still holds for the turns to come: 流れ in Guard and power, 受けた力 in power that may find no opening.
     private const double TideValue = 5;
     private const double BankValue = 0.7;
+    private const double EchoValue = 3;
+
+    // What stays on an enemy for the rest of the battle.
+    private const double CrackValue = 2;
+    private const double DropValue = 1;
 
     private static readonly IReadOnlyList<string> AllChains = ChainCatalog.All.Select(c => c.Id).ToList();
 
@@ -51,17 +60,18 @@ public sealed class TurnPlanner(bool knowsChains, int depth = CommandRules.MaxSt
     }
 
     private static IEnumerable<int> Targets(BattleState core, CommandDef def) =>
-        def.HitsAll || (def.Power == 0 && def.Dulls == 0 && def.Pull == 0 && def.Blow == BlowEffects.None && def.LitWhen != LitWhen.FoeWeakened) ? [core.Nearest] : core.Living.ToList();
+        def.HitsAll || (def.Power == 0 && def.Dulls == 0 && def.Pull == 0 && !def.Sews && def.Blow == BlowEffects.None && def.LitWhen != LitWhen.FoeCracked) ? [core.Nearest] : core.Living.ToList();
 
     private static double ValueAtTurnEnd(CommandBattle battle)
     {
-        var core = battle.Core.Result == GameResult.Ongoing ? CommandLoop.EndTurn(battle, new SeededRng(0)).State.Core : battle.Core;
+        if (battle.Core.Result == GameResult.Ongoing) battle = CommandLoop.EndTurn(battle, new SeededRng(0)).State;
+        var core = battle.Core;
         double value = GreedyPlayer.Value(core);
         return core.Result switch
         {
             GameResult.Won => value + core.Player.Hp,
             GameResult.Lost => value,
-            _ => value + battle.Focus + (TideValue * battle.Tide) + (BankValue * battle.Bank) - core.Living.Sum(u => FoeGuardValue * core.Enemies[u].Body.Guard),
+            _ => value + (OwnHpValue * core.Player.Hp) + battle.Focus + (TideValue * battle.Tide) + (BankValue * battle.Bank) + (EchoValue * battle.Echo) + core.Living.Sum(u => (CrackValue * core.Enemies[u].Body.Cracks) + (DropValue * core.Enemies[u].Body.Drops) + core.Enemies[u].Body.Blunted) - core.Living.Sum(u => FoeGuardValue * core.Enemies[u].Body.Guard),
         };
     }
 
@@ -69,9 +79,9 @@ public sealed class TurnPlanner(bool knowsChains, int depth = CommandRules.MaxSt
     {
         var p = b.Core.Player;
         var foes = b.Core.Enemies.Select(e =>
-            $"{e.Def.Id},{e.Body.Hp},{e.Body.Cell},{e.Body.Guard},{e.Body.Dulled},{e.Body.Stalled},{Words(e.Body.Statuses)}");
+            $"{e.Def.Id},{e.Body.Hp},{e.Body.Cell},{e.Body.Guard},{e.Body.Dulled},{e.Body.Blunted},{e.Body.ReachCut},{e.Body.Cracks},{e.Body.Drops},{e.Body.Stalled},{Words(e.Body.Statuses)}");
         string chains = knowsChains ? $"{string.Join('.', b.Pending)}|{string.Join('.', b.Done)}|{string.Join('.', b.SpentChains.Order())}" : "";
-        return $"{p.Hp},{p.Stamina},{p.Cell},{p.Guard},{p.Riposte},{p.NextTurnRecoveryBonus},{Words(p.Statuses)}|{b.Focus},{b.Last},{b.Flow},{b.Bank},{b.Tide},{b.GuardedThisTurn},{b.JustMoved}|{string.Join(';', foes)}|{chains}";
+        return $"{p.Hp},{p.Stamina},{p.Cell},{p.Guard},{p.Riposte},{p.NextTurnRecoveryBonus},{Words(p.Statuses)}|{b.Focus},{b.Last},{b.Bank},{b.Tide},{b.GuardedThisTurn},{b.JustMoved}|{string.Join(';', foes)}|{chains}";
     }
 
     private static string Words(StatusSet set) => string.Join('.', set.Kinds.Select(k => $"{k}{set.Stacks(k)}"));

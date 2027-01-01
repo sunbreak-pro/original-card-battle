@@ -16,6 +16,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using Depiction;
+using Depiction.Bridge;
 using Trial.Audio;
 using Trial.Bridge;
 using Trial.Geometry;
@@ -90,7 +91,7 @@ namespace Trial.Battle
     /// <summary>The scene's modules: { hand, field, hud } (BattleScene.js:515).</summary>
     public sealed class BattleSceneModules
     {
-        public Hand Hand;
+        public IHand Hand;
         public FieldView FieldView;
         public Hud Hud;
     }
@@ -104,7 +105,7 @@ namespace Trial.Battle
     {
         internal readonly BattleSceneCtx Ctx;
         internal readonly BattleViewEnv Env;
-        internal Hand HandView;
+        internal IHand HandView;
         internal FieldView FieldModule;
         internal Hud HudView;
         internal BattlePlayer PlayerCore;
@@ -191,12 +192,14 @@ namespace Trial.Battle
             BattleViewEnv env = Env;
             BattleSceneCtx ctx = Ctx;
 
+            ICommandDesk desk = BattleScene.DeskOf(ctx);
             // The modules raise input through callbacks; the player is made last, so they are bound late.
             // js: scenes/battle/BattleScene.js:144
             FieldModule = FieldView.Create(env, new FieldOpts
             {
                 Layer = env.BackdropNo,
                 NodeKind = env.NodeKind,
+                Commands = desk != null,
                 // 俊敏's choice on the floor (battle_ui_ux_v2 §3.8): a click on a mark, the pointer over one.
                 OnFreeStepPick = dir => { if (PlayerCore != null) PlayerCore.PickFreeStep(dir); },
                 OnFreeStepFocus = dir => { if (PlayerCore != null) PlayerCore.FocusFreeStep(dir); },
@@ -214,7 +217,8 @@ namespace Trial.Battle
                 OnEndTurn = () => { if (PlayerCore != null) PlayerCore.RequestEndTurn(queue: true, press: true); },
                 OnJournal = () => Overlays.ToggleJournal(),
                 OnMap = ctx.OnMap == null ? (Action)null : () => Overlays.OpenMap(),
-                OnCards = ctx.OnCards == null ? (Action)null : () => Overlays.OpenCards(),
+                Commands = desk != null,
+                OnCards = ctx.OnCards == null || desk != null ? (Action)null : () => Overlays.OpenCards(),
                 OnSettings = () => Overlays.OpenSettings(),
                 // battle-visual-v1 §4.1 (review 19): no gear, unless the app asks for one (ctx.settingsInBattle).
                 SettingsInBattle = BattleOverlays.SettingsInBattleOf(ctx),
@@ -234,7 +238,7 @@ namespace Trial.Battle
                 DeckCount = ctx.DeckCount,
             });
             // js: scenes/battle/BattleScene.js:173
-            HandView = Hand.Create(env, new HandOpts
+            var hand = new HandOpts
             {
                 OnRelease = (id, zone, unit) => PlayerCore?.HandCallbacks.OnRelease?.Invoke(id, zone, unit),
                 OnHover = face => PlayerCore?.HandCallbacks.OnHover?.Invoke(face),
@@ -245,7 +249,8 @@ namespace Trial.Battle
                 PreviewGuard = (id, unit) => PlayerCore != null && PlayerCore.HandCallbacks.PreviewGuard != null ? PlayerCore.HandCallbacks.PreviewGuard(id, unit) : null,
                 // §1.4 / §3.4: the enemy a Tab at rest chose (the floor's N) is where a selection starts (−1: the card's own target).
                 RestingUnit = () => PlayerCore != null ? PlayerCore.RestingUnit : -1,
-            });
+            };
+            HandView = desk != null ? new CommandPad(env, hand, desk, () => ctx.Source.Frame) : (IHand)Hand.Create(env, hand);
             // js: scenes/battle/BattleScene.js:183
             PlayerCore = new BattlePlayer(env, HandView, FieldModule, HudView, BattleScene.FlowCtxOf(ctx, env));
 
@@ -339,7 +344,8 @@ namespace Trial.Battle
                 else if (error != null) Debug.LogException(error);
                 else if (message != null) Debug.LogError(message);
             });
-            var env = new BattleViewEnv(settings, battleAudio, ctx.Layer, ctx.NodeKind, ctx.BackdropLayer, log, ctx.Stage);
+            // The painted gate frames the card hand; the command battle's board has its own ground (2026-12-31 こうだいさん: no frame).
+            var env = new BattleViewEnv(settings, battleAudio, ctx.Layer, ctx.NodeKind, ctx.BackdropLayer, log, ctx.Stage, DeskOf(ctx) == null);
             env.BuildRoot(host);
             return env;
         }
@@ -391,6 +397,9 @@ namespace Trial.Battle
                 RaisedOnWin = ctx.RaisedOnWin,
             };
         }
+
+        /// <summary>The command battle's desk, or null in a card battle.</summary>
+        internal static ICommandDesk DeskOf(BattleSceneCtx ctx) => (ctx.Source as ITrialSource)?.Commands;
 
         private sealed class OverlayDisposable : IDisposable
         {

@@ -107,10 +107,11 @@ namespace Exploration.Bridge
             InheritedPages = _startPages;
             // Trial extension (#1025): what the explorer carries in from earlier lives.
             _startMastery = options?.StartMastery?.Where(c => c != null).ToList() ?? new List<CardMastery>();
-            _startCommands = Commands = options?.Commands;
+            _startKit = options?.Commands;
             _startMoves = options?.StartMoves?.Where(p => Enemies.Find(p.Key) != null).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
             _startProofs = options?.StartProofs ?? Array.Empty<string>();
             _startOwned = options?.StartOwned?.Where(id => !string.IsNullOrEmpty(id)).ToList() ?? new List<string>();
+            _startRecord = options?.StartCommands;
             BeginLife();
         }
 
@@ -249,10 +250,21 @@ namespace Exploration.Bridge
             }
         }
 
-        /// <summary>The techniques this life fights with and the chains it has found; null when it fights with the deck.</summary>
-        public CommandKit Commands { get; private set; }
+        /// <summary>
+        /// The techniques the next fight is entered with and the chains found so far; null when the life fights with the
+        /// deck. A life with a <see cref="TechniqueRecord"/> takes them from it, as its layer allows.
+        /// </summary>
+        public CommandKit Commands
+        {
+            get
+            {
+                SyncLife();
+                return _record != null ? CommandGrowth.KitFor(_record, Session.State.Profile.Layer) : _kit;
+            }
+        }
 
-        private readonly CommandKit _startCommands;
+        private readonly CommandKit _startKit;
+        private CommandKit _kit;
 
         /// <summary>The encounter being fought, or null.</summary>
         public EncounterBattle Battle { get; private set; }
@@ -339,7 +351,7 @@ namespace Exploration.Bridge
         /// </summary>
         public IReadOnlyList<IReadOnlyList<RankUp>> RankUpsByFight()
         {
-            if (Battle == null || PicksGrowth) return Array.Empty<IReadOnlyList<RankUp>>();
+            if (Battle == null || PicksGrowth || FightsWithCommands) return Array.Empty<IReadOnlyList<RankUp>>();
             var byFight = new List<IReadOnlyList<RankUp>>();
             MasteryBook book = Mastery;
             foreach (FoughtBattle fought in Battle.Fought)
@@ -363,7 +375,7 @@ namespace Exploration.Bridge
         {
             EncounterBattle battle = Battle ?? throw new InvalidOperationException("Expedition: no battle is being fought.");
             if (!battle.Over) throw new InvalidOperationException("Expedition: the encounter has fights left.");
-            Commands = battle.CommandsAfter;
+            _kit = battle.CommandsAfter;
             Battle = null;
             // Trial extension: the 開示度 before the encounter, so the result card names only what rose.
             Dictionary<string, int> was = Trial ? DisclosureBefore(battle) : null;
@@ -375,13 +387,13 @@ namespace Exploration.Bridge
             IReadOnlyList<LearnedMoves> written = Trial ? WriteMoves(battle) : null; // Trial extension: before the levels, which read it
             foreach (FoughtBattle fought in battle.Fought)
             {
-                if (!PicksGrowth)
+                if (!PicksGrowth && !FightsWithCommands)
                 {
                     MasteryResult result = Mastery.AfterBattle(fought.State);
                     Mastery = result.Book;
                     ranks.AddRange(result.RankUps);
                 }
-                plays.AddRange(fought.State.History.MasteryPlays);
+                if (!FightsWithCommands) plays.AddRange(fought.State.History.MasteryPlays);
 
                 foreach (string id in fought.Fight.EnemyIds)
                 {
@@ -395,7 +407,7 @@ namespace Exploration.Bridge
             if (Trial) OpenPagesOfMoves();
 
             BattleHandIn handIn = battle.HandIn;
-            UniqueCardReward reward = battle.Won
+            UniqueCardReward reward = battle.Won && !FightsWithCommands
                 ? UniqueCards.For(handIn.Kind, handIn.Encounter, _owned)
                 : UniqueCardReward.None;
             var benched = new List<string>(); // Trial extension: Take tells whether a copy joined the deck
@@ -407,11 +419,14 @@ namespace Exploration.Bridge
                 ? BattleRewards.Roll(handIn.Kind, handIn.Layer, handIn.Encounter, reward, _owned,
                     new DungeonCore.SeededRng(RewardSeed(Session.RunSeed, handIn.Layer, Session.PendingBattleNode)))
                 : BattleReward.None;
+            if (FightsWithCommands) rest = new BattleReward(null, null, rest.Pages); // the cards and the item are Reward's place
             // Trial extension: the pile was spent when the roll wanted a card and none was dealt (§4.3).
-            bool pileSpent = Trial && battle.Won && rest.CardChoices.Count == 0 && PileWanted(handIn, reward);
+            bool pileSpent = Trial && battle.Won && !FightsWithCommands && rest.CardChoices.Count == 0 && PileWanted(handIn, reward);
             _offer = (reward.Offered.Count > 0 ? reward.Offered : rest.CardChoices).ToList();
-            if (PicksGrowth && battle.Won) LayGrowth(handIn, plays);
-            OfferComesRaised = PicksGrowth && battle.Won && Session.State.Clock is { IsNight: true };
+            _reward = null;
+            if (FightsWithCommands) GrowCommands(battle);
+            else if (PicksGrowth && battle.Won) LayGrowth(handIn, plays);
+            OfferComesRaised = PicksGrowth && !FightsWithCommands && battle.Won && Session.State.Clock is { IsNight: true };
             _consumables.AddRange(rest.Consumables);
 
             var pagesRead = new List<string>();
@@ -531,7 +546,7 @@ namespace Exploration.Bridge
         public bool Train(string cardId)
         {
             SyncLife();
-            if (cardId == null || !_owned.Contains(cardId)) return false;
+            if (FightsWithCommands || cardId == null || !_owned.Contains(cardId)) return false;
             if (PicksGrowth && !Mastery.CanRaise(cardId)) return false;
             if (!Session.SpendTrainingMark()) return false;
             Mastery = (PicksGrowth ? Mastery.Raise(cardId) : Mastery.Train(cardId)).Book;
@@ -565,7 +580,7 @@ namespace Exploration.Bridge
             while (_pileDeals > 0 && _offer.Count == 0)
             {
                 _pileDeals--;
-                IReadOnlyList<string> cards = CardPile.Deal(_pileLayer, _owned, _pileRng);
+                IReadOnlyList<string> cards = FightsWithCommands ? Array.Empty<string>() : CardPile.Deal(_pileLayer, _owned, _pileRng);
                 if (cards.Count > 0)
                 {
                     _offer = cards.ToList();
@@ -600,7 +615,7 @@ namespace Exploration.Bridge
             _owned.UnionWith(_startDeck.Select(c => c.Def.Id));
             _journal.Clear();
             foreach (var pair in _startJournal) _journal[pair.Key] = pair.Value;
-            Commands = _startCommands;
+            _kit = _startKit;
             _offer = new List<string>();
             _raises.Clear();
             _consumables.Clear();
@@ -610,6 +625,8 @@ namespace Exploration.Bridge
             _pileDeals = 0;
             _pileRng = null;
             _learnedCopies = 0;
+            _record = _startRecord;
+            _reward = null;
             Battle = null;
             Mastery = MasteryBook.Begin();
             BeginLifeTrial(); // Trial extension: nothing pending, the pages the heir set out with, what is carried in

@@ -270,6 +270,7 @@ namespace Trial.Bridge
                 Mastery = lifeStart.Carryover?.Cards.ToList(),
                 Owned = lifeStart.Carryover?.Owned.ToList(),
                 Proofs = lifeStart.Carryover != null && lifeStart.Carryover.Proofs.Count > 0 ? lifeStart.Carryover.Proofs.ToList() : null,
+                Commands = lifeStart.Carryover?.Commands,
             };
         }
 
@@ -408,6 +409,7 @@ namespace Trial.Bridge
                 Commands = start.Lineage != null ? CommandKit.Of(start.Lineage) : null,
                 StartProofs = start.Proofs?.Select(p => p.BossId).ToList(),
                 StartMoves = Inheritance.JournalFromJson(start.Journal).Moves,
+                StartCommands = start.Commands,
             };
             var expedition = new Expedition(runStart, DeckFromData(c.Deck), c.BattleToolIds, intel, journal, options);
             intel.Bind(expedition);

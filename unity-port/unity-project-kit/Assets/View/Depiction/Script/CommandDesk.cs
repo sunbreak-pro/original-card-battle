@@ -22,6 +22,12 @@ namespace Depiction
         Breath,
         Intimidate,
         Stamina,
+
+        /// <summary>影縫い.</summary>
+        Sew,
+
+        /// <summary>流れ.</summary>
+        Tide,
     }
 
     /// <summary>One labelled number of the explanation: 「Guard 8」.</summary>
@@ -39,6 +45,8 @@ namespace Depiction
     {
         public string Id = "";
         public string Name = "";
+        /// <summary>段, 0〜3: the button is dressed up with it (command_battle_v1 §6.2).</summary>
+        public int Rank;
         public CommandRole Role;
         public CommandIcon Icon;
         public string Number = "";

@@ -35,6 +35,9 @@ namespace Trial.Battle
         [Range(BattleLaunch.LowestDisclosure, 2)]
         public int disclosure = BattleLaunch.DefaultDisclosure;
 
+        [Tooltip("The 流派 of a command battle (LineageCatalog's id). Empty: the card battle.")]
+        public string lineage = "";
+
         [Header("Scene (ctx)")]
         [Tooltip("ctx.layer: the exploration's layer (1..7), the backdrop and the corner.")]
         [Range(1, 7)]
@@ -117,6 +120,7 @@ namespace Trial.Battle
                 FieldCells = fieldCells,
                 StartGap = startGap,
                 Disclosure = disclosure,
+                Commands = string.IsNullOrEmpty(lineage) ? null : CommandKit.Of(lineage),
                 MoreEnemyIds = moreEnemyIds != null && moreEnemyIds.Length > 0 ? new List<string>(moreEnemyIds) : null,
                 ChainIndex = Math.Max(1, chainIndex),
                 ChainTotal = Math.Max(1, chainTotal),

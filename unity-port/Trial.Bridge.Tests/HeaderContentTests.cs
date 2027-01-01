@@ -18,8 +18,8 @@ namespace Trial.Bridge.Tests
             Assert.That(c.PlaceArt, Is.EqualTo(HeaderPlaceArt.Base));
             Assert.That(c.Tags, Is.Empty);
             Assert.That(c.BackChip, Is.False);
-            Assert.That(c.HpFigure.Text, Is.EqualTo("50 / 50"));
-            Assert.That(c.StaminaFigure.Text, Is.EqualTo("10 / 10"));
+            Assert.That(c.HpFigure.Text, Is.EqualTo("50/50"));
+            Assert.That(c.StaminaFigure.Text, Is.EqualTo("10/10"));
             Assert.That(c.Days.Text, Is.EqualTo("残り87日"));
             Assert.That(c.DeckBadge, Is.EqualTo("20"));
             Assert.That(c.OwnedCards, Is.EqualTo(HeaderButtonState.Ready));
@@ -38,7 +38,7 @@ namespace Trial.Bridge.Tests
             Assert.That(c.OwnedCards.Enabled, Is.True, "lit, not dimmed");
             Assert.That(c.OwnedCards.Pressable, Is.False, "the table is the screen it opens");
             Assert.That(c.DeckBadge, Is.EqualTo("24"));
-            Assert.That(c.HpFigure.Text, Is.EqualTo("50 / 50"));
+            Assert.That(c.HpFigure.Text, Is.EqualTo("50/50"));
         }
 
         [Test]
@@ -49,8 +49,8 @@ namespace Trial.Bridge.Tests
             Assert.That(open.PlaceArt, Is.EqualTo(HeaderPlaceArt.Layer));
             Assert.That(open.Tags, Is.Empty);
             Assert.That(open.OwnedCards.Pressable, Is.True);
-            Assert.That(open.HpFigure.Text, Is.EqualTo("38 / 50"));
-            Assert.That(open.StaminaFigure.Text, Is.EqualTo("8 / 10"));
+            Assert.That(open.HpFigure.Text, Is.EqualTo("38/50"));
+            Assert.That(open.StaminaFigure.Text, Is.EqualTo("8/10"));
 
             HeaderContent shut = HeaderContent.ForExplore("第 1 層　燦光の樹海", Running, 38, 50, 8, 10, 20, canOpenCards: false, canOpenSettings: false);
             Assert.That(shut.OwnedCards, Is.EqualTo(HeaderButtonState.Off));
@@ -90,12 +90,13 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheMapsBand_CarriesTheBattlesNumbers_AndOnlyClosesTheMap()
         {
-            HeaderContent battle = HeaderContent.ForBattle("第 1 層　燦光の樹海", 4, 2, 3, Running, 17, 50, 3, 10, hasMap: true, deckCount: 20);
+            HeaderContent battle = HeaderContent.ForBattle("第 1 層　燦光の樹海", 4, 2, 3, Running, 17, 50, 3, 10, hasMap: true, deckCount: 20, commands: true);
             HeaderContent c = HeaderContent.ForMapInBattle(battle);
             Assert.That(c.PlaceName, Is.EqualTo(battle.PlaceName));
             Assert.That(c.Tags, Is.EqualTo(new[] { "ターン 4", "連戦 2 / 3" }));
             Assert.That((c.Hp, c.MaxHp, c.Stamina, c.MaxStamina), Is.EqualTo((17, 50, 3, 10)));
             Assert.That(c.Calendar, Is.SameAs(battle.Calendar));
+            Assert.That(c.ShowsStamina, Is.EqualTo(battle.ShowsStamina));
             Assert.That(c.DeckBadge, Is.EqualTo("20"));
             Assert.That(c.Map.Lit && c.Map.Pressable, Is.True, "a press on it goes back to the battle");
             foreach (HeaderButtonKind kind in HeaderBand.Buttons)

@@ -34,6 +34,8 @@ namespace Trial.Battle
         public Action<int, float> OnPip;
         /// <summary>onStaminaPop(ms): a spend pops (the stamina tag's number).</summary>
         public Func<float, Promise> OnStaminaPop;
+        /// <summary>The command battle's rows (CommandRows) in place of the card battle's (StatusRows).</summary>
+        public bool Commands;
     }
 
     /// <summary>createStatusPanel(env, side, deps) → the panel's api (status.js:349). Implements hud.status(side, unit)'s contract.</summary>
@@ -110,6 +112,8 @@ namespace Trial.Battle
         private readonly BattleViewEnv _env;
         private readonly StatusPanelDeps _deps;
         private readonly bool _foe;
+        private readonly bool _commands;
+        private bool _who;
         private readonly HudTip _tip;
 
         // ---- st (status.js:78) ----
@@ -174,15 +178,17 @@ namespace Trial.Battle
             Side = side;
             _deps = deps ?? new StatusPanelDeps();
             _foe = side == UnitSide.Enemy;
+            _commands = _deps.Commands;
             _tip = _deps.Tip;
 
             // ---- parts ----
             // js: scenes/battle/hud/status.js:84
             _el = Ocb.El(env.Layer.Panels, "ocbg-battle-stat" + (_foe ? " is-foe" : " is-self"), StatCss);
             _elNode = UiNode.Of(_el);
-            _hpNum = Label.Make(_el, "", Ocb.EdgedNumber(StatusRows.NumberPx, NumberEdge, DsTokens.Ink), 0f, 0f, 0f, StatusRows.NumberPx, "ocbg-battle-stat-hp");
+            _hpNum = Label.Make(_el, "", _commands ? CommandNumber(CommandRows.NumberPx, Rgba.White, CommandRows.BarH).WithAlign(TextAlign.Center)
+                : Ocb.EdgedNumber(StatusRows.NumberPx, NumberEdge, DsTokens.Ink), 0f, 0f, 0f, StatusRows.NumberPx, "ocbg-battle-stat-hp");
             UiNode.Of(_hpNum.rectTransform);
-            _bar = Ocb.El(_el, "ocbg-battle-bar", BarCss + BarEdge + ";");
+            _bar = Ocb.El(_el, "ocbg-battle-bar", BarLook());
             _barInner = Ui.Div(_bar, "padding-box");
             UiNode.Of(_barInner);
             // js: scenes/battle/hud/status.js:575 the grey band (whiff 85 %) behind the fill: trailEl.style.background = mix('miss', 85)
@@ -196,8 +202,19 @@ namespace Trial.Battle
             _wickEl.gameObject.SetActive(false); // .ocbg-battle-bar-wick { display: none }
             // js: scenes/battle/hud/status.js:95 The Guard badge: the shield with its number beside it, one part that pops and shakes.
             _guardBadge = Ocb.El(_el, "ocbg-battle-guard", GuardCss);
-            _guardIcon = Ocb.EdgedIcon(_guardBadge, "shield", StatusRows.GuardIcon, DsTokens.Guard, NumberEdge);
-            _guardNum = Ocb.Text(_guardBadge, "", Ocb.EdgedNumber(StatusRows.GuardNumber, NumberEdge, DsTokens.Ink), "ocbg-battle-guard-num");
+            if (_commands)
+            {
+                _guardIcon = PathGraphic.Make(_guardBadge, 0f, 0f, CommandRows.ShieldW, CommandRows.ShieldH, "shield");
+                _guardIcon.AddFill(CommandRows.Shield, DsTokens.Guard);
+                TextStyle on = CommandArt.Number(CommandRows.ShieldPx, Rgba.Hex(0x0c1d26)).WithLineHeight(CommandRows.ShieldH - 4f).WithAlign(TextAlign.Center);
+                _guardNum = Label.Make(_guardBadge, "", on, 0f, 0f, CommandRows.ShieldW, CommandRows.ShieldH - 4f, "ocbg-battle-guard-num");
+                _hpNum.transform.SetSiblingIndex(_bar.GetSiblingIndex() + 1);
+            }
+            else
+            {
+                _guardIcon = Ocb.EdgedIcon(_guardBadge, "shield", StatusRows.GuardIcon, DsTokens.Guard, NumberEdge);
+                _guardNum = Ocb.Text(_guardBadge, "", Ocb.EdgedNumber(StatusRows.GuardNumber, NumberEdge, DsTokens.Ink), "ocbg-battle-guard-num");
+            }
             UiNode.Of(_guardNum.rectTransform);
             // js: scenes/battle/hud/status.js:108
             _chipsEl = Ocb.El(_el, "ocbg-battle-chips", ChipsCss);
@@ -261,6 +278,17 @@ namespace Trial.Battle
         // js: scenes/battle/hud/status.js:116
         private void LayoutHpRow()
         {
+            if (_commands)
+            {
+                UiNode.Of(_hpNum.rectTransform).Place(0f, 0f, _width, CommandRows.BarH);
+                UiNode.Of(_bar).Place(0f, 0f, _width, CommandRows.BarH);
+                SizeBarInside(_width);
+                DrawBar();
+                DrawWick();
+                LayoutGuard();
+                LayoutName();
+                return;
+            }
             const float mid = StatusRows.RowH / 2f, barTop = mid - StatusRows.BarH / 2f;
             UiNode.Of(_hpNum.rectTransform).Place(0f, mid - StatusRows.NumberPx / 2f, StatusRows.NumberW(_hpMax), StatusRows.NumberPx);
             float barLeft = StatusRows.BarLeft(_hpMax), barW = StatusRows.BarW(_width, _hpMax);
@@ -277,9 +305,9 @@ namespace Trial.Battle
         {
             if (Math.Abs(barW - _barPw) < 1e-4f && _barClip.Count > 0) return;
             _barPw = barW;
-            _barPh = StatusRows.BarH;
+            _barPh = _commands ? CommandRows.BarH : StatusRows.BarH;
             UiNode.Of(_barInner).Place(0f, 0f, _barPw, _barPh);
-            _barClip = Shapes.RoundRect(new RectF(0f, 0f, _barPw, _barPh), CornerSet.All(4f)).Points;
+            _barClip = Shapes.RoundRect(new RectF(0f, 0f, _barPw, _barPh), CornerSet.All(_commands ? CommandRows.Round : 4f)).Points;
             Clip(_trailEl, 0f);
             Clip(_fillEl, 0f);
         }
@@ -391,6 +419,11 @@ namespace Trial.Battle
         // js: scenes/battle/hud/status.js:215
         private ChipView ChipEl(StatusChip c, List<StatusChip> rest)
         {
+            if (_commands && rest == null)
+            {
+                ChipView plain = CountedIcon(c);
+                if (plain != null) return plain;
+            }
             bool self = c.Kind == ChipKind.OnSelf || c.Kind == ChipKind.Lasting;
             bool boss = c.Kind == ChipKind.Boss;
             HudStatusIcon? known = HudUtil.StatusIconOf(c.Label);
@@ -437,6 +470,41 @@ namespace Trial.Battle
             return view;
         }
 
+        /// <summary>The command battle's status: its picture and how much of it there is. A stance that counts something shows the count's picture after its own.</summary>
+        private ChipView CountedIcon(StatusChip c)
+        {
+            bool stance = c.Kind == ChipKind.Lasting;
+            HudStatusIcon? known = HudUtil.StatusIconOf(c.Label);
+            if (!stance && !known.HasValue) return null;
+            RectTransform box = Ui.Div(_chipsEl, "command-status", 0f, 0f, CommandRows.Icon, CommandRows.Icon);
+            Ocb.Fixed(box);
+            float x = 0f;
+            void Picture(string id)
+            {
+                RectTransform art = Ocb.GameIcon(box, id, CommandRows.Icon);
+                if (art) Ui.Place(art, x, 0f);
+                else Ui.Place(Ocb.EdgedIcon(box, id, CommandRows.Icon, DsTokens.Ink, NumberEdge).rectTransform, x, 0f);
+                x += CommandRows.Icon + CommandRows.IconGap;
+            }
+            if (stance) Picture("stance");
+            if (known.HasValue && (!stance || c.Stacks > 0)) Picture(known.Value.Id);
+            string count = CommandRows.Count(c.Label, c.Stacks);
+            if (count.Length > 0)
+            {
+                TextStyle st = CommandNumber(CommandRows.CountPx, Rgba.Hex(0xffe3ac), CommandRows.Icon);
+                float w = Ocb.TextWidth(count, st);
+                Label.Make(box, count, st, x, 0f, w + 2f, CommandRows.Icon);
+                x += w + CommandRows.IconGap;
+            }
+            UiNode node = UiNode.Of(box);
+            node.Place(0f, 0f, x - CommandRows.IconGap, CommandRows.Icon);
+            var view = new ChipView { El = box, Node = node, Chip = c };
+            TakePointer(view);
+            return view;
+        }
+
+        private static TextStyle CommandNumber(float px, Rgba ink, float line) => CommandArt.Number(px, ink).WithLineHeight(line).WithOutline(2f, Rgba.Hex(0x0b0d12));
+
         /// <summary>The chip's own box takes the pointer (pointer-events: auto) and opens its 説明パネル.</summary>
         private ClickArea TakePointer(ChipView view)
         {
@@ -472,7 +540,7 @@ namespace Trial.Battle
             }
             sb.Append('@').Append(Ocb.Num(_width));
             string key = sb.ToString();
-            int most = _foe ? StatusRows.EnemyChips : StatusRows.PlayerChips;
+            int most = _commands ? CommandRows.Chips : _foe ? StatusRows.EnemyChips : StatusRows.PlayerChips;
             bool gather = _chips.Count > most;
             int shown = gather ? most - 1 : _chips.Count;
             if (!force && key == _chipKey)
@@ -501,7 +569,7 @@ namespace Trial.Battle
             var tops = new HashSet<int>();
             if (_chipViews.Count > 0)
             {
-                FlexResult r = Ocb.Flow(_chipsEl, ChipsCss, null, _width);
+                FlexResult r = Ocb.Flow(_chipsEl, _commands ? ChipsCss + "justify-content: center;" : ChipsCss, null, ChipsW);
                 if (r.Line != null) foreach (int line in r.Line) tops.Add(line);
             }
             _rows = _chipViews.Count > 0 ? Math.Max(1, tops.Count) : 0;
@@ -529,8 +597,8 @@ namespace Trial.Battle
             {
                 if (!n || !view.El) return;
                 UiNode nn = UiNode.Of(n);
-                float chipLeft = _left + view.Node.X;
-                float chipBottom = L.PanelTop + StatusRows.ChipTop(Named) + view.Node.Y + StatusRows.ChipH;
+                float chipLeft = _left + ChipsX + view.Node.X;
+                float chipBottom = Top + ChipTop + view.Node.Y + (_commands ? CommandRows.Icon : StatusRows.ChipH);
                 nn.Place(HudUtil.Clamp(chipLeft, TipEdge, L.W - TipEdge - TipWidth), chipBottom - TipAbove - nn.H);
             };
             if (pin) _tip.Pin(node, place, view);
@@ -576,10 +644,19 @@ namespace Trial.Battle
         /// <summary>The Guard badge shows: there is Guard, or it is breaking.</summary>
         private bool GuardShown => _guard > 0 || _cracking;
 
+        private float Top => _commands ? CommandRows.Top : L.PanelTop;
+
+        private float ChipTop => _commands ? CommandRows.RowTop : StatusRows.ChipTop(Named);
+
+        // The command battle's row is wider than the bar, and centred under it.
+        private float ChipsX => _commands ? -_width * .32f : 0f;
+
+        private float ChipsW => _width - 2f * ChipsX;
+
         private void LayoutRows()
         {
             _elNode.H = Height;
-            UiNode.Of(_chipsEl).Place(0f, StatusRows.ChipTop(Named));
+            UiNode.Of(_chipsEl).Place(ChipsX, ChipTop);
         }
 
         // js: scenes/battle/hud/status.js:313
@@ -592,11 +669,19 @@ namespace Trial.Battle
         }
 
         /// <summary>The bar's colour: a fallen unit's grey, the Guard's while it has any, else the HP's.</summary>
-        private void StyleFill() => Ocb.Restyle(_fillEl, BarPartCss + (_down ? DownFillCss : _guard > 0 ? GuardFillCss : BarFillCss));
+        private void StyleFill() => Ocb.Restyle(_fillEl, BarPartCss + (_down ? DownFillCss : _guard > 0 ? (_commands ? "background: #4f9cc0;" : GuardFillCss) : BarFillCss));
 
         // js: scenes/battle/hud/status.js:128
         private void LayoutGuard()
         {
+            if (_commands)
+            {
+                UiNode shield = UiNode.Of(_guardBadge);
+                shield.Visible = GuardShown;
+                shield.Place(-CommandRows.ShieldW / 2f, (CommandRows.BarH - CommandRows.ShieldH) / 2f, CommandRows.ShieldW, CommandRows.ShieldH);
+                shield.SetOrigin(0.5f, 0.5f);
+                return;
+            }
             Remeasure(_guardNum);
             Ocb.Flow(_guardBadge, GuardCss, null, null, StatusRows.RowH);
             UiNode badge = UiNode.Of(_guardBadge);
@@ -619,7 +704,7 @@ namespace Trial.Battle
         private void SetHpKeepingTrailCore(int hp)
         {
             _hp = hp;
-            Label.SetText(_hpNum, hp.ToString(Inv));
+            WriteHp();
             _fill = WidthOf(hp);
             if (_trail < _fill) _trail = _fill; // a heal leaves no band behind
             DrawBar();
@@ -627,6 +712,8 @@ namespace Trial.Battle
         }
 
         // js: scenes/battle/hud/status.js:343
+        private void WriteHp() => Label.SetText(_hpNum, _commands ? CommandRows.Hp(_hp, _loss) : _hp.ToString(Inv));
+
         private void SnapTrailCore()
         {
             _trail = _fill;
@@ -636,7 +723,10 @@ namespace Trial.Battle
         // ---- the look the classes give -------------------------------------------------------------------------------
 
         private void StyleBar() =>
-            Ocb.Restyle(_bar, BarCss + BarEdge + (_focus ? BarEdgeFocus : "") + ";");
+            Ocb.Restyle(_bar, BarLook());
+
+        private string BarLook() =>
+            (_commands ? "position: absolute; border-radius: 10px; background: #17131a; box-shadow: 0 0 0 2px #000000cc" : BarCss + BarEdge) + (_focus ? BarEdgeFocus : "") + ";";
 
         /// <summary>
         /// The panel's opacity and filter: greyOut's inline values while it runs, else a fallen unit's (--opacity-unplayed,
@@ -692,7 +782,7 @@ namespace Trial.Battle
 
         /// <summary>height: StatusRows.Height of the rows it has now.</summary>
         // js: scenes/battle/hud/status.js:354
-        public float Height => StatusRows.Height(_rows, Named);
+        public float Height => _commands ? CommandRows.RowTop + CommandRows.RowH * Math.Max(1, _rows) : StatusRows.Height(_rows, Named);
 
         /// <summary>stamina: the stamina it shows.</summary>
         // js: scenes/battle/hud/status.js:355
@@ -708,7 +798,7 @@ namespace Trial.Battle
 
         /// <summary>The panel's box on the stage as it stands (from its layout numbers: no layout read, it is asked every frame).</summary>
         // js: scenes/battle/hud/status.js:361
-        public PanelBox Box() => new PanelBox(_left, L.PanelTop, _width, Height, _rows > 0 ? _chipsW : 0f);
+        public PanelBox Box() => new PanelBox(_left, Top, _width, Height, _rows > 0 ? _chipsW : 0f);
 
         /// <summary>placeAt(left) = PlaceAt: the panel's top left at (left, L.PanelTop).</summary>
         // js: scenes/battle/hud/status.js:364
@@ -718,7 +808,7 @@ namespace Trial.Battle
             _placed = true;
             _left = left;
             // el.style.left = left.toFixed(1) + 'px'; el.style.top = L.PanelTop + 'px'
-            _elNode.Place(Fixed(left, 1), L.PanelTop);
+            _elNode.Place(Fixed(left, 1), Top);
         }
 
         /// <summary>The name under the HP row (battle-visual-v1 §4.5); "" for none. The statuses stand under it.</summary>
@@ -728,12 +818,23 @@ namespace Trial.Battle
             if (_name == name) return;
             _name = name;
             if (_nameText) Ui.Remove(_nameText.rectTransform);
-            _nameText = Named ? Ocb.Text(_nameEl, name, Ocb.EdgedWord(StatusRows.NamePx, DsTokens.Ink), "span") : null;
+            _nameText = Named ? Ocb.Text(_nameEl, name, _commands ? CommandArt.Body(CommandRows.NamePx, Rgba.White, 700).WithLineHeight(30f).WithWhiteSpace(WhiteSpace.NoWrap).WithOutline(2.5f, Rgba.Hex(0x0b0d12))
+                : Ocb.EdgedWord(StatusRows.NamePx, DsTokens.Ink), "span") : null;
+            ShowWho(_who);
             LayoutName();
             LayoutRows();
         }
 
         private bool Named => _name.Length > 0;
+
+        /// <summary>The command battle: the name stands only while the pointer is on the body or its bar, over the faded statuses.</summary>
+        public void ShowWho(bool on)
+        {
+            _who = on;
+            if (!_commands) return;
+            UiNode.Of(_nameEl).Opacity = on ? 1f : 0f;
+            UiNode.Of(_chipsEl).Opacity = on ? CommandRows.FadedRow : 1f;
+        }
 
         /// <summary>The name in the middle of the HP row, narrowed to the panel where it is longer.</summary>
         private void LayoutName()
@@ -742,8 +843,13 @@ namespace Trial.Battle
             Remeasure(_nameText);
             Ocb.Flow(_nameEl, NameCss, null, null, StatusRows.NameH);
             UiNode n = UiNode.Of(_nameEl);
-            n.Place((_width - StatusRows.EndGap - n.W) / 2f, StatusRows.RowH);
             n.SetOrigin(0.5f, 0.5f);
+            if (_commands)
+            {
+                n.Place((_width - n.W) / 2f, CommandRows.RowTop);
+                return;
+            }
+            n.Place((_width - StatusRows.EndGap - n.W) / 2f, StatusRows.RowH);
             n.SetStyleTransform(sx: Math.Min(1f, _width / Math.Max(1f, n.W)));
         }
 
@@ -850,7 +956,7 @@ namespace Trial.Battle
                 {
                     if (c == null) continue;
                     StatusChip copy = CopyChip(c);
-                    if (copy.Kind != ChipKind.Lasting) list.Add(copy);
+                    if (_commands || copy.Kind != ChipKind.Lasting) list.Add(copy);
                 }
             if (_foe && unit.Broken != null) list.Add(CopyChip(unit.Broken));
             _chips = OrderChips(list);
@@ -906,7 +1012,7 @@ namespace Trial.Battle
         public Promise AnimateHp(int hp, float ms)
         {
             _hp = hp;
-            Label.SetText(_hpNum, hp.ToString(Inv));
+            WriteHp();
             DrawWick();
             float from = _fill;
             float to = WidthOf(hp);
@@ -945,6 +1051,7 @@ namespace Trial.Battle
         {
             if (n == _loss) return;
             _loss = n;
+            WriteHp();
             DrawWick();
         }
 

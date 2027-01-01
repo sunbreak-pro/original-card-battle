@@ -82,8 +82,8 @@ namespace CommandCore.Tests
         public void ChainsAndTechniquesOfAnotherLineageStayOut()
         {
             var rng = new SeededRng(1);
-            var battle = Boards.Open("wait", 1, 3, new[] { "focus", "thrust" });
-            battle = CommandLoop.Use(battle, "focus", rng).State;
+            var battle = Boards.Open("wait", 1, 3, new[] { "still", "thrust" });
+            battle = CommandLoop.Use(battle, "still", rng).State;
             var setup = new BattleSetup(Boards.Target("wait"), Array.Empty<CardInstance>(), FieldCells: 7);
             Assert.Multiple(() =>
             {
@@ -166,11 +166,101 @@ namespace CommandCore.Tests
         public void TheOmenShownIsWhatADulledAttackDoes()
         {
             var rng = new SeededRng(1);
-            var battle = CommandLoop.Use(Boards.Open("hit", 1, 4, Nine), "trip", rng).State;
-            Assert.That(TurnLoop.PreviewOmen(battle.Core, 0)!.RawPower, Is.EqualTo(8));
+            var battle = CommandLoop.Use(Boards.Open("hit", 1, 4, Nine), "deflect", rng).State;
+            Assert.That(TurnLoop.PreviewOmen(battle.Core, 0)!.RawPower, Is.EqualTo(7));
 
             var after = CommandLoop.EndTurn(battle, rng).State;
             Assert.That(after.Core.Enemies[0].Body.Dulled, Is.Zero);
+        }
+
+        [Test]
+        public void TheOmenShownAndTheAimedCellsFollowASewnEnemy()
+        {
+            var rng = new SeededRng(1);
+            var battle = Boards.Open("near", 1, 2, new[] { "sew", "throw" });
+            Assert.That(TurnLoop.PreviewOmen(battle.Core, 0)!.Lands);
+
+            battle = CommandLoop.Use(battle, "sew", rng).State;
+            var enemy = battle.Core.Enemies[0];
+            Assert.Multiple(() =>
+            {
+                Assert.That(TurnLoop.PreviewOmen(battle.Core, 0)!.Lands, Is.False);
+                Assert.That(EnemyAi.TargetCells(enemy.Omen!.Label, enemy.Body), Is.EqualTo(new[] { 3, 4 }));
+            });
+
+            battle = CommandLoop.EndTurn(battle with { Stance = CommandStance.Shifting }, rng).State;
+            Assert.Multiple(() =>
+            {
+                Assert.That(battle.Core.Player.Hp, Is.EqualTo(Constants.PlayerMaxHp));
+                Assert.That(battle.Echo, Is.EqualTo(1));
+                Assert.That(battle.Core.Enemies[0].Body.ReachCut, Is.Zero);
+            });
+        }
+
+        [Test]
+        public void AnAttackGuardTookWholeLosesPowerForGood()
+        {
+            var rng = new SeededRng(1);
+            var battle = Boards.Open("hit", 1, 4, Nine, CommandStance.IronWall);
+            var lost = new List<int>();
+            for (int turn = 0; turn < 5; turn++)
+            {
+                var step = CommandLoop.EndTurn(CommandLoop.Use(battle, "iron", rng).State, rng);
+                lost.AddRange(step.Events.OfType<AttackBlunted>().Select(e => e.Amount));
+                battle = CommandLoop.BeginTurn(step.State, rng).State;
+            }
+            Assert.That(lost, Is.EqualTo(new[] { 3, 6, 9 }));
+            Assert.That(TurnLoop.PreviewOmen(battle.Core, 0)!.RawPower, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheTenthCutBurstsPastGuardAndSpendsNoStatus()
+        {
+            var rng = new SeededRng(1);
+            var battle = Boards.Open("wait", 1, 1, new[] { "skip", "throw" }, CommandStance.Water, foeGuard: 200);
+            battle = battle with { Core = battle.Core with { Player = battle.Core.Player with { Statuses = StatusSet.Of((StatusKind.Empower, 9)) } } };
+            foreach (string id in new[] { "skip", "throw" }) battle = CommandLoop.Use(battle, id, rng).State;
+            Assert.That(battle.Core.Enemies[0].Body.Drops, Is.EqualTo(7));
+
+            var step = CommandLoop.Use(battle, "skip", rng);
+            Assert.Multiple(() =>
+            {
+                Assert.That(step.Events.OfType<DropsBurst>().Count(), Is.EqualTo(1));
+                Assert.That(step.State.Core.Enemies[0].Body.Hp, Is.EqualTo(500 - CommandRules.BurstPower));
+                Assert.That(step.State.Core.Enemies[0].Body.Drops, Is.EqualTo(1));
+                Assert.That(step.State.Core.Player.Statuses.Stacks(StatusKind.Empower), Is.EqualTo(6));
+            });
+        }
+
+        [Test]
+        public void ATechniqueGrowsByItsUsesInTheMiddleOfABattle()
+        {
+            var rng = new SeededRng(1);
+            var setup = new BattleSetup(Boards.Target("wait"), Array.Empty<CardInstance>(), FieldCells: 7);
+            var uses = new Dictionary<string, int> { ["iron"] = 9, ["parry"] = 30 };
+            var battle = CommandLoop.BeginTurn(CommandLoop.Start(setup, Nine, rng, uses: uses).State, rng).State;
+            Assert.That(CommandLoop.Look(battle, "iron").Guard, Is.EqualTo(8));
+            Assert.That(CommandLoop.Look(battle, "parry").Guard, Is.EqualTo(6));
+
+            var step = CommandLoop.Use(battle, "iron", rng);
+            Assert.Multiple(() =>
+            {
+                Assert.That(step.Events.OfType<TechniqueGrown>().Single(), Is.EqualTo(new TechniqueGrown("iron", 1)));
+                Assert.That(CommandLoop.Look(step.State, "iron").Guard, Is.EqualTo(9));
+                Assert.That(step.State.Uses!["iron"], Is.EqualTo(10));
+                Assert.That(new[] { 0, 9, 10, 30, 69, 70, 500 }.Select(CommandRules.RankAt), Is.EqualTo(new[] { 0, 0, 1, 2, 2, 3, 3 }));
+            });
+        }
+
+        [Test]
+        public void ABoundPlayerStrikesWithoutTheStep()
+        {
+            var rng = new SeededRng(1);
+            var battle = Boards.Open("wait", 1, 3, Nine);
+            battle = battle with { Core = battle.Core with { Player = battle.Core.Player with { Statuses = StatusSet.Of((StatusKind.Binding, 1)) } } };
+            battle = CommandLoop.Use(battle, "kesa", rng).State;
+            Assert.That(battle.Core.Player.Cell, Is.EqualTo(3));
+            Assert.That(battle.Core.Enemies[0].Body.Hp, Is.EqualTo(492));
         }
 
         [Test]
@@ -187,7 +277,7 @@ namespace CommandCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(unit.Def.Id, Is.EqualTo(host.Parasite!.Id));
-                Assert.That(unit.Body.Dulled, Is.Zero);
+                Assert.That(unit.Body.Cracks, Is.Zero);
                 Assert.That(unit.Body.Hp, Is.EqualTo(unit.Body.MaxHp));
             });
         }

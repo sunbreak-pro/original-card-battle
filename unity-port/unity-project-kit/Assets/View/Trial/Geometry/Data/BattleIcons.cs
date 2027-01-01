@@ -11,10 +11,7 @@ namespace Trial.Geometry
         /// <summary>The folder under Resources.</summary>
         public const string Prefix = "BattleIcon/";
 
-        /// <summary>A picture's side over its shape's: the shape is drawn on 64 of the picture's 76 units, the rest is room for the edge.</summary>
-        public const float Box = 76f / 64f;
-
-        // DS icon → picture. Both arrows are the one pair of boots, stepping left as drawn.
+        // DS icon → picture. Both arrows are the one boot, stepping right as drawn.
         private static readonly Dictionary<string, string> ByIcon = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "sword", "attack" }, { "shield", "guard" }, { "star", "skill" }, { "flag", "stance" }, { "rest", "rest" },
@@ -35,6 +32,12 @@ namespace Trial.Geometry
             { "影縫い", "shadowstitch" }, { "朝霧", "morning-mist" }, { "宿り種", "lodged-seed" },
         };
 
+        // What the command battle puts on a body (Depiction.Bridge.CommandChips), and the stances that count something.
+        private static readonly Dictionary<string, string> ByCommandWord = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "ひび", "crack" }, { "しずく", "drops" }, { "刃こぼれ", "chip" }, { "変幻の構え", "echo" }, { "水の構え", "tide" }, { "崩し", "broken" }, { "息継ぎ", "rest" },
+        };
+
         /// <summary>Every picture's id, once each; its grey twin is <see cref="PathOf"/> with miss.</summary>
         public static readonly IReadOnlyList<string> Ids = AllIds();
 
@@ -47,8 +50,8 @@ namespace Trial.Geometry
             return null;
         }
 
-        /// <summary>The boots face left as drawn; a step to the right turns them.</summary>
-        public static bool Mirrored(string icon) => icon == "forward";
+        /// <summary>The boot faces right as drawn; a step to the left turns it.</summary>
+        public static bool Mirrored(string icon) => icon == "back";
 
         /// <summary>The picture of a boss's status word, or null.</summary>
         public static string BossWordId(string word) => word != null && ByBossWord.TryGetValue(word, out string id) ? id : null;
@@ -56,12 +59,15 @@ namespace Trial.Geometry
         /// <summary>Under Resources, no extension. The grey twin is for an omen that will not reach: a tint cannot take a picture's colour away.</summary>
         public static string PathOf(string id, bool miss = false) => Prefix + id + (miss ? "-grey" : "");
 
+        public static string CommandWordId(string word) => word != null && ByCommandWord.TryGetValue(word, out string id) ? id : null;
+
         private static List<string> AllIds()
         {
             var ids = new List<string>();
             foreach (string id in ByIcon.Values) if (!ids.Contains(id)) ids.Add(id);
             ids.AddRange(Shared);
             ids.AddRange(ByBossWord.Values);
+            foreach (string id in ByCommandWord.Values) if (!ids.Contains(id)) ids.Add(id);
             return ids;
         }
     }

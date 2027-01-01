@@ -37,6 +37,16 @@ namespace Trial.Geometry.Tests
         }
 
         [Test]
+        public void AnOblongPicture_IsCutByItsOwnHeight()
+        {
+            // the stone plate: 54 px of a 528 x 168 picture on every side
+            var corner = NineSlice.Cells(200f, 54f, 18f, 54f / 528f, sliceV: 54f / 168f)[0];
+            Assert.That(corner.Box.W, Is.EqualTo(corner.Box.H));
+            Assert.That(corner.Uv.W * 528f, Is.EqualTo(54f).Within(1e-3f));
+            Assert.That(corner.Uv.H * 168f, Is.EqualTo(54f).Within(1e-3f));
+        }
+
+        [Test]
         public void ABoxSmallerThanItsCorners_ShrinksThem_AndAnEmptyOneDrawsNothing()
         {
             var cells = NineSlice.Cells(20f, 60f, 22f, 0.25f);

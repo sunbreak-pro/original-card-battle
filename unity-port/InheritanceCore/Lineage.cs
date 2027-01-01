@@ -679,7 +679,7 @@ namespace InheritanceCore
     public sealed class Carryover
     {
         public Carryover(IEnumerable<CardMastery>? cards = null, IEnumerable<string>? owned = null, Journal? journal = null,
-            IEnumerable<BossProof>? proofs = null)
+            IEnumerable<BossProof>? proofs = null, CommandRecord? commands = null)
         {
             var byId = new SortedDictionary<string, CardMastery>(StringComparer.Ordinal);
             foreach (var c in cards ?? Array.Empty<CardMastery>())
@@ -699,6 +699,7 @@ namespace InheritanceCore
             Proofs = Frozen.List(proofs ?? Array.Empty<BossProof>());
             if (Proofs.Select(p => p.BossId).Distinct(StringComparer.Ordinal).Count() != Proofs.Count)
                 throw new InheritanceRuleException("a boss's proof is carried twice");
+            Commands = commands;
         }
 
         /// <summary>The record before the first life: nothing carried yet.</summary>
@@ -716,6 +717,14 @@ namespace InheritanceCore
         /// <summary>The bosses' 証, exchanged ones included, in the order they were won.</summary>
         public IReadOnlyList<BossProof> Proofs { get; }
 
+        /// <summary>
+        /// What the explorer's techniques grew to, or null: the explorer fights with cards. Set, every life begun from here
+        /// fights with techniques (command_battle_v1.md).
+        /// </summary>
+        public CommandRecord? Commands { get; }
+
+        public Carryover WithCommands(CommandRecord? commands) => new Carryover(Cards, Owned, Journal, Proofs, commands);
+
         /// <summary>The cards as a mastery book's records (MergeMastery's input), in ordinal id order.</summary>
         public IReadOnlyDictionary<string, CardMastery> Records =>
             new OrderedMap<CardMastery>(Cards.Select(c => new KeyValuePair<string, CardMastery>(c.CardId, c)), jsOrder: false);
@@ -730,6 +739,7 @@ namespace InheritanceCore
             };
             // Only when there is one, so a record without them reads and writes as before.
             if (Proofs.Count > 0) o["Proofs"] = Proofs.Select(p => (object?)p.ToJson()).ToList();
+            if (Commands != null) o["Commands"] = Commands.ToJson();
             return o;
         }
     }
@@ -1141,6 +1151,9 @@ namespace InheritanceCore
 
         /// <summary>The bosses whose 証 the life won (BossProofs). Read only under the carry-over.</summary>
         public IReadOnlyCollection<string>? Proofs { get; set; }
+
+        /// <summary>The command record the life ended with; null keeps the one carried in. Read only under the carry-over.</summary>
+        public CommandRecord? Commands { get; set; }
 
         /// <summary>What the life exchanged those of <see cref="Proofs"/> for that it exchanged on the way.</summary>
         public IReadOnlyDictionary<string, ProofUse>? ProofUses { get; set; }

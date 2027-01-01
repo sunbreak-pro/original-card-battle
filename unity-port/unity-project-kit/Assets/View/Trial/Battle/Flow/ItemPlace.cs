@@ -12,29 +12,41 @@ namespace Trial.Battle
         void SetItems(IReadOnlyList<ItemSlot> items);
     }
 
-    public static class ItemPlace
+    /// <summary>One screen's row of slots: over the end-turn plate, and the tip that ends at the plate's right edge.</summary>
+    public sealed class ItemPlace
     {
-        /// <summary>Over the end-turn plate, as wide as it, in the hollow of the altar's right half (BattleFrameArt.AltarRight).</summary>
-        public const float X = L.EndTurn.X, Y = 876f, Size = 64f, Gap = 16f, Picture = 52f;
+        /// <summary>As wide as the plate, in the hollow of the altar's right half (BattleFrameArt.AltarRight).</summary>
+        public static readonly ItemPlace CardBattle = new ItemPlace(L.EndTurn.X, 876f, 64f, 16f, 52f, L.EndTurn.X + L.EndTurn.W);
+
+        public static readonly ItemPlace CommandBattle = new ItemPlace(CommandLayout.ItemX, CommandLayout.ItemY, CommandLayout.ItemSize,
+            CommandLayout.ItemStep - CommandLayout.ItemSize, 50f, CommandLayout.ItemX + 2f * CommandLayout.ItemStep + CommandLayout.ItemSize);
 
         /// <summary>The right edge of the 追撃 badge: left of the slots and clear of the hollow's edge.</summary>
-        public const float FollowUpRight = X - 16f, FollowUpTop = Y + (Size - Depiction.PlayedLayout.Size) / 2f;
+        public static readonly float FollowUpRight = CardBattle.X - 16f, FollowUpTop = CardBattle.Y + (CardBattle.Size - Depiction.PlayedLayout.Size) / 2f;
 
         public const float ArrowW = 44f, ArrowH = 36f, ArrowGap = 6f;
+        public const float TipW = 320f, TipGap = 10f;
 
-        /// <summary>The tip ends at the slots' right edge.</summary>
-        public const float TipW = 320f, TipGap = 10f, TipX = L.EndTurn.X + L.EndTurn.W - TipW;
+        public readonly float X, Y, Size, Gap, Picture;
+        private readonly float _right;
 
-        public static float Left(int index) => X + index * (Size + Gap);
+        private ItemPlace(float x, float y, float size, float gap, float picture, float right)
+        {
+            (X, Y, Size, Gap, Picture, _right) = (x, y, size, gap, picture, right);
+        }
 
-        /// <summary>The arrow over slot <paramref name="index"/>: back on the left, forward on the right, inside the screen's edge.</summary>
-        public static float ArrowLeft(int index, int dir)
+        public float TipX => _right - TipW;
+
+        public float Left(int index) => X + index * (Size + Gap);
+
+        /// <summary>The arrow over slot <paramref name="index"/>: back on the left, forward on the right, inside the plate's edge.</summary>
+        public float ArrowLeft(int index, int dir)
         {
             const float pairW = 2f * ArrowW + ArrowGap;
-            float pair = Math.Min(L.EndTurn.X + L.EndTurn.W - pairW, Left(index) + (Size - pairW) / 2f);
+            float pair = Math.Min(_right - pairW, Left(index) + (Size - pairW) / 2f);
             return dir < 0 ? pair : pair + ArrowW + ArrowGap;
         }
 
-        public const float ArrowTop = Y - ArrowGap - ArrowH;
+        public float ArrowTop => Y - ArrowGap - ArrowH;
     }
 }

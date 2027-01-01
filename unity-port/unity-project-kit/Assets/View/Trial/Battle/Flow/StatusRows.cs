@@ -2,9 +2,49 @@
 // Guard's shield and number on its bar, an enemy's name, then one row of status icons. A unity addition: the JS lays them in a padded panel
 // of fixed rows (Depiction.StatusPanelLayout, which the old Battle.unity keeps).
 using System;
+using Depiction.Bridge;
 
 namespace Trial.Battle
 {
+    /// <summary>
+    /// The same rows in the command battle, as its prototype has them (battle-visual-v1 §4.5): the bar alone with its number in it, and
+    /// under it the statuses, which fade for the name while the pointer is on the body.
+    /// </summary>
+    public static class CommandRows
+    {
+        public const float Top = 772f;
+        public const float BarH = 20f, Round = 10f, NumberPx = 21f;
+        public const float RowTop = 26f, RowH = 32f, NamePx = 25f, FadedRow = .28f;
+        public const float Icon = 28f, IconGap = 2f, ChipGap = 5f, CountPx = 23f;
+        public const float ShieldW = 34f, ShieldH = 37f, ShieldPx = 20f;
+        public const string Shield = "M17 0L34 5.2V20.4L17 37L0 20.4V5.2Z";
+        public const int Chips = 6;
+
+        public static float Width(float cellWidth) => cellWidth > 0f ? Math.Min(230f, cellWidth - 18f) : 150f;
+
+        /// <summary>What stands beside a status's picture: how much it adds, takes off or counts; "" where it only holds or does not.</summary>
+        public static string Count(string word, int stacks)
+        {
+            if (stacks <= 0) return "";
+            switch (word)
+            {
+                case CommandChips.Dulled:
+                case CommandChips.Blunted:
+                    return "−" + stacks;
+                case CommandChips.Cracks:
+                case CommandChips.Drops:
+                case CommandChips.Riposte:
+                case "変幻の構え":
+                case "水の構え":
+                    return stacks.ToString();
+                default:
+                    return "+" + stacks;
+            }
+        }
+
+        public static string Hp(int hp, int loss) => loss > 0 && hp > 0 ? hp + " → " + Math.Max(0, hp - loss) : hp.ToString();
+    }
+
     public static class StatusRows
     {
         public const float NumberPx = 24f;

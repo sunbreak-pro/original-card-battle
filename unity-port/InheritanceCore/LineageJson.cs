@@ -207,7 +207,8 @@ namespace InheritanceCore
                     ? new BossProof(boss, of)
                     : throw new InheritanceRuleException("bad save: a proof's use");
             }).ToList();
-            return new Carryover(cards, owned, Js.IsNullish(journal) ? null : CheckJournalShape(journal, "carried"), proofs);
+            return new Carryover(cards, owned, Js.IsNullish(journal) ? null : CheckJournalShape(journal, "carried"), proofs,
+                CommandRecord.FromJson(Js.Get(c, "Commands")));
         }
 
         /// <summary>
