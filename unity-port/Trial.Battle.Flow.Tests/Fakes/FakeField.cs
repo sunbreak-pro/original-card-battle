@@ -101,6 +101,9 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public void SetEnemyTurnShade(bool on) => ShadeOn = on;
         public void SetPose(UnitSide side, FigurePose pose, int unit = -1) { }
 
+        public readonly List<(string Motion, bool Now)> Motions = new List<(string, bool)>();
+        public void SetMotion(string motion, bool now = false) => Motions.Add((motion, now));
+
         public void SetDown(UnitSide side, bool down, int unit = -1)
         {
             if (down) _down.Add((side, Key(side, unit)));

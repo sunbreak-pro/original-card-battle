@@ -142,5 +142,19 @@ namespace Depiction.Bridge.Tests
             }
             foreach (ChainDef chain in ChainCatalog.All) Assert.That(CommandText.OfChain(chain.Id), Does.Contain(chain.Power + " ダメージ"), chain.Id);
         }
+
+        [Test]
+        public void TheWordsGrowWithTheTechnique()
+        {
+            foreach (CommandDef def in CommandCatalog.Basic)
+            {
+                string grown = CommandText.Of(def.Id, 2);
+                int grows = new[] { def.Power, def.Guard ?? 0, def.Focus, def.Riposte, def.Dulls }.Count(n => n > 0);
+                int changed = Regex.Matches(CommandText.Of(def.Id), @"\d+").Zip(Regex.Matches(grown, @"\d+"), (a, b) => a.Value != b.Value).Count(c => c);
+                Assert.That(changed, Is.EqualTo(grows), def.Id + ": " + grown);
+            }
+            Assert.That(CommandText.Of("brush", 2), Is.EqualTo("11 ダメージ。Guard 6"));
+            Assert.That(CommandText.Of("deflect", 1), Does.Contain("Guard 6").And.Contain("-4"));
+        }
     }
 }

@@ -167,7 +167,10 @@ namespace BattleCore
         /// </summary>
         public const int FieldCellsMin = 5;
 
-        public const int FieldCellsMax = 8;
+        public const int FieldCellsMax = 10;
+
+        /// <summary>§7.1: the widest line of a card battle. Only the command battle's line is wider (command_battle_v1 §3.4).</summary>
+        public const int CardFieldCellsMax = 8;
 
         /// <summary>§7.1 `CELL_CAPACITY`: one enemy per cell (2026-09-23). The player never shares a cell.</summary>
         public const int CellCapacity = 1;

@@ -55,10 +55,10 @@ namespace Exploration
 
         /// <summary>§5 重い宝箱's contents in the table's order: 「カード 1 枚 + 頁 1 枚 + 消耗品 1 個」.</summary>
         // js: bridge/explorationScript/ExplorationText.js:138
-        public static string ChestContents(ChestContents contents)
+        public static string ChestContents(ChestContents contents, bool techniques = false)
         {
             var parts = new List<string>();
-            if (contents.Cards > 0) parts.Add($"カード {contents.Cards} 枚");
+            if (contents.Cards > 0) parts.Add(techniques ? $"新しい技 {contents.Cards} つ" : $"カード {contents.Cards} 枚");
             if (contents.Pages > 0) parts.Add($"頁 {contents.Pages} 枚");
             if (contents.Consumables > 0) parts.Add($"消耗品 {contents.Consumables} 個");
             return $"中身: {string.Join(" + ", parts)}";
@@ -111,17 +111,19 @@ namespace Exploration
 
         public const string ShrineLead = "石の祭壇がある。消耗品を 1 つ供えるか、何もせずに通り過ぎるかを選ぶ。";
 
-        public static IReadOnlyList<string> ShrineLines(ShrineTaste taste) => taste switch
+        public static IReadOnlyList<string> ShrineLines(ShrineTaste taste, bool techniques = false) => taste switch
         {
-            ShrineTaste.Turned => new[] { "戦闘で使える品を供えると、希少な頁を 1 枚もらえる", "それ以外の品を供えると、カードを 1 枚選べる" },
+            ShrineTaste.Turned => new[] { "戦闘で使える品を供えると、希少な頁を 1 枚もらえる", "それ以外の品を供えると、" + ShrineGift(techniques) },
             ShrineTaste.Trades => new[] { "どの品を供えても、別の消耗品を 2 個もらえる" },
-            _ => new[] { "戦闘で使える品を供えると、カードを 1 枚選べる", "それ以外の品を供えると、希少な頁を 1 枚もらえる" },
+            _ => new[] { "戦闘で使える品を供えると、" + ShrineGift(techniques), "それ以外の品を供えると、希少な頁を 1 枚もらえる" },
         };
+
+        private static string ShrineGift(bool techniques) => techniques ? "新しい技を 1 つ見つける" : "カードを 1 枚選べる";
 
         public const string ShrineNothing = "供える消耗品を持っていない";
 
         /// <summary>What a 石の祭壇 gives for one offer, under its button.</summary>
-        public static string ShrineNote(ChestContents gift) => gift.Cards > 0 ? "カードを 1 枚選べる" : gift.Consumables > 0 ? $"別の消耗品 {gift.Consumables} 個" : FoundPages(gift.Pages);
+        public static string ShrineNote(ChestContents gift, bool techniques = false) => gift.Cards > 0 ? ShrineGift(techniques) : gift.Consumables > 0 ? $"別の消耗品 {gift.Consumables} 個" : FoundPages(gift.Pages);
 
         /// <summary>竜脂 beside a path a 倒木 shut. An item slot on the map holds 11 characters a line.</summary>
         public const string LogBurns = "倒木を燃やして通る";
@@ -152,6 +154,9 @@ namespace Exploration
         /// <summary>A chest's finds on the result card.</summary>
         // js: bridge/explorationScript/ExplorationText.js:188
         public static string FoundCards(int n) => $"カード {n} 枚から 1 枚を選べる";
+
+        /// <summary>A technique found, on the result card and on the journal's page.</summary>
+        public static string FoundTechnique(string name) => $"新しい技「{name}」";
 
         // js: bridge/explorationScript/ExplorationText.js:190
         public static string FoundPages(int n) => $"希少な頁 {n} 枚";
@@ -213,6 +218,10 @@ namespace Exploration
         public const string JumpLabel = "跳ぶ";
 
         public const string JumpRestLabel = "跳んで休む";
+
+        /// <summary>A rest of a life that fights with techniques (command_battle_v1.md §6).</summary>
+        public const string LearnLabel = "派生技を覚える", JumpLearnLabel = "跳んで派生技を覚える", LearnLine = "派生技を覚える: よく出した派生技を 1 つ、基本技にする";
+        public const string LearnLater = "派生技を 3 回出すと、休憩で基本技として覚えられる";
 
         public const string JumpTrainLabel = "跳んで訓練する";
 

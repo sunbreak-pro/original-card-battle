@@ -1237,9 +1237,12 @@ namespace Exploration.Tests
 
         public int? InheritedLayer { get; set; }
 
+        public bool FightsWithCommands { get; set; }
+
         public ChestFind TakeChest(int layer, int nodeId, ChestContents contents)
         {
             Chests.Add((layer, nodeId, contents));
+            if (FightsWithCommands) return new ChestFind(null, null, contents.Pages, false, contents.Cards > 0 ? "影牙" : null);
             var cards = contents.Cards > 0 ? new[] { "card-a", "card-b", "card-c" } : new string[0];
             var consumables = Enumerable.Repeat("koi_hoshiniku", contents.Consumables).ToList();
             return new ChestFind(cards, consumables, contents.Pages, false);

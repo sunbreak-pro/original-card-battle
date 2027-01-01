@@ -112,6 +112,7 @@ namespace Exploration.Bridge
             _startProofs = options?.StartProofs ?? Array.Empty<string>();
             _startOwned = options?.StartOwned?.Where(id => !string.IsNullOrEmpty(id)).ToList() ?? new List<string>();
             _startRecord = options?.StartCommands;
+            if (_startRecord != null) Session.TechniquesToLearn = () => CommandGrowth.Ready(TechniqueRecord).Count;
             BeginLife();
         }
 
@@ -259,7 +260,7 @@ namespace Exploration.Bridge
             get
             {
                 SyncLife();
-                return _record != null ? CommandGrowth.KitFor(_record, Session.State.Profile.Layer) : _kit;
+                return _record != null ? CommandGrowth.KitFor(_record, Session.State.Profile.Layer, _startKit?.Seats) : _kit;
             }
         }
 

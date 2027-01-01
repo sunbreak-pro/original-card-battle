@@ -1,8 +1,9 @@
 // The command battle's side of an Expedition (ExpeditionOptions.StartCommands): what its fights grow and what a won one
-// gives (command_battle_v1.md §6, §6.1). Without the option nothing here acts, and the cards play as before.
+// gives (command_battle_v1.md §6, §6.1, §7.3). Without the option nothing here acts, and the cards play as before.
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using CommandCore;
 using InheritanceCore;
 
 namespace Exploration.Bridge
@@ -97,7 +98,7 @@ namespace Exploration.Bridge
             SyncLife();
             if (_record == null || chainId == null || !CommandGrowth.CanLearn(_record, chainId)) return false;
             if (!Session.SpendTrainingMark()) return false;
-            _record = _record.WithLearned(chainId);
+            _record = CommandGrowth.Learn(_record, chainId, Session.State.Profile.Layer);
             return true;
         }
 
@@ -108,6 +109,15 @@ namespace Exploration.Bridge
             if (_record == null || Battle != null || !CommandGrowth.MayChoose(_record, lineages, commands, Session.State.Profile.Layer)) return false;
             _record = _record.WithChoice(lineages, commands);
             return true;
+        }
+
+        /// <summary>A technique found in a chest or at a shrine joins the record: its name, or null when none is lacking.</summary>
+        private string FindTechnique(int layer, DungeonCore.IRng rng)
+        {
+            CommandRecord found = CommandGrowth.FindTechnique(_record, layer, rng);
+            if (found == null) return null;
+            _record = found;
+            return CommandCatalog.Get(found.Techniques[found.Techniques.Count - 1]).Name;
         }
 
         private void CloseReward()

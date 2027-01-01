@@ -54,7 +54,7 @@ public class CoreAgreementTests
         Assert.Multiple(() =>
         {
             Assert.That(BattleField.MinCells, Is.EqualTo(Constants.FieldCellsMin));
-            Assert.That(BattleField.MaxCells, Is.EqualTo(Constants.FieldCellsMax));
+            Assert.That(BattleField.MaxCells, Is.EqualTo(Constants.CardFieldCellsMax));
             Assert.That(BattleField.CellsBeforeEnemies, Is.EqualTo(Constants.PlayerStartCell + Constants.StartGap));
         });
     }

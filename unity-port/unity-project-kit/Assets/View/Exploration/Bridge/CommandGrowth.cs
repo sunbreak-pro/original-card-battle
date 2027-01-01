@@ -32,6 +32,26 @@ namespace Exploration.Bridge
         public static bool CanLearn(CommandRecord record, string chainId) =>
             record.UsesOf(chainId) >= CommandRules.UsesToLearn && !record.Learned.Contains(chainId) && IsTechnique(chainId);
 
+        /// <summary>The record with every ready 派生技 learned: the base teaches them all (§6).</summary>
+        public static CommandRecord LearnAll(CommandRecord record) => Ready(record).Aggregate(record, (r, id) => r.WithLearned(id));
+
+        /// <summary>
+        /// The record with a 派生技 learned. It is carried at once where アタック has a place left, as a technique found on the
+        /// road is; before anything is chosen it only joins the learned ones.
+        /// </summary>
+        internal static CommandRecord Learn(CommandRecord record, string chainId, int layer)
+        {
+            CommandRecord learned = record.WithLearned(chainId);
+            List<string> lineages = LineagesOf(record, layer);
+            if (record.Carried.Count == 0 || !MayTake(learned, lineages, chainId)) return learned;
+            IReadOnlyList<string> held = KitFor(record, layer).Commands;
+            return CommandRules.OverfullKinds(held.Append(chainId)).Count > 0 ? learned : learned.WithChoice(record.Lineages, record.Carried.Append(chainId));
+        }
+
+        /// <summary>What a life is being prepared with (§7): the techniques of the record, on the places kept for each 流派.</summary>
+        public static TechniquePrep PrepFor(CommandRecord record, string lineage, IReadOnlyDictionary<string, IReadOnlyList<string>> seats) =>
+            new TechniquePrep(lineage, seats, record.Found.Select(f => f.ChainId), record.Techniques.Concat(record.Learned).ToList(), record.Practice);
+
         /// <summary>
         /// Learns a ready 派生技 at the base, as many as are ready one after another (§6). Throws while a life is in
         /// progress, on a lineage of the card battle and on one that is not ready.
@@ -53,7 +73,7 @@ namespace Exploration.Bridge
 
         /// <summary>
         /// Whether a fight on <paramref name="layer"/> may be entered with these (§7): one 流派, two from
-        /// CommandRules.TwoLineagesFrom; techniques of those or common, learned ones only once learned, and no kind over its slots.
+        /// CommandRules.TwoLineagesFrom; techniques of those or common that are in hand, learned ones only once learned, and no kind over its slots.
         /// </summary>
         public static bool MayChoose(CommandRecord record, IReadOnlyList<string> lineages, IReadOnlyList<string> commands, int layer)
         {
@@ -63,24 +83,45 @@ namespace Exploration.Bridge
             return commands.All(c => MayTake(record, lineages, c)) && CommandRules.OverfullKinds(commands).Count == 0;
         }
 
+        /// <summary>The 流派 a fight on <paramref name="layer"/> is fought with: the ones chosen last, or the first of the catalogue.</summary>
+        private static List<string> LineagesOf(CommandRecord record, int layer)
+        {
+            List<string> lineages = record.Lineages.Where(IsLineage).Take(CommandRules.LineagesAt(layer)).ToList();
+            if (lineages.Count == 0) lineages.Add(LineageCatalog.All[0].Id);
+            return lineages;
+        }
+
+        /// <summary>
+        /// The record with one basic technique more, drawn from those the 流派 in use do not hold yet (§7.3), or null when
+        /// they hold them all. It is carried at once where its kind has a place left.
+        /// </summary>
+        public static CommandRecord FindTechnique(CommandRecord record, int layer, DungeonCore.IRng rng)
+        {
+            IReadOnlyList<string> lacking = LineageCatalog.Lacking(LineagesOf(record, layer), record.Techniques);
+            if (lacking.Count == 0) return null;
+            string id = lacking[(int)(rng.NextDouble() * lacking.Count)];
+            return record.WithTechnique(id, record.Carried.Count > 0 && CommandRules.OverfullKinds(KitFor(record, layer).Commands.Append(id)).Count == 0);
+        }
+
         /// <summary>
         /// The record's last choice as a fight on <paramref name="layer"/> takes it. On a layer that allows one 流派 the
         /// second stays behind, and the slots it leaves are filled as the first one starts out. With nothing chosen
         /// yet, the first 流派 of the catalogue as it starts out.
         /// </summary>
-        public static CommandKit KitFor(CommandRecord record, int layer)
+        /// <param name="seats">Where the techniques stood when the life set out; one got since takes an empty place.</param>
+        public static CommandKit KitFor(CommandRecord record, int layer, IReadOnlyList<string> seats = null)
         {
-            List<string> lineages = record.Lineages.Where(IsLineage).Take(CommandRules.LineagesAt(layer)).ToList();
-            if (lineages.Count == 0) lineages.Add(LineageCatalog.All[0].Id);
+            List<string> lineages = LineagesOf(record, layer);
             List<string> commands = record.Carried.Where(c => MayTake(record, lineages, c)).ToList();
             if (commands.Count == 0 || commands.Count < record.Carried.Count)
             {
-                foreach (string id in LineageCatalog.DeckOf(LineageCatalog.Get(lineages[0])))
+                foreach (string id in LineageCatalog.DeckOf(LineageCatalog.Get(lineages[0]), record.Techniques))
                 {
                     if (!commands.Contains(id) && CommandRules.OverfullKinds(commands.Append(id)).Count == 0) commands.Add(id);
                 }
             }
-            return new CommandKit(lineages, commands, record.Found.Select(f => f.ChainId), uses: record.Practice);
+            return new CommandKit(lineages, commands, record.Found.Select(f => f.ChainId), uses: record.Practice,
+                seats: seats == null ? null : TechniquePrep.SeatsOf(seats, commands));
         }
 
         private static CommandRecord RecordAtBase(Lineage lineage)
@@ -91,8 +132,8 @@ namespace Exploration.Bridge
         }
 
         private static bool MayTake(CommandRecord record, IReadOnlyList<string> lineages, string commandId) =>
-            (IsTechnique(commandId) ? record.Learned.Contains(commandId) : CommandCatalog.Basic.Any(c => c.Id == commandId))
-            && LineageCatalog.MayTake(lineages, commandId);
+            IsTechnique(commandId) ? record.Learned.Contains(commandId) && LineageCatalog.MayTake(lineages, commandId)
+                : CommandCatalog.Basic.Any(c => c.Id == commandId) && LineageCatalog.IsHeld(lineages, commandId, record.Techniques);
 
         private static bool IsTechnique(string chainId) => CommandCatalog.Learned.Any(c => c.Id == chainId);
 

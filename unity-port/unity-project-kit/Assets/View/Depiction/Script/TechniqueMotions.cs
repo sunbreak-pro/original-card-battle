@@ -1,0 +1,121 @@
+// Which motion the hero makes for a technique or a chain of the command battle, and its keys. The table is the prototype's
+// (TechniqueMotions.Table.cs); FigureRig plays it.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace Depiction
+{
+    public static partial class TechniqueMotions
+    {
+        private readonly struct Row
+        {
+            public readonly float Wound, Blow, Held, Home, TrailFrom, TrailUntil, TrailSeconds;
+            public readonly string Keys;
+
+            public Row(float wound, float blow, float held, float home, float trailFrom, float trailUntil, float trailSeconds, string keys)
+            {
+                Wound = wound;
+                Blow = blow;
+                Held = held;
+                Home = home;
+                TrailFrom = trailFrom;
+                TrailUntil = trailUntil;
+                TrailSeconds = trailSeconds;
+                Keys = keys;
+            }
+        }
+
+        private static readonly Dictionary<string, FigureRig.Motion> Read = new Dictionary<string, FigureRig.Motion>(StringComparer.Ordinal);
+
+        public static IEnumerable<string> Ids => Rows.Keys;
+
+        /// <summary>The motion of a technique (kesa), of a chain or the technique learned from it (c_split), or of a motion's own name; null for none.</summary>
+        public static string NameOf(string id, bool stepsBack = false)
+        {
+            if (id == null) return null;
+            if (id == "ford" && stepsBack) return "ford_b";
+            if (Finish.TryGetValue(id, out string finish)) return finish;
+            return Rows.ContainsKey(id) ? id : null;
+        }
+
+        /// <summary>
+        /// The motion of an event of the command battle (null for any other), and whether it plays at once because no blow of the
+        /// player's follows. `cellBefore` is the player's cell as the event begins.
+        /// </summary>
+        public static (string Motion, bool Now) For(DepictionEvent ev, int cellBefore)
+        {
+            string id = ev.Kind == DepictionEventKind.Chain ? ev.ChainId : ev.Technique ? ev.CardId : null;
+            bool back = false, strikes = false;
+            foreach (Cue cue in ev.Cues)
+            {
+                if (cue.Kind == CueKind.RangeSwitch && cue.Target == UnitSide.Player && !cue.Pushed) back |= cue.PlayerCellAfter > 0 && cue.PlayerCellAfter < cellBefore;
+                if (cue.Kind == CueKind.Slash) strikes |= EffectPlan.AttackerOf(cue) == UnitSide.Player;
+            }
+            string motion = NameOf(id, back);
+            return (motion, motion != null && !strikes);
+        }
+
+        internal static FigureRig.Motion Of(string name)
+        {
+            if (Read.TryGetValue(name, out FigureRig.Motion known)) return known;
+            Row row = Rows[name];
+            string[] parts = row.Keys.Split(';');
+            var keys = new FigureRig.Key[parts.Length];
+            for (int i = 0; i < parts.Length; i++) keys[i] = KeyOf(parts[i].Trim().Split(' '));
+            return Read[name] = new FigureRig.Motion(keys, row.Blow, row.Held, row.TrailFrom, row.TrailUntil, row.TrailSeconds);
+        }
+
+        private static FigureRig.Key KeyOf(string[] words)
+        {
+            var pose = new FigureRig.Pose();
+            for (int i = 2; i < words.Length; i++)
+            {
+                int at = words[i].IndexOf('=');
+                string name = words[i].Substring(0, at);
+                string[] values = words[i].Substring(at + 1).Split(',');
+                float v = Number(values[0]);
+                switch (name)
+                {
+                    case "x": pose.X = v; break;
+                    case "y": pose.Y = v; break;
+                    case "lean": pose.Lean = v; break;
+                    case "head": pose.Nod = v; break;
+                    case "gx": pose.GripX = v; break;
+                    case "gy": pose.GripY = v; break;
+                    case "sw": pose.Blade = v; break;
+                    case "fl": pose.BackX = v; pose.BackY = Number(values[1]); pose.BackTurn = Number(values[2]); break;
+                    case "fr": pose.FrontX = v; pose.FrontY = Number(values[1]); pose.FrontTurn = Number(values[2]); break;
+                    case "tx": pose.Over = v; break;
+                    case "air": pose.Air = v; break;
+                    case "rot": pose.Tumble = v; break;
+                    case "cape": pose.Cape = v; break;
+                    case "sq": pose.Stretch = v; break;
+                    case "rx": pose.HandX = v; break;
+                    case "ry": pose.HandY = v; break;
+                    case "sl": pose.BladeShort = 1f - v; break;
+                    case "yaw": pose.Yaw = v; break;
+                    default: throw new FormatException("No such part of a pose: " + name);
+                }
+            }
+            return new FigureRig.Key(Number(words[0]), WayOf(words[1]), pose);
+        }
+
+        private static FigureRig.Way WayOf(string word)
+        {
+            switch (word)
+            {
+                case "lin": return FigureRig.Way.Linear;
+                case "in": return FigureRig.Way.In;
+                case "out": return FigureRig.Way.Out;
+                case "io": return FigureRig.Way.InOut;
+                case "in2": return FigureRig.Way.SoftIn;
+                case "out2": return FigureRig.Way.SoftOut;
+                case "cut": return FigureRig.Way.Cut;
+                default: throw new FormatException("No such way: " + word);
+            }
+        }
+
+        private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
+    }
+}

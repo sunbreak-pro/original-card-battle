@@ -498,7 +498,7 @@ namespace Depiction.Bridge.Tests
             for (int gap = reach.Min; gap <= reach.Max; gap++)
             {
                 var setup = new BattleSetup(enemy, Cards.BuildDeck(new[] { CardCatalog.Brace }, Constants.HandDraw * 2),
-                    Constants.FieldCellsMax, StartGap: gap);
+                    Constants.CardFieldCellsMax, StartGap: gap);
                 BattleState state = TurnLoop.Start(setup, NoShuffle).State;
                 if (state.Gap != gap) continue;
                 var writer = new CoreScriptWriter(setup.Enemy);

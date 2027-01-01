@@ -102,6 +102,15 @@ namespace Exploration
         /// </summary>
         public bool TrainingWaiting { get; private set; }
 
+        /// <summary>
+        /// How many 派生技 a rest could teach now (command_battle_v1.md §6); null for a life that fights with cards, whose rest
+        /// trains a card. With none ready a rest offers only the fire.
+        /// </summary>
+        public Func<int> TechniquesToLearn { get; set; }
+
+        /// <summary>A rest offers the other choice beside the fire.</summary>
+        internal bool RestTeaches => TechniquesToLearn == null || TechniquesToLearn() > 0;
+
         /// <summary>A 重い宝箱 or 特殊な食事 waits on 受ける / 受けない.</summary>
         public bool HasPendingEvent => PendingEvent != null;
 
@@ -506,6 +515,11 @@ namespace Exploration
                 {
                     lines.Add(ExplorationText.FoundCards(found.Cards.Count));
                     record.Add(ExplorationText.RecordCards(1));
+                }
+                if (found.Technique != null)
+                {
+                    lines.Add(ExplorationText.FoundTechnique(found.Technique));
+                    record.Add(ExplorationText.FoundTechnique(found.Technique));
                 }
                 if (found.Pages > 0)
                 {

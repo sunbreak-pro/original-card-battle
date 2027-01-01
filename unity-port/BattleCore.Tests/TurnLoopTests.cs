@@ -100,9 +100,9 @@ namespace BattleCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(() => TurnLoop.Start(new BattleSetup(RulePolearm.Def, deck, 4), NoRng),
-                    Throws.InstanceOf<ArgumentOutOfRangeException>(), "5〜8 cells");
-                Assert.That(() => TurnLoop.Start(new BattleSetup(RulePolearm.Def, deck, 9), NoRng),
-                    Throws.InstanceOf<ArgumentOutOfRangeException>(), "5〜8 cells");
+                    Throws.InstanceOf<ArgumentOutOfRangeException>(), "5〜10 cells");
+                Assert.That(() => TurnLoop.Start(new BattleSetup(RulePolearm.Def, deck, 11), NoRng),
+                    Throws.InstanceOf<ArgumentOutOfRangeException>(), "5〜10 cells");
                 Assert.That(() => TurnLoop.Start(new BattleSetup(RulePolearm.Def, deck, 6, StartGap: -1), NoRng),
                     Throws.InstanceOf<ArgumentOutOfRangeException>(), "a gap is never negative");
                 Assert.That(() => TurnLoop.Start(new BattleSetup(RulePolearm.Def, deck, 6, PlayerStartCell: 6), NoRng),

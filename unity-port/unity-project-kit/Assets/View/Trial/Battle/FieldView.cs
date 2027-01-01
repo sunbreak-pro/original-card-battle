@@ -1299,6 +1299,14 @@ namespace Trial.Battle
             f.Rig?.Pose(pose, BattlePacing.BladeMeetsMs(_env.Fx.Switches), f.X);
         }
 
+        public void SetMotion(string motion, bool now = false)
+        {
+            Fig f = FigOf(UnitSide.Player, -1);
+            if (f?.Rig == null) return;
+            f.Rig.Motion = motion;
+            if (now && !f.Falling) f.Rig.Act(f.X);
+        }
+
         /// <summary>FigureView.SetDown: gone (hidden whole) or standing, at rest either way.</summary>
         // js: scenes/battle/field.js:653
         public void SetDown(UnitSide side, bool down, int unit = -1)

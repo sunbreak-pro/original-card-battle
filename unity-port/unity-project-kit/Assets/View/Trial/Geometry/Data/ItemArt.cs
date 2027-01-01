@@ -20,9 +20,13 @@ namespace Trial.Geometry
             "ryushi", "haidama", "kazakiribane", "mejirushi_no_himo",
         });
 
+        /// <summary>石板のかけら, which is no item: it is counted, not carried.</summary>
+        public const string Shard = "shard";
+
         /// <summary>Under Resources, no extension; null for an id without a picture (an icon's name, no item).</summary>
         public static string PathOf(string id)
         {
+            if (id == Shard) return Prefix + id;
             foreach (string known in Ids) if (known == id) return Prefix + id;
             return null;
         }

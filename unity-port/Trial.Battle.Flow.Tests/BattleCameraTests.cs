@@ -154,5 +154,14 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(BattleCamera.For(1, false, null, 0).HeroHeight, Is.EqualTo(240f).Within(0.01f));
             Assert.That(BattleCamera.For(0, false, new[] { ((string)null, 1) }, 6).Near, Is.EqualTo(1.2f).Within(0.001f));
         }
+
+        [Test]
+        public void TenCells_StayOnTheLine_AndKeepTheirShareOfTheHero([Values(1, 2, 3, 5, 7)] int layer)
+        {
+            BattleCamera camera = BattleCamera.For(layer, false, new[] { ("mushroom_folk", 1), ("twig_imp", 1) }, 10);
+            Assert.That(camera.Cells * camera.CellWidth, Is.LessThanOrEqualTo(BattleCamera.MaxLine));
+            Assert.That(camera.Near, Is.GreaterThanOrEqualTo(1f));
+            Assert.That(camera.CellWidth, Is.GreaterThanOrEqualTo(camera.HeroHeight * BattleCamera.CellOfHero - 1f));
+        }
     }
 }

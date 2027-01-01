@@ -10,6 +10,29 @@ namespace Depiction.Bridge.Tests
         private static readonly CommandRole[] Roles = { CommandRole.Guard, CommandRole.Skill, CommandRole.Attack };
 
         [Test]
+        public void EveryTechniqueAndChain_HasItsMotion()
+        {
+            IEnumerable<string> ids = CommandCatalog.Basic.Concat(CommandCatalog.Learned).Select(c => c.Id).Concat(ChainCatalog.All.Select(c => c.Id));
+            Assert.That(ids.Where(id => TechniqueMotions.NameOf(id) == null), Is.Empty);
+        }
+
+        [Test]
+        public void OnlyWhatIsInHand_CanBeTaken()
+        {
+            LineageDef iron = LineageCatalog.Get("iron");
+            var prep = new TechniquePrep("iron", found: new[] { "drop" });
+            Assert.That(prep.Techniques, Is.EquivalentTo(iron.First.Append("drop")));
+            Assert.That(prep.Toggle("deflect") || prep.Stand("deflect", 11), Is.False);
+            SchoolEntry school = prep.Schools.Single(s => s.Id == "iron");
+            Assert.That((school.Techniques, school.AllTechniques), Is.EqualTo((8, 15)));
+            Assert.That(school.Own.Where(t => t.Held).Select(t => t.Id), Is.EquivalentTo(new[] { "pommel", "brace", "iron", "parry", "walk", "drop" }));
+            Assert.That(prep.Common.Where(t => t.Held).Select(t => t.Id), Is.EquivalentTo(new[] { "kesa", "breath" }));
+
+            var kept = new Dictionary<string, IReadOnlyList<string>> { ["iron"] = new TechniquePrep("iron").Seats };
+            Assert.That(new TechniquePrep("iron", kept, found: new[] { "drop" }).Seats, Is.EqualTo(prep.Seats), "places holding what is not in hand are filled anew");
+        }
+
+        [Test]
         public void EverySchoolStartsWithItsOwnTwelve_EachInItsRolesPlaces()
         {
             foreach (LineageDef l in LineageCatalog.All)
@@ -119,7 +142,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(prep.Schools.Select(s => s.Id), Is.EqualTo(CommandKit.All.Select(l => l.Id)));
             Assert.That(prep.Schools.All(s => s.Way.Length > 0 && s.SuitedTo.EndsWith("向く") && s.Own.Count > 0), Is.True);
             Assert.That((prep.Schools[0].Found, prep.Schools[0].Chains), Is.EqualTo((1, 9)));
-            TechniqueEntry kesa = TechniquePrep.Common[0];
+            TechniqueEntry kesa = new TechniquePrep("iron").Common[0];
             Assert.That((kesa.Name, kesa.Role), Is.EqualTo(("袈裟斬り", CommandRole.Attack)));
             Assert.That(kesa.Text, Does.EndWith("間合い 0〜2"));
         }

@@ -115,6 +115,7 @@ namespace Trial.Meta
             y = Words(PrepTable.Title, StoneArt.Display(69f, StoneArt.Ink), y) + 21f;
             y = DrawGoals(y) + 6f;
             foreach (string rule in PrepTable.Rules(_rules)) y = Words(rule, Plain(StoneArt.Ink), y) + 10f;
+            if (_ctx.Taught.Count > 0) y = Words(PrepTable.Taught(_ctx.Taught.Select(CommandText.NameOf)), Plain(StoneArt.Amber), y) + 10f;
 
             y = Words(PrepTable.SchoolsHead, StoneArt.Display(33f, StoneArt.Ink), y + PrepTable.SectionGap) + 10f;
             y = Words(PrepTable.SchoolsNote(_goal), Plain(StoneArt.Ink), y) + 10f;
@@ -126,10 +127,10 @@ namespace Trial.Meta
             y = _boardY + PrepTable.BoardH;
             SchoolEntry own = schools.First(s => s.Id == _prep.Lineage);
             y = DrawTechniques(own.Name + "の技", PrepTable.MarkOf(own.Id), own.Own, y + 27f);
-            return DrawTechniques(PrepTable.CommonHead, null, TechniquePrep.Common, y + PrepTable.SectionGap);
+            return DrawTechniques(PrepTable.CommonHead, null, _ctx.Prep.Common, y + PrepTable.SectionGap);
         }
 
-        private static TextStyle Plain(Rgba color) => new TextStyle { Family = Family.Body, Weight = 400, Size = 22.5f, LineHeight = 36f, Color = color };
+        private static TextStyle Plain(Rgba color) => new TextStyle { Family = Family.Body, Weight = 400, Size = 22.5f, LineHeight = 36f, Color = color, WhiteSpace = WhiteSpace.PreLine };
 
         /// <summary>A heading or a paragraph down the page's left side; the y under it.</summary>
         private float Words(string text, TextStyle style, float y)
@@ -162,7 +163,7 @@ namespace Trial.Meta
             return y + h;
         }
 
-        private static TextStyle Small(Rgba color) => new TextStyle { Family = Family.Body, Weight = 400, Size = 21f, LineHeight = 31.5f, Color = color };
+        private static TextStyle Small(Rgba color) => new TextStyle { Family = Family.Body, Weight = 400, Size = 21f, LineHeight = 31.5f, Color = color, WhiteSpace = WhiteSpace.PreLine };
 
         // One 流派 to a row, so that each is read by itself.
         private float DrawSchool(SchoolEntry school, float y)
@@ -191,11 +192,11 @@ namespace Trial.Meta
             Label.Make(el, school.SuitedTo, tell.WithColor(on ? Rgba.Hex(0x5a3208) : StoneArt.Amber), PrepTable.TellX, ty, PrepTable.TellW, tell.LineHeight);
             Label.Make(el, school.Stance, tell, PrepTable.TellX, ty + tell.LineHeight, PrepTable.TellW, stanceH);
             Label.Make(el, school.OwnNames, names, PrepTable.TellX, ty + tell.LineHeight + stanceH, PrepTable.TellW, ownH);
-            if (_ctx.CountsChains)
+            string[] counts = { PrepTable.TechniquesLead + school.Techniques + "/" + school.AllTechniques, PrepTable.ChainsLead + school.Found + "/" + school.Chains };
+            for (int i = 0; i < counts.Length; i++)
             {
-                string found = PrepTable.ChainsLead + school.Found + "/" + school.Chains;
-                float w = Ocb.TextWidth(found, tell) + 2f;
-                Label.Make(el, found, tell, PrepTable.Width - PrepTable.ChainsRight - w, (h - tell.LineHeight) / 2f, w, tell.LineHeight);
+                float w = Ocb.TextWidth(counts[i], tell) + 2f;
+                Label.Make(el, counts[i], tell, PrepTable.Width - PrepTable.ChainsRight - w, h / 2f + (i - 1) * tell.LineHeight, w, tell.LineHeight);
             }
             return y + h;
         }
@@ -446,7 +447,14 @@ namespace Trial.Meta
                 kind.Weight = 600;
                 Label.Make(_content, PrepTable.RoleWord(_roles[i]), kind, cx, cy, PrepTable.ColumnW, kind.LineHeight);
                 cy += kind.LineHeight + 10f;
-                foreach (TechniqueEntry entry in entries.Where(e => e.Role == _roles[i])) cy = DrawTechnique(entry, cx, cy) + PrepTable.CardGap;
+                foreach (TechniqueEntry entry in entries.Where(e => e.Held && e.Role == _roles[i])) cy = DrawTechnique(entry, cx, cy) + PrepTable.CardGap;
+                int unfound = entries.Count(e => !e.Held && e.Role == _roles[i]);
+                if (unfound > 0)
+                {
+                    TextStyle lack = Plain(StoneArt.Dim);
+                    Label.Make(_content, PrepTable.Unfound(unfound), lack, cx, cy, PrepTable.ColumnW, lack.LineHeight);
+                    cy += lack.LineHeight + PrepTable.CardGap;
+                }
                 bottom = Mathf.Max(bottom, cy - PrepTable.CardGap);
             }
             return bottom;

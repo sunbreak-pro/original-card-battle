@@ -125,7 +125,7 @@ namespace Exploration
                 var jumps = mapLive && session.IsAiming ? JumpOptions(session, node, session.AimingSlot, standing) : null;
                 bool shut = session.DoorNode != ExplorationSession.None && node.Id != session.DoorNode;
                 var options = entryWait ? EntryOptions(state, node) : shut ? new StepOption[0]
-                    : jumps ?? (mapLive ? Options(state, node, standing, ArrivalEvent(session, node)) : new StepOption[0]);
+                    : jumps ?? (mapLive ? Options(session, node, standing, ArrivalEvent(session, node)) : new StepOption[0]);
                 bool entry = entryWait && node.Id == state.CurrentNodeId;
                 string note = entry ? EntryBattleNote : jumps != null && jumps.Count > 0 ? (state.Clock != null ? ClockText.JumpNote : ExplorationText.JumpNote) : WildNote(session, node, standing) ?? NoteOf(state, standing);
                 WildPlace place = WildPlaceOf(state, node.Id);
@@ -361,16 +361,14 @@ namespace Exploration
                     else if (state.Clock != null)
                     {
                         lines.Add(ClockText.DayRestLine(ExplorationReducer.RestMaxStaminaBonus));
-                        lines.Add(ClockText.DayTrainLine);
-                        lines.Add("どちらか 1 つだけを選ぶ");
+                        AddOtherChoice(session, lines, ClockText.DayTrainLine);
                         lines.Add(ClockText.DayRestNote);
                     }
                     else
                     {
                         lines.Add($"休む: HP +{gain}（最大の {ExplorationReducer.RestHpPercent}%{mark}）・" +
                                   $"スタミナ全回復・最大スタミナ +{ExplorationReducer.RestMaxStaminaBonus}");
-                        lines.Add(session.PicksGrowth ? "訓練する: 選んだ 1 枚の習熟が 1 段上がる" : "訓練する: 選んだ 1 枚に習熟の刻み 1");
-                        lines.Add("どちらか 1 つだけを選ぶ");
+                        AddOtherChoice(session, lines, session.PicksGrowth ? "訓練する: 選んだ 1 枚の習熟が 1 段上がる" : "訓練する: 選んだ 1 枚に習熟の刻み 1");
                     }
                     var herb = state.Loadout.Consumables.FirstOrDefault(c => c.Kind == ReliefKind.HealHp);
                     if (herb != null)
@@ -439,9 +437,22 @@ namespace Exploration
             yield return "最初に踏んだ痕跡だけを受け取れる（1 つの生で 1 件）";
         }
 
-        // js: bridge/explorationScript/ExplorationScreenBuilder.js:242
-        private static IReadOnlyList<StepOption> Options(ExplorationState state, MapNode node, NodeStanding standing, EventKind? arrivalEvent = null)
+        /// <summary>A rest's choice beside the fire, or why there is none.</summary>
+        private static void AddOtherChoice(ExplorationSession session, List<string> lines, string train)
         {
+            if (!session.RestTeaches)
+            {
+                lines.Add(ExplorationText.LearnLater);
+                return;
+            }
+            lines.Add(session.TechniquesToLearn == null ? train : ExplorationText.LearnLine);
+            lines.Add("どちらか 1 つだけを選ぶ");
+        }
+
+        // js: bridge/explorationScript/ExplorationScreenBuilder.js:242
+        private static IReadOnlyList<StepOption> Options(ExplorationSession session, MapNode node, NodeStanding standing, EventKind? arrivalEvent = null)
+        {
+            ExplorationState state = session.State;
             if (standing == NodeStanding.Revisit)
                 return new[] { new StepOption("移る", RestChoice.Rest, state.Clock == null ? null : Forecast(state, node.Id, RestChoice.Rest)) };
             if (standing != NodeStanding.Reachable)
@@ -451,10 +462,12 @@ namespace Exploration
                 return new[] { new StepOption(ClockText.SleepLabel, RestChoice.Rest, Forecast(state, node.Id, RestChoice.Rest)) };
             if (node.Kind == NodeKind.Rest)
             {
+                var rest = new StepOption(state.Clock != null ? ClockText.DayRestLabel : "休む", RestChoice.Rest, Forecast(state, node.Id, RestChoice.Rest));
+                if (!session.RestTeaches) return new[] { rest };
                 return new[]
                 {
-                    new StepOption(state.Clock != null ? ClockText.DayRestLabel : "休む", RestChoice.Rest, Forecast(state, node.Id, RestChoice.Rest)),
-                    new StepOption("訓練する", RestChoice.Train, Forecast(state, node.Id, RestChoice.Train)),
+                    rest,
+                    new StepOption(session.TechniquesToLearn == null ? "訓練する" : ExplorationText.LearnLabel, RestChoice.Train, Forecast(state, node.Id, RestChoice.Train)),
                 };
             }
             return new[] { new StepOption("進む", RestChoice.Rest, Forecast(state, node.Id, RestChoice.Rest, -1, arrivalEvent)) };

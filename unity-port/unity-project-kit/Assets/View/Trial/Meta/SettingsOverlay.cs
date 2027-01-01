@@ -321,6 +321,8 @@ namespace Trial.Meta
         {
             EqualityComparer<T> eq = EqualityComparer<T>.Default;
             RectTransform row = MakeRow(label, out Action<bool> focus);
+            // Five options (the 流派's) are wider than the row at the JS's least width.
+            float minW = Math.Min(SegMinW, (float)Math.Floor((ContentW - ControlX - SegGap * (options.Count - 1)) / options.Count));
             RectTransform seg = Ui.Div(row, "ocbg-meta-seg", ControlX, RowPadY + (RowMinH - 2f * RowPadY - SegH) / 2f, 0f, SegH);
             UiNode.Of(seg);
             var buttons = new List<(T Value, CssStates States)>();
@@ -329,7 +331,7 @@ namespace Trial.Meta
             foreach (SegOption<T> o in options)
             {
                 SegOption<T> option = o;
-                RectTransform b = SegButton(seg, option.Label, option.Icon, x, out CssStates states, out ClickArea area);
+                RectTransform b = SegButton(seg, option.Label, option.Icon, x, minW, out CssStates states, out ClickArea area);
                 area.Click += _ =>
                 {
                     if (!eq.Equals(get(), option.Value))
@@ -378,9 +380,9 @@ namespace Trial.Meta
         /// .ocbg-meta-seg button at (x, 0) of seg: the icon (22 px ink) and the span (Plex Mono 600), centred; at least
         /// 132 wide, 48 tall; :hover and .is-on as the rules say (border-color and background over 140 ms).
         /// </summary>
-        private static RectTransform SegButton(RectTransform seg, string text, string icon, float x, out CssStates states, out ClickArea area)
+        private static RectTransform SegButton(RectTransform seg, string text, string icon, float x, float minW, out CssStates states, out ClickArea area)
         {
-            RectTransform b = Ui.Div(seg, "button", x, 0f, SegMinW, SegH);
+            RectTransform b = Ui.Div(seg, "button", x, 0f, minW, SegH);
             UiNode node = UiNode.Of(b);
             BoxGraphic box = BoxGraphic.On(b);
             float contentW = 0f;
@@ -393,7 +395,7 @@ namespace Trial.Meta
             ts.WhiteSpace = WhiteSpace.NoWrap;
             Label.Make(b, text, ts, "span");
             contentW += TextMeasure.Width(text, ts);
-            float w = Math.Max(SegMinW, contentW + 2f * SegPadX + 2f * Border);
+            float w = Math.Max(minW, contentW + 2f * SegPadX + 2f * Border);
             node.W = w;
             Ocb.Flow(b, MetaStyle.ButtonCss + SegButtonCss, null, w, SegH);
             states = CssStates.Of(b);

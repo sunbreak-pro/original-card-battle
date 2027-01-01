@@ -29,7 +29,7 @@ namespace CommandCore.Tests
             };
             int guard = row.GetProperty("guard").GetInt32();
             var rng = new SeededRng(1);
-            var battle = Boards.Open(row.GetProperty("omen").GetString()!, row.GetProperty("foes").GetInt32(), row.GetProperty("cell").GetInt32(), seq.Concat(row.GetProperty("then").EnumerateArray().Select(e => e.GetString()!)), stance, ranks, guard);
+            var battle = Boards.Open(row.GetProperty("omen").GetString()!, row.GetProperty("foes").GetInt32(), row.GetProperty("cell").GetInt32(), seq.Concat(row.GetProperty("then").EnumerateArray().Select(e => e.GetString()!)), stance, ranks, guard, foeCell: row.GetProperty("at").GetInt32());
 
             // A push into the edge hurts here (the core's 壁のダメージ) and does nothing in the prototype.
             int wall = 0;

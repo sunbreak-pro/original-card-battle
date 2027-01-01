@@ -404,10 +404,18 @@ namespace Trial.Bridge
             s.DeepWoods = JsonNumber.Truthy(o["deepWoods"]);
             s.Lineage = o["lineage"] as string;
             if (s.Lineage != null && !CommandKit.IsLineage(s.Lineage)) throw new SaveFormatException("bad save: lineage");
+            try
+            {
+                s.Commands = CommandRecord.FromJson(o["commands"]);
+            }
+            catch (InheritanceRuleException e)
+            {
+                throw new SaveFormatException("bad save: commands (" + e.Message + ")", e);
+            }
             if (o["techniques"] is IList techniques)
             {
                 s.Techniques = techniques.Cast<object>().Select(t => t as string).ToList();
-                if (!TechniquePrep.MayCarry(s.Lineage ?? "", s.Techniques)) throw new SaveFormatException("bad save: techniques");
+                if (!TechniquePrep.MayCarry(s.Lineage ?? "", s.Techniques, s.Commands?.Techniques.Concat(s.Commands.Learned).ToList())) throw new SaveFormatException("bad save: techniques");
             }
             object proofs = o["proofs"];
             if (proofs != null)
@@ -421,14 +429,6 @@ namespace Trial.Bridge
                     if (p["use"] is string name) use = Enum.TryParse(name, out ProofUse of) ? of : throw new SaveFormatException("bad save: proofs");
                     s.Proofs.Add(new BossProof(boss, use));
                 }
-            }
-            try
-            {
-                s.Commands = CommandRecord.FromJson(o["commands"]);
-            }
-            catch (InheritanceRuleException e)
-            {
-                throw new SaveFormatException("bad save: commands (" + e.Message + ")", e);
             }
             if (o["owned"] != null) s.Owned = DroppedCards.Kinds(ChoiceData.Strings(o["owned"], "owned"));
             return s;

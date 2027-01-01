@@ -116,17 +116,30 @@ namespace Exploration.Bridge.Tests
         }
 
         [Test]
+        public void ARest_OffersToTeach_OnlyWithAChainReady_AndWhatItTeachesIsCarried()
+        {
+            CommandRecord chosen(CommandRecord r) => r.WithChoice(new[] { "moon" }, new[] { "kesa", "focus" });
+            Expedition ready = New(chosen(Found(("c_split", 3)))), none = New(chosen(Found(("c_split", 2))));
+            Assert.That((ready.Session.TechniquesToLearn(), none.Session.TechniquesToLearn()), Is.EqualTo((1, 0)));
+            TrialTestKit.WalkTo(ready, n => n.Kind == NodeKind.Rest, RestChoice.Train);
+            Assert.That(ready.LearnChain("c_split"), Is.True);
+            Assert.That(ready.Commands.Commands, Is.EqualTo(new[] { "kesa", "focus", "c_split" }));
+            Assert.That(ready.Session.TechniquesToLearn(), Is.Zero);
+        }
+
+        [Test]
         public void TheChoice_IsWhatTheNextFightIsEnteredWith()
         {
             Expedition ex = New();
             CommandKit first = ex.HandIn().Commands;
             Assert.That(first.Lineages, Is.EqualTo(new[] { LineageCatalog.All[0].Id }));
-            Assert.That(first.Commands, Is.EquivalentTo(LineageCatalog.DeckOf(LineageCatalog.All[0])));
+            Assert.That(first.Commands, Is.EquivalentTo(LineageCatalog.All[0].First));
 
-            IReadOnlyList<string> fire = LineageCatalog.DeckOf(LineageCatalog.Get("moon"));
+            IReadOnlyList<string> fire = LineageCatalog.Get("moon").First;
             Assert.That(ex.ChooseCommands(new[] { "iron" }, fire), Is.False, "another 流派's techniques");
             Assert.That(ex.ChooseCommands(new[] { "moon", "iron" }, fire), Is.False, "one 流派 on layer 1");
             Assert.That(ex.ChooseCommands(new[] { "moon" }, fire.Append("c_split").ToList()), Is.False, "not learned");
+            Assert.That(ex.ChooseCommands(new[] { "moon" }, fire.Append("spark").ToList()), Is.False, "not found");
             Assert.That(ex.ChooseCommands(new[] { "moon" }, fire), Is.True);
             CommandKit chosen = ex.HandIn().Commands;
             Assert.That((chosen.Stance, chosen.Commands.SequenceEqual(fire)), Is.EqualTo((CommandStance.Moon, true)));
@@ -144,7 +157,7 @@ namespace Exploration.Bridge.Tests
             Assert.That(one.Lineages, Is.EqualTo(new[] { "moon" }));
             Assert.That(one.Commands.All(c => LineageCatalog.MayTake(one.Lineages, c)), Is.True);
             Assert.That(CommandRules.OverfullKinds(one.Commands), Is.Empty);
-            Assert.That(one.Commands.Count, Is.EqualTo(LineageCatalog.DeckOf(LineageCatalog.Get("moon")).Count));
+            Assert.That(one.Commands, Is.EquivalentTo(LineageCatalog.Get("moon").First), "the places left are filled with what is in hand");
         }
 
         [Test]
@@ -169,6 +182,42 @@ namespace Exploration.Bridge.Tests
             Lineage chosen = CommandGrowth.ChooseAtBase(learned, new[] { "moon" }, new[] { "c_split", "over" });
             Assert.That(chosen.Carryover.Commands.Carried, Is.EqualTo(new[] { "c_split", "over" }));
             Assert.Throws<InheritanceRuleException>(() => CommandGrowth.ChooseAtBase(learned, new[] { "iron" }, new[] { "c_split" }));
+        }
+
+        [Test]
+        public void AChest_GivesATechniqueTheLineageLacks_UntilItHoldsAll()
+        {
+            Expedition ex = New(CommandRecord.Empty.WithChoice(new[] { "moon" }, LineageCatalog.Get("moon").First));
+            var one = new ChestContents(1, 0, 0);
+            var names = new List<string>();
+            for (int node = 1; node <= 8; node++)
+            {
+                ChestFind find = ex.TakeChest(1, node, one);
+                Assert.That((find.Cards.Count, find.Consumables.Count, find.PileSpent), Is.EqualTo((0, 0, false)));
+                names.Add(find.Technique);
+            }
+            CommandRecord record = ex.TechniqueRecord;
+            Assert.That(names, Is.EqualTo(record.Techniques.Select(id => CommandCatalog.Get(id).Name)).And.Unique);
+            Assert.That(record.Techniques.All(id => LineageCatalog.MayTake(new[] { "moon" }, id)), Is.True);
+            Assert.That(record.Carried.Count, Is.EqualTo(12), "what there is room for is carried at once");
+            Assert.That(CommandRules.OverfullKinds(record.Carried), Is.Empty);
+
+            ChestFind none = ex.TakeChest(1, 9, one);
+            Assert.That((none.Technique, none.Consumables.Count), Is.EqualTo(((string)null, 1)));
+            Assert.That(ex.ChooseCommands(new[] { "moon" }, new[] { "spark", "kesa" }), Is.True);
+        }
+
+        [Test]
+        public void AFoundTechnique_IsSaved_AndStaysWithAnOldSave()
+        {
+            CommandRecord record = CommandGrowth.FindTechnique(CommandRecord.Empty.WithPractice(new[] { "kesa" }), 1, new DungeonCore.SeededRng(3));
+            CommandRecord back = CommandRecord.FromJson(record.WithShards(2).WithUses(new[] { "c_split" }).ToJson());
+            Assert.That(back.Techniques, Is.EqualTo(record.Techniques).And.Count.EqualTo(1));
+            Assert.That(CommandGrowth.KitFor(back, 1).Commands, Does.Contain(back.Techniques[0]));
+
+            JsonObject old = CommandRecord.Empty.ToJson();
+            old.Remove("Techniques");
+            Assert.That(CommandRecord.FromJson(old).Techniques, Is.Empty);
         }
 
         [Test]

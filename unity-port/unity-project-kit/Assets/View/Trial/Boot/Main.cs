@@ -541,10 +541,12 @@ namespace Trial.Boot
         {
             if (Stale) return;
             _screen = "departure";
-            var prep = new TechniquePrep(_settings.Lineage == TrialSettings.CardBattles ? TrialSettings.DefaultLineage : _settings.Lineage, _settings.Seats);
+            InheritanceCore.CommandRecord record = Trial.Bridge.Life.RecordOf(lifeStart);
+            TechniquePrep prep = CommandGrowth.PrepFor(record, _settings.Lineage == TrialSettings.CardBattles ? TrialSettings.DefaultLineage : _settings.Lineage, _settings.Seats);
             Show(host => PrepScene.Mount(host, Base(new PrepCtx
             {
                 Prep = prep,
+                Taught = record.Learned.Except(lifeStart.Carryover?.Commands?.Learned ?? Array.Empty<string>()).ToList(),
                 Goal = goal,
                 MaxHp = DepartGate.MaxHpOf(lifeStart.Lineage),
                 OnChange = () =>

@@ -42,6 +42,18 @@ namespace CommandCore
         /// <summary>The player's Guard is at least the threshold.</summary>
         GuardAtLeast,
 
+        /// <summary>The player holds 残像.</summary>
+        EchoHeld,
+
+        /// <summary>What Guard took for the next blow is at least the threshold.</summary>
+        BankAtLeast,
+
+        /// <summary>集中 is at least the threshold.</summary>
+        FocusAtLeast,
+
+        /// <summary>The target holds at least the threshold of しずく.</summary>
+        DropsAtLeast,
+
         /// <summary>At least the threshold of enemies stand inside the technique's own reach.</summary>
         FoesInReach,
 
@@ -157,12 +169,22 @@ namespace CommandCore
     /// <summary>
     /// command_battle_v1 §7: a 流派. In its stance the derived techniques it holds gain <see cref="CommandRules.LineagePower"/>.
     /// Commands are the basic techniques only it may use; the others are in <see cref="LineageCatalog.Common"/>.
+    /// First are the seven it starts with, common ones among them; the rest are found on the road.
     /// </summary>
     public sealed record LineageDef(
-        string Id, string Name, CommandStance Stance, IReadOnlyList<string> Chains, IReadOnlyList<string> Commands);
+        string Id, string Name, CommandStance Stance, IReadOnlyList<string> Chains, IReadOnlyList<string> Commands, IReadOnlyList<string> First);
 
     public static class CommandRules
     {
+        /// <summary>command_battle_v1 §3.4: the line, for nine gaps (0〜8).</summary>
+        public const int FieldCells = 10;
+
+        /// <summary>How many cells the player starts further right than in a card battle.</summary>
+        public const int StartShift = 2;
+
+        /// <summary>From this gap on an enemy comes on faster (<see cref="FarReach"/>).</summary>
+        public const int FarGap = 5;
+
         public const int MaxStamina = 6;
 
         /// <summary>Stamina on turn 1, its recovery included.</summary>
@@ -183,9 +205,10 @@ namespace CommandCore
 
         public const int WaterGap = 2;
         public const int WaterRecovery = 1;
-        public const int IronWallGuard = 6;
+        public const int IronWallGuard = 4;
 
-        /// <summary>鉄壁の構え: what the player's Guard took is added to the next blow, up to this.</summary>
+        /// <summary>鉄壁の構え: this percent of what the player's Guard took from each attack is added to the next blow, up to BankMax.</summary>
+        public const int BankPercent = 50;
         public const int BankMax = 25;
 
         /// <summary>鉄壁の構え: one push moves the player no further.</summary>
@@ -196,7 +219,7 @@ namespace CommandCore
         public const int ChipsMax = 3;
 
         /// <summary>変幻の構え: 残像, one for each enemy attack the gap made miss; each adds EchoPower to every cut of the next turn.</summary>
-        public const int EchoPower = 2;
+        public const int EchoPower = 3;
         public const int EchoMax = 3;
 
         /// <summary>水の構え: a turn begun at WaterGap or more adds one 流れ, any other takes one.</summary>
@@ -205,16 +228,19 @@ namespace CommandCore
         public const int TidePower = 1;
 
         /// <summary>水の構え: しずく, one for each cut that lands; BurstAt of them burst for BurstPower past Guard.</summary>
-        public const int BurstAt = 10;
+        public const int BurstAt = 7;
         public const int BurstPower = 15;
 
         /// <summary>烈火の構え: 集中 adds up instead of being replaced, up to this.</summary>
         public const int PileMax = 24;
 
+        /// <summary>烈火の構え: 集中 gained at the end of a turn that leaves stamina.</summary>
+        public const int StokeFocus = 5;
+
         /// <summary>ひび: each adds this to every cut on the enemy that has it, for the rest of the battle.</summary>
         public const int CrackPower = 1;
         public const int CracksMax = 5;
-        public const int SeekSteps = 2;
+        public const int SeekSteps = 3;
         public const int LineagePower = 3;
 
         /// <summary>command_battle_v1 §7: from this layer on a fight may use two 流派. The stance is the first one's.</summary>

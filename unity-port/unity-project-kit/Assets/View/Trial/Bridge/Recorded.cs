@@ -539,6 +539,7 @@ namespace Trial.Bridge
         public int AimingSlot => Raw.AimingSlot;
         public int PendingJumpSlot => Raw.PendingJumpSlot;
         public bool TrainingWaiting => Raw.TrainingWaiting;
+        public Func<int> TechniquesToLearn => Raw.TechniquesToLearn;
         public Overlay OpenOverlay => Raw.OpenOverlay;
         public PendingEventInfo PendingEvent => Raw.PendingEvent;
         public IReadOnlyList<string> PendingFound => Raw.PendingFound;

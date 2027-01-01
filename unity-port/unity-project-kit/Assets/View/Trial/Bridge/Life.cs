@@ -245,6 +245,7 @@ namespace Trial.Bridge
         public static LifeStartData MakeStart(LifeStart lifeStart, DepartureChoice choice, string lineage = null, IEnumerable<string> seats = null)
         {
             if (lifeStart == null) throw new ArgumentNullException(nameof(lifeStart));
+            List<string> places = seats?.ToList();
             return new LifeStartData
             {
                 PicksGrowth = true,
@@ -260,7 +261,7 @@ namespace Trial.Bridge
                 CarvingKnown = lifeStart.CarvingKnown,
                 DeepWoods = true,
                 Lineage = lineage,
-                Techniques = seats?.ToList(),
+                Techniques = places,
                 Woods = lifeStart.Lineage.Player.Woods,
                 // The journal the heir carries (INHERITANCE.md R-13): a survivor's whole journal, its memo turned into
                 // that survivor's 走り書き so the heir starts on a sheet of their own (Inheritance.HeirJournal).
@@ -271,9 +272,19 @@ namespace Trial.Bridge
                 Mastery = lifeStart.Carryover?.Cards.ToList(),
                 Owned = lifeStart.Carryover?.Owned.ToList(),
                 Proofs = lifeStart.Carryover != null && lifeStart.Carryover.Proofs.Count > 0 ? lifeStart.Carryover.Proofs.ToList() : null,
-                Commands = lifeStart.Carryover?.Commands,
+                Commands = lineage == null ? null : Chosen(RecordOf(lifeStart), lineage, places),
             };
         }
+
+        /// <summary>The record with what the life sets out with: the techniques of these places, or with none given the ones its 流派 carried last.</summary>
+        private static CommandRecord Chosen(CommandRecord record, string lineage, IReadOnlyList<string> places) =>
+            record.WithChoice(new[] { lineage }, places != null ? places.Where(id => id != null) : record.Lineages.Contains(lineage) ? record.Carried : Enumerable.Empty<string>());
+
+        /// <summary>
+        /// What the explorer's techniques grew to before this life, every 派生技 that is ready learned at the base
+        /// (command_battle_v1.md §6); one who never fought with techniques starts from nothing.
+        /// </summary>
+        public static CommandRecord RecordOf(LifeStart lifeStart) => CommandGrowth.LearnAll(lifeStart.Carryover?.Commands ?? CommandRecord.Empty);
 
         /// <summary>The rare pages the heir starts with (a survivor's whole journal, R-13), as the count Expedition keeps.</summary>
         // js: app/life.js:74
