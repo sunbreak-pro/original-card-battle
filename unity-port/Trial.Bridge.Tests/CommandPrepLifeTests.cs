@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CommandCore;
+using Depiction;
 using Depiction.Bridge;
 using Exploration.Bridge;
 using InheritanceCore;
@@ -45,7 +46,7 @@ namespace Trial.Bridge.Tests
             Assert.That(Life.RecordOf(ls).Learned, Is.EqualTo(new[] { "c_split" }), "the base teaches what is ready");
             TechniquePrep prep = CommandGrowth.PrepFor(Life.RecordOf(ls), "moon", null);
             SchoolEntry moon = prep.Schools.Single(s => s.Id == "moon");
-            Assert.That(moon.Own.Where(t => t.Held).Select(t => t.Id), Does.Contain("kindle").And.Contain("c_split"));
+            Assert.That(prep.InHand(CommandRole.Attack).Concat(prep.InHand(CommandRole.Skill)).Select(t => t.Id), Does.Contain("kindle").And.Contain("c_split"));
             Assert.That(moon.Found, Is.EqualTo(1));
             if (!prep.Has("c_split"))
             {

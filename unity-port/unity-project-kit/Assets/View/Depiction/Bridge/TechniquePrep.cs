@@ -20,21 +20,26 @@ namespace Depiction.Bridge
         /// <summary>In hand: one the 流派 starts with or one found on the road.</summary>
         public bool Held = true;
 
+        /// <summary>Found on the road and not used yet.</summary>
+        public bool New;
+
+        /// <summary>The uses that still bring it to its next 段 (command_battle_v1 §6.2); 0 at the last one.</summary>
+        public int ToGrow;
+
         /// <summary>What it does, and the gap it reaches when it is aimed.</summary>
         public string Text = "";
     }
 
-    /// <summary>One 流派 as its row shows it.</summary>
+    /// <summary>One 流派 as its plate and its details show it.</summary>
     public sealed class SchoolEntry
     {
-        public string Id = "", Name = "", Way = "", SuitedTo = "", Stance = "", OwnNames = "";
+        public string Id = "", Name = "", Way = "", SuitedTo = "", Stance = "", StanceName = "";
 
         /// <summary>The 派生技 of this 流派 found so far, out of all it has.</summary>
         public int Found, Chains;
 
         /// <summary>The 流派's own basic techniques in hand, out of all it has; the common ones are not counted (§7.3).</summary>
         public int Techniques, AllTechniques;
-        public IReadOnlyList<TechniqueEntry> Own = Array.Empty<TechniqueEntry>();
     }
 
     public sealed class TechniquePrep
@@ -149,15 +154,25 @@ namespace Depiction.Bridge
         public IReadOnlyList<SchoolEntry> Schools => LineageCatalog.All.Select(l => new SchoolEntry
         {
             Id = l.Id, Name = l.Name, Way = Words[l.Id].Way, SuitedTo = Words[l.Id].SuitedTo,
-            Stance = CommandText.StanceName(l.Stance) + ": " + CommandText.StanceText(l.Stance),
-            OwnNames = string.Join("・", l.Commands.Where(id => MayTake(l.Id, id, _found)).Select(CommandText.NameOf)),
+            StanceName = CommandText.StanceName(l.Stance), Stance = CommandText.StanceText(l.Stance),
             Techniques = l.Commands.Count(id => MayTake(l.Id, id, _found)), AllTechniques = l.Commands.Count,
             Found = l.Chains.Count(_known.Contains), Chains = l.Chains.Count,
-            Own = l.Commands.Concat(LearnedOf(l.Id)).Select(id => Entry(id, l.Id)).ToList(),
         }).ToList();
 
         /// <summary>The techniques any 流派 may take, as the chosen one holds them.</summary>
         public IReadOnlyList<TechniqueEntry> Common => LineageCatalog.Common.Select(id => Entry(id, Lineage)).ToList();
+
+        /// <summary>A technique as the chosen 流派 holds it.</summary>
+        public TechniqueEntry Mine(string id) => Entry(id, Lineage);
+
+        /// <summary>Every technique of one kind in hand, as the list has them: the 流派's own, the 派生技 learned, then the common ones.</summary>
+        public IReadOnlyList<TechniqueEntry> InHand(CommandRole role) => Pool(role).Where(t => t.Held).ToList();
+
+        /// <summary>How many of one kind are still to be found.</summary>
+        public int Unfound(CommandRole role) => Pool(role).Count(t => !t.Held);
+
+        private IEnumerable<TechniqueEntry> Pool(CommandRole role) =>
+            LineageCatalog.Get(Lineage).Commands.Concat(LearnedOf(Lineage)).Concat(LineageCatalog.Common).Where(id => RoleOf(id) == role).Select(id => Entry(id, Lineage));
 
         private IEnumerable<string> LearnedOf(string lineage) =>
             _found == null ? Enumerable.Empty<string>() : CommandCatalog.Learned.Select(c => c.Id).Where(id => MayTake(lineage, id, _found));
@@ -166,6 +181,9 @@ namespace Depiction.Bridge
         {
             TechniqueEntry entry = Entry(id);
             entry.Held = MayTake(lineage, id, _found);
+            int uses = _uses != null && _uses.TryGetValue(id, out int n) ? n : 0;
+            entry.New = uses == 0 && _found != null && _found.Contains(id) && CommandCatalog.Get(id).ChainId == null;
+            entry.ToGrow = CommandRules.UsesToGrow.Where(need => need > uses).Select(need => need - uses).FirstOrDefault();
             return entry;
         }
 
