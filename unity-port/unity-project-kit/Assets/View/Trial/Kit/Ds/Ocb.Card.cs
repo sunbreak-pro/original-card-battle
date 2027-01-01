@@ -1,9 +1,9 @@
 // The DS card (vendor/ds/bundle.js:192-298, bundle.css:14-52, 182-190): Card(def, st) 216×304 and the right-click
-// CardDetail (560×280). Departs from the JS (#1039): the card's own picture stands across its top with the name on it, and the
-// reach, the target and the attribute stand in a row under the picture, the values are rows of the text, and the conditional effect
+// CardDetail (560×280). Departs from the JS (#1039): the attribute's wash and mark stand across its top with the name on it, and the
+// reach, the target and the attribute stand in a row under it, the values are rows of the text, and the conditional effect
 // is a sentence under them instead of a trait box with a lamp. CardArt holds the places.
 //
-// The card is built part by part in its paint order (picture → cost → attribute icon → reach row → name →
+// The card is built part by part in its paint order (attribute's wash → cost → attribute icon → reach row → name →
 // text → dark sheet → edge), each part a builder on the OcbCard handle, so the battle hand (hand-card.js) composes the
 // same parts with its own fits and the exploration / meta screens call Card(def, st) as the JS does. The card declares no
 // CSS transition or animation; the scenes tween the dark sheet themselves.
@@ -196,25 +196,17 @@ namespace Trial.Kit
         // ---- the parts, in paint order -----------------------------------------------------------------------
 
         /// <summary>
-        /// The card's picture across its top (CardArt), and under the name the dark that rises from its lower edge. A card
-        /// without a picture shows its attribute there: a wash of its colour and its icon, large and faint.
+        /// The card's attribute across its top (CardArt's box): a wash of its colour and its icon, large and faint, and under the
+        /// name the dark that rises from the lower edge.
         /// </summary>
-        public void ArtPart(string id, string attrIcon)
+        public void ArtPart(string attrIcon)
         {
-            Sprite art = ArtImage.Load(CardArt.PathOf(id));
             Rgba attr = Ocb.Attr.TryGetValue(Attr, out OcbAttrInfo info) ? info.Frame : DsTokens.Steel;
-            if (art)
-            {
-                ArtPlate.Make(Root, art, 0f, 0f, CardArt.ArtW, CardArt.ArtH, name: "ocb-card-art");
-            }
-            else
-            {
-                GradientGraphic wash = GradientGraphic.Css(Root, "linear-gradient(" + Rgb(attr, .34f) + ", " + Rgb(attr, .06f) + ")",
-                    0f, 0f, CardArt.ArtW, CardArt.ArtH);
-                wash.raycastTarget = false;
-                PathGraphic mark = Ocb.Icon(Root, attrIcon, 72f, new Rgba(attr.R, attr.G, attr.B, .3f));
-                Ui.Place(mark.rectTransform, (CardArt.ArtW - 72f) * 0.5f, 28f);
-            }
+            GradientGraphic wash = GradientGraphic.Css(Root, "linear-gradient(" + Rgb(attr, .34f) + ", " + Rgb(attr, .06f) + ")",
+                0f, 0f, CardArt.ArtW, CardArt.ArtH);
+            wash.raycastTarget = false;
+            PathGraphic mark = Ocb.Icon(Root, attrIcon, 72f, new Rgba(attr.R, attr.G, attr.B, .3f));
+            Ui.Place(mark.rectTransform, (CardArt.ArtW - 72f) * 0.5f, 28f);
             GradientGraphic shade = GradientGraphic.Css(Root, "linear-gradient(rgba(8,7,12,0), rgba(8,7,12,.88))",
                 0f, CardArt.ShadeTop, CardArt.ArtW, CardArt.ArtH - CardArt.ShadeTop);
             shade.raycastTarget = false;
@@ -268,7 +260,7 @@ namespace Trial.Kit
         }
 
         /// <summary>
-        /// The row under the picture (the JS's reach tag stood on the card's upper right): the reach's icon and range, whom the
+        /// The row under the wash (the JS's reach tag stood on the card's upper right): the reach's icon and range, whom the
         /// card is played on, and at the right end the attribute's word. A card played on oneself (<paramref name="reach"/>
         /// null or empty) starts with the figure's icon.
         /// </summary>
@@ -301,7 +293,7 @@ namespace Trial.Kit
         }
 
         // js: vendor/ds/bundle.js:212
-        /// <summary>.ocb-card-name: left 16, right 12, on the picture's lower edge; 700 22/28 display, .02em, nowrap (overflow visible). fontSize overrides the size.</summary>
+        /// <summary>.ocb-card-name: left 16, right 12, on the wash's lower edge; 700 22/28 display, .02em, nowrap (overflow visible). fontSize overrides the size.</summary>
         public TextMeshProUGUI NamePart(string name, float? fontSize = null)
         {
             TextStyle ts = Ocb.TextOf(Ocb.CardNameCss, Vars);
@@ -490,7 +482,7 @@ namespace Trial.Kit
 
         /// <summary>
         /// The card's ground: the 216×304 element with its box (--card, radius 6, --shadow-card; lit: + --shadow-lamp).
-        /// The JS's two attribute bars are gone: the picture stands there, and the edge keeps the attribute's colour. Add the parts with the handle's *Part builders, in paint order.
+        /// The JS's two attribute bars are gone: the wash stands there, and the edge keeps the attribute's colour. Add the parts with the handle's *Part builders, in paint order.
         /// </summary>
         public static OcbCard CardShell(RectTransform parent, string attr, bool lit = false)
         {
@@ -515,7 +507,7 @@ namespace Trial.Kit
             OcbAttrInfo a = AttrOf(def.Attr);
             OcbCard card = CardShell(parent, def.Attr, st.Lit);
             card.Root.name = "ocb-card " + def.Name;
-            card.ArtPart(def.Id, a.Icon);
+            card.ArtPart(a.Icon);
             int cost = st.Cost ?? def.Cost;
             bool down = st.CostDown || cost < def.Cost;
             card.CostPart(cost.ToString(CultureInfo.InvariantCulture), down,

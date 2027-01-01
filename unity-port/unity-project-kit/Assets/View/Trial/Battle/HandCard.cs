@@ -362,7 +362,7 @@ namespace Trial.Battle
         }
 
         // js: scenes/battle/hand-card.js:140
-        /// <summary>The row under the picture: the reach (or the self mark), the target and the attribute.</summary>
+        /// <summary>The row under the wash: the reach (or the self mark), the target and the attribute.</summary>
         private static void InfoPart(OcbCard card, CardFace face)
         {
             string target = !string.IsNullOrEmpty(face.TargetWord) ? face.TargetWord : face.Aim == CardAim.Self ? "自分" : "敵 1 体";
@@ -453,7 +453,7 @@ namespace Trial.Battle
             card.Root.name = "ocb-card ocbg-battle-face " + kindClass;
             HandFaceState st = card.Root.gameObject.AddComponent<HandFaceState>();
             st.Card = card;
-            card.ArtPart(face.ArtId, KindIcon(face.Kind));
+            card.ArtPart(KindIcon(face.Kind));
             CostPart(st, face);
             InfoPart(card, face);
             TextFit nameFit = CardTextFit.Name(face.Name ?? "", NameSize, MinFont, NameBoxW, NameBoxH, Fonts().Name);
@@ -689,7 +689,7 @@ namespace Trial.Battle
         /// <summary>hand.css:18 <c>.ocbg-battle-face .ocb-cost .ocb-down</c></summary>
         internal const string DownTagCss = "left: 42px; top: 42px; bottom: auto; transform: translate(-50%, -50%);";
 
-        /// <summary>hand.css:61-62 <c>.ocbg-battle-mods.is-end</c>, but over the picture: 「敵全体に 7 ダメージ与える」 fills the line the JS lays it on.</summary>
+        /// <summary>hand.css:61-62 <c>.ocbg-battle-mods.is-end</c>, but over the wash: 「敵全体に 7 ダメージ与える」 fills the line the JS lays it on.</summary>
         internal const string ModsCss = "position: absolute; right: 6px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; z-index: 1;";
 
         /// <summary>hand.css:63 <c>.ocbg-battle-mod</c></summary>
@@ -732,7 +732,7 @@ namespace Trial.Battle
             tag.Node.Place(bw.Left + left - tag.W * 0.5f, bw.Top + top - tag.H * 0.5f);
         }
 
-        /// <summary>The marks of `modsOf` as one small column at the picture's right edge, its foot on the name's top (ink 16 px, each with its status icon at 16).</summary>
+        /// <summary>The marks of `modsOf` as one small column at the wash's right edge, its foot on the name's top (ink 16 px, each with its status icon at 16).</summary>
         // js: scenes/battle/hand-card.js:185
         internal void FillMods(IReadOnlyList<CardMod> mods)
         {

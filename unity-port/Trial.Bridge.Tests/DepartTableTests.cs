@@ -199,15 +199,6 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void TheSmallCardsPicture_StandsBehindItsName_AndClearOfItsSteps()
-        {
-            TableBox art = DepartTable.CardPicture;
-            Assert.That(art.W / art.H, Is.EqualTo(CardArt.ArtW / CardArt.ArtH).Within(1e-3f));
-            Assert.That(art.Bottom, Is.GreaterThan(DepartTable.CardName.Bottom).And.LessThan(DepartTable.CardFoot.Y));
-            Assert.That(art.Right, Is.LessThan(DepartTable.CellW));
-        }
-
-        [Test]
         public void TheSmallCard_PrintsTheFacesCostReachNameAndFirstValue()
         {
             foreach (CardDef def in CardCatalog.All)
