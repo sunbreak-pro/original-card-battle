@@ -46,10 +46,10 @@ namespace CommandCore.Tests
         [Test]
         public void FarOffAnEnemyComesFasterAndStrikesFromFurther()
         {
-            var hound = EnemyScale.Normal.Apply(Enemies.ShadowHound);
-            var near = hound.Actions.Values.Single(a => a.Face.Power > 0 && a.Face.Move > 0);
-            var far = hound.Switches!.Single().Override(near.Id)!;
-            bool At(int gap) => hound.Switches!.Single().Holds(new AdaptationView(1, 10, 10, Array.Empty<string>(), new BattleHistory(), gap));
+            var imp = EnemyScale.Normal.Apply(Enemies.TwigImp);
+            var near = imp.Actions.Values.Single(a => a.Face.Power > 0 && a.Face.Move > 0);
+            var far = imp.Switches!.Single().Override(near.Id)!;
+            bool At(int gap) => imp.Switches!.Single().Holds(new AdaptationView(1, 10, 10, Array.Empty<string>(), new BattleHistory(), gap));
             Assert.Multiple(() =>
             {
                 Assert.That((near.Face.Move, near.Face.Reach), Is.EqualTo((2, new Reach(1, 3))), "near by it is the card battle's");
@@ -57,6 +57,34 @@ namespace CommandCore.Tests
                 Assert.That(far.Description, Does.StartWith("間合い 3〜7 に届く。当ててから前へ 4"));
                 Assert.That((At(4), At(5)), Is.EqualTo((false, true)));
             });
+        }
+
+        [Test]
+        public void TheNumbersSetByHandInThePrototypeStand()
+        {
+            var hound = EnemyScale.Normal.Apply(Enemies.ShadowHound);
+            var spore = EnemyScale.Normal.Apply(Enemies.MushroomFolk).Actions["spore_ball"];
+            var (bite, lunge, dash, crouch) = (hound.Actions["bite"], hound.Actions["lunge_in"], hound.Actions["dash"], hound.Actions["crouch"]);
+            var far = hound.Switches!.Single();
+            var sprint = far.Override("lunge_in")!;
+            Assert.Multiple(() =>
+            {
+                Assert.That((bite.Face.Power, lunge.Face.Power, sprint.Face.Power), Is.EqualTo((25, 15, 10)));
+                Assert.That((lunge.Face.Move, lunge.Face.Reach), Is.EqualTo((2, new Reach(1, 3))));
+                Assert.That((sprint.Face.Move, sprint.Face.Reach), Is.EqualTo((4, new Reach(2, 6))));
+                Assert.That(sprint.Description, Does.StartWith("間合い 2〜6 に届く。当ててから前へ 4"));
+                Assert.That((dash.Face.Move, dash.Description, far.Override("dash")!.Face.Move), Is.EqualTo((3, "前へ 3", 3)));
+                Assert.That((crouch.Face.Guard, crouch.Description), Is.EqualTo((12, "Guard 12")));
+                Assert.That((spore.Face.Power, spore.Face.Reach), Is.EqualTo((16, new Reach(1, 4))));
+                Assert.That(spore.Description, Does.StartWith("間合い 1〜4 に届く"));
+            });
+        }
+
+        [Test]
+        public void WhatTheTimeOnALayerAddsIsKeptOnTopOfThem()
+        {
+            int Bite(EnemyDef def) => EnemyScale.Normal.Apply(def).Actions["bite"].Face.Power;
+            Assert.That(Bite(Enemies.ShadowHound.Stronger(100, 5)), Is.EqualTo(Bite(Enemies.ShadowHound) + 9));
         }
 
         [Test]
