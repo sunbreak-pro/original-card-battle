@@ -161,7 +161,7 @@ namespace Trial.Meta
                 Text(what, value, x + 122f, w - 122f, 10f);
             }
             y += 20f;
-            Text(StoneTable.Column(_column).Note, StoneArt.Body(22f, StoneArt.Ink), x, w, 0f);
+            Text(StoneTable.Column(_column).Note, StoneArt.Prose(22f, StoneArt.Ink), x, w, 0f);
             BoxGraphic.Make(panel, "background: #465054;", x, p.H - 116f, w, 2f, "rule");
             TextStyle cost = StoneArt.Body(26f, StoneArt.Ink, 700);
             string price = StoneTable.CostOf(_mark);
@@ -170,7 +170,7 @@ namespace Trial.Meta
             Label.Make(panel, price, cost, p.W - x - pw, p.H - 94f, pw, cost.LineHeight);
 
             string why = _busy ? "" : _said.Length > 0 ? _said : StoneTable.WhyNot(_stay.Record, _column, _mark);
-            TextStyle line = StoneArt.Body(24f, StoneArt.Ink);
+            TextStyle line = StoneArt.Prose(24f, StoneArt.Ink);
             float wh = Ocb.TextHeight(why, line, StoneTable.Why.W);
             line.Align = TextAlign.Right;
             Label.Make(_side, why, line, StoneTable.Why.X, StoneTable.Why.Bottom - wh, StoneTable.Why.W, wh);

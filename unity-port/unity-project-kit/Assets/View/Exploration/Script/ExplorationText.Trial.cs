@@ -250,10 +250,10 @@ namespace Exploration
         public const string NoEffectNow = "いま使っても何も変わらない";
 
         /// <summary>標の石 with nowhere to land.</summary>
-        public const string NoJumpNow = "跳べるのは、まだ踏んでいないノードが残る探索中だけ";
+        public const string NoJumpNow = "跳べるのは、まだ行っていない場所が残る探索中だけ";
 
         /// <summary>The hint while a 標の石 is aimed.</summary>
-        public const string AimHint = "標の石: 跳ぶ先の、まだ踏んでいないノードを選ぶ（暦が 1 日進む。Esc でやめる）";
+        public const string AimHint = "標の石: 跳ぶ先の、まだ行っていない場所を選ぶ（暦が 1 日進む。Esc でやめる）";
 
         /// <summary>A node 標の石 can land on.</summary>
         public const string JumpNote = "標の石で跳べる。入ると暦が 1 日進む";
@@ -300,7 +300,7 @@ namespace Exploration
 
         public const string MarkerElsewhere = "この層では道をそれない";
 
-        public const string HasteEffect = "次の新しいノード 1 つで日が進まない";
+        public const string HasteEffect = "次の新しい場所 1 つで日が進まない";
 
         /// <summary>
         /// The journal's page of the layer-two carving (seven_layers_v4.md §5 「拾うと起きる … 手記に頁が 1 つ増える」;

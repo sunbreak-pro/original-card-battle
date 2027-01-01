@@ -16,7 +16,10 @@ namespace Trial.Battle
     internal sealed class RigGhosts : MonoBehaviour
     {
         private const float EveryMs = 28f, LastsMs = 260f, Strength = 0.55f;
-        private static readonly int MainTex = Shader.PropertyToID("_MainTex"), SampleAdd = Shader.PropertyToID("_TextureSampleAdd");
+        private static readonly int MainTex = Shader.PropertyToID("_MainTex"), SampleAdd = Shader.PropertyToID("_TextureSampleAdd"), Tint = Shader.PropertyToID("_Color");
+
+        /// <summary>UI/Default adds to the texture's colour and never takes from it: this much is added and divided out again by _Color, so that the picture's own colour drowns and only its alpha is left.</summary>
+        private const float Drown = 100f;
         private static readonly List<Color32> Colors = new List<Color32>();
 
         private sealed class Ghost
@@ -120,12 +123,14 @@ namespace Trial.Battle
             Color ground = ColorOf(_ghosts[_ghosts.Count - 1].Tint, 0f);
             _cmd.ClearRenderTarget(false, true, ground);
             _cmd.SetViewProjectionMatrices(Matrix4x4.identity, Matrix4x4.Ortho(r.xMin, r.xMax, r.yMin, r.yMax, -1f, 1f));
-            _block.SetVector(SampleAdd, new Vector4(2f, 2f, 2f, 0f));
+            _block.SetVector(SampleAdd, new Vector4(Drown, Drown, Drown, 0f));
             bool any = false;
             foreach (Ghost g in _ghosts)
             {
                 float left = 1f - g.Age / LastsMs;
-                Color32 color = ColorOf(g.Tint, Strength * left * left);
+                Color32 color = new Color(1f, 1f, 1f, Strength * left * left);
+                Color flat = ColorOf(g.Tint, 1f);
+                _block.SetVector(Tint, new Vector4(flat.r / Drown, flat.g / Drown, flat.b / Drown, 1f));
                 Matrix4x4 back = Matrix4x4.Translate(new Vector3(g.FootX - footX, 0f, 0f));
                 for (int i = 0; i < _parts.Length; i++)
                 {

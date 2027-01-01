@@ -144,7 +144,7 @@ namespace Trial.Script.Tests
             Assert.That(stepped.Stamina, Is.EqualTo(entered.Stamina - StaminaRules.MoveCost));
             ExplorationState back = ExplorationReducer.Step(stepped, entry);
             Assert.That((back.Clock.Moves, back.Stamina), Is.EqualTo((stepped.Clock.Moves + 1, stepped.Stamina - StaminaRules.MoveCost)), "walking back counts too");
-            Assert.That(Row(PlayGuide.CarryPageId, "探索で減るもの"), Does.Contain($"1 回移動するたびに、スタミナが {StaminaRules.MoveCost} 減る。通ったノードへ戻るときも減る"));
+            Assert.That(Row(PlayGuide.CarryPageId, "探索で減るもの"), Does.Contain($"1 回移動するたびに、スタミナが {StaminaRules.MoveCost} 減る。通った場所へ戻るときも減る"));
             Assert.That(ExplorationReducer.ReportBattle(back, maxHp, 2).Stamina, Is.EqualTo(2 + StaminaRules.WinRecovery));
             Assert.That(Row(PlayGuide.CarryPageId, "回復する手段"), Does.Contain($"戦闘に勝つたびに、スタミナが {StaminaRules.WinRecovery} 戻る"));
         }

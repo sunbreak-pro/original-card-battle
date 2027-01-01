@@ -27,7 +27,7 @@ namespace Trial.Meta
         private const float SlabX = 182f, SlabY = 94f, SlabW = 1556f, SlabH = 970f;
         private const float HeadH = 142f, FootH = 142f, PadX = 70f, ButtonH = 66f, ButtonPadX = 30f, ButtonGap = 12f;
         private const float NavW = 348f, TabX = 58f, TabH = 84f, TabsY = HeadH + 18f;
-        private const float BodyX = NavW + 46f, BodyW = SlabW - BodyX - PadX, WordsW = 560f, RowPad = 30f;
+        private const float BodyX = NavW + 46f, BodyW = SlabW - BodyX - PadX, WordsW = 560f, RowPad = 26f;
         private const float TrackW = 400f, TrackH = 12f, KnobW = 26f, KnobH = 50f, NumberW = 90f;
 
         private sealed class Row
@@ -237,7 +237,7 @@ namespace Trial.Meta
         /// <summary>A row's place, its name and its note, on the left of what changes it.</summary>
         private RectTransform NewRow(string name, string note, out Action<bool> focus)
         {
-            TextStyle head = StoneArt.Display(32f, StoneArt.Ink), text = StoneArt.Body(23f, Rgba.Hex(0xc0c4c6));
+            TextStyle head = StoneArt.Display(32f, StoneArt.Ink), text = StoneArt.Prose(23f, Rgba.Hex(0xc0c4c6));
             float noteH = Ocb.TextHeight(note, text, WordsW), h = RowPad * 2f + Math.Max(ButtonH, head.LineHeight + 8f + noteH);
             RectTransform row = Ui.Div(_body.Content, "ocbg-meta-set-row", 0f, _y, BodyW, h);
             float top = (h - head.LineHeight - 8f - noteH) / 2f;

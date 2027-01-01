@@ -178,7 +178,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void ALongForecast_BreaksBeforeItsFirstNumber()
         {
-            Assert.That(ExplorationText.SplitForecast(ExplorationText.HasteEffect), Is.EqualTo(new[] { "次の新しいノード", "1 つで日が進まない" }));
+            Assert.That(ExplorationText.SplitForecast(ExplorationText.HasteEffect), Is.EqualTo(new[] { "次の新しい場所", "1 つで日が進まない" }));
             Assert.That(ExplorationText.SplitForecast(ExplorationText.MaxStaminaChange(10, 11)), Is.EqualTo(new[] { "最大スタミナ", "10 → 11" }));
             Assert.That(ExplorationText.SplitForecast("変わらない"), Is.EqualTo(new[] { "変わらない" }));
         }

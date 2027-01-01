@@ -66,7 +66,7 @@ namespace Exploration
 
         public const string EndLifeButton = "この生を終える";
 
-        public const string FarNode = "遠いノードは種別しか分かりません";
+        public const string FarNode = "遠い場所は種別しか分かりません";
 
         /// <summary>The depth column's heading and the word under the layer the player is on (#1050).</summary>
         public const string DepthHeading = "深さ";

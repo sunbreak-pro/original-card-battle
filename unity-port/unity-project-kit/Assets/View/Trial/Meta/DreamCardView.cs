@@ -48,9 +48,9 @@ namespace Trial.Meta
         private bool NamesOnly => _card.Items.Count > DreamTable.NamesOnlyOver;
 
         private static TextStyle TitleStyle => StoneArt.Display(40f, StoneArt.Ink);
-        private static TextStyle LineStyle => StoneArt.Body(23f, StoneArt.Ink);
+        private static TextStyle LineStyle => StoneArt.Prose(23f, StoneArt.Ink);
         private static TextStyle NameOf(Rgba ink) => StoneArt.Display(27f, ink);
-        private static TextStyle TextOf(Rgba ink) => StoneArt.Body(19.5f, ink);
+        private static TextStyle TextOf(Rgba ink) => StoneArt.Prose(19.5f, ink);
 
         private int Rows => (_card.Items.Count + DreamTable.ColumnsOf(_card.Items.Count) - 1) / DreamTable.ColumnsOf(_card.Items.Count);
 

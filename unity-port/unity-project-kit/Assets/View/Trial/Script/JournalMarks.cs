@@ -252,11 +252,17 @@ namespace Trial.Script
             return new JournalBlock { Kind = JournalBlockKind.Entry, Name = r.Label, Aside = hidden ? JournalRow.Hidden : "", Text = hidden ? "" : page.TextOf(r) };
         }
 
+        /// <summary>The page's whole title is too long for its bookmark.</summary>
+        private const string CarrySlip = "持ち越し";
+
+        /// <summary>The player's own words stand in a label that reads tags.</summary>
+        private static string Plain(string text) => (text ?? "").Replace('<', '＜');
+
         // ---- 出来事, アイテム and 覚え書き -----------------------------------------------------------------------------
 
         private static JournalSpread Page(JournalPage page) => new JournalSpread
         {
-            Id = page.Id, Name = page.Title, Blocks = new[] { Title(page.Title) }.Concat(page.Rows.Select(r => Row(page, r))).ToList(),
+            Id = page.Id, Name = page.Id == PlayGuide.CarryPageId ? CarrySlip : page.Title, Blocks = new[] { Title(page.Title) }.Concat(page.Rows.Select(r => Row(page, r))).ToList(),
         };
 
         private static IReadOnlyList<JournalSpread> Events(JournalBook book)
@@ -290,9 +296,9 @@ namespace Trial.Script
             IReadOnlyList<Scribble> handed = ctx.Scribbles ?? Array.Empty<Scribble>();
             bool writes = ctx.OnMemo != null;
             string empty = page.Rows.FirstOrDefault(r => r.Label.Length == 0)?.Text ?? "";
-            var left = new List<JournalBlock> { Title(MemoTitle), Text(writes ? MemoHint : string.IsNullOrEmpty(ctx.Memo) ? empty : ctx.Memo) };
+            var left = new List<JournalBlock> { Title(MemoTitle), Text(writes ? MemoHint : string.IsNullOrEmpty(ctx.Memo) ? empty : Plain(ctx.Memo)) };
             if (handed.Count > 0) left.Add(Heading(MetaText.MemoInherited));
-            left.AddRange(handed.Select(s => new JournalBlock { Kind = JournalBlockKind.Entry, Name = InheritanceText.ScribbleName(s.Generation, s.Name), Text = s.Text ?? "" }));
+            left.AddRange(handed.Select(s => new JournalBlock { Kind = JournalBlockKind.Entry, Name = InheritanceText.ScribbleName(s.Generation, s.Name), Text = Plain(s.Text) }));
             return new JournalSpread
             {
                 Id = page.Id, Name = MemoTitle, Blocks = left,

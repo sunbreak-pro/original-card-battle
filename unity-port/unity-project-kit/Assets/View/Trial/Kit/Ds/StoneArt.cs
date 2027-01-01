@@ -49,6 +49,14 @@ namespace Trial.Kit
         public static TextStyle Display(float size, Rgba color) =>
             new TextStyle { Family = Family.Carved, Weight = 800, Size = size, LineHeight = size * 1.3f, Color = color, WhiteSpace = WhiteSpace.NoWrap };
 
+        /// <summary>Body whose lines break between phrases. For the game's own words: a '<' in it would be read as a tag.</summary>
+        public static TextStyle Prose(float size, Rgba color, int weight = 400)
+        {
+            TextStyle s = Body(size, color, weight);
+            s.AutoPhrase = true;
+            return s;
+        }
+
         public static TextStyle Body(float size, Rgba color, int weight = 400) =>
             new TextStyle { Family = Family.Body, Weight = weight, Size = size, LineHeight = size * 1.5f, Color = color };
 
