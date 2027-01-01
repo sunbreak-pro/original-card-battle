@@ -20,7 +20,8 @@ namespace Trial.Battle
         public const string Shield = "M17 0L34 5.2V20.4L17 37L0 20.4V5.2Z";
         public const int Chips = 6;
 
-        public static float Width(float cellWidth) => cellWidth > 0f ? Math.Min(230f, cellWidth - 18f) : 150f;
+        /// <summary>Half a Guard shield stands out of the bar's left end, so two bars on neighbouring cells stay that and 9 px apart.</summary>
+        public static float Width(float cellWidth) => cellWidth > 0f ? Math.Min(230f, cellWidth - ShieldW / 2f - 9f) : 150f;
 
         /// <summary>What stands beside a status's picture: how much it adds, takes off or counts; "" where it only holds or does not.</summary>
         public static string Count(string word, int stacks)

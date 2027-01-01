@@ -65,6 +65,9 @@ namespace Trial.Script
         /// </summary>
         public InheritanceCore.Lineage Lineage;
 
+        /// <summary>The explorer fights with commands (command_battle_v1): the guide's pages are about techniques.</summary>
+        public bool Commands;
+
         /// <summary>The fight's enemies with their names (and rows).</summary>
         public IReadOnlyList<JournalFoe> Enemies;
 
@@ -277,7 +280,7 @@ namespace Trial.Script
             }
             if (!pages.Any(p => p.Tab == JournalTab.Terms)) pages.Add(JournalTerms.Page());
             // Unity addition (#1105): the 遊び方 pages, in battle as well, since the first fight opens on one of them.
-            if (!pages.Any(p => p.Tab == JournalTab.Guide)) pages.AddRange(PlayGuide.Pages());
+            if (!pages.Any(p => p.Tab == JournalTab.Guide)) pages.AddRange(PlayGuide.Pages(ctx.Commands));
             pages = pages.Select(WithStanceTerm).ToList();
             pages = WithRarePage(pages, RarePagesPage(ctx.Expedition));
             // In battle only the enemies, the terms and the guide are read (#1053, #1105), so the past lives stay out of the book.

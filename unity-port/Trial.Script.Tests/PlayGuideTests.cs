@@ -90,6 +90,33 @@ namespace Trial.Script.Tests
             Assert.That(OmenDisclosure.Partial, Is.EqualTo(1));
         }
 
+        // ------------------------------------------------------------------ the command battle's pages
+
+        [Test]
+        public void WithCommands_TheSamePagesTellOfTechniques_AndNotOfCards()
+        {
+            IReadOnlyList<JournalPage> pages = PlayGuide.Pages(commands: true);
+            Assert.That(pages.Select(p => p.Id), Is.EqualTo(PlayGuide.Pages().Select(p => p.Id)), "the first fight opens on the same page");
+            string text = string.Join("\n", pages.SelectMany(p => new[] { p.Title }.Concat(p.Rows.SelectMany(r => new[] { r.Label, r.Text }))));
+            foreach (string word in new[] { "札", "手札", "カード", "デッキ", "観察", "代" }) Assert.That(text, Does.Not.Contain(word), word);
+            Assert.That(pages.SelectMany(p => p.Rows).All(r => r.Label.Length > 0 && r.Text.Length > 0), Is.True);
+        }
+
+        [Test]
+        public void TheCommandPages_Numbers_AreCommandCores()
+        {
+            string Text(string page, string label) => PlayGuide.Pages(commands: true).Single(p => p.Id == page).Rows.Single(r => r.Label == label).Text;
+            string turn = Text(PlayGuide.BattlePageId, "1 ターンの流れ");
+            Assert.That(turn, Does.Contain($"スタミナが {Constants.StaminaRecovery} 戻る。最大は {CommandCore.CommandRules.MaxStamina} で、戦いは {CommandCore.CommandRules.FirstTurnStamina} から"));
+            Assert.That(turn, Does.Contain($"技はどれもスタミナを {CommandCore.CommandRules.CommandCost} 使う"));
+            Assert.That(turn, Does.Contain($"{Constants.ReserveThreshold} 以上残っていれば、Guard が {Constants.ReserveGuard} 増える"));
+            Assert.That(Text(PlayGuide.CarryPageId, "戦闘の初めに戻るもの"), Does.Contain($"毎回 {CommandCore.CommandRules.FirstTurnStamina} から"));
+            int[] uses = { 10, 30, 70 };
+            Assert.That(uses.Select(n => (CommandCore.CommandRules.RankAt(n - 1), CommandCore.CommandRules.RankAt(n))), Is.EqualTo(new[] { (0, 1), (1, 2), (2, 3) }));
+            Assert.That(Text(PlayGuide.GrowthPageId, "使うほど育つ"), Does.Contain("10 回・30 回・70 回"));
+            Assert.That(Text(PlayGuide.GrowthPageId, "派生技を覚える"), Does.Contain($"派生技を {CommandCore.CommandRules.UsesToLearn} 回出す"));
+        }
+
         // ------------------------------------------------------------------ 戦闘をまたいで変わるもの
 
         [Test]

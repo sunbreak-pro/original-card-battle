@@ -558,10 +558,10 @@ namespace Exploration
         /// 所持カード and 設定・セーブ stay shut while the stand-in battle waits, which counts as being in
         /// battle (§6.2): a battle plays its deck only, and its state is not part of a save. The journal
         /// opens everywhere. The trial's entry battle that waits on the press (#1104) has not begun: the map is the
-        /// screen, and a save taken then comes back to the same wait, so both open.
+        /// screen, and a save taken then comes back to the same wait, so both open. An explorer who fights with commands has no cards to show.
         /// </summary>
         public bool CanOpen(Overlay overlay) =>
-            overlay == Overlay.Journal || (overlay != Overlay.None && (!HasPendingBattle || AwaitsEntryBattle));
+            overlay == Overlay.Journal || (!(overlay == Overlay.Cards && Keeper is { FightsWithCommands: true }) && overlay != Overlay.None && (!HasPendingBattle || AwaitsEntryBattle));
 
         /// <summary>
         /// A band button, J or C: opens that screen in place of whichever was open, or closes it when it

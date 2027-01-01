@@ -289,7 +289,7 @@ namespace Trial.Battle
             public static string FellAt(BattleChain chain, int layer) =>
                 chain != null && chain.Total > 1 ? Str(chain.Index) + " 戦目で倒れた" : "第 " + Str(layer) + " 層で倒れた";
             public static string HpLeft(int hp, int max) => "残 HP " + Str(hp) + " / " + Str(max);
-            public const string PlayedHead = "出した札";
+            public const string PlayedHead = "出した札", UsedHead = "使った技";
             public static string Fired(int n) => "条件の効果 " + Str(n) + " 回";
             public static string Turns(int n) => Str(n) + " ターン戦った";
             public const string ToJournal = "手記へ";
@@ -580,6 +580,7 @@ namespace Trial.Battle
             };
         }
 
+        private bool WithCommands => (_ctx.Source as ITrialSource)?.Commands != null;
         private IDepictionSource Src => _ctx.Source; // js: scenes/battle/player.js:271
         private DepictionFrame FrameNow => Src.Frame; // js: scenes/battle/player.js:272
         private float Ms(EffectId id) => _switches.Ms(id); // js: scenes/battle/player.js:220
@@ -1515,6 +1516,8 @@ namespace Trial.Battle
             // §5.3 (#57): a beat of a play draws its system's shape beside it.
             switch (EffectGrammar.MarkOf(cue))
             {
+                case FxMark.Shape when WithCommands && T == UnitSide.Player:
+                    break;   // a technique has its motion and its 流派's element instead (command_battle_v1 §5.2.4)
                 case FxMark.Shape:
                 {
                     bool crestLight = StanceGlow.CrestCarriesLight(_field.StanceGlowShown(T, tu));
@@ -2600,8 +2603,8 @@ namespace Trial.Battle
             {
                 Title = ResultText.FellAt(chain, _env.LayerNo),
                 Lines = new[] { ResultText.HpLeft(Math.Max(0, p.Hp), p.HpMax) },
-                BarsLabel = ResultText.PlayedHead,
-                Bars = ResultBars.Select(b => new ResultBar(b.Label, b.Color, b.Kinds.Sum(k => _tallyPlayed.TryGetValue(k, out int n) ? n : 0))).ToList(),
+                BarsLabel = WithCommands ? ResultText.UsedHead : ResultText.PlayedHead,
+                Bars = ResultBars.Where(b => !WithCommands || b.Kinds[0] != CardKind.Stance).Select(b => new ResultBar(b.Label, b.Color, b.Kinds.Sum(k => _tallyPlayed.TryGetValue(k, out int n) ? n : 0))).ToList(),
                 Stats = new[] { ResultText.Fired(_tallyFired), ResultText.Turns(turns) },
                 Button = ResultText.ToJournal,
             };

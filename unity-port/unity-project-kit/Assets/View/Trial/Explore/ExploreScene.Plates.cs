@@ -309,6 +309,7 @@ namespace Trial.Explore
             if (l.StartsWith("最大スタミナ", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "pip", 18f, ExploreStyle.Amber, IcoOpts.OutlineOnly).rectTransform;
             if (l.StartsWith("スタミナ", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "pip", 18f, ExploreStyle.Amber).rectTransform;
             if (l.StartsWith("瘴気", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "miasma", 20f, ExploreStyle.Phosphor).rectTransform;
+            if (l.StartsWith("新しい技", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "Carving", 20f, ink).rectTransform;
             if (l.StartsWith("カード", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "seal", 20f, ink).rectTransform;
             if (l.StartsWith("希少な頁", StringComparison.Ordinal) || l.StartsWith("頁", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "page", 20f, ink).rectTransform;
             if (ExplorationText.FoundConsumableId(l) is string found && ItemPicture.Has(found))

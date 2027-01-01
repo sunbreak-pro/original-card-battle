@@ -60,7 +60,7 @@ namespace Exploration
                 Strata = !strata ? null : wild ? StrataLayout.Wild : StrataLayout.ForRows(state.Map.RowCount),
                 Palette = strata ? StrataPalette.For(state.Profile.BackdropLayer) : null,
                 Kinds = strata ? KindRow.For(nodes) : null,
-                Signs = wild ? StraySigns(session).Concat(timed ? ClockText.Signs(state.Clock, WildWords.Of(state.Map.Wood).Land) : new SignRow[0]).Concat(WildText.Signs(session.Walk.Where(s => !Waits(session, s) && !Lost(session, s)).ToList(), session.ShutNow, state.Map.Wood, state.Map.Nodes.Any(n => n.Kind == NodeKind.Boss && session.IsSeen(n.Id)), state.Profile.Layer)).ToList() : null,
+                Signs = wild ? StraySigns(session).Concat(timed ? ClockText.Signs(state.Clock, WildWords.Of(state.Map.Wood).Land, FindsTechniques(session)) : new SignRow[0]).Concat(WildText.Signs(session.Walk.Where(s => !Waits(session, s) && !Lost(session, s)).ToList(), session.ShutNow, state.Map.Wood, state.Map.Nodes.Any(n => n.Kind == NodeKind.Boss && session.IsSeen(n.Id)), state.Profile.Layer)).ToList() : null,
                 Blocks = Blocks(session),
                 Walk = WalkRows(session),
                 Art = strata && wild ? MapArt.ForLayer(state.Profile.BackdropLayer) : null,

@@ -325,6 +325,7 @@ namespace Trial.Boot
             Expedition = Live?.Raw,
             Lineage = Save?.Lineage,
             Mode = mode,
+            Commands = Live?.Raw != null ? Live.Raw.FightsWithCommands : _settings.Lineage != TrialSettings.CardBattles,
             Memo = Live != null ? Live.Memo : "",
             Scribbles = Live != null ? (IReadOnlyList<Scribble>)Live.Scribbles : Array.Empty<Scribble>(),
             OnMemo = text =>

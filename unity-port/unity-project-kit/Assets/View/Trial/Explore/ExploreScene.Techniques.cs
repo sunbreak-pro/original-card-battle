@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Depiction.Bridge;
 using Exploration;
 using Exploration.Bridge;
@@ -38,6 +39,7 @@ namespace Trial.Explore
             int columns = choices.Count > TechColumn ? 2 : 1, rows = (choices.Count + columns - 1) / columns;
             float w = (innerW - (columns - 1) * TechColumnGap) / columns, bottom = 0f;
             TextStyle name = ResFont(ResTrainRowCss + ResTrainRowStrongCss, ink), text = ResFont(ResSidePCss, ink);
+            text.RichText = true;
             for (int c = 0; c < columns; c++)
             {
                 float y = 0f;
@@ -146,7 +148,7 @@ namespace Trial.Explore
                 src.Resolve(descend ? "descend" : "later");
                 return src.Promise;
             }
-            List<TechniqueChoice> choices = ready.Select(t => new TechniqueChoice { Name = t.Name, Text = t.Text }).ToList();
+            List<TechniqueChoice> choices = ready.Select(t => new TechniqueChoice { Name = t.Name, Text = Regex.Replace(t.Text, "間合い [0-9〜]+$", "<nobr>$0</nobr>") }).ToList();
             int chosen = -1;
             bool closed = false;
             OcbgButton learn = null;
@@ -192,7 +194,7 @@ namespace Trial.Explore
                 W = choices.Count > TechColumn ? ResWide : ResCompact,
                 Ht = null,
                 Kind = ExploreStyle.PlateTrain,
-                Legend = new[] { LegendEntry.Of("↑↓", ExploreText.KeySelect), LegendEntry.Of(ExploreText.KeyEnter, ExploreText.LearnButton), LegendEntry.Of("Esc", descend ? ExploreText.TrainStay : later) },
+                Legend = new[] { LegendEntry.Of("↑↓", ExploreText.KeySelect), LegendEntry.Of(ExploreText.KeyEnter, ExploreText.LearnTechnique), LegendEntry.Of("Esc", descend ? ExploreText.TrainStay : later) },
                 Keys = e =>
                 {
                     int step = TechStep(e);
@@ -212,7 +214,7 @@ namespace Trial.Explore
             };
             RectTransform row = Ui.Div(el, "ocbg-explore-plate-buttons");
             OcbgButton skip = ResPlateButton(row, later, false, false, true, () => Done(put));
-            learn = ResPlateButton(row, ExploreText.LearnButton, true, false, true, () => Done("train"));
+            learn = ResPlateButton(row, ExploreText.LearnTechnique, true, false, true, () => Done("train"));
             learn.Disabled = true;
             blocks.Add(ResLayButtons(row, innerW, 18f, null, 0f, skip, learn));
             ResLayAutoPlate(el, blocks);

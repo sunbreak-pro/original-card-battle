@@ -66,7 +66,7 @@ namespace Trial.Explore
         public const string Inherited = "受け継いだ物";
         public const string InheritedNote = "前の生から受け継いだ頁。手記に入っている";
         public const string PickOne = "1 枚を選んで覚える";
-        public const string LearnButton = "この札を覚える";
+        public const string LearnButton = "この札を覚える", LearnTechnique = "この技を覚える";
 
         // the pick after a won fight (battle_core_v4 §3.2 「勝ったあとの二択」)
         public const string PickRaise = "使った札を 1 段上げる";

@@ -268,12 +268,12 @@ namespace Trial.Bridge
             return c;
         }
 
-        /// <summary>The exploration: the layer's title (ExplorationScreen.LayerTitle) and the body as it stands.</summary>
+        /// <summary>The exploration: the layer's title (ExplorationScreen.LayerTitle) and the body as it stands. An explorer who fights with commands has no cards to open.</summary>
         public static HeaderContent ForExplore(string layerTitle, HeaderCalendar calendar, int hp, int maxHp, int stamina, int maxStamina,
-            int deckCount, bool canOpenCards, bool canOpenSettings = true)
+            int deckCount, bool canOpenCards, bool canOpenSettings = true, bool commands = false)
         {
             HeaderContent c = Body(HeaderScreen.Explore, layerTitle, HeaderPlaceArt.Layer, calendar, hp, maxHp, stamina, maxStamina, deckCount);
-            c.OwnedCards = OwnedCardsState(HeaderScreen.Explore, canOpenCards);
+            c.OwnedCards = commands ? HeaderButtonState.Hidden : OwnedCardsState(HeaderScreen.Explore, canOpenCards);
             c.Settings = canOpenSettings ? HeaderButtonState.Ready : HeaderButtonState.Off;
             return c;
         }

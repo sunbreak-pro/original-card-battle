@@ -297,6 +297,9 @@ namespace Trial.Meta
         public IReadOnlyList<Scribble> Scribbles;
 
         /// <summary>Makes the メモ page a sheet the player writes on.</summary>
+        /// <summary>The explorer fights with commands.</summary>
+        public bool Commands;
+
         public Action<string> OnMemo;
 
         public Action OnClose;
@@ -309,6 +312,7 @@ namespace Trial.Meta
             Pages = Pages,
             Expedition = Expedition,
             Lineage = Lineage,
+            Commands = Commands,
             Enemies = Enemies,
             EnemyIds = EnemyIds,
             DisclosureOf = DisclosureOf,

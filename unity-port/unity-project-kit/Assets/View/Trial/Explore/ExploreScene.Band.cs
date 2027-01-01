@@ -74,7 +74,7 @@ namespace Trial.Explore
         /// </summary>
         private HeaderContent HeaderOf(ExplorationScreen s) => HeaderContent.ForExplore(s.LayerTitle,
             HeaderCalendar.Of(s), s.Hp, s.MaxHp, s.Stamina, s.MaxStamina,
-            Expedition.Deck.Count, s.CanOpenCards, s.CanOpenSettings);
+            Expedition.Deck.Count, s.CanOpenCards, s.CanOpenSettings, Expedition.FightsWithCommands);
 
         // js: scenes/explore/ExploreScene.js:752
         /// <summary>drawBand(): the header again from Screen, through the setters of what changed.</summary>

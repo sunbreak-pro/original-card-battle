@@ -99,8 +99,72 @@ namespace Trial.Script
                 "所持カードの画面で、札ごとの段と、次の段の名前が見られる。"),
         };
 
+        public const string CommandGrowthTitle = "技の成長";
+
+        /// <summary>「戦い方」 of the command battle (command_battle_v1 §3-§5).</summary>
+        public static readonly IReadOnlyList<JournalRow> CommandBattleRows = new[]
+        {
+            new JournalRow("1 ターンの流れ",
+                "1. 自分の Guard が 0 に戻る。\n"
+                + "2. スタミナが 3 戻る。最大は 6 で、戦いは 4 から始まる。\n"
+                + "3. スタミナが足りるだけ、技を出す。技はどれもスタミナを 1 使う。\n"
+                + "4. 「ターン終了」を押す（X キーでもよい）。スタミナが 3 以上残っていれば、Guard が 3 増える。\n"
+                + "5. 敵が、予兆に出していたとおりに動く。スタミナが足りなくなった敵は休む。精鋭とボスは、続けて 2 回動くことがある。2 回目の予兆は、1 回目が終わってから出る。"),
+            new JournalRow("技の出し方",
+                "技のボタンを押したまま、ほかのボタンまでなぞると、続けて出せる。1 つだけ押しても出せる。なぞったあとに「発動」を押す形と、離すとすぐに出る形を、設定の「技の出し方」で選べる。"
+                + "同じ技は続けて出せない。間に別の技をはさめば、また出せる。"),
+            new JournalRow("光るボタン",
+                "技には、光る条件がある。条件を満たしている間はボタンの縁が光り、ふだんより強く出せる。条件は、ボタンにカーソルを置くと出る。"),
+            new JournalRow("派生技",
+                "決まった順に技を出すと、派生技がひとりでに出る。その先につながる技もある。どの順かは書かれていないので、戦いながら見つける。同じ派生技が出るのは、1 ターンに 1 回だけ。"),
+            BattleRows[2],
+            BattleRows[3],
+            new JournalRow("予兆がどこまで見えるか",
+                "初めて戦う敵は、予兆の種類しか見えない。1 度戦うと、床の赤いマスも見えるようになる。"
+                + "敵が 1 度見せた技は手記に書き残され、次に同じ技の予兆が出たときから、威力や効果まで見える。"
+                + "すべての技を書き残すと、手記の敵の頁に弱点も出る。どこまで読めたか（開示度 0〜2）は、同じ頁に出る。"),
+            new JournalRow("間合い",
+                "自分と敵のあいだの空きマスの数が間合い。攻撃の技にはそれぞれ届く間合いがあり、届かない敵には当たらない。"
+                + "前へ動く技で詰め、後ろへ動く技で離れる。"),
+            BattleRows[6],
+        };
+
+        public static readonly IReadOnlyList<JournalRow> CommandCarryRows = new[]
+        {
+            new JournalRow("持ち越すもの",
+                "HP は、戦闘が終わったときの値のまま次へ持ち越す。技の育ち具合と、手記（敵の開示度とメモ）も残る。"),
+            new JournalRow("戦闘の初めに戻るもの",
+                "Guard は 0、状態はなしで始まる。戦闘のスタミナは毎回 4 から始まり、地図のスタミナとは別に数える。"),
+            CarryRows[2],
+            new JournalRow("昼と夜、過ごした時間",
+                "夜は敵に出会いやすい。\n"
+                + "時間がたつほど、敵の HP と攻撃が少しずつ上がり、良い出来事に出会いやすくなる。層の入口の敵だけは、いつもより弱い。"),
+            CarryRows[4],
+        };
+
+        public static readonly IReadOnlyList<JournalRow> CommandGrowthRows = new[]
+        {
+            new JournalRow("使うほど育つ",
+                "技は、合わせて 10 回・30 回・70 回使うと 1 段ずつ育ち、ボタンの縁が銅・銀・金に替わる。負けた戦いで使った分も数える。"),
+            new JournalRow("新しい技を見つける",
+                "はじめは、流派の専用の技を 7 つ持っている。探索の宝箱や祭壇で、新しい技が 1 つずつ見つかる。"
+                + "どの流派でも使える技は、戦いの中で条件を満たしても見つかる。条件は「戦いの支度」で読める。"),
+            new JournalRow("派生技を覚える",
+                "派生技を 3 回出すと、覚えられるようになる。覚えるのは、休める場所か拠点。覚えた派生技は、スタミナ 1 で最後の一撃だけを出す技になり、アタックの枠を 1 つ使う。"),
+            new JournalRow("勝ったあと",
+                "戦闘に勝つたびに、石板のかけらか、アイテム 1 つのどちらかを選ぶ。石板のかけらは、拠点で「灯の石板」を育てる素材で、倒れても残る。"),
+            new JournalRow("倒れたとき",
+                "見つけた技は使えなくなり、はじめの 7 つと、覚えた派生技だけが残る。技の育ち具合も残る。"
+                + "使えなくなった技は、「戦いの支度」に出る条件を戦いの中で満たすと、次の支度からまた使える。探索で見つけ直してもよい。"),
+        };
+
         /// <summary>The three pages, in the order the tab's row lists them.</summary>
-        public static IReadOnlyList<JournalPage> Pages() => new[]
+        public static IReadOnlyList<JournalPage> Pages(bool commands = false) => commands ? new[]
+        {
+            new JournalPage(BattlePageId, JournalTab.Guide, BattleTitle, CommandBattleRows),
+            new JournalPage(CarryPageId, JournalTab.Guide, CarryTitle, CommandCarryRows),
+            new JournalPage(GrowthPageId, JournalTab.Guide, CommandGrowthTitle, CommandGrowthRows),
+        } : new[]
         {
             new JournalPage(BattlePageId, JournalTab.Guide, BattleTitle, BattleRows),
             new JournalPage(CarryPageId, JournalTab.Guide, CarryTitle, CarryRows),
