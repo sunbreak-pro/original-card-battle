@@ -93,6 +93,8 @@ namespace Trial.Battle
             ["forest_pelter"] = new ArtMarks(5f, 1286f, 410f, 800f, 1082f),
             // Between its root and its longest strands, so that they do not hang far over the next cell
             ["forest_piper"] = new ArtMarks(5f, 1061f, 600f, 926f, 1086f),
+            // The whole picture leaves room for the kick and the bolt; its middle is between the feet
+            ["crossbow_hunter"] = new ArtMarks(91f, 1480f, 980f, 1560f, 1560f),
             // It has no feet: the horns' tips, the floor under its chin, and the place on its head that stands in the middle of its two
             // cells. The picture is cut at its top and right edges, which lie off the screen
             ["miasma_priest"] = new ArtMarks(465f, 929f, 189f, 1944f, 1024f),
@@ -157,6 +159,11 @@ namespace Trial.Battle
             {
                 Width = 620f, Left = 4f, Right = 922f, Omen = new StagePoint(490f, 5f), Chest = new StagePoint(650f, 380f), Head = new StagePoint(447f, 125f),
             },
+            // Over the hood, between the horns and the quiver
+            ["crossbow_hunter"] = new ArtBody
+            {
+                Width = 560f, Left = 482f, Right = 1250f, Omen = new StagePoint(985f, 118f), Chest = new StagePoint(950f, 520f), Head = new StagePoint(915f, 240f),
+            },
             ["miasma_priest"] = new ArtBody
             {
                 Width = 400f, Left = 110f, Right = 560f, Omen = new StagePoint(250f, 560f), Chest = new StagePoint(330f, 730f), Head = new StagePoint(290f, 760f),
@@ -183,6 +190,7 @@ namespace Trial.Battle
             ["twig_imp_b"] = new ArtFace(244f, 216f, 421f),
             ["forest_pelter"] = new ArtFace(390f, 430f, 740f),
             ["forest_piper"] = new ArtFace(447f, 125f, 360f),
+            ["crossbow_hunter"] = new ArtFace(950f, 245f, 290f),
             ["miasma_priest"] = new ArtFace(300f, 745f, 400f),
         };
 

@@ -528,9 +528,9 @@ namespace Trial.Battle
 
     /// <summary>
     /// What an enemy's windup leads to: a blow, something else it does to the hero (Hex), what helps or guards itself or a friend
-    /// (Cast), a walk, the turn it swells (DepictionEvent.Fuse), or its own end (SelfDestruct).
+    /// (Cast), laying the next bolt (Load), a walk, the turn it swells (DepictionEvent.Fuse), or its own end (SelfDestruct).
     /// </summary>
-    public enum EnemyDeed { Blow, Hex, Cast, Walk, Fuse, Burst }
+    public enum EnemyDeed { Blow, Hex, Cast, Load, Walk, Fuse, Burst }
 
     /// <summary>
     /// field.js (docs/BATTLE_SCENE.md §6b): the arena — backdrop, floor, figures, fx (strikes, numbers, ghosts), the

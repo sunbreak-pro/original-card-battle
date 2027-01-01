@@ -627,6 +627,8 @@ namespace Depiction
                     },
                 },
             },
+            // 灰弩の竜兵 breathes by its joints (CrossbowFigure), not by the grid
+            ["crossbow_hunter"] = new SwaySpec { ArtWidth = 1560f, ArtHeight = 1560f, MaxCells = 4, LoopSeconds = 12f, Ground = 1480f },
             // 枝の小鬼, crouching: the body leans about its feet, the hood keeps its shape. Values: the enemy's motion.json, the
             // young leaf fading over more px so that no cell beside it folds over
             ["twig_imp"] = new SwaySpec

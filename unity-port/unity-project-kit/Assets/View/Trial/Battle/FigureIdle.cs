@@ -22,6 +22,8 @@ namespace Trial.Battle
         // The cut pictures and their names, null for a whole picture.
         private readonly RawImage[] _parts;
         private readonly string[] _names;
+        // A puppet's parts: whether each is drawn now.
+        private readonly bool[] _shown;
         private float _seconds;
 
         private FigureIdle(SwayGrid grid, SwaySpec spec, FoeActs acts, RawImage[] arts, RawImage[] flashes, float seconds)
@@ -29,7 +31,8 @@ namespace Trial.Battle
             _grid = grid;
             _seconds = seconds;
             _body = new float[2 * grid.PointCount];
-            string[] names = acts != null && arts.Length > 1 ? acts.PartNames() : null;
+            bool puppet = acts?.Puppet != null && arts.Length > 1;
+            string[] names = acts != null && arts.Length > 1 && !puppet ? acts.PartNames() : null;
             if (acts != null)
             {
                 _figure = new ActFigure(acts, spec, grid);
@@ -41,16 +44,23 @@ namespace Trial.Battle
                 for (int k = 0; k < _pieces.Length; k++) _pieces[k] = new float[_body.Length];
                 if (acts.Layer != null) _layer = new float[8];
             }
+            if (puppet)
+            {
+                _pieces = new float[arts.Length][];
+                for (int k = 0; k < _pieces.Length; k++) _pieces[k] = new float[8];
+                _shown = new bool[arts.Length];
+            }
             _names = names;
-            _parts = names != null ? arts : null;
+            _parts = names != null || puppet ? arts : null;
             Move();
             _arts = new PictureSway[arts.Length];
             _flashes = new PictureSway[flashes?.Length ?? 0];
             for (int i = 0; i < arts.Length; i++)
             {
                 float[] moves = _body;
-                bool whole = names != null && acts.Layer != null && names[i] == acts.Layer.Name;
-                if (whole) moves = _layer;
+                bool whole = puppet || names != null && acts.Layer != null && names[i] == acts.Layer.Name;
+                if (puppet) moves = _pieces[i];
+                else if (whole) moves = _layer;
                 else if (names != null && names[i] != FoeActs.BodyPart) moves = _pieces[Array.FindIndex(acts.Pieces, p => p.Name == names[i])];
                 _arts[i] = PictureSway.On(arts[i], whole ? 1 : grid.Columns, whole ? 1 : grid.Rows, moves);
                 if (flashes != null) _flashes[i] = PictureSway.On(flashes[i], whole ? 1 : grid.Columns, whole ? 1 : grid.Rows, moves);
@@ -85,11 +95,12 @@ namespace Trial.Battle
         private void Move()
         {
             _grid.At(_seconds, Strength, _body);
-            _figure?.Pose(Acts.Values, _body, _pieces, _layer);
+            if (_shown != null) Acts.Foe.Puppet.Pose(Acts, CssTime.ReducedMotion ? 0f : _seconds, _pieces, _shown);
+            else _figure?.Pose(Acts.Values, _body, _pieces, _layer);
             if (_parts == null) return;
             for (int i = 0; i < _parts.Length; i++)
             {
-                bool shown = Acts.Foe.Shows(_names[i], Acts.Values);
+                bool shown = _shown != null ? _shown[i] : Acts.Foe.Shows(_names[i], Acts.Values);
                 if (_parts[i] && _parts[i].enabled != shown) _parts[i].enabled = shown;
             }
         }

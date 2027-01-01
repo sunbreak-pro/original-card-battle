@@ -1163,6 +1163,145 @@ namespace Depiction
                     },
                 },
             },
+            // 灰弩の竜兵: it holds the crossbow in both arms and now and then checks its aim. It shoots from where it stands and its next turn goes into drawing the string and laying a new bolt; who comes close is kicked off. It dies on its knees: the crossbow slips out of its hands, its head sinks and it crumbles to ash
+            ["crossbow_hunter"] = new FoeActs
+            {
+                Clear = 130f,
+                Puppet = new CrossbowFigure(),
+                Attack = new FoeAct
+                {
+                    LengthMs = 980f, SpendsMs = CrossbowFigure.ShotMs,
+                    Tracks = new[]
+                    {
+                        ("shake", "0:0 329:0 332:3 430:0"),
+                        ("px", "0:0 190:10o 320:4 330:4 385:30o 520:20 760:14 980:0"),
+                        ("py", "0:0 190:16o 320:20 330:20 385:12o 520:14 760:10 980:0"),
+                        ("tw", "0:0 190:-3o 320:-4 330:-4 385:6o 520:1 760:0"),
+                        ("hd", "0:0 190:-3o 320:-5 330:-5 385:2o 520:-3 760:-2 980:0"),
+                        ("gx", "0:0 190:28o 320:24 330:24 385:56o 520:34 760:26 980:0"),
+                        ("gy", "0:0 190:-108o 320:-112 330:-112 385:-120o 520:-110 760:-90 980:0"),
+                        ("ga", "0:0 190:7o 320:6 330:6 385:19o 520:9 760:6 980:0"),
+                        ("tail", "0:0 190:-3o 330:-3 385:6o 520:2 760:0"),
+                        ("calm", "0:0 150:-1l 780:-1 980:0l"),
+                    },
+                    Fx = new[]
+                    {
+                        new ActFx(330f, ActFxKind.Streak, 1, 96f, 96f, 300f, 0x26242a) { At = P(500f, 488f), To = P(0f, 0f), Land = 140f, Direction = 180f },
+                        new ActFx(336f, ActFxKind.Streak, 1, 150f, 150f, 300f, 0xc9d2d6) { At = P(500f, 488f), To = P(0f, 0f), Land = 140f, Direction = 180f, Alpha = 0.5f },
+                        new ActFx(330f, ActFxKind.Wisp, 7, 16f, 46f, 360f, 0xa8a59c, 0x7d7a74) { At = P(520f, 480f), Box = P(40f, 90f), Direction = 180f, Spread = 100f, Near = 10f, Far = 46f },
+                        new ActFx(450f, ActFxKind.Flash, 1, 30f, 150f, 190f, 0xdfe6ea) { At = P(0f, 130f), OnHero = true },
+                        new ActFx(450f, ActFxKind.Shard, 9, 8f, 18f, 480f, 0x3a383c, 0x8f8b82) { At = P(0f, 130f), OnHero = true, Box = P(30f, 40f), Direction = 190f, Spread = 150f, Near = 40f, Far = 150f, Drop = 110f },
+                    },
+                },
+                Kick = new FoeAct
+                {
+                    LengthMs = 980f,
+                    Tracks = new[]
+                    {
+                        ("go", "0:0 300:0 450:1i 620:1 760:0.25"),
+                        ("shake", "0:0 445:0 450:5 600:0"),
+                        ("px", "0:0 230:26o 320:30 440:-14i 540:-8o 680:0"),
+                        ("py", "0:0 230:6o 320:6 440:14i 680:14 800:8i 980:0"),
+                        ("tw", "0:0 230:5o 320:8 440:15i 540:13o 680:6 800:-2i 980:0"),
+                        ("hd", "0:0 230:-4o 320:-4 440:-12i 680:-12 800:0i"),
+                        ("gx", "0:0 230:22o 800:22 980:0"),
+                        ("gy", "0:0 230:-40o 800:-40 980:0"),
+                        ("ga", "0:0 230:36o 320:36 440:44i 680:44 800:16i 980:0"),
+                        ("fx", "0:0 230:-40o 320:-60 440:-392i 540:-380o 680:-150 800:0i"),
+                        ("fy", "0:0 230:-270o 320:-300 440:-395i 540:-385o 680:-210 800:0i"),
+                        ("fr", "0:0 230:12o 320:12 440:74i 540:74 680:24 800:0i"),
+                        ("tail", "0:0 230:-8o 320:-8 440:9i 540:9 680:2 800:2 980:0"),
+                        ("calm", "0:0 150:-1l 780:-1 980:0l"),
+                    },
+                    Fx = new[]
+                    {
+                        new ActFx(450f, ActFxKind.Flash, 1, 30f, 140f, 190f, 0xe6dfd2) { At = P(20f, 110f), OnHero = true },
+                        new ActFx(450f, ActFxKind.Wisp, 10, 24f, 70f, 480f, 0xa8a59c, 0x7d7a74) { At = P(10f, 100f), OnHero = true, Box = P(30f, 60f), Direction = 180f, Spread = 130f, Near = 30f, Far = 110f },
+                        new ActFx(880f, ActFxKind.Wisp, 5, 16f, 40f, 380f, 0xa8a59c, 0x7d7a74) { At = P(860f, 1400f), Box = P(120f, 0f), Direction = -90f, Spread = 150f, Near = 8f, Far = 30f },
+                    },
+                },
+                Load = new FoeAct
+                {
+                    LengthMs = 1900f, FillsMs = CrossbowFigure.LaidMs,
+                    Tracks = new[]
+                    {
+                        ("py", "0:0 260:44 430:62 500:62 840:6i 900:12o 930:12 1180:8 1620:8 1900:0"),
+                        ("tw", "0:0 260:-9 430:-13 500:-13 840:5i 900:2o 930:2 1180:0 1230:0 1480:-3 1620:-3 1900:0"),
+                        ("hd", "0:0 260:-8 430:-10 500:-10 840:-2i 900:-6o 930:-6 1180:3 1230:3 1480:-6 1620:-6 1900:0"),
+                        ("gx", "0:0 260:-46 500:-46 840:-26i 1230:-26 1480:0"),
+                        ("gy", "0:0 260:30 500:30 840:0i"),
+                        ("ga", "0:0 260:-52 500:-52 840:-44i 930:-44 1180:-28 1230:-28 1480:-10 1620:-10 1900:0"),
+                        ("u", "0:0 260:0 430:-490 500:-490 840:-130i 1620:-130 1900:0"),
+                        ("fu", "0:0 260:50 1620:50 1900:0"),
+                        ("n", "0:0 930:0 1180:1 1580:1 1620:0"),
+                        ("nx", "0:0 900:0 930:120 1180:386 1230:386 1480:-20 1560:-8"),
+                        ("ny", "0:0 900:0 930:-40 1180:-228 1230:-228 1480:-40 1560:-26"),
+                        ("na", "0:0 930:0 1180:120 1230:120 1480:0"),
+                        ("tail", "0:0 260:-4 500:-4 840:5i 900:2o 1620:2 1900:0"),
+                        ("calm", "0:0 150:-1l 1700:-1 1900:0l"),
+                    },
+                    Fx = new[]
+                    {
+                        new ActFx(848f, ActFxKind.Flash, 1, 10f, 46f, 170f, 0xdfe6ea) { At = P(800f, 590f) },
+                    },
+                },
+                Hit = new FoeAct
+                {
+                    Tracks = new[]
+                    {
+                        ("shake", "0:9 300:0"),
+                        ("px", "0:0 80:26o 230:12 420:0"),
+                        ("py", "0:0 80:10o 230:12 420:0"),
+                        ("tw", "0:0 80:11o 230:-3 420:0"),
+                        ("hd", "0:0 80:9o 230:-6 420:0"),
+                        ("gx", "0:0 80:22o 230:22 420:0"),
+                        ("gy", "0:0 80:-20o 230:-20 420:0"),
+                        ("ga", "0:0 80:21o 230:-6 420:0"),
+                        ("tail", "0:0 80:-8o 230:4 420:0"),
+                        ("calm", "0:0 150:-1l 220:-1 420:0l"),
+                    },
+                    Fx = new[]
+                    {
+                        new ActFx(10f, ActFxKind.Shard, 8, 7f, 15f, 520f, 0x9a9c9e, 0x6f7276, 0xc2c2be) { At = P(980f, 560f), Box = P(160f, 260f), Direction = -20f, Spread = 130f, Near = 30f, Far = 100f, Drop = 120f },
+                    },
+                },
+                Fall = new FoeAct
+                {
+                    LengthMs = 2900f,
+                    Tracks = new[]
+                    {
+                        ("fade", "0:1 1900:1 2850:0"),
+                        ("px", "0:0 160:34o 330:30 331:30 600:26i 800:26 1120:30"),
+                        ("py", "0:0 160:6o 330:60 331:60 600:330i 680:316o 800:330i"),
+                        ("tw", "0:0 160:12o 330:3 331:3 600:-7i 680:-4o 800:-8i 1120:-5 1260:-9 1261:-9 1480:-16i 1560:-16 1650:-21i 2600:-23"),
+                        ("hd", "0:0 160:11o 330:-2 331:-2 600:-12i 680:-8o 800:-12i 1120:-6 1260:-12 1261:-12 1480:-20i 1560:-20 1650:-27i 2600:-30"),
+                        ("gx", "0:0 160:18o 331:18 600:-58i"),
+                        ("gy", "0:0 160:-30o 331:-30 600:-15i"),
+                        ("ga", "0:0 160:22o 330:-8 331:-8 600:-40i 800:-40 1120:-34 1260:-40"),
+                        ("n", "0:0 1260:0 1261:1l"),
+                        ("nx", "0:0 1260:0 1261:20l 1480:80i 1560:80 1650:90i"),
+                        ("ny", "0:0 1260:0 1261:60l 1480:210i 1560:210 1650:215i"),
+                        ("na", "0:0 1260:0 1261:-30l 1480:-75i"),
+                        ("fx", "0:0 331:0 600:-60i"),
+                        ("tail", "0:0 160:-8o 330:4 331:4 600:-50i 680:-46o 800:-50i 1560:-50 1650:-53i"),
+                        ("kneel", "0:0 330:0 331:1l"),
+                        ("kb", "0:0 331:0 600:1i"),
+                        ("drop", "0:0 1260:0 1261:1l"),
+                        ("fn", "0:0 1260:0 1261:1l"),
+                        ("wx", "0:0 1120:0 1260:372 1261:372 1480:330i"),
+                        ("wy", "0:0 1120:0 1260:890 1261:890 1480:1418i 1560:1398o 1650:1420i"),
+                        ("wa", "0:0 1120:0 1260:-52 1261:-52 1480:14i 1560:19o 1650:15i"),
+                        ("calm", "0:0 200:-1l"),
+                    },
+                    Fx = new[]
+                    {
+                        new ActFx(595f, ActFxKind.Wisp, 12, 26f, 76f, 640f, 0xa8a59c, 0x7d7a74) { At = P(1100f, 1470f), Box = P(200f, 0f), Direction = -90f, Spread = 190f, Near = 16f, Far = 70f },
+                        new ActFx(1480f, ActFxKind.Wisp, 8, 20f, 54f, 520f, 0xa8a59c, 0x7d7a74) { At = P(680f, 1470f), Box = P(360f, 0f), Direction = -90f, Spread = 170f, Near = 10f, Far = 46f },
+                        new ActFx(1950f, ActFxKind.Shard, 34, 5f, 13f, 1200f, 0x9a9c9e, 0x6f7276, 0xc2c2be) { At = P(960f, 980f), Box = P(420f, 700f), Direction = -60f, Spread = 60f, Near = 30f, Far = 130f, Drop = -20f },
+                        new ActFx(2100f, ActFxKind.Wisp, 22, 34f, 96f, 1100f, 0x9a9c9e, 0x6f7276, 0xc2c2be) { At = P(980f, 1100f), Box = P(520f, 620f), Direction = -50f, Spread = 50f, Near = 30f, Far = 120f },
+                    },
+                },
+            },
             // 大黒蛇: only its neck moves, from its root at the top of the screen; the lower jaw is a part of its own. It bites, sweeps the hero off with the side of its head (Kick),
             // lights its crystals one after another and breathes miasma; it dies with a last roar and sinks to the floor. Values of the command prototype (command-battle/game/foe-serpent.js)
             // The neck and its root let go of the picture slowly (900 px), so the body that runs off to the right bends with them without a corner.
