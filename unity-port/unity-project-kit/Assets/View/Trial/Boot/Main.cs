@@ -239,7 +239,8 @@ namespace Trial.Boot
         private void TuneMusic()
         {
             string map = MusicOf.Exploring((_screen == "explore" || _screen == "prep") && Live?.Raw.Session.State.Clock is { IsNight: true });
-            _audio?.SetMusic(_screen is "title" or "dream" ? MusicOf.Dream : map, map);
+            if (_screen == "title") _audio?.SetMusic(MusicOf.Title, MusicOf.Dream);
+            else _audio?.SetMusic(_screen == "dream" ? MusicOf.Dream : map, map);
         }
 
         // js: app/main.js:73

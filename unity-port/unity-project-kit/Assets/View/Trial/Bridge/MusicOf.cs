@@ -16,8 +16,11 @@ namespace Trial.Bridge
         /// <summary>Kept for the stronger bosses (2026-12-31).</summary>
         public const string DeepBoss = "bgm_boss_majestic";
 
-        // Asked for on 2027-01-02 and not chosen yet; until the files are there the piece named beside them plays (ITrialAudio.SetMusic).
-        public const string Elite = "bgm_elite", Event = "bgm_event", Dream = "bgm_dream";
+        /// <summary>灰の夢 (chosen 2027-01-02).</summary>
+        public const string Dream = "bgm_dream";
+
+        // Asked for on 2027-01-02 and not chosen yet; until the files are there the spare handed to ITrialAudio.SetMusic plays.
+        public const string Elite = "bgm_elite", Title = "bgm_title";
 
         private const string StagId = "vine_crown_stag";
 

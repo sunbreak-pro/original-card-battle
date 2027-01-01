@@ -11,7 +11,8 @@ namespace Trial.Audio
         private sealed class Voice
         {
             public AudioSource Source;
-            public float Level;
+            public string Track;
+            public float Level, Age;
             public bool Coming;
         }
 
@@ -55,7 +56,9 @@ namespace Trial.Audio
             Voice next = _voices[_now];
             next.Source.Stop();
             next.Source.clip = clip;
+            next.Track = track;
             next.Level = 0f;
+            next.Age = 0f;
             next.Coming = true;
             next.Source.volume = 0f;
             next.Source.Play();
@@ -68,7 +71,8 @@ namespace Trial.Audio
             {
                 if (v == null || !v.Source || !v.Source.clip) continue;
                 v.Level = Mathf.MoveTowards(v.Level, v.Coming ? 1f : 0f, dt / (float)(v.Coming ? MusicRules.FadeIn : MusicRules.FadeOut));
-                v.Source.volume = v.Level * _gain;
+                v.Age += dt;
+                v.Source.volume = v.Level * _gain * (float)MusicRules.Swell(v.Track, v.Age);
                 if (v.Coming || v.Level > 0f) continue;
                 v.Source.Stop();
                 v.Source.clip = null;
