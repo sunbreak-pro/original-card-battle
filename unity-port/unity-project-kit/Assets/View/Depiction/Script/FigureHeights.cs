@@ -38,6 +38,8 @@ namespace Depiction
             // The same way, from the page of 2026-12-31. はじけ種 with the 28 px of air under its roots.
             ["forest_pelter"] = 178f,
             ["forest_piper"] = 226f,
+            // 大黒蛇: from the horns' tips to the chin over the floor; the neck and the coils reach out of the screen above and to the right.
+            ["miasma_priest"] = 385f,
             // Head to soles, without the upright sword. Only the old Battle.unity reads it: the trial's hero is the camera's.
             ["swordsman"] = 272f,
         };

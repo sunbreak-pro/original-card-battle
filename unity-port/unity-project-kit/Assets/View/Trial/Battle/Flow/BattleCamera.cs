@@ -41,6 +41,13 @@ namespace Trial.Battle
             ["forest_slime"] = 1.08f,
         };
 
+        // A boss too large to show beside a hero of the usual size: the hero stands this much smaller, before a backdrop painted from
+        // as far off (2027-01-01 Koudai-san, of 大黒蛇: more of the place, and more of its length). By the art id.
+        private static readonly Dictionary<string, float> HeroBeside = new Dictionary<string, float>(StringComparer.Ordinal)
+        {
+            ["miasma_priest"] = 0.83f,
+        };
+
         /// <summary>The layer whose camera the heights on FigureHeights were chosen under.</summary>
         private const int HeightsLayer = 1;
 
@@ -54,11 +61,11 @@ namespace Trial.Battle
 
         private readonly bool _boss;
 
-        private BattleCamera(float near, bool boss, float bodyCell, int cells)
+        private BattleCamera(float near, bool boss, float hero, float bodyCell, int cells)
         {
             Near = near;
             Cells = Math.Max(1, cells);
-            HeroHeight = HeroAtWhole * near;
+            HeroHeight = HeroAtWhole * near * hero;
             float cell = Math.Max(MinCell, Math.Max(HeroHeight * CellOfHero, bodyCell));
             CellWidth = Math.Min((float)Math.Round(cell), MaxLine / Cells);
             Left = (L.W - Cells * CellWidth) / 2f;
@@ -75,10 +82,13 @@ namespace Trial.Battle
             float fight = float.PositiveInfinity;
             foreach ((string id, int _) in list) fight = Math.Min(fight, FightNearOf(id));
             float near = boss ? 1f : NearOf(layer, float.IsPositiveInfinity(fight) ? 1f : fight);
-            float bodyCell = 0f;
+            float bodyCell = 0f, hero = 1f;
+            if (boss)
+                foreach ((string id, int _) in list)
+                    if (HeroBeside.TryGetValue(id ?? "", out float small)) hero = Math.Min(hero, small);
             foreach ((string id, int size) in list)
                 if (size > 1) bodyCell = Math.Max(bodyCell, (SpanAt(id, near, boss) + SpanRoom) / size);
-            return new BattleCamera(near, boss, bodyCell, cells);
+            return new BattleCamera(near, boss, hero, bodyCell, cells);
         }
 
         private static float SpanAt(string artId, float near, bool boss) =>
