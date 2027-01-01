@@ -80,6 +80,10 @@ namespace Trial.Battle
         public BattleAuto Auto;
         /// <summary>Unity addition (#910): the cards the fight just won raised, for the win result card (BattleCtx.RaisedOnWin).</summary>
         public Func<IReadOnlyList<Trial.Bridge.RaisedCard>> RaisedOnWin;
+        /// <summary>What a loss says and where it leads, for who fights with techniques (BattleCtx.Fall); null in a card battle.</summary>
+        public FallTold Fall;
+        /// <summary>The lantern's light in the header band (HeaderBand.LightOf); null: none to show.</summary>
+        public HeaderFigure? Light;
         /// <summary>Where the scene's console.error goes (null: Debug.LogError / Debug.LogException).</summary>
         public IBattleLog Log;
 
@@ -236,6 +240,7 @@ namespace Trial.Battle
                 LayerTitle = ctx.LayerTitle ?? "",
                 Calendar = ctx.Calendar,
                 DeckCount = ctx.DeckCount,
+                Light = ctx.Light,
             });
             // js: scenes/battle/BattleScene.js:173
             var hand = new HandOpts
@@ -395,6 +400,7 @@ namespace Trial.Battle
                 OnFinished = ctx.OnFinished,
                 Auto = ctx.Auto,
                 RaisedOnWin = ctx.RaisedOnWin,
+                Fall = ctx.Fall,
             };
         }
 

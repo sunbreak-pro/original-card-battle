@@ -52,9 +52,9 @@ namespace Trial.Bridge
         /// <summary>Only meaningful while <see cref="HasCalendar"/>.</summary>
         public float CalendarX;
 
-        public float HpX, StaminaX;
+        public float HpX, StaminaX, LightX;
 
-        /// <summary>The right edge of the stamina group: the buttons should start after it.</summary>
+        /// <summary>The right edge of the last group that stands: the buttons should start after it.</summary>
         public float Right;
     }
 
@@ -138,7 +138,7 @@ namespace Trial.Bridge
         /// <summary>Between a figure's picture and its runs, and before its note.</summary>
         public const float FigureGap = 8f, NoteGap = 24f;
 
-        public const float CalendarIcon = 46f, HeartIcon = 46f, StaminaPip = 46f;
+        public const float CalendarIcon = 46f, HeartIcon = 46f, StaminaPip = 46f, LanternIcon = 46f;
 
         /// <summary>The days' number stands 2 px off 「残り」 and 「日」.</summary>
         public const float DaysMargin = 2f;
@@ -173,14 +173,15 @@ namespace Trial.Bridge
         /// <summary>
         /// The left side: the place from the band's padding, then the calendar, HP and stamina, a <see cref="Gap"/> apart.
         /// Without <paramref name="withCalendar"/> the calendar takes no slot (and no gap): HP follows the place. A stamina
-        /// of no width (the command battle counts it under the band) takes none either.
+        /// of no width (the command battle counts it under the band) takes none either, and the light follows HP; nor does a light of no width.
         /// </summary>
-        public static HeaderLeftRow LeftRow(float placeW, float calendarW, float hpW, float staminaW, bool withCalendar = true)
+        public static HeaderLeftRow LeftRow(float placeW, float calendarW, float hpW, float staminaW, bool withCalendar = true, float lightW = 0f)
         {
             float[] xs = withCalendar
                 ? DepartTable.RowFrom(PadX, Gap, placeW, calendarW, hpW, staminaW)
                 : DepartTable.RowFrom(PadX, Gap, placeW, hpW, staminaW);
             int hp = withCalendar ? 2 : 1;
+            float body = staminaW > 0f ? xs[hp + 1] + staminaW : xs[hp] + hpW;
             return new HeaderLeftRow
             {
                 PlaceX = xs[0],
@@ -189,7 +190,8 @@ namespace Trial.Bridge
                 CalendarX = withCalendar ? xs[1] : xs[hp],
                 HpX = xs[hp],
                 StaminaX = xs[hp + 1],
-                Right = staminaW > 0f ? xs[hp + 1] + staminaW : xs[hp] + hpW,
+                LightX = body + Gap,
+                Right = lightW > 0f ? body + Gap + lightW : body,
             };
         }
 
@@ -388,6 +390,10 @@ namespace Trial.Bridge
         /// <summary>「38/50」.</summary>
         public static HeaderFigure OutOf(int value, int max) => new HeaderFigure("", 0f, N(value), 0f, "/" + N(max));
 
+        /// <summary>「2/3」: the light carried and the most the lantern takes home; the number alone once the vessel has no limit.</summary>
+        public static HeaderFigure LightOf(InheritanceCore.DreamRecord dream) => dream.Powers.LightCap == int.MaxValue
+            ? new HeaderFigure("", 0f, N(dream.Light), 0f, "") : OutOf(dream.Light, dream.Powers.LightCap);
+
         /// <summary>The deck's count.</summary>
         public static string Count(int n) => N(n);
 
@@ -405,10 +411,10 @@ namespace Trial.Bridge
             /// <summary>The folder under Resources.</summary>
             public const string Prefix = "HeaderIcon/";
 
-            public const string Calendar = "calendar", CalendarStill = "calendar-grey", Hp = "hp", Stamina = "stamina";
+            public const string Calendar = "calendar", CalendarStill = "calendar-grey", Hp = "hp", Stamina = "stamina", Lantern = "lantern";
 
             public static readonly IReadOnlyList<string> Ids = Buttons.Select(Of)
-                .Concat(new[] { Of(HeaderPlaceArt.Base), Of(HeaderPlaceArt.Layer), Calendar, CalendarStill, Hp, Stamina }).ToArray();
+                .Concat(new[] { Of(HeaderPlaceArt.Base), Of(HeaderPlaceArt.Layer), Calendar, CalendarStill, Hp, Stamina, Lantern }).ToArray();
 
             public static string Of(HeaderButtonKind kind)
             {
@@ -439,6 +445,8 @@ namespace Trial.Bridge
 
             /// <summary>HP: filled in crimson.</summary>
             public const string Heart = "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z";
+
+            public const string Lantern = "M9 6a3 3 0 0 1 6 0M7 6h10l1 3H6zM7 9v9M17 9v9M5 21l1-3h12l1 3zM12 11c2 2 2 4 0 5c-2-1-2-3 0-5z";
 
             /// <summary>The owned cards: a card (the canvas's rect 7,4 11 × 15, corners 1.6) and the one behind it.</summary>
             public const string OwnedCards = "M8.6 4h7.8a1.6 1.6 0 0 1 1.6 1.6v11.8a1.6 1.6 0 0 1-1.6 1.6H8.6A1.6 1.6 0 0 1 7 17.4V5.6A1.6 1.6 0 0 1 8.6 4zM5 8v11a1.6 1.6 0 0 0 1.6 1.6H14";

@@ -112,6 +112,9 @@ namespace Trial.Bridge.Tests
             Assert.That(row.StaminaX, Is.EqualTo(row.HpX + 110f + 34f));
             Assert.That(row.Right, Is.EqualTo(row.StaminaX + 100f));
             Assert.That(HeaderBand.LeftRow(300f, 150f, 110f, 0f).Right, Is.EqualTo(row.HpX + 110f), "the command battle's band ends with HP");
+            HeaderLeftRow lit = HeaderBand.LeftRow(300f, 150f, 110f, 100f, lightW: 90f), fight = HeaderBand.LeftRow(300f, 150f, 110f, 0f, lightW: 90f);
+            Assert.That((lit.LightX, lit.Right), Is.EqualTo((row.Right + 34f, row.Right + 34f + 90f)));
+            Assert.That(fight.LightX, Is.EqualTo(row.HpX + 110f + 34f), "the light follows HP where the stamina stands under the band");
         }
 
         [Test]
@@ -244,7 +247,7 @@ namespace Trial.Bridge.Tests
         {
             Assert.That(HeaderBand.Pictures.Ids, Is.EqualTo(new[]
             {
-                "cards", "map", "journal", "settings", "base", "layer", "calendar", "calendar-grey", "hp", "stamina",
+                "cards", "map", "journal", "settings", "base", "layer", "calendar", "calendar-grey", "hp", "stamina", "lantern",
             }), "the files of briefs/header-icons under Resources/HeaderIcon");
         }
 
@@ -344,7 +347,7 @@ namespace Trial.Bridge.Tests
         {
             var paths = typeof(HeaderBand.Icons).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral)
                 .Select(f => (f.Name, D: (string)f.GetRawConstantValue())).ToList();
-            Assert.That(paths.Count, Is.EqualTo(8));
+            Assert.That(paths.Count, Is.EqualTo(9));
             foreach ((string name, string d) in paths)
             {
                 RectF b = PathData.Parse(d).ControlBounds();

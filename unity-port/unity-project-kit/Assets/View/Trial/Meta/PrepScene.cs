@@ -81,7 +81,7 @@ namespace Trial.Meta
             _pullLayer = Ui.Div(_root, "ocbg-meta-prep-pull", 0f, 0f, MetaUtil.W, MetaUtil.H);
             UiNode.Of(_pullLayer).PointerEvents = PointerEvents.None;
 
-            _header = HeaderBar.Create(_root, ctx.Band ?? HeaderContent.ForPrep(ctx.MaxHp), new HeaderActions { OnBack = Back, OnJournal = OpenJournal, OnSettings = OpenSettings });
+            _header = HeaderBar.Create(_root, ctx.Band ?? HeaderContent.ForPrep(ctx.MaxHp, ctx.Light), new HeaderActions { OnBack = Back, OnJournal = OpenJournal, OnSettings = OpenSettings });
             if (ctx.OnJournal == null) _header.SetButton(HeaderButtonKind.Journal, HeaderButtonState.Off);
             if (ctx.OnSettings == null) _header.SetButton(HeaderButtonKind.Settings, HeaderButtonState.Off);
 

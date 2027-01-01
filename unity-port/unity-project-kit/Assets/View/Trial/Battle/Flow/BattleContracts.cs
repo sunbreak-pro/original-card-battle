@@ -1243,6 +1243,15 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:641
         Promise LossInk(string word, float inkMs, float wordMs);
 
+        /// <summary>The end of a life of techniques (FallShow): resolved once its button stands; onWord() as the word rises.</summary>
+        Promise FallCurtain(FallTold told, bool atOnce, Action onWord, Action onButton);
+
+        /// <summary>A press before the button stands: the rest of the curtain runs by.</summary>
+        void HurryFall();
+
+        /// <summary>The flame swells and everything sinks into the dark.</summary>
+        Promise FallLeave(bool atOnce);
+
         /// <summary>setSpeedVisible(on): the header's owned cards, map and settings take a press or not. The JS's speed switch is gone: the settings change it (Koudai-san, 2026-12-31).</summary>
         // js: scenes/battle/hud.js:644
         void SetSwitches(bool on);

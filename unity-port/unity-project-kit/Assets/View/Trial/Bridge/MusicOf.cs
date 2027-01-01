@@ -18,6 +18,9 @@ namespace Trial.Bridge
 
         private const string StagId = "vine_crown_stag";
 
+        /// <summary>Under the dark of a fall, once the word stands (FallShow).</summary>
+        public const string Fall = "bgm_fall";
+
         public static string Exploring(bool night) => night ? Night : Day;
 
         public static string Fighting(NodeKind kind, IEnumerable<string> enemyIds) =>

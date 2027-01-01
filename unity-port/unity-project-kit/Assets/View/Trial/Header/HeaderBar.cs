@@ -66,9 +66,9 @@ namespace Trial.Header
         private readonly TextStyle _nameS, _tagS, _backS, _wordsS, _daysS, _noteS, _numberS, _buttonS, _badgeS, _tipS;
 
         // the left side
-        private readonly RectTransform _place, _tags, _calendar, _hpGroup, _staminaGroup;
-        private readonly Picture _placeIcon, _calendarIcon, _heart, _pip;
-        private readonly TextMeshProUGUI _name, _daysLead, _days, _daysTail, _note, _hp, _hpTail, _stamina, _staminaTail;
+        private readonly RectTransform _place, _tags, _calendar, _hpGroup, _staminaGroup, _lightGroup;
+        private readonly Picture _placeIcon, _calendarIcon, _heart, _pip, _lantern;
+        private readonly TextMeshProUGUI _name, _daysLead, _days, _daysTail, _note, _hp, _hpTail, _stamina, _staminaTail, _light, _lightTail;
         private readonly Chip _back;
         private readonly List<(RectTransform Box, TextMeshProUGUI Text)> _tagParts = new List<(RectTransform, TextMeshProUGUI)>();
         private HeaderPlaceArt? _shownArt;
@@ -132,6 +132,12 @@ namespace Trial.Header
             if (!_pip.Paint(HeaderBand.Pictures.Stamina)) BoxGraphic.On(_pip.Root, HeaderBand.Css.StaminaPip);
             _stamina = Label.Make(_staminaGroup, "", _numberS, 0f, 0f, null, null, "number");
             _staminaTail = Label.Make(_staminaGroup, "", _numberS, 0f, 0f, null, null, "tail");
+
+            _lightGroup = Ui.Div(_root, "light", 0f, 0f, 0f, HeaderBand.InnerH);
+            _lantern = new Picture(_lightGroup, "lantern", HeaderBand.LanternIcon);
+            _lantern.Show(HeaderBand.Pictures.Lantern, HeaderBand.Icons.Lantern, DsTokens.Ink);
+            _light = Label.Make(_lightGroup, "", _numberS, 0f, 0f, null, null, "number");
+            _lightTail = Label.Make(_lightGroup, "", _numberS, 0f, 0f, null, null, "tail");
 
             // ---- the buttons, the deck's count (over the owned cards' corner, so it is not dimmed with them) ----
             foreach (HeaderButtonKind kind in Kinds) _buttons[kind] = new Button(this, kind);
@@ -241,6 +247,12 @@ namespace Trial.Header
             Layout();
         }
 
+        public void SetLight(HeaderFigure? light)
+        {
+            _content.Light = light;
+            Layout();
+        }
+
         public void SetDeckCount(int count)
         {
             _content.DeckCount = count;
@@ -278,6 +290,9 @@ namespace Trial.Header
             UiNode.Of(_staminaGroup).Visible = c.ShowsStamina;
             float stW = c.ShowsStamina ? Figure(_staminaGroup, _pip.Root, HeaderBand.StaminaPip, c.StaminaFigure, _stamina, _staminaTail) : 0f;
 
+            UiNode.Of(_lightGroup).Visible = c.Light.HasValue;
+            float liW = c.Light is HeaderFigure light ? Figure(_lightGroup, _lantern.Root, HeaderBand.LanternIcon, light, _light, _lightTail) : 0f;
+
             // the buttons' row first: the left side checks itself against its left edge
             HeaderButtonRow row = HeaderBand.ButtonRow(StandingWidth(HeaderButtonKind.OwnedCards), StandingWidth(HeaderButtonKind.Map),
                 StandingWidth(HeaderButtonKind.Journal), StandingWidth(HeaderButtonKind.Settings), _buttonsInset);
@@ -289,25 +304,26 @@ namespace Trial.Header
             UiNode.Of(_calendar).Visible = hasCalendar;
             float calW = hasCalendar ? LayoutCalendar(c.Calendar) : 0f;
             float placeW = LayoutPlace(c.PlaceName ?? "");
-            HeaderLeftRow left = HeaderBand.LeftRow(placeW, calW, hpW, stW, hasCalendar);
+            HeaderLeftRow left = HeaderBand.LeftRow(placeW, calW, hpW, stW, hasCalendar, liW);
             if (hasCalendar && !HeaderBand.Fits(left, row.Left))
             {
                 foreach (HeaderCalendar less in new[] { c.Calendar.Shortened(), c.Calendar.WithoutNote() })
                 {
                     if (less.ShownNote == c.Calendar.ShownNote || HeaderBand.Fits(left, row.Left)) continue;
                     calW = LayoutCalendar(less);
-                    left = HeaderBand.LeftRow(placeW, calW, hpW, stW, hasCalendar);
+                    left = HeaderBand.LeftRow(placeW, calW, hpW, stW, hasCalendar, liW);
                 }
             }
             if (!HeaderBand.Fits(left, row.Left))
             {
                 placeW = LayoutPlace(HeaderBand.ShortPlace(c.PlaceName));
-                left = HeaderBand.LeftRow(placeW, calW, hpW, stW, hasCalendar);
+                left = HeaderBand.LeftRow(placeW, calW, hpW, stW, hasCalendar, liW);
             }
             Ui.Place(_place, left.PlaceX, 0f, placeW, HeaderBand.InnerH);
             if (left.HasCalendar) Ui.Place(_calendar, left.CalendarX, 0f, calW, HeaderBand.InnerH);
             Ui.Place(_hpGroup, left.HpX, 0f, hpW, HeaderBand.InnerH);
             Ui.Place(_staminaGroup, left.StaminaX, 0f, stW, HeaderBand.InnerH);
+            Ui.Place(_lightGroup, left.LightX, 0f, liW, HeaderBand.InnerH);
 
             // the buttons, right-aligned; the count on the owned cards' corner
             foreach (HeaderButtonKind kind in Kinds)

@@ -13,6 +13,9 @@ namespace Exploration
 {
     public static partial class ExplorationText
     {
+        /// <summary>A fall leads back to 灰の夢 (Koudai-san's words, 2027-01-02).</summary>
+        public const string BackToDream = "再び夢の中へ";
+
         // A sentence carrying a design-status remark (「。防御は Guard だけ（アーマーは凍結）」).
         private static readonly Regex DesignStatus = new Regex(@"。?[^。（）]*（[^（）]*凍結[^（）]*）");
 

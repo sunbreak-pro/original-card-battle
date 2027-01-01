@@ -292,12 +292,15 @@ namespace Trial.Bridge
 
         private static (int Hp, int Stamina) BodyOf(Lineage lineage, bool dreams) => Life.Body(dreams, lineage?.Carryover?.Commands ?? CommandRecord.Empty, lineage?.Carryover?.Proofs);
 
+        /// <summary>The light an explorer who fights with techniques carries at the base.</summary>
+        public static HeaderFigure LightOf(Lineage lineage) => HeaderBand.LightOf((lineage?.Carryover?.Commands ?? CommandRecord.Empty).Dream);
+
         /// <summary>The base's band: no time runs here, so HP and stamina at full, the deck's count on the owned cards.</summary>
         /// <param name="commands">It fights with techniques, so there are no owned cards to show.</param>
         public static HeaderContent BandOf(int deckCount, Lineage lineage = null, bool commands = false)
         {
             HeaderContent c = HeaderContent.ForBase(null, MaxHpOf(lineage, commands), MaxStaminaOf(lineage, commands), deckCount);
-            if (commands) c.OwnedCards = HeaderButtonState.Hidden;
+            if (commands) c.WithLight(LightOf(lineage)).OwnedCards = HeaderButtonState.Hidden;
             return c;
         }
 
