@@ -236,7 +236,11 @@ namespace Trial.Boot
         }
 
         /// <summary>The music of the screens outside a fight; a fight sets its own as it opens.</summary>
-        private void TuneMusic() => _audio?.SetMusic(MusicOf.Exploring((_screen == "explore" || _screen == "prep") && Live?.Raw.Session.State.Clock is { IsNight: true }));
+        private void TuneMusic()
+        {
+            string map = MusicOf.Exploring((_screen == "explore" || _screen == "prep") && Live?.Raw.Session.State.Clock is { IsNight: true });
+            _audio?.SetMusic(_screen is "title" or "dream" ? MusicOf.Dream : map, map);
+        }
 
         // js: app/main.js:73
         /// <summary>
@@ -825,7 +829,7 @@ namespace Trial.Boot
             RecordedBattle battle = ex.Battle ?? ex.StartEncounter();
             if (battle == null) return;
             _audio?.DuckAmbience(BattleDuck);
-            _audio?.SetMusic(MusicOf.Fighting(battle.HandIn.Kind, battle.HandIn.Encounter.EnemyIds));
+            _audio?.SetMusic(MusicOf.Fighting(battle.HandIn.Kind, battle.HandIn.Encounter.EnemyIds), MusicOf.Fight);
             while (!battle.Over)
             {
                 // The fight is finished and saved the moment the core decides it, before the fall and the result

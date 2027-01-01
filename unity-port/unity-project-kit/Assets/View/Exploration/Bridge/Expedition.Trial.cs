@@ -76,7 +76,7 @@ namespace Exploration.Bridge
         /// The session puts the consumables into the slots.
         /// </summary>
         // js: bridge/exploration/Expedition.js:344
-        public ChestFind TakeChest(int layer, int nodeId, ChestContents contents)
+        public ChestFind TakeChest(int layer, int nodeId, ChestContents contents, bool forLight = false)
         {
             if (contents == null) throw new ArgumentNullException(nameof(contents));
             SyncLife();
@@ -101,7 +101,7 @@ namespace Exploration.Bridge
             if (Trial) _pages += contents.Pages;
             else KeepChestOutsideTrial(layer, consumables, contents.Pages, rng);
             // 灯 stands at the altar for whoever offers something; that passing by leaves it there is provisional (dungeon_exploration_v4.md §3.6).
-            int light = Dreams && Session.EventAt(nodeId) == EventKind.Shrine ? GainLight(_record.Dream.Powers.ShrineLight) : 0;
+            int light = Dreams && !forLight && Session.EventAt(nodeId) == EventKind.Shrine ? GainLight(_record.Dream.Powers.ShrineLight) : 0;
             return new ChestFind(cards, consumables, contents.Pages, spent, technique) { Light = light };
         }
 

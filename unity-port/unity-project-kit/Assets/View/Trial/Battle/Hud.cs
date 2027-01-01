@@ -1121,6 +1121,8 @@ namespace Trial.Battle
 
         /// <summary>§2.5 / §5.18 順 6 (review 21): a chain's next fight opens with 「n 戦目」 and its enemy's name over the dark board.</summary>
         // js: scenes/battle/hud.js:590
+        public Promise EliteBanner(string kicker, string name) => HudChrome.PlayEliteBanner(_env, kicker, name);
+
         public Promise ChainBanner(string title, string name, float scale, Action onOut) =>
             _chainBanner.Play(title, name, scale, onOut == null ? (Action<float>)null : _ => onOut());
 

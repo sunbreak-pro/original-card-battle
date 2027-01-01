@@ -1207,6 +1207,9 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:590
         Promise ChainBanner(string title, string name, float scale, Action onOut);
 
+        /// <summary>A 精鋭 fight is announced: the company's name in a violet-ruled band, as long as EliteFight says.</summary>
+        Promise EliteBanner(string kicker, string name);
+
         /// <summary>lossWordOut(ms) (review 21): 「力尽きた」 fades as the result screen rises over it.</summary>
         // js: scenes/battle/hud.js:592
         Promise LossWordOut(float ms);

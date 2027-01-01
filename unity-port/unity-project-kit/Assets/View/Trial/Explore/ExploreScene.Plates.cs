@@ -331,6 +331,11 @@ namespace Trial.Explore
                          string.Join("|", card.Buttons.Select(b => b.Label + (b.Arg ?? "null")));
             if (Plate != null && Plate.Kind == ExploreStyle.PlateChoice && Plate.Key == key) return;
             void Act(CardButton b) => OnCardAction(b.Action, b.Arg).Forget();
+            if (card.Kind == CardKind.EventChoice && Session.EventsAsk)
+            {
+                DrawDeeds(card, key, Act);
+                return;
+            }
             CardButton leave = card.Buttons.FirstOrDefault(b => b.Action == ScreenAction.LeaveFound);
             List<CardButton> picks = card.Buttons.Where(b => !ReferenceEquals(b, leave)).ToList();
             var legend = new List<LegendEntry>();
@@ -776,8 +781,9 @@ namespace Trial.Explore
                 ClosePlate();
                 if (action == ScreenAction.TakeFound) Sfx("consumableUse");
                 else if (action == ScreenAction.ChooseSurvey) Sfx("infoGained");
-                else if (action is ScreenAction.AcceptEvent or ScreenAction.OfferItem) Sfx("eventResolve");
+                else if (action is ScreenAction.AcceptEvent or ScreenAction.OfferItem or ScreenAction.LookIntoWater or ScreenAction.OfferLight) Sfx("eventResolve");
                 else Sfx("uiCancel");
+                if (action == ScreenAction.DeclineEvent && Session.EventsAsk) EventMusic(false);
                 Render();
                 if (action == ScreenAction.ChooseSurvey) NoteBanner(ExploreText.SurveyKicker, ExplorationScreenBuilder.SurveyLine(Session.Raw), "Survey");
                 Proceed().Forget();
@@ -1770,6 +1776,9 @@ namespace Trial.Explore
         /// <summary>Math.round (JS): halves round up.</summary>
         public static float JsRound(float v) => (float)Math.Floor(v + 0.5);
 
+        /// <summary>The slab is a picture (ExploreScene.Deeds), so the box draws nothing.</summary>
+        private const string StoneCss = "box-shadow: none;";
+
         /// <summary>
         /// The plate's box CSS for its classes, in cascade order (explore.css:223 .ocbg-explore-plate, :233 .is-washi, :241
         /// .is-solid / .is-end, :242 .is-end, :249 .is-survived / .is-completed, :251 .is-fallen).
@@ -1777,6 +1786,7 @@ namespace Trial.Explore
         public static string PlateBoxCss(ICollection<string> cls)
         {
             var sb = new System.Text.StringBuilder(PlateCss);
+            if (cls.Contains("is-stone")) sb.Append(StoneCss);
             if (cls.Contains("is-washi")) sb.Append(WashiCss);
             if (cls.Contains("is-solid") || cls.Contains("is-end")) sb.Append(SolidCss);
             if (cls.Contains("is-end")) sb.Append(EndCss);

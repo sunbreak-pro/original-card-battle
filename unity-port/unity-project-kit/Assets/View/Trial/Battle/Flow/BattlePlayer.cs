@@ -2684,6 +2684,15 @@ namespace Trial.Battle
             if (!on) Unawaited(_field.AppearEnemies(0, 1));
         }
 
+        /// <summary>battle-visual-v1.md §4.15: a 精鋭 is announced before the first turn.</summary>
+        private async Promise EliteOpening()
+        {
+            if (_ctx.NodeKind != BattleNodeKind.Elite) return;
+            Sfx("sfx_elite_in");
+            if (_switches.IsOn(EffectId.TurnBanner))
+                await Safe(() => _hud.EliteBanner(EliteFight.Kicker, EliteFight.NameOf(EnemyFrames(FrameNow).Select(f => f.ArtId))));
+        }
+
         // js: scenes/battle/player.js:2010
         private async Promise Finish()
         {
@@ -2701,6 +2710,7 @@ namespace Trial.Battle
                 Effect(EffectId.OmenSpend, () => _hud.RetireOmens(Ms(EffectId.OmenSpend)), () => Unawaited(_hud.RetireOmens(0))).Forget();
                 Effect(EffectId.OmenSpend, () => _field.RetireAim(Ms(EffectId.OmenSpend)), () => Unawaited(_field.RetireAim(0))).Forget();
             }
+            if (outcome != BattleOutcome.Ongoing) Sfx(outcome == BattleOutcome.Lost ? "sfx_fall" : _ctx.NodeKind == BattleNodeKind.Boss ? "sfx_boss_win" : "sfx_win");
             // Review fix: a lost battle is the player's fall (the script never marks the player Down).
             if (outcome == BattleOutcome.Lost && !(FrameNow.Player != null && FrameNow.Player.Down))
             {
@@ -2924,7 +2934,7 @@ namespace Trial.Battle
             ApplyFrame(frame, true);
             IReadOnlyList<UnitFrame> enemies = EnemyFrames(frame);
             for (int k = 0; k < enemies.Count; k++) _field.SnapHome(UnitSide.Enemy, enemies.Count > 1 ? k : -1);
-            return ChainOpening().Then((Func<Promise>)(() => _alive ? RunAutomaticEvents() : null)).Catch(LogError);
+            return ChainOpening().Then((Func<Promise>)(() => _alive ? EliteOpening() : null)).Then((Func<Promise>)(() => _alive ? RunAutomaticEvents() : null)).Catch(LogError);
         }
 
         /// <summary>A refused card is sliding home (the end turn waits for it).</summary>

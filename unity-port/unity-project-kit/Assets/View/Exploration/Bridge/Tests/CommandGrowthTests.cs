@@ -65,6 +65,37 @@ namespace Exploration.Bridge.Tests
             Assert.That(full.TakeShards(), Is.True);
         }
 
+        [TestCase(0)]
+        [TestCase(3)]
+        public void AnElite_GivesTheShardsAndTheItem(int carried)
+        {
+            Expedition ex = New();
+            TrialTestKit.WalkTo(ex, n => n.Kind == NodeKind.Elite);
+            while (ex.Session.State.Loadout.Consumables.Count < carried) ex.Session.TakeConsumable(RunStart.Consumable("haidama"));
+            int had = ex.TechniqueRecord.Shards, held = ex.Session.State.Loadout.Consumables.Count;
+            Fight(ex, GameResult.Won);
+            Assert.That((ex.Reward.Both, ex.Reward.Shards, ex.CanTakeItem), Is.EqualTo((true, 2, false)));
+            Assert.That(ex.TakeShards(), Is.True);
+            Assert.That(ex.TechniqueRecord.Shards, Is.EqualTo(had + 2));
+            bool full = held == RunLoadout.ConsumableSlots;
+            Assert.That((ex.Session.State.Loadout.Consumables.Count, ex.Session.PendingFound.Count), Is.EqualTo(full ? (held, 1) : (held + 1, 0)));
+        }
+
+        [Test]
+        public void TheWaterShowsEachOfTheBosssMovesOnce()
+        {
+            Expedition ex = New();
+            string boss = LayerEncounters.Of(1).Boss[0].EnemyIds.First();
+            int all = Enemies.ById(boss).Actions.Count;
+            for (int i = 0; i < all; i++)
+            {
+                Assert.That(ex.CanGlimpse(1), Is.True);
+                ex.Glimpse(1);
+            }
+            Assert.That(ex.CanGlimpse(1), Is.False);
+            Assert.That(ex.Moves[boss], Is.EquivalentTo(Enemies.ById(boss).Actions.Keys));
+        }
+
         [Test]
         public void TheBoss_GivesTwoShards_AndClosingTheCardGivesThemUp()
         {

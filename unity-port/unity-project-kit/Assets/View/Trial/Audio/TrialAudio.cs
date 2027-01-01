@@ -48,7 +48,8 @@ namespace Trial.Audio
         void SetAmbienceVolume(double v);
         void SetReverb(double v);
         /// <summary>Changes the music to this piece (Resources/Trial/Sound), or to silence for null.</summary>
-        void SetMusic(string track);
+        /// <param name="spare">Plays while the track has no file yet.</param>
+        void SetMusic(string track, string spare = null);
         void SetMusicVolume(double v);
         double MusicVolume { get; }
         void SetMuted(bool v);
@@ -434,9 +435,9 @@ namespace Trial.Audio
 
         public double MusicVolume { get; private set; } = MusicRules.DefaultVolume;
 
-        public void SetMusic(string track)
+        public void SetMusic(string track, string spare = null)
         {
-            if (!destroyed && music) music.Play(track);
+            if (!destroyed && music) music.Play(spare == null || RecordedSounds.Load(track) ? track : spare);
         }
 
         public void SetMusicVolume(double v)

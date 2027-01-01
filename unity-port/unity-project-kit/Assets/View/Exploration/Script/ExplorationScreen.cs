@@ -92,6 +92,12 @@ namespace Exploration
         /// <see cref="ProofOffer.MaxHpArg"/> or <see cref="ProofOffer.MaxStaminaArg"/>. Appended last so the values before it stay.
         /// </summary>
         ExchangeProof,
+
+        /// <summary>Looks into a 泉 in place of drinking from it (encounters_and_rewards_v4.md §5). Appended last so the values before it stay.</summary>
+        LookIntoWater,
+
+        /// <summary>灯 offered at a 石の祭壇 in place of a consumable (encounters_and_rewards_v4.md §5). Appended last so the values before it stay.</summary>
+        OfferLight,
     }
 
     /// <summary>A boss's 証 waiting to be exchanged on the way: its name and what either choice adds.</summary>
@@ -492,8 +498,11 @@ namespace Exploration
         /// <summary>「泉」 and the like.</summary>
         public string Name { get; }
 
-        /// <summary>The player took it (a 泉 always does).</summary>
+        /// <summary>The player took it (a 泉 that asks nothing always counts).</summary>
         public bool Accepted { get; }
+
+        /// <summary>A 重い宝箱 opened with an item, without a sound (WildStep.Quiet).</summary>
+        public bool Quiet { get; init; }
 
         /// <summary>What changed, line by line (「HP 30 → 40」).</summary>
         public IReadOnlyList<string> Lines { get; }

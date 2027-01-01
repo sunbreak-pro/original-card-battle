@@ -100,6 +100,44 @@ namespace Exploration
         // js: bridge/explorationScript/ExplorationText.js:165
         public static string EventLead(string name) => $"{name}がある。受けるか、受けずに通り過ぎるかを選ぶ。";
 
+        // The events of a life that fights with techniques (encounters_and_rewards_v4.md §5): what is there, then what one can do.
+
+        /// <summary>What lies at the place, under the name of the landmark it lies by.</summary>
+        public static string EventScene(EventKind kind, string place) => kind switch
+        {
+            EventKind.Spring => $"{place}に、澄んだ水がある。のぞき込むと、水面に大きな獣の影が映った。",
+            EventKind.HeavyChest => $"{place}のそばに、鉄の箱が半分埋まっている。ふたは重く、力まかせに開ければ、あたりに音が響きそうだ。",
+            EventKind.StrangeMeal => $"{place}のそばに、湯気の立つ椀が置かれている。あたりには誰もいない。",
+            EventKind.Shrine => $"{place}に、空の椀がのっている。灯を近づけると、椀の底が薄く光った。",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+        };
+
+        public static string Deed(EventKind kind) => kind switch
+        {
+            EventKind.Spring => "水を飲む",
+            EventKind.HeavyChest => "力ずくで開ける",
+            EventKind.StrangeMeal => "食べる",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+        };
+
+        public static string DeedWith(EventKind kind, string item) => kind switch
+        {
+            EventKind.HeavyChest => $"{item}を使って、静かに開ける",
+            EventKind.StrangeMeal => $"食べて、椀に{item}を返す",
+            EventKind.Shrine => $"{item}を供える",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+        };
+
+        public const string LookLabel = "水面をのぞく", LookNote = "この層の主の動きを 1 つ、手記に書く",
+            LeaveEvent = "立ち去る", NothingChanges = "何も変わらない",
+            ChestLoud = "音を聞いて、手ごわい敵が寄ってくる", ChestQuiet = "手ごわい敵は寄ってこない";
+
+        public static string LightLabel(int light) => $"灯を {light} つ供える";
+
+        public static string LightOffered(int light) => $"灯を {light} つ供えた";
+
+        public static string Glimpsed(string enemy, string move) => $"手記に、{enemy}の「{move}」を書いた";
+
         /// <summary>One carried consumable handed over in place of the event's cost (tools_and_consumables_v4.md §3.2).</summary>
         public static string OfferLabel(EventKind kind, string name) => name + (kind == EventKind.Shrine ? "を供える" : "を差し出す");
 

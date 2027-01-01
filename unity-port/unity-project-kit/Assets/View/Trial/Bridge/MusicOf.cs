@@ -16,11 +16,14 @@ namespace Trial.Bridge
         /// <summary>Kept for the stronger bosses (2026-12-31).</summary>
         public const string DeepBoss = "bgm_boss_majestic";
 
+        // Asked for on 2027-01-02 and not chosen yet; until the files are there the piece named beside them plays (ITrialAudio.SetMusic).
+        public const string Elite = "bgm_elite", Event = "bgm_event", Dream = "bgm_dream";
+
         private const string StagId = "vine_crown_stag";
 
         public static string Exploring(bool night) => night ? Night : Day;
 
         public static string Fighting(NodeKind kind, IEnumerable<string> enemyIds) =>
-            enemyIds.Contains(StagId) ? Stag : kind == NodeKind.Boss ? DeepBoss : Fight;
+            enemyIds.Contains(StagId) ? Stag : kind == NodeKind.Boss ? DeepBoss : kind == NodeKind.Elite ? Elite : Fight;
     }
 }

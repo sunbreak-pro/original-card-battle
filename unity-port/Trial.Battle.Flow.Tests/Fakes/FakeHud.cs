@@ -245,6 +245,14 @@ namespace Trial.Battle.Flow.Tests.Fakes
             ResultUpAt = _env.Real.Now;
         }
 
+        public readonly List<string> EliteBanners = new List<string>();
+
+        public Promise EliteBanner(string kicker, string name)
+        {
+            EliteBanners.Add(name);
+            return Promise.Resolved();
+        }
+
         public Promise ChainBanner(string title, string name, float scale, Action onOut)
         {
             ChainBanners.Add((title, name, scale));
