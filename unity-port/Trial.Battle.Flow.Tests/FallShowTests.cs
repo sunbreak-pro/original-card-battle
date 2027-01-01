@@ -38,7 +38,9 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(said, Is.EqualTo(new[] { "hush", "lines" }));
             rig.Run(60_000);
             Assert.That(said, Is.EqualTo(new[] { "hush", "lines", "mourn" }));
-            Assert.That(rig.Audio.Plays.Count(p => p.Name == FallShow.BellSound), Is.EqualTo(1));
+            Assert.That(rig.Audio.Plays.Count(p => p.Name == FallShow.OverSound), Is.EqualTo(1));
+            Assert.That(rig.Audio.Plays.Count(p => p.Name == FallShow.ComeSound), Is.EqualTo(1));
+            Assert.That(rig.Audio.Plays.Any(p => p.Name == "sfx_fall"), Is.False, "the fire's own sound takes its place");
             Assert.That((rig.Finished, rig.Hud.Result, rig.Hud.LossWords.Count), Is.EqualTo((0, (ResultInfo)null, 0)));
             rig.Input(() => rig.Hud.FallButton());
             rig.Input(() => rig.Hud.FallButton());
@@ -67,21 +69,25 @@ namespace Trial.Battle.Flow.Tests
             rig.Input(() => rig.Player.SkipResult());
             rig.Run(5);
             Assert.That(rig.Finished, Is.EqualTo(1));
-            Assert.That(rig.Audio.Plays.Any(p => p.Name == FallShow.BellSound || p.Name == FallShow.LeaveSound), Is.False);
+            Assert.That(rig.Audio.Plays.Any(p => p.Name == FallShow.ComeSound || p.Name == FallShow.OverSound || p.Name == FallShow.LeaveSound), Is.False);
         }
 
         [Test]
-        public void TheDarkCloses_ThenTheWordRises_ThenTheButton()
+        public void TheFireComesWhileTheBodyFalls_ThenTheWordRises_ThenTheButton()
         {
-            var show = new FallShow(4, 3, false);
-            FallLook body = show.At(1000f), word = show.At(show.WordAt), end = show.At(show.ReadyAt);
-            Assert.That((body.Dark, body.Flame), Is.EqualTo((0f, 0f)), "the body falls in sight");
+            Assert.That((FallShow.ComeMs, BattlePacing.PlayerDownMs), Is.EqualTo((1500f, 1500f)), "both end together");
+            var show = new FallShow(4, 3);
+            FallLook body = show.At(700f), there = show.At(FallShow.ComeMs), word = show.At(show.WordAt), end = show.At(show.ReadyAt);
+            Assert.That((body.Dark, body.Flame), Is.EqualTo((0f, 1f)), "the body falls in sight, the fire already on its way");
+            Assert.That(body.FlameAt, Is.InRange(.1f, .6f));
             Assert.That(body.Edge, Is.GreaterThan(0f));
-            Assert.That((word.Edge, word.Dark, word.FlameAt, word.FlameScale), Is.EqualTo((0f, 1f, 1f, 1f)), "only the flame is left");
+            Assert.That(there.FlameAt, Is.EqualTo(1f));
+            for (float t = 200f; t <= FallShow.ComeMs; t += 50f)
+                Assert.That(show.At(t).FlameScale, Is.GreaterThan(show.At(t - 50f).FlameScale - 1e-5f), "it only comes nearer");
+            Assert.That((word.Edge, word.Dark, word.FlameAt), Is.EqualTo((0f, 1f, 1f)), "only the flame is left");
             Assert.That(show.Letter(0, show.WordAt), Is.EqualTo(0f));
-            Assert.That((end.Button, show.Letter(3, show.ReadyAt), show.Line(2, show.ReadyAt)), Is.EqualTo((1f, 1f, 1f)));
-            Assert.That(show.ReadyAt, Is.InRange(6000f, 8500f));
-            Assert.That(new FallShow(4, 3, true).ReadyAt, Is.EqualTo(show.ReadyAt / 2f));
+            Assert.That((end.FlameScale, end.Button, show.Letter(3, show.ReadyAt), show.Line(2, show.ReadyAt)), Is.EqualTo((1f, 1f, 1f, 1f)));
+            Assert.That(show.ReadyAt, Is.InRange(3000f, 4200f));
             Assert.That(FallShow.LeaveAt(0f), Is.EqualTo((1f, 0f, 1f, 0f)));
             Assert.That(FallShow.LeaveAt(FallShow.LeaveMs).Black, Is.EqualTo(1f), "the dream opens from the dark");
         }

@@ -68,9 +68,7 @@ namespace DungeonCore
         /// <summary>The weight of a fight with several enemies against one enemy's alone, in percent.</summary>
         public const int GroupPercent = 40;
 
-        /// <summary>The same by night, and what the night adds to the weights of 戦闘 and 精鋭 (dungeon_exploration_v4.md §3.5).</summary>
-        public const int NightGroupPercent = 60;
-
+        /// <summary>What the night adds to the weights of 戦闘 and 精鋭 (dungeon_exploration_v4.md §3.5).</summary>
         private const int NightBattle = 14, NightElite = 6;
 
         private static readonly NodeKind[] Kinds = { NodeKind.Battle, NodeKind.Elite, NodeKind.Rest, NodeKind.Survey, NodeKind.Event };
@@ -209,23 +207,26 @@ namespace DungeonCore
 
         /// <summary>
         /// The weight of a normal fight: its enemy's, and for several at once the mean of theirs at <see cref="GroupPercent"/>,
-        /// so about four normal fights in ten hold more than one enemy. By night groups come more often.
+        /// so a pool can hold many groups and still be mostly of one enemy.
         /// </summary>
-        public static int FightWeight(Encounter fight, WildPlace place, IReadOnlyList<WildStep> path, bool night = false)
+        public static int FightWeight(Encounter fight, WildPlace place, IReadOnlyList<WildStep> path)
         {
             if (fight == null) throw new ArgumentNullException(nameof(fight));
             var ids = fight.EnemyIds.ToList();
             int each = ids.Sum(id => EnemyWeight(id, place, path)) / ids.Count;
-            return ids.Count == 1 ? each : Math.Max(1, each * (night ? NightGroupPercent : GroupPercent) / 100);
+            return ids.Count == 1 ? each : Math.Max(1, each * GroupPercent / 100);
         }
 
-        /// <summary>A normal fight by <see cref="FightWeight"/>; the elite and the boss are the layer's own draw.</summary>
-        public static Encounter? DrawEncounter(NodeKind kind, int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng, bool night = false)
+        /// <summary>
+        /// A normal fight by <see cref="FightWeight"/>, of the pool the time calls for, or of both where no time counts; the
+        /// elite and the boss are the layer's own draw.
+        /// </summary>
+        public static Encounter? DrawEncounter(NodeKind kind, int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng, LayerClock? clock = null)
         {
             if (kind != NodeKind.Battle) return LayerEncounters.Pick(kind, layer, rng);
             var table = LayerEncounters.Of(layer);
-            var pool = table.Normal.Concat(table.Groups).ToList();
-            return pool[Draw(pool.Select(e => FightWeight(e, place, path, night)).ToList(), rng)];
+            var pool = clock == null ? table.Normal.Concat(table.Groups).ToList() : clock.MeetsStrong ? table.Strong : table.Weak;
+            return pool[Draw(pool.Select(e => FightWeight(e, place, path)).ToList(), rng)];
         }
 
         /// <summary>

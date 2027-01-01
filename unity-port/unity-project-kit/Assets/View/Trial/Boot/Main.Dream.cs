@@ -99,7 +99,7 @@ namespace Trial.Boot
             };
         }
 
-        /// <summary>A lost practice fight takes nothing, so its end is short.</summary>
+        /// <summary>A lost practice fight takes nothing, so its end is silent.</summary>
         private FallTold FallInPractice(string button) => new FallTold { Word = FallWords.Beaten, Button = button, Light = true, Hush = () => _audio?.SetMusic(null) };
 
         /// <summary>One fight with an enemy's shade, at full strength: nothing of it is saved, counted or given.</summary>
@@ -109,7 +109,7 @@ namespace Trial.Boot
             _screen = "battle";
             _audio?.SetAmbience(stay.Layer, 1200);
             _audio?.DuckAmbience(BattleDuck);
-            _audio?.SetMusic(MusicOf.Fighting(node, new[] { enemyId }), MusicOf.Fight);
+            _audio?.SetMusic(FightMusic(node, new[] { enemyId }), MusicOf.Fight);
             var finished = new PromiseSource();
             BattleLaunch launch = PracticeFight.Launch(enemyId, kit, stay, 1 + (int)(_random.NextDouble() * (int.MaxValue - 1)));
             Show(host => BattleScene.MountBattleScene(host, new BattleSceneCtx

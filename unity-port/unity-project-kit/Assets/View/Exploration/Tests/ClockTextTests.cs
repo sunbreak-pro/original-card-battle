@@ -21,8 +21,9 @@ namespace Exploration.Tests
             Assert.That(ClockText.Left(new LayerClock(2)), Is.EqualTo("夜まであと 2 回"));
             Assert.That(ClockText.Label(new LayerClock(11)), Is.EqualTo("2 日目の夜"));
             Assert.That(ClockText.Left(new LayerClock(11)), Is.EqualTo("朝まであと 3 回"));
-            Assert.That(ClockText.Left(new LayerClock(19)), Is.EqualTo("ボスが来るまであと 2 回"));
-            Assert.That(ClockText.Left(new LayerClock(21)), Is.EqualTo(ClockText.Over));
+            Assert.That(ClockText.Left(new LayerClock(16)), Is.EqualTo("ボスが来るまであと 2 回"));
+            Assert.That(ClockText.Left(new LayerClock(18)), Is.EqualTo(ClockText.Over));
+            Assert.That(ClockText.Label(new LayerClock(18)), Is.EqualTo("3 日目の夜"));
             Assert.That(ClockText.ForecastLine(new LayerClock(1), new LayerClock(2)), Is.EqualTo("時間 夜まで 3 → 2 回"));
             Assert.That(ClockText.ForecastLine(new LayerClock(3), new LayerClock(4)), Is.EqualTo("時間 1 日目の昼 → 1 日目の夜"));
         }

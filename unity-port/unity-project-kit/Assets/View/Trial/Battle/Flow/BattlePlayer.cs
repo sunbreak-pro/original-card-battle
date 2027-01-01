@@ -140,6 +140,8 @@ namespace Trial.Battle
         public Func<IReadOnlyList<Trial.Bridge.RaisedCard>> RaisedOnWin;
         /// <summary>A loss ends under the falling dark with these words (FallShow); null: the JS's ink and result paper.</summary>
         public FallTold Fall;
+        /// <summary>Stops the fight's music, so that the boss's win sound is heard alone; null: it plays on.</summary>
+        public Action HushMusic;
     }
 
     /// <summary>scenes/battle/player.js createPlayer(env, view, ctx).</summary>
@@ -696,6 +698,12 @@ namespace Trial.Battle
             if (string.IsNullOrEmpty(name)) return;
             _env.Audio.Play(name, delay, mult);
         }
+
+        /// <summary>
+        /// Only a layer's boss has a win sound (battle-visual-v1 §4.15). A chain's music starts once for all its fights, so the
+        /// sound waits for the last one; a practice fight (Fall.Light) beats only a shade.
+        /// </summary>
+        private bool BossBeaten => _ctx.NodeKind == BattleNodeKind.Boss && (_ctx.Chain == null || _ctx.Chain.Index >= _ctx.Chain.Total) && !(_ctx.Fall != null && _ctx.Fall.Light);
 
         private void Sfx(RecordedSound sound) => Sfx(sound.Name, 0f, sound.Gain);
 
@@ -2712,7 +2720,12 @@ namespace Trial.Battle
                 Effect(EffectId.OmenSpend, () => _hud.RetireOmens(Ms(EffectId.OmenSpend)), () => Unawaited(_hud.RetireOmens(0))).Forget();
                 Effect(EffectId.OmenSpend, () => _field.RetireAim(Ms(EffectId.OmenSpend)), () => Unawaited(_field.RetireAim(0))).Forget();
             }
-            if (outcome != BattleOutcome.Ongoing) Sfx(outcome == BattleOutcome.Lost ? "sfx_fall" : _ctx.NodeKind == BattleNodeKind.Boss ? "sfx_boss_win" : "sfx_win");
+            if (outcome == BattleOutcome.Lost) Sfx(_ctx.Fall != null && !_ctx.Fall.Light ? FallShow.ComeSound : "sfx_fall");
+            else if (outcome == BattleOutcome.Won && BossBeaten)
+            {
+                _ctx.HushMusic?.Invoke();
+                Sfx("sfx_win");
+            }
             // Review fix: a lost battle is the player's fall (the script never marks the player Down).
             if (outcome == BattleOutcome.Lost && _ctx.Fall != null)
             {
@@ -2800,10 +2813,10 @@ namespace Trial.Battle
             _resultSkip = _hud.HurryFall;
             await _hud.FallCurtain(told, atOnce, () =>
             {
-                if (!told.Light) Sfx(FallShow.BellSound);
-                told.Mourn?.Invoke();
+                if (!told.Light) Sfx(FallShow.OverSound);
             }, Press);
             if (!_alive) return;
+            told.Mourn?.Invoke();
             _resultUpAt = _real.Now;
             var pressed = new PromiseSource();
             _resultSkip = () => pressed.TryResolve();

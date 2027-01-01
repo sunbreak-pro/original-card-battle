@@ -1,5 +1,5 @@
-// How a life of techniques shows its end (battle-visual-v1 §5.19): the dark closes round the fallen, only the light of the
-// lantern is left and comes to the middle of the screen, and the words rise over the dark. This is the timetable and the places;
+// How a life of techniques shows its end (battle-visual-v1 §5.19): while the body goes down the fire leaves its lantern
+// and comes toward us, to the middle of the screen; the dark closes behind it, and the words rise over the dark. This is the timetable and the places;
 // HudFallCurtain draws them. It runs on real time, whatever the battle's speed, because its sounds are as long as they are.
 using System;
 
@@ -15,10 +15,10 @@ namespace Trial.Battle
 
         public string Button = "";
 
-        /// <summary>A fight that costs nothing: the same picture in half the time and without the sounds of a death.</summary>
+        /// <summary>A fight that costs nothing: the same picture without the sounds of a death.</summary>
         public bool Light;
 
-        /// <summary>The fight's music ends as the body begins to fall, and the dark's own begins once the word stands.</summary>
+        /// <summary>The fight's music ends as the body begins to fall, and the dark's own begins with the button, under the end of OverSound.</summary>
         public Action Hush, Mourn;
     }
 
@@ -30,7 +30,7 @@ namespace Trial.Battle
 
     public readonly struct FallShow
     {
-        public const string BellSound = "sfx_gameover", LeaveSound = "sfx_to_dream";
+        public const string ComeSound = "sfx_flame_come", OverSound = "sfx_gameover", LeaveSound = "sfx_to_dream";
 
         // ---- the places (stage px) ----
         public const float FlameX = 960f, FlameFootY = 486f, FlameW = 170f, FlameH = 272f;
@@ -40,10 +40,18 @@ namespace Trial.Battle
         public const float ButtonY = 912f, ButtonW = 380f, ButtonH = 84f;
         public const int MostLines = 3;
 
-        // ---- the times (ms; BattlePacing's fall of the body runs under the first 2 s) ----
-        private const float BeatMs = 820f, IrisFrom = 1500f, IrisMs = 1700f, DarkFrom = 2600f, DarkMs = 900f;
-        private const float FlameFrom = 2300f, RiseFrom = 3000f, RiseMs = 1100f, WordFrom = 4100f, LetterStep = 200f, LetterMs = 620f;
-        private const float LineStep = 320f, LineMs = 500f, ButtonMs = 400f;
+        // ---- the times (ms) ----
+
+        /// <summary>The fire stands in the middle of the screen, and the body is down (BattlePacing.PlayerDownMs is as long).</summary>
+        public const float ComeMs = 1500f;
+
+        private const float BeatMs = 600f, IrisFrom = 450f, IrisMs = 1050f, DarkFrom = 1050f, DarkMs = 600f;
+        private const float FlameFrom = 80f, FlameInMs = 220f, RiseFrom = 150f, SettleMs = 350f;
+        private const float WordFrom = 1700f, LetterStep = 130f, LetterMs = 480f;
+        private const float LineStep = 220f, LineMs = 400f, ButtonMs = 300f;
+
+        /// <summary>The fire's size in the lantern, and how far past its own size it comes before it settles.</summary>
+        private const float Far = .12f, Near = 1.14f;
 
         public const float LeaveMs = 1700f;
 
@@ -51,53 +59,52 @@ namespace Trial.Battle
         public const float HurryRate = 10f;
 
         private readonly int _letters, _lines;
-        private readonly float _pace;
 
-        public FallShow(int letters, int lines, bool light)
+        public FallShow(int letters, int lines)
         {
             _letters = Math.Max(1, letters);
             _lines = Math.Max(0, Math.Min(MostLines, lines));
-            _pace = light ? 2f : 1f;
         }
 
-        public float WordAt => WordFrom / _pace;
+        public float WordAt => WordFrom;
 
-        private float LinesFrom => WordFrom + (_letters - 1) * LetterStep + LetterMs + 200f;
+        private float LinesFrom => WordFrom + (_letters - 1) * LetterStep + LetterMs + 100f;
 
-        private float ButtonFrom => LinesFrom + _lines * LineStep + 400f;
+        private float ButtonFrom => LinesFrom + _lines * LineStep + 250f;
 
         /// <summary>From here the button stands and a press leaves.</summary>
-        public float ReadyAt => (ButtonFrom + ButtonMs) / _pace;
+        public float ReadyAt => ButtonFrom + ButtonMs;
 
-        public float Letter(int i, float ms) => Smooth(Part(ms * _pace, WordFrom + i * LetterStep, LetterMs));
+        public float Letter(int i, float ms) => Smooth(Part(ms, WordFrom + i * LetterStep, LetterMs));
 
-        public float Line(int i, float ms) => Smooth(Part(ms * _pace, LinesFrom + i * LineStep, LineMs));
+        public float Line(int i, float ms) => Smooth(Part(ms, LinesFrom + i * LineStep, LineMs));
 
-        public FallLook At(float ms)
+        public FallLook At(float t)
         {
-            float t = ms * _pace, rise = Smooth(Part(t, RiseFrom, RiseMs)), word = Part(t, WordFrom, LinesFrom - WordFrom);
+            float come = Part(t, RiseFrom, ComeMs - RiseFrom), word = Part(t, WordFrom, LinesFrom - WordFrom);
             return new FallLook
             {
                 Edge = Beat(t) * (1f - Part(t, DarkFrom, DarkMs)),
                 Iris = Smooth(Part(t, IrisFrom, IrisMs * .5f)),
                 IrisScale = 3f - 2f * Smooth(Part(t, IrisFrom, IrisMs)),
                 Dark = Smooth(Part(t, DarkFrom, DarkMs)),
-                Flame = Smooth(Part(t, FlameFrom, 500f)),
-                FlameAt = rise,
-                FlameScale = .22f + .78f * rise,
+                Flame = Smooth(Part(t, FlameFrom, FlameInMs)),
+                FlameAt = Smooth(come),
+                // Each moment nearer by the same share, as a thing that comes at us grows.
+                FlameScale = come < 1f ? Far * (float)Math.Pow(Near / Far, come) : Near - (Near - 1f) * Smooth(Part(t, ComeMs, SettleMs)),
                 WordScale = 1.06f - .06f * Smooth(word),
-                Rule = Smooth(Part(t, LinesFrom - 400f, 700f)),
+                Rule = Smooth(Part(t, LinesFrom - 300f, 500f)),
                 Button = Smooth(Part(t, ButtonFrom, ButtonMs)),
             };
         }
 
-        /// <summary>The edge's red, beating three times and harder each time while the body falls.</summary>
+        /// <summary>The edge's red, beating twice, harder the second time while the body falls.</summary>
         private static float Beat(float t)
         {
             int k = (int)(t / BeatMs);
-            if (t < 0f || k > 2) return 0f;
+            if (t < 0f || k > 1) return 0f;
             float u = t / BeatMs - k;
-            return (.5f + .25f * k) * (u < .16f ? u / .16f : 1f - (u - .16f) / .84f);
+            return (.65f + .3f * k) * (u < .16f ? u / .16f : 1f - (u - .16f) / .84f);
         }
 
         /// <summary>The leaving: the words go, the flame swells and its light fills the screen, then all of it sinks into the dark the dream opens from.</summary>

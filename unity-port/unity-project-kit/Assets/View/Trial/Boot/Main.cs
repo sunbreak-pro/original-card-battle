@@ -235,6 +235,15 @@ namespace Trial.Boot
             return _scene;
         }
 
+        private int _commonFights;
+
+        private string FightMusic(NodeKind kind, IEnumerable<string> enemyIds)
+        {
+            string track = MusicOf.Fighting(kind, enemyIds, _commonFights);
+            if (track is MusicOf.Fight or MusicOf.SwordDance) _commonFights++;
+            return track;
+        }
+
         /// <summary>The music of the screens outside a fight; a fight sets its own as it opens.</summary>
         private void TuneMusic()
         {
@@ -837,7 +846,7 @@ namespace Trial.Boot
             RecordedBattle battle = ex.Battle ?? ex.StartEncounter();
             if (battle == null) return;
             _audio?.DuckAmbience(BattleDuck);
-            _audio?.SetMusic(MusicOf.Fighting(battle.HandIn.Kind, battle.HandIn.Encounter.EnemyIds), MusicOf.Fight);
+            _audio?.SetMusic(FightMusic(battle.HandIn.Kind, battle.HandIn.Encounter.EnemyIds), MusicOf.Fight);
             while (!battle.Over)
             {
                 // The fight is finished and saved the moment the core decides it, before the fall and the result
@@ -912,6 +921,7 @@ namespace Trial.Boot
                 // the encounter holds it and its 段 can be read before Return writes them.
                 RaisedOnWin = () => RaisedCards.OfLastFight(raw),
                 Fall = raw.FightsWithCommands ? FallOnTheRoad(battle) : null,
+                HushMusic = () => _audio?.SetMusic(null),
                 Light = raw.FightsWithCommands ? HeaderBand.LightOf(raw.TechniqueRecord.Dream) : (HeaderFigure?)null,
             };
         }

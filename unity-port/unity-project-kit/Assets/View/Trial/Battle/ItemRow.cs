@@ -175,6 +175,13 @@ namespace Trial.Battle
             _tip.Hide(_owner);
             ItemSlot item = _hover >= 0 ? _slots[_hover].Item : null;
             if (item == null || _env.Grabbing || _tip.Pinned) return;
+            if (_stone)
+            {
+                var slot = new StageBox(_at.Left(_hover), _open >= 0 ? _at.ArrowTop : _at.Y, _at.Size, _at.Size);
+                RectTransform slab = CommandPanel.Item(_env.Layer.Over, item.Name, item.Line, item.Why, slot);
+                _tip.Show(slab, _ => { if (_open >= 0) UiNode.Of(slab).Y -= CommandLayout.SlabFoot - _at.ArrowTop + ItemPlace.TipGap; }, _owner);
+                return;
+            }
             var tip = new HudDetailTip(_env.Layer.Over, ItemPlace.TipW, "ocbg-battle-itemtip");
             tip.Title(item.Name);
             var rows = new List<string> { HudDetailTip.Esc(item.Line) };

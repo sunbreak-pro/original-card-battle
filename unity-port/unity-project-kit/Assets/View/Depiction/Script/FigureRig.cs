@@ -286,6 +286,9 @@ namespace Depiction
         /// <summary>The colour of the light behind the blade (0xRRGGBB), -1 for the plain one.</summary>
         public int TrailTint { get; private set; } = -1;
 
+        /// <summary>How far the motion it makes has come, in seconds at the motion's own pace; -1 in none.</summary>
+        public float Played => _motion != null ? _time : -1f;
+
         /// <summary>What the motion has thrown up since this was last emptied.</summary>
         public List<ElementBurst> Thrown { get; } = new List<ElementBurst>();
 

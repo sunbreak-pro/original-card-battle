@@ -88,7 +88,8 @@ namespace Exploration
             if (node == null || !node.Kind.IsCombat()) return null;
             if (_met.TryGetValue(node.Id, out Encounter met)) return met;
             int layer = State.Profile.Layer;
-            return LayerEncounters.Pick(node.Kind, layer, new SeededRng(EncounterSeed(RunSeed, layer, node.Id)));
+            var rng = new SeededRng(EncounterSeed(RunSeed, layer, node.Id));
+            return State.Clock != null && node.Kind == NodeKind.Battle ? LayerEncounters.PickEntry(layer, rng) : LayerEncounters.Pick(node.Kind, layer, rng);
         }
 
         private void ClearWalk()
@@ -173,7 +174,7 @@ namespace Exploration
             EventKind? hidden = WildRules.HiddenEvent(place, State.Map.Record);
             NodeKind kind = HidesCarving(place) ? NodeKind.Carving : hidden != null ? NodeKind.Event : WildRules.DrawKind(State.Profile.Layer, place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest), Strayed?.Landed == nodeId, clock);
             if (kind == NodeKind.Event) _wildEvents[nodeId] = hidden ?? place.Drawn.Value;
-            else if (kind.IsCombat()) _met[nodeId] = WildRules.DrawEncounter(kind, State.Profile.Layer, place, walk, rng, clock is { IsNight: true });
+            else if (kind.IsCombat()) _met[nodeId] = WildRules.DrawEncounter(kind, State.Profile.Layer, place, walk, rng, clock);
             State = State.With(map: State.Map.Reveal(nodeId, kind));
             Remember(nodeId);
         }

@@ -363,6 +363,24 @@ namespace Trial.Battle.Flow.Tests
 
         // ---- the result (player.js:2010-2081, 2293) ---------------------------------------------------------
 
+        [TestCase(BattleNodeKind.Battle, 1, false, false)]
+        [TestCase(BattleNodeKind.Elite, 1, false, false)]
+        [TestCase(BattleNodeKind.Boss, 1, false, true)]
+        [TestCase(BattleNodeKind.Boss, 2, false, false, Description = "a chain's music still has a fight to play")]
+        [TestCase(BattleNodeKind.Boss, 1, true, false, Description = "practice beats only a shade")]
+        public void OnlyTheLayersBoss_HasAWinSound_WithTheMusicStopped(BattleNodeKind kind, int fights, bool practice, bool sounds)
+        {
+            var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed, playerMaxHp: BattlePlayerFlowTests.SturdyHp), GreedyAuto.Make(),
+                new BattleChain(1, fights), kind: kind);
+            int hushed = 0;
+            rig.Ctx.HushMusic = () => hushed++;
+            if (practice) rig.Ctx.Fall = new FallTold { Light = true };
+            rig.Start();
+            Assert.That(rig.RunUntil(() => rig.Hud.ResultUpAt >= 0), Is.True);
+            Assert.That(rig.Hud.ResultOutcome, Is.EqualTo(BattleOutcome.Won));
+            Assert.That((rig.Audio.Plays.Count(p => p.Name == "sfx_win"), hushed), Is.EqualTo(sounds ? (1, 1) : (0, 0)));
+        }
+
         private static Rig ToResult()
         {
             var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed, playerMaxHp: BattlePlayerFlowTests.SturdyHp), GreedyAuto.Make());

@@ -287,7 +287,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
             Fell = told;
             FallButton = onButton;
             FellLines = told.Lines?.Invoke() ?? new string[0];
-            _fall = new FallShow(told.Word.Length, FellLines.Count, told.Light);
+            _fall = new FallShow(told.Word.Length, FellLines.Count);
             _env.Real.Wait(atOnce ? 0f : _fall.WordAt).Then(() => onWord()).Forget();
             return _env.Real.Wait(atOnce ? 0f : _fall.ReadyAt);
         }
