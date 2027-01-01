@@ -127,7 +127,23 @@ namespace Trial.Meta
         /// draft, else ctx.SavedDeck, else the starter deck (Trial.Bridge.DeparturePack.Open).
         /// </summary>
         internal static DeparturePack PackOf(DepartureCtx ctx) =>
-            DeparturePack.Open(ctx.LifeStart, ctx.Owned, ctx.OwnsCatalogue, ctx.SavedDeck, ReadDraft(DepartureDraft.IdOf(ctx.LifeStart)));
+            DeparturePack.Open(ctx.LifeStart, ctx.Owned, ctx.OwnsCatalogue, ctx.SavedDeck, ReadDraft(DepartureDraft.IdOf(ctx.LifeStart)),
+                ctx.Commands && ctx.LifeStart != null ? Life.RecordOf(ctx.LifeStart).Dream : null);
+
+        /// <summary>The names of what the explorer sets out with as the table last left it, the tools first.</summary>
+        public static IReadOnlyList<string> Carried(DepartureCtx ctx)
+        {
+            DepartureBuilder supplies = PackOf(ctx).Supplies;
+            return supplies.Tools.Concat(supplies.Consumables).Select(global::Exploration.ExplorationText.ItemName).ToList();
+        }
+
+        /// <summary>Sets out with that, without the table: how the explorer wakes from 灰の夢.</summary>
+        public static void SetOutAsPacked(DepartureCtx ctx)
+        {
+            DepartureChoice choice = PackOf(ctx).Choice();
+            ClearDraft();
+            ctx.OnSetOut?.Invoke(choice);
+        }
 
         /// <summary>The draft kept in PlayerPrefs (the default store): one string per key, every access guarded.</summary>
         private sealed class PrefsStore : IKeyValueStore

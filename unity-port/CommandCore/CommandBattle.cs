@@ -46,11 +46,18 @@ namespace CommandCore
         /// <summary>鉄壁の構え: what Guard took, for the next blow. Stays from turn to turn.</summary>
         public int Bank { get; init; }
 
+        /// <summary>灯の石板's 戦意: Guard the first turn opens with, and what the battle's first blow adds to its total, once.</summary>
+        public int StartGuard { get; init; }
+        public int FirstBlow { get; init; }
+
         /// <summary>水の構え: 流れ, 0〜<see cref="CommandRules.TideMax"/>. Stays from turn to turn.</summary>
         public int Tide { get; init; }
 
         public int RankOf(string id) => Ranks.TryGetValue(id, out int rank) ? rank : 0;
     }
+
+    /// <summary>What an explorer grew for every fight (dungeon_exploration_v4.md §3.6, 戦意).</summary>
+    public sealed record BattleBoons(int Guard, int FirstBlow, int Stamina);
 
     public enum CommandRefusal
     {

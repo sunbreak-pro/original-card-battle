@@ -85,7 +85,6 @@ namespace Trial.Meta
             if (ctx.OnJournal == null) _header.SetButton(HeaderButtonKind.Journal, HeaderButtonState.Off);
             if (ctx.OnSettings == null) _header.SetButton(HeaderButtonKind.Settings, HeaderButtonState.Off);
 
-            if (ctx.Taught.Count > 0) _said = PrepTable.Taught(ctx.Taught.Select(CommandText.NameOf));
             Draw();
             _fade = Styler.Of(MetaStyle.Fade(_root), o: 1f);
             _clock.Tween(_fade, "o", 0f, 420f, Ease.Out).Forget();

@@ -16,7 +16,7 @@ namespace CommandCore
         public static CommandStep Start(
             BattleSetup setup, IReadOnlyList<string> commands, IRng rng,
             CommandStance stance = CommandStance.None, IReadOnlyDictionary<string, int>? ranks = null, IReadOnlyList<string>? lineages = null,
-            IReadOnlyDictionary<string, int>? uses = null)
+            IReadOnlyDictionary<string, int>? uses = null, BattleBoons? boons = null)
         {
             if (setup == null) throw new ArgumentNullException(nameof(setup));
             if (commands == null) throw new ArgumentNullException(nameof(commands));
@@ -35,7 +35,7 @@ namespace CommandCore
                     Deck = Array.Empty<CardInstance>(),
                     PlayerMaxStamina = most,
                     TicksAtTurnEnd = true,
-                    PlayerStartStamina = Math.Min(most, CommandRules.FirstTurnFor(setup.PlayerStartStamina)) - Constants.StaminaRecovery,
+                    PlayerStartStamina = Math.Min(most, CommandRules.FirstTurnFor(setup.PlayerStartStamina) + (boons?.Stamina ?? 0)) - Constants.StaminaRecovery,
                 },
                 rng);
             var state = core.State;
@@ -55,7 +55,7 @@ namespace CommandCore
                 };
             }
             if (uses != null) ranks = uses.ToDictionary(u => u.Key, u => CommandRules.RankAt(u.Value), StringComparer.Ordinal);
-            var battle = new CommandBattle(state, commands.Distinct(StringComparer.Ordinal).ToList(), stance) { Lineages = lineages, Uses = uses };
+            var battle = new CommandBattle(state, commands.Distinct(StringComparer.Ordinal).ToList(), stance) { Lineages = lineages, Uses = uses, StartGuard = boons?.Guard ?? 0, FirstBlow = boons?.FirstBlow ?? 0 };
             return new CommandStep(ranks == null ? battle : battle with { Ranks = ranks }, core.Events);
         }
 
@@ -65,6 +65,13 @@ namespace CommandCore
             bool first = battle.Core.Turn == 0;
             var step = TurnLoop.BeginPlayerTurn(battle.Core, rng);
             battle = battle with { Core = step.State };
+            if (first && battle.StartGuard > 0 && step.State.Result == GameResult.Ongoing)
+            {
+                var opener = step.State.Player;
+                int guarded = opener.Guard + battle.StartGuard;
+                return new CommandStep(battle with { Core = step.State with { Player = opener with { Guard = guarded } } },
+                    new List<BattleEvent>(step.Events) { new GuardGained(Actor.Player, battle.StartGuard, guarded) });
+            }
             if ((battle.Stance != CommandStance.Water && battle.Tide == 0) || first || step.State.Result != GameResult.Ongoing) return new CommandStep(battle, step.Events);
 
             var player = step.State.Player;
@@ -176,7 +183,7 @@ namespace CommandCore
             int power = 0;
             if (def.Power > 0)
             {
-                power = ((def.Power + bonus.Power) * def.Hits) + grown + (buff * CutsOf(def, last)) + battle.Bank
+                power = ((def.Power + bonus.Power) * def.Hits) + grown + (buff * CutsOf(def, last)) + battle.Bank + battle.FirstBlow
                     + (def.ChainId != null ? LineageCatalog.PowerFor(battle.Stance, def.ChainId) : 0);
             }
             int guard = 0;
@@ -249,7 +256,7 @@ namespace CommandCore
             turn.Strike(def.Id, def.Name, Share(look.Power, CutsOf(def, look.Chain)), def.Power > 0, dashes ? 0 : def.ReachMin, def.ReachMax ?? 0, def.HitsAll, look.Guard, move, def.Blow, target, cost);
 
             var after = turn.Battle;
-            if (def.Power > 0) after = after with { Focus = 0, Bank = 0 };
+            if (def.Power > 0) after = after with { Focus = 0, Bank = 0, FirstBlow = 0 };
             if (def.Power == 0)
             {
                 turn.Shift(def, target);

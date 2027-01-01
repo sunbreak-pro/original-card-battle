@@ -39,7 +39,7 @@ namespace Exploration
         /// </summary>
         // js: bridge/explorationScript/ExplorationScreenBuilder.js:760
         public static ScreenCard InterludeCard(ExplorationSession session) =>
-            session.State.Phase == RunPhase.Interlude ? InterludeCardOf(session) : null;
+            session.State.Phase == RunPhase.Interlude && !session.InDream ? InterludeCardOf(session) : null;
 
         /// <summary>
         /// 「HP 30 → 40」 and the like for every value that differs between two states — the next step made free (早駆けの

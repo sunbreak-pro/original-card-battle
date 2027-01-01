@@ -112,6 +112,7 @@ namespace Exploration.Bridge
             _startProofs = options?.StartProofs ?? Array.Empty<string>();
             _startOwned = options?.StartOwned?.Where(id => !string.IsNullOrEmpty(id)).ToList() ?? new List<string>();
             _startRecord = options?.StartCommands;
+            Session.Dreamt = () => _record = _record.WithDream(_record.Dream.Arrived());
             if (_startRecord != null) Session.TechniquesToLearn = () => CommandGrowth.Ready(TechniqueRecord).Count;
             BeginLife();
         }
@@ -260,7 +261,7 @@ namespace Exploration.Bridge
             get
             {
                 SyncLife();
-                return _record != null ? CommandGrowth.KitFor(_record, Session.State.Profile.Layer, _seats) : _kit;
+                return _record != null ? CommandGrowth.KitFor(_record, Session.State.Profile.Layer, _seats).With(Dreams ? CommandGrowth.BoonsOf(_record) : null) : _kit;
             }
         }
 
@@ -449,7 +450,8 @@ namespace Exploration.Bridge
                 _pages += pagesRead.Count;
             }
 
-            Session.ReportBattle(battle.HpAfter, battle.StaminaAfter, battle.Fought.SelectMany(f => BattleItems.SpentIn(f.History)));
+            int hpAfter = battle.Won && Dreams ? Math.Min(handIn.MaxHp, battle.HpAfter + _record.Dream.Powers.WinHeal) : battle.HpAfter;
+            Session.ReportBattle(hpAfter, battle.StaminaAfter, battle.Fought.SelectMany(f => BattleItems.SpentIn(f.History)));
             // Trial extension (js: Expedition.js:250): the battle's consumables go into the slots, or wait on a
             // swap the session asks for (encounters_and_rewards_v4.md §4.3, tools_and_consumables_v4.md §3).
             if (Trial) Session.Receive(rest.Consumables);
@@ -466,7 +468,7 @@ namespace Exploration.Bridge
                 rest.Consumables.Concat(_consumables.Skip(foundBefore)).ToList(),
                 pagesRead.Count);
             var back = new BattleReturn(
-                battle.Won, battle.HpAfter, battle.StaminaAfter, MasteryTally.Of(plays), ranks,
+                battle.Won, hpAfter, battle.StaminaAfter, MasteryTally.Of(plays), ranks,
                 disclosure, observed, reward.Learned, reward.Offered, brought, pagesRead, pagesTurned);
             // Trial extension (js: Expedition.js:258): the result card waits on the player until CloseResult.
             if (Trial) KeepResult(battle, back, disclosure, was, pileSpent, benched, written, WinProof(battle));

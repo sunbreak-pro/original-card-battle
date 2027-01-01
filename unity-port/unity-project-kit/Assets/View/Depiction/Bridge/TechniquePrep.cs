@@ -211,6 +211,13 @@ namespace Depiction.Bridge
         private IEnumerable<TechniqueEntry> Pool(CommandRole role) =>
             LineageCatalog.Get(Lineage).Commands.Concat(LearnedOf(Lineage)).Concat(LineageCatalog.Common).Where(id => RoleOf(id) == role).Select(id => Entry(id, Lineage));
 
+        /// <summary>The 流派 a 派生技 belongs to, or null for one that several share.</summary>
+        public static string LineageOfChain(string chainId)
+        {
+            List<string> owners = LineageCatalog.All.Where(l => l.Chains.Contains(chainId)).Select(l => l.Id).ToList();
+            return owners.Count == 1 ? owners[0] : null;
+        }
+
         private IEnumerable<string> LearnedOf(string lineage) =>
             _found == null ? Enumerable.Empty<string>() : CommandCatalog.Learned.Select(c => c.Id).Where(id => MayTake(lineage, id, _found));
 

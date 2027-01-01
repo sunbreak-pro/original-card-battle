@@ -486,6 +486,11 @@ namespace Trial.Boot
                 Save.Lineage = Inheritance.CarryingOver(Save.Lineage);
                 Persist();
             }
+            if (DreamsAtBase)
+            {
+                ToDreamAtBase();
+                return;
+            }
             _audio?.SetAmbience("hall", 1500);
             Show(host => HallScene.Mount(host, Base(new HallCtx
             {
@@ -499,7 +504,7 @@ namespace Trial.Boot
                 OnTitle = ToTitle,
                 // The carry-over's base shows 出立's pack and sets out with it when 「降りる」 is held (#1052).
                 Departure = DepartureCtxOf,
-                OnExchangeProof = (bossId, use) =>
+                OnExchangeProof = _settings.Lineage != TrialSettings.CardBattles ? null : (bossId, use) =>
                 {
                     if (!InSync()) return;
                     Save.Lineage = Inheritance.ExchangeProof(Save.Lineage, bossId, use);
@@ -558,9 +563,8 @@ namespace Trial.Boot
             Show(host => PrepScene.Mount(host, Base(new PrepCtx
             {
                 Prep = prep,
-                Taught = record.Learned.Except(lifeStart.Carryover?.Commands?.Learned ?? Array.Empty<string>()).ToList(),
                 Goal = goal,
-                MaxHp = DepartGate.MaxHpOf(lifeStart.Lineage),
+                MaxHp = DepartGate.MaxHpOf(lifeStart.Lineage, true),
                 OnChange = () =>
                 {
                     _settings.Lineage = prep.Lineage;
@@ -707,6 +711,11 @@ namespace Trial.Boot
         private void ToExplore()
         {
             if (Stale || Live == null) return;
+            if (Live.Raw.Session.InDream)
+            {
+                ToDream();
+                return;
+            }
             _screen = "explore";
             Expedition raw = Live.Raw;
             RecordedExpedition expedition = Live.Expedition;
@@ -730,6 +739,7 @@ namespace Trial.Boot
                     ToExploreBack();
                 }),
                 OnLifeEnd = ending => EndLife(),
+                OnDream = ToDream,
                 OnOverlay = (kind, info) =>
                 {
                     OpenOverlay(kind);

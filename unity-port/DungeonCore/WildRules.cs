@@ -256,6 +256,9 @@ namespace DungeonCore
 
         private const int StrayCalm = 20, FewestFights = 5;
 
+        /// <summary>In the dark a way goes wrong this many times as often.</summary>
+        private const int DarkStray = 2;
+
         /// <summary>A scene off to the side draws a stray this many times as often as another place does.</summary>
         private const int SceneDraws = 3;
 
@@ -278,6 +281,7 @@ namespace DungeonCore
             if (aside.Count == 0) return WildDrift.None;
             bool pull = aside.Any(id => map.Wood.Place(id).Scene != null && map.Record.KindAt(id) == null);
             int percent = StrayBase - (here.Quarter == WildQuarter.Middle ? StrayClear : 0) - (goal.Scene != null ? StrayInSight : 0) + (pull ? StrayPull : 0);
+            if (!ExplorationReducer.Shows(state, l => l.Steady)) percent *= DarkStray;
             return new WildDrift(percent * (100 - state.Loadout.StrayCut) / 100, aside, pull);
         }
 

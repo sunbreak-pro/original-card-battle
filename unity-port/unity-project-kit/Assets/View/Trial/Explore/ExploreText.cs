@@ -52,8 +52,15 @@ namespace Trial.Explore
         public const string Found = "拾った物";
 
         /// <summary>The section of a boss's 証 on the result card, and its line.</summary>
-        public const string Proof = "証";
+        public const string Proof = "証", Ember = "火種";
 
+        public static string EmberWon(string name) => name + "を手に入れた。このあとの灰の夢で、灯の石板に納める";
+        public const string Lantern = "ランタンの灯";
+        public static string LightWon(int won, int held) => "灯が " + won + " つたまった（いま " + held + " つ）";
+        public static string LightFull(int held) => "ランタンがいっぱいで、灯はたまらなかった（いま " + held + " つ）";
+        public static string LightButton(int held) => "灯をともす（残り " + held + "）";
+        public static string LightBurns(int moves) => moves > 1 ? "灯は、あと " + moves + " 回もつ" : "灯がともっている";
+        public static string LightHeld(int held) => Lantern + " " + held;
         public static string ProofWon(string name) => name + "を手に入れた。このあとの休憩で、最大HPか最大スタミナと替えられる";
 
         // js: scenes/explore/text.js:22

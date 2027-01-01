@@ -138,6 +138,7 @@ namespace Trial.Explore
             EndLifeBtn.SetBox(ExploreStyle.EndLifeX, ExploreStyle.EndLifeY, ExploreStyle.EndLifeW, ExploreStyle.EndLifeH);
             EndLifeBtn.Node.Z = ExploreStyle.ZEndLife;
             AddFocus(EndLifeBtn);
+            BuildLantern();
 
             // js: scenes/explore/ExploreScene.js:277
             Hint = Ui.Div(Root, "ocbg-explore-hint", ExploreStyle.HintX, ExploreStyle.HintY, ExploreStyle.HintW, ExploreStyle.HintH);
@@ -570,6 +571,11 @@ namespace Trial.Explore
             if (k == "z" && IsWood(Screen))
             {
                 if (!e.Repeat) SetNear(!Near);
+                return true;
+            }
+            if (k == "l" && LanternBtn != null)
+            {
+                if (!e.Repeat) LightLantern();
                 return true;
             }
             switch (k)

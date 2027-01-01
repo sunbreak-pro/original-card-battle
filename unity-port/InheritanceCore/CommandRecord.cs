@@ -30,8 +30,9 @@ namespace InheritanceCore
         public CommandRecord(IEnumerable<ChainUse>? found = null, IEnumerable<string>? learned = null,
             IEnumerable<string>? lineages = null, IEnumerable<string>? carried = null, int shards = 0,
             IEnumerable<KeyValuePair<string, int>>? practice = null, IEnumerable<string>? techniques = null,
-            IEnumerable<string>? lapsed = null, IEnumerable<string>? lost = null)
+            IEnumerable<string>? lapsed = null, IEnumerable<string>? lost = null, DreamRecord? dream = null)
         {
+            Dream = dream ?? DreamRecord.Empty;
             Found = Frozen.List(found ?? Array.Empty<ChainUse>());
             if (Found.Select(f => f.ChainId).Distinct(StringComparer.Ordinal).Count() != Found.Count)
                 throw new InheritanceRuleException("a chain is found twice");
@@ -82,6 +83,9 @@ namespace InheritanceCore
         /// <summary>How many times each technique was used, by its id (§6.2); one never used is not in it.</summary>
         public IReadOnlyDictionary<string, int> Practice { get; }
 
+        /// <summary>The explorer's 灰の夢.</summary>
+        public DreamRecord Dream { get; }
+
         public int UsesOf(string chainId) => Found.FirstOrDefault(f => f.ChainId == chainId)?.Uses ?? 0;
 
         /// <summary>The record with each of these chains out once more; one named twice came out twice.</summary>
@@ -112,6 +116,16 @@ namespace InheritanceCore
 
         public CommandRecord WithShards(int shards) => With(shards: shards);
 
+        public CommandRecord WithDream(DreamRecord dream) => With(dream: dream);
+
+        /// <summary>Lights the next mark of a column of 灯の石板 for its 灯 and its 石板のかけら.</summary>
+        public CommandRecord LightMark(StoneColumn column)
+        {
+            MarkRefusal no = Dream.WhyNot(column, Shards);
+            if (no != MarkRefusal.None) throw new InheritanceRuleException($"the mark cannot be lit: {no}");
+            return With(shards: Shards - LanternStone.CostOf(Dream.Lit[(int)column]).Shards, dream: Dream.Kindle(column));
+        }
+
         /// <summary>The record with a technique found, or a lapsed one given back. It joins the ones carried where <paramref name="carry"/> says there is room.</summary>
         public CommandRecord WithTechnique(string commandId, bool carry) =>
             With(carried: carry && !Carried.Contains(commandId) ? Carried.Append(commandId) : Carried, techniques: Techniques.Append(commandId), lapsed: Lapsed.Where(id => id != commandId));
@@ -122,7 +136,7 @@ namespace InheritanceCore
         /// </summary>
         public CommandRecord AfterFall(int keeps)
         {
-            var fallen = With(techniques: Array.Empty<string>(), lapsed: Lapsed.Concat(Techniques), lost: Techniques);
+            var fallen = With(techniques: Array.Empty<string>(), lapsed: Lapsed.Concat(Techniques), lost: Techniques, dream: Dream.Arrived());
             return Techniques.Count <= keeps ? fallen.Keeping(Techniques, keeps) : fallen;
         }
 
@@ -137,15 +151,15 @@ namespace InheritanceCore
 
         private CommandRecord With(IEnumerable<ChainUse>? found = null, IEnumerable<string>? learned = null, IEnumerable<string>? lineages = null,
             IEnumerable<string>? carried = null, int? shards = null, IEnumerable<KeyValuePair<string, int>>? practice = null,
-            IEnumerable<string>? techniques = null, IEnumerable<string>? lapsed = null, IEnumerable<string>? lost = null) =>
+            IEnumerable<string>? techniques = null, IEnumerable<string>? lapsed = null, IEnumerable<string>? lost = null, DreamRecord? dream = null) =>
             new CommandRecord(found ?? Found, learned ?? Learned, lineages ?? Lineages, carried ?? Carried, shards ?? Shards, practice ?? Practice,
-                techniques ?? Techniques, lapsed ?? Lapsed, lost ?? Lost);
+                techniques ?? Techniques, lapsed ?? Lapsed, lost ?? Lost, dream ?? Dream);
 
         public JsonObject ToJson()
         {
             var practice = new JsonObject();
             foreach (var used in Practice.OrderBy(p => p.Key, StringComparer.Ordinal)) practice[used.Key] = used.Value;
-            return new JsonObject
+            var json = new JsonObject
             {
                 ["Found"] = Found.Select(f => (object?)new JsonObject { ["Chain"] = f.ChainId, ["Uses"] = f.Uses }).ToList(),
                 ["Learned"] = Learned.Cast<object?>().ToList(),
@@ -157,6 +171,9 @@ namespace InheritanceCore
                 ["Lapsed"] = Lapsed.Cast<object?>().ToList(),
                 ["Lost"] = Lost.Cast<object?>().ToList(),
             };
+            // Only when there is one, so a record without it reads and writes as before.
+            if (!Dream.IsEmpty) json["Dream"] = Dream.ToJson();
+            return json;
         }
 
         /// <summary>A saved record. Absent or null: null, an explorer of the card battle. A save from before the uses were counted, before techniques were found or before a fall made them lapse, has none.</summary>
@@ -174,7 +191,7 @@ namespace InheritanceCore
                 Strings("Learned"), Strings("Lineages"), Strings("Carried"),
                 Js.RequireInt(Js.Get(json, "Shards"), "shards", 0),
                 (Js.Get(json, "Practice") as JsonObject)?.Select(p => new KeyValuePair<string, int>(p.Key, Js.RequireInt(p.Value, $"uses of {p.Key}", 1))),
-                Later("Techniques"), Later("Lapsed"), Later("Lost"));
+                Later("Techniques"), Later("Lapsed"), Later("Lost"), DreamRecord.FromJson(Js.Get(json, "Dream")));
         }
 
         private static IReadOnlyList<string> Ids(IEnumerable<string>? ids, string what)

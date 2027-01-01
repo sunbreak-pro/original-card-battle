@@ -303,6 +303,9 @@ namespace Trial.Bridge
         /// <summary>The command battle's record the explorer sets out with, or null: the life is fought with cards. Written only when set.</summary>
         public CommandRecord Commands { get; set; }
 
+        /// <summary>The life plays 灰の夢 and its dark nights (RunStart.Lantern, CAMP_FACILITIES_DESIGN.md §7); one begun before keeps the rests its log was recorded on. Written only when set.</summary>
+        public bool Dreams { get; set; }
+
         /// <summary>The seed as the number the cores take (JS BigInt(start.seed)). Throws <see cref="SaveFormatException"/> when it is not a decimal u64.</summary>
         public ulong SeedValue
         {
@@ -344,6 +347,7 @@ namespace Trial.Bridge
             if (PicksGrowth) o["picksGrowth"] = true;
             if (DayAndNight) o["dayAndNight"] = true;
             if (DeepWoods) o["deepWoods"] = true;
+            if (Dreams) o["dreams"] = true;
             if (Lineage != null) o["lineage"] = Lineage;
             if (Techniques != null) o["techniques"] = Techniques.Cast<object>().ToList();
             if (Proofs != null && Proofs.Count > 0)
@@ -402,6 +406,7 @@ namespace Trial.Bridge
             s.PicksGrowth = JsonNumber.Truthy(o["picksGrowth"]);
             s.DayAndNight = JsonNumber.Truthy(o["dayAndNight"]);
             s.DeepWoods = JsonNumber.Truthy(o["deepWoods"]);
+            s.Dreams = JsonNumber.Truthy(o["dreams"]);
             s.Lineage = o["lineage"] as string;
             if (s.Lineage != null && !CommandKit.IsLineage(s.Lineage)) throw new SaveFormatException("bad save: lineage");
             try

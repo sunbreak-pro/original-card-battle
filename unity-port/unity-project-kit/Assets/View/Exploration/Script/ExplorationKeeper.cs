@@ -73,6 +73,9 @@ namespace Exploration
         /// <summary>The name of the technique found, or null. It is the explorer's already; there is nothing to pick.</summary>
         public string Technique { get; }
 
+        /// <summary>灯 the lantern took, after its cap.</summary>
+        public int Light { get; set; }
+
         public void Deconstruct(out IReadOnlyList<string> cards, out IReadOnlyList<string> consumables, out int pages, out bool pileSpent)
         {
             cards = Cards;

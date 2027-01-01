@@ -60,7 +60,7 @@ namespace Exploration
                 Strata = !strata ? null : wild ? StrataLayout.Wild : StrataLayout.ForRows(state.Map.RowCount),
                 Palette = strata ? StrataPalette.For(state.Profile.BackdropLayer) : null,
                 Kinds = strata ? KindRow.For(nodes) : null,
-                Signs = wild ? StraySigns(session).Concat(timed ? ClockText.Signs(state.Clock, WildWords.Of(state.Map.Wood).Land, FindsTechniques(session)) : new SignRow[0]).Concat(WildText.Signs(session.Walk.Where(s => !Waits(session, s) && !Lost(session, s)).ToList(), session.ShutNow, state.Map.Wood, state.Map.Nodes.Any(n => n.Kind == NodeKind.Boss && session.IsSeen(n.Id)), state.Profile.Layer)).ToList() : null,
+                Signs = wild ? StraySigns(session).Concat(timed ? ClockText.Signs(state.Clock, WildWords.Of(state.Map.Wood).Land, FindsTechniques(session), session.HasDreams, ExplorationReducer.IsUnlit(state)) : new SignRow[0]).Concat(WildText.Signs(session.Walk.Where(s => !Waits(session, s) && !Lost(session, s)).ToList(), session.ShutNow, state.Map.Wood, state.Map.Nodes.Any(n => n.Kind == NodeKind.Boss && session.IsSeen(n.Id)) || !ExplorationReducer.Shows(state, l => l.BossWay), state.Profile.Layer, !ExplorationReducer.IsUnlit(state))).ToList() : null,
                 Blocks = Blocks(session),
                 Walk = WalkRows(session),
                 Art = strata && wild ? MapArt.ForLayer(state.Profile.BackdropLayer) : null,
@@ -217,7 +217,7 @@ namespace Exploration
             if (state.Map.IsWild)
             {
                 int here = state.CurrentNodeId;
-                foreach (int to in state.Map.Reach(here).Except(state.Map.Neighbours(here)))
+                foreach (int to in state.Reach().Except(state.Map.Neighbours(here)))
                 {
                     WildPath cut = Wood.PathOf(here, to);
                     edges.Add(new EdgeLine(cut.From, cut.To, !entryWait && Open(here, to) && Lit(state, nodes, here, to),
@@ -335,7 +335,7 @@ namespace Exploration
                     }
                     else if (node.Kind == NodeKind.Boss)
                     {
-                        lines.Add("倒すと階層間の休憩へ進む");
+                        lines.Add(session.HasDreams ? "倒すと、灰の夢へ行く" : "倒すと階層間の休憩へ進む");
                     }
                     var intel = session.Intel.ForNode(node, state.Profile.Layer, session.Surveyed);
                     if (intel == null || intel.EnemyName.Length == 0)
@@ -356,13 +356,15 @@ namespace Exploration
                     int share = ExplorationReducer.RestHeal(state);
                     int gain = session.Trial ? System.Math.Min(share, System.Math.Max(0, state.MaxHp - state.Hp)) : share;
                     string mark = gain < share ? ExplorationText.CappedMark : "";
-                    if (state.Clock is { IsNight: true })
+                    if (session.HasDreams && state.Clock.IsNight)
+                        lines.AddRange(ClockText.DreamLines);
+                    else if (state.Clock is { IsNight: true })
                         lines.Add(ClockText.SleepLine(gain, ExplorationReducer.RestPercent(state), mark, ExplorationReducer.RestMaxStaminaBonus));
                     else if (state.Clock != null)
                     {
                         lines.Add(ClockText.DayRestLine(ExplorationReducer.RestMaxStaminaBonus));
-                        AddOtherChoice(session, lines, ClockText.DayTrainLine);
-                        lines.Add(ClockText.DayRestNote);
+                        if (!session.HasDreams) AddOtherChoice(session, lines, ClockText.DayTrainLine);
+                        lines.Add(session.HasDreams ? ClockText.DayDreamNote : ClockText.DayRestNote);
                     }
                     else
                     {
@@ -404,7 +406,8 @@ namespace Exploration
                     break;
 
                 case NodeKind.Unknown:
-                    lines.AddRange(WildText.Look(state.Map.Wood, WildPlaceOf(state, node.Id), session.IsKnown(node.Id)));
+                    if (ExplorationReducer.IsUnlit(state) && !session.IsKnown(node.Id)) lines.Add(WildText.TooDark);
+                    else lines.AddRange(WildText.Look(state.Map.Wood, WildPlaceOf(state, node.Id), session.IsKnown(node.Id) && ExplorationReducer.Shows(state, l => l.DeadEnds)));
                     break;
 
                 case NodeKind.Carving:
@@ -500,6 +503,7 @@ namespace Exploration
             if (after.Phase == RunPhase.Expired) warnings.Add(CalendarText.ExpiryWarning);
             if (after.Clock is { IsOver: true } && !after.IsOver)
                 warnings.Add(after.CurrentNodeId == nodeId && after.Phase == RunPhase.Exploring ? ClockText.LastSleepWarning : ClockText.BossWarning);
+            if (after.Dream != null && after.Clock.IsLastNight) warnings.Add(ClockText.LastDreamWarning);
             return new StepForecast(before, after, lines, warnings);
         }
 

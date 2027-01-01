@@ -77,16 +77,23 @@ namespace Exploration
 
         public const string DayRestNote = "夜に来ると、眠って HP を戻せる";
 
+        public static readonly IReadOnlyList<string> DreamLines = new[] { "眠ると、灰の夢へ行く", "火のそばで休むか、光る剣を抜いて技を覚えるかを選べる" };
+
+        public const string DayDreamNote = "夜に来ると、眠って灰の夢へ行ける";
+
+        public const string LastDreamWarning = "灰の夢の火で休むと、3 日目が終わります。次に動くと、強くなった階層ボスとの戦闘になります";
+
         /// <summary>A new layer starts its time over.</summary>
         public const string DescendNote = "次の層は、1 日目の昼から始まる";
 
         /// <summary>What the time spent has done to the layer; empty on the first day.</summary>
-        public static IReadOnlyList<SignRow> Signs(LayerClock clock, string land, bool commands = false)
+        public static IReadOnlyList<SignRow> Signs(LayerClock clock, string land, bool commands = false, bool dreams = false, bool unlit = false)
         {
             var rows = new List<SignRow>();
             if (clock.IsOver || clock.IsLastNight)
                 rows.Add(new SignRow("階層ボスが、こちらへ近づいている", "3 日目が終わると、強くなって襲ってくる"));
-            if (clock.IsNight) rows.Add(new SignRow($"夜の{land}は、敵に出会いやすい", commands ? "休める場所で眠ると、HP が戻る" : "勝って選んだ新しい札は、1 段上がっている"));
+            if (unlit) rows.Add(new SignRow($"夜の{land}は暗くて、先の様子が見えない", "灯をともすと、しばらく見えるようになる"));
+            else if (clock.IsNight) rows.Add(new SignRow($"夜の{land}は、敵に出会いやすい", dreams ? "休める場所で眠ると、灰の夢へ行く" : commands ? "休める場所で眠ると、HP が戻る" : "勝って選んだ新しい札は、1 段上がっている"));
             if (clock.Day > 1) rows.Add(new SignRow("敵が強くなり、良い出来事も増えた", $"この層で {clock.Day - 1} 日を過ごした"));
             return rows;
         }

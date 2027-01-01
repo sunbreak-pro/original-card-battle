@@ -109,7 +109,7 @@ namespace Exploration
         public Func<int> TechniquesToLearn { get; set; }
 
         /// <summary>A rest offers the other choice beside the fire.</summary>
-        internal bool RestTeaches => TechniquesToLearn == null || TechniquesToLearn() > 0;
+        internal bool RestTeaches => !HasDreams && (TechniquesToLearn == null || TechniquesToLearn() > 0);
 
         /// <summary>A 重い宝箱 or 特殊な食事 waits on 受ける / 受けない.</summary>
         public bool HasPendingEvent => PendingEvent != null;
@@ -458,6 +458,7 @@ namespace Exploration
             State = ExplorationReducer.Teleport(State, slot, nodeId, choice);
             if (Trial && State.TrainingMarks > marks) TrainingWaiting = true; // the training card opens
             Arrived(nodeId);
+            if (InDream) Dreamt?.Invoke();
         }
 
         /// <summary>An event happens — the core's effect, a chest's finds through the Keeper, the record.</summary>
@@ -520,6 +521,11 @@ namespace Exploration
                 {
                     lines.Add(ExplorationText.FoundTechnique(found.Technique));
                     record.Add(ExplorationText.FoundTechnique(found.Technique));
+                }
+                if (found.Light > 0)
+                {
+                    lines.Add(ExplorationText.FoundLight(found.Light));
+                    record.Add(ExplorationText.FoundLight(found.Light));
                 }
                 if (found.Pages > 0)
                 {

@@ -100,7 +100,9 @@ namespace Exploration.Bridge
             if (cards.Count > 0) _offer = cards.ToList();
             if (Trial) _pages += contents.Pages;
             else KeepChestOutsideTrial(layer, consumables, contents.Pages, rng);
-            return new ChestFind(cards, consumables, contents.Pages, spent, technique);
+            // 灯 stands at the altar for whoever offers something; that passing by leaves it there is provisional (dungeon_exploration_v4.md §3.6).
+            int light = Dreams && Session.EventAt(nodeId) == EventKind.Shrine ? GainLight(_record.Dream.Powers.ShrineLight) : 0;
+            return new ChestFind(cards, consumables, contents.Pages, spent, technique) { Light = light };
         }
 
         /// <summary>
@@ -189,7 +191,7 @@ namespace Exploration.Bridge
                 .FirstOrDefault(id => BossProofs.Leaves(id) && !_startProofs.Contains(id) && !_proofsWon.Contains(id));
             if (boss == null) return null;
             _proofsWon.Add(boss);
-            Session.OfferProof(new ProofOffer(boss, BossProofs.NameOf(boss), BossProofs.MaxHpGain, BossProofs.MaxStaminaGain));
+            if (!Dreams) Session.OfferProof(new ProofOffer(boss, BossProofs.NameOf(boss), BossProofs.MaxHpGain, BossProofs.MaxStaminaGain));
             return boss;
         }
 
@@ -433,6 +435,7 @@ namespace Exploration.Bridge
             MovesTire = start.MovesTire,
             PicksGrowth = start.PicksGrowth,
             DayAndNight = start.DayAndNight,
+            Lantern = start.Lantern,
         };
 
         /// <summary>The enemies of the fights fought, each once, in the order the journal is written (js: the 開示度 Map's order).</summary>

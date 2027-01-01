@@ -276,6 +276,15 @@ namespace Trial.Bridge
             return c;
         }
 
+        /// <summary>灰の夢: the body as it stands, and what brought the explorer there.</summary>
+        public static HeaderContent ForDream(DreamStay stay)
+        {
+            HeaderContent c = Body(HeaderScreen.Base, DreamTable.PlaceName, HeaderPlaceArt.Base, null, stay.Hp, stay.MaxHp, stay.Stamina, stay.MaxStamina, 0);
+            c.Tags = new[] { DreamTable.TagOf(stay.Arrival) };
+            c.OwnedCards = HeaderButtonState.Hidden;
+            return c;
+        }
+
         /// <summary>The exploration: the layer's title (ExplorationScreen.LayerTitle) and the body as it stands. An explorer who fights with commands has no cards to open.</summary>
         public static HeaderContent ForExplore(string layerTitle, HeaderCalendar calendar, int hp, int maxHp, int stamina, int maxStamina,
             int deckCount, bool canOpenCards, bool canOpenSettings = true, bool commands = false)

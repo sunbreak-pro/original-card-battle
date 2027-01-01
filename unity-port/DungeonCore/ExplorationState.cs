@@ -72,7 +72,9 @@ namespace DungeonCore
             bool movesTire = false,
             int baseMaxStamina = StaminaRules.BaseMaxStamina,
             int sureSteps = 0,
-            LayerClock? clock = null)
+            LayerClock? clock = null,
+            Lantern? lantern = null,
+            DreamVisit? dream = null)
         {
             Profile = profile ?? throw new ArgumentNullException(nameof(profile));
             Map = map ?? throw new ArgumentNullException(nameof(map));
@@ -92,6 +94,8 @@ namespace DungeonCore
             BaseMaxStamina = baseMaxStamina;
             SureSteps = sureSteps;
             Clock = clock;
+            Lantern = lantern;
+            Dream = dream;
         }
 
         public LayerProfile Profile { get; }
@@ -111,6 +115,12 @@ namespace DungeonCore
         /// still (dungeon_exploration_v4.md §3.5). Null is a run by the calendar.
         /// </summary>
         public LayerClock? Clock { get; }
+
+        /// <summary>The lantern of a run whose nights are dark and whose night rests and bosses lead to 灰の夢. Null is a run without either.</summary>
+        public Lantern? Lantern { get; }
+
+        /// <summary>The visit to 灰の夢 going on, or null. Nothing else of the run goes on meanwhile.</summary>
+        public DreamVisit? Dream { get; }
 
         /// <summary>Days until the world ends.</summary>
         public int DaysLeft => Calendar.DaysLeft;
@@ -171,9 +181,13 @@ namespace DungeonCore
 
         public bool HasResolved(int nodeId) => Resolved.Contains(nodeId);
 
+        /// <summary>The nodes one move away. In the dark no way leads straight to a scene.</summary>
+        public IReadOnlyList<int> Reach() =>
+            ExplorationReducer.Shows(this, l => l.Straight) ? Map.Reach(CurrentNodeId) : Map.Neighbours(CurrentNodeId);
+
         /// <summary>Nodes the player could still spend a day on from where they stand.</summary>
         public IReadOnlyList<int> ReachableUnresolved() =>
-            Map.Reach(CurrentNodeId).Where(id => !HasResolved(id)).ToList();
+            Reach().Where(id => !HasResolved(id)).ToList();
 
         public ExplorationState With(
             LayerProfile? profile = null,
@@ -192,7 +206,10 @@ namespace DungeonCore
             bool? nextStepFree = null,
             int? sureSteps = null,
             LayerClock? clock = null,
-            int? baseMaxStamina = null) =>
+            int? baseMaxStamina = null,
+            Lantern? lantern = null,
+            DreamVisit? dream = null,
+            bool wakes = false) =>
             new ExplorationState(
                 profile ?? Profile,
                 map ?? Map,
@@ -211,6 +228,8 @@ namespace DungeonCore
                 MovesTire,
                 baseMaxStamina ?? BaseMaxStamina,
                 sureSteps ?? SureSteps,
-                clock ?? Clock);
+                clock ?? Clock,
+                lantern ?? Lantern,
+                wakes ? null : dream ?? Dream);
     }
 }

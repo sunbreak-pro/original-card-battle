@@ -61,7 +61,7 @@ namespace Depiction.Bridge
 
             public StepResult Open(BattleSetup setup, IRng rng)
             {
-                CommandStep step = CommandLoop.Start(setup, _kit.Commands, rng, _kit.Stance, _kit.Ranks, _kit.Lineages, _kit.Uses);
+                CommandStep step = CommandLoop.Start(setup, _kit.Commands, rng, _kit.Stance, _kit.Ranks, _kit.Lineages, _kit.Uses, _kit.Boons);
                 Battle = step.State;
                 return new StepResult(step.State.Core, step.Events);
             }

@@ -108,6 +108,7 @@ namespace Trial.Explore
         private void SyncEndLife()
         {
             if (Screen == null || EndLifeBtn == null) return;
+            DrawLantern();
             SetDisabled(EndLifeBtn, !Screen.CanEndLife || Busy || ConfirmOpen || (Plate != null && Plate.Kind != ExploreStyle.PlateScreen));
         }
 

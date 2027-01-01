@@ -242,7 +242,7 @@ namespace Exploration
         /// always none outside trial.)
         /// </summary>
         public bool IsIdle => !HasPendingBattle && !HasPendingStep && !ConfirmingEndLife && !ConfirmingDescend &&
-            !HasPendingEvent && !HasPendingFound && !HasPendingSurvey;
+            !HasPendingEvent && !HasPendingFound && !HasPendingSurvey && !InDream;
 
         /// <summary>
         /// The map takes steps: the layer is being explored, and neither a card nor a screen opened
@@ -394,6 +394,7 @@ namespace Exploration
                     if (!ExplorationReducer.CanInterlude(State)) return false;
                     int hpBefore = State.Hp;
                     State = ExplorationReducer.Interlude(State);
+                    if (InDream) Dreamt?.Invoke();
                     InterludeHealed = State.Hp - hpBefore;
                     if (Trial) InterludeState = State; // Trial extension: the rest's own result, for its card
                     return true;
@@ -668,7 +669,8 @@ namespace Exploration
                 Trial,
                 _start.MovesTire,
                 _start.BaseMaxStamina,
-                _start.DayAndNight);
+                _start.DayAndNight,
+                _start.Lantern);
 
             // The entry node is resolved on arrival, and it is always a battle (dungeon_exploration_v4.md §4.1).
             Arrived(State.CurrentNodeId);
@@ -711,6 +713,7 @@ namespace Exploration
             State = ExplorationReducer.Step(State, nodeId, choice);
             if (Trial && State.TrainingMarks > marks) TrainingWaiting = true; // Trial extension: the training card opens
             if (fresh) Arrived(nodeId);
+            if (InDream) Dreamt?.Invoke();
             LeaveTraceIfDead();
         }
 

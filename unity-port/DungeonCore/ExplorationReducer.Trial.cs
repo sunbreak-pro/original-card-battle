@@ -42,6 +42,7 @@ namespace DungeonCore
             if (state == null) throw new ArgumentNullException(nameof(state));
             return state.Trial
                 && state.Phase == RunPhase.Exploring
+                && state.Dream == null
                 && !state.Calendar.IsExpired
                 && state.Map.Nodes.Any(n => n.Id == nodeId)
                 && !state.HasResolved(nodeId);

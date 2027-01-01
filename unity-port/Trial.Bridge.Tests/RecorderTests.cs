@@ -143,6 +143,7 @@ namespace Trial.Bridge.Tests
                 "E.SwapConsumable", "E.DiscardConsumable",
                 // #106: the C#'s own ledger; the trial's lineage takes its trace through E.Inherit, so no trial screen makes it.
                 "S.TakeLegacy",
+                "S.LightLantern", "S.RestInDream", "S.PullSword", "S.Wake", "S.Grow", // the Expedition's own calls on its session (Expedition.Dream.cs)
             };
             // Screen calls the facades hand on without logging: a reload must not bring them back (#1104: the press on the
             // entry, so a reload waits on it again).
@@ -227,7 +228,8 @@ namespace Trial.Bridge.Tests
             ReplayTable t = Recorder.TrialTable();
             Assert.That(t.Keys.Except(ReplayTable.Standard().Keys), Is.EqualTo(new[]
             {
-                "E.ChooseCommands", "E.CloseResult", "E.CloseTaken", "E.Inherit", "E.LearnChain", "E.Raise", "E.ShowTaken", "E.TakeItem", "E.TakeShards",
+                "E.ChooseCommands", "E.CloseResult", "E.CloseTaken", "E.Inherit", "E.LearnChain", "E.LightLantern", "E.LightMark",
+                "E.PlaceEmber", "E.PourLight", "E.PullSword", "E.Raise", "E.ReadMove", "E.RestAtFire", "E.ShowTaken", "E.StockSupply", "E.TakeItem", "E.TakeShards", "E.Wake",
             }));
             Assert.That(ReplayTable.Shared.Has("E", "Inherit"), Is.False);
             ReplayTable shared = Recorder.Register(ReplayTable.Shared);

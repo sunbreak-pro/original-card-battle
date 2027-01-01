@@ -31,8 +31,6 @@ namespace Trial.Bridge
         /// <summary>Beside a kind's heading: how many of its techniques are still to be found on the road.</summary>
         public static string Unfound(int count) => "まだ見つけていない技 " + count;
 
-        public static string Taught(IEnumerable<string> names) => string.Join("、", names) + "を基本技として覚えました。持っていくには、アタックの枠を1つ使います。";
-
         /// <summary>The header's tag.</summary>
         public const string Tag = "戦いの支度";
 

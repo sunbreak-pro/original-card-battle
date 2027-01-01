@@ -145,9 +145,9 @@ namespace Trial.Bridge
         /// The pack 出立 opens with: the kinds the heir may build from (the router's, else the initial ones, plus the starter
         /// deck's; null with <paramref name="ownsCatalogue"/>), the life's limits, then the draft's deck and supplies when
         /// <paramref name="draft"/> is this life's, else <paramref name="savedDeck"/> (read over the cap with its reason),
-        /// else the starter deck with an empty pack.
+        /// else the starter deck with an empty pack. With <paramref name="dream"/> only the consumables it gives are on the shelf.
         /// </summary>
-        public static DeparturePack Open(LifeStart lifeStart, IReadOnlyList<string> owned, bool ownsCatalogue, string savedDeck, DepartureDraft draft)
+        public static DeparturePack Open(LifeStart lifeStart, IReadOnlyList<string> owned, bool ownsCatalogue, string savedDeck, DepartureDraft draft, DreamRecord dream = null)
         {
             List<string> kinds = ownsCatalogue ? null
                 : DeckBuilder.WithStarterKinds(owned != null && owned.Count > 0 ? owned : Expedition.InitialKinds);
@@ -167,6 +167,11 @@ namespace Trial.Bridge
                 deck = DeckBuilder.Starter(limits).WithOwned(kinds);
             }
             DepartureBuilder supplies = DepartureCarry.NewBuilder(limits);
+            if (dream != null)
+            {
+                IReadOnlyList<string> given = DreamRules.Supplies(dream);
+                supplies = new DepartureBuilder(supplies.ToolOptions, supplies.ConsumableOptions.Where(o => given.Contains(o.Id)).ToList(), limits);
+            }
             if (draft != null)
             {
                 foreach (string id in draft.Tools) supplies.AddTool(id);
