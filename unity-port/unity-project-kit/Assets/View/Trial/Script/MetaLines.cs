@@ -40,8 +40,10 @@ namespace Trial.Script
                 : life.TraceLine;
         }
 
+        public static string TechFound(string name) => "戦いの中で、新しい技「" + name + "」を見つけた";
+
         public static EndingView WithTaught(EndingView view, IReadOnlyList<string> techniques) => techniques.Count == 0 ? view
-            : new EndingView(view.Ending, view.Title, view.Sentence, view.HeirLine, view.Lines.Concat(techniques.Select(MetaText.TechFound)), view.NextLine, view.Button);
+            : new EndingView(view.Ending, view.Title, view.Sentence, view.HeirLine, view.Lines.Concat(techniques.Select(TechFound)), view.NextLine, view.Button);
 
         /// <summary>
         /// A layer shows one trace, the oldest untaken one (INHERITANCE.md 試作で決めたこと 4, NodeKind.Trace),

@@ -517,7 +517,7 @@ namespace Trial.Explore
             });
 
             var blocks = new List<ResultsBlock> { ResHead(el, innerW, bk.Won ? ExploreText.BattleWon : ExploreText.BattleLost, true, ink) };
-            foreach (string taught in Expedition.TaughtByFight) blocks.Add(ResTextBlock(el, innerW, "lead", Trial.Script.MetaText.TechFound(taught), ResFont(ResSidePCss, ink), false, true));
+            foreach (string taught in Expedition.TaughtByFight) blocks.Add(ResTextBlock(el, innerW, "lead", Trial.Script.MetaLines.TechFound(taught), ResFont(ResSidePCss, ink), false, true));
             if (gifts != null) blocks.Add(TechReward(el, innerW, gifts, () => chosen ?? -1, Select, ink));
             if (compact)
             {

@@ -61,8 +61,6 @@ namespace Trial.Script
         // js: scenes/meta/text.js:34
         public static string TraceCollected(int generation, string name) => $"痕跡：第 {N(generation)} 代 {name}が回収した";
 
-        public static string TechFound(string name) => "戦いの中で、新しい技「" + name + "」を見つけた";
-
         // ---- the ending card ----
         // A trace left behind an older one on the same layer (INHERITANCE.md 試作で決めたこと 4; the hall's
         // 「同じ層の古い痕跡を回収すると現れる」).
