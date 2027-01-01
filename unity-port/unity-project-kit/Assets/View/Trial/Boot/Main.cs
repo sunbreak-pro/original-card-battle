@@ -530,17 +530,94 @@ namespace Trial.Boot
                 OnSetOut = choice =>
                 {
                     if (!InSync()) return;              // another instance moved the lineage on: this hall was out of date
-                    object before = Inheritance.ToJson(Save.Lineage);
-                    Save.Lineage = lifeStart.Lineage;             // the life is now in progress
-                    Save.Life = LifeSave.Departing(before);
-                    if (choice != null && !string.IsNullOrEmpty(choice.DeckSave)) Save.DeckSave = choice.DeckSave;
-                    LifeStartData start = Trial.Bridge.Life.MakeStart(lifeStart, choice, _settings.Lineage == TrialSettings.CardBattles ? null : _settings.Lineage);
-                    // the heir's own memo sheet starts empty; a survivor's journal comes in through start.journal
-                    // (its pages, 開示度 and 走り書き, the survivor's memo among them: Inheritance.HeirJournal). Under the
-                    // carry-over (#1025) the explorer picks up their own sheet again (LifeStart.Memo).
-                    BeginLife(start, new LifeLog(), lifeStart.Memo, null);
+                    if (_settings.Lineage == TrialSettings.CardBattles) SetOut(lifeStart, choice);
+                    else ToPrep(lifeStart, choice);
                 },
             });
+        }
+
+        /// <summary>The command battle's preparation, between the base and the descent. Nothing of the life is written until it sets out.</summary>
+        private void ToPrep(LifeStart lifeStart, DepartureChoice choice, PrepGoal goal = PrepGoal.Explore)
+        {
+            if (Stale) return;
+            _screen = "departure";
+            var prep = new TechniquePrep(_settings.Lineage == TrialSettings.CardBattles ? TrialSettings.DefaultLineage : _settings.Lineage, _settings.Seats);
+            Show(host => PrepScene.Mount(host, Base(new PrepCtx
+            {
+                Prep = prep,
+                Goal = goal,
+                MaxHp = DepartGate.MaxHpOf(lifeStart.Lineage),
+                OnChange = () =>
+                {
+                    _settings.Lineage = prep.Lineage;
+                    _settings.Seats = prep.Kept;
+                    Saves.WriteSettings(_store, _settings);
+                },
+                OnBack = ToHall,
+                OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.LineageSave),
+                OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),
+                OnGo = to =>
+                {
+                    if (to == PrepGoal.Serpent) FightSerpent(prep.Kit()).Then(() => ToPrep(lifeStart, choice, to)).Forget();
+                    else if (InSync()) SetOut(lifeStart, choice, _settings.Lineage == TrialSettings.CardBattles ? null : prep);
+                },
+            })), "ocbg-departure");
+        }
+
+        /// <summary>One fight with 大黒蛇 on its own layer's floor: no life is running, so nothing of it is saved.</summary>
+        private async Promise FightSerpent(CommandKit kit)
+        {
+            const int layer = 3;
+            _screen = "battle";
+            _audio?.SetAmbience(layer, 1200);
+            _audio?.DuckAmbience(BattleDuck);
+            var finished = new PromiseSource();
+            var launch = new BattleLaunch
+            {
+                EnemyId = SerpentId,
+                Seed = 1 + (int)(_random.NextDouble() * (int.MaxValue - 1)),
+                FieldCells = BattleField.Cells(layer, NodeKind.Boss),
+                Commands = kit,
+            };
+            Show(host => BattleScene.MountBattleScene(host, new BattleSceneCtx
+            {
+                Stage = _stage,
+                Audio = _audio,
+                Settings = _settings,
+                Source = launch.CreateSource(),
+                Layer = layer,
+                BackdropLayer = layer,
+                LayerTitle = PrepTable.GoalName(PrepGoal.Serpent),
+                NodeKind = BattleNodeKind.Boss,
+                SettingsInBattle = true,
+                OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.LineageSave),
+                OnError = err =>
+                {
+                    Debug.LogException(err);
+                    finished.Resolve();
+                },
+                OnFinished = finished.Resolve,
+            }), "ocbg-battle");
+            await finished.Promise;
+            _audio?.DuckAmbience(1);
+            _audio?.SetAmbience("hall", 1500);
+        }
+
+        /// <summary>大黒蛇's roster id (BattleCore's Enemies, roster §4).</summary>
+        private const string SerpentId = "miasma_priest";
+
+        /// <summary>The life begins: with the techniques chosen, or with the deck when none were.</summary>
+        private void SetOut(LifeStart lifeStart, DepartureChoice choice, TechniquePrep prep = null)
+        {
+            object before = Inheritance.ToJson(Save.Lineage);
+            Save.Lineage = lifeStart.Lineage;             // the life is now in progress
+            Save.Life = LifeSave.Departing(before);
+            if (choice != null && !string.IsNullOrEmpty(choice.DeckSave)) Save.DeckSave = choice.DeckSave;
+            LifeStartData start = Trial.Bridge.Life.MakeStart(lifeStart, choice, prep?.Lineage, prep?.Seats);
+            // the heir's own memo sheet starts empty; a survivor's journal comes in through start.journal
+            // (its pages, 開示度 and 走り書き, the survivor's memo among them: Inheritance.HeirJournal). Under the
+            // carry-over (#1025) the explorer picks up their own sheet again (LifeStart.Memo).
+            BeginLife(start, new LifeLog(), lifeStart.Memo, null);
         }
 
         // js: app/main.js:305

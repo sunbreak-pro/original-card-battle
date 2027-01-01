@@ -1,0 +1,199 @@
+// What a command battle is entered with, as it is being chosen (command_battle_v1 §7): one 流派 and up to four techniques of
+// each kind, each in one of the board's twelve places. The screen that shows it is Trial.Meta's PrepScene; the order of the
+// rules and the words is the prototype's (command-battle/game/game.js, prep, seatsOf and refill).
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CommandCore;
+
+namespace Depiction.Bridge
+{
+    /// <summary>One technique as the list of them shows it.</summary>
+    public sealed class TechniqueEntry
+    {
+        public string Id = "", Name = "", Lit = "", Lineage = "";
+        public CommandRole Role;
+
+        /// <summary>What it does, and the gap it reaches when it is aimed.</summary>
+        public string Text = "";
+    }
+
+    /// <summary>One 流派 as its row shows it.</summary>
+    public sealed class SchoolEntry
+    {
+        public string Id = "", Name = "", Way = "", SuitedTo = "", Stance = "", OwnNames = "";
+
+        /// <summary>The 派生技 of this 流派 found so far, out of all it has.</summary>
+        public int Found, Chains;
+        public IReadOnlyList<TechniqueEntry> Own = Array.Empty<TechniqueEntry>();
+    }
+
+    public sealed class TechniquePrep
+    {
+        public const int SeatsPerRole = CommandRules.SlotsPerKind;
+
+        private static readonly IReadOnlyDictionary<string, (string Way, string SuitedTo)> Words = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+        {
+            ["shadow"] = ("かわして、何度も斬る", "敵が2体以上の戦いに向く"),
+            ["iron"] = ("受け切って、重い一撃", "大きく打ってくる強敵との長い戦いに向く"),
+            ["water"] = ("離れて、数で削る", "近づきたくない相手との戦いに向く"),
+            ["moon"] = ("強化を重ね、守りを崩す", "1体を早く倒したい戦いに向く"),
+        };
+
+        private readonly Dictionary<string, IReadOnlyList<string>> _seatsOf = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        private readonly HashSet<string> _known;
+        private string[] _seats;
+
+        /// <param name="seats">The places kept for each 流派: twelve technique ids, null for an empty one. One that no longer fits the rules is filled up again.</param>
+        /// <param name="known">The 派生技 found so far.</param>
+        public TechniquePrep(string lineage, IReadOnlyDictionary<string, IReadOnlyList<string>> seats = null, IEnumerable<string> known = null)
+        {
+            _known = new HashSet<string>(known ?? Array.Empty<string>(), StringComparer.Ordinal);
+            if (seats != null)
+                foreach (KeyValuePair<string, IReadOnlyList<string>> kept in seats) _seatsOf[kept.Key] = kept.Value;
+            Lineage = LineageCatalog.Get(lineage).Id;
+            _seats = SeatsFor(Lineage);
+        }
+
+        public string Lineage { get; private set; }
+
+        /// <summary>The twelve places, four to a role in the order of <see cref="CommandRole"/>; null for an empty one.</summary>
+        public IReadOnlyList<string> Seats => _seats;
+
+        /// <summary>The places of every 流派 chosen so far, to be kept.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> Kept => _seatsOf;
+
+        public IReadOnlyList<string> Techniques => _seats.Where(id => id != null).ToList();
+
+        public bool Has(string id) => Array.IndexOf(_seats, id) >= 0;
+
+        public int CountOf(CommandRole role) => Techniques.Count(id => RoleOf(id) == role);
+
+        /// <summary>Changes the 流派, which comes back with the techniques it was left with. False when it is the one chosen.</summary>
+        public bool Choose(string lineage)
+        {
+            if (lineage == Lineage) return false;
+            _seatsOf[Lineage] = _seats.ToArray();
+            Lineage = LineageCatalog.Get(lineage).Id;
+            _seats = SeatsFor(Lineage);
+            return true;
+        }
+
+        /// <summary>Takes a technique, or puts it back. False when its role's places are full.</summary>
+        public bool Toggle(string id)
+        {
+            int at = Array.IndexOf(_seats, id);
+            if (at >= 0) _seats[at] = null;
+            else if (!LineageCatalog.MayTake(new[] { Lineage }, id) || CountOf(RoleOf(id)) >= SeatsPerRole) return false;
+            else Seat(_seats, id);
+            _seatsOf[Lineage] = _seats.ToArray();
+            return true;
+        }
+
+        /// <summary>
+        /// Puts a technique in a place. One already on the board changes places with what stands there; one from the list takes
+        /// its place, and is refused when its role would be one too many.
+        /// </summary>
+        public bool Stand(string id, int seat)
+        {
+            int from = Array.IndexOf(_seats, id);
+            string there = _seats[seat];
+            if (from >= 0) _seats[from] = there;
+            else if (!LineageCatalog.MayTake(new[] { Lineage }, id) || _seats.Count(s => s != null && s != there && RoleOf(s) == RoleOf(id)) >= SeatsPerRole) return false;
+            _seats[seat] = id;
+            _seatsOf[Lineage] = _seats.ToArray();
+            return true;
+        }
+
+        /// <summary>The techniques stand elsewhere than they would on their own.</summary>
+        public bool Rearranged => !_seats.SequenceEqual(SeatsOf(null, Techniques));
+
+        /// <summary>Puts the chosen techniques back where they would stand on their own.</summary>
+        public void Reset()
+        {
+            _seats = SeatsOf(null, Techniques);
+            _seatsOf[Lineage] = _seats.ToArray();
+        }
+
+        /// <summary>Why the fight cannot be entered yet; "" when it can.</summary>
+        public string Lacks =>
+            CountOf(CommandRole.Attack) == 0 ? "アタックを1つ以上選んでください。"
+            : !Techniques.Select(CommandCatalog.Get).Any(c => c.Move > 0 || c.Dash > 0) ? "前へ出る技がありません。袈裟斬りなどを入れてください。"
+            : "";
+
+        public CommandKit Kit() => KitOf(Lineage, _seats, _known);
+
+        /// <summary>A 流派 with the techniques of these places.</summary>
+        public static CommandKit KitOf(string lineage, IReadOnlyList<string> seats, IEnumerable<string> known = null) =>
+            new CommandKit(new[] { lineage }, seats.Where(id => id != null).ToList(), known, seats: seats);
+
+        public IReadOnlyList<SchoolEntry> Schools => LineageCatalog.All.Select(l => new SchoolEntry
+        {
+            Id = l.Id, Name = l.Name, Way = Words[l.Id].Way, SuitedTo = Words[l.Id].SuitedTo,
+            Stance = CommandText.StanceName(l.Stance) + ": " + CommandText.StanceText(l.Stance),
+            OwnNames = string.Join("・", l.Commands.Select(CommandText.NameOf)),
+            Found = l.Chains.Count(_known.Contains), Chains = l.Chains.Count, Own = l.Commands.Select(Entry).ToList(),
+        }).ToList();
+
+        /// <summary>What the list says of a technique.</summary>
+        
+        /// <summary>The techniques any 流派 may take.</summary>
+        public static IReadOnlyList<TechniqueEntry> Common => LineageCatalog.Common.Select(Entry).ToList();
+
+        /// <summary>Whether a fight may be entered with these places: twelve, holding techniques of the 流派 or common, each once, and no role over its four.</summary>
+        public static bool MayCarry(string lineage, IReadOnlyList<string> seats)
+        {
+            if (seats == null || seats.Count != CommandSeats.Count) return false;
+            List<string> held = seats.Where(id => id != null).ToList();
+            return held.Count > 0 && held.Distinct().Count() == held.Count && held.All(id => CommandCatalog.Basic.Any(c => c.Id == id))
+                && held.All(id => LineageCatalog.MayTake(new[] { lineage }, id)) && CommandRules.OverfullKinds(held).Count == 0;
+        }
+
+        /// <summary>
+        /// The place of each technique: the one <paramref name="kept"/> gives it, and for the rest the first empty one of its
+        /// role's four, from the one that steps back to the one that steps forward, or else the first empty one anywhere.
+        /// </summary>
+        public static string[] SeatsOf(IReadOnlyList<string> kept, IEnumerable<string> techniques)
+        {
+            List<string> rest = techniques.ToList();
+            var seats = new string[CommandSeats.Count];
+            for (int i = 0; kept != null && i < seats.Length && i < kept.Count; i++)
+                if (kept[i] != null && rest.Remove(kept[i])) seats[i] = kept[i];
+            foreach (string id in rest.OrderBy(id => CommandCatalog.Get(id).Move)) Seat(seats, id);
+            return seats;
+        }
+
+        /// <summary>The 流派 a technique belongs to; "" for one any of them may take.</summary>
+        public static string LineageOf(string id)
+        {
+            string chain = CommandCatalog.Get(id).ChainId;
+            return LineageCatalog.All.FirstOrDefault(l => chain == null ? l.Commands.Contains(id) : l.Chains.Contains(chain))?.Id ?? "";
+        }
+
+        /// <summary>What the list says of a technique.</summary>
+        public static TechniqueEntry Entry(string id)
+        {
+            CommandDef def = CommandCatalog.Get(id);
+            string reach = def.ReachMax == null ? "" : "　間合い " + (def.ReachMin == def.ReachMax ? def.ReachMin.ToString() : def.ReachMin + "〜" + def.ReachMax);
+            return new TechniqueEntry { Id = id, Name = def.Name, Role = RoleOf(id), Text = CommandText.Of(id) + reach, Lit = CommandText.LitOf(id), Lineage = LineageOf(id) };
+        }
+
+        private string[] SeatsFor(string lineage) =>
+            _seatsOf.TryGetValue(lineage, out IReadOnlyList<string> kept) && MayCarry(lineage, kept) ? kept.ToArray()
+                : SeatsOf(null, LineageCatalog.DeckOf(LineageCatalog.Get(lineage)));
+
+        // Its own role's first empty place; with those taken, the first empty one anywhere.
+        private static void Seat(string[] seats, string id)
+        {
+            int home = CommandSeats.Home(RoleOf(id), 0);
+            int at = Array.FindIndex(seats, home, SeatsPerRole, s => s == null);
+            seats[at >= 0 ? at : Array.IndexOf(seats, null)] = id;
+        }
+
+        private static CommandRole RoleOf(string id)
+        {
+            CommandKind kind = CommandCatalog.Get(id).Kind;
+            return kind == CommandKind.Attack ? CommandRole.Attack : kind == CommandKind.Guard ? CommandRole.Guard : CommandRole.Skill;
+        }
+    }
+}

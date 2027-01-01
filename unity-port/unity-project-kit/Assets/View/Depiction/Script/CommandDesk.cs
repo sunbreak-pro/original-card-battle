@@ -48,6 +48,10 @@ namespace Depiction
         /// <summary>段, 0〜3: the button is dressed up with it (command_battle_v1 §6.2).</summary>
         public int Rank;
         public CommandRole Role;
+        /// <summary>Its place on the board (<see cref="CommandSeats"/>).</summary>
+        public int Seat;
+        /// <summary>The 流派 whose plate it is carved on; empty for a technique any 流派 may take.</summary>
+        public string Lineage = "";
         public CommandIcon Icon;
         public string Number = "";
         /// <summary>Its 光る条件 holds now.</summary>

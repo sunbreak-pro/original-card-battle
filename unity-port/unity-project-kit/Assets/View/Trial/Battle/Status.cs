@@ -206,7 +206,7 @@ namespace Trial.Battle
             {
                 _guardIcon = PathGraphic.Make(_guardBadge, 0f, 0f, CommandRows.ShieldW, CommandRows.ShieldH, "shield");
                 _guardIcon.AddFill(CommandRows.Shield, DsTokens.Guard);
-                TextStyle on = CommandArt.Number(CommandRows.ShieldPx, Rgba.Hex(0x0c1d26)).WithLineHeight(CommandRows.ShieldH - 4f).WithAlign(TextAlign.Center);
+                TextStyle on = StoneArt.Number(CommandRows.ShieldPx, Rgba.Hex(0x0c1d26)).WithLineHeight(CommandRows.ShieldH - 4f).WithAlign(TextAlign.Center);
                 _guardNum = Label.Make(_guardBadge, "", on, 0f, 0f, CommandRows.ShieldW, CommandRows.ShieldH - 4f, "ocbg-battle-guard-num");
                 _hpNum.transform.SetSiblingIndex(_bar.GetSiblingIndex() + 1);
             }
@@ -503,7 +503,7 @@ namespace Trial.Battle
             return view;
         }
 
-        private static TextStyle CommandNumber(float px, Rgba ink, float line) => CommandArt.Number(px, ink).WithLineHeight(line).WithOutline(2f, Rgba.Hex(0x0b0d12));
+        private static TextStyle CommandNumber(float px, Rgba ink, float line) => StoneArt.Number(px, ink).WithLineHeight(line).WithOutline(2f, Rgba.Hex(0x0b0d12));
 
         /// <summary>The chip's own box takes the pointer (pointer-events: auto) and opens its 説明パネル.</summary>
         private ClickArea TakePointer(ChipView view)
@@ -818,7 +818,7 @@ namespace Trial.Battle
             if (_name == name) return;
             _name = name;
             if (_nameText) Ui.Remove(_nameText.rectTransform);
-            _nameText = Named ? Ocb.Text(_nameEl, name, _commands ? CommandArt.Body(CommandRows.NamePx, Rgba.White, 700).WithLineHeight(30f).WithWhiteSpace(WhiteSpace.NoWrap).WithOutline(2.5f, Rgba.Hex(0x0b0d12))
+            _nameText = Named ? Ocb.Text(_nameEl, name, _commands ? StoneArt.Body(CommandRows.NamePx, Rgba.White, 700).WithLineHeight(30f).WithWhiteSpace(WhiteSpace.NoWrap).WithOutline(2.5f, Rgba.Hex(0x0b0d12))
                 : Ocb.EdgedWord(StatusRows.NamePx, DsTokens.Ink), "span") : null;
             ShowWho(_who);
             LayoutName();

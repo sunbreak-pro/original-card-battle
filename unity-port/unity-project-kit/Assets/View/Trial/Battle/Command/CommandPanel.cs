@@ -17,26 +17,26 @@ namespace Trial.Battle
         public static RectTransform Of(RectTransform parent, CommandTile tile, float minW, float maxW)
         {
             string kind = tile.Role == CommandRole.Attack ? "アタック" : tile.Role == CommandRole.Guard ? "ガード" : "スキル";
-            var lines = new List<(string, Rgba)> { (tile.Text, CommandArt.Ink) };
-            if (tile.LitText.Length > 0) lines.Add((tile.LitText, tile.Lit ? CommandArt.Gold : CommandArt.Dim));
-            if (tile.ChainName.Length > 0) lines.Add(("つながる派生技: " + tile.ChainName, CommandArt.Gold));
-            if (tile.Refusal.Length > 0) lines.Add((tile.Refusal, CommandArt.Refusal));
+            var lines = new List<(string, Rgba)> { (tile.Text, StoneArt.Ink) };
+            if (tile.LitText.Length > 0) lines.Add((tile.LitText, tile.Lit ? StoneArt.Gold : StoneArt.Dim));
+            if (tile.ChainName.Length > 0) lines.Add(("つながる派生技: " + tile.ChainName, StoneArt.Gold));
+            if (tile.Refusal.Length > 0) lines.Add((tile.Refusal, StoneArt.Refusal));
             return Build(parent, tile.Name, kind, tile.Facts, lines, minW, maxW);
         }
 
         public static RectTransform Of(RectTransform parent, FoundChain chain, float minW, float maxW)
         {
             var facts = new List<CommandFact> { new CommandFact { Icon = CommandIcon.Stamina, Word = "スタミナ", Number = chain.Commands.Count.ToString() } };
-            var lines = new List<(string, Rgba)> { (string.Join(" → ", chain.CommandNames), CommandArt.Ink), (chain.Text, CommandArt.Ink) };
-            if (chain.Refusal.Length > 0) lines.Add((chain.Refusal, CommandArt.Refusal));
+            var lines = new List<(string, Rgba)> { (string.Join(" → ", chain.CommandNames), StoneArt.Ink), (chain.Text, StoneArt.Ink) };
+            if (chain.Refusal.Length > 0) lines.Add((chain.Refusal, StoneArt.Refusal));
             return Build(parent, chain.Name, chain.TierWord, facts, lines, minW, maxW);
         }
 
         private static RectTransform Build(RectTransform parent, string title, string kind, IReadOnlyList<CommandFact> facts,
             IReadOnlyList<(string Text, Rgba Color)> lines, float minW, float maxW)
         {
-            TextStyle head = CommandArt.Display(33f, CommandArt.Gold), small = CommandArt.Body(20f, CommandArt.Dim), body = CommandArt.Body(23f, CommandArt.Ink);
-            TextStyle number = CommandArt.Body(23f, CommandArt.Ink, 700);
+            TextStyle head = StoneArt.Display(33f, StoneArt.Gold), small = StoneArt.Body(20f, StoneArt.Dim), body = StoneArt.Body(23f, StoneArt.Ink);
+            TextStyle number = StoneArt.Body(23f, StoneArt.Ink, 700);
             small.WhiteSpace = WhiteSpace.NoWrap;
             float headW = Ocb.TextWidth(title, head), kindW = Ocb.TextWidth(kind, small);
             float widest = headW + 24f + kindW;

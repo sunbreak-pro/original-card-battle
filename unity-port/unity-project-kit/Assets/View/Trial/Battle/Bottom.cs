@@ -177,7 +177,7 @@ namespace Trial.Battle
                 _glow = UiNode.Of(glow);
                 if (_stone)
                 {
-                    _plate = CommandArt.LayPlate(_el, StonePlate.Plain, _node.W, _node.H, 24f);
+                    _plate = StoneArt.LayPlate(_el, StonePlate.Plain, _node.W, _node.H, 24f);
                     _plate.transform.SetAsFirstSibling();
                 }
                 else env.Frame.EndTurnPlate(_el, _node.W, _node.H);
@@ -212,7 +212,7 @@ namespace Trial.Battle
             if (_el) Ocb.Restyle(_el, Css());
             bool lit = _hover && !_enemyTurn && !_over;
             if (_glow) _glow.Visible = lit && !_stone;
-            if (_plate) _plate.Art = CommandArt.Plate(lit ? StonePlate.Hot : StonePlate.Plain);
+            if (_plate) _plate.Art = StoneArt.Plate(lit ? StonePlate.Hot : StonePlate.Plain);
         }
 
         // js: scenes/battle/hud/bottom.js:140

@@ -303,7 +303,7 @@ namespace Trial.Bridge.Tests
             HeaderFigure hp = HeaderBand.OutOf(38, 50);
             Assert.That((hp.Lead, hp.Number, hp.Tail), Is.EqualTo(("", "38", "/50")));
             Assert.That(hp.Text, Is.EqualTo("38/50"));
-            Assert.That(HeaderBand.OutOf(8, 12).Text, Is.EqualTo("8 / 12"), "the stamina's real maximum, a temporary rise included");
+            Assert.That(HeaderBand.OutOf(8, 12).Text, Is.EqualTo("8/12"), "the stamina's real maximum, a temporary rise included");
             Assert.That(HeaderBand.TurnTag(3), Is.EqualTo("ターン 3"));
             Assert.That(HeaderBand.FightTag(2, 3), Is.EqualTo("連戦 2 / 3"));
             Assert.That(HeaderBand.Count(20), Is.EqualTo("20"));

@@ -41,6 +41,29 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
+        public void TheTechniquesChosenForTheDescent_AreFoughtWith_AndThoseOfAnotherSchoolDoNotLoad()
+        {
+            LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(8));
+            var few = new string[12];
+            (few[0], few[5], few[6], few[11]) = ("kesa", "over", "focus", "press");
+            LifeStartData start = Clone(Life.MakeStart(ls, Plain(ls), "moon", few));
+            Assert.That(Life.LifeSetup(start).Expedition.Commands.Commands, Is.EqualTo(new[] { "kesa", "over", "focus", "press" }));
+            JsonObject json = start.ToJson();
+            json["lineage"] = "water";
+            Assert.Throws<SaveFormatException>(() => LifeStartData.FromJson(json));
+        }
+
+        [Test]
+        public void TheBoardsPlacesAreKeptWithTheSettings()
+        {
+            var prep = new TechniquePrep("water");
+            prep.Toggle(prep.Techniques[0]);
+            var store = new MemoryKeyValueStore();
+            Save.WriteSettings(store, new TrialSettings { Seats = prep.Kept });
+            Assert.That(new TechniquePrep("water", TrialSettings.Load(store).Seats).Seats, Is.EqualTo(prep.Seats));
+        }
+
+        [Test]
         public void AnEncountersNextFight_KnowsTheChainsTheLastOneFound()
         {
             CommandKit kit = CommandKit.Of("shadow").After(new[] { new ChainSetOff(ChainCatalog.Get("c_shadow"), 1, 2) });

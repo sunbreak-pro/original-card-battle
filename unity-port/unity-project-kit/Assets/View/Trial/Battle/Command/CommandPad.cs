@@ -147,12 +147,11 @@ namespace Trial.Battle
         {
             foreach (Tile t in _tiles) Ui.Remove(t.El);
             _tiles.Clear();
-            IReadOnlyList<StageBox> boxes = CommandLayout.Tiles(tiles);
             for (int i = 0; i < tiles.Count; i++)
             {
-                StageBox b = boxes[i];
+                StageBox b = CommandLayout.Seat(tiles[i].Seat);
                 RectTransform el = Ui.Div(_board, "command " + tiles[i].Id, b.X, b.Y, b.W, b.H);
-                _tiles.Add(new Tile { Of = tiles[i], Box = b, El = el, Plate = CommandArt.LayPlate(el, StonePlate.Plain, b.W, b.H), Fittings = CommandArt.LayRank(el, b.W, b.H) });
+                _tiles.Add(new Tile { Of = tiles[i], Box = b, El = el, Plate = StoneArt.LayPlate(el, StonePlate.Plain, b.W, b.H), Fittings = CommandArt.LayRank(el, b.W, b.H) });
             }
         }
 
@@ -165,7 +164,7 @@ namespace Trial.Battle
             {
                 tile.Shown = plate;
                 tile.Rank = now.Rank;
-                tile.Plate.Art = CommandArt.Plate(plate);
+                tile.Plate.Art = StoneArt.Plate(plate, now.Lineage);
                 tile.Fittings.Art = CommandArt.Rank(now.Rank, plate);
                 UiNode.Of(tile.Fittings).Opacity = plate == StonePlate.Off ? .45f : 1f;
             }
@@ -178,8 +177,8 @@ namespace Trial.Battle
             tile.Key = key;
             if (tile.Words) Ui.Remove(tile.Words);
             tile.Words = Ui.Div(tile.El, "words", 0f, 0f, tile.Box.W, tile.Box.H);
-            Rgba ink = !now.Usable ? CommandArt.Dim : paper ? CommandArt.Paper : now.Lit ? CommandArt.Gold : CommandArt.Ink;
-            TextStyle number = CommandArt.Number(20f, !now.Usable ? CommandArt.Dim : ToneOf(now.Icon, paper));
+            Rgba ink = !now.Usable ? StoneArt.Dim : paper ? StoneArt.Paper : now.Lit ? StoneArt.Gold : StoneArt.Ink;
+            TextStyle number = StoneArt.Number(20f, !now.Usable ? StoneArt.Dim : ToneOf(now.Icon, paper));
             float right = tile.Box.W - TilePad;
             if (now.Number.Length > 0)
             {
@@ -189,16 +188,16 @@ namespace Trial.Battle
             }
             right -= TileIcon;
             CommandArt.LayIcon(tile.Words, now.Icon, !now.Usable ? IconInk.Grey : paper ? IconInk.Paper : IconInk.Color, right, (tile.Box.H - TileIcon) / 2f, TileIcon);
-            Fitted(tile.Words, now.Name, CommandArt.Display(24f, ink), TilePad, right - 4f - TilePad, tile.Box.H);
+            Fitted(tile.Words, now.Name, StoneArt.Display(24f, ink), TilePad, right - 4f - TilePad, tile.Box.H);
         }
 
         private static Rgba ToneOf(CommandIcon icon, bool paper)
         {
             switch (icon)
             {
-                case CommandIcon.Attack: return paper ? CommandArt.PaperLoss : CommandArt.Loss;
-                case CommandIcon.Guard: return paper ? CommandArt.PaperGuard : CommandArt.Guard;
-                default: return paper ? CommandArt.PaperGain : CommandArt.Gain;
+                case CommandIcon.Attack: return paper ? StoneArt.PaperLoss : StoneArt.Loss;
+                case CommandIcon.Guard: return paper ? StoneArt.PaperGuard : StoneArt.Guard;
+                default: return paper ? StoneArt.PaperGain : StoneArt.Gain;
             }
         }
 
@@ -229,8 +228,8 @@ namespace Trial.Battle
                 StageBox b = boxes[i];
                 bool off = chains[i].Refusal.Length > 0, slim = b.W < 135f;
                 RectTransform el = Ui.Div(_foundRow, "found " + chains[i].Id, b.X, b.Y, b.W, b.H);
-                var made = new Chain { Of = chains[i], Box = b, El = el, Plate = CommandArt.LayPlate(el, off ? StonePlate.Off : StonePlate.Pale, b.W, b.H) };
-                TextStyle number = CommandArt.Number(18f, off ? CommandArt.Dim : CommandArt.PaperGain);
+                var made = new Chain { Of = chains[i], Box = b, El = el, Plate = StoneArt.LayPlate(el, off ? StonePlate.Off : StonePlate.Pale, b.W, b.H) };
+                TextStyle number = StoneArt.Number(18f, off ? StoneArt.Dim : StoneArt.PaperGain);
                 string n = chains[i].Commands.Count.ToString();
                 float right = b.W - 11f - Ocb.TextWidth(n, number);
                 Label.Make(el, n, number, right, (b.H - number.LineHeight) / 2f, 20f, number.LineHeight);
@@ -239,7 +238,7 @@ namespace Trial.Battle
                     right -= FoundIcon + 3f;
                     CommandArt.LayIcon(el, CommandIcon.Stamina, off ? IconInk.Grey : IconInk.Paper, right, (b.H - FoundIcon) / 2f, FoundIcon);
                 }
-                Fitted(el, chains[i].Name, CommandArt.Display(21f, off ? CommandArt.Dim : CommandArt.Paper), 11f, right - 14f, b.H);
+                Fitted(el, chains[i].Name, StoneArt.Display(21f, off ? StoneArt.Dim : StoneArt.Paper), 11f, right - 14f, b.H);
                 _found.Add(made);
             }
         }
@@ -351,8 +350,8 @@ namespace Trial.Battle
             Play("grab");
             Gone(ref _fire);
             Gone(ref _quit);
-            _fire = Button(CommandLayout.Fire, "発動", 38f, StonePlate.Pale, CommandArt.Paper);
-            _quit = Button(CommandLayout.Quit, "やめる", 24f, StonePlate.Plain, CommandArt.Ink);
+            _fire = Button(CommandLayout.Fire, "発動", 38f, StonePlate.Pale, StoneArt.Paper);
+            _quit = Button(CommandLayout.Quit, "やめる", 24f, StonePlate.Plain, StoneArt.Ink);
             Draw();
             ShowFound();
         }
@@ -360,8 +359,8 @@ namespace Trial.Battle
         private RectTransform Button(StageBox b, string word, float size, StonePlate plate, Rgba ink)
         {
             RectTransform el = Ui.Div(_board, "command-button", b.X, b.Y, b.W, b.H);
-            CommandArt.LayPlate(el, plate, b.W, b.H);
-            TextStyle st = CommandArt.Display(size, ink);
+            StoneArt.LayPlate(el, plate, b.W, b.H);
+            TextStyle st = StoneArt.Display(size, ink);
             float w = Ocb.TextWidth(word, st);
             Label.Make(el, word, st, (b.W - w) / 2f, (b.H - st.LineHeight) / 2f, w + 2f, st.LineHeight);
             Unwaited(HudUtil.ScaleTo(_env.Clock, el, .8f, 1f, 160f));
@@ -419,7 +418,7 @@ namespace Trial.Battle
         {
             Gone(ref _say);
             StageBox b = _tiles.First(t => t.Of.Id == id).Box;
-            TextStyle st = CommandArt.Body(24f, ok ? CommandArt.Ink : Rgba.Hex(0xffd9d2), 700);
+            TextStyle st = StoneArt.Body(24f, ok ? StoneArt.Ink : Rgba.Hex(0xffd9d2), 700);
             float w = Ocb.TextWidth(text, st) + 28f, h = 42f, x = Mathf.Clamp(b.X + b.W / 2f - w / 2f, 12f, L.W - 12f - w);
             _say = BoxGraphic.Make(_env.Layer.Over, ok ? SayOkCss : SayCss, x, b.Y - h * .62f, w, h, "command-say").rectTransform;
             UiNode.Of(_say).PointerEvents = PointerEvents.None;
@@ -689,7 +688,7 @@ namespace Trial.Battle
         {
             HideRefusal();
             if (string.IsNullOrEmpty(text)) return;
-            TextStyle st = CommandArt.Body(24f, CommandArt.Refusal, 700);
+            TextStyle st = StoneArt.Body(24f, StoneArt.Refusal, 700);
             float w = Ocb.TextWidth(text, st) + 36f;
             _refusal = BoxGraphic.Make(_env.Layer.Over, SayCss, (L.W - w) / 2f, CommandLayout.BoardTop - 56f, w, 44f, "command-refusal").rectTransform;
             UiNode.Of(_refusal).PointerEvents = PointerEvents.None;
