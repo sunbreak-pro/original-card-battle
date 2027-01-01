@@ -238,7 +238,7 @@ namespace Depiction.Bridge
             {
                 Id = def.Id, Name = def.Name, Rank = rank, Lineage = TechniquePrep.LineageOf(def.Id), Role = RoleOf(def.Kind), Target = target,
                 Lit = look.Lit, ChainName = look.Chain?.Name ?? "", Verdict = VerdictOf(refusal), Refusal = RefusalWord(VerdictOf(refusal)),
-                Text = CommandText.Of(def.Id), LitText = CommandText.LitOf(def.Id),
+                Text = CommandText.Of(def.Id, rank), LitText = CommandText.LitOf(def.Id),
             };
             int steps = CommandLoop.MoveOf(shown.Core, def);
             (tile.Icon, tile.Number) = BadgeOf(def, look, steps);

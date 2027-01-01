@@ -26,7 +26,7 @@ namespace Depiction.Bridge
             ["deflect"] = ("Guard 5。相手の次の攻撃を -3", "隣（間合い 0）なら Guard +3"),
             ["walk"] = ("Guard 5。前へ 1 マス", "間合い 2 以上からなら Guard +3"),
             ["yield"] = ("Guard 5。後ろへ 1 マス", "間合い 1 以下からなら Guard +3"),
-            ["knot"] = ("Guard 3。このターンに先に使った技 1 つにつき +3（最大 +9）", "先に 3 つ使うと最大になる"),
+            ["knot"] = ("Guard 3。先に使った技 1 つにつき +3（最大 +9）", "先に 3 つ使うと最大になる"),
             ["focus"] = ("次の攻撃が +5", ""),
             ["shadow"] = ("前へ 3 マス。Guard 2", "間合い 3 以上からなら Guard +4"),
             ["leap"] = ("後ろへ 3 マス。Guard 2", "隣（間合い 0）からなら Guard +4"),
@@ -115,6 +115,22 @@ namespace Depiction.Bridge
         };
 
         public static string Of(string commandId) => Techniques[commandId].Does;
+
+        /// <summary>The same words with the numbers that grow with use as they stand at <paramref name="rank"/> (command_battle_v1 §6.2).</summary>
+        public static string Of(string commandId, int rank)
+        {
+            string does = Of(commandId);
+            if (rank <= 0) return does;
+            CommandDef def = CommandCatalog.Get(commandId);
+            int grown = rank * CommandRules.RankAdd;
+            string Grow(string text, int number, string before, string after, int add) =>
+                number > 0 ? text.Replace(before + number + after, before + (number + add) + after) : text;
+            does = Grow(does, def.Power, "", " ダメージ", grown);
+            if (def.ChainId == null) does = Grow(does, def.Guard ?? 0, "Guard ", "", grown);
+            does = Grow(does, def.Focus, "次の攻撃が +", "", grown);
+            does = Grow(does, def.Riposte, "受けたら ", " 返す", grown);
+            return Grow(does, def.Dulls, "次の攻撃を -", "", rank);
+        }
         public static string LitOf(string commandId) => Techniques[commandId].Lit;
         public static string OfChain(string chainId) => Chains[chainId];
         public static string StanceName(CommandStance stance) => Stances.TryGetValue(stance, out var s) ? s.Name : "";
