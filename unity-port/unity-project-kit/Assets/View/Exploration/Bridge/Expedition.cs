@@ -312,7 +312,8 @@ namespace Exploration.Bridge
                 state.Hp, state.MaxHp, state.Stamina, state.MaxStamina,
                 disclosure, Mastery.MasteredDeck(_deck), Tools, seed, _limits, // Trial extension: the life's limits, the items, the moves seen
                 BattleItems.Of(state.Loadout), Trial ? Moves : null,
-                ExplorationReducer.StrengthOn(state, session.PendingBattleNode), Commands);
+                ExplorationReducer.StrengthOn(state, session.PendingBattleNode), Commands,
+                state.BaseMaxStamina - StaminaRules.BaseMaxStamina);
         }
 
         /// <summary>Starts the battle of the node that waits on one. Null when none waits.</summary>

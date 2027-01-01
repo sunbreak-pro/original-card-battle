@@ -112,7 +112,7 @@ namespace Trial.Script.Tests
             Assert.That(turn, Does.Contain($"{Constants.ReserveThreshold} 以上残っていれば、Guard が {Constants.ReserveGuard} 増える"));
             Assert.That(Text(PlayGuide.CarryPageId, "戦闘の初めに戻るもの"), Does.Contain($"ふだん {CommandCore.CommandRules.FirstTurnStamina} から")
                 .And.Contain($"{CommandCore.CommandRules.FreshFrom} 以上なら {CommandCore.CommandRules.FirstTurnFor(CommandCore.CommandRules.FreshFrom)}、{CommandCore.CommandRules.TiredTo} 以下なら {CommandCore.CommandRules.FirstTurnFor(CommandCore.CommandRules.TiredTo)} から")
-                .And.Contain($"（{CommandCore.CommandRules.MaxStaminaLeast}〜{CommandCore.CommandRules.MaxStaminaMost}）"));
+                .And.Contain($"その探索だけの増減は {CommandCore.CommandRules.RunSwing} まで").And.Contain($"いちばん多くて {CommandCore.CommandRules.GrownMaxStamina}"));
             int[] uses = { 10, 30, 70 };
             Assert.That(uses.Select(n => (CommandCore.CommandRules.RankAt(n - 1), CommandCore.CommandRules.RankAt(n))), Is.EqualTo(new[] { (0, 1), (1, 2), (2, 3) }));
             Assert.That(Text(PlayGuide.GrowthPageId, "使うほど育つ"), Does.Contain("10 回・30 回・70 回"));

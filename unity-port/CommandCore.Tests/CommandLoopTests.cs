@@ -138,12 +138,55 @@ namespace CommandCore.Tests
         [TestCase(12, 12, 5, 8)]
         [TestCase(8, 8, 4, 4)]
         [TestCase(20, 20, 5, 8)]
-        public void WhatTheMapLeftSetsTheFirstTurnAndTheMaximum(int? left, int mapMax, int first, int most)
+        [TestCase(11, 11, 5, 7, 1)]
+        [TestCase(14, 14, 5, 10, 4)]
+        [TestCase(16, 16, 5, 10, 4)]
+        [TestCase(12, 12, 5, 8, 4)]
+        public void WhatTheMapLeftSetsTheFirstTurnAndTheMaximum(int? left, int mapMax, int first, int most, int grown = 0)
         {
             var rng = new SeededRng(1);
-            var setup = new BattleSetup(Enemies.MushroomFolk, Array.Empty<CardInstance>(), FieldCells: 8, PlayerMaxStamina: mapMax, PlayerStartStamina: left);
+            var setup = new BattleSetup(Enemies.MushroomFolk, Array.Empty<CardInstance>(), FieldCells: 8, PlayerMaxStamina: mapMax, PlayerStartStamina: left) { GrownStamina = grown };
             var player = CommandLoop.BeginTurn(CommandLoop.Start(setup, Nine, rng).State, rng).State.Core.Player;
             Assert.That((player.Stamina, player.MaxStamina), Is.EqualTo((Math.Min(first, most), most)));
+        }
+
+        private static CommandBattle WithWords(CommandBattle battle, params (StatusKind Kind, int Stacks)[] words) =>
+            battle with { Core = battle.Core with { Player = battle.Core.Player with { Statuses = StatusSet.Of(words) } } };
+
+        [Test]
+        public void AWordOnThePlayerRunsDownAsTheirTurnEndsAndNotAsItStarts()
+        {
+            var rng = new SeededRng(1);
+            var battle = WithWords(Boards.Open("wait", 1, 1, new[] { "focus" }), (StatusKind.Bleed, 2), (StatusKind.Slow, 2), (StatusKind.Fatigue, 1));
+            int hp = battle.Core.Player.Hp;
+
+            var ended = CommandLoop.EndTurn(battle, rng).State;
+            var words = ended.Core.Player.Statuses;
+            Assert.That((ended.Core.Player.Hp, words.Stacks(StatusKind.Bleed), words.Stacks(StatusKind.Slow), words.Stacks(StatusKind.Fatigue)), Is.EqualTo((hp - 4, 1, 1, 0)));
+            var next = CommandLoop.BeginTurn(ended, rng).State;
+            Assert.That((next.Core.Player.Hp, next.Core.Player.Statuses), Is.EqualTo((hp - 4, words)));
+        }
+
+        [Test]
+        public void BleedingOutEndsTheBattleBeforeTheEnemyActs()
+        {
+            var battle = WithWords(Boards.Open("hit", 1, 1, new[] { "focus" }), (StatusKind.Bleed, 1));
+            battle = battle with { Core = battle.Core with { Player = battle.Core.Player with { Hp = 2 } } };
+            var step = CommandLoop.EndTurn(battle, new SeededRng(1));
+            Assert.That(step.State.Core.Result, Is.EqualTo(GameResult.Lost));
+            Assert.That(step.Events.OfType<ActionExecuted>(), Is.Empty);
+        }
+
+        [Test]
+        public void AnEnemyBleedsAsThePlayersTurnEndsAndLosesItsWordsAsItsOwnDoes()
+        {
+            var battle = Boards.Open("step", 1, 1, new[] { "focus" });
+            var body = battle.Core.Enemies[0].Body;
+            battle = battle with { Core = battle.Core.WithEnemy(0, body with { Statuses = StatusSet.Of((StatusKind.Bleed, 1), (StatusKind.Slow, 1), (StatusKind.MorningMist, 1)) }) };
+            var step = CommandLoop.EndTurn(battle, new SeededRng(1));
+            var after = step.State.Core.Enemies[0].Body;
+            Assert.That((after.Hp, after.Cell, after.Statuses), Is.EqualTo((body.Hp - 2, body.Cell, StatusSet.Empty)), "it was slowed in the phase that ended");
+            Assert.That(step.Events.ToList().FindIndex(e => e is StatusHpChanged), Is.LessThan(step.Events.ToList().FindIndex(e => e is TurnEnded)));
         }
 
         [Test]

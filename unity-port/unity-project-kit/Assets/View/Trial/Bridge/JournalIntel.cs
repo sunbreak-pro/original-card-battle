@@ -208,7 +208,7 @@ namespace Trial.Bridge
         /// </summary>
         // js: app/intel.js:185
         public IReadOnlyList<JournalPage> Pages(int layer, bool surveyed) =>
-            _ex == null ? Array.Empty<JournalPage>() : EnemyPages.Known(LevelOf, _ex.Moves);
+            _ex == null ? Array.Empty<JournalPage>() : EnemyPages.Known(LevelOf, _ex.Moves, _ex.Commands != null);
 
         private static string KeyOf(int life, int layer) =>
             life.ToString(CultureInfo.InvariantCulture) + ":" + layer.ToString(CultureInfo.InvariantCulture);

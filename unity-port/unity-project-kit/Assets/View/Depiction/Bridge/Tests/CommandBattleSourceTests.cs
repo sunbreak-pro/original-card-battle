@@ -47,9 +47,9 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheLaunchsStaminaSetsHowTheFightOpens()
         {
-            var launch = new BattleLaunch { EnemyId = "shadow_hound", StartGap = 3, StartStamina = 9, MaxStamina = 12 };
+            var launch = new BattleLaunch { EnemyId = "shadow_hound", StartGap = 3, StartStamina = 9, MaxStamina = 14, GrownStamina = 4 };
             CommandBattleSource source = Opened(CommandBattleSource.Start(launch.BuildSetup(), CommandKit.Of("shadow"), 7));
-            Assert.That((source.Frame.Player.Stamina, source.Frame.Player.StaminaMax), Is.EqualTo((5, 8)));
+            Assert.That((source.Frame.Player.Stamina, source.Frame.Player.StaminaMax), Is.EqualTo((5, 10)));
         }
 
         [Test]
@@ -134,9 +134,22 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
+        public void TheWoundBleedsInTheTurnEndsEvent()
+        {
+            CommandBattleSource source = Fight("shadow_hound", "iron");
+            var bled = new List<DepictionEventKind>();
+            while (!source.Finished)
+            {
+                DepictionEvent ev = source.WaitingForPlayer ? source.EndTurn() : source.AdvanceAuto();
+                if (ev.Cues.Any(c => c.Kind == CueKind.HpChange && c.Text == "出血")) bled.Add(ev.Kind);
+            }
+            Assert.That(bled, Is.Not.Empty.And.All.EqualTo(DepictionEventKind.TurnEnd));
+        }
+
+        [Test]
         public void TheRaisedAttackIsCalled剣気_AndThePanelSaysWhatItMeans()
         {
-            foreach (CommandDef def in CommandCatalog.Basic.Where(def => def.Focus > 0)) Assert.That(CommandText.Of(def.Id), Does.Contain("剣気 +" + def.Focus), def.Id);
+            foreach (CommandDef def in CommandCatalog.Basic.Where(def => def.Focus > 0)) Assert.That(CommandText.Of(def.Id), Does.Contain("剣気 " + def.Focus), def.Id);
             Assert.That(CommandText.NotesOf(CommandText.Of("focus")), Has.Count.EqualTo(1).And.Some.StartWith("剣気: "));
             Assert.That(CommandText.NotesOf(CommandText.Of("deflect")), Has.Count.EqualTo(1).And.Some.StartWith("威圧: "));
             Assert.That(CommandText.NotesOf(CommandText.Of("kesa")), Is.Empty);

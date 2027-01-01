@@ -15,8 +15,13 @@ namespace Depiction.Bridge
         public const string BossGroup = "ボス専用";
         public const string BrokenLabel = "崩し中";
 
+        // command_battle_v1 §3.2.
+        private static readonly string BleedAtTurnEnd = "あなたのターンの終わりに HP −" + Constants.BleedPerStack + "×スタック";
+        private static readonly string SlowAtTurnEnd = "自分が動くマスと、自分が押す / 引くマスが " + Statuses.SlowCellsPerMove + " 減る";
+        private const string DecayAtTurnEnd = "付いた側のターンの終わりに 1 減る";
+
         /// <summary>§7.3: the chip for one status word and its stacks, panel text included.</summary>
-        public static StatusChip Chip(StatusKind kind, int stacks)
+        public static StatusChip Chip(StatusKind kind, int stacks, bool atTurnEnd = false)
         {
             ChipKind family = KindOf(kind);
             return new StatusChip
@@ -26,8 +31,8 @@ namespace Depiction.Bridge
                 Kind = family,
                 Title = kind.ToLabel() + " " + stacks,
                 Group = GroupWord(family),
-                Effect = Effect(kind, stacks),
-                Decay = Decay(kind),
+                Effect = Effect(kind, stacks, atTurnEnd),
+                Decay = Decay(kind, atTurnEnd),
             };
         }
 
@@ -123,8 +128,12 @@ namespace Depiction.Bridge
         /// turn also says what it does at the stacks held now. The bosses' words are provisional until
         /// #88 writes them; they follow the core's own reading (BattleCore Types / Statuses).
         /// </summary>
-        public static string Effect(StatusKind kind, int stacks)
+        /// <param name="atTurnEnd">BattleState.TicksAtTurnEnd of the battle it is read in.</param>
+        public static string Effect(StatusKind kind, int stacks, bool atTurnEnd = false)
         {
+            if (atTurnEnd && kind == StatusKind.Bleed) return BleedAtTurnEnd + "（いまは −" + Constants.BleedPerStack * stacks + "）";
+            if (atTurnEnd && kind == StatusKind.Slow) return SlowAtTurnEnd;
+            if (atTurnEnd && kind == StatusKind.Festering) return "出血が減らない";
             switch (kind)
             {
                 case StatusKind.Bleed:
@@ -181,8 +190,9 @@ namespace Depiction.Bridge
         }
 
         /// <summary>§7.3 減り方, from the word's decay type (Statuses.DecayOf). 見切り keeps its stack when no Guard took the blow.</summary>
-        public static string Decay(StatusKind kind)
+        public static string Decay(StatusKind kind, bool atTurnEnd = false)
         {
+            if (atTurnEnd && Statuses.DecayOf(kind) == StatusDecay.OnTurn && !Statuses.IsOwn(kind)) return DecayAtTurnEnd;
             if (kind == StatusKind.Parry) return "効くと 1 減る（Guard 0 で受けたときは減らない）";
             switch (Statuses.DecayOf(kind))
             {

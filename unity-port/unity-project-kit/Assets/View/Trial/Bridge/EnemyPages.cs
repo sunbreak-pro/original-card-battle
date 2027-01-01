@@ -452,7 +452,7 @@ namespace Trial.Bridge
         /// row for each action seen (<paramref name="moves"/>, by enemy id), named and worded as its omen's hover, and how
         /// many are still to be seen. At 開示度 2 every action stands there.
         /// </summary>
-        public static JournalPage Page(string enemyId, int disclosure, IReadOnlyDictionary<string, IReadOnlyList<string>> moves)
+        public static JournalPage Page(string enemyId, int disclosure, IReadOnlyDictionary<string, IReadOnlyList<string>> moves, bool commands = false)
         {
             JournalPage page = Page(enemyId, disclosure);
             IReadOnlyDictionary<string, EnemyActionDef> all = Enemies.ById(enemyId).Actions;
@@ -461,15 +461,15 @@ namespace Trial.Bridge
             List<EnemyActionDef> known = all.Values
                 .Where(a => disclosure >= AtObservation || (seen != null && seen.Contains(a.Id))).ToList();
             IEnumerable<JournalRow> rows = page.Rows
-                .Concat(known.Select(a => new JournalRow(MoveLabel(a.Name), string.Join("\n", OmenText.Lines(a, null)))));
+                .Concat(known.Select(a => new JournalRow(MoveLabel(a.Name), string.Join("\n", OmenText.Lines(a, null, commands)))));
             if (known.Count < all.Count) rows = rows.Append(new JournalRow(UnseenMovesLabel, UnseenMoves(all.Count - known.Count)));
             return new JournalPage(page.Id, page.Tab, page.Title, rows.ToList(), page.Disclosure);
         }
 
         /// <summary>The pages of every enemy a journal knows (開示度 ≥ 1), in roster order.</summary>
-        public static IReadOnlyList<JournalPage> Known(Func<string, int> levelOf, IReadOnlyDictionary<string, IReadOnlyList<string>> moves) =>
+        public static IReadOnlyList<JournalPage> Known(Func<string, int> levelOf, IReadOnlyDictionary<string, IReadOnlyList<string>> moves, bool commands = false) =>
             Enemies.All.Where(def => Has(def.Id) && levelOf(def.Id) >= 1)
-                .Select(def => Page(def.Id, Math.Min(JournalPage.MaxDisclosure, levelOf(def.Id)), moves)).ToList();
+                .Select(def => Page(def.Id, Math.Min(JournalPage.MaxDisclosure, levelOf(def.Id)), moves, commands)).ToList();
 
         public static string MoveLabel(string name) => "技　" + name;
 
