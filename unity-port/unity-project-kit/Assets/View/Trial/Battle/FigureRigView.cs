@@ -113,6 +113,9 @@ namespace Trial.Battle
         /// <summary>The motion of the blows to come (TechniqueMotions), or null for the one cut.</summary>
         public string Motion { get; set; }
 
+        /// <summary>FigureRig.Played.</summary>
+        public float Played => _rig.Played;
+
         /// <summary>The next attack is strengthened, and the colour of the light that shows it.</summary>
         public bool Strengthened { get; set; }
         public StrengthTone Tone { get; set; }

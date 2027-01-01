@@ -44,6 +44,7 @@ namespace Depiction
         {
             if (id == null) return null;
             if (id == "ford" && stepsBack) return "ford_b";
+            if (stepsBack && Rows.ContainsKey(id + "_x")) return id + "_x"; // driven back by an enemy that cannot be pushed
             if (Finish.TryGetValue(id, out string finish)) return finish;
             return Rows.ContainsKey(id) ? id : null;
         }
@@ -82,7 +83,10 @@ namespace Depiction
             string[] parts = row.Keys.Split(';');
             var keys = new FigureRig.Key[parts.Length];
             for (int i = 0; i < parts.Length; i++) keys[i] = KeyOf(parts[i].Trim().Split(' '));
-            return Read[name] = new FigureRig.Motion(keys, row.Blow, row.Held, row.TrailFrom, row.TrailUntil, row.TrailSeconds, row.Light, row.LightUntil, row.GatherUntil, row.Tint, ElementDust.Read(row.Thrown), row.Ghost, row.GhostFrom, row.GhostUntil);
+            var thrown = new List<ElementBurst>(ElementDust.Read(row.Thrown));
+            if (PushedBack.Is(name)) thrown.AddRange(PushedBack.Thrown(name));
+            thrown.Sort((a, b) => a.At.CompareTo(b.At));
+            return Read[name] = new FigureRig.Motion(keys, row.Blow, row.Held, row.TrailFrom, row.TrailUntil, row.TrailSeconds, row.Light, row.LightUntil, row.GatherUntil, row.Tint, thrown.ToArray(), row.Ghost, row.GhostFrom, row.GhostUntil);
         }
 
         private static FigureRig.Key KeyOf(string[] words)

@@ -16,7 +16,7 @@ namespace Trial.Battle
         public const float Big = 1.18f;
 
         private const float SeatsTop = 853f, MidX = CommandSeats.W / 2f, Across = 224f;
-        private const float TileW = CommandSeats.TileW * Big, TileH = CommandSeats.TileH * Big;
+        public const float TileW = CommandSeats.TileW * Big, TileH = CommandSeats.TileH * Big;
 
         /// <summary>From the outer column in, as <see cref="CommandSeats.Ring"/> counts them.</summary>
         private static readonly (float Aside, float Down)[] Oval = { (709f, 64f), (430f, 45f), (145f, 34f) };

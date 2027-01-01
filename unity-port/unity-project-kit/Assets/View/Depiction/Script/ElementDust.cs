@@ -40,7 +40,7 @@ namespace Depiction
 
         public static IReadOnlyList<string> Kinds { get; } = new[]
         {
-            "mist", "haze", "shade", "stomp", "blaze", "embers", "stone", "clash", "dust", "slam", "glow", "drop", "ring", "lift", "fling", "swirl", "step",
+            "mist", "haze", "shade", "stomp", "blaze", "embers", "stone", "clash", "dust", "slam", "glow", "drop", "ring", "lift", "fling", "swirl", "step", "wave", "break", "trail",
         };
 
         /// <summary>"0.11 mist; 0.3 ring 380" as the table has them.</summary>
@@ -99,6 +99,10 @@ namespace Depiction
                     float at = moved(FigureRig.Sword, BladeTip).X;
                     Many(46, a => B(Look.Glow, at + a * 80f, Floor - Between(0f, 30f), a * Between(200f, 1300f), -Between(60f, 900f) * (1f - Abs(a) * 0.6f), Between(40f, 110f), Between(0.4f, 1f)));
                     break;
+                case "break":
+                    Water(burst, moved(FigureRig.Sword, BladeTip).X, scale);
+                    Clash((int)(12f * burst.Radius / 230f), moved);
+                    break;
                 default: Water(burst, x, scale); break;
             }
         }
@@ -112,7 +116,7 @@ namespace Depiction
         private Bit Dust(float a, float x, float size) =>
             B(Look.Dust, x + a * 50f, Floor - Between(0f, 12f), a * Between(150f, 700f) * size, -Between(20f, 260f) * size * (1f - Abs(a) * 0.6f), Between(24f, 70f) * (float)Math.Sqrt(size), Between(0.3f, 0.7f));
 
-        // A puddle under him, its rings, and what it throws up.
+        // A puddle under him (under the blade's tip for what breaks on an enemy), its rings, and what it throws up.
         private void Water(ElementBurst burst, float x, float scale)
         {
             float k = 1f / Math.Max(0.01f, scale), r = burst.Radius * k, y = Floor + 6f;
@@ -135,6 +139,22 @@ namespace Depiction
             if (burst.Kind == "lift" || swirl) Drops(24, x, 0f, r * 0.8f, 760f, 0f);
             if (burst.Kind == "fling") Drops(30, x + 60f * k, 90f * k, 50f * k, 640f, -520f);
             if (burst.Kind == "step") Drops(16, x, 0f, 60f * k, 560f, 0f);
+            if (burst.Kind == "wave")
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    float at = x + (90f + i * 92f) * k;
+                    Ring(at, r * 0.8f, 0.62f, i * 0.062f);
+                    Drops(15, at, 0f, 46f * k, 520f - i * 50f, 430f);
+                }
+            }
+            if (burst.Kind == "break")
+            {
+                float s = burst.Radius / 230f;
+                Drops((int)(34f * s), x - 4f * k, 0f, 34f * k, 1150f * s, -170f);
+                Drops((int)(14f * s), x + 10f * k, 110f * k, 26f * k, 420f, -520f);
+            }
+            if (burst.Kind == "trail") Drops(16, x, 0f, 50f * k, 3.5f * burst.Radius - 115f, -460f);
             if (swirl) Many(26, a => B(Look.Circle, x, y, 0f, 0f, r, 1.4f));
         }
 

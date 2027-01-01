@@ -1706,6 +1706,8 @@ namespace Trial.Battle
             (Fig e, int eCell) = MovedEnemyOf(cue);
             float fromX = p.X;
             float toX = StandX(p, cue.PlayerCellAfter, _sizePlayer);
+            float wait = toX < fromX && !cue.Pushed ? HeldOffMs(p) : 0f;
+            if (wait > 0f) return _clock.Wait(wait).Then(() => p.Falling ? Promise.Resolved() : DrivenBack(p, toX));
             float eFrom = e != null ? e.X : 0f;
             float eTo = e != null && eCell > 0 ? StandX(e, eCell, e.Size != 0 ? e.Size : _sizeEnemy) : eFrom;
             bool enemyMoves = e != null && (eTo - e.HomeX) * (eTo - e.HomeX) > 0.25f;
@@ -1742,6 +1744,32 @@ namespace Trial.Battle
                 if (still) p.Walking = false;
                 return still;
             });
+        }
+
+        /// <summary>How long the blade still holds against an enemy that cannot be pushed, before he is the one who goes back; 0 when nothing holds. The enemy leans in on it.</summary>
+        private float HeldOffMs(Fig p)
+        {
+            string motion = p.Rig?.Motion;
+            if (!PushedBack.Is(motion) || p.Rig.Played < 0f) return 0f;
+            float wait = (PushedBack.SlidesAt(motion) - p.Rig.Played) * 1000f;
+            if (wait <= 0f) return 0f;
+            Fig foe = _foeList.Where(f => !f.Down && !f.Falling).OrderBy(f => Math.Abs(f.X - p.X)).FirstOrDefault();
+            if (foe == null) return wait;
+            float from = (p.Rig.Played - PushedBack.MeetsAt(motion)) * 1000f, whole = wait + PushedBack.LeanBackMs;
+            int dir = Toward(UnitSide.Enemy);
+            Own(foe, Ch.Shake, whole, Ease.Linear, t => { foe.Shake = PushedBack.Lean(motion, from + whole * t) * dir; })
+                .Then((Action<bool>)(still => { if (still) foe.Shake = 0f; })).Forget();
+            return wait;
+        }
+
+        private Promise DrivenBack(Fig p, float toX)
+        {
+            _env.Audio.Play("hitBlunt");
+            ShakeArena(260f).Forget();
+            float fromX = p.X;
+            p.HomeX = toX;
+            p.Walking = true;
+            return Own(p, Ch.Pos, PushedBack.SlideMs(p.Rig.Motion), Ease.Out, t => { p.X = Lerp(fromX, toX, t); }).Then(still => { if (still) p.Walking = false; });
         }
 
         /// <summary>SnapOnFloor: the walk's end state at once, both figures on their cells.</summary>

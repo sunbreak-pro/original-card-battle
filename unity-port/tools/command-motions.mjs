@@ -18,7 +18,7 @@ vm.runInContext(['engine.js', 'element.js'].map((f) => readFileSync(join(game, f
 const { ELEMENT, CB } = box.ELEMENTS;
 const chainOf = Object.fromEntries(Object.entries(MOTION.finish).map(([k, c]) => [c, k]));
 ELEMENT(RIG.CLIPS, (id) => {
-  const k = chainOf[id] || (id === 'ford_b' ? 'ford' : id);
+  const k = chainOf[id] || (id === 'ford_b' ? 'ford' : id.replace('_x', ''));
   return id === 'g_fall' ? null : CB.LINES.find((l) => l.own.includes(k) || l.has.includes(k))?.id;
 });
 const hex = (rgb) => rgb.map((v) => Math.round(255 * Math.min(1, v)).toString(16).padStart(2, '0')).join('');
