@@ -42,8 +42,8 @@ namespace Trial.Bridge.Tests
         public void WhatWasFoundAndLearned_IsOfferedAtTheNextPreparation_AndReadBackFromTheSave()
         {
             CommandRecord record = new CommandRecord(new[] { new ChainUse("c_split", 3) }, techniques: new[] { "kindle" });
-            LifeStart ls = Start(record);
-            Assert.That(Life.RecordOf(ls).Learned, Is.EqualTo(new[] { "c_split" }), "the base teaches what is ready");
+            Assert.That(Life.RecordOf(Start(record)).Learned, Is.Empty, "a ready one waits at 剣の輪");
+            LifeStart ls = Start(record.WithLearned("c_split"));
             TechniquePrep prep = CommandGrowth.PrepFor(Life.RecordOf(ls), "moon", null);
             SchoolEntry moon = prep.Schools.Single(s => s.Id == "moon");
             Assert.That(prep.InHand(CommandRole.Attack).Concat(prep.InHand(CommandRole.Skill)).Select(t => t.Id), Does.Contain("kindle").And.Contain("c_split"));

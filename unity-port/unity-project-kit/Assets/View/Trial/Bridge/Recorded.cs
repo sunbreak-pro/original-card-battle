@@ -3,7 +3,7 @@
 // ExplorationSession, the EncounterBattle and each CoreBattleSource in a Proxy that logs every call but the read-only
 // ones; C# has no Proxy, so each gets a facade with one method per state-changing call the game makes:
 //
-//   E  StartEncounter / Return / Abandon / Learn / Raise / Train / CloseResult / ShowTaken / CloseTaken / Inherit
+//   E  StartEncounter / Return / Abandon / Learn / Raise / Train / CloseResult / ShowTaken / CloseTaken / Inherit, and 灰の夢's own
 //   S  Step / Jump / UseConsumable / Act / Escape / Toggle / OpenTraining / PutOffTraining
 //   B  StartNext / Finish
 //   C  AdvanceAuto / EndTurn / TryPlay / TakeFreeStep / UseItem
@@ -76,6 +76,7 @@ namespace Trial.Bridge
         {
             "E.StartEncounter", "E.Return", "E.Abandon", "E.Learn", "E.Raise", "E.Train", "E.CloseResult", "E.ShowTaken", "E.CloseTaken", "E.Inherit",
             "E.TakeShards", "E.TakeItem", "E.LearnChain", "E.ChooseCommands",
+            "E.LightLantern", "E.RestAtFire", "E.PullSword", "E.Wake", "E.PourLight", "E.LightMark", "E.PlaceEmber", "E.StockSupply", "E.ReadMove",
             "S.Step", "S.Jump", "S.UseConsumable", "S.Act", "S.Escape", "S.Toggle", "S.OpenTraining", "S.PutOffTraining",
             "B.StartNext", "B.Finish",
             "C.AdvanceAuto", "C.EndTurn", "C.TryPlay", "C.TakeFreeStep", "C.UseItem",
@@ -133,6 +134,15 @@ namespace Trial.Bridge
             table.Add("E", "TakeItem", (c, a) => c.Expedition.TakeItem());
             table.Add("E", "LearnChain", (c, a) => c.Expedition.LearnChain(a.String(0)));
             table.Add("E", "ChooseCommands", (c, a) => c.Expedition.ChooseCommands(IdsOf(a.String(0)), IdsOf(a.String(1))));
+            table.Add("E", "LightLantern", (c, a) => c.Expedition.LightLantern());
+            table.Add("E", "RestAtFire", (c, a) => c.Expedition.RestAtFire());
+            table.Add("E", "PullSword", (c, a) => c.Expedition.PullSword(a.String(0)));
+            table.Add("E", "Wake", (c, a) => c.Expedition.Wake());
+            table.Add("E", "PourLight", (c, a) => c.Expedition.PourLight());
+            table.Add("E", "LightMark", (c, a) => c.Expedition.LightMark(a.Enum<StoneColumn>(0)));
+            table.Add("E", "PlaceEmber", (c, a) => c.Expedition.PlaceEmber(a.String(0), a.Enum<DreamFacility>(1)));
+            table.Add("E", "StockSupply", (c, a) => c.Expedition.StockSupply(a.String(0)));
+            table.Add("E", "ReadMove", (c, a) => c.Expedition.ReadMove(a.String(0)));
             table.Add("E", "CloseResult", (c, a) => c.Expedition.CloseResult());
             table.Add("E", "ShowTaken", (c, a) => c.Expedition.ShowTaken(ReceiptOf(a)));
             table.Add("E", "CloseTaken", (c, a) => c.Expedition.CloseTaken());
@@ -312,6 +322,24 @@ namespace Trial.Bridge
             return r;
         }
 
+        // ---- 灰の夢 (Expedition.Dream.cs): a refused call changes nothing, so it is not logged ----
+
+        private bool Dreamt(bool done, string method, params object[] args)
+        {
+            if (done) _rec.Logged("E", method, args);
+            return done;
+        }
+
+        public bool LightLantern() => Dreamt(Raw.LightLantern(), "LightLantern");
+        public bool RestAtFire() => Dreamt(Raw.RestAtFire(), "RestAtFire");
+        public bool PullSword(string chainId) => Dreamt(Raw.PullSword(chainId), "PullSword", chainId);
+        public bool Wake() => Dreamt(Raw.Wake(), "Wake");
+        public bool PourLight() => Dreamt(Raw.PourLight(), "PourLight");
+        public bool LightMark(StoneColumn column) => Dreamt(Raw.LightMark(column), "LightMark", column);
+        public bool PlaceEmber(string bossId, DreamFacility facility) => Dreamt(Raw.PlaceEmber(bossId, facility), "PlaceEmber", bossId, facility);
+        public bool StockSupply(string itemId) => Dreamt(Raw.StockSupply(itemId), "StockSupply", itemId);
+        public bool ReadMove(string enemyId) => Dreamt(Raw.ReadMove(enemyId), "ReadMove", enemyId);
+
         public bool CloseResult()
         {
             bool r = Raw.CloseResult();
@@ -359,6 +387,13 @@ namespace Trial.Bridge
         public CommandReward Reward => Raw.Reward;
         public IReadOnlyList<string> TaughtByFight => Raw.TaughtByFight;
         public bool FightsWithCommands => Raw.FightsWithCommands;
+        public bool Dreams => Raw.Dreams;
+        public int LightWon => Raw.LightWon;
+        public bool CanLightLantern => Raw.CanLightLantern;
+        public int SwordsLeft => Raw.SwordsLeft;
+        public IReadOnlyList<string> EmbersWaiting => Raw.EmbersWaiting;
+        public int SuppliesLeft => Raw.SuppliesLeft;
+        public bool CanReadMove => Raw.CanReadMove;
         public bool CanTakeItem => Raw.CanTakeItem;
         public IReadOnlyDictionary<string, ProofUse> ProofUses => Raw.ProofUses;
         public bool PicksGrowth => Raw.PicksGrowth;
@@ -481,6 +516,10 @@ namespace Trial.Bridge
 
         // ---- reads (not logged) ----
 
+        public bool HasDreams => Raw.HasDreams;
+        public bool CanLightLantern => Raw.CanLightLantern;
+        public Action Dreamt => Raw.Dreamt;
+
         // Every public read of ExplorationSession goes through (the JS Proxy hands every getter of the raw session on;
         // the explore scene reads PendingEvent, PendingFound, PendingEncounter, PendingBattleNode, CanUseConsumables …
         // through the recorded session). The Keeper is read only here: it is the Expedition's to set.
@@ -540,6 +579,7 @@ namespace Trial.Bridge
         public int AimingSlot => Raw.AimingSlot;
         public int PendingJumpSlot => Raw.PendingJumpSlot;
         public bool TrainingWaiting => Raw.TrainingWaiting;
+        public bool InDream => Raw.InDream;
         public Func<int> TechniquesToLearn => Raw.TechniquesToLearn;
         public Overlay OpenOverlay => Raw.OpenOverlay;
         public PendingEventInfo PendingEvent => Raw.PendingEvent;

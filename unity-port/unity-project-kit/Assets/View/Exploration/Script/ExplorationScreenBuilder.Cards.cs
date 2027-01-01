@@ -113,10 +113,10 @@ namespace Exploration
 
                 case RunPhase.LayerCleared:
                     return new ScreenCard(CardKind.LayerCleared, "階層ボスを倒した",
-                        new[] { $"第 {layer} 層を抜けます。", InterludeLine(state) }, ToInterlude());
+                        new[] { $"第 {layer} 層を抜けます。", session.HasDreams ? "灰の夢で、火のそばで休むか、光る剣を抜くかを選べます。" : InterludeLine(state) }, ToInterlude(session.HasDreams));
 
                 case RunPhase.Interlude:
-                    return InterludeCardOf(session);
+                    return session.InDream ? null : InterludeCardOf(session);
 
                 default:
                     return null;
@@ -132,7 +132,7 @@ namespace Exploration
                    $"{InterludeShare(state, gain < ExplorationReducer.InterludeHealOf(state))}・スタミナ全回復{(state.Clock != null ? "" : "・日数を使わない")}";
         }
 
-        private static CardButton[] ToInterlude() => new[] { new CardButton("階層間の休憩へ", ScreenAction.GoToInterlude) };
+        private static CardButton[] ToInterlude(bool dreams) => new[] { new CardButton(dreams ? "灰の夢へ" : "階層間の休憩へ", ScreenAction.GoToInterlude) };
 
         /// <summary>The life's end, or no card at all while the life goes on.</summary>
         private static ScreenCard LifeEndCard(ExplorationState state)
@@ -171,6 +171,7 @@ namespace Exploration
                 $"スタミナが全回復した（{rest.Stamina} / {rest.MaxStamina}）",
                 state.Clock != null ? ClockText.DescendNote : $"日数を使わない（暦 {CalendarText.DaysLabel(rest.DaysLeft)}）",
             };
+            if (session.HasDreams) lines = new List<string> { "灰の夢から目を覚ました", ClockText.DescendNote };
             var buttons = new List<CardButton>();
 
             if (session.Proof is ProofOffer proof)

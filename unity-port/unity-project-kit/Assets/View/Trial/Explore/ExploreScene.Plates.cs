@@ -831,6 +831,7 @@ namespace Trial.Explore
             {
                 case ScreenAction.GoToInterlude:
                     Sfx("interlude");
+                    if (HandToDream()) break;
                     Render();
                     break;
                 case ScreenAction.ExchangeProof:
@@ -1230,6 +1231,7 @@ namespace Trial.Explore
                         await TrainingFlow();
                         continue;
                     }
+                    if (HandToDream()) return;
                     break;
                 }
             }

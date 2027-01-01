@@ -22,6 +22,9 @@ namespace Trial.Bridge.Tests
 {
     internal sealed class WalkOptions
     {
+        /// <summary>Told in 灰の夢, before the walk rests at the fire (or wakes, when a sword was pulled).</summary>
+        public Action<RecordedExpedition> OnDream;
+
         /// <summary>From this layer on, the life ends alive at the interlude (life.test.mjs surviveAt).</summary>
         public int? SurviveAt { get; set; }
 
@@ -154,6 +157,13 @@ namespace Trial.Bridge.Tests
                 }
                 if (s.ConfirmingDescend) { s.Act(ScreenAction.ConfirmDescend); continue; }
                 if (st.IsOver) return st;
+                if (s.InDream)
+                {
+                    opts.OnDream?.Invoke(ex);
+                    if (!s.State.Dream.MayWake) Assert.That(ex.RestAtFire(), Is.True);
+                    Assert.That(ex.Wake(), Is.True);
+                    continue;
+                }
                 if (st.Phase == RunPhase.Interlude)
                 {
                     if (opts.SurviveAt.HasValue && st.Profile.Layer >= opts.SurviveAt.Value)

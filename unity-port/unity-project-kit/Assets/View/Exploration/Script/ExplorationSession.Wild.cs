@@ -28,7 +28,7 @@ namespace Exploration
         public bool IsSeen(int nodeId) => IsKnown(nodeId) || IsScene(nodeId);
 
         /// <summary>A scene nobody has entered: the map shows it, and not that a place is there until the player stands next to it.</summary>
-        public bool IsScene(int nodeId) => !IsKnown(nodeId) && State.Map.Wood.Place(nodeId).Scene != null;
+        public bool IsScene(int nodeId) => !IsKnown(nodeId) && State.Map.Wood.Place(nodeId).Scene != null && InSight(nodeId);
 
         /// <summary>
         /// Whether it is known that a place is there: one entered on this walk or an earlier one, the entry, the trace,
@@ -39,7 +39,7 @@ namespace Exploration
             LayerMap map = State.Map;
             if (!map.IsWild) return true;
             MapNode node = map.Node(nodeId);
-            return node.Row == 0 || node.Kind == NodeKind.Boss && map.Wood.Plan.ShowsBoss || node.Kind == NodeKind.Trace || map.Record.KindAt(nodeId) != null;
+            return node.Row == 0 || node.Kind == NodeKind.Boss && map.Wood.Plan.ShowsBoss && ExplorationReducer.Shows(State, l => l.BossWay) || node.Kind == NodeKind.Trace || map.Record.KindAt(nodeId) != null;
         }
 
         /// <summary>How many cells off a 標の石 finds a place of a wood the map does not show.</summary>

@@ -17,6 +17,23 @@ namespace Exploration.Bridge
         /// <summary>石板のかけら of a won encounter (§6.1; the amounts are provisional).</summary>
         public static int ShardsOf(NodeKind kind) => kind == NodeKind.Elite || kind == NodeKind.Boss ? 2 : 1;
 
+        /// <summary>灯 of a won encounter (dungeon_exploration_v4.md §3.6).</summary>
+        public static int LightOf(NodeKind kind, StonePowers powers) => kind == NodeKind.Boss ? 3 : kind == NodeKind.Elite ? 2 : powers.WinLight;
+
+        /// <summary>What the stone's 戦意 gives each fight.</summary>
+        public static BattleBoons BoonsOf(CommandRecord record)
+        {
+            StonePowers p = record.Dream.Powers;
+            return new BattleBoons(p.StartGuard, p.FirstBlow, p.StartStamina);
+        }
+
+        /// <summary>What the stone's 明るさ lets the lantern show.</summary>
+        public static Lantern LanternOf(CommandRecord record)
+        {
+            StonePowers p = record.Dream.Powers;
+            return new Lantern(p.Sight, p.DeadEnds, p.Steady, p.Lasts, p.Straight, p.BossWay);
+        }
+
         /// <summary>The 派生技 that came out, in order. History is a fight's events, over or under way.</summary>
         public static IEnumerable<string> ChainsIn(IEnumerable<BattleEvent> history) =>
             history.OfType<ChainSetOff>().Select(e => e.Chain.Id);
@@ -40,9 +57,6 @@ namespace Exploration.Bridge
 
         public static bool CanLearn(CommandRecord record, string chainId) =>
             record.UsesOf(chainId) >= CommandRules.UsesToLearn && !record.Learned.Contains(chainId) && IsTechnique(chainId);
-
-        /// <summary>The record with every ready 派生技 learned: the base teaches them all (§6).</summary>
-        public static CommandRecord LearnAll(CommandRecord record) => Ready(record).Aggregate(record, (r, id) => r.WithLearned(id));
 
         /// <summary>
         /// The record with a 派生技 learned. It is carried at once where アタック has a place left, as a technique found on the
@@ -142,7 +156,7 @@ namespace Exploration.Bridge
                 seats: seats == null ? null : TechniquePrep.SeatsOf(seats, commands));
         }
 
-        private static CommandRecord RecordAtBase(Lineage lineage)
+        internal static CommandRecord RecordAtBase(Lineage lineage)
         {
             if (lineage == null) throw new ArgumentNullException(nameof(lineage));
             if (lineage.Current != null) throw new InheritanceRuleException("the base is open between descents");

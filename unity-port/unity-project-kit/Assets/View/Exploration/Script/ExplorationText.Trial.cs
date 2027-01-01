@@ -156,6 +156,8 @@ namespace Exploration
         public static string FoundCards(int n) => $"カード {n} 枚から 1 枚を選べる";
 
         /// <summary>A technique found, on the result card and on the journal's page.</summary>
+        public static string FoundLight(int light) => $"ランタンに灯が {light} つともった";
+
         public static string FoundTechnique(string name) => $"新しい技「{name}」";
 
         // js: bridge/explorationScript/ExplorationText.js:190

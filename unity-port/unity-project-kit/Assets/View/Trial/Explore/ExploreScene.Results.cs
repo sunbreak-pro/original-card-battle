@@ -494,8 +494,17 @@ namespace Trial.Explore
             Section(ExploreText.Journal, journalRows);
             if (res?.Proof != null)
             {
-                string line = ExploreText.ProofWon(InheritanceCore.BossProofs.NameOf(res.Proof));
-                Section(ExploreText.Proof, new List<Func<RectTransform, float, RectTransform>>
+                string line = Expedition.Raw.Dreams ? ExploreText.EmberWon(InheritanceCore.BossProofs.EmberNameOf(res.Proof)) : ExploreText.ProofWon(InheritanceCore.BossProofs.NameOf(res.Proof));
+                Section(Expedition.Raw.Dreams ? ExploreText.Ember : ExploreText.Proof, new List<Func<RectTransform, float, RectTransform>>
+                {
+                    (parent, width) => ResIconRow(parent, width, "seal", 18f, ink, null, line, true, pStyle),
+                });
+            }
+            if (Expedition.Raw.Dreams && bk.Won)
+            {
+                int held = Expedition.Raw.TechniqueRecord.Dream.Light;
+                string line = Expedition.LightWon > 0 ? ExploreText.LightWon(Expedition.LightWon, held) : ExploreText.LightFull(held);
+                Section(ExploreText.Lantern, new List<Func<RectTransform, float, RectTransform>>
                 {
                     (parent, width) => ResIconRow(parent, width, "seal", 18f, ink, null, line, true, pStyle),
                 });

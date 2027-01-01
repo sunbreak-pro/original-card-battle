@@ -285,16 +285,18 @@ namespace Trial.Bridge
         /// <summary>The stamina a descent sets out with: the base maximum (only a consumable on the way down moves it).</summary>
         public const int StartMaxStamina = StaminaRules.BaseMaxStamina;
 
-        /// <summary>The max HP and stamina this explorer sets out with, the exchanged 証 counted (BossProofs).</summary>
-        public static int MaxHpOf(Lineage lineage) => StartMaxHp + BossProofs.MaxHpOf(lineage?.Carryover?.Proofs);
+        /// <summary>The max HP and stamina this explorer sets out with (Life.Body): <paramref name="dreams"/> for a life of techniques, which 灯の石板 raises.</summary>
+        public static int MaxHpOf(Lineage lineage, bool dreams = false) => BodyOf(lineage, dreams).Hp;
 
-        public static int MaxStaminaOf(Lineage lineage) => StartMaxStamina + BossProofs.MaxStaminaOf(lineage?.Carryover?.Proofs);
+        public static int MaxStaminaOf(Lineage lineage, bool dreams = false) => BodyOf(lineage, dreams).Stamina;
+
+        private static (int Hp, int Stamina) BodyOf(Lineage lineage, bool dreams) => Life.Body(dreams, lineage?.Carryover?.Commands ?? CommandRecord.Empty, lineage?.Carryover?.Proofs);
 
         /// <summary>The base's band: no time runs here, so HP and stamina at full, the deck's count on the owned cards.</summary>
         /// <param name="commands">It fights with techniques, so there are no owned cards to show.</param>
         public static HeaderContent BandOf(int deckCount, Lineage lineage = null, bool commands = false)
         {
-            HeaderContent c = HeaderContent.ForBase(null, MaxHpOf(lineage), MaxStaminaOf(lineage), deckCount);
+            HeaderContent c = HeaderContent.ForBase(null, MaxHpOf(lineage, commands), MaxStaminaOf(lineage, commands), deckCount);
             if (commands) c.OwnedCards = HeaderButtonState.Hidden;
             return c;
         }

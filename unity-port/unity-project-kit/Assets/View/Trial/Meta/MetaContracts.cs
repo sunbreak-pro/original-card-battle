@@ -116,6 +116,26 @@ namespace Trial.Meta
     }
 
     /// <summary>The command battle's preparation (PrepScene): what is chosen goes back through <see cref="OnChange"/> as it changes.</summary>
+    /// <summary>灰の夢 (DreamScene).</summary>
+    public sealed class DreamCtx : MetaCtx
+    {
+        public DreamStay Stay;
+
+        /// <summary>After a fall: the names of the supplies the explorer will set out with.</summary>
+        public Func<IReadOnlyList<string>> Supplies;
+
+        /// <summary>The explorer wakes. In a run the scene has not called Expedition.Wake.</summary>
+        public Action OnWake;
+
+        public Action OnTable, OnJournal, OnSettings;
+
+        /// <summary>A practice fight with the enemy of this id.</summary>
+        public Action<string> OnPractice;
+
+        /// <summary>An enemy's standing picture by its id, which the shade of the one fought last is cut from.</summary>
+        public Func<string, UnityEngine.Sprite> EnemyPicture;
+    }
+
     public sealed class PrepCtx : MetaCtx
     {
         public global::Depiction.Bridge.TechniquePrep Prep;

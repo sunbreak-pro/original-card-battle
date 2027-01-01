@@ -69,8 +69,9 @@ namespace DungeonCore
             bool trial = false,
             bool movesTire = false,
             int baseMaxStamina = StaminaRules.BaseMaxStamina,
-            bool dayAndNight = false) =>
-            EnterLayer(profile, map, loadout, hp, maxHp, stamina, calendar, tempMaxStaminaMod, trial, nextStepFree: false, movesTire, baseMaxStamina, dayAndNight);
+            bool dayAndNight = false,
+            Lantern? lantern = null) =>
+            EnterLayer(profile, map, loadout, hp, maxHp, stamina, calendar, tempMaxStaminaMod, trial, nextStepFree: false, movesTire, baseMaxStamina, dayAndNight, lantern);
 
         private static ExplorationState EnterLayer(
             LayerProfile profile,
@@ -85,7 +86,8 @@ namespace DungeonCore
             bool nextStepFree,
             bool movesTire,
             int baseMaxStamina,
-            bool dayAndNight)
+            bool dayAndNight,
+            Lantern? lantern)
         {
             if (profile == null) throw new ArgumentNullException(nameof(profile));
             if (map == null) throw new ArgumentNullException(nameof(map));
@@ -111,7 +113,8 @@ namespace DungeonCore
                 nextStepFree,
                 movesTire,
                 baseMaxStamina,
-                clock: dayAndNight ? LayerClock.Start(loadout.EntryDayFree) : null);
+                clock: dayAndNight ? LayerClock.Start(loadout.EntryDayFree) : null,
+                lantern: lantern == null ? null : lantern with { Lit = 0 });
 
             return Resolve(fresh, map.EntryId, RestChoice.Rest);
         }
@@ -146,6 +149,7 @@ namespace DungeonCore
         /// </summary>
         private static ExplorationState AfterMove(ExplorationState state, int nodeId)
         {
+            if (state.Lantern is { Lit: > 0 } burning) state = state.With(lantern: burning with { Lit = burning.Lit - 1 });
             if (state.Clock == null) return state;
             bool spared = state.HasResolved(nodeId) ? state.Loadout.ShortHandover : state.NextStepFree;
             return spared ? state : state.With(clock: state.Clock.Tick());
@@ -175,14 +179,15 @@ namespace DungeonCore
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             return state.Phase == RunPhase.Exploring
-                && state.Map.Reach(state.CurrentNodeId).Contains(nodeId)
+                && state.Dream == null
+                && state.Reach().Contains(nodeId)
                 && (state.HasResolved(nodeId) || !state.Calendar.IsExpired);
         }
 
         private static string WhyNoStep(ExplorationState state, int nodeId)
         {
             if (state.Phase != RunPhase.Exploring) return $"the layer is no longer being explored ({state.Phase})";
-            if (!state.Map.Reach(state.CurrentNodeId).Contains(nodeId)) return $"node {nodeId} does not touch node {state.CurrentNodeId}";
+            if (!state.Reach().Contains(nodeId)) return $"node {nodeId} does not touch node {state.CurrentNodeId}";
             return "the calendar has run out";
         }
 
@@ -274,6 +279,7 @@ namespace DungeonCore
             if (!CanInterlude(state))
                 throw new ExplorationRuleException($"there is no interlude from {state.Phase} on layer {state.Profile.Layer}");
 
+            if (state.Lantern != null) return state.With(phase: RunPhase.Interlude, dream: new DreamVisit(DreamCause.Boss));
             // Trial extension (js: core/dungeon/ExplorationReducer.js:234): 30% + 灯芯の欠片 in trial mode.
             int heal = state.Trial ? Share(state.MaxHp, InterludePercent(state)) : InterludeHeal(state.MaxHp);
             int healed = Math.Min(state.MaxHp, state.Hp + heal);
@@ -303,6 +309,7 @@ namespace DungeonCore
             if (next == null) throw new ArgumentNullException(nameof(next));
             if (state.Phase != RunPhase.Interlude)
                 throw new ExplorationRuleException($"a layer is entered from the interlude, not from {state.Phase}");
+            if (state.Dream != null) throw new ExplorationRuleException("the explorer has not woken yet");
 
             return EnterLayer(
                 next,
@@ -317,7 +324,8 @@ namespace DungeonCore
                 state.NextStepFree,
                 state.MovesTire,
                 state.BaseMaxStamina,
-                state.Clock != null);
+                state.Clock != null,
+                state.Lantern);
         }
 
         /// <summary>
@@ -391,10 +399,11 @@ namespace DungeonCore
             int temp = state.TempMaxStaminaMod;
             int hp = state.Hp;
             int marks = state.TrainingMarks;
+            bool dreams = node.Kind == NodeKind.Rest && IsDark(state); // the dream's fire gives what the rest would
 
-            if (node.Kind == NodeKind.Rest)
+            if (node.Kind == NodeKind.Rest && !dreams)
             {
-                if (clock is { IsNight: true }) choice = RestChoice.Rest;
+                if (clock is { IsNight: true } || state.Lantern != null) choice = RestChoice.Rest;
                 if (choice == RestChoice.Rest)
                 {
                     hp = Math.Min(state.MaxHp, hp + RestHeal(state));
@@ -412,7 +421,7 @@ namespace DungeonCore
             // Stamina recovers by 3 for every new node outside battle, up to the max (concept-v3.md §12-16).
             int maxStamina = StaminaRules.MaxStamina(temp, state.BaseMaxStamina);
             int stamina = Math.Min(maxStamina, state.Stamina + (state.MovesTire ? 0 : StaminaRules.FieldRecovery));
-            if (choice == RestChoice.Rest && node.Kind == NodeKind.Rest) stamina = maxStamina;
+            if (choice == RestChoice.Rest && node.Kind == NodeKind.Rest && !dreams) stamina = maxStamina;
 
             // The boss fight is still ahead: a loss turns this into Fallen in ReportBattle. The king's fall waits for
             // the win there, so a lost king fight leaves nothing on the calendar for the next life to inherit.
@@ -432,7 +441,8 @@ namespace DungeonCore
                 phase: phase,
                 nextStepFree: state.NextStepFree && !hasteSpent,
                 sureSteps: Math.Max(0, state.SureSteps - 1),
-                clock: clock);
+                clock: clock,
+                dream: dreams ? new DreamVisit(DreamCause.Night) : null);
         }
 
         /// <summary>

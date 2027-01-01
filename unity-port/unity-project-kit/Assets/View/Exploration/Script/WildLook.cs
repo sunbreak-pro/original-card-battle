@@ -304,13 +304,13 @@ namespace Exploration
         }
 
         /// <summary>The newest shut path first, then that the wood has changed since the last fall, then where the boss is until it is seen, then how the walk changed the wood.</summary>
-        public static IReadOnlyList<SignRow> Signs(IReadOnlyList<WildStep> walk, IReadOnlyList<PathShut> shut, Wood wood, bool bossSeen, int layer = 1)
+        public static IReadOnlyList<SignRow> Signs(IReadOnlyList<WildStep> walk, IReadOnlyList<PathShut> shut, Wood wood, bool bossSeen, int layer = 1, bool legible = true)
         {
             var rows = new List<SignRow>();
             if (shut.Count > 0) rows.Add(ShutSign(wood, shut[shut.Count - 1]));
             if (wood.Shifts > 0 && walk.Count <= 1) rows.Add(ChangedSign(wood));
             if (!bossSeen) rows.Add(BossSign(wood));
-            rows.AddRange(WildRules.Signs(walk, layer).Select(sign => Row(WildWords.Of(wood), sign)));
+            if (legible) rows.AddRange(WildRules.Signs(walk, layer).Select(sign => Row(WildWords.Of(wood), sign)));
             return rows;
         }
 
@@ -324,6 +324,8 @@ namespace Exploration
             WildSign.WaterNear => new SignRow("水場に生き物が集まっている", "泉の水に触れた"),
             _ => throw new ArgumentOutOfRangeException(nameof(sign), sign, null),
         };
+
+        public const string TooDark = "暗くて、先の様子は見えない";
 
         /// <summary>What can be told of a place from next door: the part of the wood it lies in, and, once seen, that the path ends there.</summary>
         public static IReadOnlyList<string> Look(Wood wood, WildPlace place, bool seen)

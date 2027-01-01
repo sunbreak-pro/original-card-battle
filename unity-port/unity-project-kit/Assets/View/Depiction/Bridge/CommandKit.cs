@@ -43,6 +43,11 @@ namespace Depiction.Bridge
         /// <summary>Uses so far by technique id (command_battle_v1 §6.2); null where <see cref="Ranks"/> are given.</summary>
         public IReadOnlyDictionary<string, int> Uses { get; }
 
+        /// <summary>What 灯の石板 gives each fight, or null.</summary>
+        public BattleBoons Boons { get; private set; }
+
+        public CommandKit With(BattleBoons boons) => new CommandKit(Lineages, Commands, Known, Ranks, Uses, Seats) { Boons = boons };
+
         public CommandStance Stance => LineageCatalog.Get(Lineages[0]).Stance;
 
         /// <summary>This kit once the chains a battle set off are found and its techniques counted.</summary>
@@ -52,7 +57,7 @@ namespace Depiction.Bridge
             Dictionary<string, int> uses = Uses?.ToDictionary(u => u.Key, u => u.Value, StringComparer.Ordinal);
             if (uses != null)
                 foreach (CommandUsed used in events.OfType<CommandUsed>()) uses[used.Command.Id] = (uses.TryGetValue(used.Command.Id, out int n) ? n : 0) + 1;
-            return new CommandKit(Lineages, Commands, Known.Concat(events.OfType<ChainSetOff>().Select(c => c.Chain.Id)), Ranks, uses, Seats);
+            return new CommandKit(Lineages, Commands, Known.Concat(events.OfType<ChainSetOff>().Select(c => c.Chain.Id)), Ranks, uses, Seats) { Boons = Boons };
         }
     }
 }

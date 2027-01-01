@@ -118,6 +118,7 @@ namespace Trial.Bridge
                 Proofs = expedition?.ProofsWon.ToList(),
                 ProofUses = expedition?.ProofUses,
                 Commands = expedition?.TechniqueRecord,
+                TechniquesKept = expedition != null && expedition.Dreams ? expedition.TechniqueRecord.Dream.Powers.Keeps : 0,
                 WoodsChange = state?.Clock != null,
             };
             if (state != null && state.Phase == RunPhase.Completed) opts.RootCards = RootCards();

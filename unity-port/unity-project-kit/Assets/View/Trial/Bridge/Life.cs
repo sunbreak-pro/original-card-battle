@@ -260,6 +260,7 @@ namespace Trial.Bridge
                 TraceLayers = lifeStart.TraceLayers.ToList(),
                 CarvingKnown = lifeStart.CarvingKnown,
                 DeepWoods = true,
+                Dreams = lineage != null,
                 Lineage = lineage,
                 Techniques = places,
                 Woods = lifeStart.Lineage.Player.Woods,
@@ -281,10 +282,15 @@ namespace Trial.Bridge
             record.WithChoice(new[] { lineage }, places != null ? places.Where(id => id != null) : record.Lineages.Contains(lineage) ? record.Carried : Enumerable.Empty<string>());
 
         /// <summary>
-        /// What the explorer's techniques grew to before this life, every 派生技 that is ready learned at the base
-        /// (command_battle_v1.md §6); one who never fought with techniques starts from nothing.
+        /// What the explorer's techniques grew to before this life; one who never fought with techniques starts from nothing.
+        /// A ready 派生技 is learned at 剣の輪, not here.
         /// </summary>
-        public static CommandRecord RecordOf(LifeStart lifeStart) => CommandGrowth.LearnAll(lifeStart.Carryover?.Commands ?? CommandRecord.Empty);
+        public static CommandRecord RecordOf(LifeStart lifeStart) => lifeStart.Carryover?.Commands ?? CommandRecord.Empty;
+
+        /// <summary>The explorer's max HP and max stamina: 命脈's where the dream is played, what the 証 were exchanged for where it is not.</summary>
+        public static (int Hp, int Stamina) Body(bool dreams, CommandRecord record, IReadOnlyList<BossProof> proofs) => dreams && record != null
+            ? (RunStart.DefaultMaxHp + record.Dream.Powers.MaxHp, StaminaRules.BaseMaxStamina + record.Dream.Powers.MaxStamina)
+            : (RunStart.DefaultMaxHp + BossProofs.MaxHpOf(proofs), StaminaRules.BaseMaxStamina + BossProofs.MaxStaminaOf(proofs));
 
         /// <summary>The rare pages the heir starts with (a survivor's whole journal, R-13), as the count Expedition keeps.</summary>
         // js: app/life.js:74
@@ -381,8 +387,7 @@ namespace Trial.Bridge
                 if (!life.TraceTaken && traceLayers.Contains(profile.Layer)) spec = spec.With(NodeKind.Trace, 1);
                 return MapGenerator.Generate(spec, seed);
             }
-            int maxHp = RunStart.DefaultMaxHp + BossProofs.MaxHpOf(start.Proofs);
-            int maxStamina = StaminaRules.BaseMaxStamina + BossProofs.MaxStaminaOf(start.Proofs);
+            (int maxHp, int maxStamina) = Body(start.Dreams, start.Commands, start.Proofs);
             var runStart = new RunStart
             {
                 MaxHp = maxHp,
@@ -398,6 +403,7 @@ namespace Trial.Bridge
                 MovesTire = start.PicksGrowth,
                 PicksGrowth = start.PicksGrowth,
                 DayAndNight = start.DayAndNight,
+                Lantern = start.Dreams && start.Commands != null ? CommandGrowth.LanternOf(start.Commands) : null,
             };
             // The journal the heir set out with (INHERITANCE.md R-13: a survivor's whole journal): its 開示度 go to the
             // Expedition's journal, its rare pages to the Expedition's page count (ExpeditionOptions.StartPages).

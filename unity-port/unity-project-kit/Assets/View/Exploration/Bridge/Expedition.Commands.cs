@@ -138,8 +138,11 @@ namespace Exploration.Bridge
             int had = _record.Techniques.Count;
             _record = After(battle);
             TaughtByFight = _record.Techniques.Skip(had).Select(id => CommandCatalog.Get(id).Name).ToList();
+            LightWon = 0;
+            if (Dreams) _record = _record.WithDream(_record.Dream.Met(battle.HandIn.Encounter.EnemyIds.Last()));
             if (!battle.Won) return;
             BattleHandIn handIn = battle.HandIn;
+            if (Dreams) LightWon = GainLight(CommandGrowth.LightOf(handIn.Kind, _record.Dream.Powers));
             var rng = new DungeonCore.SeededRng(RewardSeed(Session.RunSeed, handIn.Layer, Session.PendingBattleNode));
             _reward = new CommandReward(CommandGrowth.ShardsOf(handIn.Kind), BattleRewards.DrawConsumable(handIn.Layer, rng));
         }

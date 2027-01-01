@@ -53,6 +53,14 @@ namespace InheritanceCore
 
         public static bool Leaves(string enemyId) => enemyId != null && Names.ContainsKey(enemyId);
 
+        // What the explorer brings home where 灰の夢 is played: the same record, under the name Koudai-san gave it (2027-01-01).
+        private static readonly IReadOnlyDictionary<string, string> Embers = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["vine_crown_stag"] = "大鹿の火種",
+        };
+
+        public static string EmberNameOf(string bossId) => Embers.TryGetValue(bossId, out string? name) ? name : bossId;
+
         /// <summary>The 証's name, or the boss's id when this build does not know the boss.</summary>
         public static string NameOf(string bossId) => Names.TryGetValue(bossId, out string? name) ? name : bossId;
 
