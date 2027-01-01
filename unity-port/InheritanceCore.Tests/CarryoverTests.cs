@@ -52,13 +52,17 @@ namespace InheritanceCore.Tests
         {
             Assert.That(Json.Stringify(Fall(Carrying(), Book()).ToJson()), Does.Not.Contain("Commands"));
             var record = new CommandRecord(new[] { new ChainUse("c_split", 2) }, new[] { "c_crush" }, new[] { "moon" }, new[] { "over" }, 3)
-                .WithUses(new[] { "c_oni", "c_split", "c_oni" });
+                .WithUses(new[] { "c_oni", "c_split", "c_oni" }).WithPractice(new[] { "over", "step", "over" }).WithShards(3);
             var carrying = Carrying();
             var l = Fall(carrying.WithCarryover(carrying.Carryover!.WithCommands(record)), Book(), opts: Beat("vine_crown_stag"));
             l = Inheritance.ExchangeProof(l, "vine_crown_stag", ProofUse.MaxHp);
             var read = Inheritance.FromJson(Json.Parse(Json.Stringify(l.ToJson()))).Carryover!.Commands!;
             Assert.That(read.Found.Select(f => (f.ChainId, f.Uses)), Is.EqualTo(new[] { ("c_split", 3), ("c_oni", 2) }));
             Assert.That((read.Learned.Single(), read.Lineages.Single(), read.Carried.Single(), read.Shards), Is.EqualTo(("c_crush", "moon", "over", 3)));
+            Assert.That(read.Practice, Is.EquivalentTo(new Dictionary<string, int> { ["over"] = 2, ["step"] = 1 }));
+            var old = (JsonObject)Json.Parse(Json.Stringify(record.ToJson()))!;
+            old["Practice"] = null;
+            Assert.That(CommandRecord.FromJson(old)!.Practice, Is.Empty);
         }
 
         [Test]

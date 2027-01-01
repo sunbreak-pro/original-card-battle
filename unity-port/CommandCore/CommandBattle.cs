@@ -17,6 +17,9 @@ namespace CommandCore
         /// <summary>段 by technique id, 0〜<see cref="CommandRules.RankMax"/>.</summary>
         public IReadOnlyDictionary<string, int> Ranks { get; init; } = new Dictionary<string, int>();
 
+        /// <summary>Uses by technique id, counted on by the battle, which raises <see cref="Ranks"/> with them; null for a fight of fixed 段.</summary>
+        public IReadOnlyDictionary<string, int>? Uses { get; init; }
+
         /// <summary>The 流派 of this fight, the stance's first; null for no limit on the chains.</summary>
         public IReadOnlyList<string>? Lineages { get; init; }
 
@@ -34,8 +37,8 @@ namespace CommandCore
         public bool GuardedThisTurn { get; init; }
         public bool JustMoved { get; init; }
 
-        /// <summary>変幻の構え: what the moves of this turn add to each cut of the next blow.</summary>
-        public int Flow { get; init; }
+        /// <summary>変幻の構え: 残像, 0〜<see cref="CommandRules.EchoMax"/>, from the last enemy phase. Gone when the turn ends.</summary>
+        public int Echo { get; init; }
 
         /// <summary>鉄壁の構え: what Guard took, for the next blow. Stays from turn to turn.</summary>
         public int Bank { get; init; }
@@ -66,9 +69,10 @@ namespace CommandCore
     /// <summary>
     /// What a technique would do now. Chain is the last chain it would set off, null for none; the screen
     /// may name it only once the player has found it (command_battle_v1 §5). Power is the sum of the technique's own cuts;
-    /// Buff, already in it, is what each cut of the chain's motion gets as well (command_battle_v1 §3.1).
+    /// Buff, already in it, is what each cut of the chain's motion gets as well (command_battle_v1 §3.1). Extra, not in it, is
+    /// what the target's ひび adds to the technique's own cuts.
     /// </summary>
-    public sealed record CommandLook(bool Lit, int Power, int Guard, int Focus, int Riposte, int Dulls, ChainDef? Chain, int Buff = 0);
+    public sealed record CommandLook(bool Lit, int Power, int Guard, int Focus, int Riposte, int Dulls, ChainDef? Chain, int Buff = 0, int Extra = 0);
 
     /// <summary>The player used a technique. The core's events for it follow.</summary>
     public sealed record CommandUsed(CommandDef Command, bool Lit) : BattleEvent(Actor.Player);
@@ -81,7 +85,7 @@ namespace CommandCore
 
     public sealed record FocusGained(int FocusAfter) : BattleEvent(Actor.Player);
 
-    /// <summary>鉄壁の構え or 水の構え: what the stance holds now.</summary>
+    /// <summary>鉄壁の構え, 水の構え or 変幻の構え: what the stance holds now.</summary>
     public sealed record StanceCharged(CommandStance Stance, int Held) : BattleEvent(Actor.Player);
 
     /// <summary>焚きつけ: the HP a technique took from its user.</summary>
@@ -91,6 +95,18 @@ namespace CommandCore
 
     /// <summary>次の攻撃を −n: Amount is what the enemy (Unit) holds now.</summary>
     public sealed record AttackDulled(int Amount) : BattleEvent(Actor.Enemy);
+
+    /// <summary>ひび: Held is how many the enemy (Unit) has now.</summary>
+    public sealed record FoeCracked(int Held) : BattleEvent(Actor.Enemy);
+
+    /// <summary>影縫い on the enemy (Unit).</summary>
+    public sealed record FoeSewn() : BattleEvent(Actor.Enemy);
+
+    /// <summary>しずく: enough of them on the enemy (Unit) burst. The damage follows.</summary>
+    public sealed record DropsBurst() : BattleEvent(Actor.Enemy);
+
+    /// <summary>A technique reached a 段 by its uses.</summary>
+    public sealed record TechniqueGrown(string CommandId, int Rank) : BattleEvent(Actor.Player);
 
     public sealed record CommandStep(CommandBattle State, IReadOnlyList<BattleEvent> Events);
 }

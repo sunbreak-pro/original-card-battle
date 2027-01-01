@@ -9,13 +9,15 @@ namespace Depiction.Bridge
     /// <summary>What a command battle is fought with (command_battle_v1 §2, §6, §7): the 流派, its stance and techniques, and the chains found so far.</summary>
     public sealed class CommandKit
     {
-        public CommandKit(IReadOnlyList<string> lineages, IReadOnlyList<string> commands, IEnumerable<string> known = null, IReadOnlyDictionary<string, int> ranks = null)
+        public CommandKit(IReadOnlyList<string> lineages, IReadOnlyList<string> commands, IEnumerable<string> known = null, IReadOnlyDictionary<string, int> ranks = null,
+            IReadOnlyDictionary<string, int> uses = null)
         {
             if (lineages == null || lineages.Count == 0) throw new ArgumentException("A command battle has a lineage.", nameof(lineages));
             Lineages = lineages;
             Commands = commands ?? throw new ArgumentNullException(nameof(commands));
             Known = new HashSet<string>(known ?? Array.Empty<string>(), StringComparer.Ordinal);
             Ranks = ranks;
+            Uses = uses ?? (ranks == null ? new Dictionary<string, int>() : null);
         }
 
         /// <summary>The 流派 with the techniques it starts with.</summary>
@@ -31,13 +33,22 @@ namespace Depiction.Bridge
         public IReadOnlyList<string> Commands { get; }
         public IReadOnlyCollection<string> Known { get; }
 
-        /// <summary>段 by technique id; null for none.</summary>
+        /// <summary>Fixed 段 by technique id; null for 段 that grow with <see cref="Uses"/>.</summary>
         public IReadOnlyDictionary<string, int> Ranks { get; }
+
+        /// <summary>Uses so far by technique id (command_battle_v1 §6.2); null where <see cref="Ranks"/> are given.</summary>
+        public IReadOnlyDictionary<string, int> Uses { get; }
 
         public CommandStance Stance => LineageCatalog.Get(Lineages[0]).Stance;
 
-        /// <summary>This kit once the chains a battle set off are found.</summary>
-        public CommandKit After(IEnumerable<BattleEvent> history) =>
-            new CommandKit(Lineages, Commands, Known.Concat(history.OfType<ChainSetOff>().Select(c => c.Chain.Id)), Ranks);
+        /// <summary>This kit once the chains a battle set off are found and its techniques counted.</summary>
+        public CommandKit After(IEnumerable<BattleEvent> history)
+        {
+            List<BattleEvent> events = history.ToList();
+            Dictionary<string, int> uses = Uses?.ToDictionary(u => u.Key, u => u.Value, StringComparer.Ordinal);
+            if (uses != null)
+                foreach (CommandUsed used in events.OfType<CommandUsed>()) uses[used.Command.Id] = (uses.TryGetValue(used.Command.Id, out int n) ? n : 0) + 1;
+            return new CommandKit(Lineages, Commands, Known.Concat(events.OfType<ChainSetOff>().Select(c => c.Chain.Id)), Ranks, uses);
+        }
     }
 }

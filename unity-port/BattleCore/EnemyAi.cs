@@ -369,7 +369,8 @@ namespace BattleCore
             if (enemy == null) throw new ArgumentNullException(nameof(enemy));
             var cells = new List<int>();
             if (label.Reach == null) return cells;
-            for (int gap = label.Reach.Max; gap >= label.Reach.Min; gap--)
+            var reach = enemy.ReachNow(label.Reach);
+            for (int gap = reach.Max; gap >= reach.Min; gap--)
             {
                 int cell = Field.FrontCellAt(gap, enemy.Cell);
                 if (cell >= 1) cells.Add(cell);

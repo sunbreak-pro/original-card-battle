@@ -159,14 +159,15 @@ namespace BattleCore
             // The whiff is known before anything resolves, and is announced first so that whoever
             // reads the stream knows the trait below is judged on a blow that will not land.
             bool directed = EnemyAi.IsOpponentDirected(source.Attributes, face, source.Targets);
-            bool whiff = directed && !face.ReachOrDefault.Contains(gap);
+            var reach = self.ReachNow(face.ReachOrDefault);
+            bool whiff = directed && !reach.Contains(gap);
             if (whiff)
             {
                 if (actor == Actor.Player)
                 {
                     throw new InvalidOperationException($"Card \"{source.Id}\" was resolved out of reach; CanPlay should have refused it.");
                 }
-                events.Add(new ActionWhiffed(actor, source.Id, gap, face.ReachOrDefault) { Unit = unit });
+                events.Add(new ActionWhiffed(actor, source.Id, gap, reach) { Unit = unit });
             }
 
             // The sides the opponent-directed faces land on: (the foe's unit; ignored for the player).
@@ -252,6 +253,7 @@ namespace BattleCore
                 // first blow only and the trait's +n every blow; 強化 rides only the blows 脆化
                 // does not take (§5.1, §19.5 S13).
                 var cuts = face.Cuts?[foe];
+                int struck = 0, through = 0;
                 for (int blow = 0; blow < (cuts?.Count ?? Math.Max(1, face.Hits)); blow++)
                 {
                     if (!r.Stands(state, foe)) break;
@@ -278,7 +280,7 @@ namespace BattleCore
                     int raw = Combat.ComputeRawPower(
                         (cuts?[blow] ?? face.Power) + r.Focus.Power - r.Intimidate, r.Outcome.PowerBonus + stanceBonus,
                         blow == 0 ? followUp : 0, conversion, mult, powerTimes);
-                    if (blow == 0) raw = Math.Max(0, raw - self.Dulled);
+                    if (blow == 0) raw = Math.Max(0, raw - self.Dulled - self.Blunted);
 
                     // #826 背水の陣 受けるダメージ ×2: on the attacker's raw, before Guard.
                     var takenEntry = MultiplierEntry(state, foeSide, foe, taken: true);
@@ -290,6 +292,8 @@ namespace BattleCore
                     if (Statuses.MistHides(other.Statuses, state.GapTo(actor == Actor.Enemy ? unit : foe))) raw = Half(raw);
                     var (damage, guardAfter, absorbed) = Combat.ApplyGuard(raw, face.Pierces ? 0 : other.Guard);
                     if (face.Pierces) guardAfter = other.Guard;
+                    struck += raw;
+                    through += damage;
                     other = other with { Guard = guardAfter, Hp = Math.Max(0, other.Hp - damage) };
                     state = Set(state, foeSide, foe, other);
                     events.Add(new DamageDealt(actor, foeSide, raw, absorbed, damage, other.Guard, other.Hp)
@@ -318,6 +322,8 @@ namespace BattleCore
                     state = AfterBlow(state, r, foe, blow, events);
                 }
 
+                if (actor == Actor.Enemy && struck > 0 && through == 0) state = Blunt(state, unit, events);
+
                 int broken = face.Break + r.Outcome.BreakBonus;
                 if (broken > 0 && r.Stands(state, foe))
                 {
@@ -327,6 +333,15 @@ namespace BattleCore
 
             if (empowerUsed) state = Consume(state, actor, unit, StatusKind.Empower, events);
             return state;
+        }
+
+        private static BattleState Blunt(BattleState state, int unit, List<BattleEvent> events)
+        {
+            var body = state.Enemies[unit].Body;
+            int amount = Math.Min(state.Player.BluntingMax, body.Blunted + state.Player.Blunting);
+            if (amount <= body.Blunted) return state;
+            events.Add(new AttackBlunted(Actor.Enemy, amount) { Unit = unit });
+            return state.WithEnemy(unit, body with { Blunted = amount });
         }
 
         /// <summary>

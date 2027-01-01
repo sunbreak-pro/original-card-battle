@@ -266,7 +266,7 @@ namespace BattleCore
                 return new OmenPreview(0, 0, Lands: false, Rests: false);
             }
 
-            var reach = action.Face.ReachOrDefault;
+            var reach = enemy.Body.ReachNow(action.Face.ReachOrDefault);
             bool lands = reach.Contains(copy.GapTo(unit));
             if (!lands)
             {

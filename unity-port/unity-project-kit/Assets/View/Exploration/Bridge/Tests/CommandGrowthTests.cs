@@ -93,6 +93,16 @@ namespace Exploration.Bridge.Tests
         }
 
         [Test]
+        public void TheTechniquesUsed_AreCounted_AndRaiseTheNextFight()
+        {
+            CommandRecord record = CommandGrowth.After(CommandRecord.Empty.WithPractice(Enumerable.Repeat("kesa", 9)),
+                new BattleEvent[] { new CommandUsed(CommandCatalog.Get("kesa"), false), new CommandUsed(CommandCatalog.Get("yield"), false) });
+            Assert.That(record.Practice, Is.EquivalentTo(new Dictionary<string, int> { ["kesa"] = 10, ["yield"] = 1 }));
+            CommandBattleSource fight = CommandBattleSource.Start(new BattleLaunch { EnemyId = "shadow_hound", StartGap = 1 }.BuildSetup(), CommandGrowth.KitFor(record.WithChoice(new[] { "shadow" }, new[] { "kesa", "yield" }), 1), 7);
+            Assert.That(fight.Commands.Tiles(-1).Select(t => (t.Id, t.Rank)), Is.EquivalentTo(new[] { ("kesa", 1), ("yield", 0) }));
+        }
+
+        [Test]
         public void AtARest_OneReadyChainIsLearned_InPlaceOfTheFire()
         {
             Expedition ex = New(Found(("c_split", 3), ("c_crush", 3), ("c_moon", 9), ("c_oni", 2)));

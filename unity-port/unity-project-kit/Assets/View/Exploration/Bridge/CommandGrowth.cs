@@ -21,6 +21,10 @@ namespace Exploration.Bridge
         public static IEnumerable<string> ChainsIn(IEnumerable<BattleEvent> history) =>
             history.OfType<ChainSetOff>().Select(e => e.Chain.Id);
 
+        /// <summary>The record once the chains of these events are found and their techniques counted (§6, §6.2).</summary>
+        public static CommandRecord After(CommandRecord record, IReadOnlyCollection<BattleEvent> history) =>
+            record.WithUses(ChainsIn(history)).WithPractice(history.OfType<CommandUsed>().Select(e => e.Command.Id));
+
         /// <summary>The 派生技 that came out often enough to be learned and are not learned yet, in the order found.</summary>
         public static IReadOnlyList<string> Ready(CommandRecord record) =>
             record.Found.Where(f => CanLearn(record, f.ChainId)).Select(f => f.ChainId).ToList();
@@ -76,7 +80,7 @@ namespace Exploration.Bridge
                     if (!commands.Contains(id) && CommandRules.OverfullKinds(commands.Append(id)).Count == 0) commands.Add(id);
                 }
             }
-            return new CommandKit(lineages, commands, record.Found.Select(f => f.ChainId));
+            return new CommandKit(lineages, commands, record.Found.Select(f => f.ChainId), uses: record.Practice);
         }
 
         private static CommandRecord RecordAtBase(Lineage lineage)

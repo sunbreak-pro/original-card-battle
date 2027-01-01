@@ -5,8 +5,8 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const { CB } = createRequire(import.meta.url)(resolve(process.argv[2]));
-const target = { name: "的", hp: 500, size: 1, acts: 1, a: { wait: { name: "待つ" }, hit: { name: "打つ", pow: 10, reach: [0, 7] }, step: { name: "寄る", move: 1 } } };
-for (const id of ["wait", "hit", "step"]) CB.ENEMIES[id] = { ...target, tree: [[id], [id], [id]] };
+const target = { name: "的", hp: 500, size: 1, acts: 1, a: { wait: { name: "待つ" }, hit: { name: "打つ", pow: 10, reach: [0, 7] }, near: { name: "突く", pow: 10, reach: [0, 2] }, shove: { name: "押す", pow: 10, reach: [0, 7], push: 2 }, step: { name: "寄る", move: 1 } } };
+for (const id of ["wait", "hit", "near", "shove", "step"]) CB.ENEMIES[id] = { ...target, tree: [[id], [id], [id]] };
 
 const rows = [];
 function run(name, omen, cell, seq, { rank = {}, stance = null, guard = 0, twin = false, then = [] } = {}) {
@@ -23,10 +23,10 @@ function run(name, omen, cell, seq, { rank = {}, stance = null, guard = 0, twin 
   Object.assign(row, {
     foeHp: s.en.map((e) => e.hp), foeCell: s.en.map((e) => e.cell), foeGuard: s.en.map((e) => e.guard), dulled: s.en.map((e) => e.weak),
     slowed: s.en.map((e) => e.slow), stalled: s.en.map((e) => e.stun), playerCell: s.cell, playerGuard: s.guard, focus: s.focus, riposte: s.counter,
-    stamina: s.st, flow: s.flow, chains: Object.keys(s.rest).sort(),
+    stamina: s.st, cracks: s.en.map((e) => e.crack), drops: s.en.map((e) => e.drops), sewn: s.en.map((e) => e.sewn), chains: Object.keys(s.rest).sort(),
   });
   CB.end(s);
-  Object.assign(row, { hpAfterTurn: s.hp, foeHpAfterTurn: s.en.map((e) => e.hp), foeCellAfterTurn: s.en.map((e) => e.cell), bank: s.bank, tide: s.tide, guardNextTurn: s.guard });
+  Object.assign(row, { hpAfterTurn: s.hp, foeHpAfterTurn: s.en.map((e) => e.hp), foeCellAfterTurn: s.en.map((e) => e.cell), bank: s.bank, echo: s.echo, blunted: s.en.map((e) => e.chip * CB.CHIP), playerCellAfterTurn: s.cell, tide: s.tide, guardNextTurn: s.guard });
   s.st = 6;
   for (const id of then) if (CB.look(s, id, 0).why) return;
     else CB.use(s, id, 0);
@@ -64,6 +64,12 @@ for (const stance of ["water", "wall", "change", "moon"]) for (const cell of [1,
   run(`${stance} weakened 旋風@${cell}`, "hit", cell, ["trip", "shadow", "sweep"], { stance, twin: true });
   for (const then of [["over"], ["throw"], ["shadow", "kesa"], ["leap", "throw"], ["focus"], ["walk"]]) run(`${stance} iron walk, then ${then}@${cell}`, "hit", cell, ["iron", "walk"], { stance, then });
 }
+
+// What the gap and Guard answer to an attack: 残像, 影縫い, 刃こぼれ and the limit on a push, and what they give the next turn.
+// 影縫い against a push is left out: the core's 鈍足 takes a cell off the push as well.
+for (const stance of ["water", "wall", "change", "moon", null]) for (const cell of [1, 2, 3, 4]) for (const omen of ["near", "shove"])
+  for (const seq of [["sew"], ["iron"], ["iron", "parry"], ["leap"], ["ford"], ["root"], ["iron", "root", "kesa"], ["step", "kindle", "focus"], ["close", "over"]])
+    for (const then of [["kesa"], ["throw", "kesa"], ["rise", "skip"]]) if (omen !== "shove" || seq[0] !== "sew") run(`${stance} ${seq}@${cell}/${omen}, then ${then}`, omen, cell, seq, { stance, then, rank: { root: 2 } });
 
 writeFileSync(new URL("./js-oracle.json", import.meta.url), `[\n${rows.map((r) => JSON.stringify(r)).join(",\n")}\n]\n`);
 console.log(rows.length, "rows");

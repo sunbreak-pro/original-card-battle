@@ -66,7 +66,7 @@ namespace Exploration.Bridge
             SyncLife();
             if (_record == null) return null;
             IEnumerable<BattleEvent> earlier = Battle == null ? Enumerable.Empty<BattleEvent>() : Battle.Fought.SelectMany(f => f.History);
-            return _record.WithUses(CommandGrowth.ChainsIn(earlier.Concat(history)));
+            return CommandGrowth.After(_record, earlier.Concat(history).ToList());
         }
 
         public bool TakeShards()
@@ -116,10 +116,10 @@ namespace Exploration.Bridge
             if (Trial) LearnedOnResult();
         }
 
-        /// <summary>Return's part: the chains of every fight, won or lost, and the reward of a won encounter.</summary>
+        /// <summary>Return's part: the chains and the uses of every fight, won or lost, and the reward of a won encounter.</summary>
         private void GrowCommands(EncounterBattle battle)
         {
-            _record = _record.WithUses(CommandGrowth.ChainsIn(battle.Fought.SelectMany(f => f.History)));
+            _record = CommandGrowth.After(_record, battle.Fought.SelectMany(f => f.History).ToList());
             if (!battle.Won) return;
             BattleHandIn handIn = battle.HandIn;
             var rng = new DungeonCore.SeededRng(RewardSeed(Session.RunSeed, handIn.Layer, Session.PendingBattleNode));

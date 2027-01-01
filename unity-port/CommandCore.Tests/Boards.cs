@@ -5,12 +5,14 @@ namespace CommandCore.Tests
     /// <summary>Boards with an enemy that does one known thing, for the rules of the player's turn.</summary>
     internal static class Boards
     {
-        /// <summary>HP 500; "hit" is 10 power at any gap, "step" one cell forward, "wait" nothing.</summary>
+        /// <summary>HP 500; "hit" is 10 power at any gap, "near" 10 at 0〜2, "shove" 10 and two cells back, "step" one cell forward, "wait" nothing.</summary>
         public static EnemyDef Target(string does, int actionsPerPhase = 1)
         {
             var actions = new[]
             {
                 new EnemyActionDef("hit", "打つ", BattleAttribute.Attack, 1, new Face(Power: 10, Reach: new Reach(0, 7))),
+                new EnemyActionDef("near", "突く", BattleAttribute.Attack, 1, new Face(Power: 10, Reach: new Reach(0, 2))),
+                new EnemyActionDef("shove", "押す", BattleAttribute.Attack, 1, new Face(Power: 10, Push: 2, Reach: new Reach(0, 7))),
                 new EnemyActionDef("step", "寄る", BattleAttribute.None, 1, new Face(Move: 1), Targets: TargetKind.Self),
                 new EnemyActionDef("wait", "待つ", BattleAttribute.Skill, 1, new Face(), Targets: TargetKind.Self),
             };

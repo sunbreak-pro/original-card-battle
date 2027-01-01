@@ -13,6 +13,10 @@ namespace Depiction.Bridge
         public const string Dulled = "威圧";
         public const string Stalled = "崩し";
         public const string Rest = "息継ぎ";
+        public const string Cracks = "ひび";
+        public const string Drops = "しずく";
+        public const string Blunted = "刃こぼれ";
+        public const string Sewn = "影縫い";
 
         public static List<StatusChip> OfPlayer(CommandBattle battle)
         {
@@ -20,7 +24,7 @@ namespace Depiction.Bridge
             if (battle.Stance != CommandStance.None)
             {
                 string name = CommandText.StanceName(battle.Stance);
-                int held = battle.Stance == CommandStance.Shifting ? battle.Flow : battle.Stance == CommandStance.IronWall ? battle.Bank
+                int held = battle.Stance == CommandStance.Shifting ? battle.Echo : battle.Stance == CommandStance.IronWall ? battle.Bank
                     : battle.Stance == CommandStance.Water ? battle.Tide : 0;
                 chips.Add(Chip(name, held, ChipKind.Lasting, CommandText.StanceText(battle.Stance), "戦闘が終わるまで続く"));
             }
@@ -36,6 +40,10 @@ namespace Depiction.Bridge
         {
             var chips = new List<StatusChip>();
             if (body.Dulled > 0) chips.Add(Chip(Dulled, body.Dulled, ChipKind.OnFoe, "次の攻撃 −" + body.Dulled, "攻撃すると消える"));
+            if (body.Cracks > 0) chips.Add(Chip(Cracks, body.Cracks, ChipKind.OnFoe, "受ける攻撃が 1 撃ごとに +" + (body.Cracks * CommandRules.CrackPower), "戦闘が終わるまで続く"));
+            if (body.Drops > 0) chips.Add(Chip(Drops, body.Drops, ChipKind.OnFoe, CommandRules.BurstAt + " 個で弾けて " + CommandRules.BurstPower + " ダメージ", "戦闘が終わるまで続く"));
+            if (body.Blunted > 0) chips.Add(Chip(Blunted, body.Blunted, ChipKind.OnFoe, "攻撃 −" + body.Blunted, "戦闘が終わるまで続く"));
+            if (body.ReachCut > 0) chips.Add(Chip(Sewn, 0, ChipKind.OnFoe, "攻撃の届く間合いが " + body.ReachCut + " 短い", "相手の番が終わると消える"));
             if (body.Stalled) chips.Add(Chip(Stalled, 0, ChipKind.OnFoe, "次の行動を 1 つ、できない", "止まると消える"));
             return chips;
         }

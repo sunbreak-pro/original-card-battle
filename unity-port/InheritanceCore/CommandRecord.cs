@@ -28,7 +28,8 @@ namespace InheritanceCore
     public sealed class CommandRecord
     {
         public CommandRecord(IEnumerable<ChainUse>? found = null, IEnumerable<string>? learned = null,
-            IEnumerable<string>? lineages = null, IEnumerable<string>? carried = null, int shards = 0)
+            IEnumerable<string>? lineages = null, IEnumerable<string>? carried = null, int shards = 0,
+            IEnumerable<KeyValuePair<string, int>>? practice = null)
         {
             Found = Frozen.List(found ?? Array.Empty<ChainUse>());
             if (Found.Select(f => f.ChainId).Distinct(StringComparer.Ordinal).Count() != Found.Count)
@@ -37,6 +38,13 @@ namespace InheritanceCore
             Lineages = Ids(lineages, "a chosen lineage");
             Carried = Ids(carried, "a carried technique");
             Shards = Inheritance.RequireInt(shards, "shards", 0);
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var used in practice ?? Array.Empty<KeyValuePair<string, int>>())
+            {
+                if (string.IsNullOrEmpty(used.Key)) throw new InheritanceRuleException("a used technique needs its id");
+                counts.Add(used.Key, Inheritance.RequireInt(used.Value, $"uses of {used.Key}", 1));
+            }
+            Practice = counts;
         }
 
         /// <summary>The record of an explorer who has not fought yet.</summary>
@@ -57,6 +65,9 @@ namespace InheritanceCore
         /// <summary>石板のかけら.</summary>
         public int Shards { get; }
 
+        /// <summary>How many times each technique was used, by its id (§6.2); one never used is not in it.</summary>
+        public IReadOnlyDictionary<string, int> Practice { get; }
+
         public int UsesOf(string chainId) => Found.FirstOrDefault(f => f.ChainId == chainId)?.Uses ?? 0;
 
         /// <summary>The record with each of these chains out once more; one named twice came out twice.</summary>
@@ -69,26 +80,40 @@ namespace InheritanceCore
                 if (at < 0) found.Add(new ChainUse(id, 1));
                 else found[at] = new ChainUse(id, found[at].Uses + 1);
             }
-            return new CommandRecord(found, Learned, Lineages, Carried, Shards);
+            return new CommandRecord(found, Learned, Lineages, Carried, Shards, Practice);
         }
 
-        public CommandRecord WithLearned(string chainId) => new CommandRecord(Found, Learned.Concat(new[] { chainId }), Lineages, Carried, Shards);
+        /// <summary>The record with each of these techniques used once more; one named twice was used twice.</summary>
+        public CommandRecord WithPractice(IEnumerable<string> commandIds)
+        {
+            var counts = Practice.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+            foreach (string id in commandIds) counts[id] = (counts.TryGetValue(id, out int n) ? n : 0) + 1;
+            return new CommandRecord(Found, Learned, Lineages, Carried, Shards, counts);
+        }
+
+        public CommandRecord WithLearned(string chainId) => new CommandRecord(Found, Learned.Concat(new[] { chainId }), Lineages, Carried, Shards, Practice);
 
         public CommandRecord WithChoice(IEnumerable<string> lineages, IEnumerable<string> carried) =>
-            new CommandRecord(Found, Learned, lineages, carried, Shards);
+            new CommandRecord(Found, Learned, lineages, carried, Shards, Practice);
 
-        public CommandRecord WithShards(int shards) => new CommandRecord(Found, Learned, Lineages, Carried, shards);
+        public CommandRecord WithShards(int shards) => new CommandRecord(Found, Learned, Lineages, Carried, shards, Practice);
 
-        public JsonObject ToJson() => new JsonObject
+        public JsonObject ToJson()
         {
-            ["Found"] = Found.Select(f => (object?)new JsonObject { ["Chain"] = f.ChainId, ["Uses"] = f.Uses }).ToList(),
-            ["Learned"] = Learned.Cast<object?>().ToList(),
-            ["Lineages"] = Lineages.Cast<object?>().ToList(),
-            ["Carried"] = Carried.Cast<object?>().ToList(),
-            ["Shards"] = Shards,
-        };
+            var practice = new JsonObject();
+            foreach (var used in Practice.OrderBy(p => p.Key, StringComparer.Ordinal)) practice[used.Key] = used.Value;
+            return new JsonObject
+            {
+                ["Found"] = Found.Select(f => (object?)new JsonObject { ["Chain"] = f.ChainId, ["Uses"] = f.Uses }).ToList(),
+                ["Learned"] = Learned.Cast<object?>().ToList(),
+                ["Lineages"] = Lineages.Cast<object?>().ToList(),
+                ["Carried"] = Carried.Cast<object?>().ToList(),
+                ["Shards"] = Shards,
+                ["Practice"] = practice,
+            };
+        }
 
-        /// <summary>A saved record. Absent or null: null, an explorer of the card battle.</summary>
+        /// <summary>A saved record. Absent or null: null, an explorer of the card battle. A save from before the uses were counted has none.</summary>
         public static CommandRecord? FromJson(object? json)
         {
             if (Js.IsNullish(json)) return null;
@@ -100,7 +125,8 @@ namespace InheritanceCore
                     ? new ChainUse(id, Js.RequireInt(Js.Get(f, "Uses"), $"uses of {id}", 1))
                     : throw new InheritanceRuleException("bad save: a found chain")),
                 Strings("Learned"), Strings("Lineages"), Strings("Carried"),
-                Js.RequireInt(Js.Get(json, "Shards"), "shards", 0));
+                Js.RequireInt(Js.Get(json, "Shards"), "shards", 0),
+                (Js.Get(json, "Practice") as JsonObject)?.Select(p => new KeyValuePair<string, int>(p.Key, Js.RequireInt(p.Value, $"uses of {p.Key}", 1))));
         }
 
         private static IReadOnlyList<string> Ids(IEnumerable<string>? ids, string what)
