@@ -44,7 +44,7 @@ namespace Trial.Bridge
 
         private const float TextGap = 14f, NameLine = 24f, EffectLine = 22f;
         public const int EffectLines = 2;
-        public const string EffectCss = "font: 400 16px/22px var(--font-body); text-wrap: balance;";
+        public const string EffectCss = "font: 400 16px/22px var(--font-body);";
 
         private static readonly float TextX = SocketX + DepartTable.SocketSize + TextGap;
         private static readonly float TextY = (CellH - NameLine - 4f - EffectLines * EffectLine) / 2f;

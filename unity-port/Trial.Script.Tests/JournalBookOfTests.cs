@@ -26,6 +26,23 @@ namespace Trial.Script.Tests
 
         private static string NameOf(string enemyId) => BattleCore.Enemies.ById(enemyId).Name;
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AtTheBase_TheEnemiesAndTheStance_AreTheOnesOfTheWayTheNextLifeFights(bool commands)
+        {
+            var known = new InheritanceCore.Journal(new Dictionary<string, int> { ["shadow_hound"] = 2 });
+            JournalBook book = JournalBookOf.BookOf(new JournalCtx
+            {
+                Lineage = InheritanceCore.Inheritance.NewLineage(7UL, carryOver: true).WithCarryover(new InheritanceCore.Carryover(journal: known)),
+                Commands = commands,
+            });
+
+            JournalPage hound = book.Pages.Single(p => p.Id == "enemy-shadow_hound");
+            Assert.That(hound.Rows.Select(r => (r.Label, r.Text)), Is.EqualTo(EnemyPages.Page("shadow_hound", 2, null, commands).Rows.Select(r => (r.Label, r.Text))));
+            Assert.That(book.Pages.Single(p => p.Tab == JournalTab.Terms).Rows.Single(r => r.Label == MetaText.StanceTerm).Text,
+                Is.EqualTo(commands ? JournalBookOf.CommandStanceText : MetaText.StanceTermText));
+        }
+
         // ------------------------------------------------------------------ J-16
 
         [Test]

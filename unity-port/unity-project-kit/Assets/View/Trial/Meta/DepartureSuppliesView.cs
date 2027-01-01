@@ -121,7 +121,7 @@ namespace Trial.Meta
                 DungeonContent.ItemDef def = kind == Tool ? DungeonContent.ItemCatalogue.Tool(option.Id) : DungeonContent.ItemCatalogue.Consumable(option.Id);
                 TableBox name = SupplyTable.ItemName, effect = SupplyTable.ItemEffect;
                 Label.Make(item.Button.Root, option.Name ?? "", MetaStyle.Text(TableCss.SlotName), name.X, name.Y, name.W, name.H, "name");
-                TextStyle es = MetaStyle.P(SupplyTable.EffectCss);
+                TextStyle es = MetaStyle.P(SupplyTable.EffectCss, true);
                 es.LineClamp = SupplyTable.EffectLines;
                 Label.Make(item.Button.Root, def.EffectLine, es, effect.X, effect.Y, effect.W, effect.H, "effect");
             }

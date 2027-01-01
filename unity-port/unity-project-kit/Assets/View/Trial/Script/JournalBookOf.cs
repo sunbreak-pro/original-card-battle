@@ -249,7 +249,7 @@ namespace Trial.Script
             // Between two lives (拠点) no expedition is there to print them: what the journal carries over knows the enemies.
             if (context == JournalContext.Exploration && ctx.Expedition?.Session?.State == null && ctx.Lineage?.Carryover?.Journal is InheritanceCore.Journal kept)
             {
-                pages.AddRange(global::Trial.Bridge.EnemyPages.Known(id => kept.Disclosure.TryGetValue(id, out int d) ? d : 0, kept.Moves)
+                pages.AddRange(global::Trial.Bridge.EnemyPages.Known(id => kept.Disclosure.TryGetValue(id, out int d) ? d : 0, kept.Moves, ctx.Commands)
                     .Where(known => pages.All(p => p.Id != known.Id)).ToList());
             }
             Func<string, int> disclosureOf = ctx.DisclosureOf
@@ -282,7 +282,7 @@ namespace Trial.Script
             if (!pages.Any(p => p.Tab == JournalTab.Terms)) pages.Add(JournalTerms.Page(ctx.Commands));
             // Unity addition (#1105): the 遊び方 pages, in battle as well, since the first fight opens on one of them.
             if (!pages.Any(p => p.Tab == JournalTab.Guide)) pages.AddRange(PlayGuide.Pages(ctx.Commands));
-            pages = pages.Select(WithStanceTerm).ToList();
+            pages = pages.Select(p => WithStanceTerm(p, ctx.Commands)).ToList();
             pages = WithRarePage(pages, RarePagesPage(ctx.Expedition));
             // In battle only the enemies, the terms and the guide are read (#1053, #1105), so the past lives stay out of the book.
             if (context == JournalContext.Battle)
@@ -318,6 +318,9 @@ namespace Trial.Script
             return list;
         }
 
+        /// <summary>A 流派's stance, in a command battle: no card sets it (command_battle_v1).</summary>
+        public const string CommandStanceText = "流派ごとに決まっている構え（変幻の構え・鉄壁の構え など）。戦闘のあいだ効き続ける。上の「構え」の規則とは別";
+
         /// <summary>
         /// JS extension (docs/EXTENSIONS.md X-17): the 用語 page with 「スタンス」 under 「構え」. The ported page
         /// (JournalTerms, the C#'s) defines 構え only as the end-of-turn Guard rule, while most stance cards are named
@@ -325,7 +328,7 @@ namespace Trial.Script
         /// the ported page stays the C#'s. Any other page, a page that has the row, or one without 構え comes back as is.
         /// </summary>
         // js: scenes/meta/journal.js:101
-        public static JournalPage WithStanceTerm(JournalPage page)
+        public static JournalPage WithStanceTerm(JournalPage page, bool commands = false)
         {
             if (page == null || page.Tab != JournalTab.Terms || page.Rows.Any(r => r.Label == MetaText.StanceTerm)) return page;
             int at = -1;
@@ -339,7 +342,7 @@ namespace Trial.Script
             }
             if (at < 0) return page;
             List<JournalRow> rows = page.Rows.ToList();
-            rows.Insert(at + 1, new JournalRow(MetaText.StanceTerm, MetaText.StanceTermText));
+            rows.Insert(at + 1, new JournalRow(MetaText.StanceTerm, commands ? CommandStanceText : MetaText.StanceTermText));
             return new JournalPage(page.Id, page.Tab, page.Title, rows, page.Disclosure);
         }
 
