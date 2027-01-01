@@ -131,8 +131,10 @@ namespace Depiction
         {
             public readonly Key[] Keys;
             public readonly float Blow, Held, TrailFrom, TrailUntil, TrailSeconds, Light, LightUntil, GatherUntil;
+            public readonly int Tint;
+            public readonly ElementBurst[] Thrown;
 
-            public Motion(Key[] keys, float blow, float held, float trailFrom, float trailUntil, float trailSeconds, float light = 0f, float lightUntil = 0f, float gatherUntil = 0f)
+            public Motion(Key[] keys, float blow, float held, float trailFrom, float trailUntil, float trailSeconds, float light = 0f, float lightUntil = 0f, float gatherUntil = 0f, int tint = -1, ElementBurst[] thrown = null)
             {
                 Keys = keys;
                 Blow = blow;
@@ -143,6 +145,8 @@ namespace Depiction
                 Light = light;
                 LightUntil = lightUntil;
                 GatherUntil = gatherUntil;
+                Tint = tint;
+                Thrown = thrown ?? Array.Empty<ElementBurst>();
             }
         }
 
@@ -272,6 +276,12 @@ namespace Depiction
         /// <summary>The blade draws motes of light in.</summary>
         public bool Gathers => _motion != null && _time < _motion.GatherUntil;
 
+        /// <summary>The colour of the light behind the blade (0xRRGGBB), -1 for the plain one.</summary>
+        public int TrailTint { get; private set; } = -1;
+
+        /// <summary>What the motion has thrown up since this was last emptied.</summary>
+        public List<ElementBurst> Thrown { get; } = new List<ElementBurst>();
+
         /// <summary>A wind-up is hurried at most this much to meet the blow's beat; what is left of it is not shown.</summary>
         private const float MostHurry = 2.5f;
 
@@ -294,6 +304,7 @@ namespace Depiction
         {
             Start(motion.Keys);
             _motion = motion;
+            TrailTint = motion.Tint;
             contact = Math.Max(0.01f, contact);
             if (motion != Cutting) _time = Math.Max(0f, motion.Blow - contact * MostHurry);
             _rate = (motion.Blow - _time) / contact;
@@ -315,6 +326,7 @@ namespace Depiction
         /// <summary>The standing pose at once, everything hanging still.</summary>
         public void Rest()
         {
+            Thrown.Clear();
             _keys = null;
             _motion = null;
             _pose = _from = default;
@@ -391,10 +403,14 @@ namespace Depiction
         {
             if (_keys == null) { _pose = default; return; }
             bool attack = _motion != null;
+            float before = _time;
             // Up to the blow the motion is hurried or slowed to meet it on the battle's beat.
             _time += attack && !_struck ? dt * _rate : _keys == DownKeys ? dt * _downRate : dt;
             if (attack && _time >= _motion.Blow) _struck = true;
             if (attack && !_sentHome) _time = Math.Min(_time, _motion.Held);
+            if (attack)
+                foreach (ElementBurst burst in _motion.Thrown)
+                    if (burst.At > before && burst.At <= _time) Thrown.Add(burst);
             if (_keys == DownKeys) _time = Math.Min(_time, DownLength);
             else if (_time >= _keys[_keys.Length - 1].At) { _keys = null; _motion = null; _pose = default; _blend = 1f; return; }
             _pose = At(_keys, _time);

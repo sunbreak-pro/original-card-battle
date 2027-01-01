@@ -26,6 +26,40 @@ namespace Depiction.Bridge.Tests
         }
 
         [Test]
+        public void EachArrangement_IsKeptByItself_AndStartsAsACopy()
+        {
+            var prep = new TechniquePrep("iron");
+            string[] first = prep.Seats.ToArray();
+            Assert.That(prep.Open(0), Is.False);
+            Assert.That(prep.Open(1), Is.True);
+            Assert.That(prep.Seats, Is.EqualTo(first), "a copy of the one in use");
+            prep.Toggle(first.First(id => id != null));
+            string[] second = prep.Seats.ToArray();
+            prep.Choose("water");
+            Assert.That(prep.Set, Is.EqualTo(0));
+            var again = new TechniquePrep("iron", prep.Kept, sets: prep.SetsInUse);
+            Assert.That((again.Set, again.Seats), Is.EqualTo((1, (IReadOnlyList<string>)second)));
+            again.Open(0);
+            Assert.That(again.Seats, Is.EqualTo(first));
+            Assert.That(prep.Kept.Keys.All(TechniquePrep.IsKey) && !TechniquePrep.IsKey("iron#4"), Is.True);
+        }
+
+        [Test]
+        public void AKeptArrangement_LosesOnlyWhatAFallPutOutOfUse()
+        {
+            var prep = new TechniquePrep("iron", found: new[] { "drop", "kesa" });
+            string first = prep.Seats.First(id => id != null);
+            prep.Stand(first, 11);
+            string[] kept = prep.Seats.ToArray();
+            var after = new TechniquePrep("iron", prep.Kept, found: new string[0], lapsed: new[] { "drop", "kesa" });
+            Assert.That(after.Techniques, Is.EquivalentTo(LineageCatalog.Get("iron").First));
+            Assert.That(after.Seats[11], Is.EqualTo(first));
+            for (int i = 0; i < kept.Length; i++)
+                if (kept[i] != null && kept[i] != "drop" && kept[i] != "kesa") Assert.That(after.Seats[i], Is.EqualTo(kept[i]), "place " + i);
+            Assert.That(Roles.SelectMany(after.OutOfUse).Select(t => t.Id), Is.EquivalentTo(new[] { "drop", "kesa" }));
+        }
+
+        [Test]
         public void OnlyWhatIsInHand_CanBeTaken()
         {
             LineageDef iron = LineageCatalog.Get("iron");
@@ -154,7 +188,7 @@ namespace Depiction.Bridge.Tests
         {
             var prep = new TechniquePrep("shadow", known: new[] { "c_shadow" });
             Assert.That(prep.Schools.Select(s => s.Id), Is.EqualTo(CommandKit.All.Select(l => l.Id)));
-            Assert.That(prep.Schools.All(s => s.Way.Length > 0 && s.SuitedTo.EndsWith("向く")), Is.True);
+            Assert.That(prep.Schools.All(s => s.Name.Length > 0 && s.StanceName.Length > 0 && s.Stance.Length > 0), Is.True);
             Assert.That((prep.Schools[0].Found, prep.Schools[0].Chains), Is.EqualTo((1, 9)));
             TechniqueEntry kesa = new TechniquePrep("iron").Common[0];
             Assert.That((kesa.Name, kesa.Role), Is.EqualTo(("袈裟斬り", CommandRole.Attack)));

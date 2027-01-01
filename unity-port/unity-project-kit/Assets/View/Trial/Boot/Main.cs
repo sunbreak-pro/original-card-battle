@@ -542,7 +542,7 @@ namespace Trial.Boot
             if (Stale) return;
             _screen = "departure";
             InheritanceCore.CommandRecord record = Trial.Bridge.Life.RecordOf(lifeStart);
-            TechniquePrep prep = CommandGrowth.PrepFor(record, _settings.Lineage == TrialSettings.CardBattles ? TrialSettings.DefaultLineage : _settings.Lineage, _settings.Seats);
+            TechniquePrep prep = CommandGrowth.PrepFor(record, _settings.Lineage == TrialSettings.CardBattles ? TrialSettings.DefaultLineage : _settings.Lineage, _settings.Seats, _settings.SeatSets);
             Show(host => PrepScene.Mount(host, Base(new PrepCtx
             {
                 Prep = prep,
@@ -553,6 +553,7 @@ namespace Trial.Boot
                 {
                     _settings.Lineage = prep.Lineage;
                     _settings.Seats = prep.Kept;
+                    _settings.SeatSets = prep.SetsInUse;
                     Saves.WriteSettings(_store, _settings);
                 },
                 OnBack = ToHall,

@@ -3,7 +3,9 @@
 // The whole page stands on the screen at once: nothing scrolls (command_battle_v1 §5.2.1).
 // What is chosen is Depiction.Bridge's TechniquePrep; Trial.Meta's PrepScene draws it.
 using System.Collections.Generic;
+using System.Linq;
 using Depiction;
+using Depiction.Bridge;
 
 namespace Trial.Bridge
 {
@@ -21,7 +23,7 @@ namespace Trial.Bridge
     {
         // ---- the words ---------------------------------------------------------------------------------------------
 
-        public const string Title = "コマンドで戦う", BoardHead = "持っていく技と配置", ResetWord = "はじめの配置に戻す", EmptySeat = "空き", Go = "戦いに出る", NextFoe = "次の相手向き", NewMark = "新";
+        public const string Title = "コマンドで戦う", BoardHead = "持っていく技と配置", SetsWord = "配置", ResetWord = "はじめの配置に戻す", EmptySeat = "空き", Go = "戦いに出る", NewMark = "新";
 
         /// <summary>The buttons at the page's upper right.</summary>
         public const string HowWord = "戦い方", FindWord = "技の見つけ方", JournalWord = "手記で技を見る";
@@ -36,40 +38,39 @@ namespace Trial.Bridge
 
         public static string GoalName(PrepGoal goal) => goal == PrepGoal.Serpent ? "第3層のボス 大黒蛇" : "第1層を探索する";
 
-        /// <summary>The 流派 the next fight suits; "" when what is met is not settled.</summary>
-        public static string SuitedTo(PrepGoal goal) => goal == PrepGoal.Serpent ? "iron" : "";
-
-        /// <summary>What the chosen 流派 is good at, in the first line of its details.</summary>
-        public static string Suits(string suitedTo) => suitedTo + "。";
-
-        public static string Counts(int techniques, int allTechniques, int found, int chains) => "流派の技 " + techniques + "/" + allTechniques + "　派生技 " + found + "/" + chains;
-
         /// <summary>How a fight goes. The second one follows the setting 「技の出し方」.</summary>
         public static IReadOnlyList<string> Rules(bool traceWaits) => new[]
         {
             "技はどれもスタミナ1です。1ターンの中では、同じ技を続けて出すことと、同じ派生技を2回出すことはできません。",
             (traceWaits ? "技のボタンを押したままなぞり、「発動」を押すとまとめて出ます。" : "技のボタンを押したままなぞり、離すとまとめて出ます。") + "選んだ技に戻って少し止まると取り消せます。1つだけ押しても出せます。",
             "決まった順に技を出すと、派生技がひとりでに出ます。派生技にさらにつなぐと「奥義」、奥義につなぐと「秘技」、その先は「神技」になります。どの順かは、戦いながら見つけてください。",
+            "持っていく技は、つかんで動かすと場所が入れ替わります。下の技をつかんで置くこともできます。配置は流派ごとに" + TechniquePrep.Sets + "通りまで残せます。",
             "技は使うほど育ち、ボタンの飾りが増えます。",
-        };
+        }.Concat(CommandText.NotesOf("剣気 威圧")).ToList();
 
-        /// <summary>How techniques are found. <paramref name="feats"/> are the conditions left; which technique each gives is not said.</summary>
-        public static IReadOnlyList<string> Finding(int common, int allCommon, IReadOnlyList<string> feats)
+        /// <summary>How techniques are found: the lapsed ones by name with their conditions (§7.4), and for the common ones not found yet the conditions alone.</summary>
+        public static IReadOnlyList<string> Finding(int common, int allCommon, IReadOnlyList<TechniqueEntry> lapsed, IReadOnlyList<string> feats)
         {
             var lines = new List<string>
             {
-                "はじめに持っている技は、流派の専用の技7つです。探索の宝箱や祭壇で、新しい技が1つずつ見つかります。見つけた技は倒れても残ります。",
-                "どの流派でも使える技は、いま " + common + "/" + allCommon + " です。" + (feats.Count == 0 ? "" : "探索のほか、戦いの中で次のことをしても見つかります。"),
+                "はじめに持っている技は、流派の専用の技7つです。探索の宝箱や祭壇で、新しい技が1つずつ見つかります。",
+                "倒れると、見つけた技は使えなくなります。名前と条件は残り、戦いの中で条件を満たすと、次の支度からまた使えます。",
+                "どの流派でも使える技は、いま " + common + "/" + allCommon + " です。",
             };
-            foreach (string feat in feats) lines.Add("・" + feat);
+            if (lapsed.Count > 0) lines.Add("また使える条件\n" + string.Join("\n", lapsed.Select(t => "・" + t.Name + ": " + t.Condition)));
+            if (feats.Count > 0) lines.Add("共通の技が見つかる条件（探索で見つかることもあります）\n" + string.Join("\n", feats.Select(f => "・" + f)));
             return lines;
         }
 
-        public const string BoardHint = "技をつかんで動かすと、場所が入れ替わります。下の技をつかんで、ここに置くこともできます。";
+        /// <summary>Said of a lapsed technique before what it does.</summary>
+        public static string LapsedWords(string condition) => "いまは使えない。また使える条件: " + condition + "　";
+
+        public static string SetTaken(int set) => "配置" + (set + 1) + "にしました。";
 
         public static string HeldHint(string name) => "「" + name + "」を置く場所か、入れ替える技を押してください。";
 
         public static string LitWords(string lit) => lit.Length == 0 ? "" : "　光る条件: " + lit;
+        public static string Notes(IEnumerable<string> notes) => string.Concat(notes.Select(n => "　" + n));
         public static string GrowWords(int uses) => uses == 0 ? "" : "　つぎの段まで " + uses + "回";
 
         public static string RoleWord(CommandRole role) => role == CommandRole.Attack ? "アタック" : role == CommandRole.Guard ? "ガード" : "スキル";
@@ -104,7 +105,7 @@ namespace Trial.Bridge
         public const float SeatScale = Width / CommandSeats.W;
 
         public const float HintY = SeatsY + CommandSeats.H * SeatScale + 6f, HintH = 36f, BoardH = HintY + HintH + 12f;
-        public const float ResetW = 284f;
+        public const float ResetW = 284f, SetW = 48f, SetGap = 9f;
 
         /// <summary>A place, from the board's corner.</summary>
         public static TableBox Seat(int seat)

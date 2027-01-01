@@ -59,8 +59,11 @@ namespace Trial.Bridge.Tests
             var prep = new TechniquePrep("water");
             prep.Toggle(prep.Techniques[0]);
             var store = new MemoryKeyValueStore();
-            Save.WriteSettings(store, new TrialSettings { Seats = prep.Kept });
-            Assert.That(new TechniquePrep("water", TrialSettings.Load(store).Seats).Seats, Is.EqualTo(prep.Seats));
+            prep.Open(2);
+            Save.WriteSettings(store, new TrialSettings { Seats = prep.Kept, SeatSets = prep.SetsInUse });
+            TrialSettings read = TrialSettings.Load(store);
+            var again = new TechniquePrep("water", read.Seats, sets: read.SeatSets);
+            Assert.That((again.Set, again.Seats), Is.EqualTo((2, prep.Seats)));
         }
 
         [Test]

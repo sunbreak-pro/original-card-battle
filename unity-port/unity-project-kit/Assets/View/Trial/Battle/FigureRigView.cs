@@ -27,7 +27,9 @@ namespace Trial.Battle
         private readonly RigTrailView _trail;
         private readonly RigSheet _sheet;
         private readonly StrengthLight _light = new StrengthLight();
-        private readonly SoftDots _dots;
+        private readonly SoftDots _dots, _front;
+        private readonly ElementDust _dust = new ElementDust();
+        private float _footWas = float.NaN;
         /// <summary>A walk that follows the blow takes the step in over; the stride lets go of it at this rate (stage px per ms).</summary>
         private const float LetGo = 0.2f;
 
@@ -35,9 +37,10 @@ namespace Trial.Battle
         private bool _walked;
         private float _frozen;
 
-        private FigureRigView(FigureRig rig, Part[] parts, RigTrailView trail, RigSheet sheet, SoftDots dots)
+        private FigureRigView(FigureRig rig, Part[] parts, RigTrailView trail, RigSheet sheet, SoftDots dots, SoftDots front)
         {
             _dots = dots;
+            _front = front;
             _sheet = sheet;
             _rig = rig;
             _parts = parts;
@@ -77,7 +80,9 @@ namespace Trial.Battle
             }
             var arts = new RawImage[parts.Length];
             for (int i = 0; i < arts.Length; i++) arts[i] = parts[i].Art;
-            return new FigureRigView(rig, parts, trail, RigSheet.Make(art, arts, new ArtRect(picture.X - picture.W * 0.5f, picture.Y, picture.W * 2f, picture.H * 1.1f)), dots);
+            RigSheet sheet = RigSheet.Make(art, arts, new ArtRect(picture.X - picture.W * 0.5f, picture.Y, picture.W * 2f, picture.H * 1.1f));
+            SoftDots front = SoftDots.Make(art, picture.X, picture.Y, picture.W, picture.H, FigureRig.PictureW, FigureRig.PictureH, "ocbg-battle-element");
+            return new FigureRigView(rig, parts, trail, sheet, dots, front);
         }
 
         /// <summary>The body's picture: what stands for the figure's one picture.</summary>
@@ -145,7 +150,9 @@ namespace Trial.Battle
             Fading = false;
             _rig.Rest();
             _light.Clear();
-            _dots.Changed();
+            _dust.Clear();
+            _footWas = float.NaN;
+            ShowDots();
             Draw(true);
         }
 
@@ -166,12 +173,24 @@ namespace Trial.Battle
             _carried = _walked ? Math.Max(0f, _carried - LetGo * dtSceneMs) : footX - _strodeFrom;
             _rig.Step(dtSceneMs / 1000f, _breath, footX / scale, _carried / scale);
             Draw(flashShown);
-            bool lit = _light.Shown;
+            bool lit = _light.Shown || _dust.Any;
+            foreach (ElementBurst burst in _rig.Thrown) _dust.Throw(burst, _rig.Moved, scale);
+            _rig.Thrown.Clear();
+            _dust.Step(dtSceneMs / 1000f, float.IsNaN(_footWas) ? 0f : footX / scale - _footWas);
+            _footWas = footX / scale;
             _light.Step(dtSceneMs / 1000f, _rig.Light > 0f ? _rig.Light : Strengthened ? StrengthLight.Held : 0f, _rig.Gathers, Tone, _rig.Moved);
-            if (!lit && !_light.Shown) return;
+            if (lit || _light.Shown || _dust.Any) ShowDots();
+        }
+
+        private void ShowDots()
+        {
             _dots.Dots.Clear();
+            _dots.Dots.AddRange(_dust.Behind);
             _dots.Dots.AddRange(_light.Dots);
             _dots.Changed();
+            _front.Dots.Clear();
+            _front.Dots.AddRange(_dust.Front);
+            _front.Changed();
         }
 
         public void Tint(Rgba color)
@@ -193,7 +212,7 @@ namespace Trial.Battle
                 if (p.ArtSway) p.ArtSway.Changed();
                 if (flash && p.CutSway) p.CutSway.Changed();
             }
-            if (_trail) _trail.Show(_rig.Trail);
+            if (_trail) _trail.Show(_rig.Trail, _rig.TrailTint);
         }
     }
 
@@ -358,6 +377,7 @@ namespace Trial.Battle
         // Across the band from past the tip to the inner end: where, and how much of the light.
         private static readonly (float At, float Light)[] Band = { (-0.06f, 0f), (0.08f, 0.8f), (0.25f, 1f), (0.6f, 0.45f), (1f, 0f) };
         private const float Strength = 0.5f;
+        private int _tint = -1;
 
         private readonly List<RigTrailPoint> _points = new List<RigTrailPoint>();
 
@@ -368,8 +388,9 @@ namespace Trial.Battle
             return t;
         }
 
-        public void Show(IReadOnlyList<RigTrailPoint> points)
+        public void Show(IReadOnlyList<RigTrailPoint> points, int tint)
         {
+            _tint = tint;
             if (points.Count == 0 && _points.Count == 0) return;
             _points.Clear();
             for (int i = 0; i < points.Count; i++) _points.Add(points[i]);
@@ -382,6 +403,7 @@ namespace Trial.Battle
             if (_points.Count < 2) return;
             Rect r = rectTransform.rect;
             float kx = r.width / FigureRig.PictureW, ky = r.height / FigureRig.PictureH;
+            byte red = (byte)(_tint < 0 ? 255 : _tint >> 16), green = (byte)(_tint < 0 ? 240 : (_tint >> 8) & 255), blue = (byte)(_tint < 0 ? 212 : _tint & 255);
             UIVertex v = UIVertex.simpleVert;
             for (int i = 0; i < _points.Count; i++)
             {
@@ -390,7 +412,7 @@ namespace Trial.Battle
                 {
                     float x = p.Tip.X + (p.Inner.X - p.Tip.X) * Band[b].At, y = p.Tip.Y + (p.Inner.Y - p.Tip.Y) * Band[b].At;
                     v.position = new Vector3(r.xMin + x * kx, r.yMax - y * ky, 0f);
-                    v.color = Materials.VertexColor(Rgba.Bytes(255, 240, 212, Strength * Band[b].Light * (float)Math.Pow(p.Fresh, 1.6)));
+                    v.color = Materials.VertexColor(Rgba.Bytes(red, green, blue, Strength * Band[b].Light * (float)Math.Pow(p.Fresh, 1.6)));
                     vh.AddVert(v);
                     if (i == 0 || b == 0) continue;
                     int at = i * Band.Length + b, before = at - Band.Length;

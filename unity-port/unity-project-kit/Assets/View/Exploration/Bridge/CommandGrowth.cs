@@ -58,8 +58,9 @@ namespace Exploration.Bridge
         }
 
         /// <summary>What a life is being prepared with (§7): the techniques of the record, on the places kept for each 流派.</summary>
-        public static TechniquePrep PrepFor(CommandRecord record, string lineage, IReadOnlyDictionary<string, IReadOnlyList<string>> seats) =>
-            new TechniquePrep(lineage, seats, record.Found.Select(f => f.ChainId), record.Techniques.Concat(record.Learned).ToList(), record.Practice, record.Lapsed);
+        public static TechniquePrep PrepFor(CommandRecord record, string lineage, IReadOnlyDictionary<string, IReadOnlyList<string>> seats,
+            IReadOnlyDictionary<string, int> sets = null) =>
+            new TechniquePrep(lineage, seats, record.Found.Select(f => f.ChainId), record.Techniques.Concat(record.Learned).ToList(), record.Practice, record.Lapsed, sets);
 
         /// <summary>
         /// Learns a ready 派生技 at the base, as many as are ready one after another (§6). Throws while a life is in

@@ -36,7 +36,7 @@ namespace Depiction.Bridge
     /// <summary>One 流派 as its plate and its details show it.</summary>
     public sealed class SchoolEntry
     {
-        public string Id = "", Name = "", Way = "", SuitedTo = "", Stance = "", StanceName = "";
+        public string Id = "", Name = "", Stance = "", StanceName = "";
 
         /// <summary>The 派生技 of this 流派 found so far, out of all it has.</summary>
         public int Found, Chains;
@@ -47,34 +47,34 @@ namespace Depiction.Bridge
 
     public sealed class TechniquePrep
     {
+        /// <summary>The arrangements kept for each 流派 (command_battle_v1 §5.2.1).</summary>
+        public const int Sets = 3;
         public const int SeatsPerRole = CommandRules.SlotsPerKind;
 
         /// <summary>A blow reaching this gap does in place of a step forward: 明水流 starts with none.</summary>
         private const int FarBlow = 6;
-
-        private static readonly IReadOnlyDictionary<string, (string Way, string SuitedTo)> Words = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
-        {
-            ["shadow"] = ("かわして、何度も斬る", "敵が2体以上の戦いに向く"),
-            ["iron"] = ("受け切って、重い一撃", "大きく打ってくる強敵との長い戦いに向く"),
-            ["water"] = ("離れて、数で削る", "近づきたくない相手との戦いに向く"),
-            ["moon"] = ("剣気を重ね、守りを崩す", "1体を早く倒したい戦いに向く"),
-        };
 
         private readonly Dictionary<string, IReadOnlyList<string>> _seatsOf = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         private readonly HashSet<string> _known;
         private readonly HashSet<string> _found;
         private readonly HashSet<string> _lapsed;
         private readonly IReadOnlyDictionary<string, int> _uses;
+        private readonly Dictionary<string, int> _setOf = new Dictionary<string, int>(StringComparer.Ordinal);
         private string[] _seats;
 
-        /// <param name="seats">The places kept for each 流派: twelve technique ids, null for an empty one. One that no longer fits the rules is filled up again.</param>
+        /// <param name="seats">The places kept, by <see cref="KeyOf"/>: twelve technique ids, null for an empty one. One that no longer fits the rules is filled up again.</param>
+        /// <param name="sets">Which of its arrangements each 流派 has in use; the first where it is not said.</param>
         /// <param name="known">The 派生技 found so far.</param>
         /// <param name="found">The basic techniques found on the road (CommandRecord.Techniques) and the 派生技 learned; null to choose from all the basic ones.</param>
         /// <param name="uses">How many times each technique was used, which gives its 段 in the fight.</param>
         /// <param name="lapsed">The found ones a fall put out of use (CommandRecord.Lapsed).</param>
         public TechniquePrep(string lineage, IReadOnlyDictionary<string, IReadOnlyList<string>> seats = null, IEnumerable<string> known = null,
-            IEnumerable<string> found = null, IReadOnlyDictionary<string, int> uses = null, IEnumerable<string> lapsed = null)
+            IEnumerable<string> found = null, IReadOnlyDictionary<string, int> uses = null, IEnumerable<string> lapsed = null,
+            IReadOnlyDictionary<string, int> sets = null)
         {
+            if (sets != null)
+                foreach (KeyValuePair<string, int> used in sets)
+                    if (used.Value > 0 && used.Value < Sets) _setOf[used.Key] = used.Value;
             _lapsed = new HashSet<string>(lapsed ?? Array.Empty<string>(), StringComparer.Ordinal);
             _uses = uses;
             _found = found == null ? null : new HashSet<string>(found, StringComparer.Ordinal);
@@ -90,6 +90,30 @@ namespace Depiction.Bridge
         /// <summary>The twelve places, four to a role in the order of <see cref="CommandRole"/>; null for an empty one.</summary>
         public IReadOnlyList<string> Seats => _seats;
 
+        /// <summary>The key an arrangement is kept under: the 流派 for its first one, "water#2" for the second.</summary>
+        public static string KeyOf(string lineage, int set) => set == 0 ? lineage : lineage + "#" + (set + 1);
+
+        public static bool IsKey(string key) => CommandKit.All.Any(l => Enumerable.Range(0, Sets).Any(set => KeyOf(l.Id, set) == key));
+
+        /// <summary>Which of the chosen 流派's arrangements is in use, from 0.</summary>
+        public int Set => _setOf.TryGetValue(Lineage, out int set) ? set : 0;
+
+        /// <summary>The arrangement in use by 流派, to be kept with <see cref="Kept"/>.</summary>
+        public IReadOnlyDictionary<string, int> SetsInUse => _setOf;
+
+        /// <summary>Takes up another arrangement. One opened for the first time starts as a copy of the one in use. False when it is the one in use.</summary>
+        public bool Open(int set)
+        {
+            if (set == Set || set < 0 || set >= Sets) return false;
+            Keep();
+            _setOf[Lineage] = set;
+            if (!_seatsOf.ContainsKey(KeyOf(Lineage, set))) Keep();
+            _seats = SeatsFor(Lineage);
+            return true;
+        }
+
+        private void Keep() => _seatsOf[KeyOf(Lineage, Set)] = _seats.ToArray();
+
         /// <summary>The places of every 流派 chosen so far, to be kept.</summary>
         public IReadOnlyDictionary<string, IReadOnlyList<string>> Kept => _seatsOf;
 
@@ -103,7 +127,7 @@ namespace Depiction.Bridge
         public bool Choose(string lineage)
         {
             if (lineage == Lineage) return false;
-            _seatsOf[Lineage] = _seats.ToArray();
+            Keep();
             Lineage = LineageCatalog.Get(lineage).Id;
             _seats = SeatsFor(Lineage);
             return true;
@@ -116,7 +140,7 @@ namespace Depiction.Bridge
             if (at >= 0) _seats[at] = null;
             else if (!MayTake(Lineage, id, _found) || CountOf(RoleOf(id)) >= SeatsPerRole) return false;
             else Seat(_seats, id);
-            _seatsOf[Lineage] = _seats.ToArray();
+            Keep();
             return true;
         }
 
@@ -131,7 +155,7 @@ namespace Depiction.Bridge
             if (from >= 0) _seats[from] = there;
             else if (!MayTake(Lineage, id, _found) || _seats.Count(s => s != null && s != there && RoleOf(s) == RoleOf(id)) >= SeatsPerRole) return false;
             _seats[seat] = id;
-            _seatsOf[Lineage] = _seats.ToArray();
+            Keep();
             return true;
         }
 
@@ -142,7 +166,7 @@ namespace Depiction.Bridge
         public void Reset()
         {
             _seats = SeatsOf(null, Techniques);
-            _seatsOf[Lineage] = _seats.ToArray();
+            Keep();
         }
 
         /// <summary>Why the fight cannot be entered yet; "" when it can.</summary>
@@ -159,7 +183,7 @@ namespace Depiction.Bridge
 
         public IReadOnlyList<SchoolEntry> Schools => LineageCatalog.All.Select(l => new SchoolEntry
         {
-            Id = l.Id, Name = l.Name, Way = Words[l.Id].Way, SuitedTo = Words[l.Id].SuitedTo,
+            Id = l.Id, Name = l.Name,
             StanceName = CommandText.StanceName(l.Stance), Stance = CommandText.StanceText(l.Stance),
             Techniques = l.Commands.Count(id => MayTake(l.Id, id, _found)), AllTechniques = l.Commands.Count,
             Found = l.Chains.Count(_known.Contains), Chains = l.Chains.Count,
@@ -245,9 +269,18 @@ namespace Depiction.Bridge
             return new TechniqueEntry { Id = id, Name = def.Name, Role = RoleOf(id), Text = CommandText.Of(id) + reach, Lit = CommandText.LitOf(id), Lineage = LineageOf(id), Corners = CornersOf(id) };
         }
 
-        private string[] SeatsFor(string lineage) =>
-            _seatsOf.TryGetValue(lineage, out IReadOnlyList<string> kept) && MayCarry(lineage, kept, _found) ? kept.ToArray()
-                : SeatsOf(null, LineageCatalog.DeckOf(LineageCatalog.Get(lineage), _found));
+        // A kept arrangement that no longer fits (a fall took a technique out of use) keeps what still does and is filled up with what is in hand.
+        private string[] SeatsFor(string lineage)
+        {
+            IReadOnlyList<string> deck = LineageCatalog.DeckOf(LineageCatalog.Get(lineage), _found);
+            if (!_seatsOf.TryGetValue(KeyOf(lineage, _setOf.TryGetValue(lineage, out int set) ? set : 0), out IReadOnlyList<string> kept)) return SeatsOf(null, deck);
+            if (MayCarry(lineage, kept, _found)) return kept.ToArray();
+            var all = new HashSet<string>(CommandCatalog.Basic.Concat(CommandCatalog.Learned).Select(c => c.Id), StringComparer.Ordinal);
+            var take = new List<string>();
+            foreach (string id in kept.Concat(deck))
+                if (id != null && all.Contains(id) && !take.Contains(id) && MayTake(lineage, id, _found) && take.Count(t => RoleOf(t) == RoleOf(id)) < SeatsPerRole) take.Add(id);
+            return SeatsOf(kept, take);
+        }
 
         private static bool MayTake(string lineage, string id, IReadOnlyCollection<string> found) =>
             found == null ? LineageCatalog.MayTake(new[] { lineage }, id) : LineageCatalog.IsHeld(new[] { lineage }, id, found);
