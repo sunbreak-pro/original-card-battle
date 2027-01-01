@@ -208,7 +208,7 @@ namespace Exploration
         /// <summary>The button (and the Z key) that changes the view, by the view it leads to.</summary>
         public const string SeeWhole = "全体を見る", SeeNear = "近くを見る";
 
-        public const string DoorHint = "休める場所が見つかりました。休むか、訓練するかを選んでください。";
+        public const string DoorHint = "休める場所が見つかりました。どうするかを選んでください。";
 
         public const string DoorNote = "休める場所を見つけた。地図に書き残した";
 

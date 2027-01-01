@@ -49,14 +49,17 @@ namespace Depiction.Bridge
         private readonly Dictionary<string, IReadOnlyList<string>> _seatsOf = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         private readonly HashSet<string> _known;
         private readonly HashSet<string> _found;
+        private readonly IReadOnlyDictionary<string, int> _uses;
         private string[] _seats;
 
         /// <param name="seats">The places kept for each 流派: twelve technique ids, null for an empty one. One that no longer fits the rules is filled up again.</param>
         /// <param name="known">The 派生技 found so far.</param>
-        /// <param name="found">The basic techniques found on the road (CommandRecord.Techniques); null to choose from all of them.</param>
+        /// <param name="found">The basic techniques found on the road (CommandRecord.Techniques) and the 派生技 learned; null to choose from all the basic ones.</param>
+        /// <param name="uses">How many times each technique was used, which gives its 段 in the fight.</param>
         public TechniquePrep(string lineage, IReadOnlyDictionary<string, IReadOnlyList<string>> seats = null, IEnumerable<string> known = null,
-            IEnumerable<string> found = null)
+            IEnumerable<string> found = null, IReadOnlyDictionary<string, int> uses = null)
         {
+            _uses = uses;
             _found = found == null ? null : new HashSet<string>(found, StringComparer.Ordinal);
             _known = new HashSet<string>(known ?? Array.Empty<string>(), StringComparer.Ordinal);
             if (seats != null)
@@ -131,11 +134,11 @@ namespace Depiction.Bridge
             : !Techniques.Select(CommandCatalog.Get).Any(c => c.Move > 0 || c.Dash > 0) ? "前へ出る技がありません。袈裟斬りなどを入れてください。"
             : "";
 
-        public CommandKit Kit() => KitOf(Lineage, _seats, _known);
+        public CommandKit Kit() => KitOf(Lineage, _seats, _known, _uses);
 
         /// <summary>A 流派 with the techniques of these places.</summary>
-        public static CommandKit KitOf(string lineage, IReadOnlyList<string> seats, IEnumerable<string> known = null) =>
-            new CommandKit(new[] { lineage }, seats.Where(id => id != null).ToList(), known, seats: seats);
+        public static CommandKit KitOf(string lineage, IReadOnlyList<string> seats, IEnumerable<string> known = null, IReadOnlyDictionary<string, int> uses = null) =>
+            new CommandKit(new[] { lineage }, seats.Where(id => id != null).ToList(), known, uses: uses, seats: seats);
 
         public IReadOnlyList<SchoolEntry> Schools => LineageCatalog.All.Select(l => new SchoolEntry
         {
@@ -143,13 +146,15 @@ namespace Depiction.Bridge
             Stance = CommandText.StanceName(l.Stance) + ": " + CommandText.StanceText(l.Stance),
             OwnNames = string.Join("・", l.Commands.Where(id => MayTake(l.Id, id, _found)).Select(CommandText.NameOf)),
             Techniques = l.Commands.Concat(LineageCatalog.Common).Count(id => MayTake(l.Id, id, _found)), AllTechniques = l.Commands.Count + LineageCatalog.Common.Count,
-            Found = l.Chains.Count(_known.Contains), Chains = l.Chains.Count, Own = l.Commands.Select(id => Entry(id, l.Id)).ToList(),
+            Found = l.Chains.Count(_known.Contains), Chains = l.Chains.Count,
+            Own = l.Commands.Concat(LearnedOf(l.Id)).Select(id => Entry(id, l.Id)).ToList(),
         }).ToList();
 
-        /// <summary>What the list says of a technique.</summary>
-        
         /// <summary>The techniques any 流派 may take, as the chosen one holds them.</summary>
         public IReadOnlyList<TechniqueEntry> Common => LineageCatalog.Common.Select(id => Entry(id, Lineage)).ToList();
+
+        private IEnumerable<string> LearnedOf(string lineage) =>
+            _found == null ? Enumerable.Empty<string>() : CommandCatalog.Learned.Select(c => c.Id).Where(id => MayTake(lineage, id, _found));
 
         private TechniqueEntry Entry(string id, string lineage)
         {
@@ -163,7 +168,7 @@ namespace Depiction.Bridge
         {
             if (seats == null || seats.Count != CommandSeats.Count) return false;
             List<string> held = seats.Where(id => id != null).ToList();
-            return held.Count > 0 && held.Distinct().Count() == held.Count && held.All(id => CommandCatalog.Basic.Any(c => c.Id == id))
+            return held.Count > 0 && held.Distinct().Count() == held.Count && held.All(id => CommandCatalog.Basic.Any(c => c.Id == id) || found != null && found.Contains(id) && CommandCatalog.Learned.Any(c => c.Id == id))
                 && held.All(id => MayTake(lineage, id, found)) && CommandRules.OverfullKinds(held).Count == 0;
         }
 

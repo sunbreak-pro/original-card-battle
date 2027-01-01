@@ -353,6 +353,8 @@ namespace Trial.Explore
             // the pick after a won fight: the cards that may go up a 段, then the new ones (one list for the keys and the numbers)
             IReadOnlyList<BattleCore.RankUp> raises = Expedition.Raises;
             int count = raises.Count + offer.Count;
+            List<TechniqueChoice> gifts = Expedition.Reward != null ? RewardChoices() : null;
+            if (gifts != null) count = gifts.Count;
             int? chosen = count > 0 ? -1 : (int?)null;
             bool closed = false;
             var picks = new List<ResultsPick>();
@@ -360,9 +362,13 @@ namespace Trial.Explore
 
             void Finish(bool learn)
             {
-                if (closed) return;
+                if (closed || gifts != null && !(learn && chosen >= 0)) return; // one of the two is taken
                 closed = true;
-                if (learn && chosen != null && chosen >= 0)
+                if (gifts != null)
+                {
+                    if (chosen == 0 ? Expedition.TakeShards() : Expedition.TakeItem()) Sfx("cardAdded");
+                }
+                else if (learn && chosen != null && chosen >= 0)
                 {
                     int c = chosen.Value;
                     if (c < raises.Count ? Expedition.Raise(raises[c].CardId) : Expedition.Learn(offer[c - raises.Count])) Sfx("cardAdded");
@@ -379,6 +385,13 @@ namespace Trial.Explore
             void Select(int i)
             {
                 chosen = i;
+                if (gifts != null)
+                {
+                    TechRestyle(gifts, i);
+                    learnBtn.Disabled = false;
+                    Sfx("rewardPick");
+                    return;
+                }
                 ResSetChosen(picks, i);
                 if (learnBtn != null)
                 {
@@ -390,6 +403,11 @@ namespace Trial.Explore
 
             bool Keys(KeyEvent e)
             {
+                if (gifts != null && TechStep(e) != 0)
+                {
+                    Select(TechNext(gifts, chosen ?? -1, TechStep(e)));
+                    return true;
+                }
                 if (e.Key == "ArrowLeft" || e.Key == "ArrowRight")
                 {
                     if (count == 0) return true;
@@ -399,7 +417,7 @@ namespace Trial.Explore
                     return true;
                 }
                 int n = ResKeyNumber(e);
-                if (count > 0 && n >= 1 && n <= count) { Select(n - 1); return true; }
+                if (count > 0 && n >= 1 && n <= count) { if (gifts == null || !gifts[n - 1].Off) Select(n - 1); return true; }
                 if (e.Key == "Enter")
                 {
                     if (count == 0) Finish(false);
@@ -423,7 +441,8 @@ namespace Trial.Explore
                 Kind = ExploreStyle.PlateResult,
                 HidesCarried = either,
                 Keys = Keys,
-                Legend = count > 0
+                Legend = gifts != null ? new[] { LegendEntry.Of("↑↓", ExploreText.KeySelect), LegendEntry.Of(ExploreText.KeyEnter, ExploreText.TakeButton) }
+                    : count > 0
                     ? new[] { LegendEntry.Of("←→", ExploreText.KeySelect), LegendEntry.Of(ExploreText.KeyEnter, either ? ExploreText.KeyTake : ExploreText.LearnButton), LegendEntry.Of("Esc", ExploreText.SkipButton) }
                     : new[] { LegendEntry.Of(ExploreText.KeyEnter, ExploreText.BackToMap) },
             });
@@ -440,7 +459,7 @@ namespace Trial.Explore
                 side.Add(new ResultsSideItem { Build = (parent, width) => ResSideGroup(parent, width, title, rows, ink) });
             }
             // learned cards are listed here unless they are the cards shown on the right
-            if (count > 0)
+            if (count > 0 && gifts == null)
             {
                 Section(ExploreText.Learned, bk.Learned.Select(id => (Func<RectTransform, float, RectTransform>)((parent, width) =>
                     ResIconRow(parent, width, "seal", 18f, ink, null, ExploreCardFace.CardName(id, book), false, pStyle))).ToList());
@@ -492,12 +511,13 @@ namespace Trial.Explore
             }
             // trial: the card the reward wanted came as a consumable (§4.3 「すべての山が尽きたときは、札の代わりに消耗品」)
             if (res != null && res.PileSpent) foundRows.Add((parent, width) => ResNoteRow(parent, width, ExploreText.PileSpentBattle, false, noteStyle));
-            Section(ExploreText.Found, foundRows.Count > 0 ? foundRows : new List<Func<RectTransform, float, RectTransform>>
+            if (gifts == null || foundRows.Count > 0) Section(ExploreText.Found, foundRows.Count > 0 ? foundRows : new List<Func<RectTransform, float, RectTransform>>
             {
                 (parent, width) => ResQuietRow(parent, width, ExploreText.NothingFound, pStyle),
             });
 
             var blocks = new List<ResultsBlock> { ResHead(el, innerW, bk.Won ? ExploreText.BattleWon : ExploreText.BattleLost, true, ink) };
+            if (gifts != null) blocks.Add(TechReward(el, innerW, gifts, () => chosen ?? -1, Select, ink));
             if (compact)
             {
                 blocks.Add(ResCompactSide(el, innerW, side, true));
@@ -521,7 +541,13 @@ namespace Trial.Explore
             }
             RectTransform row = Ui.Div(el, "ocbg-explore-plate-buttons");
             OcbgButton[] buttons;
-            if (count > 0)
+            if (gifts != null)
+            {
+                learnBtn = ResPlateButton(row, ExploreText.TakeButton, true, false, true, () => Finish(true));
+                learnBtn.Disabled = true;
+                buttons = new[] { learnBtn };
+            }
+            else if (count > 0)
             {
                 OcbgButton skip = ResPlateButton(row, ExploreText.SkipButton, false, false, true, () => Finish(false));
                 learnBtn = ResPlateButton(row, ExploreText.LearnButton, true, false, true, () => Finish(true));
@@ -995,6 +1021,7 @@ namespace Trial.Explore
         /// </summary>
         private Promise<string> TrainingFlow(bool descend = false)
         {
+            if (Expedition.FightsWithCommands) return LearnFlow(descend);
             var src = new PromiseSource<string>();
             if (!(Session.State.TrainingMarks > 0))
             {

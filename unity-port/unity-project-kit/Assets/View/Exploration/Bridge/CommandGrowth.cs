@@ -32,6 +32,26 @@ namespace Exploration.Bridge
         public static bool CanLearn(CommandRecord record, string chainId) =>
             record.UsesOf(chainId) >= CommandRules.UsesToLearn && !record.Learned.Contains(chainId) && IsTechnique(chainId);
 
+        /// <summary>The record with every ready 派生技 learned: the base teaches them all (§6).</summary>
+        public static CommandRecord LearnAll(CommandRecord record) => Ready(record).Aggregate(record, (r, id) => r.WithLearned(id));
+
+        /// <summary>
+        /// The record with a 派生技 learned. It is carried at once where アタック has a place left, as a technique found on the
+        /// road is; before anything is chosen it only joins the learned ones.
+        /// </summary>
+        internal static CommandRecord Learn(CommandRecord record, string chainId, int layer)
+        {
+            CommandRecord learned = record.WithLearned(chainId);
+            List<string> lineages = LineagesOf(record, layer);
+            if (record.Carried.Count == 0 || !MayTake(learned, lineages, chainId)) return learned;
+            IReadOnlyList<string> held = KitFor(record, layer).Commands;
+            return CommandRules.OverfullKinds(held.Append(chainId)).Count > 0 ? learned : learned.WithChoice(record.Lineages, record.Carried.Append(chainId));
+        }
+
+        /// <summary>What a life is being prepared with (§7): the techniques of the record, on the places kept for each 流派.</summary>
+        public static TechniquePrep PrepFor(CommandRecord record, string lineage, IReadOnlyDictionary<string, IReadOnlyList<string>> seats) =>
+            new TechniquePrep(lineage, seats, record.Found.Select(f => f.ChainId), record.Techniques.Concat(record.Learned).ToList(), record.Practice);
+
         /// <summary>
         /// Learns a ready 派生技 at the base, as many as are ready one after another (§6). Throws while a life is in
         /// progress, on a lineage of the card battle and on one that is not ready.
@@ -88,7 +108,8 @@ namespace Exploration.Bridge
         /// second stays behind, and the slots it leaves are filled as the first one starts out. With nothing chosen
         /// yet, the first 流派 of the catalogue as it starts out.
         /// </summary>
-        public static CommandKit KitFor(CommandRecord record, int layer)
+        /// <param name="seats">Where the techniques stood when the life set out; one got since takes an empty place.</param>
+        public static CommandKit KitFor(CommandRecord record, int layer, IReadOnlyList<string> seats = null)
         {
             List<string> lineages = LineagesOf(record, layer);
             List<string> commands = record.Carried.Where(c => MayTake(record, lineages, c)).ToList();
@@ -99,7 +120,8 @@ namespace Exploration.Bridge
                     if (!commands.Contains(id) && CommandRules.OverfullKinds(commands.Append(id)).Count == 0) commands.Add(id);
                 }
             }
-            return new CommandKit(lineages, commands, record.Found.Select(f => f.ChainId), uses: record.Practice);
+            return new CommandKit(lineages, commands, record.Found.Select(f => f.ChainId), uses: record.Practice,
+                seats: seats == null ? null : TechniquePrep.SeatsOf(seats, commands));
         }
 
         private static CommandRecord RecordAtBase(Lineage lineage)

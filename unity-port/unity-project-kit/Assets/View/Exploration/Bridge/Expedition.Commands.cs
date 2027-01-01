@@ -98,7 +98,7 @@ namespace Exploration.Bridge
             SyncLife();
             if (_record == null || chainId == null || !CommandGrowth.CanLearn(_record, chainId)) return false;
             if (!Session.SpendTrainingMark()) return false;
-            _record = _record.WithLearned(chainId);
+            _record = CommandGrowth.Learn(_record, chainId, Session.State.Profile.Layer);
             return true;
         }
 

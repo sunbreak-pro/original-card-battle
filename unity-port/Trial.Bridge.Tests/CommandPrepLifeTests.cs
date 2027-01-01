@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CommandCore;
+using Depiction.Bridge;
+using Exploration.Bridge;
+using InheritanceCore;
+using NUnit.Framework;
+using Trial.Bridge;
+using static Trial.Bridge.Tests.LifeTestKit;
+
+namespace Trial.Bridge.Tests
+{
+    public class CommandPrepLifeTests
+    {
+        private static LifeStart Start(CommandRecord record = null)
+        {
+            Lineage lineage = Inheritance.NewLineage(5UL, carryOver: true);
+            if (record != null) lineage = lineage.WithCarryover((lineage.Carryover ?? new Carryover(null, null, null)).WithCommands(record));
+            return Inheritance.StartLife(lineage);
+        }
+
+        private static LifeStartData Depart(LifeStart ls, string lineage, out TechniquePrep prep)
+        {
+            prep = CommandGrowth.PrepFor(Life.RecordOf(ls), lineage, null);
+            return Clone(Life.MakeStart(ls, Plain(ls), prep.Lineage, prep.Seats));
+        }
+
+        [Test]
+        public void TheFirstLife_SetsOutWithTheSevenOfItsSchool_AndARecord()
+        {
+            LifeStartData start = Depart(Start(), "moon", out TechniquePrep prep);
+            Assert.That(prep.Techniques, Is.EquivalentTo(LineageCatalog.Get("moon").First));
+            Expedition raw = Life.LifeSetup(start).Expedition;
+            Assert.That(raw.FightsWithCommands, Is.True);
+            Assert.That(raw.Commands.Lineages, Is.EqualTo(new[] { "moon" }));
+            Assert.That(raw.Commands.Seats, Is.EqualTo(prep.Seats));
+        }
+
+        [Test]
+        public void WhatWasFoundAndLearned_IsOfferedAtTheNextPreparation_AndReadBackFromTheSave()
+        {
+            CommandRecord record = new CommandRecord(new[] { new ChainUse("c_split", 3) }, techniques: new[] { "spark" });
+            LifeStart ls = Start(record);
+            Assert.That(Life.RecordOf(ls).Learned, Is.EqualTo(new[] { "c_split" }), "the base teaches what is ready");
+            TechniquePrep prep = CommandGrowth.PrepFor(Life.RecordOf(ls), "moon", null);
+            SchoolEntry moon = prep.Schools.Single(s => s.Id == "moon");
+            Assert.That(moon.Own.Where(t => t.Held).Select(t => t.Id), Does.Contain("spark").And.Contain("c_split"));
+            Assert.That(moon.Found, Is.EqualTo(1));
+            if (!prep.Has("c_split"))
+            {
+                prep.Toggle(prep.Techniques.Last(id => CommandCatalog.Get(id).Kind == CommandKind.Attack));
+                Assert.That(prep.Toggle("c_split"), Is.True);
+            }
+            Expedition raw = Life.LifeSetup(Clone(Life.MakeStart(ls, Plain(ls), prep.Lineage, prep.Seats))).Expedition;
+            Assert.That(raw.Commands.Commands, Is.EquivalentTo(prep.Techniques));
+            Assert.That(raw.Commands.Known, Does.Contain("c_split"));
+        }
+
+        [Test]
+        public void ALifeOfCards_KeepsNoRecordOfItsOwn()
+        {
+            LifeStart ls = Start(new CommandRecord(shards: 2));
+            Assert.That(Life.LifeSetup(Clone(Life.MakeStart(ls, Plain(ls)))).Expedition.FightsWithCommands, Is.False);
+        }
+    }
+}

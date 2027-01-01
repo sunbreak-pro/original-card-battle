@@ -126,10 +126,12 @@ namespace Exploration
             StepForecast ForecastOf(RestChoice choice) => Forecast(state, node.Id, choice, slot, arrival);
             if (node.Kind == NodeKind.Rest)
             {
+                var rest = new StepOption(ExplorationText.JumpRestLabel, RestChoice.Rest, ForecastOf(RestChoice.Rest), true);
+                if (!session.RestTeaches) return new[] { rest };
                 return new[]
                 {
-                    new StepOption(ExplorationText.JumpRestLabel, RestChoice.Rest, ForecastOf(RestChoice.Rest), true),
-                    new StepOption(ExplorationText.JumpTrainLabel, RestChoice.Train, ForecastOf(RestChoice.Train), true),
+                    rest,
+                    new StepOption(session.TechniquesToLearn == null ? ExplorationText.JumpTrainLabel : ExplorationText.JumpLearnLabel, RestChoice.Train, ForecastOf(RestChoice.Train), true),
                 };
             }
             return new[] { new StepOption(ExplorationText.JumpLabel, RestChoice.Rest, ForecastOf(RestChoice.Rest), true) };

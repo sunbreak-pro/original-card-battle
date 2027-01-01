@@ -116,6 +116,18 @@ namespace Exploration.Bridge.Tests
         }
 
         [Test]
+        public void ARest_OffersToTeach_OnlyWithAChainReady_AndWhatItTeachesIsCarried()
+        {
+            CommandRecord chosen(CommandRecord r) => r.WithChoice(new[] { "moon" }, new[] { "kesa", "focus" });
+            Expedition ready = New(chosen(Found(("c_split", 3)))), none = New(chosen(Found(("c_split", 2))));
+            Assert.That((ready.Session.TechniquesToLearn(), none.Session.TechniquesToLearn()), Is.EqualTo((1, 0)));
+            TrialTestKit.WalkTo(ready, n => n.Kind == NodeKind.Rest, RestChoice.Train);
+            Assert.That(ready.LearnChain("c_split"), Is.True);
+            Assert.That(ready.Commands.Commands, Is.EqualTo(new[] { "kesa", "focus", "c_split" }));
+            Assert.That(ready.Session.TechniquesToLearn(), Is.Zero);
+        }
+
+        [Test]
         public void TheChoice_IsWhatTheNextFightIsEnteredWith()
         {
             Expedition ex = New();

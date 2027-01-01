@@ -42,7 +42,7 @@ namespace Trial.Bridge.Tests
                 LifeStart ls = Inheritance.StartLife(Commanding(seed));
                 DepartureChoice choice = Departure(ls);
                 choice.Deck = StrongDeck();
-                LifeStartData start = Clone(ByTheCalendar(Seasoned(Life.MakeStart(ls, choice))));
+                LifeStartData start = Clone(ByTheCalendar(Seasoned(Life.MakeStart(ls, choice, "moon"))));
                 Assert.That(Text(start.Commands), Is.EqualTo(Text(Grown)));
                 Expedition raw = Life.LifeSetup(start).Expedition;
                 RecordedExpedition ex = Recorder.RecordExpedition(raw);
@@ -78,20 +78,20 @@ namespace Trial.Bridge.Tests
         public void AFall_KeepsTheRecordForTheNextLife()
         {
             LifeStart ls = Inheritance.StartLife(Commanding());
-            Expedition raw = Life.LifeSetup(Clone(Life.MakeStart(ls, Plain(ls)))).Expedition;
+            Expedition raw = Life.LifeSetup(Clone(Life.MakeStart(ls, Plain(ls), "moon"))).Expedition;
             ExplorationState end = Walk(Recorder.RecordExpedition(raw), (open, st) => open[0], new WalkOptions());
             Lineage next = Inheritance.RecordEnd(ls.Lineage, null, Inheritance.PlaceFromState(end), raw.Mastery,
                 Names.LifeJournal(raw, ""), Names.EndOptions(raw, end));
             Assert.That(Text(next.Carryover.Commands), Is.EqualTo(Text(raw.TechniqueRecord)));
             Assert.That(next.Carryover.Commands.Shards, Is.EqualTo(4));
-            Assert.That(Life.MakeStart(Inheritance.StartLife(next), Plain(ls)).Commands, Is.SameAs(next.Carryover.Commands));
+            Assert.That(Text(Life.MakeStart(Inheritance.StartLife(next), Plain(ls), "moon").Commands), Is.EqualTo(Text(next.Carryover.Commands)));
         }
 
         [Test]
         public void ABadRecord_IsABadSave()
         {
             LifeStart ls = Inheritance.StartLife(Commanding());
-            JsonObject json = Life.MakeStart(ls, Plain(ls)).ToJson();
+            JsonObject json = Life.MakeStart(ls, Plain(ls), "moon").ToJson();
             ((JsonObject)json["commands"])["Shards"] = -1;
             Assert.Throws<SaveFormatException>(() => LifeStartData.FromJson(json));
         }

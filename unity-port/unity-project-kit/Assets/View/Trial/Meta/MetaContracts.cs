@@ -119,8 +119,8 @@ namespace Trial.Meta
         public PrepGoal Goal;
         public int MaxHp;
 
-        /// <summary>The 派生技 found so far are kept somewhere, so their count says something.</summary>
-        public bool CountsChains;
+        /// <summary>The 派生技 the base has just taught, by id.</summary>
+        public IReadOnlyList<string> Taught = Array.Empty<string>();
 
         public Action OnChange;
         public Action<PrepGoal> OnGo;

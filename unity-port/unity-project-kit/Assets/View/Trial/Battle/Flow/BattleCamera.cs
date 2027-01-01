@@ -81,7 +81,8 @@ namespace Trial.Battle
             var list = new List<(string ArtId, int Size)>(enemies ?? Array.Empty<(string, int)>());
             float fight = float.PositiveInfinity;
             foreach ((string id, int _) in list) fight = Math.Min(fight, FightNearOf(id));
-            float near = boss ? 1f : NearOf(layer, float.IsPositiveInfinity(fight) ? 1f : fight);
+            // A long line (the command battle's ten cells) is seen from as far off as its cells keep their share of the hero.
+            float near = boss ? 1f : Math.Max(1f, Math.Min(NearOf(layer, float.IsPositiveInfinity(fight) ? 1f : fight), MaxLine / Math.Max(1, cells) / (HeroAtWhole * CellOfHero)));
             float bodyCell = 0f, hero = 1f;
             if (boss)
                 foreach ((string id, int _) in list)

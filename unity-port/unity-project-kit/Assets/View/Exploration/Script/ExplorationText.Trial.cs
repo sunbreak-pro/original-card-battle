@@ -219,6 +219,10 @@ namespace Exploration
 
         public const string JumpRestLabel = "跳んで休む";
 
+        /// <summary>A rest of a life that fights with techniques (command_battle_v1.md §6).</summary>
+        public const string LearnLabel = "派生技を覚える", JumpLearnLabel = "跳んで派生技を覚える", LearnLine = "派生技を覚える: よく出した派生技を 1 つ、基本技にする";
+        public const string LearnLater = "派生技を 3 回出すと、休憩で基本技として覚えられる";
+
         public const string JumpTrainLabel = "跳んで訓練する";
 
         public const string SwapTitle = "消耗品の枠が埋まっている";

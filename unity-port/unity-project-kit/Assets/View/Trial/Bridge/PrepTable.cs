@@ -21,7 +21,12 @@ namespace Trial.Bridge
         // ---- the words ---------------------------------------------------------------------------------------------
 
         public const string Title = "コマンドで戦う", SchoolsHead = "流派を選ぶ", BoardHead = "持っていく技と配置", ResetWord = "はじめの配置に戻す", EmptySeat = "空き", CommonHead = "どの流派でも使える技", Go = "戦いに出る";
-        public const string LitLead = "光る条件: ", ChainsLead = "派生技 ";
+        public const string LitLead = "光る条件: ", ChainsLead = "派生技 ", TechniquesLead = "基本技 ";
+
+        /// <summary>Under the techniques of one role: how many of the 流派's are still to be found on the road.</summary>
+        public static string Unfound(int count) => "まだ見つけていない技 " + count;
+
+        public static string Taught(IEnumerable<string> names) => string.Join("、", names) + "を基本技として覚えました。持っていくには、アタックの枠を1つ使います。";
 
         /// <summary>The header's tag.</summary>
         public const string Tag = "戦いの支度";
@@ -34,6 +39,7 @@ namespace Trial.Bridge
         public static IReadOnlyList<string> Rules(bool traceWaits) => new[]
         {
             "技はどれもスタミナ1です。1ターンの中では、同じ技を続けて出すことと、同じ派生技を2回出すことはできません。",
+            "はじめに持っている技は、流派ごとに7つです。探索の宝箱や祭壇で、新しい技が1つずつ見つかります。見つけた技は倒れても残ります。",
             "技は使うほど育ち、ボタンの飾りが増えます。決まった順に技を出すと、派生技がひとりでに出ます。派生技にさらにつなぐと「奥義」、奥義につなぐと「秘技」、その先は「神技」になります。どの順かは、戦いながら見つけてください。",
             (traceWaits ? "技のボタンを押したままなぞり、「発動」を押すとまとめて出ます。" : "技のボタンを押したままなぞり、離すとまとめて出ます。") + "選んだ技に戻って少し止まると取り消せます。1つだけ押しても出せます。",
         };
