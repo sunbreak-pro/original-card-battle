@@ -816,7 +816,7 @@ namespace Depiction
                 },
             },
             // 大黒蛇: nothing of the whole body moves; its neck is EnemyActs'
-            ["miasma_priest"] = new SwaySpec { ArtWidth = 1624f, ArtHeight = 1024f, LoopSeconds = 12f, MaxCells = 96, Lean = 0f, Rise = 0f },
+            ["miasma_priest"] = new SwaySpec { ArtWidth = 1944f, ArtHeight = 1024f, LoopSeconds = 12f, MaxCells = 136, Lean = 0f, Rise = 0f },
         };
 
         private static SwayZone HoundNeck() => new SwayZone(100f, 170f, new SwayPoint(500f, 290f), new SwayPoint(400f, 290f),

@@ -95,7 +95,7 @@ namespace Trial.Battle
             ["forest_piper"] = new ArtMarks(5f, 1061f, 600f, 926f, 1086f),
             // It has no feet: the horns' tips, the floor under its chin, and the place on its head that stands in the middle of its two
             // cells. The picture is cut at its top and right edges, which lie off the screen
-            ["miasma_priest"] = new ArtMarks(465f, 929f, 189f, 1624f, 1024f),
+            ["miasma_priest"] = new ArtMarks(465f, 929f, 189f, 1944f, 1024f),
             ["swordsman"] = new ArtMarks(418f, 1434f, 524f, 1152f, 1536f),
         };
 
