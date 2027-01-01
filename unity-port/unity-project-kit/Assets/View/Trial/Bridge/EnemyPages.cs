@@ -489,6 +489,13 @@ namespace Trial.Bridge
             return other.Count == 0 ? text : text + "\n" + FarLabel + string.Join("。", other);
         }
 
+        /// <summary>What an action looks like, by the name the page gives it; "" where nothing is written.</summary>
+        public static string LookOf(string enemyId, string moveName)
+        {
+            EnemyActionDef action = enemyId == null ? null : Enemies.ById(enemyId).Actions.Values.FirstOrDefault(a => a.Name == moveName);
+            return action == null ? "" : EnemyMoveLooks.Of(enemyId, action.Id) ?? "";
+        }
+
         public static readonly string FarLabel = "間合い " + CommandRules.FarGap.ToString(CultureInfo.InvariantCulture) + " 以上のとき：";
 
         /// <summary>The pages of every enemy a journal knows (開示度 ≥ 1), in roster order.</summary>

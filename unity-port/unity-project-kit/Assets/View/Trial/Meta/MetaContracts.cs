@@ -306,6 +306,9 @@ namespace Trial.Meta
         /// <summary>The explorer fights with commands.</summary>
         public bool Commands;
 
+        /// <summary>The 流派 in use, by its id.</summary>
+        public string School;
+
         public Action<string> OnMemo;
 
         public Action OnClose;
@@ -319,6 +322,7 @@ namespace Trial.Meta
             Expedition = Expedition,
             Lineage = Lineage,
             Commands = Commands,
+            School = School,
             Enemies = Enemies,
             EnemyIds = EnemyIds,
             DisclosureOf = DisclosureOf,

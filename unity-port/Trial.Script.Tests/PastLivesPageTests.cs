@@ -179,10 +179,6 @@ namespace Trial.Script.Tests
             // the hall: no running life, so the ダンジョン tab holds this page alone and the book opens on it
             JournalBook hall = JournalBookOf.BookOf(new JournalCtx { Lineage = l });
             Assert.That(hall.First.Id, Is.EqualTo(JournalBookOf.PastLivesPageId));
-            Assert.That(JournalBookOf.TabsOf(hall, hall.First).Select(t => (t.Label, t.Open, t.On)), Is.EqualTo(new[]
-            {
-                ("敵", false, false), ("ダンジョン", true, true), ("メモ", false, false), ("用語", true, false), ("遊び方", true, false),
-            }));
         }
 
         [Test]

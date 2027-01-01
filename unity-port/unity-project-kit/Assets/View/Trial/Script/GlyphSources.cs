@@ -38,7 +38,7 @@ namespace Trial.Script
             typeof(MetaText), typeof(MetaLines), typeof(AppText), typeof(HeaderBand), typeof(DepartGate), typeof(DepartTable),
             typeof(EnemyPages), typeof(ExplorationText), typeof(CalendarText), typeof(TraceGainText),
             typeof(InheritanceCore.InheritanceText), typeof(JournalBook), typeof(JournalRow), typeof(JournalTerms),
-            typeof(JournalBookOf), typeof(Depiction.DepictionText),
+            typeof(JournalBookOf), typeof(JournalMarks), typeof(SettingsText), typeof(Depiction.DepictionText),
         };
 
         // ------------------------------------------------------------------ the jobs' sources
@@ -136,22 +136,24 @@ namespace Trial.Script
 
         /// <summary>
         /// The journal the map opens (main.js journalCtx('explore')): every page of its book, the past lives among them,
-        /// and its tabs. Empty without a running life.
+        /// and what stands under its bookmarks. Empty without a running life.
         /// </summary>
         public static List<string> Journal(Expedition expedition, InheritanceCore.Lineage lineage)
         {
             var texts = new List<string>();
             if (expedition == null) return texts;
-            JournalBook book = JournalBookOf.BookOf(new JournalCtx
+            var ctx = new JournalCtx
             {
                 Mode = JournalCtx.Explore,
+                Commands = expedition.FightsWithCommands,
                 Expedition = expedition,
                 Lineage = lineage,
                 HasEnemyPage = EnemyPages.Has,
                 EnemyPage = EnemyPages.Page,
-            });
+            };
+            JournalBook book = JournalBookOf.BookOf(ctx);
             Walk(book.Pages, texts, 4);
-            if (book.First != null) Walk(JournalBookOf.TabsOf(book, book.First), texts, 2);
+            Walk(JournalMarks.Of(ctx, book), texts, WalkDepth);
             return texts;
         }
 

@@ -147,7 +147,7 @@ namespace Trial.Script.Tests
             List<string> texts = GlyphSources.Journal(ex, null);
             foreach (JournalPage page in book.Pages)
                 AssertCovers(texts, new[] { page.Title }.Concat(page.Rows.SelectMany(r => new[] { r.Label, r.Text })), page.Id);
-            AssertCovers(texts, JournalBookOf.TabsOf(book, book.First).Select(t => t.Label), "tabs");
+            AssertCovers(texts, new[] { JournalMarks.EventsName, JournalMarks.ItemsName, JournalMarks.MemoTitle }, "bookmarks");
         }
 
         // ------------------------------------------------------------------ the walk and the tables

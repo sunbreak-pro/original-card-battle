@@ -334,6 +334,7 @@ namespace Trial.Boot
             Lineage = Save?.Lineage,
             Mode = mode,
             Commands = WithCommands,
+            School = Live?.Raw?.TechniqueRecord?.Lineages.FirstOrDefault() ?? _settings.Lineage,
             Memo = Live != null ? Live.Memo : "",
             Scribbles = Live != null ? (IReadOnlyList<Scribble>)Live.Scribbles : Array.Empty<Scribble>(),
             OnMemo = text =>

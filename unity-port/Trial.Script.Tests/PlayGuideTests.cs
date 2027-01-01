@@ -220,10 +220,6 @@ namespace Trial.Script.Tests
                 Is.EqualTo(new[] { PlayGuide.BattlePageId, PlayGuide.CarryPageId, PlayGuide.GrowthPageId }));
             Assert.That(explore.Pages.Last().Id, Is.EqualTo(PlayGuide.GrowthPageId));
             Assert.That(explore.First.Tab, Is.Not.EqualTo(JournalTab.Guide), "the drawer does not open on the guide by itself");
-            Assert.That(JournalBookOf.TabsOf(explore, explore.First).Select(t => (t.Label, t.Open)), Is.EqualTo(new[]
-            {
-                ("敵", true), ("ダンジョン", true), ("メモ", true), ("用語", true), ("遊び方", true),
-            }));
 
             JournalBook battle = JournalBookOf.BookOf(new JournalCtx
             {
@@ -238,33 +234,6 @@ namespace Trial.Script.Tests
             var own = new JournalPage("guide-own", JournalTab.Guide, "x", new[] { new JournalRow("a", "b") });
             JournalBook handed = JournalBookOf.BookOf(new JournalCtx { Mode = JournalCtx.Explore, Pages = new[] { own } });
             Assert.That(handed.Pages.Where(p => p.Tab == JournalTab.Guide).Select(p => p.Id), Is.EqualTo(new[] { "guide-own" }));
-        }
-
-        [Test]
-        public void InBattle_TheRowLeavesOutTheShutTabs_AndHoldsFiveAtMost()
-        {
-            Expedition ex = LifeWith(4);
-            JournalBook Battle(params string[] ids) => JournalBookOf.BookOf(new JournalCtx
-            {
-                Mode = JournalCtx.Battle, Expedition = ex, EnemyIds = ids, DisclosureOf = ex.DisclosureOf,
-            });
-
-            JournalBook three = Battle("shadow_hound", "polearm_warped", "miasma_priest");
-            IReadOnlyList<JournalTabEntry> tabs = JournalBookOf.TabsOf(three, three.Find(PlayGuide.BattlePageId));
-            Assert.That(tabs.Select(t => t.Label), Is.EqualTo(new[]
-            {
-                BattleCore.Enemies.ById("shadow_hound").Name, BattleCore.Enemies.ById("polearm_warped").Name, BattleCore.Enemies.ById("miasma_priest").Name,
-                "用語", "遊び方",
-            }), "no ダンジョン, no メモ");
-            Assert.That(tabs.All(t => t.Open), Is.True);
-            Assert.That(tabs.Single(t => t.On).Label, Is.EqualTo("遊び方"));
-            Assert.That(tabs.Count, Is.EqualTo(JournalBookOf.MaxBattleTabs));
-            Assert.That(JournalBookOf.MaxBattleTabs, Is.EqualTo(Constants.EnemiesMax + 2), "every enemy a fight may hold, 用語 and 遊び方");
-
-            Assert.That(JournalBookOf.TabsOf(Battle("shadow_hound"), null).Count, Is.EqualTo(3));
-            Assert.That(JournalBookOf.TabsOf(Battle("polearm_warped", "crossbow_hunter"), null).Count, Is.EqualTo(4));
-            Assert.That(JournalBookOf.DropsShutTabs(three), Is.True);
-            Assert.That(JournalBookOf.DropsShutTabs(JournalBookOf.BookOf(new JournalCtx { Mode = JournalCtx.Explore, Expedition = ex })), Is.False);
         }
     }
 }
