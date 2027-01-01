@@ -16,13 +16,13 @@ namespace Trial.Battle
     public sealed class ItemPlace
     {
         /// <summary>As wide as the plate, in the hollow of the altar's right half (BattleFrameArt.AltarRight).</summary>
-        public static readonly ItemPlace Cards = new ItemPlace(L.EndTurn.X, 876f, 64f, 16f, 52f, L.EndTurn.X + L.EndTurn.W);
+        public static readonly ItemPlace CardBattle = new ItemPlace(L.EndTurn.X, 876f, 64f, 16f, 52f, L.EndTurn.X + L.EndTurn.W);
 
-        public static readonly ItemPlace Commands = new ItemPlace(CommandLayout.ItemX, CommandLayout.ItemY, CommandLayout.ItemSize,
+        public static readonly ItemPlace CommandBattle = new ItemPlace(CommandLayout.ItemX, CommandLayout.ItemY, CommandLayout.ItemSize,
             CommandLayout.ItemStep - CommandLayout.ItemSize, 50f, CommandLayout.ItemX + 2f * CommandLayout.ItemStep + CommandLayout.ItemSize);
 
         /// <summary>The right edge of the 追撃 badge: left of the slots and clear of the hollow's edge.</summary>
-        public static readonly float FollowUpRight = Cards.X - 16f, FollowUpTop = Cards.Y + (Cards.Size - Depiction.PlayedLayout.Size) / 2f;
+        public static readonly float FollowUpRight = CardBattle.X - 16f, FollowUpTop = CardBattle.Y + (CardBattle.Size - Depiction.PlayedLayout.Size) / 2f;
 
         public const float ArrowW = 44f, ArrowH = 36f, ArrowGap = 6f;
         public const float TipW = 320f, TipGap = 10f;

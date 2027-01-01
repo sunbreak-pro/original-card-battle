@@ -46,7 +46,7 @@ namespace Trial.Battle
         /// <param name="commands">In the command battle a slot is a carved stone frame, and its picture stands in it.</param>
         public HudItemRow(BattleViewEnv env, HudTip tip, Action<int, int> use, bool commands = false)
         {
-            _at = commands ? ItemPlace.Commands : ItemPlace.Cards;
+            _at = commands ? ItemPlace.CommandBattle : ItemPlace.CardBattle;
             _stone = commands;
             _env = env ?? throw new ArgumentNullException(nameof(env));
             _tip = tip;
