@@ -1165,14 +1165,15 @@ namespace Depiction
             },
             // 大黒蛇: only its neck moves, from its root at the top of the screen; the lower jaw is a part of its own. It bites, sweeps the hero off with the side of its head (Kick),
             // lights its crystals one after another and breathes miasma; it dies with a last roar and sinks to the floor. Values of the command prototype (command-battle/game/foe-serpent.js)
+            // The neck and its root let go of the picture slowly (900 px), so the body that runs off to the right bends with them without a corner.
             ["miasma_priest"] = new FoeActs
             {
                 Bends = new[]
                 {
                     new ActBend("jaw", P(368f, 778f), P(374f, 800f), P(300f, 824f)),
                     new ActBend("head", P(430f, 650f), P(500f, 560f), P(370f, 700f), new SwayZone(230f, 330f, P(440f, 660f), P(280f, 770f), P(130f, 860f))),
-                    new ActBend("neck", P(600f, 360f), P(625f, 280f), P(520f, 560f), new SwayZone(230f, 330f, P(620f, 300f), P(570f, 540f), P(440f, 660f), P(280f, 770f), P(130f, 860f))),
-                    new ActBend("base", P(690f, 20f), P(690f, 40f), P(600f, 420f), new SwayZone(230f, 340f, P(680f, 40f), P(620f, 300f), P(570f, 540f), P(440f, 660f), P(280f, 770f), P(130f, 860f))),
+                    new ActBend("neck", P(600f, 360f), P(625f, 280f), P(520f, 560f), new SwayZone(230f, 900f, P(620f, 300f), P(570f, 540f), P(440f, 660f), P(280f, 770f), P(130f, 860f))),
+                    new ActBend("base", P(690f, 20f), P(690f, 40f), P(600f, 420f), new SwayZone(230f, 900f, P(680f, 40f), P(620f, 300f), P(570f, 540f), P(440f, 660f), P(280f, 770f), P(130f, 860f))),
                 },
                 Pieces = new[] { new ActPiece("serpent_jaw", false, new[] { "jaw" }) },
                 GlowColor = new AuraColor(176, 124, 240),

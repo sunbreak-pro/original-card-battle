@@ -291,8 +291,13 @@ namespace Trial.Bridge
         public static int MaxStaminaOf(Lineage lineage) => StartMaxStamina + BossProofs.MaxStaminaOf(lineage?.Carryover?.Proofs);
 
         /// <summary>The base's band: no time runs here, so HP and stamina at full, the deck's count on the owned cards.</summary>
-        public static HeaderContent BandOf(int deckCount, Lineage lineage = null) =>
-            HeaderContent.ForBase(null, MaxHpOf(lineage), MaxStaminaOf(lineage), deckCount);
+        /// <param name="commands">It fights with techniques, so there are no owned cards to show.</param>
+        public static HeaderContent BandOf(int deckCount, Lineage lineage = null, bool commands = false)
+        {
+            HeaderContent c = HeaderContent.ForBase(null, MaxHpOf(lineage), MaxStaminaOf(lineage), deckCount);
+            if (commands) c.OwnedCards = HeaderButtonState.Hidden;
+            return c;
+        }
 
         // ---- the 証's exchange: here until the base has a place of its own for it (ProofExchange holds the rest) ------
 
@@ -318,6 +323,12 @@ namespace Trial.Bridge
 
         public const string DeckLabel = "束";
         public const string Reassemble = "組み直す";
+
+        /// <summary>The command battle's first box, in the deck's place: the 流派 last chosen, and where it and the techniques are chosen.</summary>
+        public const string SchoolLabel = "流派";
+        public const string SchoolLine = "流派と技は、降りる前に選べます。";
+        public const string ChooseSchool = "選ぶ";
+
         public const string EmptySlot = "空き";
         public const string Descend = "降りる";
         public const string HoldKey = "Enter";
@@ -342,6 +353,9 @@ namespace Trial.Bridge
 
         /// <summary>The deck: two sheets, one behind the other.</summary>
         public const string DeckIcon = "M8.6 4h8.8a.6.6 0 0 1 .6.6v13.8a.6.6 0 0 1-.6.6H8.6a.6.6 0 0 1-.6-.6V4.6a.6.6 0 0 1 .6-.6zM5 8v11a1.6 1.6 0 0 0 1.6 1.6H14";
+
+        /// <summary>The 流派: a sword.</summary>
+        public const string SchoolIcon = "M20 4 9.5 14.5M20 4h-4.5L7 12.5l4.5 4.5L20 8.5zM6 12l6 6M8.5 15.5 4 20";
 
         /// <summary>The tools: a spanner.</summary>
         public const string ToolIcon = "M14 6a4 4 0 0 0 4.6 5.4L21 9l-2-.6-.6-2 2.4-2.4A4 4 0 0 0 14 6zM14.6 9.4 4 20";
@@ -374,6 +388,7 @@ namespace Trial.Bridge
             public const string BoxHover = "border-color: var(--ink); background: var(--panel-solid);";
             public const string BoxLabel = "font: 700 16px/24px var(--font-body); white-space: nowrap;";
             public const string DeckCount = "font: 700 44px/46px var(--font-mono); color: var(--amber); white-space: nowrap;";
+            public const string School = "font: 800 40px/46px var(--font-display); color: var(--amber); white-space: nowrap;";
             public const string DeckUnit = "font: 700 24px/1.2 var(--font-body); color: var(--amber); white-space: nowrap;";
             public const string DeckRule = "font: 400 16px/1.2 var(--font-body); white-space: nowrap;";
             public const string Go = "padding: 4px 12px; border: 1px solid var(--steel); border-radius: 4px; font: 700 16px/20px var(--font-body); white-space: nowrap;";

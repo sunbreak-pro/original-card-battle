@@ -481,6 +481,7 @@ namespace Trial.Boot
             Show(host => HallScene.Mount(host, Base(new HallCtx
             {
                 Lineage = Save.Lineage,
+                School = _settings.Lineage == TrialSettings.CardBattles ? null : CommandKit.All.First(l => l.Id == _settings.Lineage).Name,
                 OnDepart = lifeStart => ToDeparture(lifeStart != null && lifeStart.Lineage != null ? lifeStart : Inheritance.StartLife(Save.Lineage)),
                 // 設定・セーブ here offers 「保存してタイトルへ」: the lineage is already saved, so it reads as going back to the title.
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.LineageSave),

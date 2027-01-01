@@ -110,6 +110,9 @@ namespace Trial.Meta
         /// the base again. Null: the 証 are shown, not exchanged.
         /// </summary>
         public Action<string, ProofUse> OnExchangeProof;
+
+        /// <summary>The name of the 流派 last chosen for the command battle; null in the card battle. The carry-over's base shows it in the deck's place.</summary>
+        public string School;
     }
 
     /// <summary>The command battle's preparation (PrepScene): what is chosen goes back through <see cref="OnChange"/> as it changes.</summary>

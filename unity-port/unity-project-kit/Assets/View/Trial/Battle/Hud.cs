@@ -685,6 +685,12 @@ namespace Trial.Battle
                     if (r.Down) fallen.Add(r);
                     else standing.Add(r);
                 }
+                // The command battle's bar of a fallen enemy goes away with it (battle-visual-v1 §4.5).
+                if (_opts.Commands)
+                {
+                    foreach (FollowRow r in rows) r.V.Status.SetYielded(r.Down);
+                    fallen.Clear();
+                }
             }
 
             // A new line (other widths) puts the panels straight on their places, as a battle's first frame does.

@@ -158,6 +158,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheBand_ShowsNoTime_AndTheStrengthADescentSetsOutWith()
         {
+            Assert.That(DepartGate.BandOf(22, commands: true).OwnedCards, Is.EqualTo(HeaderButtonState.Hidden), "who fights with techniques owns no cards");
             HeaderContent c = DepartGate.BandOf(22);
             Assert.That(c.Screen, Is.EqualTo(HeaderScreen.Base));
             Assert.That(c.PlaceName, Is.EqualTo(HeaderBand.BaseName));
@@ -261,7 +262,7 @@ namespace Trial.Bridge.Tests
             string[] amber = typeof(DepartGate.Css).GetFields(BindingFlags.Public | BindingFlags.Static)
                 .Where(f => f.IsLiteral && ((string)f.GetRawConstantValue()).Contains("--amber"))
                 .Select(f => f.Name).OrderBy(n => n).ToArray();
-            Assert.That(amber, Is.EqualTo(new[] { "DeckCount", "DeckUnit", "Hold", "HoldHover", "Slot" }));
+            Assert.That(amber, Is.EqualTo(new[] { "DeckCount", "DeckUnit", "Hold", "HoldHover", "School", "Slot" }));
         }
     }
 }
