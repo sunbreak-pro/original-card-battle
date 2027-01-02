@@ -1,5 +1,6 @@
 // The techniques' motions of the hero (TechniqueMotions, FigureRig): where the prototype's rig puts his parts at a moment.
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using NUnit.Framework;
@@ -69,6 +70,23 @@ namespace Depiction.Tests
             Near(FigureRig.ForearmR, 660f, 752f, 3);
             Near(FigureRig.Head, 580f, 510f, 5);
             Near(FigureRig.Body, 640f, 1150f, 7);
+        }
+
+        [Test]
+        public void AMotionOfSeveralCuts_MeetsTheFirstOnTheBeat_AndRunsThroughTheRest()
+        {
+            foreach (string id in TechniqueMotions.Ids.Where(i => TechniqueMotions.CutsOf(i).Count > 0))
+            {
+                IReadOnlyList<float> cuts = TechniqueMotions.CutsOf(id);
+                var rig = new FigureRig();
+                rig.Attack(id, 0.24f, true);
+                for (int i = 1; i <= 24; i++) rig.Step(0.01f, i * 0.01f, 0f, 0f);
+                Assert.That(rig.Played, Is.EqualTo(cuts[0]).Within(0.03f), id);
+                float rest = cuts[cuts.Count - 1] - cuts[0];
+                for (int i = 0; i < (int)Math.Round(rest * 100f); i++) rig.Step(0.01f, 0f, 0f, 0f);
+                Assert.That(rig.Played, Is.EqualTo(cuts[cuts.Count - 1]).Within(0.04f), id + ": still moving at its last cut");
+                Assert.That(cuts, Is.Ordered, id);
+            }
         }
 
         [Test]

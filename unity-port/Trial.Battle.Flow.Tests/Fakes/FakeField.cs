@@ -102,7 +102,16 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public void SetPose(UnitSide side, FigurePose pose, int unit = -1) { }
 
         public readonly List<(string Motion, bool Now)> Motions = new List<(string, bool)>();
-        public void SetMotion(string motion, bool now = false, bool chain = false) => Motions.Add((motion, now));
+        public void SetMotion(string motion, bool now = false, bool chain = false, bool cuts = false) => Motions.Add((motion, now));
+
+        public readonly List<(int Unit, int Cut)> Thrown = new List<(int, int)>();
+        public Promise Throw(int unit, int cut, float ms)
+        {
+            Thrown.Add((unit, cut));
+            return Wait(ms);
+        }
+
+        public readonly List<StrikeOpts> Strikes = new List<StrikeOpts>();
 
         public void SetDown(UnitSide side, bool down, int unit = -1)
         {
@@ -234,7 +243,11 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public int? FreeStepFocus { get; private set; }
         public IReadOnlyList<int> FreeStepDirs() => _freeDirs.ToList();
         public StagePoint? FreeStepCentre(int dir) => _freeDirs.Contains(dir) ? new StagePoint(560 + 160 * dir, 540) : (StagePoint?)null;
-        public Promise Strike(UnitSide side, StrikeOpts o) => Wait(o.Ms);
+        public Promise Strike(UnitSide side, StrikeOpts o)
+        {
+            if (o.ByPlayer) Strikes.Add(o);
+            return Wait(o.Ms);
+        }
 
         public Promise WallHit(UnitSide side, int dir, float ms, int unit = -1)
         {

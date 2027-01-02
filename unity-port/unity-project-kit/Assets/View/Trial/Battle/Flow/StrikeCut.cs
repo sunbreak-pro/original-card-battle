@@ -36,17 +36,20 @@ namespace Trial.Battle
         private readonly StrikeSystem _system;
         private readonly StagePoint _at;
         private readonly int _dir;
+        private readonly bool _upward;
         private readonly float _near, _far, _length, _thickness, _landsAt;
 
         /// <param name="at">The struck chest.</param>
         /// <param name="near">How far the shape may reach towards the striker.</param>
         /// <param name="far">How far it may reach past the chest.</param>
         /// <param name="landsAt">ms from the first light until the blow lands; 0 lands at once.</param>
-        public StrikeCut(StrikeSystem system, StagePoint at, bool towardLeft, float near, float far, float length, float thickness, float landsAt)
+        /// <param name="upward">The blade comes the other way, from below.</param>
+        public StrikeCut(StrikeSystem system, StagePoint at, bool towardLeft, float near, float far, float length, float thickness, float landsAt, bool upward = false)
         {
             _system = system;
             _at = at;
             _dir = towardLeft ? -1 : 1;
+            _upward = upward;
             _near = near;
             _far = far;
             _length = length;
@@ -130,6 +133,12 @@ namespace Trial.Battle
                 }
             }
             if (ms >= _landsAt) Landing(mesh, hit, angle, ms - _landsAt, size);
+            if (!_upward) return;
+            for (int i = 0; i < mesh.Vertices.Count; i++)
+            {
+                CutVertex v = mesh.Vertices[i];
+                mesh.Vertices[i] = new CutVertex(v.X, 2f * y - v.Y, v.White, v.Alpha);
+            }
         }
 
         /// <summary>The flash where the blow lands and the sparks it throws on.</summary>
@@ -150,6 +159,14 @@ namespace Trial.Battle
                 float m = (22f + far * Out(t)) * size, half = length * (1f - 0.75f * t) * size / 2f;
                 Line(mesh, hit, angle + Radians(deg), m - half, m + half, 3.6f * (1f - 0.7f * t) * size, Needle, 1f - t * t);
             }
+        }
+
+        /// <summary>A thrown blade `share` of its way from `from` to `to` (the prototype's cut.js, dart).</summary>
+        public static void BuildDart(StagePoint from, StagePoint to, float share, CutMesh mesh)
+        {
+            mesh.Clear();
+            var at = new StagePoint(Lerp(from.X, to.X, share), Lerp(from.Y, to.Y, share));
+            Line(mesh, at, (float)Math.Atan2(to.Y - from.Y, to.X - from.X), -150f, 34f, 11f, Needle, 1f);
         }
 
         /// <summary>A Guard that breaks: slivers thrown out from the shield at `at`, carried on the way the blow was going.</summary>
