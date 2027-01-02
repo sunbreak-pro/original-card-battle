@@ -956,6 +956,28 @@ namespace Depiction
         /// </summary>
         public int UnitCellAfter;
         public int UnitGapAfter;
+        /// <summary>
+        /// A technique's Slash only: what each of its cuts left on this enemy, in order, when there is more than one. The cue's own
+        /// values, and the GuardBlock and Hit cues after it, are their sum.
+        /// </summary>
+        public List<CutLanding> Cuts;
+        /// <summary>A technique's Slash only: the 明水流 drops on the enemy burst. No one swings, so the player makes no motion.</summary>
+        public bool Burst;
+    }
+
+    /// <summary>One cut of several: the HP it took and what the enemy has left.</summary>
+    public readonly struct CutLanding
+    {
+        public readonly int Damage, HpAfter, GuardAfter;
+        public readonly bool Blocked;
+
+        public CutLanding(int damage, int hpAfter, int guardAfter, bool blocked)
+        {
+            Damage = damage;
+            HpAfter = hpAfter;
+            GuardAfter = guardAfter;
+            Blocked = blocked;
+        }
     }
 
     public sealed class DepictionEvent

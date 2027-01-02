@@ -99,7 +99,7 @@ namespace Trial.Battle
             if (pose == FigurePose.Act)
             {
                 if (Motion == null) _rig.Attack(contactMs / 1000f);
-                else _rig.Attack(Motion, contactMs / 1000f);
+                else _rig.Attack(Motion, contactMs / 1000f, Cuts);
                 StandAt(footX);
             }
             else if (pose == FigurePose.Hit)
@@ -112,6 +112,9 @@ namespace Trial.Battle
 
         /// <summary>The motion of the blows to come (TechniqueMotions), or null for the one cut.</summary>
         public string Motion { get; set; }
+
+        /// <summary>The motion's own cuts land one after another (CutRun), not its one blow.</summary>
+        public bool Cuts { get; set; }
 
         /// <summary>FigureRig.Played.</summary>
         public float Played => _rig.Played;

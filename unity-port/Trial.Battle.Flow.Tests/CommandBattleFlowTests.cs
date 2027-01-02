@@ -54,6 +54,28 @@ namespace Trial.Battle.Flow.Tests
             }
         }
 
+        /// <summary>Every event of a fight whose blows are a run: its techniques and chains are on the screen cut by cut, in one motion.</summary>
+        [TestCaseSource(nameof(Lineages))]
+        public void ATechniqueOfSeveralCuts_LandsEachOfThemOnEveryEnemyItReaches(string lineage)
+        {
+            var rig = new Rig(Launch(lineage, BattlePlayerFlowTests.Pair[0], BattlePlayerFlowTests.Pair[1]), Auto());
+            rig.Start();
+            Assert.That(rig.RunUntil(() => rig.Finished > 0, 3_600_000f, 4f), "the battle ends");
+            List<DepictionEvent> blows = rig.Source.Events.Select(e => e.Ev).ToList();
+            List<CutRun> runs = blows.Select(CutRun.Of).Where(r => r != null).ToList();
+            int landed = blows.Sum(ev => ev.Cues.Where(c => c.Kind == CueKind.Slash && c.Source == UnitSide.Player).Sum(c => c.Cuts?.Count ?? 1));
+            Assert.That(rig.Field.Strikes.Count, Is.EqualTo(landed));
+            Assert.That(rig.Field.Strikes.Max(s => s.Cut) + 1, Is.EqualTo(runs.Select(r => r.Count).DefaultIfEmpty(1).Max()));
+            foreach (CutRun run in runs.Where(r => r.Several))
+                Assert.That(TechniqueMotions.CutsOf(run.Motion).Count, Is.GreaterThanOrEqualTo(run.Count), run.Motion + ": a moment for every cut");
+            foreach (DepictionEvent ev in blows)
+                foreach (Cue swing in ev.Cues.Where(c => c.Cuts != null))
+                {
+                    int hp = ev.Cues.Where(c => c.Unit == swing.Unit && (c == swing || c.Kind == CueKind.Hit) && c.HpAfter != Cue.Unchanged && !c.Burst).Select(c => c.HpAfter).DefaultIfEmpty(swing.Cuts.Last().HpAfter).First();
+                    Assert.That(swing.Cuts.Last().HpAfter, Is.EqualTo(hp), "the last cut leaves what the sum does");
+                }
+        }
+
         private static IEnumerable<string> Lineages() => CommandCore.LineageCatalog.All.Select(l => l.Id);
     }
 }

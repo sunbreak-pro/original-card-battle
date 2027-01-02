@@ -44,7 +44,9 @@ namespace Depiction.Bridge
                 case ChainSetOff _:
                 case StanceCharged _:
                 case TechniqueGrown _:
+                    return true;
                 case DropsBurst _:
+                    _dropsBurst = true;
                     return true;
                 case FoeCracked rift:
                     ev.Cues.Add(Word(UnitSide.Enemy, rift.Unit, CommandChips.Cracks, rift.Held));
@@ -79,12 +81,25 @@ namespace Depiction.Bridge
         private static Cue Word(UnitSide side, int unit, string word, int held) =>
             new Cue { Kind = CueKind.StatusChange, Target = side, Unit = unit, Text = word, Amount = held, StacksAfter = held, Fx = FxSystem.Spirit, Intensity = EffectStrength.Uniform };
 
-        /// <summary>
-        /// The cuts of one technique or chain on an enemy as one blow with their sum: the screen plays one motion and one number
-        /// for a technique (2026-12-31-command-battle.md), and an event of five blows would run past the 2.0 s it may take.
-        /// </summary>
-        private static IReadOnlyList<BattleEvent> OneBlowEach(IReadOnlyList<BattleEvent> events)
+        private bool _dropsBurst;
+        private readonly List<(DamageDealt Sum, List<CutLanding> Cuts)> _cutsOfSums = new List<(DamageDealt, List<CutLanding>)>();
+
+        private List<CutLanding> CutsOf(DamageDealt sum)
         {
+            foreach ((DamageDealt of, List<CutLanding> cuts) in _cutsOfSums)
+                if (ReferenceEquals(of, sum)) return cuts;
+            return null;
+        }
+
+        private static CutLanding LandingOf(DamageDealt cut) => new CutLanding(cut.Damage, cut.TargetHpAfter, cut.TargetGuardAfter, cut.Absorbed > 0);
+
+        /// <summary>
+        /// The cuts of one technique or chain on an enemy as one blow with their sum (the screen plays one motion for a technique),
+        /// and what each of them left kept beside it, for the screen to land them one after another within that motion (CutRun).
+        /// </summary>
+        private IReadOnlyList<BattleEvent> OneBlowEach(IReadOnlyList<BattleEvent> events)
+        {
+            _cutsOfSums.Clear();
             var merged = new List<BattleEvent>();
             for (int i = 0; i < events.Count; i++)
             {
@@ -103,11 +118,16 @@ namespace Depiction.Bridge
                 }
                 var before = (DamageDealt)merged[first];
                 merged.RemoveAt(first);
-                merged.Add(cut with
+                DamageDealt sum = cut with
                 {
                     Raw = before.Raw + cut.Raw, Absorbed = before.Absorbed + cut.Absorbed, Damage = before.Damage + cut.Damage,
                     Multiplier = before.Multiplier ?? cut.Multiplier, TakenStance = before.TakenStance ?? cut.TakenStance,
-                });
+                };
+                merged.Add(sum);
+                List<CutLanding> cuts = CutsOf(before) ?? new List<CutLanding> { LandingOf(before) };
+                cuts.Add(LandingOf(cut));
+                _cutsOfSums.RemoveAll(c => ReferenceEquals(c.Sum, before));
+                _cutsOfSums.Add((sum, cuts));
             }
             return merged;
         }

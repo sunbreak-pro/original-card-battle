@@ -11,10 +11,11 @@ namespace Depiction
         private readonly struct Row
         {
             public readonly float Wound, Blow, Held, Home, TrailFrom, TrailUntil, TrailSeconds, Light, LightUntil, GatherUntil, GhostFrom, GhostUntil;
-            public readonly string Keys, Thrown;
+            public readonly string Keys, Thrown, Cuts;
+            public readonly bool Flip;
             public readonly int Tint, Ghost;
 
-            public Row(float wound, float blow, float held, float home, float trailFrom, float trailUntil, float trailSeconds, float light, float lightUntil, float gatherUntil, string keys, int tint, string thrown, int ghost, float ghostFrom, float ghostUntil)
+            public Row(float wound, float blow, float held, float home, float trailFrom, float trailUntil, float trailSeconds, float light, float lightUntil, float gatherUntil, string keys, int tint, string thrown, int ghost, float ghostFrom, float ghostUntil, string cuts, bool flip)
             {
                 Wound = wound;
                 Blow = blow;
@@ -32,6 +33,8 @@ namespace Depiction
                 Ghost = ghost;
                 GhostFrom = ghostFrom;
                 GhostUntil = ghostUntil;
+                Cuts = cuts;
+                Flip = flip;
             }
         }
 
@@ -55,6 +58,15 @@ namespace Depiction
 
         /// <summary>When the motion of this name lands, in seconds at its own pace.</summary>
         public static float BlowAt(string name) => Of(name).Blow;
+
+        /// <summary>When each cut of this motion lands, in seconds at its own pace; empty for a motion that cuts once.</summary>
+        public static IReadOnlyList<float> CutsOf(string name) => name != null && Rows.ContainsKey(name) ? Of(name).Cuts : Array.Empty<float>();
+
+        /// <summary>Whether the `cut`-th cut of this motion goes upward: every other one turns the blade over.</summary>
+        public static bool Upward(string name, int cut) => (name != null && Rows.ContainsKey(name) && Of(name).Flip) != (cut % 2 == 1);
+
+        /// <summary>The blades leave his hand and fly to the enemy (the prototype's game.js, far).</summary>
+        public static bool Throws(string id) => id == "throw" || id == "skip" || id == "rain" || id == "c_retreat";
 
         /// <summary>
         /// The motion of an event of the command battle (null for any other), and whether it plays at once because no blow of the
@@ -86,7 +98,8 @@ namespace Depiction
             var thrown = new List<ElementBurst>(ElementDust.Read(row.Thrown));
             if (PushedBack.Is(name)) thrown.AddRange(PushedBack.Thrown(name));
             thrown.Sort((a, b) => a.At.CompareTo(b.At));
-            return Read[name] = new FigureRig.Motion(keys, row.Blow, row.Held, row.TrailFrom, row.TrailUntil, row.TrailSeconds, row.Light, row.LightUntil, row.GatherUntil, row.Tint, thrown.ToArray(), row.Ghost, row.GhostFrom, row.GhostUntil);
+            return Read[name] = new FigureRig.Motion(keys, row.Blow, row.Held, row.TrailFrom, row.TrailUntil, row.TrailSeconds, row.Light, row.LightUntil, row.GatherUntil, row.Tint, thrown.ToArray(), row.Ghost, row.GhostFrom, row.GhostUntil,
+                row.Cuts.Length == 0 ? null : Array.ConvertAll(row.Cuts.Split(' '), Number), row.Flip);
         }
 
         private static FigureRig.Key KeyOf(string[] words)

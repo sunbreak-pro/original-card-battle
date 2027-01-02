@@ -215,6 +215,9 @@ namespace Depiction
 
         /// <summary>実行の後: the stripes of the cells the spent omen aimed at fade away.</summary>
         StripeFade,
+
+        /// <summary>A technique's second cut to its last, within its one motion (Depiction.CutRun): held for CutRun.WholeMs.</summary>
+        CutRun,
     }
 
     /// <summary>
@@ -308,6 +311,7 @@ namespace Depiction
                 new EffectSpec(EffectId.HpTrail, 500f, 0f, blocking: false, "battle_ui_ux_v2 §5.5 順 7 灰の残像"),
                 new EffectSpec(EffectId.ScreenShake, 180f, 0f, blocking: false, "#76 画面の揺れ（強だけ）"),
                 new EffectSpec(EffectId.AttackReturn, 120f, 0f, blocking: true, "#76 戻り（§5.5 順 8 は 220。予算に合わせて 120）"),
+                new EffectSpec(EffectId.CutRun, 1200f, 0f, blocking: true, "command_battle_v1 §5.2.4 多段の技（長さは技ごとの刃の時刻。ここは上限）"),
                 new EffectSpec(EffectId.EnemyMotion, 220f, 0f, blocking: true, "#76 敵の動き（系統ごとに形を変え、長さは同じ）"),
                 new EffectSpec(EffectId.OmenSpend, 200f, 0f, blocking: true, "#76 予兆の消え方"),
                 new EffectSpec(EffectId.EnemyReturn, 140f, 0f, blocking: true, "#76 敵の戻り"),
@@ -741,9 +745,11 @@ namespace Depiction
             if (ev.Kind == DepictionEventKind.PlayCard && !ev.Technique) steps.Add(new EffectStep(EffectId.CardRelease, 1));
             if (ev.Kind == DepictionEventKind.TurnStart) steps.Add(new EffectStep(EffectId.TurnBanner, 1));
             while (owners.Count < steps.Count) owners.Add(null);
+            CutRun run = CutRun.Of(ev);
             foreach (Cue cue in ev.Cues)
             {
-                AddSteps(steps, ev, cue);
+                if (run == null || !run.Has(cue)) AddSteps(steps, ev, cue);
+                else if (cue == run.Swings[0]) AddRun(steps, ev, run);
                 while (owners.Count < steps.Count) owners.Add(cue);
             }
             if (HandsTheTurnOver(ev)) steps.Add(new EffectStep(EffectId.EnemyTurnBanner, 1));
@@ -810,6 +816,18 @@ namespace Depiction
 
         private static EffectStep Joining(EffectStep step) => new EffectStep(step.Id, step.Count, joinsLeads: true, turnStartRow: true);
 
+        /// <summary>The blows of a technique that cuts several times or reaches several enemies: one step in, the cuts, one drain and one step back.</summary>
+        private static void AddRun(List<EffectStep> steps, DepictionEvent ev, CutRun run)
+        {
+            steps.Add(new EffectStep(EffectId.AttackLunge, 1));
+            steps.Add(new EffectStep(EffectId.StrikeShape, 1));
+            steps.Add(new EffectStep(EffectStrength.IsStrong(run.Swings[0].Intensity) ? EffectId.HitStopStrong : EffectId.HitStop, 1));
+            if (run.Several) steps.Add(new EffectStep(EffectId.CutRun, 1, run.WholeMs));
+            bool movesOn = MoveFollows(ev, run.Last);
+            steps.Add(new EffectStep(EffectId.HpDrain, 1, movesOn ? NextFaceLeadMs : (float?)null));
+            if (!movesOn) steps.Add(new EffectStep(EffectId.AttackReturn, 1));
+        }
+
         private static void AddSteps(List<EffectStep> steps, DepictionEvent ev, Cue cue)
         {
             switch (cue.Kind)
@@ -840,6 +858,12 @@ namespace Depiction
                 {
                     // A slash with no settled HP is the swing alone: the GuardBlock / Hit cues carry the rest.
                     bool byPlayer = AttackerOf(cue) == UnitSide.Player;
+                    if (cue.Burst)
+                    {
+                        steps.Add(new EffectStep(EffectId.StrikeShape, 1));
+                        steps.Add(new EffectStep(EffectId.HpDrain, 1));
+                        break;
+                    }
                     steps.Add(new EffectStep(byPlayer ? EffectId.AttackLunge : EffectId.EnemyLunge, 1));
                     steps.Add(new EffectStep(EffectId.StrikeShape, 1));
                     steps.Add(new EffectStep(EffectStrength.IsStrong(cue.Intensity) ? EffectId.HitStopStrong : EffectId.HitStop, 1));
