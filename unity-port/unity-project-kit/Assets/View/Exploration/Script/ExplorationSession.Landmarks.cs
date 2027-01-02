@@ -212,7 +212,7 @@ namespace Exploration
         {
             string name = ExplorationText.EventName(kind);
             var deeds = session.DeedsNow().ToList();
-            var lines = new List<string> { ExplorationText.EventScene(kind, name) };
+            var lines = new List<string> { ExplorationText.EventScene(kind, name, session.State.Profile.Layer) };
             if (deeds.Count == 0) lines.Add(kind == EventKind.CarvedStone ? "持っている技は、どれも十分に使い込んでいる" : ExplorationText.NothingToDo);
             deeds.Add(new CardButton(ExplorationText.LeaveEvent, ScreenAction.DeclineEvent, null, ExplorationText.NothingChanges));
             return new ScreenCard(CardKind.EventChoice, name, lines, deeds);

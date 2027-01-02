@@ -542,6 +542,7 @@ namespace Trial.Bridge
         public bool EventsAsk => Raw.EventsAsk;
         public bool CanGlimpse => Raw.CanGlimpse;
         public bool CanOfferLight => Raw.CanOfferLight;
+        public bool CanSayPrayer => Raw.CanSayPrayer;
         public bool CanLightLantern => Raw.CanLightLantern;
         public Action Dreamt => Raw.Dreamt;
 
