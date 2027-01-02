@@ -29,6 +29,13 @@ namespace Trial.Explore
             return p;
         }
 
+        /// <summary>The same picture once more at the left of (0, 0), turned over or as it is (MapArt.Turned).</summary>
+        public static void Beside(RectTransform parent, Sprite art, float w, float h, bool turned)
+        {
+            MapPicture p = Lay(parent, art, -w, 0f, w, h, "beside");
+            if (turned) p._uv = new Rect(p._uv.xMax, p._uv.y, -p._uv.width, p._uv.height);
+        }
+
         /// <summary>A room's drawing in a square of <paramref name="side"/>, on its disc of clean paper.</summary>
         public static MapPicture Room(RectTransform parent, Sprite art, float x, float y, float side)
         {

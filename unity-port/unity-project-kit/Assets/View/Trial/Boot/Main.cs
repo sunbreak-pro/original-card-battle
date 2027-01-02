@@ -26,8 +26,10 @@ using Trial.Audio;
 using Trial.Battle;
 using Trial.Bridge;
 using Trial.Explore;
+using Trial.Header;
 using Trial.Kit;
 using Trial.Meta;
+using Trial.Script;
 using UnityEngine;
 using MetaJournalCtx = Trial.Meta.JournalCtx;
 using Saves = Trial.Bridge.Save;
@@ -146,6 +148,7 @@ namespace Trial.Boot
             _confirmLayer = _stage.Layer("ocbg-confirms", 900, raycasts: true);
             _keeper.BecameStale += OnBecameStale;
             _keeper.SaveFailed += OnSaveFailed;
+            HeaderShelf.Use(ShelfOf, () => OpenOverlay(ExploreOverlayKind.Pack));
         }
 
         // ---- the state, as main.js keeps it (the save's data lives in the keeper) ----
@@ -307,6 +310,10 @@ namespace Trial.Boot
                 ctx.OnClose = () => CloseOverlay();
                 overlay = JournalDrawer.Mount(host, ctx);
             }
+            else if (kind == ExploreOverlayKind.Pack)
+            {
+                overlay = PackPage.Mount(host, Base(new PackCtx { Sections = PackNow(), OnClose = () => CloseOverlay() }));
+            }
             if (overlay != null)
             {
                 _overlay = overlay;
@@ -341,8 +348,61 @@ namespace Trial.Boot
         private bool WithCommands => Live?.Raw != null ? Live.Raw.FightsWithCommands : _settings.Lineage != TrialSettings.CardBattles;
 
         // js: app/main.js:110
-        /// <summary>journalCtx(mode): the running life's journal (its expedition, memo and 走り書き) and the saved lineage.</summary>
-        private MetaJournalCtx JournalCtx(string mode) => Base(new MetaJournalCtx
+        /// <summary>
+        /// journalCtx(mode): the running life's journal (its expedition, memo and 走り書き) and the saved lineage, about to be opened: its new pages are
+        /// marked, and count as read from here on.
+        /// </summary>
+        private MetaJournalCtx JournalCtx(string mode)
+        {
+            MetaJournalCtx ctx = JournalCtxOf(mode);
+            IReadOnlyList<JournalGroup> groups = JournalNow();
+            ctx.News = _news.Of(groups);
+            _news.Read(Opening(groups, mode == "battle"));
+            HeaderShelf.Refresh();
+            return ctx;
+        }
+
+        private readonly JournalNews _news = new JournalNews();
+
+        /// <summary>The journal's groups as the map would open them.</summary>
+        private IReadOnlyList<JournalGroup> JournalNow()
+        {
+            global::Trial.Script.JournalCtx ctx = JournalCtxOf("explore").ToScript();
+            return JournalMarks.Of(ctx, JournalBookOf.BookOf(ctx));
+        }
+
+        /// <summary>A fight's book leaves the events out, so there they stay unread and are not counted.</summary>
+        private static IReadOnlyList<JournalGroup> Opening(IReadOnlyList<JournalGroup> groups, bool fight) =>
+            fight ? groups.Where(g => g.Name != JournalMarks.EventsName).ToList() : groups;
+
+        /// <summary>What stands beside the screen's own on its header: the items at hand (a fight shows them beside its moves) and the news in the journal.</summary>
+        private HeaderShelfState ShelfOf(HeaderScreen screen)
+        {
+            if (Save?.Lineage == null) return null;
+            bool fight = screen == HeaderScreen.Battle;
+            IReadOnlyList<JournalGroup> groups = JournalNow();
+            IReadOnlyDictionary<string, int> news = _news.Of(groups);
+            return new HeaderShelfState
+            {
+                Items = fight || Live == null ? null : PackContents.SlotsOf(Live.Raw.Session.Screen(), _screen == "explore"),
+                News = Opening(groups, fight).SelectMany(g => g.Spreads).Sum(s => news.TryGetValue(s.Id, out int n) ? n : 0),
+            };
+        }
+
+        private IReadOnlyList<PackSection> PackNow()
+        {
+            Expedition raw = Live?.Raw;
+            return PackContents.Of(new PackSource
+            {
+                Screen = raw?.Session.Screen(),
+                Fight = _screen == "battle" && _fightNow != null ? ItemSlots.Of(_fightNow, false) : null,
+                Record = raw != null ? raw.TechniqueRecord : Save?.Lineage?.Carryover?.Commands,
+                Embers = raw != null ? raw.EmbersWaiting : Save?.Lineage != null ? DreamAtBase.EmbersWaiting(Save.Lineage) : null,
+                Pages = raw?.Pages ?? 0,
+            });
+        }
+
+        private MetaJournalCtx JournalCtxOf(string mode) => Base(new MetaJournalCtx
         {
             Expedition = Live?.Raw,
             Lineage = Save?.Lineage,
@@ -422,6 +482,7 @@ namespace Trial.Boot
         public void ToTitle()
         {
             Live = null;
+            _news.Forget();   // another save may be opened from here
             _screen = "title";
             _audio?.SetAmbience("title", 1200);
             Show(host => TitleScene.Mount(host, Base(new TitleCtx
@@ -882,6 +943,7 @@ namespace Trial.Boot
                 // (tier1 R1-16, #462), so つづきから comes back to the same moment (settings.js 'battle').
                 OnMap = OpenMapInBattle,
                 OnCards = () => OpenOverlay(ExploreOverlayKind.Cards),
+                OnPack = () => OpenOverlay(ExploreOverlayKind.Pack),
                 DeckCount = raw.Deck.Count,
                 SettingsInBattle = true,
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.Battle),
@@ -1090,6 +1152,7 @@ namespace Trial.Boot
             if (_destroyed) return;
             _destroyed = true;
             _tasks.Clear();
+            HeaderShelf.Use(null, null);
             _keeper.BecameStale -= OnBecameStale;
             _keeper.SaveFailed -= OnSaveFailed;
             CloseOverlay(refresh: false);

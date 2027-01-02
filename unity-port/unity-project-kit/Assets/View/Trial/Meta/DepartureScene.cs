@@ -1151,6 +1151,7 @@ namespace Trial.Meta
                 return true;
             }
             if ((e.Key == "j" || e.Key == "J") && _ctx.OnJournal != null) { if (!e.Repeat) OpenJournal(); return true; }
+            if (e.Key == "i" || e.Key == "I") { if (!e.Repeat) HeaderShelf.OpenPack(); return true; }
             if (e.Key == "Enter" && KeyboardFocus()) return false;
             if (e.Key == "Enter") { if (_supplies.CanSetOut(_deck)) SetOut(); else _sound.Play("refusal"); return true; }
             if (_suppliesOnly) return false;

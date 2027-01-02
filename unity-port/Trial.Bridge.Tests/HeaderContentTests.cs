@@ -180,17 +180,20 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void ALayersTime_StandsWhereTheDaysStood_AndABattleShortensIt()
+        public void ALayersTime_StandsWhereTheDaysStood()
         {
             HeaderCalendar map = HeaderCalendar.Of(new global::Exploration.ExplorationScreen { Clock = new DungeonCore.LayerClock(2) });
-            Assert.That(map.Figure.Text, Does.Contain("1").And.Contain("日目の昼"));
-            Assert.That(map.ShownNote, Is.EqualTo("夜まであと 2 回"));
+            Assert.That((map.Picture, map.Figure.Text, map.NextPicture, map.ShownNote), Is.EqualTo(("sun", "1/3", "night", "2")), "pictures and figures alone (Koudai-san, 2027-01-02)");
+            Assert.That(map.Words, Is.EqualTo(new[] { "1 日目の昼", "夜まであと 2 回" }), "a hover says them");
+            HeaderCalendar night = HeaderCalendar.Of(new global::Exploration.ExplorationScreen { Clock = new DungeonCore.LayerClock(4) });
+            Assert.That((night.Picture, night.Figure.Text, night.NextPicture, night.ShownNote), Is.EqualTo(("night", "1/3", "sun", "3")));
             HeaderCalendar battle = map.Shortened();
-            Assert.That(battle.ShownNote, Is.EqualTo("あと 2 回"));
+            Assert.That(battle.ShownNote, Is.EqualTo("2"));
             Assert.That(battle.Figure.Text, Is.EqualTo(map.Figure.Text));
             Assert.That(map.WithoutNote().Figure.Text, Is.EqualTo(map.Figure.Text));
             HeaderCalendar won = HeaderCalendar.Of(new global::Exploration.ExplorationScreen { Clock = new DungeonCore.LayerClock(18), TimeStands = true });
             Assert.That(won.ShownNote, Is.Empty, "no boss comes any more");
+            Assert.That(won.Words, Has.Count.EqualTo(1));
             Assert.That(won.Shortened().ShownNote, Is.Empty);
         }
 

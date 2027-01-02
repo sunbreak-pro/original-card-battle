@@ -24,6 +24,7 @@ namespace Trial.Explore
         public const string Journal = "journal";
         public const string Cards = "cards";
         public const string Settings = "settings";
+        public const string Pack = "pack";
     }
 
     /// <summary>

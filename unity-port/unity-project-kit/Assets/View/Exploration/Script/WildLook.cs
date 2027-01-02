@@ -364,26 +364,4 @@ namespace Exploration
         /// <summary>A landmark's name, which is the place's name.</summary>
         public static string MarkName(Wood wood, int nodeId) => WildWords.Of(wood).MarkName(wood.Place(nodeId));
     }
-
-    /// <summary>The right panel of a wood (stage px inside the panel): the signs, a rule, and the last places walked.</summary>
-    public static class WildSheet
-    {
-        public const float SignTextLine = 28f, SignCauseLine = 22f, SignGap = 8f, RuleGap = 10f, WalkRowH = 54f, WalkPicture = 46f;
-        public const float SignH = SignTextLine + SignCauseLine + SignGap;
-
-        private const float Heading = MapSheet.HeadingLine + MapSheet.HeadingGap;
-
-        /// <summary>
-        /// How many signs and walked places a panel <paramref name="panelH"/> high holds. The signs come first, but always
-        /// leave the place walked last its row; the walk drops its oldest places.
-        /// </summary>
-        public static (int Signs, int Walk) Fit(float panelH, int signs, int walk)
-        {
-            float room = panelH - 2f * MapSheet.Pad - 2f * Heading - 2f * RuleGap;
-            float keep = walk > 0 ? WalkRowH : 0f;
-            int s = Math.Max(0, Math.Min(signs, (int)((room - keep) / SignH)));
-            int w = Math.Max(0, Math.Min(walk, (int)((room - s * SignH) / WalkRowH)));
-            return (s, w);
-        }
-    }
 }

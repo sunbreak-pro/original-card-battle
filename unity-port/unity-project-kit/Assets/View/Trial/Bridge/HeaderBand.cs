@@ -1,7 +1,8 @@
 // Where everything of the shared header band (#1074) stands, its words, its line icons and its CSS. The band is the
 // exploration's band made common to the base, 「支度の卓」, the exploration and the battle, lowered from its 96 px to 80
 // and then, with its texts and icons, to 64 (Koudai-san, 2026-11-29 and 2027-01-02), after the design canvas's 「共通ヘッダー」 (docs/mockups/2026-11-28-common-header/header.dc.html): on the left the place, a rule, the
-// calendar, HP and stamina packed one after another; on the right the buttons (the owned cards with the deck's count, the map, the techniques, the journal, the settings).
+// calendar, HP, stamina, the light and the pack with its three items packed one after another; on the right the buttons (the owned cards with the deck's count, the map, the techniques, the journal, the settings).
+// A picture stands without its word: a hover says it on a slip of paper (Koudai-san, 2027-01-02).
 //
 // It lives here, engine-free, so the four screens read the same constants and `dotnet test` holds them
 // (Trial.Bridge.Tests/HeaderBandTests): the band is as tall as the exploration map's top (StrataLayout.StageTop), every
@@ -52,7 +53,7 @@ namespace Trial.Bridge
         /// <summary>Only meaningful while <see cref="HasCalendar"/>.</summary>
         public float CalendarX;
 
-        public float HpX, StaminaX, LightX;
+        public float HpX, StaminaX, LightX, PackX;
 
         /// <summary>The right edge of the last group that stands: the buttons should start after it.</summary>
         public float Right;
@@ -138,6 +139,9 @@ namespace Trial.Bridge
         /// <summary>Between a figure's picture and its runs, and before its note.</summary>
         public const float FigureGap = 7f, NoteGap = 20f;
 
+        /// <summary>The sun or the moon that comes next, before the count of moves left until it.</summary>
+        public const float NextIcon = 26f, NextGap = 5f;
+
         public const float CalendarIcon = 36f, HeartIcon = 36f, StaminaPip = 36f, LanternIcon = 36f;
 
         /// <summary>The days' number stands 2 px off 「残り」 and 「日」.</summary>
@@ -173,15 +177,15 @@ namespace Trial.Bridge
         /// <summary>
         /// The left side: the place from the band's padding, then the calendar, HP and stamina, a <see cref="Gap"/> apart.
         /// Without <paramref name="withCalendar"/> the calendar takes no slot (and no gap): HP follows the place. A stamina
-        /// of no width (the command battle counts it under the band) takes none either, and the light follows HP; nor does a light of no width.
+        /// of no width (the command battle counts it under the band) takes none either, and the light follows HP; nor does a light or a pack of no width.
         /// </summary>
-        public static HeaderLeftRow LeftRow(float placeW, float calendarW, float hpW, float staminaW, bool withCalendar = true, float lightW = 0f)
+        public static HeaderLeftRow LeftRow(float placeW, float calendarW, float hpW, float staminaW, bool withCalendar = true, float lightW = 0f, float packW = 0f)
         {
             float[] xs = withCalendar
                 ? DepartTable.RowFrom(PadX, Gap, placeW, calendarW, hpW, staminaW)
                 : DepartTable.RowFrom(PadX, Gap, placeW, hpW, staminaW);
             int hp = withCalendar ? 2 : 1;
-            float body = staminaW > 0f ? xs[hp + 1] + staminaW : xs[hp] + hpW;
+            float body = staminaW > 0f ? xs[hp + 1] + staminaW : xs[hp] + hpW, lit = lightW > 0f ? body + Gap + lightW : body;
             return new HeaderLeftRow
             {
                 PlaceX = xs[0],
@@ -191,9 +195,31 @@ namespace Trial.Bridge
                 HpX = xs[hp],
                 StaminaX = xs[hp + 1],
                 LightX = body + Gap,
-                Right = lightW > 0f ? body + Gap + lightW : body,
+                PackX = lit + PackGap,
+                Right = packW > 0f ? lit + PackGap + packW : lit,
             };
         }
+
+        // ---- the pack and the three items beside it ----------------------------------------------------------------
+
+        /// <summary>The pack button's own padding stands between it and the figure before it.</summary>
+        public const float PackGap = Gap - ButtonPadX;
+
+        /// <summary>The leather strip the three frames are sewn to, and a frame's picture (its dark middle is 7/10 of it).</summary>
+        public const float StripX = ButtonIcon + 2f * ButtonPadX + 4f, StripH = 58f, StripPad = 6f, StripEdge = 20f, SlotSize = 46f, SlotGap = 4f, SlotPicture = 33f;
+
+        public const float StripY = (InnerH - StripH) / 2f;
+
+        public static float StripW(int slots) => 2f * StripPad + slots * SlotSize + Math.Max(0, slots - 1) * SlotGap;
+
+        /// <summary>The pack with its items; the button alone where the items are not shown.</summary>
+        public static float PackW(int slots) => slots > 0 ? StripX + StripW(slots) : ButtonW;
+
+        /// <summary>The pack's button, and frame <paramref name="index"/>, in a pack that starts at <paramref name="packX"/>.</summary>
+        public static TableBox PackBox(float packX) => new TableBox(packX, ButtonY, ButtonW, ButtonH);
+
+        public static TableBox SlotBox(float packX, int index) =>
+            new TableBox(packX + StripX + StripPad + index * (SlotSize + SlotGap), (InnerH - SlotSize) / 2f, SlotSize, SlotSize);
 
         /// <summary>
         /// The least room the left side keeps before the buttons' row: the band's own gap between groups, so the stamina
@@ -222,19 +248,22 @@ namespace Trial.Bridge
         // ---- the buttons ------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// A button: the picture and its word beside it on the bare band (the prototype's #head button), 52 tall, 6 px each side
-        /// that take the pointer with it. A lit one stands on a line of amber, with a light that breathes behind its picture.
+        /// A button: its picture on the bare band, 52 tall, 6 px each side that take the pointer with it. A lit one stands on a
+        /// line of amber, with a light that breathes behind its picture.
         /// </summary>
-        public const float ButtonH = 52f, ButtonPadX = 6f, ButtonIcon = 36f, ButtonIconGap = 6f, ButtonLabelLine = 30f, ButtonGap = 10f;
+        public const float ButtonH = 52f, ButtonPadX = 6f, ButtonIcon = 36f, ButtonGap = 14f, ButtonW = ButtonIcon + 2f * ButtonPadX;
 
         /// <summary>The light reaches this far past a lit button's picture, and a beat of it takes this long.</summary>
         public const float GlowReach = 14f, GlowMs = 2600f;
 
-        /// <summary>Every button, left to right.</summary>
+        /// <summary>The buttons on the right, left to right. The pack stands on the left, with its items.</summary>
         public static readonly IReadOnlyList<HeaderButtonKind> Buttons = new[]
         {
             HeaderButtonKind.OwnedCards, HeaderButtonKind.Map, HeaderButtonKind.Techniques, HeaderButtonKind.Journal, HeaderButtonKind.Settings,
         };
+
+        /// <summary>Every button the band can hold, left to right.</summary>
+        public static readonly IReadOnlyList<HeaderButtonKind> Every = new[] { HeaderButtonKind.Pack }.Concat(Buttons).ToArray();
 
         /// <summary>The buttons stand centred in the content box.</summary>
         public const float ButtonY = (InnerH - ButtonH) / 2f;
@@ -242,28 +271,18 @@ namespace Trial.Bridge
         /// <summary>A disabled button (the exploration's owned cards while a card waits, the battle's once it is over).</summary>
         public const float DisabledOpacity = 0.45f;
 
-        public static float ButtonW(float labelW) => ButtonIcon + ButtonIconGap + labelW + 2f * ButtonPadX;
-
-        public const float ButtonIconTop = (ButtonH - ButtonIcon) / 2f, ButtonLabelTop = (ButtonH - ButtonLabelLine) / 2f, ButtonLabelX = ButtonPadX + ButtonIcon + ButtonIconGap;
+        public const float ButtonIconTop = (ButtonH - ButtonIcon) / 2f;
 
         /// <summary>
-        /// The buttons right-aligned, the last word on the band's padding, in the order of <see cref="Buttons"/>. A button whose
-        /// width is 0 does not stand, and the rest close up.
+        /// The buttons right-aligned, the last picture on the band's padding, in the order of <see cref="Buttons"/>; the rest
+        /// close up over one that does not stand.
         /// </summary>
-        public static HeaderButtonRow ButtonRow(Func<HeaderButtonKind, float> widthOf, float inset = 0f)
+        public static HeaderButtonRow ButtonRow(Func<HeaderButtonKind, bool> stands, float inset = 0f)
         {
-            var kinds = new List<HeaderButtonKind>();
-            var widths = new List<float>();
-            foreach (HeaderButtonKind kind in Buttons)
-            {
-                float w = widthOf(kind);
-                if (w <= 0f) continue;
-                kinds.Add(kind);
-                widths.Add(w);
-            }
-            float[] xs = DepartTable.RowTo(StageW - PadX + ButtonPadX - inset, ButtonGap, widths.ToArray());
-            var row = new HeaderButtonRow { Left = xs[0] };
-            for (int i = 0; i < kinds.Count; i++) row.Add(kinds[i], new TableBox(xs[i], ButtonY, widths[i], ButtonH));
+            HeaderButtonKind[] kinds = Buttons.Where(stands).ToArray();
+            float right = StageW - PadX + ButtonPadX - inset, step = ButtonW + ButtonGap;
+            var row = new HeaderButtonRow { Left = right - kinds.Length * step + ButtonGap };
+            for (int i = 0; i < kinds.Length; i++) row.Add(kinds[i], new TableBox(row.Left + i * step, ButtonY, ButtonW, ButtonH));
             return row;
         }
 
@@ -280,19 +299,29 @@ namespace Trial.Bridge
             return new TableBox(button.X + BadgeX, button.Y, w, BadgeH);
         }
 
-        // ---- a button's bubble ------------------------------------------------------------------------------------
+        // ---- what is new in the journal -----------------------------------------------------------------------------
 
-        /// <summary>The bubble opens 8 px under the band (never over it), right edge on the button's.</summary>
+        /// <summary>A blob of red wax on the journal's upper right corner.</summary>
+        public const float SealSize = 30f, SealX = 25f, SealY = -4f;
+
+        public static TableBox SealBox(TableBox button) => new TableBox(button.X + SealX, button.Y + SealY, SealSize, SealSize);
+
+        /// <summary>The count on it, which has room for one figure: 「9+」 from ten.</summary>
+        public static string NewsOf(int count) => count > 9 ? "9+" : N(Math.Max(0, count));
+
+        // ---- a hover's slip of paper ------------------------------------------------------------------------------
+
+        /// <summary>The slip opens 8 px under the band (never over it).</summary>
         public const float TipGap = 8f;
 
-        /// <summary>The bubble's padding (8 12) and frame (1).</summary>
-        public const float TipPadX = 12f, TipPadY = 8f, TipBorder = 1f, TipLine = 22f;
+        /// <summary>The slip's padding, its torn edge's width, and its lines.</summary>
+        public const float TipPadX = 22f, TipPadY = 15f, TipEdge = 24f, TipTitleLine = 30f, TipLine = 27f, TipMaxTextW = 420f;
 
-        public static TableBox TipBox(TableBox button, float textW)
+        /// <summary>The slip under the box it speaks of: centred on it and held on the stage.</summary>
+        public static TableBox TipBox(TableBox over, float textW, float textH)
         {
-            float w = textW + 2f * (TipPadX + TipBorder), h = TipLine + 2f * (TipPadY + TipBorder);
-            float x = Math.Max(PadX, Math.Min(button.Right, StageW - PadX) - w);
-            return new TableBox(x, H + TipGap, w, h);
+            float w = textW + 2f * TipPadX, h = textH + 2f * TipPadY;
+            return new TableBox(Math.Max(PadX, Math.Min(over.X + over.W / 2f - w / 2f, StageW - PadX - w)), H + TipGap, w, h);
         }
 
         // ---- the words --------------------------------------------------------------------------------------------
@@ -320,16 +349,20 @@ namespace Trial.Bridge
         public const string TechniquesWord = "技一覧";
         public const string JournalWord = "手記";
         public const string SettingsWord = "設定";
+        public const string PackWord = "リュック";
+        public const string HpWord = "HP", StaminaWord = "スタミナ", LightWord = "灯";
+        public const string HpLine = "0 になると倒れます。", StaminaLine = "戦闘の行動と、地図での移動に使います。", LightLine = "灰の夢の石板に注ぐ灯です。夜の地図を照らすのにも使います。";
 
         /// <summary>
-        /// What each button's bubble says on a screen: what it opens and its key, as the exploration's band named them. J and
-        /// Esc open the journal and the settings on all four screens, M the map in battle and T the techniques wherever their button stands; C opens the owned cards on the exploration and in
-        /// battle (the base and the table have no C key), so elsewhere the bubble names no key.
+        /// What each button's slip says on a screen: what it opens and its key, as the exploration's band named them. J and
+        /// Esc open the journal and the settings on every screen, M the map in battle and T the techniques wherever their button stands; I opens the pack and C the owned cards on the exploration and in
+        /// battle (the base and the table have no such key), so elsewhere the slip names none.
         /// </summary>
         public static string TipOf(HeaderScreen screen, HeaderButtonKind kind)
         {
             switch (kind)
             {
+                case HeaderButtonKind.Pack: return screen == HeaderScreen.Explore || screen == HeaderScreen.Battle ? PackWord + "（I）" : PackWord;
                 case HeaderButtonKind.OwnedCards:
                     return screen == HeaderScreen.Explore || screen == HeaderScreen.Battle ? global::Exploration.ExplorationText.CardsButton : OwnedCardsWord;
                 case HeaderButtonKind.Map: return screen == HeaderScreen.Explore ? ExploreWord : global::Exploration.ExplorationText.MapButton;
@@ -340,25 +373,15 @@ namespace Trial.Bridge
             }
         }
 
-        /// <summary>The word beside each button's picture.</summary>
-        public static string WordOf(HeaderButtonKind kind, HeaderScreen screen = HeaderScreen.Battle)
-        {
-            switch (kind)
-            {
-                case HeaderButtonKind.OwnedCards: return OwnedCardsWord;
-                case HeaderButtonKind.Map: return screen == HeaderScreen.Explore ? ExploreWord : MapWord;
-                case HeaderButtonKind.Techniques: return TechniquesWord;
-                case HeaderButtonKind.Journal: return JournalWord;
-                case HeaderButtonKind.Settings: return SettingsWord;
-                default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
-            }
-        }
+        /// <summary>The line under the journal's name while something in it has not been read; empty: nothing is new.</summary>
+        public static string NewsLine(int count) => count > 0 ? "新しい書き込みが " + N(count) + " つあります" : "";
 
         /// <summary>The Tab stop a button is.</summary>
         public static HeaderStop StopOf(HeaderButtonKind kind)
         {
             switch (kind)
             {
+                case HeaderButtonKind.Pack: return HeaderStop.Pack;
                 case HeaderButtonKind.OwnedCards: return HeaderStop.OwnedCards;
                 case HeaderButtonKind.Map: return HeaderStop.Map;
                 case HeaderButtonKind.Techniques: return HeaderStop.Techniques;
@@ -374,6 +397,7 @@ namespace Trial.Bridge
             switch (stop)
             {
                 case HeaderStop.Back: return BackWord;
+                case HeaderStop.Pack: return PackWord;
                 case HeaderStop.OwnedCards: return OwnedCardsWord;
                 case HeaderStop.Map: return MapWord;
                 case HeaderStop.Techniques: return TechniquesWord;
@@ -420,15 +444,17 @@ namespace Trial.Bridge
             /// <summary>The folder under Resources.</summary>
             public const string Prefix = "HeaderIcon/";
 
-            public const string Calendar = "calendar", CalendarStill = "calendar-grey", Hp = "hp", Stamina = "stamina", Lantern = "lantern";
+            public const string Calendar = "calendar", CalendarStill = "calendar-grey", Hp = "hp", Stamina = "stamina", Lantern = "lantern",
+                Sun = "sun", Night = "night";
 
-            public static readonly IReadOnlyList<string> Ids = Buttons.Select(Of)
-                .Concat(new[] { Of(HeaderPlaceArt.Base), Of(HeaderPlaceArt.Layer), Calendar, CalendarStill, Hp, Stamina, Lantern }).ToArray();
+            public static readonly IReadOnlyList<string> Ids = Every.Select(Of)
+                .Concat(new[] { Of(HeaderPlaceArt.Base), Of(HeaderPlaceArt.Layer), Calendar, CalendarStill, Hp, Stamina, Lantern, Sun, Night }).ToArray();
 
             public static string Of(HeaderButtonKind kind)
             {
                 switch (kind)
                 {
+                    case HeaderButtonKind.Pack: return "bag";
                     case HeaderButtonKind.OwnedCards: return "cards";
                     case HeaderButtonKind.Map: return "map";
                     case HeaderButtonKind.Techniques: return "technique";
@@ -453,10 +479,20 @@ namespace Trial.Bridge
 
             public const string Hourglass = "M7 4h10M7 20h10M8 4c0 4 4 5 4 8s-4 4-4 8M16 4c0 4-4 5-4 8s4 4 4 8";
 
+            public const string Sun = "M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2";
+
+            public const string Night = "M19 15A8 8 0 1 1 10 4a6.5 6.5 0 0 0 9 11z";
+
             /// <summary>HP: filled in crimson.</summary>
             public const string Heart = "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z";
 
             public const string Lantern = "M9 6a3 3 0 0 1 6 0M7 6h10l1 3H6zM7 9v9M17 9v9M5 21l1-3h12l1 3zM12 11c2 2 2 4 0 5c-2-1-2-3 0-5z";
+
+            /// <summary>The line icon that stands for a picture of the time.</summary>
+            public static string OfTime(string picture) => picture == Pictures.Sun ? Sun : picture == Pictures.Night ? Night : Hourglass;
+
+            /// <summary>The pack: its body under a flap, and the strap over it.</summary>
+            public const string Pack = "M6 8h12v12H6zM9 8V5h6v3M6 12h12M11 12v3h2v-3";
 
             /// <summary>The owned cards: a card (the canvas's rect 7,4 11 × 15, corners 1.6) and the one behind it.</summary>
             public const string OwnedCards = "M8.6 4h7.8a1.6 1.6 0 0 1 1.6 1.6v11.8a1.6 1.6 0 0 1-1.6 1.6H8.6A1.6 1.6 0 0 1 7 17.4V5.6A1.6 1.6 0 0 1 8.6 4zM5 8v11a1.6 1.6 0 0 0 1.6 1.6H14";
@@ -476,6 +512,7 @@ namespace Trial.Bridge
             {
                 switch (kind)
                 {
+                    case HeaderButtonKind.Pack: return Pack;
                     case HeaderButtonKind.OwnedCards: return OwnedCards;
                     case HeaderButtonKind.Map: return Map;
                     case HeaderButtonKind.Techniques: return Techniques;
@@ -518,11 +555,14 @@ namespace Trial.Bridge
             public const string ButtonHover = "background: #ffffff14;";
             public const string ButtonLit = "box-shadow: inset 0 -3px 0 #e8a84c;";
             public const string ButtonGlow = "radial-gradient(closest-side, rgba(255,196,104,.75), rgba(232,168,76,.32) 55%, rgba(232,168,76,0))";
-            public const string ButtonLabel = "font: 400 21px/30px var(--font-body); white-space: nowrap;";
             public const string Badge = "background: var(--amber); border-radius: 12px;";
             public const string BadgeText = "font: 700 16px/24px var(--font-mono); color: var(--ground); white-space: nowrap;";
-            public const string Tip = "background: var(--panel-solid); border: 1px solid var(--steel); border-radius: var(--radius-panel); box-shadow: var(--shadow-tip);";
-            public const string TipText = "font: 400 16px/22px var(--font-body); white-space: nowrap;";
+            public const string Seal = "background: #a8342c; border-radius: 50%;";
+            public const string SealText = "font: 700 19px/24px var(--font-body); white-space: nowrap;";
+            public const string TipTitle = "font: 700 24px/30px var(--font-body); color: #2a1d10; white-space: nowrap;";
+            /// <summary>The words are dark: the slip is light paper (#2a1d10 on #d9cba6 is over 10 to 1).</summary>
+            public const string TipText = "font: 400 20px/27px var(--font-body); color: #2a1d10;";
+            public const string Slot = "background: #17100b; border: 2px solid #8a5c34; border-radius: 8px;";
         }
     }
 }

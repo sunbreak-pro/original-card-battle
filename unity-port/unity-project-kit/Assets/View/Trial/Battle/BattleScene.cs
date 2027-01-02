@@ -66,6 +66,8 @@ namespace Trial.Battle
         public Action<HeaderContent, float> OnMap;
         /// <summary>Opens the owned cards, to read, over the battle (the app calls Refresh when it closes); null: the battle has none.</summary>
         public Action OnCards;
+        /// <summary>Opens the pack's page over the battle; null: it opens nothing.</summary>
+        public Action OnPack;
         /// <summary>The deck's count on the owned cards' button.</summary>
         public int DeckCount;
         /// <summary>ctx.settingsInBattle: the gear and Esc's last step open the settings in a fight (the game passes true).</summary>
@@ -225,6 +227,7 @@ namespace Trial.Battle
                 OnMap = ctx.OnMap == null ? (Action)null : () => Overlays.OpenMap(),
                 Commands = desk != null,
                 OnCards = ctx.OnCards == null || desk != null ? (Action)null : () => Overlays.OpenCards(),
+                OnPack = () => Overlays.OpenPack(),
                 OnSettings = () => Overlays.OpenSettings(),
                 // battle-visual-v1 §4.1 (review 19): no gear, unless the app asks for one (ctx.settingsInBattle).
                 SettingsInBattle = BattleOverlays.SettingsInBattleOf(ctx),

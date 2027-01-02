@@ -1,5 +1,6 @@
 // ExploreScene — the right side and the cards of a map drawn as the rock's cross-section (#1085, battle-visual-v1 §2.5).
-// The panel on the right lists what each kind of room is (KindRow), in place of the node detail; what one room holds, and
+// The panel on the right lists what each kind of room is (KindRow), in place of the node detail, off a wood; a wood has the whole page, and
+// its signs and its walk are read in the journal (Koudai-san, 2027-01-02). What one room holds, and
 // what going there changes, opens in a small card beside it while the pointer is on it or it is chosen. The card has
 // buttons only where there is a choice to make (rest or train) or the fight waits on a press; elsewhere a press on the
 // room, or Enter, goes. A layer of the depth column opens a card of the same look with its name. The sizes and places are
@@ -19,12 +20,16 @@ namespace Trial.Explore
         private const string SheetNameCss = "font: 700 20px/26px var(--font-body); color: var(--ink); white-space: nowrap;";
         private const string SheetNoteCss = "font: 400 16px/22px var(--font-body); color: var(--ink);";
 
-        private const string CardCss = "background: var(--panel-solid); border: 1px solid var(--rule); border-radius: var(--radius-panel); box-shadow: var(--shadow-card);";
+        /// <summary>The ink of a card that only tells: it is a slip of paper. One with buttons is a slab of stone, whose words are light (Koudai-san, 2027-01-02).</summary>
+        private const string CardPaperCss = " color: #2a1d10;";
         private const string CardNoteCss = "font: 400 16px/22px var(--font-body); color: var(--ink);";
         private const string CardLineCss = "font: 400 17px/24px var(--font-body); color: var(--ink);";
 
         /// <summary>The card beside a room or a layer (null: none is open).</summary>
         private RectTransform RoomCard;
+
+        /// <summary>The card open now has buttons.</summary>
+        private bool CardPressed;
 
         /// <summary>The layer of the depth column under the pointer (0: none).</summary>
         private int DepthHovered;
@@ -88,11 +93,7 @@ namespace Trial.Explore
         private void DrawSheet()
         {
             RectTransform body = DetailBody;
-            if (Screen.Signs != null)
-            {
-                DrawWildSheet();
-                return;
-            }
+            if (IsWood(Screen)) return;
             float w = ExploreStyle.DetailW - 2f * MapSheet.Pad;
             float x = MapSheet.Pad, y = MapSheet.Pad;
             Label.Make(body, ExplorationText.KindSheetHeading, PanelText(SheetHeadingCss), x, y, w, MapSheet.HeadingLine, "sheet-heading");
@@ -114,42 +115,6 @@ namespace Trial.Explore
             Label.Make(body, ExplorationText.KindSheetFoot, note, x, y + MapSheet.FootGap, w, MapSheet.FootLine, "sheet-foot");
         }
 
-        /// <summary>The sheet of a wood (WildSheet): how the wood stands and why, then the places walked last.</summary>
-        private void DrawWildSheet()
-        {
-            RectTransform body = DetailBody;
-            float w = ExploreStyle.DetailW - 2f * MapSheet.Pad;
-            float x = MapSheet.Pad, y = MapSheet.Pad;
-            TextStyle heading = PanelText(SheetHeadingCss), name = PanelText(SheetNameCss), note = PanelText(SheetNoteCss);
-            (int signs, int walk) = WildSheet.Fit(UiNode.Of(Detail).H, Screen.Signs.Count, Screen.Walk.Count);
-            Label.Make(body, WildText.SignHeading, heading, x, y, w, MapSheet.HeadingLine, "sheet-heading");
-            y += MapSheet.HeadingLine + MapSheet.HeadingGap;
-            for (int i = 0; i < signs; i++)
-            {
-                SignRow sign = Screen.Signs[i];
-                Label.Make(body, sign.Text, name, x, y, w, WildSheet.SignTextLine, "sign");
-                Label.Make(body, sign.Cause, note, x, y + WildSheet.SignTextLine, w, WildSheet.SignCauseLine, "cause");
-                y += WildSheet.SignH;
-            }
-            y += WildSheet.RuleGap;
-            BoxGraphic.Make(body, "background: var(--rule);", x, y, w, 1f, "rule").raycastTarget = false;
-            y += WildSheet.RuleGap;
-            Label.Make(body, WildText.WalkHeading, heading, x, y, w, MapSheet.HeadingLine, "sheet-heading");
-            y += MapSheet.HeadingLine + MapSheet.HeadingGap;
-            for (int i = Screen.Walk.Count - walk; i < Screen.Walk.Count; i++)
-            {
-                WalkRow row = Screen.Walk[i];
-                RectTransform line = Ui.Div(body, "ocbg-explore-walk", x, y, w, WildSheet.WalkRowH);
-                const float side = WildSheet.WalkPicture, tx = side + MapSheet.PictureGap;
-                Sprite picture = Pictures?.Room(row.NodeId, row.Kind);
-                if (picture) MapPicture.Room(line, picture, 0f, 0f, side);
-                else Ui.Place(ExploreIcons.Ico(line, row.Kind, MapSheet.Icon, KindColor(row.Kind)).rectTransform, (side - MapSheet.Icon) / 2f, (side - MapSheet.Icon) / 2f);
-                Label.Make(line, row.Text, name, tx, 0f, w - tx, MapSheet.NameLine, "name");
-                Label.Make(line, row.Place, note, tx, MapSheet.NameLine, w - tx, MapSheet.NoteLine, "note");
-                y += WildSheet.WalkRowH;
-            }
-        }
-
         /// <summary>
         /// The card beside a room: its kind, how it stands, what is known to be in it, and what going there changes. The
         /// chosen room's card carries the buttons of a choice (DetailOption); a hovered one only reads.
@@ -158,7 +123,7 @@ namespace Trial.Explore
         {
             const float w = MapSheet.CardW, pad = MapSheet.CardPad;
             const float cw = w - 2f * pad;
-            bool buttons = !hovering && (node.Options.Count > 1 || (node.Options.Count == 1 && (node.Options[0].StartsBattle || node.Options[0].NeedsConfirm)));
+            bool buttons = CardPressed = !hovering && (node.Options.Count > 1 || (node.Options.Count == 1 && (node.Options[0].StartsBattle || node.Options[0].NeedsConfirm)));
             RoomCard = Ui.Div(Root, "ocbg-explore-room-card", 0f, 0f, w, 0f);
             float y = pad;
             y += CardText(node.KindLabel, SheetNameCss, pad, y, cw);
@@ -190,6 +155,7 @@ namespace Trial.Explore
         private void DrawLayerCard(DepthCell cell)
         {
             const float w = MapSheet.CardW, pad = MapSheet.CardPad;
+            CardPressed = false;
             RoomCard = Ui.Div(Root, "ocbg-explore-layer-card", 0f, 0f, w, 0f);
             float y = pad;
             if (cell.Title.Length > 0) y += CardText(cell.Title, SheetNameCss + " white-space: normal;", pad, y, w - 2f * pad);
@@ -201,7 +167,7 @@ namespace Trial.Explore
         private float CardText(string text, string css, float x, float y, float w)
         {
             if (string.IsNullOrEmpty(text)) return 0f;
-            TextStyle s = PanelText(css, true);
+            TextStyle s = PanelText(css + (CardPressed ? "" : CardPaperCss), true);
             string rich = Rich(text, s);
             float h = PanelRichBlock(rich, s, w, HasDigits(text), out TextStyle draw, out float shift);
             Label.Make(RoomCard, rich, draw, x, y + shift, w, h, "line");
@@ -215,9 +181,14 @@ namespace Trial.Explore
         /// </summary>
         private void FinishCard(float h, float x, float y, float boxW, float boxH, int own, bool buttons)
         {
-            BoxGraphic box = BoxGraphic.Make(RoomCard, CardCss, 0f, 0f, MapSheet.CardW, h, "box");
-            box.transform.SetAsFirstSibling();
-            box.raycastTarget = buttons;
+            RectTransform ground = Ui.Div(RoomCard, "ground", 0f, 0f, MapSheet.CardW, h);
+            if (buttons)
+            {
+                PackArt.LayStone(ground, MapSheet.CardW, h);
+                Hit.Area(ground);
+            }
+            else PackArt.LayPaper(ground, MapSheet.CardW, h);
+            ground.SetAsFirstSibling();
             UiNode panel = UiNode.Of(Detail);
             MapPoint at = MapSheet.CardAt(x, y, boxW, boxH, MapSheet.CardW, h, MapSheet.Obstacles(Screen, own, panel.Y + panel.H, View));
             Ui.Place(RoomCard, at.X, at.Y, MapSheet.CardW, h);

@@ -144,6 +144,10 @@ namespace Trial.Meta
                 case "J":
                     if (!e.Repeat) OpenJournal();
                     return true;
+                case "i":
+                case "I":
+                    if (!e.Repeat) HeaderShelf.OpenPack();
+                    return true;
                 case "t":
                 case "T":
                     if (!e.Repeat) OpenTechniques();

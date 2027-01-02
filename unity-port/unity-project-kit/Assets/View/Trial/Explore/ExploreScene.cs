@@ -523,7 +523,7 @@ namespace Trial.Explore
             string k = e.Key.Length == 1 ? e.Key.ToLowerInvariant() : e.Key;
             // A held key repeats: only a fresh press opens an overlay (the app's overlays close on a fresh press only, so a
             // held J, C or Esc no longer opens and closes them over and over).
-            if (e.Repeat && (k == "j" || k == "c" || k == "t" || k == "b" || k == "Escape")) return true;
+            if (e.Repeat && (k == "j" || k == "c" || k == "t" || k == "b" || k == "i" || k == "Escape")) return true;
             if (k == "j")
             {
                 if (!Session.HasPendingBattle || !Busy) OpenOverlay(ExploreOverlayKind.Journal).Forget();
@@ -538,6 +538,11 @@ namespace Trial.Explore
             if (k == "b" && CampOpens)
             {
                 OpenCamp();
+                return true;
+            }
+            if (k == "i")
+            {
+                OpenOverlay(ExploreOverlayKind.Pack).Forget();
                 return true;
             }
             if (k == "c")

@@ -3,6 +3,7 @@ using System.Linq;
 using Exploration.Bridge;
 using Trial.Bridge;
 using Trial.Explore;
+using Trial.Header;
 using Trial.Meta;
 
 namespace Trial.Boot
@@ -20,7 +21,11 @@ namespace Trial.Boot
             Show(host => CampScene.Mount(host, Base(new CampCtx
             {
                 Stay = stay,
-                OnChange = () => Persist(),
+                OnChange = () =>
+                {
+                    Persist();
+                    HeaderShelf.Refresh();
+                },
                 OnDown = () =>
                 {
                     if (Live == live) ToExplore();
