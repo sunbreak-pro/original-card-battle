@@ -364,16 +364,6 @@ namespace Trial.Bridge
             return c;
         }
 
-        /// <summary>The table of supplies opened from 最初の拠点.</summary>
-        public static HeaderContent ForSuppliesAtCamp(CampStay stay)
-        {
-            HeaderContent c = ForCamp(stay);
-            c.BackChip = true;
-            c.Map = HeaderButtonState.Hidden;
-            c.Techniques = HeaderButtonState.Hidden;
-            return c;
-        }
-
         /// <summary>The exploration: the layer's title (ExplorationScreen.LayerTitle) and the body as it stands. An explorer who fights with commands has no cards to open.</summary>
         public static HeaderContent ForExplore(string layerTitle, HeaderCalendar calendar, int hp, int maxHp, int stamina, int maxStamina,
             int deckCount, bool canOpenCards, bool canOpenSettings = true, bool commands = false)

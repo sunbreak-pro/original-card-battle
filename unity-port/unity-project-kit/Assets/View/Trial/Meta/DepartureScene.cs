@@ -128,7 +128,7 @@ namespace Trial.Meta
         /// </summary>
         internal static DeparturePack PackOf(DepartureCtx ctx) =>
             DeparturePack.Open(ctx.LifeStart, ctx.Owned, ctx.OwnsCatalogue, ctx.SavedDeck, ReadDraft(DepartureDraft.IdOf(ctx.LifeStart)),
-                ctx.Dream ?? (ctx.Commands && ctx.LifeStart != null ? Life.RecordOf(ctx.LifeStart).Dream : null));
+                ctx.Commands && ctx.LifeStart != null ? Life.RecordOf(ctx.LifeStart).Dream : null);
 
         /// <summary>Sets out with that pack, without the table: how the explorer wakes from 灰の夢.</summary>
         public static void SetOutAsPacked(DepartureCtx ctx)
@@ -375,7 +375,7 @@ namespace Trial.Meta
         /// </summary>
         private void BuildHeader()
         {
-            _header = HeaderBar.Create(_root, _ctx.Band ?? (_suppliesOnly ? SupplyTable.BandOf(_lifeStart?.Lineage) : DepartTable.BandOf(_deck.Total, _lifeStart?.Lineage)), new HeaderActions
+            _header = HeaderBar.Create(_root, _suppliesOnly ? SupplyTable.BandOf(_lifeStart?.Lineage) : DepartTable.BandOf(_deck.Total, _lifeStart?.Lineage), new HeaderActions
             {
                 OnBack = Back,
                 OnJournal = OpenJournal,
@@ -725,7 +725,7 @@ namespace Trial.Meta
             TableBox status = DepartTable.Status;
             _statusEl = new StatusLine(_root, status.X, status.Y, status.W);
             TableBox setOut = DepartTable.SetOut;
-            _setOutBtn = MetaButton.Primary(_root, _ctx.GoWord ?? DepartureBuilder.SetOutLabel, "Enter", setOut.X, setOut.Y, setOut.W, setOut.H);
+            _setOutBtn = MetaButton.Primary(_root, DepartureBuilder.SetOutLabel, "Enter", setOut.X, setOut.Y, setOut.W, setOut.H);
             _setOutBtn.Click += SetOut;
         }
 
