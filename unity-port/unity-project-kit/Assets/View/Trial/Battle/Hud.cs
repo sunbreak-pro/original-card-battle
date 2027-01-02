@@ -233,6 +233,7 @@ namespace Trial.Battle
         private readonly HudResultCard _result;
         private readonly HudLossInk _lossInk;
         private readonly HudFallCurtain _fall;
+        private readonly HudBossScenes _boss;
         private readonly HudChainBanner _chainBanner;
         private readonly OmenForwarder _omen;
         private readonly Action _offFrame;
@@ -351,6 +352,7 @@ namespace Trial.Battle
             _result = HudResultCard.Create(env);
             _lossInk = HudLossInk.Create(env);
             _fall = new HudFallCurtain(env);
+            _boss = new HudBossScenes(env);
             _chainBanner = HudChainBanner.Create(env);
 
             // ---- follow the figures: the frame's real time ----
@@ -1233,6 +1235,12 @@ namespace Trial.Battle
 
         public Promise FallCurtain(FallTold told, bool atOnce, Action onWord, Action onButton) => _fall.Fall(told, atOnce, onWord, onButton);
 
+        public Promise BossOpening(string name, string artId, Action onName) => _boss.Open(name, artId, onName);
+
+        public Promise BossClosing(string words) => _boss.Close(words);
+
+        public void HurryBoss() => _boss.Hurry();
+
         public void HurryFall() => _fall.Hurry();
 
         public Promise FallLeave(bool atOnce) => _fall.Leave(atOnce);
@@ -1409,6 +1417,7 @@ namespace Trial.Battle
             _result.Destroy();
             _lossInk.Destroy();
             _fall.Destroy();
+            _boss.Destroy();
             _chainBanner.Destroy();
             foreach (RectTransform el in _flights) if (el) Ui.Remove(el);
             _flights.Clear();

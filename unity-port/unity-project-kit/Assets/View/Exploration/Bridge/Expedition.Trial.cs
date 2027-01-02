@@ -432,6 +432,7 @@ namespace Exploration.Bridge
             CarvingKnown = start.CarvingKnown,
             MapFor = start.MapFor,
             DeepestBefore = start.DeepestBefore,
+            LettersRead = start.LettersRead,
             MovesTire = start.MovesTire,
             PicksGrowth = start.PicksGrowth,
             DayAndNight = start.DayAndNight,

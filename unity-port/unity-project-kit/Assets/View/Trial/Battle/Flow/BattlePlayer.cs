@@ -142,6 +142,8 @@ namespace Trial.Battle
         public FallTold Fall;
         /// <summary>Stops the fight's music, so that the boss's win sound is heard alone; null: it plays on.</summary>
         public Action HushMusic;
+        /// <summary>What is said as the boss's 火種 goes into the lantern, read once the fight is won; null: it leaves none.</summary>
+        public Func<string> EmberWords;
     }
 
     /// <summary>scenes/battle/player.js createPlayer(env, view, ctx).</summary>
@@ -2851,6 +2853,45 @@ namespace Trial.Battle
                 await Safe(() => _hud.EliteBanner(EliteFight.Kicker, EliteFight.NameOf(EnemyFrames(FrameNow).Select(f => f.ArtId))));
         }
 
+        private bool _openingBoss;
+
+        /// <summary>battle-visual-v1.md §4.16: layer 1's boss comes out of the mist. Not before a practice fight, nor in a fight taken up again.</summary>
+        private async Promise BossOpening()
+        {
+            string[] ids = EnemyFrames(FrameNow).Select(f => f.ArtId).ToArray();
+            if (!BossShow.IsFor(_ctx.NodeKind, ids) || (_ctx.Fall != null && _ctx.Fall.Light) || FrameNow.Corner.Turn > 1) return;
+            if (!_switches.IsOn(EffectId.TurnBanner) || _env.Settings.ShortFx) return;
+            _openingBoss = true;
+            await Safe(() => _hud.BossOpening(BattleLayout.EnemyNameOf(BossShow.BossId), BossShow.BossId, () => Sfx(BossShow.NameSound)));
+            _openingBoss = false;
+        }
+
+        /// <summary>A press while the boss's opening plays; false when it does not.</summary>
+        public bool SkipOpening()
+        {
+            if (_openingBoss) _hud.HurryBoss();
+            return _openingBoss;
+        }
+
+        /// <summary>battle-visual-v1.md §4.16: the mist leaves the wood and the 火種 comes to the lantern, before the result.</summary>
+        private async Promise BossClosing()
+        {
+            if (!BossBeaten || !BossShow.IsFor(_ctx.NodeKind, EnemyFrames(FrameNow).Select(f => f.ArtId))) return;
+            if (_env.Settings.ShortFx)
+            {
+                Unawaited(_field.ClearAir(0));
+                return;
+            }
+            string words = _ctx.EmberWords?.Invoke();
+            Unawaited(_field.ClearAir(BossShow.ClearMs));
+            if (words != null) Sfx(BossShow.EmberSound);
+            _resultUpAt = _real.Now;
+            _resultLastPress = float.NegativeInfinity;
+            _resultSkip = _hud.HurryBoss;
+            await Safe(() => _hud.BossClosing(words));
+            _resultSkip = null;
+        }
+
         // js: scenes/battle/player.js:2010
         private async Promise Finish()
         {
@@ -2873,6 +2914,8 @@ namespace Trial.Battle
             {
                 _ctx.HushMusic?.Invoke();
                 Sfx("sfx_win");
+                await BossClosing();
+                if (!_alive) return;
             }
             // Review fix: a lost battle is the player's fall (the script never marks the player Down).
             if (outcome == BattleOutcome.Lost && _ctx.Fall != null)
@@ -3135,7 +3178,7 @@ namespace Trial.Battle
             ApplyFrame(frame, true);
             IReadOnlyList<UnitFrame> enemies = EnemyFrames(frame);
             for (int k = 0; k < enemies.Count; k++) _field.SnapHome(UnitSide.Enemy, enemies.Count > 1 ? k : -1);
-            return ChainOpening().Then((Func<Promise>)(() => _alive ? EliteOpening() : null)).Then((Func<Promise>)(() => _alive ? RunAutomaticEvents() : null)).Catch(LogError);
+            return ChainOpening().Then((Func<Promise>)(() => _alive ? EliteOpening() : null)).Then((Func<Promise>)(() => _alive ? BossOpening() : null)).Then((Func<Promise>)(() => _alive ? RunAutomaticEvents() : null)).Catch(LogError);
         }
 
         /// <summary>A refused card is sliding home (the end turn waits for it).</summary>

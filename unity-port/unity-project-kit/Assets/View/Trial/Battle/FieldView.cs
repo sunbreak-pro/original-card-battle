@@ -176,6 +176,8 @@ namespace Trial.Battle
             public UnitSide Side;
             public int Unit;
             public int Size = 1;
+            /// <summary>BattleEnv.Raging, for its lights.</summary>
+            public bool Raging;
             // elements: .ocbg-battle-figure > foot, halo, stance-glow, body > (art, glowbody, flash)
             public RectTransform El, Halo, Body, Art, GlowBody, FlashEl;
             public UiNode ElNode, BodyNode, ArtNode, GlowBodyNode, FlashNode, FootNode;
@@ -377,7 +379,7 @@ namespace Trial.Battle
             RectTransform el = Ui.Div(_env.Layer.Field, "ocbg-battle-figure " + (side == UnitSide.Player ? "is-player" : "is-enemy"));
             // el.dataset.unit
             if (side != UnitSide.Player) el.gameObject.name += " unit-" + unit;
-            var f = new Fig { Side = side, Unit = side == UnitSide.Player ? -1 : unit, El = el, ElNode = UiNode.Of(el) };
+            var f = new Fig { Side = side, Unit = side == UnitSide.Player ? -1 : unit, Raging = _env.Raging && side == UnitSide.Enemy, El = el, ElNode = UiNode.Of(el) };
             f.ToStage = (at, ride) => ToStage(f, at, ride);
             f.ToGround = at => Ground(f, at);
             f.Halo = Ui.Div(el, "ocbg-battle-halo");
@@ -559,7 +561,7 @@ namespace Trial.Battle
             // Enemies of one kind do not breathe in step.
             if (f.IdleSeconds < 0f) f.IdleSeconds = Math.Max(0, f.Unit) * FigureSway.UnitOffsetSeconds;
             f.Idle = FigureIdle.Of(f.ArtId, acts, arts, cuts, f.IdleSeconds);
-            f.Aura = FigureAuraView.Of(f.ArtId, f.Body, f.Art, r, f.Idle, acts != null ? f.ToGround : null);
+            f.Aura = FigureAuraView.Of(f.ArtId, f.Raging, f.Body, f.Art, r, f.Idle, acts != null ? f.ToGround : null);
         }
 
         // An enemy with its own motions stays in the picture they move: a painted pose would take the place of the motion.
@@ -1652,6 +1654,14 @@ namespace Trial.Battle
                 return Promise.Resolved();
             }
             return _clock.Run(ms, Ease.Linear, t => { if (f.T[(int)Ch.Fall] == mine) f.FootA = 1f - t; }).Then(() => Done());
+        }
+
+        /// <summary>The boss's air leaves the backdrop over `ms` (BattleBackdrop.ClearAir); 0: at once.</summary>
+        public Promise ClearAir(float ms)
+        {
+            if (ms > 0f) return _clock.Run(ms, Ease.InOut, _backdrop.ClearAir);
+            _backdrop.ClearAir(1f);
+            return Promise.Resolved();
         }
 
         /// <summary>

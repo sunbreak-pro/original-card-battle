@@ -35,9 +35,9 @@ namespace Trial.Battle
         /// FigureAura has no values for it or the picture does not sway (they ride on the sway and keep its time).
         /// `ground` is FigureAura.Fill's.
         /// </summary>
-        public static FigureAuraView Of(string artId, RectTransform body, RectTransform art, ArtRect picture, FigureIdle idle, Func<SwayPoint, SwayPoint> ground)
+        public static FigureAuraView Of(string artId, bool raging, RectTransform body, RectTransform art, ArtRect picture, FigureIdle idle, Func<SwayPoint, SwayPoint> ground)
         {
-            AuraSpec spec = FigureAura.Of(artId);
+            AuraSpec spec = raging ? FigureAura.Raging(artId) : FigureAura.Of(artId);
             if (spec == null || idle == null || !body || !art) return null;
             SwaySpec sway = FigureSway.Of(artId);
             SoftDots Layer(string name) => SoftDots.Make(body, picture.X, picture.Y, picture.W, picture.H, sway.ArtWidth, sway.ArtHeight, name);

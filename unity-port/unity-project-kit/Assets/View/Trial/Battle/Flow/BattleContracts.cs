@@ -717,6 +717,9 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:840
         Promise DimFeet(float ms);
 
+        /// <summary>The mist of the boss's fight leaves the wood and light comes in over `ms` (real time).</summary>
+        Promise ClearAir(float ms);
+
         /// <summary>bump(side, dir, ms, unit) (§3.14 / §5.7 順 5): a move that went nowhere — leans 12 px that way and back (inout).</summary>
         // js: scenes/battle/field.js:851
         Promise Bump(UnitSide side, int dir, float ms, int unit = -1);
@@ -1224,6 +1227,15 @@ namespace Trial.Battle
 
         /// <summary>A 精鋭 fight is announced: the company's name in a violet-ruled band, as long as EliteFight says.</summary>
         Promise EliteBanner(string kicker, string name);
+
+        /// <summary>The boss's shadow in the mist, its lights, then its name (BossShow); onName() as the name comes up.</summary>
+        Promise BossOpening(string name, string artId, Action onName);
+
+        /// <summary>The 火種 goes into the lantern under `words`; null: none was left, and only the mist's time passes.</summary>
+        Promise BossClosing(string words);
+
+        /// <summary>A press during either of them: the rest runs by.</summary>
+        void HurryBoss();
 
         /// <summary>lossWordOut(ms) (review 21): 「力尽きた」 fades as the result screen rises over it.</summary>
         // js: scenes/battle/hud.js:592

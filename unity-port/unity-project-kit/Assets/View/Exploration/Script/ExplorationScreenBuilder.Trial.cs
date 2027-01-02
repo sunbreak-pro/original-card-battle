@@ -236,6 +236,7 @@ namespace Exploration
         {
             ExplorationState state = session.State;
             EventKind kind = session.PendingEvent.Kind;
+            if (LandmarkEvents.IsOne(kind)) return LandmarkCard(session, kind);
             MapNode node = state.Map.Node(session.PendingEvent.NodeId);
             EventForm form = EventForm.At(state.Map, node.Id);
             string name = ExplorationText.EventName(kind);

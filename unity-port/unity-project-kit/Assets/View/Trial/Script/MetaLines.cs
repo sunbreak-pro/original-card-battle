@@ -12,6 +12,8 @@ namespace Trial.Script
     {
         // the ダンジョン tab's events met, kept by themselves (2026-12-29 Koudai-san)
         public const string EventsTitle = "出会った出来事";
+        public const string LettersTitle = "旅人の書き置き";
+        public const string LettersMore = "続きは、次の探索で天幕を見つけると読める";
         public const string EventDeclined = "見送ったこともある";
         public static string EventLabel(int layer, string name) => "第 " + layer + " 層　" + name;
         public static string EventTimes(int n) => n + " 回出会った";

@@ -28,6 +28,8 @@ namespace Trial.Meta
         private StoneView _stone;
         private bool _alive = true, _busy;
 
+        private const float SummaryAfterMs = 1100f;
+
         private DreamScene(RectTransform host, DreamCtx ctx)
         {
             _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
@@ -43,6 +45,7 @@ namespace Trial.Meta
             _fade = Styler.Of(MetaStyle.Fade(_root), o: 1f);
             _clock.Tween(_fade, "o", 0f, 900f, Ease.Out).Forget();
             _popKeys = KeyStack.Push(OnKey);
+            if (ctx.Summary != null) _clock.Wait(SummaryAfterMs).Then(() => { if (_alive && !_busy && _card == null && _stone == null) Show(DreamSpot.Fire, ctx.Summary); }).Forget();
         }
 
         public static IScene Mount(RectTransform host, DreamCtx ctx) => new DreamScene(host, ctx);

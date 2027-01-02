@@ -98,6 +98,9 @@ namespace Exploration
 
         /// <summary>灯 offered at a 石の祭壇 in place of a consumable (encounters_and_rewards_v4.md §5). Appended last so the values before it stay.</summary>
         OfferLight,
+
+        /// <summary>One thing done at a landmark's own event (encounters_and_rewards_v4.md §5.1); the argument names it (LandmarkDeeds).</summary>
+        DoDeed,
     }
 
     /// <summary>A boss's 証 waiting to be exchanged on the way: its name and what either choice adds.</summary>

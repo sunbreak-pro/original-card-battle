@@ -432,7 +432,7 @@ namespace DungeonCore
         public WoodRecord AfterFall(ulong seed)
         {
             Wood was = Stand(WoodPlan.OfPicture(Picture));
-            Wood? now = was.Shifted(Seen.Where(s => s.Kind == NodeKind.Rest).Select(s => s.NodeId).ToList(), seed);
+            Wood? now = was.Shifted(Seen.Where(s => s.Kind == NodeKind.Rest || s.Kind == NodeKind.Event && LandmarkEvents.At(was.Place(s.NodeId), night: true) != null).Select(s => s.NodeId).ToList(), seed);
             if (now == null) return new WoodRecord(seed, picture: Picture);
             var places = now.Places.ToDictionary(p => (p.CellX, p.CellY));
             var seen = Seen.Where(s => s.Kind != NodeKind.Boss).Select(s =>

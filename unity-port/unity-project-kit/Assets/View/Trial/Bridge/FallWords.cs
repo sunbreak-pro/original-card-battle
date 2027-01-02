@@ -1,6 +1,8 @@
 // The words under the dark of a fall (battle-visual-v1 §5.19). They tell what struck the explorer down and, before the button
 // leads on, that the light and the shards are not lost: only the run is.
 using System.Collections.Generic;
+using System.Linq;
+using Exploration.Bridge;
 using InheritanceCore;
 
 namespace Trial.Bridge
@@ -11,6 +13,13 @@ namespace Trial.Bridge
         public const string ToDream = global::Exploration.ExplorationText.BackToDream;
 
         public const string Beaten = "敗れた", BackToDream = "夢へ戻る", ToTable = "支度へ戻る";
+
+        /// <summary>What is said as the boss's 火種 goes into the lantern; null when it leaves none (BattleCtx.EmberWords).</summary>
+        public static string EmberTaken(Expedition run, IEnumerable<string> enemyIds)
+        {
+            string boss = enemyIds.FirstOrDefault(run.LeavesEmber);
+            return boss == null ? null : BossProofs.EmberNameOf(boss) + "を手に入れた";
+        }
 
         public static IReadOnlyList<string> Lines(int layer, string enemy, CommandRecord record, IReadOnlyList<string> taught)
         {

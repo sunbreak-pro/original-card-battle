@@ -120,6 +120,9 @@ namespace Trial.Meta
     {
         public DreamStay Stay;
 
+        /// <summary>What the layer held, shown on arriving after its boss (LayerSummary); null: nothing to tell.</summary>
+        public DreamCard Summary;
+
         /// <summary>The explorer wakes. In a run the scene has not called Expedition.Wake.</summary>
         public Action OnWake;
 

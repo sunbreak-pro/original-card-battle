@@ -125,6 +125,7 @@ namespace Trial.Bridge.Tests
         public void EveryItem_HasAPicture_AndAPictureStandsForAnItem()
         {
             Assert.That(ItemArt.Ids, Is.EqualTo(ItemCatalogue.All.Select(i => i.Id)));
+            Assert.That(ItemArt.Keepsakes, Is.EquivalentTo(Exploration.Bridge.Keepsakes.All.Select(k => k.Id)));
             Assert.That(ItemArt.PathOf("yakuso"), Is.EqualTo("ItemIcon/yakuso"));
             foreach (string none in new[] { "page", "", null }) Assert.That(ItemArt.PathOf(none), Is.Null);
         }

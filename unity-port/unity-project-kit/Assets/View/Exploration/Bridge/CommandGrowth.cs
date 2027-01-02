@@ -15,7 +15,7 @@ namespace Exploration.Bridge
     public static class CommandGrowth
     {
         /// <summary>石板のかけら of a won encounter (§6.1; the amounts are provisional).</summary>
-        public static int ShardsOf(NodeKind kind) => kind == NodeKind.Elite || kind == NodeKind.Boss ? 2 : 1;
+        public static int ShardsOf(NodeKind kind) => kind == NodeKind.Elite ? 5 : kind == NodeKind.Boss ? 2 : 1;
 
         /// <summary>灯 of a won encounter (dungeon_exploration_v4.md §3.6).</summary>
         public static int LightOf(NodeKind kind, StonePowers powers) => kind == NodeKind.Boss ? 3 : kind == NodeKind.Elite ? 2 : powers.WinLight;

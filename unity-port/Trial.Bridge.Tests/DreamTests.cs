@@ -162,7 +162,13 @@ namespace Trial.Bridge.Tests
             global::Exploration.ExplorationScreen won = raw.Session.Screen();
             Assert.That(won.Clock, Is.Not.Null);
             Assert.That((HeaderCalendar.Of(won).ShownNote, won.Signs.Any(s => s.Text.Contains("階層ボスが"))), Is.EqualTo(("", false)), "the boss is down: none is coming");
+            DreamCard summary = LayerSummary.Of(raw);
+            Assert.That((summary.Title, summary.Lines.Count), Is.EqualTo(("1層を突破した", 3)));
+            Assert.That(summary.Lines[0], Is.EqualTo("かかった日数：" + won.Clock.Day + "日（" + ClockText.Label(won.Clock) + "にボスを倒した）"));
+            Assert.That(summary.Lines[2], Does.Contain(raw.Events[0].Name));
+            Assert.That((raw.LeavesEmber(Stag), FallWords.EmberTaken(raw, new[] { Stag })), Is.EqualTo((true, "大鹿の火種を手に入れた")));
             Opened(DreamTable.CardOf(DreamSpot.Stone, stay)).Act(new[] { "Swords" });
+            Assert.That(FallWords.EmberTaken(raw, new[] { Stag }), Is.Null, "a boss leaves one 火種");
             Assert.That((stay.Dream.OpenBands, stay.Dream.SwordsPerRest, stay.EmbersWaiting.Count), Is.EqualTo((2, 2, 0)));
             stay.Rest();
             Assert.That(ex.Wake(), Is.True);
@@ -189,6 +195,7 @@ namespace Trial.Bridge.Tests
             (LifeStartData start, Expedition raw, RecordedExpedition ex) = Asleep(Trained);
             var stay = new RestStay(ex);
             Assert.That((stay.Arrival, stay.MayWake, stay.SwordsLeft), Is.EqualTo((DreamArrival.Night, false, 1)));
+            Assert.That(LayerSummary.Of(raw), Is.Null, "only after the boss");
             Assert.That(Replayed(start, ex.Log).Session.InDream, Is.True, "closed in the dream, opened in the dream");
             Assert.That(DreamTable.ShadeOf(stay), Is.EqualTo(stay.Dream.Foe).And.Not.Null);
 

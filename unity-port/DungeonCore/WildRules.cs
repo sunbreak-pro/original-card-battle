@@ -95,12 +95,13 @@ namespace DungeonCore
         private static int Beaten(IReadOnlyList<WildStep> path, string enemy) => path.Count(s => s.Enemies != null && s.Enemies.Contains(enemy));
 
         /// <summary>
-        /// The weight of each kind for a place about to be entered. Every weight is 0 or more, and 戦闘 is never 0. An event
+        /// The weight of each kind for a place about to be entered. Every weight is 0 or more, and 戦闘 is 0 only when <paramref name="unseen"/>. An event
         /// needs a landmark that fits one, and a rest one that does not. <paramref name="strayed"/> lowers the fights: who
         /// lost the way more often finds something.
         /// <paramref name="restsKnown"/> counts the rests on the map, walked or not.
+        /// <paramref name="unseen"/>: no enemy is met here.
         /// </summary>
-        public static IReadOnlyDictionary<NodeKind, int> KindWeights(int layer, WildPlace place, IReadOnlyList<WildStep> path, int restsKnown = 0, bool strayed = false, LayerClock? clock = null)
+        public static IReadOnlyDictionary<NodeKind, int> KindWeights(int layer, WildPlace place, IReadOnlyList<WildStep> path, int restsKnown = 0, bool strayed = false, LayerClock? clock = null, bool unseen = false)
         {
             if (place == null) throw new ArgumentNullException(nameof(place));
             if (path == null) throw new ArgumentNullException(nameof(path));
@@ -147,6 +148,11 @@ namespace DungeonCore
                 rest *= HalfThePlaces;
                 happening = 0;
             }
+            if (unseen)
+            {
+                battle = elite = 0;
+                if (rest + survey + happening == 0) rest = 1; // near the entry a place may hold nothing but fights
+            }
             return new Dictionary<NodeKind, int>
             {
                 [NodeKind.Battle] = battle,
@@ -185,9 +191,9 @@ namespace DungeonCore
         }
 
         /// <summary>What waits in a place entered now. The boss, the entry, a trace and a rest found on an earlier walk are not drawn.</summary>
-        public static NodeKind DrawKind(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng, int restsKnown = 0, bool strayed = false, LayerClock? clock = null)
+        public static NodeKind DrawKind(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng, int restsKnown = 0, bool strayed = false, LayerClock? clock = null, bool unseen = false)
         {
-            var weights = KindWeights(layer, place, path, restsKnown, strayed, clock);
+            var weights = KindWeights(layer, place, path, restsKnown, strayed, clock, unseen);
             return Kinds[Draw(Kinds.Select(k => weights[k]).ToList(), rng)];
         }
 

@@ -412,6 +412,23 @@ namespace Depiction
         public static AuraSpec Of(string artId) =>
             !string.IsNullOrEmpty(artId) && ByArtId.TryGetValue(artId, out AuraSpec spec) ? spec : null;
 
+        /// <summary>The same with red lights: the boss that comes when the layer's time is up (battle-visual-v1.md §4.16).</summary>
+        public static AuraSpec Raging(string artId)
+        {
+            AuraSpec plain = Of(artId);
+            AuraLights z = plain?.Lights;
+            if (z == null) return plain;
+            return new AuraSpec
+            {
+                Haze = plain.Haze, Glows = plain.Glows,
+                Lights = new AuraLights
+                {
+                    Buds = z.Buds, Count = z.Count, Left = z.Left, Top = z.Top, Right = z.Right, Bottom = z.Bottom, Scale = z.Scale, Bright = z.Bright,
+                    Color = new AuraColor(255, 96, 64), Rare = new AuraColor(255, 168, 84), Bud = new AuraColor(255, 72, 52),
+                },
+            };
+        }
+
         /// <summary>
         /// The dots of a moment, `turn` 0..1 through the loop. `moved` says where a painted point lies now. `behind` takes what
         /// lies or flies behind the body, `front` everything else; both are cleared first. `ground` says where a point of the floor

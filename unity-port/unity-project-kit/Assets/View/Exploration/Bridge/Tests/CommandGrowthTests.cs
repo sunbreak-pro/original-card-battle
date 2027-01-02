@@ -84,18 +84,37 @@ namespace Exploration.Bridge.Tests
 
         [TestCase(0)]
         [TestCase(3)]
-        public void AnElite_GivesTheShardsAndTheItem(int carried)
+        public void AnElite_GivesTheShardsTheItemAndAKeepsake(int carried)
         {
             Expedition ex = New();
             TrialTestKit.WalkTo(ex, n => n.Kind == NodeKind.Elite);
             while (ex.Session.State.Loadout.Consumables.Count < carried) ex.Session.TakeConsumable(RunStart.Consumable("haidama"));
             int had = ex.TechniqueRecord.Shards, held = ex.Session.State.Loadout.Consumables.Count;
             Fight(ex, GameResult.Won);
-            Assert.That((ex.Reward.Both, ex.Reward.Shards, ex.CanTakeItem), Is.EqualTo((true, 2, false)));
+            Assert.That((ex.Reward.Both, ex.Reward.Shards, ex.CanTakeItem), Is.EqualTo((true, 5, false)));
+            Keepsake left = ex.Reward.Keepsake;
+            Assert.That(ex.HeldKeepsakes, Is.Empty);
             Assert.That(ex.TakeShards(), Is.True);
-            Assert.That(ex.TechniqueRecord.Shards, Is.EqualTo(had + 2));
+            Assert.That(ex.TechniqueRecord.Shards, Is.EqualTo(had + 5));
+            Assert.That(ex.HeldKeepsakes, Is.EqualTo(new[] { left }));
             bool full = held == RunLoadout.ConsumableSlots;
             Assert.That((ex.Session.State.Loadout.Consumables.Count, ex.Session.PendingFound.Count), Is.EqualTo(full ? (held, 1) : (held + 1, 0)));
+        }
+
+        [Test]
+        public void EveryEliteOfLayerOne_LeavesAKeepsakeOfItsOwn_WithAPicture()
+        {
+            List<Keepsake> left = LayerEncounters.Of(1).Elite.Select(e => Keepsakes.Of(e.EnemyIds)).ToList();
+            Assert.That(left.Select(k => k.Id), Is.Unique.And.No.Member("keepsake_claw"));
+            Assert.That(Keepsakes.All.Select(k => k.Id), Is.Unique);
+        }
+
+        [Test]
+        public void KeepsakesAddToWhatTheStoneGives_AndCountAgain()
+        {
+            Keepsake cap = Keepsakes.Of(new[] { "twig_imp", "mushroom_folk", "twig_imp" }), fang = Keepsakes.Of(new[] { "shadow_hound", "forest_piper" });
+            Assert.That(Keepsakes.With(null, new Keepsake[0]), Is.Null);
+            Assert.That(Keepsakes.With(new CommandCore.BattleBoons(5, 5, 1), new[] { cap, cap, fang }), Is.EqualTo(new CommandCore.BattleBoons(5 + 2 * cap.StartGuard, 5, 1 + fang.StartStamina)));
         }
 
         [Test]

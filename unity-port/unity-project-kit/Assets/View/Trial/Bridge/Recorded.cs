@@ -400,6 +400,7 @@ namespace Trial.Bridge
         public IReadOnlyList<string> ProofsWon => Raw.ProofsWon;
         public CommandRecord TechniqueRecord => Raw.TechniqueRecord;
         public CommandReward Reward => Raw.Reward;
+        public IReadOnlyList<Keepsake> HeldKeepsakes => Raw.HeldKeepsakes;
         public IReadOnlyList<string> TaughtByFight => Raw.TaughtByFight;
         public bool FightsWithCommands => Raw.FightsWithCommands;
         public bool Dreams => Raw.Dreams;
@@ -436,6 +437,8 @@ namespace Trial.Bridge
         public ExpeditionLegacy Legacy => Raw.Legacy;
         public IReadOnlyList<LegacyPage> InheritedLegacyPages => Raw.InheritedLegacyPages;
         public int DisclosureOf(string enemyId) => Raw.DisclosureOf(enemyId);
+        public bool LeavesEmber(string bossId) => Raw.LeavesEmber(bossId);
+        public IReadOnlyList<string> FoundThisRun => Raw.FoundThisRun;
         public BattleHandIn HandIn() => Raw.HandIn();
         public CommandRecord TechniquesDuring(IReadOnlyList<BattleEvent> history) => Raw.TechniquesDuring(history);
 
