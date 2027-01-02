@@ -23,6 +23,8 @@ namespace Trial.Meta
         private readonly FlameSheet _flame;
         private readonly Action _popKeys;
         private DreamCardView _card;
+        private CampPackView _pack;
+        private RectTransform _pins;
         private bool _alive = true, _busy;
 
         private CampScene(RectTransform host, CampCtx ctx)
@@ -36,16 +38,13 @@ namespace Trial.Meta
             _view = Ui.Div(_root, "ocbg-meta-camp", 0f, 0f, MetaUtil.W, MetaUtil.H);
             _over = Ui.Div(_root, "ocbg-meta-camp-over", 0f, 0f, MetaUtil.W, MetaUtil.H);
             _header = HeaderBar.Create(_root, HeaderContent.ForCamp(_stay), new HeaderActions { OnMap = GoDown, OnTechniques = OpenTechniques, OnJournal = OpenJournal, OnSettings = OpenSettings });
-            foreach (Focusable f in _header.Focusables) _scope.Add(f);
 
             BoxGraphic.Make(_view, "background: #0b0c0e;", 0f, 0f, MetaUtil.W, MetaUtil.H, "ground");
             ArtImage.Lay(_view, ArtImage.Load("Hub/" + CampTable.Picture(_stay)), 0f, 0f, MetaUtil.W, MetaUtil.H, 0f, 0f, 1f, 1f, "camp");
             TableBox fire = CampTable.Flame(_stay);
             _flame = new FlameSheet(_view, fire.X, fire.Y, fire.W, fire.H);
             BoxGraphic.Make(_view, "background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 82%, rgba(0,0,0,.6) 100%);", 0f, 0f, MetaUtil.W, MetaUtil.H, "dusk");
-            foreach (CampPlace place in CampTable.Places(_stay))
-                PlacePin.Lay(_view, place.Name, place.Hit, place.PinX, place.PinY, false, _scope, () => Open(place.Spot), () => _card == null);
-            PlacePin.Hint(_view, CampTable.HintOf(_stay));
+            DrawPins();
 
             _fade = Styler.Of(MetaStyle.Fade(_root), o: 1f);
             _clock.Tween(_fade, "o", 0f, 700f, Ease.Out).Forget();
@@ -61,23 +60,56 @@ namespace Trial.Meta
 
         // ================================================================================ the cards
 
+        private void DrawPins()
+        {
+            _scope.Clear();
+            foreach (Focusable f in _header.Focusables) _scope.Add(f);
+            if (_pins) Ui.Remove(_pins);
+            _pins = Ui.Div(_view, "pins", 0f, 0f, MetaUtil.W, MetaUtil.H);
+            foreach (CampPlace place in CampTable.Places(_stay))
+                PlacePin.Lay(_pins, place.Name, place.Art, place.Hit, place.PinX, place.PinY, false, CampTable.LeftAt(place.Spot, _stay), () => CampTable.LineOf(place.Spot, _stay), _scope, () => Open(place.Spot), () => Free);
+        }
+
+        /// <summary>The places' names stand back while a card is read; closing it draws them anew, with what is left to do.</summary>
+        private void HidePins() => UiNode.Of(_pins).Visible = false;
+
+        private bool Free => _card == null && _pack == null;
+
         private void Open(CampSpot spot)
         {
-            if (_busy || _card != null) return;
+            if (_busy || !Free) return;
             DreamCard card = CampTable.CardOf(spot, _stay);
-            if (card == null)
-            {
-                GoDown();
-                return;
-            }
+            if (card != null) Show(spot, card);
+            else if (spot == CampSpot.Supplies) OpenCrate();
+            else GoDown();
+        }
+
+        private void Show(CampSpot spot, DreamCard card)
+        {
             _sound.Play("uiClick");
-            _card = new DreamCardView(_over, card, _clock, _sound, (button, chosen) => Pressed(spot, button, chosen), CloseCard);
+            _card = new DreamCardView(_over, card, _ctx.EnemyPicture, _clock, _sound, (button, chosen) => Pressed(spot, button, chosen), CloseCard);
+            HidePins();
+        }
+
+        private void OpenCrate()
+        {
+            _sound.Play("uiClick");
+            _pack = new CampPackView(_over, new CampPack(_stay), _clock, _sound, () =>
+            {
+                _ctx.OnChange?.Invoke();
+                CloseCard();
+                _header.SetStamina(_stay.Stamina, _stay.MaxStamina);
+            }, CloseCard);
+            HidePins();
         }
 
         private void CloseCard()
         {
             _card?.Destroy();
             _card = null;
+            _pack?.Destroy();
+            _pack = null;
+            if (_alive) DrawPins();
         }
 
         private void Pressed(CampSpot spot, DreamButton button, IReadOnlyList<string> chosen)
@@ -87,11 +119,15 @@ namespace Trial.Meta
             _sound.Play(button.Act != null || button.Main ? "uiConfirm" : "uiClick");
             CloseCard();
             if (button.Act != null) _ctx.OnChange?.Invoke();
+            if (button.Then != null)
+            {
+                Show(spot, button.Then());
+                return;
+            }
             switch (button.Go)
             {
                 case DreamGo.Again: Open(spot); break;
                 case DreamGo.Journal: OpenJournal(); break;
-                case DreamGo.Table: Leave(_ctx.OnTable); break;
             }
         }
 
@@ -132,7 +168,7 @@ namespace Trial.Meta
 
         private bool OnKey(KeyEvent e)
         {
-            if (_busy || _card != null) return false;
+            if (_busy || !Free) return false;
             switch (e.Key)
             {
                 case "Escape":

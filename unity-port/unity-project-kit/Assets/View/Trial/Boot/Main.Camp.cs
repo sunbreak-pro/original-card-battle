@@ -1,6 +1,5 @@
 // 旅の拠点's place in the app (CAMP_FACILITIES_DESIGN.md §7.9): opened from its mark on the map until the layer's entry battle begins.
-using System.Linq;
-using Exploration.Bridge;
+using Trial.Battle;
 using Trial.Bridge;
 using Trial.Explore;
 using Trial.Header;
@@ -30,33 +29,11 @@ namespace Trial.Boot
                 {
                     if (Live == live) ToExplore();
                 },
-                OnTable = () => ToCampSupplies(live, stay),
+                EnemyPicture = FigureArtShelf.IdleOf,
                 OnTechniques = () => OpenTechniques(true),
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings),
                 OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),
             })), "ocbg-hall");
-        }
-
-        private void ToCampSupplies(LiveLife live, CampStay stay)
-        {
-            if (Stale || Live != live) return;
-            Show(host => DepartureScene.Mount(host, Base(new DepartureCtx
-            {
-                Commands = true,
-                Dream = stay.Dream,
-                Band = HeaderContent.ForSuppliesAtCamp(stay),
-                GoWord = CampTable.TakeWord,
-                OnBack = ToCamp,
-                OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings),
-                OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),
-                OnSetOut = choice =>
-                {
-                    if (Live != live) return;
-                    stay.Pack(choice.Loadout.Tools.Select(t => t.Id).ToList(), choice.ConsumableIds);
-                    Persist();
-                    ToCamp();
-                },
-            })), "ocbg-departure");
         }
     }
 }
