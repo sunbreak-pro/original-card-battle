@@ -389,6 +389,7 @@ namespace Trial.Bridge
 
         // ---- reads (not logged) ----
 
+        public bool AtCamp => Raw.AtCamp;
         public IReadOnlyList<CardInstance> Deck => Raw.Deck;
         public IReadOnlyCollection<string> Owned => Raw.Owned;
         public CommandKit Commands => Raw.Commands;
@@ -532,7 +533,6 @@ namespace Trial.Bridge
         // ---- reads (not logged) ----
 
         public bool HasDreams => Raw.HasDreams;
-        public bool AtCamp => Raw.AtCamp;
         public bool EventsAsk => Raw.EventsAsk;
         public bool CanGlimpse => Raw.CanGlimpse;
         public bool CanOfferLight => Raw.CanOfferLight;
