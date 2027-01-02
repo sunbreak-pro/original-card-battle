@@ -2783,7 +2783,7 @@ namespace Trial.Battle
             int turns = corner.Turn;
             if (outcome == BattleOutcome.Won)
             {
-                string names = string.Join("・", DistinctInOrder(EnemyFrames(f).Select(uf => BattleLayout.EnemyNameOf(uf.ArtId)).Where(s => s.Length > 0)));
+                string names = string.Join("・", DistinctInOrder(EnemyFrames(f).Select(uf => BattleLayout.EnemyNameOf(BossShow.Beaten(uf.ArtId))).Where(s => s.Length > 0)));
                 var lines = new List<string> { ResultText.Beat(names), ResultText.WonLine(turns, Math.Max(0, p.Hp), p.HpMax) };
                 if (chain.Total > 1) lines.Add(ResultText.ChainAt(chain));
                 IReadOnlyList<Trial.Bridge.RaisedCard> raised = RaisedOnWin();

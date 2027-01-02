@@ -103,9 +103,10 @@ namespace Exploration.Bridge
         /// <summary>Whether beating this boss gives its 火種: the first time only.</summary>
         public bool LeavesEmber(string bossId) => Dreams && !_startProofs.Contains(bossId) && DreamRules.EmbersWaiting(new[] { bossId }, TechniqueRecord.Dream).Count > 0;
 
-        /// <summary>The chains found since this run began, in the order they were.</summary>
+        /// <summary>The techniques found since this run began, then the chains, in the order they were.</summary>
         public IReadOnlyList<string> FoundThisRun =>
-            TechniqueRecord.Found.Select(f => f.ChainId).Except(_startRecord.Found.Select(f => f.ChainId)).ToList();
+            TechniqueRecord.Techniques.Except(_startRecord.Techniques)
+                .Concat(TechniqueRecord.Found.Select(f => f.ChainId).Except(_startRecord.Found.Select(f => f.ChainId))).ToList();
 
         public bool PlaceEmber(string bossId, EmberGift gift)
         {
