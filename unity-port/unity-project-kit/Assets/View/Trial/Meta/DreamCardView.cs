@@ -18,13 +18,13 @@ namespace Trial.Meta
         private readonly Action _popKeys, _close;
         private readonly Action<DreamButton, IReadOnlyList<string>> _press;
         private readonly HashSet<string> _chosen = new HashSet<string>(StringComparer.Ordinal);
-        private readonly Func<string, Sprite> _enemy;
+        private readonly EnemyLooks _enemy;
         private readonly PortraitSize _portrait;
         private readonly bool _portraits;
         private readonly float _inner, _itemW, _itemH;
         private readonly int _columns;
 
-        public DreamCardView(RectTransform parent, DreamCard card, Func<string, Sprite> enemy, SceneClock clock, MetaSound sound, Action<DreamButton, IReadOnlyList<string>> press, Action close)
+        public DreamCardView(RectTransform parent, DreamCard card, EnemyLooks enemy, SceneClock clock, MetaSound sound, Action<DreamButton, IReadOnlyList<string>> press, Action close)
         {
             _card = card;
             _enemy = enemy;
@@ -256,7 +256,12 @@ namespace Trial.Meta
             ClickArea area = ClickArea.On(el);
             area.HoverChanged += Light;
             area.Click += _ => press();
-            _scope.Add(el, press, Light, ready);
+            Action<bool> ring = CardPictures.Ring(el);
+            _scope.Add(el, press, on =>
+            {
+                Light(on);
+                ring(on);
+            }, ready);
         }
 
         private bool OnKey(KeyEvent e)
@@ -271,6 +276,15 @@ namespace Trial.Meta
                     if (Focus.InScope(_scope) != null) return false;
                     DreamButton main = _card.Buttons.FirstOrDefault(b => b.Main);
                     if (!e.Repeat && main != null) Press(main);
+                    return true;
+                case "Tab":
+                    Focus.MoveTab(e.ShiftKey);
+                    return true;
+                case "ArrowLeft":
+                case "ArrowRight":
+                case "ArrowUp":
+                case "ArrowDown":
+                    Focus.MoveArrow(e.Key);
                     return true;
                 default: return KeyStack.ModalSwallow(e);
             }

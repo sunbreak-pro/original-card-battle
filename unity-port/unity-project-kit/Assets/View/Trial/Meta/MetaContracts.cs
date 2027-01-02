@@ -17,6 +17,7 @@ using Exploration.Bridge;
 using InheritanceCore;
 using Trial.Audio;
 using Trial.Bridge;
+using Trial.Geometry;
 using Trial.Kit;
 
 namespace Trial.Meta
@@ -128,8 +129,23 @@ namespace Trial.Meta
         /// <summary>A practice fight with the enemy of this id.</summary>
         public Action<string> OnPractice;
 
-        /// <summary>An enemy's standing picture by its id, which the shade of the one fought last is cut from.</summary>
-        public Func<string, UnityEngine.Sprite> EnemyPicture;
+        /// <summary>The shade of the enemy fought last is cut from its picture; one without a picture shows none in the mist.</summary>
+        public EnemyLooks Enemies;
+    }
+
+    /// <summary>How the bases' cards show an enemy: its standing picture, or the vector figure the battle draws for one that has none.</summary>
+    public readonly struct EnemyLooks
+    {
+        public EnemyLooks(Func<string, UnityEngine.Sprite> picture, Action<UnityEngine.RectTransform, string, RectF, bool> figure)
+        {
+            Picture = picture;
+            Figure = figure;
+        }
+
+        public Func<string, UnityEngine.Sprite> Picture { get; }
+
+        /// <summary>Draws the figure of an id on the foot of a box; all in black for true.</summary>
+        public Action<UnityEngine.RectTransform, string, RectF, bool> Figure { get; }
     }
 
     /// <summary>旅の拠点 (CampScene).</summary>
@@ -145,8 +161,7 @@ namespace Trial.Meta
 
         public Action OnTechniques, OnJournal, OnSettings;
 
-        /// <summary>An enemy's standing picture by its id.</summary>
-        public Func<string, UnityEngine.Sprite> EnemyPicture;
+        public EnemyLooks Enemies;
     }
 
     /// <summary>「技一覧」 (PrepScene): what is chosen goes back through <see cref="OnChange"/> as it changes.</summary>

@@ -87,7 +87,7 @@ namespace Trial.Meta
         private void Show(CampSpot spot, DreamCard card)
         {
             _sound.Play("uiClick");
-            _card = new DreamCardView(_over, card, _ctx.EnemyPicture, _clock, _sound, (button, chosen) => Pressed(spot, button, chosen), CloseCard);
+            _card = new DreamCardView(_over, card, _ctx.Enemies, _clock, _sound, (button, chosen) => Pressed(spot, button, chosen), CloseCard);
             HidePins();
         }
 

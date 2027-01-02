@@ -140,7 +140,12 @@ namespace Trial.Meta
             ClickArea area = ClickArea.On(el);
             area.HoverChanged += light;
             area.Click += _ => press();
-            _scope.Add(el, press, light, () => true);
+            Action<bool> ring = CardPictures.Ring(el);
+            _scope.Add(el, press, on =>
+            {
+                light(on);
+                ring(on);
+            }, () => true);
         }
 
         private void DrawButton(string word, float x, float w, StonePlate plain, Action press)
@@ -208,6 +213,15 @@ namespace Trial.Meta
                 case " ":
                     if (Focus.InScope(_scope) != null) return false;
                     if (!e.Repeat) Take();
+                    return true;
+                case "Tab":
+                    Focus.MoveTab(e.ShiftKey);
+                    return true;
+                case "ArrowLeft":
+                case "ArrowRight":
+                case "ArrowUp":
+                case "ArrowDown":
+                    Focus.MoveArrow(e.Key);
                     return true;
                 default: return KeyStack.ModalSwallow(e);
             }

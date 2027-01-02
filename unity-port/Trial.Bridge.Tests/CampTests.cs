@@ -109,7 +109,9 @@ namespace Trial.Bridge.Tests
             EventKind seen = stay.OverlookedEvent.Value;
             Assert.That(seen, Is.EqualTo(run.Raw.Session.State.Map.Wood.Place(id).Scene));
             string name = ExplorationText.EventName(seen);
-            Assert.That(CampTable.CardOf(CampSpot.Rim, stay).Found.Name, Is.EqualTo(name));
+            DreamFound found = CampTable.CardOf(CampSpot.Rim, stay).Found;
+            Assert.That(found.Name, Is.EqualTo(name));
+            Assert.That(found.Text.Contains(name), Is.False, "the name already stands above the text");
             NodePanel node = run.Raw.Session.Screen().Node(id);
             Assert.That((node.Overlooked, node.Lines[0]), Is.EqualTo((true, CampText.SeenFromTheRim(seen))));
             IsReplayed(run);

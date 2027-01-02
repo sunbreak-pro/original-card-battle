@@ -50,7 +50,7 @@ namespace Trial.Geometry
             int start = 0;
             for (int i = 0; i < text.Length; i++)
             {
-                bool end = i == text.Length - 1 || text[i] == '\n' || text[i + 1] == '\n' || Break(text[i], text[i + 1]) && !InCount(text, i);
+                bool end = i == text.Length - 1 || text[i] == '\n' || text[i + 1] == '\n' || Break(text[i], text[i + 1]) && !InCount(text, i) && !InWord(text, i);
                 if (!end) continue;
                 Append(sb, text, start, i + 1);
                 start = i + 1;
@@ -64,6 +64,19 @@ namespace Trial.Geometry
         private static bool InCount(string text, int i) =>
             text[i] == ' ' ? i > 0 && char.IsDigit(text[i - 1]) && !char.IsWhiteSpace(text[i + 1])
             : char.IsDigit(text[i]) && text[i + 1] == ' ' && i + 2 < text.Length && !char.IsWhiteSpace(text[i + 2]);
+
+        /// <summary>Words the kana before a kanji would cut in two.</summary>
+        private static readonly string[] Whole = { "もう一度", "読み解" };
+
+        private static bool InWord(string text, int i)
+        {
+            foreach (string word in Whole)
+            {
+                int at = text.LastIndexOf(word, System.Math.Min(text.Length - 1, i + word.Length - 1), System.StringComparison.Ordinal);
+                if (at >= 0 && at <= i && i < at + word.Length - 1) return true;
+            }
+            return false;
+        }
 
         private static void Append(StringBuilder sb, string text, int from, int to)
         {

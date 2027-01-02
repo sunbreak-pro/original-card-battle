@@ -91,7 +91,7 @@ namespace Trial.Meta
         private void LayShade()
         {
             string id = DreamTable.ShadeOf(_stay);
-            Sprite art = id == null ? null : _ctx.EnemyPicture?.Invoke(id);
+            Sprite art = id == null ? null : _ctx.Enemies.Picture?.Invoke(id);
             if (!art) return;
             float w = DreamTable.ShadeH * art.rect.width / art.rect.height;
             RawImage laid = ArtImage.Lay(_plain, art, DreamTable.ShadeX - w / 2f, DreamTable.ShadeY - DreamTable.ShadeH, w, DreamTable.ShadeH, 0f, 0f, 1f, 1f, "shade");
@@ -120,7 +120,7 @@ namespace Trial.Meta
         private void Show(DreamSpot spot, DreamCard card)
         {
             _sound.Play("uiClick");
-            _card = new DreamCardView(_over, card, _ctx.EnemyPicture, _clock, _sound, (button, chosen) => Pressed(spot, button, chosen), CloseCard);
+            _card = new DreamCardView(_over, card, _ctx.Enemies, _clock, _sound, (button, chosen) => Pressed(spot, button, chosen), CloseCard);
             HidePins();
         }
 

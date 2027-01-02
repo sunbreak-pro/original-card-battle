@@ -12,7 +12,7 @@ namespace Trial.Meta
     internal static class PlacePin
     {
         private const float H = 60f, PadLeft = 12f, PadRight = 24f, Icon = 40f, IconGap = 8f, BadgeSize = 32f, BadgeOut = 12f;
-        private const float SlipW = 330f, SlipPadX = 22f, SlipPadY = 16f, SlipGap = 10f, Edge = 20f;
+        private const float SlipW = 460f, SlipPadX = 22f, SlipPadY = 16f, SlipGap = 10f, Edge = 20f;
         private const string BadgeCss = "box-sizing: border-box; background: #e8a84c; border-radius: 16px; box-shadow: 0 0 0 2px #1c140c;";
 
         /// <param name="called">The plate is the pale stone, because something waits on the place.</param>

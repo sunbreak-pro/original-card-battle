@@ -173,7 +173,7 @@ namespace Trial.Bridge
                     Found = new DreamFound
                     {
                         Art = PlaceArt.Scene(stay.PictureOf(stay.Overlooked)), Name = ExplorationText.EventName(seen),
-                        Text = "入口から見て" + stay.WayTo(stay.Overlooked) + "の「" + stay.NameOf(stay.Overlooked) + "」にあります。", Note = "地図のその場所を見ると、いつでも確かめられます。",
+                        Text = "入口から見て" + stay.WayTo(stay.Overlooked) + (stay.NameOf(stay.Overlooked) == ExplorationText.EventName(seen) ? "" : "の「" + stay.NameOf(stay.Overlooked) + "」") + "にあります。", Note = "地図のその場所を見ると、いつでも確かめられます。",
                     },
                     Buttons = new[] { Close() },
                 };

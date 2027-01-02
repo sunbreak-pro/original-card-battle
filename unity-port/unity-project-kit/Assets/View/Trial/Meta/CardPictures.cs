@@ -28,17 +28,36 @@ namespace Trial.Meta
         }
 
         /// <summary>A picture in its box: an enemy stands on the box's foot, a place of the wood fills it from the middle.</summary>
-        public static void Boxed(RectTransform parent, PlaceArt art, Func<string, Sprite> enemy, float x, float y, float w, float h, bool dark)
+        public static void Boxed(RectTransform parent, PlaceArt art, EnemyLooks enemies, float x, float y, float w, float h, bool dark)
         {
             bool scene = art.Kind == PlaceArtKind.Scene;
             string ground = scene ? "#0d1011" : dark ? "#3a4144" : "#59636a";
             BoxGraphic.Make(parent, "box-sizing: border-box; background: " + ground + "; border: 1px solid #454d50;", x, y, w, h, "ground");
-            Sprite sprite = scene ? ArtImage.Load(art.Id) : enemy?.Invoke(art.Id);
-            if (!sprite) return;
-            float pad = scene ? 4f : 8f, scale = Math.Min((w - 2f * pad) / sprite.rect.width, (h - (scene ? 2f : 1f) * pad - 1f) / sprite.rect.height);
+            Sprite sprite = scene ? ArtImage.Load(art.Id) : enemies.Picture?.Invoke(art.Id);
+            float pad = scene ? 4f : 8f;
+            if (!sprite)
+            {
+                if (!scene) enemies.Figure?.Invoke(parent, art.Id, new RectF(x + pad, y + pad, w - 2f * pad, h - pad - 1f), art.Kind == PlaceArtKind.Shade);
+                return;
+            }
+            float scale = Math.Min((w - 2f * pad) / sprite.rect.width, (h - (scene ? 2f : 1f) * pad - 1f) / sprite.rect.height);
             float pw = sprite.rect.width * scale, ph = sprite.rect.height * scale;
             RawImage laid = ArtImage.Lay(parent, sprite, x + (w - pw) / 2f, scene ? y + (h - ph) / 2f : y + h - 1f - ph, pw, ph, 0f, 0f, 1f, 1f, "picture");
             if (laid && art.Kind == PlaceArtKind.Shade) laid.color = Materials.VertexColor(new Rgba(0f, 0f, 0f, ShadeOpacity));
+        }
+
+        /// <summary>The line around what the keys stand on: the plates' own lighting is a hover's too, and too faint on the pale stone.</summary>
+        public static Action<bool> Ring(RectTransform el)
+        {
+            const float outside = 4f;
+            BoxGraphic ring = null;
+            return on =>
+            {
+                if (!el || !on && !ring) return;
+                UiNode node = UiNode.Of(el);
+                if (!ring) ring = BoxGraphic.Make(el, "box-sizing: border-box; border: 3px solid #e8a84c; border-radius: 10px;", -outside, -outside, node.W + 2f * outside, node.H + 2f * outside, "ring");
+                ring.gameObject.SetActive(on);
+            };
         }
 
         private static readonly Dictionary<float, IconDef> Arrows = new Dictionary<float, IconDef>();

@@ -46,7 +46,7 @@ namespace Trial.Boot
                 },
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.LineageSave),
                 OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),
-                EnemyPicture = FigureArtShelf.IdleOf,
+                Enemies = new EnemyLooks(FigureArtShelf.IdleOf, FieldArt.DrawEnemyIn),
             })), "ocbg-hall");
         }
 
@@ -70,7 +70,7 @@ namespace Trial.Boot
                 OnPractice = id => Practise(id, live.Raw.Commands, stay).Then(() => { if (Live == live) ToDream(); }).Forget(),
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings),
                 OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),
-                EnemyPicture = FigureArtShelf.IdleOf,
+                Enemies = new EnemyLooks(FigureArtShelf.IdleOf, FieldArt.DrawEnemyIn),
             })), "ocbg-hall");
         }
 

@@ -29,7 +29,7 @@ namespace Trial.Boot
                 {
                     if (Live == live) ToExplore();
                 },
-                EnemyPicture = FigureArtShelf.IdleOf,
+                Enemies = new EnemyLooks(FigureArtShelf.IdleOf, FieldArt.DrawEnemyIn),
                 OnTechniques = () => OpenTechniques(true),
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings),
                 OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),
