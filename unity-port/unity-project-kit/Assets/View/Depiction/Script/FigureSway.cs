@@ -819,6 +819,41 @@ namespace Depiction
             },
             // 大黒蛇: nothing of the whole body moves; its neck is EnemyActs'
             ["miasma_priest"] = new SwaySpec { ArtWidth = 1944f, ArtHeight = 1024f, LoopSeconds = 12f, MaxCells = 136, Lean = 0f, Rise = 0f },
+            // Layer 2, written by enemies/layer2-acts/src/gen_cs.py
+            ["rust_blade_wraith"] = new SwaySpec
+            {
+                ArtWidth = 1117f, ArtHeight = 1171f, MaxCells = 80, Ground = 0f, Lean = 0f, Rise = 0f,
+                BreathLift = 5f, BreathTop = 366f, Waist = 846f, BreathMiddle = 562f,
+                Limbs = new[]
+                {
+                    new SwayLimb { Zone = new SwayZone(60f, 150f, new SwayPoint(752f, 746f), new SwayPoint(832f, 986f), new SwayPoint(912f, 1096f), new SwayPoint(1102f, 1106f)), Angle = 0.05f, Turns = 2, Lag = 0f, Whip = 1.2f, Power = 1.2f },
+                    new SwayLimb { Zone = new SwayZone(60f, 110f, new SwayPoint(502f, 826f), new SwayPoint(502f, 986f)), Angle = 0.03f, Turns = 3, Lag = 1f, Whip = 1.2f, Power = 1.2f },
+                },
+            },
+            ["stone_palm"] = new SwaySpec
+            {
+                ArtWidth = 633f, ArtHeight = 1099f, MaxCells = 80, Ground = 0f, Lean = 0f, Rise = 0f,
+            },
+            ["censer_smoke"] = new SwaySpec
+            {
+                ArtWidth = 728f, ArtHeight = 993f, MaxCells = 80, Ground = 0f, Lean = 0f, Rise = 0f,
+                Limbs = new[]
+                {
+                    new SwayLimb { Zone = new SwayZone(230f, 420f, new SwayPoint(601f, 316f), new SwayPoint(381f, 236f), new SwayPoint(201f, 256f), new SwayPoint(21f, 226f)), Angle = 0.05f, Turns = 1, Lag = 0f, Whip = 1.6f, Power = 1.2f },
+                    new SwayLimb { Zone = new SwayZone(230f, 420f, new SwayPoint(601f, 316f), new SwayPoint(381f, 236f), new SwayPoint(201f, 256f), new SwayPoint(21f, 226f)), Angle = 0.018f, Turns = 3, Lag = 1f, Whip = 1.6f, Power = 1.2f },
+                },
+            },
+            ["shade_child"] = new SwaySpec
+            {
+                ArtWidth = 950f, ArtHeight = 1103f, MaxCells = 80, Ground = 0f, Lean = 0f, Rise = 0f,
+                BreathLift = 4f, BreathTop = 301f, Waist = 801f, BreathMiddle = 429f,
+                Limbs = new[]
+                {
+                    new SwayLimb { Zone = new SwayZone(90f, 170f, new SwayPoint(669f, 961f), new SwayPoint(809f, 861f), new SwayPoint(839f, 701f), new SwayPoint(919f, 541f)), Angle = 0.07f, Turns = 2, Lag = 0f, Whip = 1.8f, Power = 1.2f },
+                    new SwayLimb { Zone = new SwayZone(120f, 220f, new SwayPoint(379f, 701f), new SwayPoint(369f, 1021f)), Angle = 0.02f, Turns = 2, Lag = 0.8f, Whip = 1.2f, Power = 1.2f },
+                },
+            },
+            // Layer 2 ends
         };
 
         private static SwayZone HoundNeck() => new SwayZone(100f, 170f, new SwayPoint(500f, 290f), new SwayPoint(400f, 290f),

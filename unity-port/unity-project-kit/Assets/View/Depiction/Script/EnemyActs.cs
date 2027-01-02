@@ -8,7 +8,7 @@ using System.Collections.Generic;
 
 namespace Depiction
 {
-    public static class EnemyActs
+    public static partial class EnemyActs
     {
         private static readonly Dictionary<string, FoeActs> ByArtId = new Dictionary<string, FoeActs>(StringComparer.Ordinal)
         {
@@ -1470,10 +1470,18 @@ namespace Depiction
             },
         };
 
-        public static IReadOnlyCollection<string> Ids => ByArtId.Keys;
+        public static IReadOnlyCollection<string> Ids
+        {
+            get
+            {
+                var ids = new List<string>(ByArtId.Keys);
+                ids.AddRange(SecondLayer.Keys);
+                return ids;
+            }
+        }
 
         /// <summary>The acts of `artId`, or null: it then moves as EnemyBody moves every enemy.</summary>
-        public static FoeActs Of(string artId) => !string.IsNullOrEmpty(artId) && ByArtId.TryGetValue(artId, out FoeActs acts) ? acts : null;
+        public static FoeActs Of(string artId) => !string.IsNullOrEmpty(artId) && (ByArtId.TryGetValue(artId, out FoeActs acts) || SecondLayer.TryGetValue(artId, out acts)) ? acts : null;
 
         private static SwayPoint P(float x, float y) => new SwayPoint(x, y);
     }

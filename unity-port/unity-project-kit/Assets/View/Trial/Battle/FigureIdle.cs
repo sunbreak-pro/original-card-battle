@@ -4,6 +4,7 @@
 using System;
 using Depiction;
 using Trial.Kit;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace Trial.Battle
@@ -101,7 +102,15 @@ namespace Trial.Battle
             for (int i = 0; i < _parts.Length; i++)
             {
                 bool shown = _shown != null ? _shown[i] : Acts.Foe.Shows(_names[i], Acts.Values);
-                if (_parts[i] && _parts[i].enabled != shown) _parts[i].enabled = shown;
+                if (!_parts[i]) continue;
+                if (_parts[i].enabled != shown) _parts[i].enabled = shown;
+                if (_names == null) continue;
+                // In the vertices, not on the renderer: RigSheet paints the parts from their meshes.
+                Color tint = _parts[i].color;
+                float a = Acts.Foe.OpacityOf(_names[i], Acts.Values);
+                if (tint.a == a) continue;
+                tint.a = a;
+                _parts[i].color = tint;
             }
         }
 

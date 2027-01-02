@@ -69,6 +69,76 @@ namespace Depiction.Tests
             }
         }
 
+        private static readonly string[] SecondLayer = { "rust_blade_wraith", "stone_palm", "censer_smoke", "shade_child" };
+
+        [Test]
+        public void AnActionWithAMotionOfItsOwn_PlaysIt_AndTheNextOnePlaysItsOwnAgain()
+        {
+            ActPlayer p = Player("stone_palm");
+            ActMove flick = p.Foe.MoveOf("palm_flick");
+            p.Choose(flick.Act);
+            p.Start(flick.Kind);
+            Assert.That(p.Act, Is.SameAs(flick.Act).And.Not.SameAs(p.Foe.Attack));
+            p.Choose(p.Foe.MoveOf("palm_slam").Act);
+            Assert.That(p.Act, Is.SameAs(flick.Act), "the one that runs is not changed");
+            p.Start(ActKind.Attack);
+            Assert.That(p.Act, Is.SameAs(p.Foe.Attack));
+            Assert.That(p.Foe.MoveOf("palm_raise").Kind, Is.EqualTo(ActKind.Cast));
+            Assert.That(p.Foe.MoveOf("no_such_action"), Is.Null);
+            Assert.That(p.Foe.MoveOf(null), Is.Null);
+        }
+
+        [Test]
+        public void EveryAttackOfTheSecondLayer_ReadsItsKeys_AndIsFurthestInWhenItLands()
+        {
+            foreach (string id in SecondLayer)
+                foreach (ActMove move in EnemyActs.Of(id).Moves)
+                {
+                    FoeActs foe = EnemyActs.Of(id);
+                    Assert.That(move.Kind == ActKind.Cast ? foe.Cast : foe.Attack, Is.Not.Null, id + " " + move.Action);
+                    if (move.Act == null) continue;
+                    float[] v = foe.Rest();
+                    foe.Read(move.Act, ActPlayer.ContactMs, v);
+                    float landed = v[FoeActs.Go];
+                    for (float ms = 0f; ms <= ActPlayer.HoldMs; ms += 5f)
+                    {
+                        foe.Read(move.Act, ms, v);
+                        Assert.That(v[FoeActs.Go], Is.LessThanOrEqualTo(landed + 0.001f), id + " " + move.Action + " " + ms);
+                    }
+                }
+        }
+
+        [Test]
+        public void AGhostThatIsGone_LeavesItsThingsOnTheGround()
+        {
+            foreach ((string id, int left) in new[] { ("rust_blade_wraith", 3), ("censer_smoke", 3), ("shade_child", 1) })
+            {
+                ActPlayer p = Player(id);
+                p.Start(ActKind.Fall);
+                Run(p, 1400f);
+                Assert.That(p[FoeActs.Bare], Is.EqualTo(0f), id);
+                Assert.That(p[FoeActs.Fade], Is.GreaterThan(0.9f), id);
+                string[] parts = p.Foe.PartNames();
+                Assert.That(Array.FindAll(parts, part => p.Foe.OpacityOf(part, p.Values) == 1f).Length, Is.EqualTo(left), id);
+                Assert.That(p.Foe.OpacityOf(FoeActs.BodyPart, p.Values), Is.EqualTo(0f), id);
+            }
+        }
+
+        [Test]
+        public void TheMiasmaOfABody_DoesNotFallWithItsSword()
+        {
+            FoeActs foe = EnemyActs.Of("rust_blade_wraith");
+            SwaySpec spec = FigureSway.Of("rust_blade_wraith");
+            SwayGrid grid = FigureSway.GridOf(spec);
+            var figure = new ActFigure(foe, spec, grid);
+            float[] v = foe.Rest(), body = new float[2 * grid.PointCount];
+            v[foe.ChannelOf("swordY")] = -400f;
+            figure.Pose(v, body, null, null);
+            var at = new SwayPoint(300f, 900f);
+            Assert.That(figure.Moved(at, v).Y, Is.EqualTo(900f).Within(0.01f));
+            Assert.That(figure.Moved(at, v, "w_sword").Y, Is.EqualTo(1300f).Within(0.01f));
+        }
+
         [Test]
         public void OneMotionTakesOverFromAnother_WithoutAJump()
         {

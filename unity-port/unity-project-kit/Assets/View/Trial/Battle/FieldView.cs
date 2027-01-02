@@ -1474,11 +1474,11 @@ namespace Trial.Battle
         /// figure stays where the move took it until it returns.
         /// </summary>
         // js: scenes/battle/field.js:733
-        public Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1, EnemyDeed deed = EnemyDeed.Blow)
+        public Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1, EnemyDeed deed = EnemyDeed.Blow, string action = null)
         {
             Fig f = FigOf(UnitSide.Enemy, unit);
             if (f == null) return _clock.Wait(ms);
-            if (OwnMotion(f, system, ms, deed) is Promise own) return own;
+            if (OwnMotion(f, system, ms, deed, action) is Promise own) return own;
             int dir = Toward(UnitSide.Enemy);
             float fromX = f.X;
             float reach = StepIn(f, EnemyBody.Reach(system), EnemyMotionShape.Reach(system));

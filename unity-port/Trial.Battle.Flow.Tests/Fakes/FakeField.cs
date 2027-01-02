@@ -178,7 +178,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
             return n;
         }
 
-        public Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1, EnemyDeed deed = EnemyDeed.Blow)
+        public Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1, EnemyDeed deed = EnemyDeed.Blow, string action = null)
         {
             EnemyMotions++;
             Deeds.Add(deed);

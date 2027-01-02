@@ -57,6 +57,9 @@ namespace Trial.Battle
         /// <summary>One frame, after the sway's. With reduced motion the dots keep one moment of the loop.</summary>
         public void Step()
         {
+            float bare = _idle.Acts?[FoeActs.Bare] ?? 1f;
+            _behind.canvasRenderer.SetAlpha(bare);
+            _front.canvasRenderer.SetAlpha(bare);
             if (!CssTime.ReducedMotion) Draw();
         }
 
