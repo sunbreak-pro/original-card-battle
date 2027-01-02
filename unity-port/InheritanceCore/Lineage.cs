@@ -135,6 +135,7 @@ namespace InheritanceCore
                 }).ToList(),
                 ["Trodden"] = wood.Trodden.Select(p => (object?)new JsonObject { ["From"] = p.From, ["To"] = p.To }).ToList(),
             };
+            if (WoodPlan.OfPicture(wood.Picture).IsLine) o["Line"] = true;
             if (wood.Changed is Wood land)
             {
                 o["Shifts"] = land.Shifts;
@@ -175,6 +176,8 @@ namespace InheritanceCore
             if (!ulong.TryParse(Js.Get(json, "Seed") as string, NumberStyles.None, CultureInfo.InvariantCulture, out ulong seed))
                 throw new InheritanceRuleException("the seed of a wood must be a whole number in a string");
             WoodPlan plan = WoodPlan.OfPicture(picture);
+            // layer 7 was a map with forks once; a record of that one fits no place of the road
+            if (plan.IsLine && Js.IsNullish(Js.Get(json, "Line"))) return null;
             Wood? changed = ChangedWood(json, plan, seed);
             Wood wood = changed ?? Wood.Grow(plan, seed);
             int last = wood.Places.Count - 1;

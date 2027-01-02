@@ -61,6 +61,15 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
+        public void PackingAgain_KeepsTheDayAnEmberGave()
+        {
+            var run = SetOut(new DreamRecord(embers: new[] { new PlacedEmber("x", EmberGift.LongerStay) }));
+            Assert.That(run.Raw.Session.State.Clock.Days, Is.EqualTo(4));
+            Assert.That(new CampPack(new CampStay(run.Ex)).Add(Herb), Is.True);
+            Assert.That(run.Raw.Session.State.Clock.Days, Is.EqualTo(4));
+        }
+
+        [Test]
         public void TheFirstCamp_PacksTheRun_AndTheNextOneSetsOutWithThat()
         {
             var run = SetOut(DreamRecord.Empty);

@@ -111,7 +111,7 @@ namespace DungeonContent
         /// </summary>
         public static string ToLine(this ItemEffect effect, int amount) => effect switch
         {
-            ItemEffect.EntryDayFree => "各層の 1 日目の昼が 2 回分長い",
+            ItemEffect.EntryDayFree => "各層の 1 日目が 2 回分長い",
             ItemEffect.ShortHandover => "踏んだ場所へ戻っても時間がたたない",
             ItemEffect.NextStepFree => $"次の新しい場所 {amount} つで時間がたたない",
             ItemEffect.ChooseSurveyTarget => "情報収集の相手を自分で選ぶ",

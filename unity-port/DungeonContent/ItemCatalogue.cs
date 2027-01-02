@@ -69,7 +69,7 @@ namespace DungeonContent
 
             new ItemDef("hiyomi_no_suna", "日読みの砂", "ひよみのすな",
                 ItemEffect.EntryDayFree, 1,
-                "どの層でも、1 日目の昼が 2 回分長くなる"),
+                "どの層でも、1 日目が 2 回分長くなる"),
 
             new ItemDef("utsushi_no_tobari", "写しの帳", "うつしのとばり",
                 ItemEffect.ChooseSurveyTarget, 1,

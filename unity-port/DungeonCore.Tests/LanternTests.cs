@@ -10,7 +10,7 @@ namespace DungeonCore.Tests
         {
             LayerProfile profile = Lair.Of(1);
             return ExplorationReducer.Enter(profile, profile.Map(11UL), RunLoadout.Empty, hp, 50, 10, CalendarState.Fresh, trial: true, movesTire: true, dayAndNight: true)
-                .With(clock: new LayerClock(LayerClock.DayMoves), lantern: lantern);
+                .With(clock: new LayerClock(LayerHours.Of(1).Day), lantern: lantern);
         }
 
         [Test]
@@ -24,7 +24,7 @@ namespace DungeonCore.Tests
             Assert.Throws<ExplorationRuleException>(() => ExplorationReducer.LightLantern(state), "one at a time");
             state = ExplorationReducer.Step(state, state.ReachableUnresolved().First(id => state.Map.Node(id).Kind != NodeKind.Boss), RestChoice.Rest);
             Assert.That(state.Lantern.Lit, Is.EqualTo(1));
-            ExplorationState day = Night(new Lantern()).With(clock: LayerClock.Start(false));
+            ExplorationState day = Night(new Lantern()).With(clock: LayerClock.Start(1, false));
             Assert.That((ExplorationReducer.CanLight(day), ExplorationReducer.Shows(day, _ => false)), Is.EqualTo((false, true)));
             Assert.That(ExplorationReducer.IsDark(Night(null)), Is.False, "a run without a lantern has no dark nights");
         }
@@ -44,7 +44,7 @@ namespace DungeonCore.Tests
         [Test]
         public void OnceADay_AWayBackToAnyPlaceReached_TakesNoStamina_AndTreadsNoPath()
         {
-            ExplorationState state = Night(new Lantern(Returns: true)).With(clock: LayerClock.Start(false));
+            ExplorationState state = Night(new Lantern(Returns: true)).With(clock: LayerClock.Start(1, false));
             int entry = state.CurrentNodeId;
             while (state.Reach().Contains(entry) || state.CurrentNodeId == entry)
                 state = ExplorationReducer.Step(state, state.ReachableUnresolved().First(id => state.Map.Node(id).Kind != NodeKind.Boss));

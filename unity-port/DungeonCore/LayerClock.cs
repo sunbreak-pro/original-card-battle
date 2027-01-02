@@ -8,20 +8,45 @@ namespace DungeonCore
         public static readonly EnemyStrength Plain = new EnemyStrength(100, 0);
     }
 
+    /// <summary>The moves of one day on a layer: by day, then by night. Neither: time does not pass there.</summary>
+    public sealed record LayerHours(int Day, int Night)
+    {
+        private static readonly LayerHours Usual = new LayerHours(4, 3);
+
+        /// <summary>The deep layers' own (2027-01-02 Koudai-san): no day on 5, a short one on 6, neither day nor night on 7.</summary>
+        public static LayerHours Of(int layer) => layer switch
+        {
+            5 => new LayerHours(0, 6),
+            6 => new LayerHours(2, 5),
+            Lair.KingLayer => new LayerHours(0, 0),
+            _ => Usual,
+        };
+
+        public int Whole => Day + Night;
+    }
+
     /// <summary>
     /// The time spent on one layer (dungeon_exploration_v4.md §3.5, 2026-12-30 Koudai-san), counted in moves on its map:
-    /// <see cref="DayMoves"/> by day, <see cref="NightMoves"/> by night. The night of the last of the <see cref="Days"/> days
-    /// belongs to the boss, who comes to the player as it falls (2027-01-02). Every layer starts a clock of its own. A run without one (ExplorationState.Clock null) goes by the calendar.
+    /// <see cref="LayerHours"/> says how many make a day and a night there. The night of the last of the <see cref="Days"/> days
+    /// belongs to the boss, who comes to the player as it falls (2027-01-02); where no day comes before it, the whole of it is walked. Every layer starts a clock of its own. A run without one (ExplorationState.Clock null) goes by the calendar.
     /// Every number here is provisional.
     /// </summary>
     /// <param name="Days">How many days the layer lasts: <see cref="UsualDays"/>, or one more with a 火種 (CAMP_FACILITIES_DESIGN.md §7.2).</param>
-    public sealed record LayerClock(int Moves, int Days = LayerClock.UsualDays)
+    public sealed record LayerClock(int Moves, int Layer = 1, int Days = LayerClock.UsualDays)
     {
-        public const int DayMoves = 4, NightMoves = 3, UsualDays = 3;
+        public const int UsualDays = 3;
 
-        private const int WholeDay = DayMoves + NightMoves;
+        private LayerHours Hours => LayerHours.Of(Layer);
 
-        private int Limit => WholeDay * Days - NightMoves;
+        private int WholeDay => Hours.Whole;
+
+        private int Limit => WholeDay * Days - (HasDaylight ? Hours.Night : 0);
+
+        /// <summary>Time does not pass on this layer: no day, no night, no limit, and nothing grows.</summary>
+        public bool IsStill => WholeDay == 0;
+
+        /// <summary>Whether the sun ever rises on this layer.</summary>
+        public bool HasDaylight => Hours.Day > 0;
 
         /// <summary>日読みの砂 holds the sun: the first day of each layer is this many moves longer.</summary>
         public const int LongerFirstDay = 2;
@@ -41,29 +66,32 @@ namespace DungeonCore
         /// <summary>What each whole day gone by adds to the share of the maximum a 泉 gives back.</summary>
         private const int SpringPerDay = 10;
 
-        public static LayerClock Start(bool longerFirstDay, bool longerStay = false) =>
-            new LayerClock(longerFirstDay ? -LongerFirstDay : 0, longerStay ? UsualDays + 1 : UsualDays);
+        public static LayerClock Start(int layer, bool longerFirstDay, bool longerStay = false) =>
+            new LayerClock(longerFirstDay ? -LongerFirstDay : 0, layer, longerStay ? UsualDays + 1 : UsualDays);
 
         /// <summary>The last night has fallen: the move that brings it leads to the boss, wherever it was meant to go.</summary>
-        public bool IsOver => Moves >= Limit;
+        public bool IsOver => !IsStill && Moves >= Limit;
 
         private int Spent => Math.Max(0, Math.Min(Limit - 1, Moves));
 
         /// <summary>1 to <see cref="Days"/>.</summary>
-        public int Day => Spent / WholeDay + 1;
+        public int Day => IsStill ? 1 : Spent / WholeDay + 1;
 
-        public bool IsNight => IsOver || Spent % WholeDay >= DayMoves;
+        public bool IsNight => !IsStill && (IsOver || Spent % WholeDay >= Hours.Day);
+
+        /// <summary>A rest taken now lasts until the next day. On the last one nobody sleeps: the boss is met without that rest.</summary>
+        public bool CanSleep => IsNight && !IsLastDay;
 
         /// <summary>The day whose end brings the boss.</summary>
         public bool IsLastDay => Day == Days;
 
         /// <summary>Whether the normal fights met now are the layer's strong ones (<see cref="LayerEncounterTable.Strong"/>).</summary>
-        public bool MeetsStrong => IsNight || Day >= UsualDays;
+        public bool MeetsStrong => IsNight || Day >= UsualDays || IsStill;
 
-        /// <summary>Moves until the day turns to night or the night to day; 0 once the time is up.</summary>
-        public int Left => IsOver ? 0 : (Day - 1) * WholeDay + (IsNight ? WholeDay : DayMoves) - Moves;
+        /// <summary>Moves until the day turns to night or the night to day; 0 once the time is up, and where it does not pass.</summary>
+        public int Left => IsOver || IsStill ? 0 : (Day - 1) * WholeDay + (IsNight ? WholeDay : Hours.Day) - Moves;
 
-        public LayerClock Tick() => IsOver ? this : this with { Moves = Moves + 1 };
+        public LayerClock Tick() => IsOver || IsStill ? this : this with { Moves = Moves + 1 };
 
         public LayerClock ToMorning() => this with { Moves = Day * WholeDay };
 

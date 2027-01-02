@@ -32,7 +32,7 @@ namespace Exploration
             return true;
         }
 
-        public bool CanSeeBossWay => AtCamp && !IsFirstCamp && !SawBossWay && State.Map.IsWild;
+        public bool CanSeeBossWay => AtCamp && !IsFirstCamp && !IsSeen(State.Map.BossId) && State.Map.IsWild;
 
         public bool SeeBossWay()
         {
@@ -45,7 +45,7 @@ namespace Exploration
         public bool Repack(RunLoadout loadout)
         {
             if (!AtCamp || !IsFirstCamp) return false;
-            State = State.With(loadout: loadout, clock: LayerClock.Start(loadout.EntryDayFree));
+            State = State.With(loadout: loadout, clock: LayerClock.Start(State.Profile.Layer, loadout.EntryDayFree, State.Lantern is { LongerStay: true }));
             return true;
         }
     }

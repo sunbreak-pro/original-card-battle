@@ -24,25 +24,25 @@ namespace Exploration
         /// <summary>The paths that fell shut on this walk, newest last.</summary>
         public IReadOnlyList<PathShut> ShutNow => _shutNow.ToList();
 
-        /// <summary>Whether the map shows a place: one that is known, or a scene of the wood. Every place of a generated map is shown.</summary>
-        public bool IsSeen(int nodeId) => IsKnown(nodeId) || IsScene(nodeId);
+        /// <summary>Whether the map shows a place: one that is known, a scene of the wood, or any place of a road with no fork. Every place of a generated map is shown.</summary>
+        public bool IsSeen(int nodeId) => IsKnown(nodeId) || IsScene(nodeId) || State.Map.Wood.Plan.IsLine;
 
         /// <summary>A scene nobody has entered: the map shows it, and not that a place is there until the player stands next to it.</summary>
         public bool IsScene(int nodeId) => !IsKnown(nodeId) && State.Map.Wood.Place(nodeId).Scene != null && InSight(nodeId);
 
         /// <summary>
         /// Whether it is known that a place is there: one entered on this walk or an earlier one, the entry, the trace,
-        /// whose place the life before gave away, or a boss that can be seen from anywhere or was seen from the 踊り場.
+        /// whose place the life before gave away, or a boss that was seen from the 踊り場.
         /// </summary>
         public bool IsKnown(int nodeId)
         {
             LayerMap map = State.Map;
             if (!map.IsWild) return true;
             MapNode node = map.Node(nodeId);
-            return node.Row == 0 || node.Kind == NodeKind.Boss && (SawBossWay || map.Wood.Plan.ShowsBoss && ExplorationReducer.Shows(State, l => l.BossWay)) || node.Kind == NodeKind.Trace || _sighted.Contains(nodeId) || map.Record.KindAt(nodeId) != null;
+            return node.Row == 0 || node.Kind == NodeKind.Boss && SawBossWay || node.Kind == NodeKind.Trace || _sighted.Contains(nodeId) || map.Record.KindAt(nodeId) != null;
         }
 
-        /// <summary>How many cells off a 標の石 finds a place of a wood the map does not show.</summary>
+        /// <summary>How many cells off a 標の石 finds a place of a wood the map does not show; along a road with no fork, how many places ahead it lands at most.</summary>
         private const int StoneReach = 2;
 
         /// <summary>
@@ -54,6 +54,7 @@ namespace Exploration
             if (!ExplorationReducer.CanTeleport(State, nodeId)) return false;
             if (!State.Map.IsWild) return true;
             if (State.Map.Node(nodeId).Kind == NodeKind.Boss) return State.Map.Record.KindAt(nodeId) != null; // two cells off as the crow flies can be six steps of the wood
+            if (State.Map.Wood.Plan.IsLine) return State.Map.Node(nodeId).Row <= State.Map.Node(State.CurrentNodeId).Row + StoneReach;
             if (IsKnown(nodeId)) return true;
             WildPlace here = State.Map.Wood.Place(State.CurrentNodeId), there = State.Map.Wood.Place(nodeId);
             return System.Math.Abs(here.CellX - there.CellX) + System.Math.Abs(here.CellY - there.CellY) <= StoneReach;
@@ -178,7 +179,7 @@ namespace Exploration
             EventKind? hidden = WildRules.HiddenEvent(place, State.Map.Record) ?? OwnEvent(place, clock);
             bool unseen = Unseen;
             Unseen = false;
-            NodeKind kind = HidesCarving(place) ? NodeKind.Carving : hidden != null ? NodeKind.Event : WildRules.DrawKind(State.Profile.Layer, place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest), Strayed?.Landed == nodeId, clock, unseen);
+            NodeKind kind = HidesCarving(place) ? NodeKind.Carving : hidden != null ? NodeKind.Event : State.Map.Wood.Plan.IsLine ? NodeKind.Battle : WildRules.DrawKind(State.Profile.Layer, place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest), Strayed?.Landed == nodeId, clock, unseen);
             if (kind == NodeKind.Event) _wildEvents[nodeId] = hidden ?? place.Drawn.Value;
             else if (kind.IsCombat()) _met[nodeId] = WildRules.DrawEncounter(kind, State.Profile.Layer, place, walk, rng, clock);
             State = State.With(map: State.Map.Reveal(nodeId, kind));
