@@ -12,10 +12,32 @@ using InheritanceCore;
 
 namespace Exploration.Bridge
 {
+    /// <summary>A 伝書, or a part of one, found on the road.</summary>
+    public sealed class ScrollFind
+    {
+        public ScrollFind(CommandRecord record, string chainId, bool whole)
+        {
+            Record = record;
+            ChainId = chainId;
+            Whole = whole;
+        }
+
+        /// <summary>The explorer's record with it.</summary>
+        public CommandRecord Record { get; }
+
+        public string ChainId { get; }
+
+        /// <summary>The 伝書 is whole now; otherwise its last step is still missing.</summary>
+        public bool Whole { get; }
+
+        /// <summary>Its words, 「影踏み ＋ ○○ → 影斬り」.</summary>
+        public string Words => CommandText.ScrollOf(ChainId, Whole);
+    }
+
     public static class CommandGrowth
     {
         /// <summary>石板のかけら of a won encounter (§6.1; the amounts are provisional).</summary>
-        public static int ShardsOf(NodeKind kind) => kind == NodeKind.Elite || kind == NodeKind.Boss ? 2 : 1;
+        public static int ShardsOf(NodeKind kind) => kind == NodeKind.Elite ? 5 : kind == NodeKind.Boss ? 2 : 1;
 
         /// <summary>灯 of a won encounter (dungeon_exploration_v4.md §3.6).</summary>
         public static int LightOf(NodeKind kind, StonePowers powers) => kind == NodeKind.Boss ? 3 : kind == NodeKind.Elite ? 2 : powers.WinLight;
@@ -31,7 +53,9 @@ namespace Exploration.Bridge
         public static Lantern LanternOf(CommandRecord record)
         {
             StonePowers p = record.Dream.Powers;
-            return new Lantern(p.Sight, p.DeadEnds, p.Steady, p.Lasts, p.Straight, p.BossWay);
+            return new Lantern(p.Sight, p.DeadEnds, p.Steady, p.Lasts, p.Straight, p.BossWay,
+                WinStamina: record.Dream.Has(EmberGift.WinStamina) ? StaminaRules.WinRecoveryRaised : StaminaRules.WinRecovery,
+                LongerStay: record.Dream.Has(EmberGift.LongerStay), Returns: record.Dream.Has(EmberGift.Return));
         }
 
         /// <summary>The 派生技 that came out, in order. History is a fight's events, over or under way.</summary>
@@ -68,13 +92,13 @@ namespace Exploration.Bridge
             List<string> lineages = LineagesOf(record, layer);
             if (record.Carried.Count == 0 || !MayTake(learned, lineages, chainId)) return learned;
             IReadOnlyList<string> held = KitFor(record, layer).Commands;
-            return CommandRules.OverfullKinds(held.Append(chainId)).Count > 0 ? learned : learned.WithChoice(record.Lineages, record.Carried.Append(chainId));
+            return !CommandRules.Fits(held.Append(chainId), SlotsOf(record)) ? learned : learned.WithChoice(record.Lineages, record.Carried.Append(chainId));
         }
 
         /// <summary>What a life is being prepared with (§7): the techniques of the record, on the places kept for each 流派.</summary>
         public static TechniquePrep PrepFor(CommandRecord record, string lineage, IReadOnlyDictionary<string, IReadOnlyList<string>> seats,
             IReadOnlyDictionary<string, int> sets = null) =>
-            new TechniquePrep(lineage, seats, record.Found.Select(f => f.ChainId), record.Techniques.Concat(record.Learned).ToList(), record.Practice, record.Lapsed, sets);
+            new TechniquePrep(lineage, seats, record.Found.Select(f => f.ChainId), record.Techniques.Concat(record.Learned).ToList(), record.Practice, record.Lapsed, sets, SlotsOf(record), ChainsOf(record));
 
         /// <summary>
         /// Learns a ready 派生技 at the base, as many as are ready one after another (§6). Throws while a life is in
@@ -101,14 +125,14 @@ namespace Exploration.Bridge
 
         /// <summary>
         /// Whether a fight on <paramref name="layer"/> may be entered with these (§7): one 流派, two from
-        /// CommandRules.TwoLineagesFrom; techniques of those or common that are in hand, learned ones only once learned, and no kind over its slots.
+        /// CommandRules.TwoLineagesFrom; techniques of those or common that are in hand, learned ones only once learned, no kind over its slots and no more than the open places.
         /// </summary>
         public static bool MayChoose(CommandRecord record, IReadOnlyList<string> lineages, IReadOnlyList<string> commands, int layer)
         {
             if (lineages == null || commands == null || commands.Count == 0) return false;
             if (lineages.Count == 0 || lineages.Count > CommandRules.LineagesAt(layer) || lineages.Any(l => !IsLineage(l))) return false;
             if (lineages.Distinct().Count() != lineages.Count || commands.Distinct().Count() != commands.Count) return false;
-            return commands.All(c => MayTake(record, lineages, c)) && CommandRules.OverfullKinds(commands).Count == 0;
+            return commands.All(c => MayTake(record, lineages, c)) && CommandRules.Fits(commands, SlotsOf(record));
         }
 
         /// <summary>The 流派 a fight on <paramref name="layer"/> is fought with: the ones chosen last, or the first of the catalogue.</summary>
@@ -133,7 +157,46 @@ namespace Exploration.Bridge
         }
 
         private static CommandRecord WithFound(CommandRecord record, string id, int layer) =>
-            record.WithTechnique(id, record.Carried.Count > 0 && CommandRules.OverfullKinds(KitFor(record, layer).Commands.Append(id)).Count == 0);
+            record.WithTechnique(id, record.Carried.Count > 0 && CommandRules.Fits(KitFor(record, layer).Commands.Append(id), SlotsOf(record)));
+
+        /// <summary>The places open on the board (§7): what 灯の石板 has opened.</summary>
+        public static int SlotsOf(CommandRecord record) => record.Dream.Powers.TechniqueSlots;
+
+        /// <summary>The chains that go off in a fight: those whose 伝書 is at hand, whole or incomplete (§6.1).</summary>
+        public static IReadOnlyList<string> ChainsOf(CommandRecord record) => Scrolls.AtHand(WholeOf(record), record.UsesOf, record.Hints);
+
+        private static HashSet<string> WholeOf(CommandRecord record) => new HashSet<string>(record.Found.Select(f => f.ChainId), StringComparer.Ordinal);
+
+        /// <summary>Whether the road has a 伝書 left to give: false when <see cref="FindScroll"/> and <see cref="FindScrollPart"/> would answer null.</summary>
+        public static bool LacksScroll(CommandRecord record, int layer) => Scrolls.Lacking(LineagesOf(record, layer), WholeOf(record)).Count > 0;
+
+        /// <summary>A whole 伝書 of the 流派 in use (§6.1), or null when none is lacking.</summary>
+        public static ScrollFind FindScroll(CommandRecord record, int layer, DungeonCore.IRng rng)
+        {
+            string id = DrawScroll(record, layer, rng);
+            return id == null ? null : new ScrollFind(record.WithScroll(id), id, true);
+        }
+
+        /// <summary>One part of a 伝書: it makes the incomplete one whole, or is the incomplete one where there was nothing. Null when none is lacking.</summary>
+        public static ScrollFind FindScrollPart(CommandRecord record, int layer, DungeonCore.IRng rng)
+        {
+            string id = DrawScroll(record, layer, rng);
+            if (id == null) return null;
+            bool whole = Scrolls.IsHinted(ChainCatalog.Get(id), record.UsesOf, record.Hints);
+            return new ScrollFind(whole ? record.WithScroll(id) : record.WithHint(id), id, whole);
+        }
+
+        // A 派生技 four times in five while one is lacking, a higher one the fifth (§6.1).
+        private static string DrawScroll(CommandRecord record, int layer, DungeonCore.IRng rng)
+        {
+            ILookup<bool, string> lacking = Scrolls.Lacking(LineagesOf(record, layer), WholeOf(record)).ToLookup(c => ChainCatalog.TierOf(c) > 1, c => c.Id);
+            List<string> high = lacking[true].ToList(), low = lacking[false].ToList();
+            if (high.Count + low.Count == 0) return null;
+            List<string> from = high.Count > 0 && (low.Count == 0 || rng.NextDouble() < HighScroll) ? high : low;
+            return from[(int)(rng.NextDouble() * from.Count)];
+        }
+
+        private const double HighScroll = 0.2;
 
         /// <summary>
         /// The record's last choice as a fight on <paramref name="layer"/> takes it. On a layer that allows one 流派 the
@@ -144,16 +207,20 @@ namespace Exploration.Bridge
         public static CommandKit KitFor(CommandRecord record, int layer, IReadOnlyList<string> seats = null)
         {
             List<string> lineages = LineagesOf(record, layer);
-            List<string> commands = record.Carried.Where(c => MayTake(record, lineages, c)).ToList();
+            int slots = SlotsOf(record);
+            List<string> shut = seats == null ? new List<string>() : seats.Where((id, i) => id != null && !Depiction.CommandSeats.IsOpen(i, slots)).ToList();
+            var commands = new List<string>();
+            foreach (string id in record.Carried.OrderBy(c => shut.Contains(c) ? 1 : 0))
+                if (MayTake(record, lineages, id) && CommandRules.Fits(commands.Append(id), slots)) commands.Add(id);
             if (commands.Count == 0 || commands.Count < record.Carried.Count)
             {
-                foreach (string id in LineageCatalog.DeckOf(LineageCatalog.Get(lineages[0]), record.Techniques))
+                foreach (string id in LineageCatalog.DeckOf(LineageCatalog.Get(lineages[0]), record.Techniques, slots))
                 {
-                    if (!commands.Contains(id) && CommandRules.OverfullKinds(commands.Append(id)).Count == 0) commands.Add(id);
+                    if (!commands.Contains(id) && CommandRules.Fits(commands.Append(id), slots)) commands.Add(id);
                 }
             }
             return new CommandKit(lineages, commands, record.Found.Select(f => f.ChainId), uses: record.Practice,
-                seats: seats == null ? null : TechniquePrep.SeatsOf(seats, commands));
+                seats: seats == null ? null : TechniquePrep.SeatsOf(seats, commands, slots), slots: slots, chains: ChainsOf(record));
         }
 
         internal static CommandRecord RecordAtBase(Lineage lineage)

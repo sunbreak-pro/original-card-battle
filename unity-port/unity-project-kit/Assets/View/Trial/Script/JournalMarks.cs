@@ -48,6 +48,9 @@ namespace Trial.Script
         public string Icon = "";
 
         public string Target = "";
+
+        /// <summary>A 伝書 whose last step is missing: its frame is dashed.</summary>
+        public bool Lacking;
     }
 
     /// <summary>One slip: a page, or several behind one slip.</summary>
@@ -87,6 +90,7 @@ namespace Trial.Script
 
         public const string SchoolsName = "流派", TechniquesName = "基本技", EnemiesName = "敵", EventsName = "出来事", ItemsName = "アイテム", NotesName = "覚え書き";
         public const string CommonName = "共通", CommonTitle = "どの流派でも使える技", MemoTitle = "自分のメモ", MovesHeading = "技", ToolsName = "ツール", SuppliesName = "消耗品", WhenUsed = "戦闘中に使うと：";
+        public const string Incomplete = "未完成の伝書";
         public const string ChosenSchool = "選んでいる流派", Learned = "基本技にした", MayLearn = "基本技にできる";
         public const string NoEnemies = "まだ、どの敵にも出会っていません。戦うと、ここに書き足されます。";
         public const string NoEvents = "まだ、何にも出会っていません。森で出来事に出会うと、ここに書き足されます。";
@@ -102,6 +106,8 @@ namespace Trial.Script
         public static string FoundChains(int found, int all) => $"見つけた技 {found}/{all}";
         public static string UsesLeft(int uses) => $"あと {uses} 回で基本技";
         public static string Unfound(int count) => $"まだ見つけていない技が {count} つあります。";
+        public const string NotFound = "まだ見つけていない技";
+        public static string HowToFind(string condition) => "見つかる条件: " + condition;
         public static string OutOfUse(string condition) => "いまは使えない。また使える条件: " + condition;
         public static string LayerName(int layer) => $"第 {layer} 層の敵";
         public static string HpOf(string hp) => "HP " + hp;
@@ -142,8 +148,9 @@ namespace Trial.Script
             var ranks = Enumerable.Range(1, 4).Select(tier =>
             {
                 List<string> of = l.Chains.Where(id => CommandText.TierOf(ChainCatalog.Get(id)) == tier).ToList();
-                // The empty frames stand below the found ones, so that a place tells nothing of the one still to be found.
-                return (CommandText.TierWord(tier), (IReadOnlyList<JournalBlock>)of.OrderByDescending(found.Contains).Select(id => found.Contains(id) ? Chain(id, record) : null).ToList());
+                // The whole 伝書, the incomplete ones, then the empty frames, so that a place tells nothing of the one still to be found.
+                int Stage(string id) => found.Contains(id) ? 0 : Scrolls.IsHinted(ChainCatalog.Get(id), record.UsesOf, record.Hints) ? 1 : 2;
+                return (CommandText.TierWord(tier), (IReadOnlyList<JournalBlock>)of.OrderBy(Stage).Select(id => Stage(id) == 0 ? Chain(id, record) : Stage(id) == 1 ? Hint(id) : null).ToList());
             }).ToList();
             return new JournalSpread
             {
@@ -151,6 +158,8 @@ namespace Trial.Script
                 Blocks = new[] { Title(l.Name, PrepTable.MarkOf(l.Id), aside), Text(CommandText.StanceName(l.Stance) + ": " + CommandText.StanceText(l.Stance)) },
             };
         }
+
+        private static JournalBlock Hint(string id) => new JournalBlock { Kind = JournalBlockKind.Entry, Name = ChainCatalog.Get(id).Name, Aside = Incomplete, Strong = CommandText.ScrollOf(id, false), Lacking = true };
 
         private static JournalBlock Chain(string id, CommandRecord record)
         {
@@ -160,7 +169,7 @@ namespace Trial.Script
             {
                 Kind = JournalBlockKind.Entry, Name = chain.Name,
                 Aside = !CommandCatalog.Learned.Any(c => c.Id == id) ? "" : record.Learned.Contains(id) ? Learned : left <= 0 ? MayLearn : UsesLeft(left),
-                Strong = string.Join(" → ", chain.Parts.Select(CommandText.NameOf)), Text = CommandText.OfChain(id),
+                Strong = CommandText.ScrollOf(id, true), Text = CommandText.OfChain(id),
             };
         }
 
@@ -182,8 +191,13 @@ namespace Trial.Script
                     Strong = t.Condition.Length > 0 ? OutOfUse(t.Condition) : t.Lit,
                 }));
             }
-            int unfound = (l == null ? LineageCatalog.Common : l.Commands).Count - shown;
-            if (unfound > 0) blocks.Add(Text(Unfound(unfound)));
+            if (l == null)
+            {
+                List<TechniqueEntry> lacking = prep.Common.Where(t => !t.Held && t.Condition.Length == 0).ToList();
+                if (lacking.Count > 0) blocks.Add(Heading(NotFound));
+                blocks.AddRange(lacking.Select(t => new JournalBlock { Kind = JournalBlockKind.Entry, Name = t.Name, Strong = HowToFind(CommandText.ConditionOf(t.Id)) }));
+            }
+            else if (l.Commands.Count > shown) blocks.Add(Text(Unfound(l.Commands.Count - shown)));
             return new JournalSpread { Id = BasicId(id), Name = l?.Name ?? CommonName, Icon = mark, Blocks = blocks };
         }
 

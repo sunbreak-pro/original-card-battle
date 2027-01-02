@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
 using Depiction.Bridge;
+using DungeonCore;
 using Exploration;
 using Exploration.Bridge;
 using InheritanceCore;
@@ -440,23 +441,25 @@ namespace Trial.Bridge
             return new DreamCard
             {
                 Title = BossProofs.EmberNameOf(boss),
-                Lines = new[] { opens + "強くするものを、1つ選んでください。" },
-                Items = ((DreamFacility[])Enum.GetValues(typeof(DreamFacility))).Where(stay.Dream.CanChoose).Select(f => FacilityOf(f, stay.Dream.LevelOf(f))).ToList(),
+                Lines = new[] { opens + "次の中から1つを選ぶと、これからの探索でずっと続きます。" },
+                Items = ((EmberGift[])Enum.GetValues(typeof(EmberGift))).Where(g => !stay.Dream.Has(g)).Select(GiftOf).ToList(),
                 Most = 1,
-                Buttons = new[] { new DreamButton { Label = "納める", Least = 1, Act = ids => stay.Place(boss, (DreamFacility)Enum.Parse(typeof(DreamFacility), ids[0])), Main = true }, Close(StayWord) },
+                Buttons = new[] { new DreamButton { Label = "納める", Least = 1, Act = ids => stay.Place(boss, (EmberGift)Enum.Parse(typeof(EmberGift), ids[0])), Main = true }, Close(StayWord) },
             };
         }
 
-        private static DreamItem FacilityOf(DreamFacility facility, int level)
+        private static DreamItem GiftOf(EmberGift gift)
         {
-            (string name, string text, PlaceArt art) = facility switch
+            (string name, string text, PlaceArt art) = gift switch
             {
-                DreamFacility.Fire => ("火を強くする", "休むと戻るHP 30% → 40%", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderPlaceArt.Base))),
-                DreamFacility.Swords => ("剣の輪を強くする", "休憩で抜ける剣 1本 → 2本", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Techniques))),
-                DreamFacility.Hut => (level == 0 ? "旅の拠点の品を増やす" : "旅の拠点の棚を増やす", level == 0 ? "野営地で選べる消耗品の種類が増える" : "石段の踊り場で補える品 1つ → 2つ", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Pack))),
-                _ => (level == 0 ? "旅の拠点の手記を開く" : "旅の拠点の手記を深める", level == 0 ? "拠点に着くたび、敵の技を1つ読み解ける" : "拠点で読み解ける技 1つ → 2つ", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Journal))),
+                EmberGift.Fire => ("火で体を全部治す", "火で休むと戻るHP " + DreamRecord.UsualRestPercent + "% → 全部", PlaceArt.Header(HeaderBand.Pictures.Hp)),
+                EmberGift.FightAgain => ("負けた戦いをやり直す", "1回の探索で1度、その戦いを始めからやり直せる", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Techniques))),
+                EmberGift.WinStamina => ("戻るスタミナを増やす", "戦いに勝つと戻るスタミナ " + StaminaRules.WinRecovery + " → " + StaminaRules.WinRecoveryRaised, PlaceArt.Header(HeaderBand.Pictures.Stamina)),
+                EmberGift.LongerStay => ("層にいられる日を延ばす", "階層ボスが来る夜 " + LayerClock.UsualDays + "日目 → " + (LayerClock.UsualDays + 1) + "日目", PlaceArt.Header(HeaderBand.Pictures.Sun)),
+                EmberGift.Return => ("行った場所へ一度に戻る", "1日に1度、離れた場所へもスタミナを使わずに戻れる", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderPlaceArt.Layer))),
+                _ => throw new ArgumentOutOfRangeException(nameof(gift), gift, "No such gift."),
             };
-            return new DreamItem { Id = facility.ToString(), Name = name, Text = text, Art = art };
+            return new DreamItem { Id = gift.ToString(), Name = name, Text = text, Art = art };
         }
 
         private static DreamCard Mist(DreamStay stay)

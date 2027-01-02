@@ -54,9 +54,9 @@ namespace Exploration
             return true;
         }
 
-        /// <summary>What a mark of 灯の石板 lit on the way changes of the run.</summary>
+        /// <summary>What a mark of 灯の石板 lit on the way, or a 火種 put into it, changes of the run.</summary>
         public void Grow(int maxHp, int maxStamina, Lantern lantern) =>
-            State = ExplorationReducer.Strengthen(State, maxHp, maxStamina).With(lantern: lantern with { Lit = State.Lantern.Lit });
+            State = ExplorationReducer.Strengthen(State, maxHp, maxStamina).With(lantern: lantern with { Lit = State.Lantern.Lit, ReturnedDay = State.Lantern.ReturnedDay });
 
         private bool InSight(int nodeId)
         {

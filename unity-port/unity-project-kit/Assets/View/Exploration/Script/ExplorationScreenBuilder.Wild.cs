@@ -17,6 +17,9 @@ namespace Exploration
             if (node.Id == session.DoorNode) return WildText.DoorNote;
             if (standing != NodeStanding.Far && standing != NodeStanding.Reachable) return null;
             if (!session.IsSeen(node.Id)) return node.Kind == NodeKind.Boss ? WildText.BossWayNote : WildText.WayNote;
+            if (session.State.Map.Wood.Plan.IsLine && !session.IsKnown(node.Id))
+                return node.Kind == NodeKind.Boss && standing == NodeStanding.Reachable ? WildText.BossWayNote
+                    : standing == NodeStanding.Reachable ? WildText.SceneWayNote : WildText.RoadAheadNote;
             if (session.IsScene(node.Id)) return standing != NodeStanding.Reachable ? WildText.SceneFarNote(session.State.Map.Wood)
                 : session.State.Map.Neighbours(session.State.CurrentNodeId).Contains(node.Id) ? WildText.SceneWayNote : WildText.SceneCutNote(session.State.Map.Wood);
             return !session.IsRemembered(node.Id) ? null
@@ -26,7 +29,7 @@ namespace Exploration
 
         /// <summary>A scene seen into from 最初の拠点: what an entry will find, while the map still shows the scene alone.</summary>
         private static IReadOnlyList<string> OverlookedLines(ExplorationSession session, MapNode node) =>
-            new[] { CampText.SeenFromTheRim(session.EventAt(node.Id).Value) }.Concat(TrialEventLines(session, node)).ToList();
+            new[] { CampText.SeenFromTheCamp(session.EventAt(node.Id).Value) }.Concat(TrialEventLines(session, node)).ToList();
 
         private static string DriftLine(ExplorationState state, WildDrift drift) =>
             WildText.DriftLine(state.Map.Wood, drift, state.Map.Wood.Place(state.CurrentNodeId).Quarter == WildQuarter.Middle, state.Loadout.StrayCut > 0);

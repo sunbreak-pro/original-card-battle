@@ -31,8 +31,8 @@ namespace Exploration
             bool timed = state.Clock != null;
             bool wild = state.Map.IsWild, door = session.DoorNode != ExplorationSession.None;
             string hint = entryWait ? (session.AtCamp ? CampText.Hint(session.IsFirstCamp) : EntryBattleHint) : !mapLive ? "" : session.IsAiming ? (timed ? ClockText.AimHint : ExplorationText.AimHint)
-                : door ? (timed ? ClockText.DoorHint : WildText.DoorHint) : wild ? (timed ? ClockText.Hint : WildText.Hint)
-                : timed ? ClockText.GeneratedHint : "明るい枠の場所へ進めます。行った場所へは日数を使わずに移れます。";
+                : door ? (timed ? ClockText.DoorHint : WildText.DoorHint) : wild ? (timed ? ClockText.Hint(state.Clock) : WildText.Hint)
+                : timed ? ClockText.GeneratedHint(state.Clock) : "明るい枠の場所へ進めます。行った場所へは日数を使わずに移れます。";
             var (nextDays, daysForecast) = DaysAhead(session);
             MapLook look = wild ? MapLook.Strata : MapLooks.ForLayer(state.Profile.Layer);
             bool strata = look == MapLook.Strata;
@@ -45,7 +45,7 @@ namespace Exploration
                 Clock = state.Clock,
                 TimeStands = state.Phase != RunPhase.Exploring,
                 DaysLeft = state.DaysLeft,
-                DaysLabel = timed ? ClockText.Label(state.Clock) : CalendarText.DaysLabel(state.DaysLeft),
+                DaysLabel = timed ? (state.Clock.IsStill ? "" : ClockText.Label(state.Clock)) : CalendarText.DaysLabel(state.DaysLeft),
                 CalendarFrozen = state.Calendar.IsFrozen,
                 CalendarNote = CalendarText.Note(state.Calendar),
                 NextDaysLeft = nextDays,
@@ -130,14 +130,14 @@ namespace Exploration
                 var options = entryWait ? EntryOptions(state, node) : shut ? new StepOption[0]
                     : jumps ?? (mapLive ? Options(session, node, standing, ArrivalEvent(session, node)) : new StepOption[0]);
                 bool entry = entryWait && node.Id == state.CurrentNodeId;
-                string note = entry ? EntryBattleNote : jumps != null && jumps.Count > 0 ? (state.Clock != null ? ClockText.JumpNote : ExplorationText.JumpNote) : WildNote(session, node, standing) ?? NoteOf(state, standing);
+                string note = entry ? EntryBattleNote : jumps != null && jumps.Count > 0 ? (state.Clock != null ? ClockText.JumpNote : ExplorationText.JumpNote) : WildNote(session, node, standing) ?? (ExplorationReducer.CanReturn(state, node.Id) ? ClockText.ReturnNote(state.Clock) : NoteOf(state, standing));
                 WildPlace place = WildPlaceOf(state, node.Id);
                 bool seen = session.IsSeen(node.Id) || (session.IsAiming && session.CanLand(node.Id));
                 WildWay? way = !seen && standing == NodeStanding.Reachable ? map.Wood.WayTo(state.CurrentNodeId, node.Id) : (WildWay?)null;
                 MapPoint? at = place == null ? (MapPoint?)null : WildLook.PlaceAt(map.Wood, place);
                 MapPoint? spot = way.HasValue ? WildLook.WayAt(map.Wood, map.Wood.Place(state.CurrentNodeId), way.Value) : at;
                 string label = way.HasValue ? WildText.WayName(way.Value) + "へ"
-                    : standing == NodeStanding.Reachable && session.IsScene(node.Id) ? $"{WildText.Toward(map.Wood, state.CurrentNodeId, node.Id)}の{PlaceName(state, node.Id)}へ"
+                    : standing == NodeStanding.Reachable && (session.IsScene(node.Id) || state.Map.IsWild && map.Wood.Plan.IsLine && node.Kind == NodeKind.Unknown) ? $"{WildText.Toward(map.Wood, state.CurrentNodeId, node.Id)}の{PlaceName(state, node.Id)}へ"
                     : node.Kind == NodeKind.Unknown ? PlaceName(state, node.Id) : ExplorationText.KindLabel(node.Kind);
                 nodes.Add(new NodePanel(node)
                 {
@@ -231,9 +231,10 @@ namespace Exploration
             return edges;
         }
 
-        /// <summary>A path is drawn between two known places, and from the one the player stands on to a scene next to it. In a wood a fall has changed, those of the life before are not drawn: some are others now.</summary>
+        /// <summary>A path is drawn between two known places, and from the one the player stands on to a scene next to it. In a wood a fall has changed, those of the life before are not drawn: some are others now. A road with no fork is drawn whole.</summary>
         private static bool EdgeShown(ExplorationSession session, int from, int to)
         {
+            if (session.State.Map.Wood?.Plan.IsLine == true) return true;
             int here = session.State.CurrentNodeId;
             bool Ends(int id) => session.IsKnown(id) || session.IsScene(id) && (from == here || to == here);
             if (session.State.Map.Record?.Changed != null && from != here && to != here && !(session.WalkedNow(from) && session.WalkedNow(to))) return false;
@@ -285,8 +286,8 @@ namespace Exploration
         private static string NoteOf(ExplorationState state, NodeStanding standing) => standing switch
         {
             NodeStanding.Current => "今いる場所",
-            NodeStanding.Reachable when state.Clock != null => ClockText.ReachNote,
-            NodeStanding.Revisit when state.Clock != null => state.Loadout.ShortHandover ? ClockText.RevisitFreeNote : ClockText.RevisitNote,
+            NodeStanding.Reachable when state.Clock != null => ClockText.ReachNote(state.Clock),
+            NodeStanding.Revisit when state.Clock != null => ClockText.RevisitNote(state.Clock, state.Loadout.ShortHandover),
             NodeStanding.Reachable => "入ると暦が 1 日進む",
             NodeStanding.Revisit => "行った場所。日数を使わずに移れる",
             NodeStanding.Resolved => "行った場所",
@@ -360,15 +361,15 @@ namespace Exploration
                     int share = ExplorationReducer.RestHeal(state);
                     int gain = session.Trial ? System.Math.Min(share, System.Math.Max(0, state.MaxHp - state.Hp)) : share;
                     string mark = gain < share ? ExplorationText.CappedMark : "";
-                    if (session.HasDreams && state.Clock.IsNight)
+                    if (session.HasDreams && state.Clock.CanSleep)
                         lines.AddRange(ClockText.DreamLines);
-                    else if (state.Clock is { IsNight: true })
-                        lines.Add(ClockText.SleepLine(gain, ExplorationReducer.RestPercent(state), mark, ExplorationReducer.RestMaxStaminaBonus));
+                    else if (state.Clock is { CanSleep: true })
+                        lines.Add(ClockText.SleepLine(gain, ExplorationReducer.RestPercent(state), mark, ExplorationReducer.RestMaxStaminaBonus, state.Clock));
                     else if (state.Clock != null)
                     {
                         lines.Add(ClockText.DayRestLine(ExplorationReducer.RestMaxStaminaBonus));
                         if (!session.HasDreams) AddOtherChoice(session, lines, ClockText.DayTrainLine);
-                        lines.Add(session.HasDreams ? ClockText.DayDreamNote : ClockText.DayRestNote);
+                        lines.Add(!state.Clock.HasDaylight ? ClockText.NoSleepNote(state.Clock) : session.HasDreams ? ClockText.DayDreamNote : ClockText.DayRestNote);
                     }
                     else
                     {
@@ -461,11 +462,11 @@ namespace Exploration
         {
             ExplorationState state = session.State;
             if (standing == NodeStanding.Revisit)
-                return new[] { new StepOption("移る", RestChoice.Rest, state.Clock == null ? null : Forecast(state, node.Id, RestChoice.Rest)) };
+                return new[] { new StepOption(ExplorationReducer.CanReturn(state, node.Id) ? ClockText.ReturnLabel : "移る", RestChoice.Rest, state.Clock == null ? null : Forecast(state, node.Id, RestChoice.Rest)) };
             if (standing != NodeStanding.Reachable)
                 return new StepOption[0];
 
-            if (node.Kind == NodeKind.Rest && state.Clock is { IsNight: true })
+            if (node.Kind == NodeKind.Rest && state.Clock is { CanSleep: true })
                 return new[] { new StepOption(ClockText.SleepLabel, RestChoice.Rest, Forecast(state, node.Id, RestChoice.Rest)) };
             if (node.Kind == NodeKind.Rest)
             {
@@ -494,7 +495,9 @@ namespace Exploration
             // Trial extension: a 泉 heals on arrival, so its step's forecast counts the HP.
             if (arrivalEvent != null && !after.IsOver) after = ExplorationReducer.ApplyEvent(after, arrivalEvent.Value, true);
 
-            var lines = new List<string> { before.Clock != null ? ClockText.ForecastLine(before.Clock, after.Clock) : CalendarText.ForecastLine(before, after) };
+            var lines = new List<string>();
+            if (before.Clock == null) lines.Add(CalendarText.ForecastLine(before, after));
+            else if (!before.Clock.IsStill) lines.Add(ClockText.ForecastLine(before.Clock, after.Clock));
             if (after.MaxStamina != before.MaxStamina)
                 lines.Add($"最大スタミナ {ExplorationText.Change(before.MaxStamina, after.MaxStamina)}");
             if (after.Stamina != before.Stamina)
@@ -505,7 +508,7 @@ namespace Exploration
             // dungeon_exploration_v4.md §6.4: the one warning left is the calendar running out on this node.
             var warnings = new List<string>();
             if (after.Phase == RunPhase.Expired) warnings.Add(CalendarText.ExpiryWarning);
-            if (after.Clock is { IsOver: true } && !after.IsOver) warnings.Add(ClockText.BossWarning);
+            if (after.Clock is { IsOver: true } && !after.IsOver) warnings.Add(ClockText.BossWarning(after.Clock));
             return new StepForecast(before, after, lines, warnings);
         }
 
@@ -518,7 +521,7 @@ namespace Exploration
         {
             var state = session.State;
             int now = state.DaysLeft;
-            if (state.Clock != null) return (now, state.Phase == RunPhase.Exploring ? ClockText.Left(state.Clock) : "");
+            if (state.Clock != null) return (now, state.Phase == RunPhase.Exploring && !state.Clock.IsStill ? ClockText.Left(state.Clock) : "");
             if (state.Phase == RunPhase.Exploring)
             {
                 var ahead = state.ReachableUnresolved();

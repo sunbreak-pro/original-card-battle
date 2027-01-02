@@ -16,7 +16,7 @@ namespace CommandCore
         public static CommandStep Start(
             BattleSetup setup, IReadOnlyList<string> commands, IRng rng,
             CommandStance stance = CommandStance.None, IReadOnlyDictionary<string, int>? ranks = null, IReadOnlyList<string>? lineages = null,
-            IReadOnlyDictionary<string, int>? uses = null, BattleBoons? boons = null)
+            IReadOnlyDictionary<string, int>? uses = null, BattleBoons? boons = null, IReadOnlyCollection<string>? chains = null)
         {
             if (setup == null) throw new ArgumentNullException(nameof(setup));
             if (commands == null) throw new ArgumentNullException(nameof(commands));
@@ -55,7 +55,7 @@ namespace CommandCore
                 };
             }
             if (uses != null) ranks = uses.ToDictionary(u => u.Key, u => CommandRules.RankAt(u.Value), StringComparer.Ordinal);
-            var battle = new CommandBattle(state, commands.Distinct(StringComparer.Ordinal).ToList(), stance) { Lineages = lineages, Uses = uses, StartGuard = boons?.Guard ?? 0, FirstBlow = boons?.FirstBlow ?? 0 };
+            var battle = new CommandBattle(state, commands.Distinct(StringComparer.Ordinal).ToList(), stance) { Lineages = lineages, Chains = chains, Uses = uses, StartGuard = boons?.Guard ?? 0, FirstBlow = boons?.FirstBlow ?? 0 };
             return new CommandStep(ranks == null ? battle : battle with { Ranks = ranks }, core.Events);
         }
 
@@ -324,7 +324,7 @@ namespace CommandCore
         private sealed record Ending(ChainDef Chain, int Buff, bool Alone);
 
         private static bool MayCome(CommandBattle battle, ChainDef chain, IReadOnlyCollection<string>? known) =>
-            (battle.Lineages == null || LineageCatalog.MaySetOff(battle.Lineages, chain.Id)) && !battle.SpentChains.Contains(chain.Id) && (known == null || known.Contains(chain.Id));
+            (battle.Lineages == null || LineageCatalog.MaySetOff(battle.Lineages, chain.Id)) && (battle.Chains == null || battle.Chains.Contains(chain.Id)) && !battle.SpentChains.Contains(chain.Id) && (known == null || known.Contains(chain.Id));
 
         /// <summary>The chain this technique would complete, the longest first.</summary>
         private static ChainDef? MatchOfCommands(CommandBattle battle, string commandId, IReadOnlyCollection<string>? known)

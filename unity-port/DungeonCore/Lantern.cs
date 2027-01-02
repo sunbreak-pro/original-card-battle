@@ -4,9 +4,12 @@ namespace DungeonCore
 {
     /// <summary>
     /// The lantern in a run whose nights are dark (dungeon_exploration_v4.md §3.6): what its 灯 shows of a night, which is
-    /// never more than the day does, and how many moves the one burning now still lights.
+    /// never more than the day does, and how many moves the one burning now still lights. The 火種 in the stone change the
+    /// run through it too (CAMP_FACILITIES_DESIGN.md §7.2): the stamina a won encounter gives back, a day more before the
+    /// boss comes, and one way back a day to any place reached, last taken on <paramref name="ReturnedDay"/>.
     /// </summary>
-    public sealed record Lantern(int Sight = 0, bool DeadEnds = false, bool Steady = false, int Lasts = 1, bool Straight = false, bool BossWay = false, int Lit = 0);
+    public sealed record Lantern(int Sight = 0, bool DeadEnds = false, bool Steady = false, int Lasts = 1, bool Straight = false, bool BossWay = false, int Lit = 0,
+        int WinStamina = StaminaRules.WinRecovery, bool LongerStay = false, bool Returns = false, int ReturnedDay = 0);
 
     /// <summary>What brought the explorer to 灰の夢 in the middle of a run (CAMP_FACILITIES_DESIGN.md §7). A fall ends the run, so it is not one of them.</summary>
     public enum DreamCause

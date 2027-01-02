@@ -169,9 +169,9 @@ namespace Exploration
             {
                 $"HP +{session.InterludeHealed}{InterludeShare(rest, session.Trial && session.InterludeHealed < ExplorationReducer.InterludeHealOf(rest))}で HP {rest.Hp} / {rest.MaxHp}",
                 $"スタミナが全回復した（{rest.Stamina} / {rest.MaxStamina}）",
-                state.Clock != null ? ClockText.DescendNote : $"日数を使わない（暦 {CalendarText.DaysLabel(rest.DaysLeft)}）",
+                state.Clock != null ? ClockText.DescendNote(state.Profile.Layer + 1) : $"日数を使わない（暦 {CalendarText.DaysLabel(rest.DaysLeft)}）",
             };
-            if (session.HasDreams) lines = new List<string> { "灰の夢から目を覚ました", ClockText.DescendNote };
+            if (session.HasDreams) lines = new List<string> { "灰の夢から目を覚ました", ClockText.DescendNote(state.Profile.Layer + 1) };
             var buttons = new List<CardButton>();
 
             if (session.Proof is ProofOffer proof)
@@ -227,7 +227,7 @@ namespace Exploration
         /// </summary>
         private static ScreenCard EndCard(CardKind kind, string title, string line, ExplorationState state) =>
             new ScreenCard(kind, title,
-                new[] { line, $"{(state.Clock != null ? ClockText.Label(state.Clock) : "暦 " + CalendarText.DaysLabel(state.DaysLeft))} ／ HP {state.Hp} / {state.MaxHp}" },
+                new[] { line, $"{(state.Clock == null ? "暦 " + CalendarText.DaysLabel(state.DaysLeft) + " ／ " : state.Clock.IsStill ? "" : ClockText.Label(state.Clock) + " ／ ")}HP {state.Hp} / {state.MaxHp}" },
                 new[] { new CardButton(state.Lantern != null ? ExplorationText.BackToDream : "新しい生で潜り直す", ScreenAction.NewLife) });
     }
 }

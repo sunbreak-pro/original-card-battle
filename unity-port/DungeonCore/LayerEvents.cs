@@ -28,6 +28,13 @@ namespace DungeonCore
         /// (WildPlace.Scene) and is in no layer's draw.
         /// </summary>
         Shrine,
+
+        // The landmarks' own events (LandmarkEvents), in no layer's draw.
+        WolfStatue,
+        CarvedStone,
+        StuckSword,
+        LeftTent,
+        OwlStatue,
     }
 
     /// <summary>§5 重い宝箱: what the chest holds on a layer.</summary>
@@ -124,7 +131,7 @@ namespace DungeonCore
         /// <summary>§5: 「重い宝箱と特殊な食事は、踏んだ後に「受ける / 受けない」を選べます」. 泉 just happens.</summary>
         // js: core/dungeon/LayerEvents.js:91
         public static bool HasChoice(EventKind kind) =>
-            kind == EventKind.HeavyChest || kind == EventKind.StrangeMeal || kind == EventKind.Shrine;
+            kind == EventKind.HeavyChest || kind == EventKind.StrangeMeal || kind == EventKind.Shrine || LandmarkEvents.IsOne(kind);
 
         /// <summary>A consumable that is used in battle, not one of the road: a 石の祭壇 tells the two apart (EventForm.Gift).</summary>
         public static bool IsForBattle(ReliefItem item) => item.Kind is ReliefKind.HealHp or ReliefKind.RefillStamina or ReliefKind.Battle;

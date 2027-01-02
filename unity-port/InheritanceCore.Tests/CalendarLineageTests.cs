@@ -273,6 +273,18 @@ namespace InheritanceCore.Tests
             new LifePlace(layer, 4, NodeKind.Battle, RunPhase.Fallen), null, new Journal(woods: found), new EndOptions { WoodsChange = true });
 
         [Test]
+        public void TheRoadOfLayerSevenIsSaved_AndARecordOfTheMapBeforeItIsLeftOut()
+        {
+            WoodRecord road = WildMap.Of(Lair.Of(Lair.KingLayer, Region.Dragon), 6).Remember(1).Remember(2).Record!.AfterFall(8);
+            JsonObject json = PlayerKnowledge.WoodToJson(road);
+            WoodRecord read = PlayerKnowledge.WoodFromJson(json, road.Picture)!;
+            Assert.That(read.Changed!.Places, Is.EqualTo(road.Changed!.Places));
+            Assert.That(read.Seen, Is.EqualTo(road.Seen));
+            json.Remove("Line");
+            Assert.That(PlayerKnowledge.WoodFromJson(json, road.Picture), Is.Null, "the next life walks the road anew");
+        }
+
+        [Test]
         public void AFall_ChangesEveryWoodTheLifeWalked_AndReadsBackAsItWasLeft()
         {
             WoodRecords walked = WoodRecords.None;

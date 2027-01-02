@@ -29,6 +29,8 @@ namespace Trial.Meta
         private StoneView _stone;
         private bool _alive = true, _busy;
 
+        private const float SummaryAfterMs = 1100f;
+
         private DreamScene(RectTransform host, DreamCtx ctx)
         {
             _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
@@ -44,6 +46,7 @@ namespace Trial.Meta
             _fade = Styler.Of(MetaStyle.Fade(_root), o: 1f);
             _clock.Tween(_fade, "o", 0f, 900f, Ease.Out).Forget();
             _popKeys = KeyStack.Push(OnKey);
+            if (ctx.Summary != null) _clock.Wait(SummaryAfterMs).Then(() => { if (_alive && !_busy && _card == null && _stone == null) Show(DreamSpot.Fire, ctx.Summary); }).Forget();
         }
 
         public static IScene Mount(RectTransform host, DreamCtx ctx) => new DreamScene(host, ctx);
@@ -91,7 +94,7 @@ namespace Trial.Meta
         private void LayShade()
         {
             string id = DreamTable.ShadeOf(_stay);
-            Sprite art = id == null ? null : _ctx.EnemyPicture?.Invoke(id);
+            Sprite art = id == null ? null : _ctx.Enemies.Picture?.Invoke(id);
             if (!art) return;
             float w = DreamTable.ShadeH * art.rect.width / art.rect.height;
             RawImage laid = ArtImage.Lay(_plain, art, DreamTable.ShadeX - w / 2f, DreamTable.ShadeY - DreamTable.ShadeH, w, DreamTable.ShadeH, 0f, 0f, 1f, 1f, "shade");
@@ -120,15 +123,18 @@ namespace Trial.Meta
         private void Show(DreamSpot spot, DreamCard card)
         {
             _sound.Play("uiClick");
-            _card = new DreamCardView(_over, card, _ctx.EnemyPicture, _clock, _sound, (button, chosen) => Pressed(spot, button, chosen), CloseCard);
+            _card = new DreamCardView(_over, card, _ctx.Enemies, _clock, _sound, (button, chosen) => Pressed(spot, button, chosen), CloseCard);
             HidePins();
         }
 
-        private void CloseCard()
+        private void CloseCard() => CloseCard(_alive);
+
+        /// <param name="stays">The places' names come back; not while the scene fades out.</param>
+        private void CloseCard(bool stays)
         {
             _card?.Destroy();
             _card = null;
-            if (_alive) DrawPins();
+            if (stays) DrawPins();
         }
 
         /// <summary>The places' names stand back while a card is read; closing it draws them anew, with what is left to do.</summary>
@@ -139,8 +145,9 @@ namespace Trial.Meta
             if (_busy || !_alive) return;
             button.Act?.Invoke(chosen);
             _sound.Play(button.Act != null || button.Main ? "uiConfirm" : "uiClick");
-            CloseCard();
-            if (button.Act != null) Draw();
+            bool leaves = button.Go == DreamGo.Practice || button.Go == DreamGo.Wake;
+            CloseCard(!leaves);
+            if (button.Act != null && !leaves) Draw();
             switch (button.Go)
             {
                 case DreamGo.Again: Open(spot); break;

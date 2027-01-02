@@ -781,7 +781,7 @@ namespace Trial.Explore
                 ClosePlate();
                 if (action == ScreenAction.TakeFound) Sfx("consumableUse");
                 else if (action == ScreenAction.ChooseSurvey) Sfx("infoGained");
-                else if (action is ScreenAction.AcceptEvent or ScreenAction.OfferItem or ScreenAction.LookIntoWater or ScreenAction.OfferLight) Sfx("eventResolve");
+                else if (action is ScreenAction.AcceptEvent or ScreenAction.OfferItem or ScreenAction.LookIntoWater or ScreenAction.OfferLight or ScreenAction.DoDeed) Sfx("eventResolve");
                 else Sfx("uiCancel");
                 Render();
                 if (action == ScreenAction.ChooseSurvey) NoteBanner(ExploreText.SurveyKicker, ExplorationScreenBuilder.SurveyLine(Session.Raw), "Survey");
@@ -1183,7 +1183,9 @@ namespace Trial.Explore
                     // A battle waits, or an encounter of several fights is part-fought (a reload after its first fight: the
                     // save keeps every finished fight, and the next one starts over — ARCH 「Save by replay」). The trial's
                     // entry battle waits on the player's press first (#1104): the map stays up until then.
-                    if (Session.HasPendingBattle && (fought == null || !fought.Over) && !BattleFallback && !Session.AwaitsEntryBattle)
+                    // what was done at a 天幕 is told before the fight it brought on
+                    bool untold = Expedition.PendingResult is { Kind: ResultCardKind.Event } told && !ReferenceEquals(told.Outcome, ShownResult);
+                    if (!untold && Session.HasPendingBattle && (fought == null || !fought.Over) && !BattleFallback && !Session.AwaitsEntryBattle)
                     {
                         await BattleFlow();
                         continue;

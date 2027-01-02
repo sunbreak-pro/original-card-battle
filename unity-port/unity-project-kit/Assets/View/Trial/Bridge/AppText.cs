@@ -123,6 +123,10 @@ namespace Trial.Bridge
                 "あきらめると、この生は無かったことになり、出立の前から出直します。",
             "あきらめる", "タイトルへ", danger: true);
 
+        /// <summary>A reload found the fight lost and the choice of the curtain not made yet.</summary>
+        public static ConfirmText FightAgain() => new ConfirmText(
+            "倒れました", FallWords.AgainLine, FallWords.Again, FallWords.ToDream, danger: false);
+
         // js: app/main.js:478
         /// <summary>The battle scene could not go on. OK (やり直す) loads the life again; cancel goes to the title.</summary>
         public static ConfirmText BattleFailed() => new ConfirmText(

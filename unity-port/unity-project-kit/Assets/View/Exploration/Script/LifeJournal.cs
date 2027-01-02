@@ -65,6 +65,11 @@ namespace Exploration
             EventKind.HeavyChest => "heavy_chest",
             EventKind.StrangeMeal => "strange_meal",
             EventKind.Shrine => "old_shrine",
+            EventKind.WolfStatue => "wolf_statue",
+            EventKind.CarvedStone => "carved_stone",
+            EventKind.StuckSword => "stuck_sword",
+            EventKind.LeftTent => "left_tent",
+            EventKind.OwlStatue => "owl_statue",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 

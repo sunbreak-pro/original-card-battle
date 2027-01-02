@@ -88,6 +88,10 @@ namespace Trial.Battle
         public FallTold Fall;
         /// <summary>Stops the fight's music, so that the boss's win sound is heard alone; null: it plays on.</summary>
         public Action HushMusic;
+        /// <summary>The boss came because the layer's time was up (BattleEnv.Raging).</summary>
+        public bool Raging;
+        /// <summary>BattleCtx.EmberWords.</summary>
+        public Func<string> EmberWords;
         /// <summary>The lantern's light in the header band (HeaderBand.LightOf); null: none to show.</summary>
         public HeaderFigure? Light;
         /// <summary>Where the scene's console.error goes (null: Debug.LogError / Debug.LogException).</summary>
@@ -358,7 +362,7 @@ namespace Trial.Battle
             });
             // The painted gate frames the card hand; the command battle's board has its own ground (2026-12-31 こうだいさん: no frame).
             var env = new BattleViewEnv(settings, battleAudio, ctx.Layer, ctx.NodeKind, ctx.BackdropLayer, log, ctx.Stage, DeskOf(ctx) == null,
-                ctx.Night ?? ctx.Calendar?.Night);
+                ctx.Night ?? ctx.Calendar?.Night) { Raging = ctx.Raging };
             env.BuildRoot(host);
             return env;
         }
@@ -410,6 +414,7 @@ namespace Trial.Battle
                 RaisedOnWin = ctx.RaisedOnWin,
                 Fall = ctx.Fall,
                 HushMusic = ctx.HushMusic,
+                EmberWords = ctx.EmberWords,
             };
         }
 

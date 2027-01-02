@@ -47,6 +47,13 @@ namespace Exploration
                 new (int, int)?[] { (98, 484), (406, 448), (585, 480), (933, 500), (1232, 396) },
                 new (int, int)?[] { (142, 898), (362, 878), (629, 802), (961, 850), (1248, 850) },
             },
+            // the stars of the one road of layer 7, which winds into the king's void in the middle of the chart
+            [7] = new[]
+            {
+                new (int, int)?[] { (425, 340), (725, 270), null },
+                new (int, int)?[] { (375, 640), (655, 560), (945, 480) },
+                new (int, int)?[] { null, (610, 850), null },
+            },
         };
 
         /// <summary>The caves of layer 3 leave a path no straight way: the two controls of each one's curve, from the left or upper cell.</summary>
@@ -91,24 +98,19 @@ namespace Exploration
             [((5, 3), (6, 3))] = (1283, 844, 1176, 839),
         };
 
-        /// <summary>The dial of layer 7, the star chart: its middle, the steps of its cells, and how far a star may stand off its cell's middle.</summary>
-        private const float DialX = 655f, DialY = 548f, DialStepX = 150f, DialStepY = 142f, DialOff = 10f;
-
         /// <summary>How far a place may stand off its point of a deeper map. In the caves of layer 3 it stands on it: the paths are fitted.</summary>
         private const float OffX = 6f, OffY = 5f;
 
         /// <summary>A cell's point on a deeper map.</summary>
         public static MapPoint CellAt(WoodPlan plan, int x, int y)
         {
-            if (plan.Picture == StarChart) return new MapPoint(DialX + DialStepX * (x - plan.Columns / 2), DialY + DialStepY * (y - plan.Rows / 2));
             (int X, int Y) at = Cells[plan.Picture][y][x] ?? throw new ArgumentException($"no place can stand in cell ({x}, {y}) of picture {plan.Picture}");
             return new MapPoint(at.X, at.Y);
         }
 
         public const int StarChart = 7;
 
-        public static (float X, float Y) OffOf(WoodPlan plan) =>
-            plan.Picture == StarChart ? (DialOff, DialOff) : plan.Picture == 3 ? (0f, 0f) : (OffX, OffY);
+        public static (float X, float Y) OffOf(WoodPlan plan) => plan.Picture == 3 ? (0f, 0f) : (OffX, OffY);
 
         /// <summary>The controls of a fitted path between two cells, from the first to the second, or null where any curve will do.</summary>
         public static (MapPoint C1, MapPoint C2)? BendOf(WoodPlan plan, (int X, int Y) from, (int X, int Y) to)

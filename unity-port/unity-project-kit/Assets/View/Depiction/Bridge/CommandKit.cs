@@ -10,7 +10,8 @@ namespace Depiction.Bridge
     public sealed class CommandKit
     {
         public CommandKit(IReadOnlyList<string> lineages, IReadOnlyList<string> commands, IEnumerable<string> known = null, IReadOnlyDictionary<string, int> ranks = null,
-            IReadOnlyDictionary<string, int> uses = null, IReadOnlyList<string> seats = null)
+            IReadOnlyDictionary<string, int> uses = null, IReadOnlyList<string> seats = null,
+            int slots = CommandRules.AllSlots, IEnumerable<string> chains = null)
         {
             if (lineages == null || lineages.Count == 0) throw new ArgumentException("A command battle has a lineage.", nameof(lineages));
             Lineages = lineages;
@@ -18,6 +19,8 @@ namespace Depiction.Bridge
             Known = new HashSet<string>(known ?? Array.Empty<string>(), StringComparer.Ordinal);
             Ranks = ranks;
             Seats = seats;
+            Slots = slots;
+            Chains = chains == null ? null : new HashSet<string>(chains, StringComparer.Ordinal);
             Uses = uses ?? (ranks == null ? new Dictionary<string, int>() : null);
         }
 
@@ -34,6 +37,12 @@ namespace Depiction.Bridge
         public IReadOnlyList<string> Commands { get; }
         public IReadOnlyCollection<string> Known { get; }
 
+        /// <summary>How many of the twelve places are open.</summary>
+        public int Slots { get; }
+
+        /// <summary>The chains whose 伝書 is at hand, which alone go off; null for all.</summary>
+        public IReadOnlyCollection<string> Chains { get; }
+
         /// <summary>The technique in each of the board's twelve places (CommandSeats), null for an empty one. Null: each role in its own four.</summary>
         public IReadOnlyList<string> Seats { get; }
 
@@ -46,7 +55,7 @@ namespace Depiction.Bridge
         /// <summary>What 灯の石板 gives each fight, or null.</summary>
         public BattleBoons Boons { get; private set; }
 
-        public CommandKit With(BattleBoons boons) => new CommandKit(Lineages, Commands, Known, Ranks, Uses, Seats) { Boons = boons };
+        public CommandKit With(BattleBoons boons) => new CommandKit(Lineages, Commands, Known, Ranks, Uses, Seats, Slots, Chains) { Boons = boons };
 
         public CommandStance Stance => LineageCatalog.Get(Lineages[0]).Stance;
 
@@ -57,7 +66,7 @@ namespace Depiction.Bridge
             Dictionary<string, int> uses = Uses?.ToDictionary(u => u.Key, u => u.Value, StringComparer.Ordinal);
             if (uses != null)
                 foreach (CommandUsed used in events.OfType<CommandUsed>()) uses[used.Command.Id] = (uses.TryGetValue(used.Command.Id, out int n) ? n : 0) + 1;
-            return new CommandKit(Lineages, Commands, Known.Concat(events.OfType<ChainSetOff>().Select(c => c.Chain.Id)), Ranks, uses, Seats) { Boons = Boons };
+            return new CommandKit(Lineages, Commands, Known.Concat(events.OfType<ChainSetOff>().Select(c => c.Chain.Id)), Ranks, uses, Seats, Slots, Chains) { Boons = Boons };
         }
     }
 }

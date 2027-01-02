@@ -26,10 +26,10 @@ namespace Exploration
     {
         public const string MapName = "拠点";
 
-        public static string NameOf(bool first) => first ? "大穴の縁の野営地" : "石段の踊り場";
+        public static string NameOf(bool first) => first ? "森の入り口の野営地" : "石段の踊り場";
 
         public static string Hint(bool first) => NameOf(first) + "の印を押すと、支度ができます。入口の部屋を押すと、戦闘が始まります。";
 
-        public static string SeenFromTheRim(EventKind kind) => "拠点から見下ろして、「" + ExplorationText.EventName(kind) + "」があると分かった";
+        public static string SeenFromTheCamp(EventKind kind) => "拠点の見張り台から、「" + ExplorationText.EventName(kind) + "」があると分かった";
     }
 }

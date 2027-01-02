@@ -47,7 +47,7 @@ namespace Trial.Meta
         private const float LeavesY = 966f, LeavesH = 40f, PictureH = 300f, ItemSize = 76f, LinkH = 54f;
 
         private static readonly Rgba Ink = Rgba.Hex(0x1e1810), Sub = Rgba.Hex(0x382e21), Rust = Rgba.Hex(0x5a2702), Cloth = Rgba.Hex(0xf3ecda), Engraved = Rgba.Hex(0x6b6b6b);
-        private const string FrameCss = "box-sizing: border-box; border: 2px solid #76664a; background: #ece0c280;", EmptyCss = "box-sizing: border-box; border: 2px dashed #76664aaa;";
+        private const string FrameCss = "box-sizing: border-box; border: 2px solid #76664a; background: #ece0c280;", EmptyCss = "box-sizing: border-box; border: 2px dashed #76664aaa;", LackingCss = "box-sizing: border-box; border: 2px dashed #76664a; background: #ece0c240;";
 
         private readonly JournalCtx _ctx;
         private readonly MetaSound _sound;
@@ -476,7 +476,7 @@ namespace Trial.Meta
                 y += HeadingStyle.LineHeightPx + 20f;
                 foreach (JournalBlock c in chains)
                 {
-                    RectTransform el = BoxGraphic.Make(words, c == null ? EmptyCss : FrameCss, x, y, w, rowH, c == null ? "unfound" : "chain").rectTransform;
+                    RectTransform el = BoxGraphic.Make(words, c == null ? EmptyCss : c.Lacking ? LackingCss : FrameCss, x, y, w, rowH, c == null ? "unfound" : "chain").rectTransform;
                     y += rowH + RowGap;
                     if (c == null) continue;
                     TextStyle aside = Body(16f, Sub, 700), strong = Body(17f, Rust, 700, 1.38f), text = Body(18f, Ink, 400, 1.38f);

@@ -109,7 +109,7 @@ namespace Trial.Explore
         private List<TechniqueChoice> RewardChoices()
         {
             CommandReward reward = Expedition.Reward;
-            return new List<TechniqueChoice>
+            var choices = new List<TechniqueChoice>
             {
                 new TechniqueChoice
                 {
@@ -121,6 +121,9 @@ namespace Trial.Explore
                     Text = ExplorationText.ItemNote(reward.ItemId) + (Session.State.Loadout.ConsumableSlotsFull ? ExploreText.ItemSwaps : ""),
                 },
             };
+            if (reward.Keepsake != null)
+                choices.Insert(0, new TechniqueChoice { Picture = reward.Keepsake.Id, Name = ExploreText.KeepsakeName(reward.Keepsake.Name), Text = reward.Keepsake.Text + ExploreText.KeepsakeNote });
+            return choices;
         }
 
         /// <summary>

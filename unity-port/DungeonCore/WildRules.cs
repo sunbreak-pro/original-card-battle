@@ -60,8 +60,8 @@ namespace DungeonCore
         /// </summary>
         public const int RestCap = 3;
 
-        /// <summary>One in a king room: two would let a life rest twice right before the king (seven_layers_v4.md §7.1).</summary>
-        private static int RestCapOf(int layer) => layer == Lair.KingLayer ? 1 : RestCap;
+        /// <summary>None in a king room, where time does not pass (2027-01-02 Koudai-san). By the calendar one: two would let a life rest twice right before the king (seven_layers_v4.md §7.1).</summary>
+        private static int RestCapOf(int layer, LayerClock? clock) => clock is { IsStill: true } ? 0 : layer == Lair.KingLayer ? 1 : RestCap;
 
         public const int EnemyBase = 20;
 
@@ -95,12 +95,13 @@ namespace DungeonCore
         private static int Beaten(IReadOnlyList<WildStep> path, string enemy) => path.Count(s => s.Enemies != null && s.Enemies.Contains(enemy));
 
         /// <summary>
-        /// The weight of each kind for a place about to be entered. Every weight is 0 or more, and 戦闘 is never 0. An event
+        /// The weight of each kind for a place about to be entered. Every weight is 0 or more, and 戦闘 is 0 only when <paramref name="unseen"/>. An event
         /// needs a landmark that fits one, and a rest one that does not. <paramref name="strayed"/> lowers the fights: who
         /// lost the way more often finds something.
         /// <paramref name="restsKnown"/> counts the rests on the map, walked or not.
+        /// <paramref name="unseen"/>: no enemy is met here.
         /// </summary>
-        public static IReadOnlyDictionary<NodeKind, int> KindWeights(int layer, WildPlace place, IReadOnlyList<WildStep> path, int restsKnown = 0, bool strayed = false, LayerClock? clock = null)
+        public static IReadOnlyDictionary<NodeKind, int> KindWeights(int layer, WildPlace place, IReadOnlyList<WildStep> path, int restsKnown = 0, bool strayed = false, LayerClock? clock = null, bool unseen = false)
         {
             if (place == null) throw new ArgumentNullException(nameof(place));
             if (path == null) throw new ArgumentNullException(nameof(path));
@@ -135,7 +136,7 @@ namespace DungeonCore
             else if (place.Row >= LateRow) rest += 20;
             // the way in is gentle: no elite and no need of a rest yet
             if (place.Row <= 1) elite = rest = 0;
-            if (restsKnown >= RestCapOf(layer)) rest = 0;
+            if (restsKnown >= RestCapOf(layer, clock)) rest = 0;
             if (path.Any(s => s.Kind == NodeKind.Survey) || layer == Lair.KingLayer) survey = 0;
             if (place.Drawn is EventKind drawn)
             {
@@ -146,6 +147,11 @@ namespace DungeonCore
             {
                 rest *= HalfThePlaces;
                 happening = 0;
+            }
+            if (unseen)
+            {
+                battle = elite = 0;
+                if (rest + survey + happening == 0) rest = 1; // near the entry a place may hold nothing but fights
             }
             return new Dictionary<NodeKind, int>
             {
@@ -185,9 +191,9 @@ namespace DungeonCore
         }
 
         /// <summary>What waits in a place entered now. The boss, the entry, a trace and a rest found on an earlier walk are not drawn.</summary>
-        public static NodeKind DrawKind(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng, int restsKnown = 0, bool strayed = false, LayerClock? clock = null)
+        public static NodeKind DrawKind(int layer, WildPlace place, IReadOnlyList<WildStep> path, IRng rng, int restsKnown = 0, bool strayed = false, LayerClock? clock = null, bool unseen = false)
         {
-            var weights = KindWeights(layer, place, path, restsKnown, strayed, clock);
+            var weights = KindWeights(layer, place, path, restsKnown, strayed, clock, unseen);
             return Kinds[Draw(Kinds.Select(k => weights[k]).ToList(), rng)];
         }
 
@@ -270,13 +276,13 @@ namespace DungeonCore
         /// <summary>
         /// How a step toward <paramref name="toward"/> can go wrong (2026-12-30 Koudai-san). It never does out of the entry's
         /// gate, toward the boss or a place known from an earlier walk, right after a stray, or while 目印の紐 lasts; and only
-        /// where a place not entered yet lies half a turn to the side. The boss and the trace's place are never strayed into.
+        /// where a place not entered yet lies half a turn to the side. A road with no fork is never left. The boss and the trace's place are never strayed into.
         /// </summary>
         public static WildDrift Drift(ExplorationState state, int toward, bool justStrayed)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             LayerMap map = state.Map;
-            if (map.Wood == null || map.Record == null || state.HasResolved(toward) || state.CurrentNodeId == map.EntryId || toward == map.BossId
+            if (map.Wood == null || map.Record == null || map.Wood.Plan.IsLine || state.HasResolved(toward) || state.CurrentNodeId == map.EntryId || toward == map.BossId
                 || map.Record.KindAt(toward) != null || justStrayed || state.SureSteps > 0) return WildDrift.None;
             WildPlace here = map.Wood.Place(state.CurrentNodeId), goal = map.Wood.Place(toward);
             int dx = Math.Sign(goal.CellX - here.CellX), dy = Math.Sign(goal.CellY - here.CellY);

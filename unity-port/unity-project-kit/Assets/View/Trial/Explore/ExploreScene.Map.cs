@@ -863,7 +863,7 @@ namespace Trial.Explore
             Stray stray = fresh && !jump && Session.Strayed?.Landed == node.Id ? Session.Strayed : null;
             // the time ran out: the boss's place can lie anywhere, and no path is walked to it
             bool bossCame = !ReferenceEquals(aimed, node) && kind == NodeKind.Boss && Session.State.Clock is { IsOver: true };
-            await (jump || bossCame ? Leap(fromNode, node) : stray != null ? WalkTunnel(WildLook.StrayPath(Session.State.Map.Wood, stray), true) : Walk(fromNode, node));
+            await (jump || bossCame || opt?.Label == ClockText.ReturnLabel ? Leap(fromNode, node) : stray != null ? WalkTunnel(WildLook.StrayPath(Session.State.Map.Wood, stray), true) : Walk(fromNode, node));
             if (kind != node.Kind)
             {
                 Screen = Session.Screen();
@@ -880,7 +880,7 @@ namespace Trial.Explore
             Busy = false;
             if (bossCame)
             {
-                NoteBanner(ClockText.BossKicker, ClockText.BossLine);
+                NoteBanner(ClockText.BossKicker, ClockText.BossLine(Session.State.Clock));
                 await Delay(Dur(StrayReadMs));
             }
             if (stray != null && !ReferenceEquals(aimed, node))

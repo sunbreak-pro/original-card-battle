@@ -113,6 +113,28 @@ namespace Trial.Battle
         /// <summary>A 精鋭 is fought in a darker, violet air (battle-visual-v1.md §4.15).</summary>
         private const string EliteShadeCss = "background: rgba(12,7,26,.34);";
 
+        // The boss's fight on layer 1 (battle-visual-v1.md §4.16): mist low over the ground until it is beaten, then light from
+        // above; round a boss that came on the last night the specks are red and the daylight drawn in code is faint (the night itself
+        // is the picture's).
+        private const string MistCss = "background: linear-gradient(180deg, rgba(190,214,190,0) 26%, rgba(190,214,190,.34) 52%, rgba(190,214,190,.1) 80%, rgba(190,214,190,0));";
+        private const float NightHaze = .25f;
+        private static readonly global::Backdrop.Rgba RedSpeck = global::Backdrop.Rgba.Hex("#ff5a3c", .9f);
+        private static readonly Haze Dawn = new Haze { Shape = HazeShape.Shafts, Color = global::Backdrop.Rgba.Hex("#fffbd8", .5f), X = .5f, Size = .075f, Count = 5, Angle = 9f };
+
+        private BoxGraphic _mist;
+        private readonly List<VectorGraphic> _dawn = new List<VectorGraphic>();
+
+        private bool BossAir => _env != null && _env.NodeKind == BattleNodeKind.Boss && Spec != null && Spec.Layer == 1;
+        private bool NightAir => BossAir && _env.Raging;
+
+        /// <summary>The air of the boss's fight goes, t 0..1: the mist out, the light in.</summary>
+        public void ClearAir(float t)
+        {
+            if (!_root) return;
+            if (_mist) _mist.Opacity = 1f - t;
+            foreach (VectorGraphic shaft in _dawn) if (shaft) shaft.Opacity = t;
+        }
+
         private BattleBackdrop(BattleViewEnv env, int layerNo)
         {
             _env = env;
@@ -166,11 +188,18 @@ namespace Trial.Battle
             NoFringe(GradientGraphic.Css(_root, EarthImage(spec.Layer, hasArt), 0f, EarthTop, W, EarthH, false, "ocbg-battle-earth"));
 
             // ---- the hazes, each with its own breath (BackdropMotion.FlickerAlpha), dimmed over art ----
-            _hazeShare = BackdropArt.HazeShare(spec.Layer, hasArt, _env?.Night);
+            _hazeShare = NightAir ? BackdropArt.HazeShare(spec.Layer, hasArt, null) * NightHaze : BackdropArt.HazeShare(spec.Layer, hasArt, _env?.Night);
             foreach (Haze haze in spec.Hazes ?? Array.Empty<Haze>())
             {
                 if (haze == null) continue;
                 foreach (VectorGraphic el in HazeElements(_root, haze)) _hazes.Add(new HazeEl { El = el, Haze = haze });
+            }
+
+            if (BossAir)
+            {
+                _mist = BoxGraphic.Make(_root, MistCss, 0f, 0f, W, H, "ocbg-battle-mist");
+                _dawn.AddRange(HazeElements(_root, Dawn));
+                ClearAir(0f);
             }
 
             // ---- the specks (BackdropMotion.MoteAt / MoteAlpha) ----
@@ -180,7 +209,8 @@ namespace Trial.Battle
             {
                 var set = new SpeckSet { Motes = m };
                 float size = m.SizePx;
-                string image = "radial-gradient(closest-side, " + RgbaCss(m.Color) + ", " + RgbaCss(m.Color, 0.6f) + " 60%, transparent)";
+                global::Backdrop.Rgba speck = NightAir ? RedSpeck : m.Color;
+                string image = "radial-gradient(closest-side, " + RgbaCss(speck) + ", " + RgbaCss(speck, 0.6f) + " 60%, transparent)";
                 for (int i = 0; i < m.Count; i++)
                 {
                     // .ocbg-battle-mote: border-radius 50%, margin −size/2 (the transform places its middle)
@@ -300,6 +330,7 @@ namespace Trial.Battle
             _root = null;
             _hazes.Clear();
             _specks.Clear();
+            _dawn.Clear();
         }
 
         // ---- the hazes ---------------------------------------------------------------------------------------

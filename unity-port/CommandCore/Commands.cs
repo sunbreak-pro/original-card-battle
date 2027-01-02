@@ -181,8 +181,10 @@ namespace CommandCore
     /// Commands are the basic techniques only it may use; the others are in <see cref="LineageCatalog.Common"/>.
     /// First are those of its own it starts with, next to <see cref="LineageCatalog.Start"/>; the rest is found on the road.
     /// </summary>
+    /// <param name="First">What a life with it begins with, next to LineageCatalog.Start.</param>
+    /// <param name="Six">What it takes along by itself while a fight holds CommandRules.FirstSlots: two of each kind, with a chain's first technique among them.</param>
     public sealed record LineageDef(
-        string Id, string Name, CommandStance Stance, IReadOnlyList<string> Chains, IReadOnlyList<string> Commands, IReadOnlyList<string> First);
+        string Id, string Name, CommandStance Stance, IReadOnlyList<string> Chains, IReadOnlyList<string> Commands, IReadOnlyList<string> First, IReadOnlyList<string> Six);
 
     public static class CommandRules
     {
@@ -216,6 +218,9 @@ namespace CommandCore
 
         public const int CommandCost = 1;
         public const int SlotsPerKind = 4;
+
+        /// <summary>command_battle_v1 §7: the techniques a fight holds at first, and once 灯の石板 has opened every place.</summary>
+        public const int FirstSlots = 6, AllSlots = 12;
         public const int GuardGrowthMax = 3;
         public const int RankMax = 3;
         public const int RankAdd = 1;
@@ -275,6 +280,13 @@ namespace CommandCore
         public const int TwoLineagesFrom = 5;
 
         public static int LineagesAt(int layer) => layer >= TwoLineagesFrom ? 2 : 1;
+
+        /// <summary>Whether a fight of this many places takes these techniques together.</summary>
+        public static bool Fits(IEnumerable<string> commandIds, int slots)
+        {
+            List<string> ids = commandIds.Distinct(StringComparer.Ordinal).ToList();
+            return ids.Count <= slots && OverfullKinds(ids).Count == 0;
+        }
 
         /// <summary>The kinds that hold more techniques than a fight takes; empty when the choice is allowed.</summary>
         public static IReadOnlyList<CommandKind> OverfullKinds(IEnumerable<string> commandIds)

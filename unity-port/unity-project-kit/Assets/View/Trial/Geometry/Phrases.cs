@@ -31,7 +31,7 @@ namespace Trial.Geometry
             bool aHira = IsHiragana(a), bHira = IsHiragana(b);
             if (aHira && Particles.IndexOf(a) >= 0 && !bHira) return true;      // 技と|記憶は|次の|生へ
             if (aHira && !bHira && (IsKanji(b) || IsKatakana(b) || char.IsLetterOrDigit(b))) return true; // 変わる|記憶
-            if (!aHira && !IsKanji(a) && !IsKatakana(a) && IsKanji(b)) return true;
+            if (!aHira && !IsKanji(a) && !IsKatakana(a) && !char.IsDigit(a) && IsKanji(b)) return true; // 7個 stays whole
             return false;
         }
 
@@ -50,7 +50,7 @@ namespace Trial.Geometry
             int start = 0;
             for (int i = 0; i < text.Length; i++)
             {
-                bool end = i == text.Length - 1 || text[i] == '\n' || text[i + 1] == '\n' || Break(text[i], text[i + 1]) && !InCount(text, i);
+                bool end = i == text.Length - 1 || text[i] == '\n' || text[i + 1] == '\n' || Break(text[i], text[i + 1]) && !InCount(text, i) && !InWord(text, i);
                 if (!end) continue;
                 Append(sb, text, start, i + 1);
                 start = i + 1;
@@ -60,10 +60,27 @@ namespace Trial.Geometry
             return sb.ToString();
         }
 
-        /// <summary>After text[i] stands the space between a number and its counter, or the counter: 「1 つ」 stays on one line.</summary>
+        /// <summary>After text[i] stands the space between a number and its counter or the word it is the number of, or what follows that space: 「1 つ」 and 「合計 12」 stay on one line.</summary>
         private static bool InCount(string text, int i) =>
-            text[i] == ' ' ? i > 0 && char.IsDigit(text[i - 1]) && !char.IsWhiteSpace(text[i + 1])
-            : char.IsDigit(text[i]) && text[i + 1] == ' ' && i + 2 < text.Length && !char.IsWhiteSpace(text[i + 2]);
+            Counted(text, text[i] == ' ' ? i : i + 1) || (text[i] == ' ' ? i > 0 && char.IsDigit(text[i - 1]) && !char.IsWhiteSpace(text[i + 1])
+            : char.IsDigit(text[i]) && text[i + 1] == ' ' && i + 2 < text.Length && !char.IsWhiteSpace(text[i + 2]));
+
+        /// <summary>A space between a word and its number. After kana a phrase ends there, as in 「戦いは 4 から」.</summary>
+        private static bool Counted(string text, int space) =>
+            space > 0 && space + 1 < text.Length && text[space] == ' ' && char.IsDigit(text[space + 1]) && char.IsLetter(text[space - 1]) && !IsHiragana(text[space - 1]);
+
+        /// <summary>Words the kana before a kanji would cut in two.</summary>
+        private static readonly string[] Whole = { "もう一度", "読み解" };
+
+        private static bool InWord(string text, int i)
+        {
+            foreach (string word in Whole)
+            {
+                int at = text.LastIndexOf(word, System.Math.Min(text.Length - 1, i + word.Length - 1), System.StringComparison.Ordinal);
+                if (at >= 0 && at <= i && i < at + word.Length - 1) return true;
+            }
+            return false;
+        }
 
         private static void Append(StringBuilder sb, string text, int from, int to)
         {

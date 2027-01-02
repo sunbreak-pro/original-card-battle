@@ -24,6 +24,11 @@ namespace Trial.Meta
         private RectTransform _content;
         private CampPackItem _read;
 
+        // What the keys stand on is found again by its name after a choice redraws the pack: a thing taken out moves the others up.
+        private readonly Dictionary<string, Focusable> _named = new Dictionary<string, Focusable>(StringComparer.Ordinal);
+        private string _next;
+        private Vector2 _drawnAt;
+
         /// <param name="take">The run carries what was chosen; called after <see cref="CampPack.Take"/>.</param>
         public CampPackView(RectTransform parent, CampPack pack, SceneClock clock, MetaSound sound, Action take, Action close)
         {
@@ -53,8 +58,12 @@ namespace Trial.Meta
 
         private void Draw()
         {
-            int focused = _scope.Items.ToList().IndexOf(Focus.InScope(_scope));
+            Focusable focused = Focus.InScope(_scope);
+            string stands = focused == null ? null : _next ?? _named.FirstOrDefault(n => n.Value == focused).Key;
+            _next = null;
             _scope.Clear();
+            _named.Clear();
+            Hit.PointerStage(out _drawnAt);
             if (_content) Ui.Remove(_content);
             _content = Ui.Div(_board, "content", 0f, 0f, CampPack.Board.W, CampPack.Board.H);
             TextStyle onPaper = StoneArt.Display(26f, PackArt.PaperInk), onLeather = StoneArt.Display(26f, Cream);
@@ -69,7 +78,7 @@ namespace Trial.Meta
             for (int i = 0; i < CampPack.ConsumableSlots; i++) DrawSlot(false, i, _pack.Consumables, CampPack.ConsumableSlots, consumables);
             DrawButton(CampPack.TakeWord, CampPack.TakeX, CampPack.TakeW, StonePlate.Pale, Take);
             DrawButton(CampPack.CloseWord, CampPack.CloseX, CampPack.CloseW, StonePlate.Plain, _close);
-            if (focused >= 0 && focused < _scope.Items.Count) Focus.Set(_scope.Items[focused]);
+            if (stands != null && _named.TryGetValue(stands, out Focusable again)) Focus.Set(again);
         }
 
         private void Head(string words, TextStyle style, (float X, float Y) at) => Label.Make(_content, words, style, at.X, at.Y, null, null, "head");
@@ -83,7 +92,7 @@ namespace Trial.Meta
             void Leather(bool on)
             {
                 Ui.Clear(frame);
-                CardPictures.Frame(frame, 0f, 0f, CampPack.FrameSize, chosen || on, !item.Locked);
+                CardPictures.Frame(frame, 0f, 0f, CampPack.FrameSize, chosen || on, true);
                 CardPictures.Icon(frame, PlaceArt.Item(item.Id), inside, inside, CampPack.FramePicture);
             }
             Leather(false);
@@ -98,14 +107,13 @@ namespace Trial.Meta
             if (chosen) CardPictures.Tick(el, textX + nw + 5f, 4f, 20f, PackArt.PaperRust);
             if (item.Count > 1) Label.Make(el, "×" + item.Count.ToString(CultureInfo.InvariantCulture), StoneArt.Number(20f, PackArt.PaperRust).WithLineHeight(28f), textX + nw + 28f, 0f, null, null);
             Label.Make(el, item.Effect, effect, textX, name.LineHeight, w, 2f * effect.LineHeight);
-            if (item.Locked) UiNode.Of(el).Opacity = .5f;
             void Light(bool on)
             {
                 if (!el) return;
-                Leather(on && !item.Locked);
+                Leather(on);
                 Read(on ? item : null);
             }
-            Hold(el, Light, () => Put(item.Id));
+            Hold("item " + item.Id, el, Light, () => Put(item.Id));
         }
 
         private void DrawSlot(bool tool, int index, IReadOnlyList<string> held, int of, IReadOnlyList<CampPackItem> items)
@@ -122,7 +130,7 @@ namespace Trial.Meta
             }
             Leather(false);
             if (item == null) return;
-            Hold(el, on =>
+            Hold("slot " + tool + index, el, on =>
             {
                 if (!el) return;
                 Leather(on);
@@ -131,16 +139,27 @@ namespace Trial.Meta
             {
                 _sound.Play("uiClick");
                 _pack.TakeOut(tool, index);
+                _next = "item " + item.Id;
                 Later();
             });
         }
 
-        private void Hold(RectTransform el, Action<bool> light, Action press)
+        private void Hold(string name, RectTransform el, Action<bool> light, Action press)
         {
             ClickArea area = ClickArea.On(el);
-            area.HoverChanged += light;
+            area.HoverChanged += on =>
+            {
+                // A pointer left lying on the pack is no choice while the keys choose.
+                if (on && Focus.InScope(_scope) != null && Hit.PointerStage(out Vector2 at) && at == _drawnAt) return;
+                light(on);
+            };
             area.Click += _ => press();
-            _scope.Add(el, press, light, () => true);
+            Action<bool> ring = CardPictures.Ring(el);
+            _named[name] = _scope.Add(el, press, on =>
+            {
+                light(on);
+                ring(on);
+            }, () => true);
         }
 
         private void DrawButton(string word, float x, float w, StonePlate plain, Action press)
@@ -150,7 +169,7 @@ namespace Trial.Meta
             TextStyle st = StoneArt.Display(28f, plain == StonePlate.Pale ? StoneArt.Paper : StoneArt.Ink);
             float tw = Ocb.TextWidth(word, st);
             Label.Make(el, word, st, (w - tw) / 2f, (CampPack.ButtonH - st.LineHeight) / 2f, tw + 2f, st.LineHeight);
-            Hold(el, on =>
+            Hold(word, el, on =>
             {
                 if (plate && plain == StonePlate.Plain) plate.Art = StoneArt.Plate(on ? StonePlate.Hot : plain);
                 else if (el) UiNode.Of(el).Filter = new ColorFilter(on ? 1.08f : 1f);
@@ -208,6 +227,15 @@ namespace Trial.Meta
                 case " ":
                     if (Focus.InScope(_scope) != null) return false;
                     if (!e.Repeat) Take();
+                    return true;
+                case "Tab":
+                    Focus.MoveTab(e.ShiftKey);
+                    return true;
+                case "ArrowLeft":
+                case "ArrowRight":
+                case "ArrowUp":
+                case "ArrowDown":
+                    Focus.MoveArrow(e.Key);
                     return true;
                 default: return KeyStack.ModalSwallow(e);
             }

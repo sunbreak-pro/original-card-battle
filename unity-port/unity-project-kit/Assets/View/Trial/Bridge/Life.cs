@@ -301,6 +301,11 @@ namespace Trial.Bridge
             return JsonNumber.TryInt(p, out int n) && n > 0 ? n : 0;
         }
 
+        /// <summary>The 旅人の書き置き the lives before read, from the journal the life sets out with.</summary>
+        public static int LettersRead(LifeStartData start) =>
+            (start?.Journal as JsonObject)?["Events"] is IList events
+                ? events.OfType<JsonObject>().Count(e => e["Accepted"] is true && LandmarkDeeds.IsLetter(e["Name"] as string, e["Text"] as string)) : 0;
+
         /// <summary>
         /// The 走り書き of a life: the ones its start carries (a survivor's journal: start.journal.Scribbles) and the ones
         /// the life holds already (<paramref name="saved"/>: the save's list, which a taken trace adds to), each once (the
@@ -400,6 +405,7 @@ namespace Trial.Bridge
                 CarvingKnown = carvingKnown, // a wood hides its carving, so the map cannot tell
                 Calendar = calendar ?? CalendarState.Fresh,
                 DeepestBefore = deepestBefore,
+                LettersRead = LettersRead(start),
                 MovesTire = start.PicksGrowth,
                 PicksGrowth = start.PicksGrowth,
                 DayAndNight = start.DayAndNight,

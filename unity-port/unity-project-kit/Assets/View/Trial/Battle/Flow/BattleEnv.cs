@@ -597,6 +597,9 @@ namespace Trial.Battle
         /// <summary>Unity addition: night or day on the layer's clock, for the backdrop; null where no time runs (the dream's practice, layer 7).</summary>
         public bool? Night { get; }
 
+        /// <summary>The boss that comes on the last night, when the layer's time is up: its lights are red (battle-visual-v1.md §4.16).</summary>
+        public bool Raging { get; set; }
+
         /// <summary>The scene's console.error.</summary>
         public IBattleLog Log { get; }
 

@@ -85,6 +85,7 @@ namespace DungeonCore
                 if (!LayerEvents.HasChoice(kind)) throw new ExplorationRuleException($"{kind} asks for nothing an offer could stand in for");
                 state = state.With(loadout: state.Loadout.Spend(offerSlot, out _));
             }
+            if (LandmarkEvents.IsOne(kind)) throw new ArgumentException($"{kind} is the session's to resolve", nameof(kind));
             EventForm form = EventForm.At(state.Map, state.CurrentNodeId);
             switch (kind)
             {
@@ -109,6 +110,23 @@ namespace DungeonCore
                 default:
                     throw new ArgumentException($"no such event {kind}", nameof(kind));
             }
+        }
+
+        /// <summary>The stamina and the time a landmark's event takes (<see cref="LandmarkEvents"/>).</summary>
+        public static ExplorationState Spend(ExplorationState state, int stamina, int moves)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            if (state.IsOver || stamina > state.Stamina) throw new ExplorationRuleException("the run is over, or too tired");
+            LayerClock? clock = state.Clock;
+            for (int i = 0; i < moves; i++) clock = clock?.Tick();
+            return state.With(stamina: state.Stamina - stamina, clock: clock);
+        }
+
+        /// <summary>An enemy comes to a place whose event was being looked at: it holds a 戦闘 now.</summary>
+        public static ExplorationState Ambush(ExplorationState state, int nodeId)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            return state.With(map: state.Map.TurnToFight(nodeId));
         }
 
         /// <summary>

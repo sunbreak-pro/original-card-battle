@@ -38,7 +38,7 @@ namespace DungeonCore
         public static int RestPercent(ExplorationState state)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
-            return state.Clock == null ? RestHpPercent : state.Clock.IsNight ? SleepHpPercent : 0;
+            return state.Clock == null ? RestHpPercent : state.Clock.CanSleep ? SleepHpPercent : 0;
         }
 
         /// <summary>HP a 休息 gives back at this maximum, before the maximum clamps it. The screen prints this.</summary>
@@ -113,8 +113,8 @@ namespace DungeonCore
                 nextStepFree,
                 movesTire,
                 baseMaxStamina,
-                clock: dayAndNight ? LayerClock.Start(loadout.EntryDayFree) : null,
-                lantern: lantern == null ? null : lantern with { Lit = 0 });
+                clock: dayAndNight ? LayerClock.Start(profile.Layer, loadout.EntryDayFree, lantern is { LongerStay: true }) : null,
+                lantern: lantern == null ? null : lantern with { Lit = 0, ReturnedDay = 0 });
 
             return Resolve(fresh, map.EntryId, RestChoice.Rest);
         }
@@ -128,10 +128,12 @@ namespace DungeonCore
         public static ExplorationState Step(ExplorationState state, int nodeId, RestChoice choice = RestChoice.Rest)
         {
             if (!CanStep(state, nodeId)) throw new ExplorationRuleException(WhyNoStep(state, nodeId));
-            if (state.MovesTire) state = state.With(stamina: Math.Max(0, state.Stamina - StaminaRules.MoveCost));
+            bool returns = CanReturn(state, nodeId);
+            if (returns) state = state.With(lantern: state.Lantern! with { ReturnedDay = state.Clock!.Day });
+            else if (state.MovesTire) state = state.With(stamina: Math.Max(0, state.Stamina - StaminaRules.MoveCost));
             if (BossComes(state, nodeId)) return Resolve(AfterMove(state, nodeId), state.Map.BossId, RestChoice.Rest);
             state = AfterMove(state, nodeId);
-            state = state.With(map: state.Map.Tread(state.CurrentNodeId, nodeId));
+            if (!returns) state = state.With(map: state.Map.Tread(state.CurrentNodeId, nodeId));
             if (state.HasResolved(nodeId)) return state.With(currentNodeId: nodeId);
             return Resolve(state, nodeId, choice);
         }
@@ -180,9 +182,15 @@ namespace DungeonCore
             if (state == null) throw new ArgumentNullException(nameof(state));
             return state.Phase == RunPhase.Exploring
                 && state.Dream == null
-                && state.Reach().Contains(nodeId)
+                && (state.Reach().Contains(nodeId) || CanReturn(state, nodeId))
                 && (state.HasResolved(nodeId) || !state.Calendar.IsExpired);
         }
+
+        /// <summary>Whether a step to this node would be the day's one way back, over any distance and without stamina, to a place reached on this layer.</summary>
+        public static bool CanReturn(ExplorationState state, int nodeId) =>
+            state.Phase == RunPhase.Exploring && state.Dream == null
+            && state.Lantern is { Returns: true } lantern && state.Clock is { } clock && lantern.ReturnedDay != clock.Day
+            && nodeId != state.CurrentNodeId && state.HasResolved(nodeId) && !state.Reach().Contains(nodeId);
 
         private static string WhyNoStep(ExplorationState state, int nodeId)
         {
@@ -342,7 +350,7 @@ namespace DungeonCore
             int hp = Math.Max(0, Math.Min(state.MaxHp, hpAfter));
             int stamina = Math.Max(0, Math.Min(state.MaxStamina, staminaAfter));
             if (hp == 0) return state.With(hp: hp, stamina: stamina, phase: RunPhase.Fallen);
-            if (state.MovesTire) stamina = Math.Min(state.MaxStamina, stamina + StaminaRules.WinRecovery);
+            if (state.MovesTire) stamina = Math.Min(state.MaxStamina, stamina + (state.Lantern?.WinStamina ?? StaminaRules.WinRecovery));
 
             if (!IsKingFight(state)) return state.With(hp: hp, stamina: stamina);
 
@@ -399,16 +407,16 @@ namespace DungeonCore
             int temp = state.TempMaxStaminaMod;
             int hp = state.Hp;
             int marks = state.TrainingMarks;
-            bool dreams = node.Kind == NodeKind.Rest && IsDark(state); // the dream's fire gives what the rest would
+            bool dreams = node.Kind == NodeKind.Rest && IsDark(state) && clock!.CanSleep; // the dream's fire gives what the rest would
 
             if (node.Kind == NodeKind.Rest && !dreams)
             {
-                if (clock is { IsNight: true } || state.Lantern != null) choice = RestChoice.Rest;
+                if (clock is { CanSleep: true } || state.Lantern != null) choice = RestChoice.Rest;
                 if (choice == RestChoice.Rest)
                 {
                     hp = Math.Min(state.MaxHp, hp + RestHeal(state));
                     temp = Clamp(temp + RestMaxStaminaBonus);
-                    if (clock is { IsNight: true }) clock = clock.ToMorning();
+                    if (clock is { CanSleep: true }) clock = clock.ToMorning();
                 }
                 else
                 {

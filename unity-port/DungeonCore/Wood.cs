@@ -85,7 +85,7 @@ namespace DungeonCore
             new WoodPlan(6, 4, 13, 6, 2, 1, 1) { Picture = 5, Entry = (0, 2), Shape = new[] { "######", ".#####", "####..", "..##.." } },
             // 泉 has no weight from here down (LayerEvents), so no water stands on these maps
             new WoodPlan(5, 3, 11, 4, 0, 2, 2) { Picture = 6, Entry = (0, 1) },
-            new WoodPlan(5, 5, 8, 3, 0, 1, 1) { Picture = 7, EntryWays = 2, ShowsBoss = true, Shape = new[] { ".###.", "#####", "#####", "#####", ".###." } },
+            new WoodPlan(3, 3, 6, 5, 0, 1, 1) { Picture = 7, Line = new[] { (1, 2), (0, 1), (0, 0), (1, 0), (2, 1), (1, 1) } },
         };
 
         /// <summary>
@@ -103,27 +103,27 @@ namespace DungeonCore
         /// <summary>The entry's cell; the middle one when none is given.</summary>
         public (int X, int Y)? Entry { get; init; }
 
-        /// <summary>How many paths leave the entry from the start, where it has the neighbours for them.</summary>
-        public int EntryWays { get; init; } = 4;
-
         /// <summary>The cells a place can stand in, a string a row with '#' for each; every cell when null.</summary>
         public IReadOnlyList<string>? Shape { get; init; }
 
         /// <summary>Neighbouring cells no path can join: rock stands between them on the picture.</summary>
         public IReadOnlyList<((int X, int Y) A, (int X, int Y) B)> Walls { get; init; } = Array.Empty<((int, int), (int, int))>();
 
-        /// <summary>The boss's place is on the map from the first day.</summary>
-        public bool ShowsBoss { get; init; }
+        /// <summary>
+        /// The cells of a map that is one road with no fork (2027-01-02 Koudai-san, layer 7), from the entry to the boss; they say
+        /// only which way each place lies from the one before, so two of them need not be neighbours. Null
+        /// on a map that grows. Every seed lays the same road, it is on the map from the start, and nobody strays off it.
+        /// </summary>
+        public IReadOnlyList<(int X, int Y)>? Line { get; init; }
+
+        public bool IsLine => Line != null;
 
         /// <summary>秘跡の彫り stands on this wood, behind <see cref="Wood.CarvingMark"/>.</summary>
         public bool HasCarving { get; init; }
 
-        internal (int X, int Y) EntryCell => Entry ?? (Columns / 2, Rows / 2);
+        internal (int X, int Y) EntryCell => Line?[0] ?? Entry ?? (Columns / 2, Rows / 2);
 
         internal int MaxDeadEnds => Math.Max(4, PlaceCount / 4);
-
-        /// <summary>A wood too small for two far dead ends keeps one, at any distance: the trace needs it.</summary>
-        internal bool IsTiny => PlaceCount < 11;
 
         public bool HasCell(int x, int y) => x >= 0 && x < Columns && y >= 0 && y < Rows && (Shape == null || Shape[y][x] == '#');
 
@@ -197,7 +197,7 @@ namespace DungeonCore
 
         public IReadOnlyList<WildPath> Paths { get; }
 
-        /// <summary>The dead end a trace stands on, off every route to the boss.</summary>
+        /// <summary>The dead end a trace stands on, off every route to the boss. On a road with no fork, one of its places.</summary>
         public int TracePlace { get; }
 
         public WildPlace Place(int id) => _byId[id];
@@ -209,7 +209,7 @@ namespace DungeonCore
         /// the place, or two cells off with an empty one between. A path that joins the two, shut or not, is the way instead.
         /// </summary>
         public IReadOnlyList<int> CutsFrom(int id) =>
-            _cuts.TryGetValue(id, out var known) ? known : _cuts[id] = CutsOf(Places, Paths, Place(id));
+            _cuts.TryGetValue(id, out var known) ? known : _cuts[id] = Plan.IsLine ? Array.Empty<int>() : CutsOf(Places, Paths, Place(id));
 
         private static IReadOnlyList<int> CutsOf(IReadOnlyList<WildPlace> places, IReadOnlyList<WildPath> paths, WildPlace from) =>
             places.Where(p => p.Scene != null && p.Id != from.Id && !paths.Contains(PathOf(from.Id, p.Id)) && Near(places, from, p)).Select(p => p.Id).ToList();
@@ -237,6 +237,7 @@ namespace DungeonCore
 
         public static Wood Grow(WoodPlan plan, ulong seed)
         {
+            if (plan.IsLine) return Lay(plan, seed, 0);
             // the seeds of lives that follow each other lie a whole number of the stream's steps apart, so without this mixing
             // the tries of one life run into the next one's and both settle on the same wood
             var rng = new SeededRng(new SeededRng(seed).NextUInt64());
@@ -248,6 +249,28 @@ namespace DungeonCore
             throw new InvalidOperationException($"seed {seed} grew no wood");
         }
 
+        /// <summary>What a place of the road is, in order; the grave marks the one normal fight on the way, or the trace.</summary>
+        private const int ChestStop = 1, FightStop = 2, MealStop = 3, ShrineStop = 4;
+
+        /// <summary>The road of a plan with a <see cref="WoodPlan.Line"/>. The seed says which pictures stand on it, and nothing else.</summary>
+        private static Wood Lay(WoodPlan plan, ulong seed, int shifts)
+        {
+            var rng = new SeededRng(new SeededRng(seed).NextUInt64());
+            int chest = LandmarkCount + WaterScenes + rng.NextInt(0, StoneScenes), meal = LandmarkCount + WaterScenes + StoneScenes + rng.NextInt(0, GrassScenes);
+            int last = plan.Line!.Count - 1;
+            int MarkAt(int id) => id == last ? BossMark : id switch
+            {
+                0 => EntryMark,
+                ChestStop => chest,
+                FightStop => GraveMark,
+                MealStop => meal,
+                ShrineStop => ShrineMark,
+                _ => throw new InvalidOperationException($"nothing is set for place {id} of the road"),
+            };
+            var places = plan.Line.Select((c, id) => new WildPlace(id, id, WildQuarter.Middle, false, c.X, c.Y, 0f, 0f, MarkAt(id))).ToList();
+            return new Wood(seed, plan, places, Enumerable.Range(0, last).Select(id => new WildPath(id, id + 1)).ToList(), FightStop, shifts);
+        }
+
         private static Wood? TryGrow(WoodPlan plan, ulong seed, IRng rng)
         {
             var entry = plan.EntryCell;
@@ -255,7 +278,6 @@ namespace DungeonCore
             var links = new Links();
 
             var ways = Steps.Select(s => (X: entry.X + s.X, Y: entry.Y + s.Y)).Where(c => plan.CanJoin(entry, c)).ToList();
-            while (ways.Count > plan.EntryWays) ways.RemoveAt(rng.NextInt(0, ways.Count));
             foreach (var next in ways)
             {
                 cells.Add(next);
@@ -432,7 +454,7 @@ namespace DungeonCore
         public WoodRecord AfterFall(ulong seed)
         {
             Wood was = Stand(WoodPlan.OfPicture(Picture));
-            Wood? now = was.Shifted(Seen.Where(s => s.Kind == NodeKind.Rest).Select(s => s.NodeId).ToList(), seed);
+            Wood? now = was.Shifted(Seen.Where(s => s.Kind == NodeKind.Rest || s.Kind == NodeKind.Event && LandmarkEvents.At(was.Place(s.NodeId), night: true) != null).Select(s => s.NodeId).ToList(), seed);
             if (now == null) return new WoodRecord(seed, picture: Picture);
             var places = now.Places.ToDictionary(p => (p.CellX, p.CellY));
             var seen = Seen.Where(s => s.Kind != NodeKind.Boss).Select(s =>

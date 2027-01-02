@@ -40,6 +40,9 @@ namespace Exploration
 
         /// <summary>The deepest layer an earlier life stood on (0: none): the depth column names the layers down to it (#1085).</summary>
         public int DeepestBefore { get; set; }
+
+        /// <summary>How many of 旅人の書き置き earlier lives read (LandmarkDeeds.Letters): this one goes on from there.</summary>
+        public int LettersRead { get; set; }
     }
 
     public sealed partial class ExplorationSession
@@ -201,7 +204,7 @@ namespace Exploration
                 case ScreenAction.DeclineEvent:
                 {
                     if (!HasPendingEvent) return false;
-                    if (action == ScreenAction.AcceptEvent && PendingEvent.Kind == EventKind.Shrine) return false; // it takes an offer or nothing
+                    if (action == ScreenAction.AcceptEvent && (PendingEvent.Kind == EventKind.Shrine || LandmarkEvents.IsOne(PendingEvent.Kind))) return false; // it takes an offer, a deed or nothing
                     var waiting = PendingEvent;
                     PendingEvent = null;
                     ResolveEvent(waiting.NodeId, waiting.Kind, action == ScreenAction.AcceptEvent);
@@ -220,9 +223,12 @@ namespace Exploration
                     return true;
                 }
 
+                case ScreenAction.DoDeed:
+                    return DoDeed(arg);
+
                 case ScreenAction.OfferItem:
                 {
-                    if (!HasPendingEvent || !SlotOf(arg, out int offer) || offer < 0 || offer >= State.Loadout.Consumables.Count) return false;
+                    if (!HasPendingEvent || LandmarkEvents.IsOne(PendingEvent.Kind) || !SlotOf(arg, out int offer) || offer < 0 || offer >= State.Loadout.Consumables.Count) return false;
                     var waiting = PendingEvent;
                     PendingEvent = null;
                     ResolveEvent(waiting.NodeId, waiting.Kind, true, offer);
@@ -491,9 +497,9 @@ namespace Exploration
         }
 
         /// <summary>Records an event the core changes nothing for.</summary>
-        private void Keep(int nodeId, EventKind kind, IReadOnlyList<string> lines, ChestFind found)
+        private void Keep(int nodeId, EventKind kind, IReadOnlyList<string> lines, ChestFind found, IReadOnlyList<string> record = null)
         {
-            Events = Events.Append(new EventOutcome(State.Profile.Layer, nodeId, kind, ExplorationText.EventName(kind), true, lines, found.Cards, found.Consumables, found.Pages)).ToList();
+            Events = Events.Append(new EventOutcome(State.Profile.Layer, nodeId, kind, ExplorationText.EventName(kind), true, lines, found.Cards, found.Consumables, found.Pages, record)).ToList();
             Receive(found.Consumables, Events.Count - 1);
             EventState = State;
         }

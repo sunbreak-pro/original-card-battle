@@ -12,7 +12,7 @@ namespace Trial.Meta
     internal static class PlacePin
     {
         private const float H = 60f, PadLeft = 12f, PadRight = 24f, Icon = 40f, IconGap = 8f, BadgeSize = 32f, BadgeOut = 12f;
-        private const float SlipW = 330f, SlipPadX = 22f, SlipPadY = 16f, SlipGap = 10f, Edge = 20f;
+        private const float SlipW = 460f, SlipPadX = 22f, SlipPadY = 16f, SlipGap = 10f, Edge = 20f;
         private const string BadgeCss = "box-sizing: border-box; background: #e8a84c; border-radius: 16px; box-shadow: 0 0 0 2px #1c140c;";
 
         /// <param name="called">The plate is the pale stone, because something waits on the place.</param>
@@ -41,7 +41,8 @@ namespace Trial.Meta
             {
                 if (plate && !called) plate.Art = StoneArt.Plate(on ? StonePlate.Hot : StonePlate.Plain);
                 else if (pin) UiNode.Of(pin).Filter = new ColorFilter(on ? 1.08f : 1f);
-                if (slip) Ui.Remove(slip);
+                // Not detached: this also runs while the whole scene is taken down, and its children must not change then.
+                if (slip) UnityEngine.Object.Destroy(slip.gameObject);
                 slip = on && parent ? Slip(parent, line(), x, y) : null;
             }
             foreach (ClickArea a in new[] { ClickArea.On(area), ClickArea.On(pin) })

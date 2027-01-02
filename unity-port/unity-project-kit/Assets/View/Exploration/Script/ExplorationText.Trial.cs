@@ -35,6 +35,11 @@ namespace Exploration
             EventKind.HeavyChest => "重い宝箱",
             EventKind.StrangeMeal => "特殊な食事",
             EventKind.Shrine => "石の祭壇",
+            EventKind.WolfStatue => "狼の石像",
+            EventKind.CarvedStone => "渦の彫られた立石",
+            EventKind.StuckSword => "突き立った剣",
+            EventKind.LeftTent => "誰かの天幕",
+            EventKind.OwlStatue => "梟の石像",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -112,6 +117,11 @@ namespace Exploration
             EventKind.HeavyChest => $"{place}のそばに、鉄の箱が半分埋まっている。ふたは重く、力まかせに開ければ、あたりに音が響きそうだ。",
             EventKind.StrangeMeal => $"{place}のそばに、湯気の立つ椀が置かれている。あたりには誰もいない。",
             EventKind.Shrine => $"{place}に、空の椀がのっている。灯を近づけると、椀の底が薄く光った。",
+            EventKind.WolfStatue => "狼の石像が、森の一方をにらんでいる。",
+            EventKind.CarvedStone => "立石に、剣を使う人の足の運び方が彫られている。",
+            EventKind.StuckSword => "長く使われた剣が、岩に刺さったまま残っている。",
+            EventKind.LeftTent => "誰もいない天幕がある。中に、旅人の荷物と書き置きが残っている。",
+            EventKind.OwlStatue => "梟の石像の目が光っている。灯を近づけると、光が強くなった。",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -134,6 +144,8 @@ namespace Exploration
         public const string LookLabel = "水面をのぞく", LookNote = "この層の主の動きを 1 つ、手記に書く",
             LeaveEvent = "立ち去る", NothingChanges = "何も変わらない",
             ChestLoud = "音を聞いて、手ごわい敵が寄ってくる", ChestQuiet = "手ごわい敵は寄ってこない";
+
+        public const string NothingToDo = "いまの灯とスタミナでは、できることがない";
 
         public static string LightLabel(int light) => $"灯を {light} つ供える";
 

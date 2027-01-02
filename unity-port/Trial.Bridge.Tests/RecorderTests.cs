@@ -129,12 +129,14 @@ namespace Trial.Bridge.Tests
                 "S.EncounterOf",      // the journal intel's read of the fight a wood drew
                 "S.IsSeen", "S.IsRemembered", "S.CanLand", "S.IsKnown", "S.IsScene", "S.DriftTo", // what the screen builder asks of a wood (trial screens read NodePanel)
                 "S.HasSurveyed",      // #107: LifeJournal's read of the session (trial screens read Surveyed)
+                "E.LeavesEmber",       // the app reads it as the boss falls (FallWords.EmberTaken)
                 "E.RankUpsByFight", "E.RankUpsOfLastFight", // #910: the win result card reads the 段 before Return writes them
                 "S.NextLayer",        // #888: the layer below on the life's route (TryDescend's read)
             };
             var internalCalls = new HashSet<string>(StringComparer.Ordinal)
             {
-                "E.TakeChest", "E.TakeSurvey", "E.GiveLight", "E.CanGlimpse", "E.Glimpse",                                  // the session's Keeper
+                "E.TakeChest", "E.TakeSurvey", "E.GiveLight", "E.CanGlimpse", "E.Glimpse",
+                "E.LacksTechnique", "E.LearnAt", "E.Bless", "E.CarvedAt", "E.Practise", "E.ItemAt",                                  // the session's Keeper
                 "S.ReportBattle", "S.SpendTrainingMark", "S.Receive", "S.TurnDownFind", "S.OfferProof", // the Expedition's own calls on its session
                 "B.TryFinish",                                                   // RecordedBattle.TryFinish logs it as B.Finish
                 "S.TakeConsumable",                                              // #651: the Expedition's own call (Stow / SwapConsumable)
@@ -229,7 +231,7 @@ namespace Trial.Bridge.Tests
             ReplayTable t = Recorder.TrialTable();
             Assert.That(t.Keys.Except(ReplayTable.Standard().Keys), Is.EqualTo(new[]
             {
-                "E.ChooseCommands", "E.CloseResult", "E.CloseTaken", "E.Inherit", "E.LearnChain", "E.LightLantern", "E.LightMark",
+                "E.ChooseCommands", "E.CloseResult", "E.CloseTaken", "E.FightAgain", "E.Inherit", "E.LearnChain", "E.LightLantern", "E.LightMark",
                 "E.Overlook", "E.PackSupplies", "E.PlaceEmber", "E.PourLight", "E.PullSword", "E.Raise", "E.ReadMove", "E.RestAtFire", "E.SeeBossWay", "E.ShowTaken", "E.StockSupply", "E.TakeItem", "E.TakeShards", "E.Wake",
             }));
             Assert.That(ReplayTable.Shared.Has("E", "Inherit"), Is.False);

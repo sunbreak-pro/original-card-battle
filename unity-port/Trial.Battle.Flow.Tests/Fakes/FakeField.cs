@@ -206,6 +206,14 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public Promise FadeFoot(UnitSide side, float ms, int unit = -1) => Wait(ms).Then(() => SetDown(side, true, unit));
         public Promise DimFeet(float ms) => Wait(ms);
 
+        public readonly List<float> AirCleared = new List<float>();
+
+        public Promise ClearAir(float ms)
+        {
+            AirCleared.Add(ms);
+            return Wait(ms);
+        }
+
         public Promise Bump(UnitSide side, int dir, float ms, int unit = -1)
         {
             Bumps.Add((side, dir));

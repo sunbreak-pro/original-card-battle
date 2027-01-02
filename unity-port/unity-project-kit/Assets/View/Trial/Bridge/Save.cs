@@ -91,7 +91,7 @@ namespace Trial.Bridge
 
         /// <summary>The stored keys, in the JS order.</summary>
         public static readonly IReadOnlyList<string> Keys =
-            Array.AsReadOnly(new[] { "speed", "shortFx", "master", "effects", "ambience", "muted", "lineage", "traceWaits", "seats", "seatSets", "music" });
+            Array.AsReadOnly(new[] { "speed", "shortFx", "master", "effects", "ambience", "muted", "lineage", "traceWaits", "seats", "seatSets", "music", "order" });
 
         /// <summary>The battle speed as the multiplier (1, 1.25 or 1.5; anything else reads as the default step).</summary>
         public double Speed { get; set; } = DefaultSpeed;
@@ -114,6 +114,9 @@ namespace Trial.Bridge
 
         /// <summary>Which of its arrangements each 流派 has in use (<see cref="TechniquePrep.SetsInUse"/>).</summary>
         public IReadOnlyDictionary<string, int> SeatSets { get; set; } = new Dictionary<string, int>();
+
+        /// <summary>The order 「技一覧」 was left in.</summary>
+        public ListOrderKind Order { get; set; } = ListOrderKind.Filed;
 
         /// <summary>Whether a traced line waits for 「発動」; otherwise it goes off as the button is released.</summary>
         public bool TraceWaits { get; set; } = true;
@@ -172,6 +175,8 @@ namespace Trial.Bridge
             if (partial.TryGet("music", out object music) && JsonNumber.TryDouble(music, out double tune)) Music = tune;
             if (partial.TryGet("lineage", out object lineage) && lineage is string l && CommandKit.IsLineage(l)) Lineage = l;
             if (partial.TryGet("traceWaits", out object waits) && waits is bool w) TraceWaits = w;
+            if (partial.TryGet("order", out object order) && order is string named)
+                Order = new[] { ListOrderKind.Kana, ListOrderKind.Number }.FirstOrDefault(k => WordOf(k) == named);
             if (partial.TryGet("seats", out object seats) && seats is JsonObject kept)
                 Seats = kept.Keys.Where(k => TechniquePrep.IsKey(k) && kept[k] is IList)
                     .ToDictionary(k => k, k => (IReadOnlyList<string>)((IList)kept[k]).Cast<object>().Select(id => id as string).ToList());
@@ -179,6 +184,9 @@ namespace Trial.Bridge
                 SeatSets = used.Keys.Where(k => CommandKit.IsLineage(k) && JsonNumber.TryDouble(used[k], out _))
                     .ToDictionary(k => k, k => JsonNumber.TryDouble(used[k], out double set) ? (int)set : 0);
         }
+
+        // The prototype's words for them (pick.js, ORDERS).
+        private static string WordOf(ListOrderKind order) => order == ListOrderKind.Kana ? "kana" : order == ListOrderKind.Number ? "num" : "kind";
 
         /// <summary>Object.assign(settings, other): every value, Reverb included.</summary>
         public void Assign(TrialSettings other)
@@ -195,6 +203,7 @@ namespace Trial.Bridge
             TraceWaits = other.TraceWaits;
             Seats = other.Seats;
             SeatSets = other.SeatSets;
+            Order = other.Order;
             Reverb = other.Reverb;
         }
 
@@ -226,6 +235,7 @@ namespace Trial.Bridge
             foreach (KeyValuePair<string, int> used in SeatSets) sets[used.Key] = used.Value;
             o["seatSets"] = sets;
             o["music"] = Music;
+            o["order"] = WordOf(Order);
             return o;
         }
     }

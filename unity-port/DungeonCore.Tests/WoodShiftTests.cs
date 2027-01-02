@@ -26,7 +26,7 @@ public class WoodShiftTests
     }
 
     [Test]
-    public void AFallKeepsWhereTheEventsAre_AndMovesTheBoss([Range(1, 7)] int picture)
+    public void AFallKeepsWhereTheEventsAre_AndMovesTheBoss([Range(1, 6)] int picture)
     {
         int changes = 0;
         foreach ((Wood was, Wood now, _) in Changes(picture))
@@ -44,6 +44,28 @@ public class WoodShiftTests
             Assert.That(now.Shifts, Is.EqualTo(was.Shifts + 1));
         }
         Assert.That(changes, Is.GreaterThan(30), "a new wood is the rare way out");
+    }
+
+    [Test]
+    public void AFallLeavesTheOneRoadAsItIs_AndTurnsWhatItsEventsGive()
+    {
+        LayerProfile layer = Lair.Of(Lair.KingLayer, Region.Dragon);
+        LayerMap map = WildMap.Of(layer, 4);
+        Wood road = map.Wood!;
+        foreach (WildPlace p in road.Places.Skip(1)) map = map.Remember(p.Id);
+        WoodRecord after = map.Record!.AfterFall(9);
+        Assert.That(after.Changed!.Places, Is.EqualTo(road.Places));
+        Assert.That(after.Changed.Paths, Is.EqualTo(road.Paths));
+        LayerMap next = WildMap.Of(layer, 4, after);
+        foreach (int id in new[] { 1, 3 })
+        {
+            Assert.That(WildRules.HiddenEvent(next.Wood!.Place(id), after), Is.EqualTo(road.Place(id).Scene));
+            Assert.That(EventForm.At(next, id).Turn, Is.Not.EqualTo(EventForm.At(map, id).Turn));
+        }
+        var places = road.Places.Select(p => (p.CellX, p.CellY, p.OffX, p.OffY, p.Mark)).ToList();
+        Assert.That(Wood.Restore(road.Plan, 4, 1, places, road.Paths).Places, Is.EqualTo(road.Places));
+        places[1] = (places[1].CellX, places[1].CellY, 0f, 0f, 5);
+        Assert.That(() => Wood.Restore(road.Plan, 4, 1, places, road.Paths), Throws.ArgumentException);
     }
 
     [Test]

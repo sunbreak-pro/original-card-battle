@@ -134,8 +134,8 @@ namespace Trial.Bridge
         /// <summary>Night or day on the layer; null where the days of a life are counted.</summary>
         public bool? Night => Clock?.IsNight;
 
-        /// <summary>The band's calendar on a screen of the exploration: its layer's time, or the days of a life by the calendar.</summary>
-        public static HeaderCalendar Of(global::Exploration.ExplorationScreen screen) => screen.Clock != null
+        /// <summary>The band's calendar on a screen of the exploration: its layer's time, or the days of a life by the calendar. Null where time does not pass.</summary>
+        public static HeaderCalendar Of(global::Exploration.ExplorationScreen screen) => screen.Clock is { IsStill: true } ? null : screen.Clock != null
             ? new HeaderCalendar { Clock = screen.Clock, Stands = screen.TimeStands }
             : Of(screen.DaysLeft, screen.CalendarFrozen, screen.CalendarNote);
 
@@ -143,14 +143,14 @@ namespace Trial.Bridge
         private bool Stands;
 
         /// <summary>「2/3」, the day on the layer, or 「残り 87 日」.</summary>
-        public HeaderFigure Figure => Clock == null ? HeaderBand.DaysFigure(DaysLeft) : HeaderBand.OutOf(Clock.Day, DungeonCore.LayerClock.Days);
+        public HeaderFigure Figure => Clock == null ? HeaderBand.DaysFigure(DaysLeft) : HeaderBand.OutOf(Clock.Day, Clock.Days);
 
         /// <summary>The sun by day and the moon by night; the calendar where the days of a life are counted.</summary>
         public string Picture => Clock != null ? (Clock.IsNight ? HeaderBand.Pictures.Night : HeaderBand.Pictures.Sun)
             : Frozen ? HeaderBand.Pictures.CalendarStill : HeaderBand.Pictures.Calendar;
 
         /// <summary>What the moves left run to, drawn small before their count (<see cref="ShownNote"/>); null: nothing counts down.</summary>
-        public string NextPicture => Clock == null || Clock.IsOver || Stands ? null : Clock.IsNight ? HeaderBand.Pictures.Sun : HeaderBand.Pictures.Night;
+        public string NextPicture => Clock == null || Clock.IsOver || Stands ? null : Clock.IsNight && Clock.HasDaylight ? HeaderBand.Pictures.Sun : HeaderBand.Pictures.Night;
 
         /// <summary>What a hover says: the time in words.</summary>
         public IReadOnlyList<string> Words => Clock == null ? new[] { Figure.Text, ShownNote }.Where(l => l.Length > 0).ToArray()

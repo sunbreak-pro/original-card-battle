@@ -41,7 +41,8 @@ namespace Trial.Kit
             return right - (NameGap + Pad) * scale;
         }
 
-        private static Rgba ToneOf(string icon, bool paper)
+        /// <summary>A number's colour by its icon, on a dark stone or a light one.</summary>
+        public static Rgba ToneOf(string icon, bool paper)
         {
             switch (icon)
             {

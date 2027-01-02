@@ -187,6 +187,9 @@ namespace Trial.Bridge.Tests
             Assert.That(map.Words, Is.EqualTo(new[] { "1 日目の昼", "夜まであと 2 回" }), "a hover says them");
             HeaderCalendar night = HeaderCalendar.Of(new global::Exploration.ExplorationScreen { Clock = new DungeonCore.LayerClock(4) });
             Assert.That((night.Picture, night.Figure.Text, night.NextPicture, night.ShownNote), Is.EqualTo(("night", "1/3", "sun", "3")));
+            HeaderCalendar dark = HeaderCalendar.Of(new global::Exploration.ExplorationScreen { Clock = new DungeonCore.LayerClock(4, 5) });
+            Assert.That((dark.Picture, dark.NextPicture, dark.ShownNote), Is.EqualTo(("night", "night", "2")), "no sun on layer 5");
+            Assert.That(HeaderCalendar.Of(new global::Exploration.ExplorationScreen { Clock = new DungeonCore.LayerClock(0, 7) }), Is.Null, "time does not pass on layer 7");
             HeaderCalendar battle = map.Shortened();
             Assert.That(battle.ShownNote, Is.EqualTo("2"));
             Assert.That(battle.Figure.Text, Is.EqualTo(map.Figure.Text));

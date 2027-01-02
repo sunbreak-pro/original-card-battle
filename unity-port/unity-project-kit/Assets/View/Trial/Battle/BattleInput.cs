@@ -218,6 +218,7 @@ namespace Trial.Battle
             if (!SceneKey(e)) return false; // not the scene's: Shift, Ctrl, Alt, F-keys … pass on and prove nothing
             _s.Overlays.SettingsClosed(); // one of the scene's keys reached it: no modal overlay is up
             string k = e.Key;
+            if (!e.Repeat && Player.SkipOpening()) return true;
             if (Player.State == BattlePlayerState.Over)
             {
                 // The pile list (finish() closes it; a list opened since) closes before Esc moves past the result.
@@ -328,6 +329,7 @@ namespace Trial.Battle
             if (Player == null) return;
             _s.Overlays.SettingsClosed(); // a click reached the scene: no modal overlay is up
             if (Player.State == BattlePlayerState.Over) { Player.SkipResult(); return; }
+            if (Player.SkipOpening()) return;
             _downWhileAsked = Player.State == BattlePlayerState.Idle;
             if (_downWhileAsked) _lastAskedPointer = Real.Now;
             if (p.Button == 0 && Player.CanFastForward() && !IsControl(p))

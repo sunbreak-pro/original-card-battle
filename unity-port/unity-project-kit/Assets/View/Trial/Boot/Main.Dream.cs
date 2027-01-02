@@ -46,9 +46,11 @@ namespace Trial.Boot
                 },
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.LineageSave),
                 OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),
-                EnemyPicture = FigureArtShelf.IdleOf,
+                Enemies = new EnemyLooks(FigureArtShelf.IdleOf, FieldArt.DrawEnemyIn),
             })), "ocbg-hall");
         }
+
+        private (LiveLife, int) _summaryTold;
 
         private void ToDream()
         {
@@ -57,9 +59,13 @@ namespace Trial.Boot
             LiveLife live = Live;
             var stay = new RestStay(live.Expedition);
             _audio?.SetAmbience("hall", 1500);
+            // Told once on arriving, not again on coming back from a practice fight or 技一覧.
+            bool tells = _summaryTold != (live, stay.Layer);
+            _summaryTold = (live, stay.Layer);
             Show(host => DreamScene.Mount(host, Base(new DreamCtx
             {
                 Stay = stay,
+                Summary = tells ? LayerSummary.Of(live.Raw) : null,
                 OnWake = () =>
                 {
                     live.Expedition.Wake();
@@ -70,7 +76,7 @@ namespace Trial.Boot
                 OnPractice = id => Practise(id, live.Raw.Commands, stay).Then(() => { if (Live == live) ToDream(); }).Forget(),
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings),
                 OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),
-                EnemyPicture = FigureArtShelf.IdleOf,
+                Enemies = new EnemyLooks(FigureArtShelf.IdleOf, FieldArt.DrawEnemyIn),
             })), "ocbg-hall");
         }
 
@@ -80,17 +86,21 @@ namespace Trial.Boot
         private FallTold FallOnTheRoad(RecordedBattle battle)
         {
             Expedition raw = Live.Raw;
+            IReadOnlyList<string> Told() => FallWords.Lines(raw.Session.State.Profile.Layer, string.Join("と", battle.Raw.Fought.Last().Fight.EnemyIds.Distinct().Select(EnemyPages.NameOf)), raw.TechniqueRecord, raw.TaughtByFight);
             return new FallTold
             {
+                Again = () => raw.CanFightAgain ? FallWords.Again : null,
                 Lines = () =>
                 {
+                    // The run takes nothing in while the fight can still be fought again.
+                    if (raw.CanFightAgain) return new[] { Told()[0], FallWords.AgainLine };
                     // What the fight taught is known only once the run has taken it in.
                     if (raw.Battle != null && raw.Battle.Over)
                     {
                         Live.Expedition.Return();
                         Persist();
                     }
-                    return FallWords.Lines(raw.Session.State.Profile.Layer, string.Join("と", battle.Raw.Fought.Last().Fight.EnemyIds.Distinct().Select(EnemyPages.NameOf)), raw.TechniqueRecord, raw.TaughtByFight);
+                    return Told();
                 },
                 Button = FallWords.ToDream,
                 Hush = () => _audio?.SetMusic(null),

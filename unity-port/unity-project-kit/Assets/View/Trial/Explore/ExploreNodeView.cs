@@ -375,13 +375,13 @@ namespace Trial.Explore
         /// <summary>The sign brightens and dims; it does not grow or move.</summary>
         private const string SelectAnim = "ocb-breathe 2.6s ease-in-out infinite";
 
-        /// <summary>What a walked place held, or what is known before it is entered: a trace, and a rest found on an earlier walk.</summary>
+        /// <summary>What a walked place held, or what is known before it is entered: a trace, a rest found on an earlier walk, and an elite 狼の石像 showed.</summary>
         private void DrawBadge(NodePanel n, Rgba iconColor)
         {
             if (_badge) Ui.Remove(_badge);
             _badge = null;
             bool walked = n.Standing != NodeStanding.Far && n.Standing != NodeStanding.Reachable;
-            if (n.Kind == NodeKind.Unknown || n.Kind == NodeKind.Boss || !(walked || n.Kind == NodeKind.Trace || n.Kind == NodeKind.Rest)) return;
+            if (n.Kind == NodeKind.Unknown || n.Kind == NodeKind.Boss || !(walked || n.Kind == NodeKind.Trace || n.Kind == NodeKind.Rest || n.Kind == NodeKind.Elite)) return;
             const float size = WildLook.BadgeSide, icon = WildLook.BadgeIcon;
             _badge = BoxGraphic.Make(Lift, BadgeCss, _w / 2f + WildLook.BadgeX, _h / 2f + WildLook.FootDown(Kind) - WildLook.BadgeUp, size, size, "ocbg-explore-badge").rectTransform;
             Icon = ExploreIcons.Ico(_badge, n.Kind, icon, iconColor);

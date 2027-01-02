@@ -501,6 +501,15 @@ namespace Trial.Battle
             return s.rectTransform;
         }
 
+        /// <summary>An enemy's vector figure as large as <paramref name="box"/> holds, standing on its foot; all in one dark colour for a shade (an opaque one: where its parts overlap nothing may show).</summary>
+        public static void DrawEnemyIn(RectTransform parent, string id, RectF box, bool shade)
+        {
+            FigureArtDef def = FigureDef(SilhouetteOf(UnitSide.Enemy, id, 1));
+            float h = Math.Min(box.H, def.W > 0f ? box.W * def.H / def.W : box.H);
+            RectTransform figure = DrawFigure(parent, def, new DrawFigureOpts { ScaleTo = h, Foe = true, Fill = shade ? "#090a0a" : null, Rim = shade ? "transparent" : null });
+            Ui.Place(figure, box.X + (box.W - def.W * h / def.H) / 2f, box.Y + box.H - h);
+        }
+
         /// <summary>SHIELD_PATH: ProceduralArt.Shield's outline (straight top, pointed bottom) in a 64×72 box.</summary>
         // js: scenes/battle/field/art.js:238
         public const string ShieldPath = "M3 2 H61 V31 C61 50 46 63 32 70 C18 63 3 50 3 31 Z";

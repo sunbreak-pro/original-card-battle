@@ -10,7 +10,7 @@ namespace Trial.Bridge
             EventKind.Spring => "sfx_ev_water",
             EventKind.HeavyChest => "sfx_ev_chest",
             EventKind.StrangeMeal => "sfx_ev_meal",
-            EventKind.Shrine => "sfx_ev_shrine",
+            EventKind.Shrine or EventKind.OwlStatue => "sfx_ev_shrine",
             _ => null,
         };
     }

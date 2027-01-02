@@ -188,6 +188,9 @@ namespace CommandCore
         /// <summary>The chains whose first part is a chain.</summary>
         public static readonly IReadOnlyList<ChainDef> OfChains = All.Where(c => IsChain(c.Parts[0])).ToList();
 
+        /// <summary>1 for a chain of techniques alone, and one more than the highest chain among its parts for the others.</summary>
+        public static int TierOf(ChainDef chain) => 1 + chain.Parts.Where(IsChain).Select(p => TierOf(Get(p))).DefaultIfEmpty(0).Max();
+
         /// <summary>The techniques a chain takes in all, in order.</summary>
         public static IReadOnlyList<string> Flatten(ChainDef chain)
         {
@@ -205,22 +208,26 @@ namespace CommandCore
                 "shadow", "月影流", CommandStance.Shifting,
                 new[] { "c_shadow", "c_swallow", "c_whirl", "c_arc", "c_moon", "g_storm", "g_eclipse", "g_sakuya", "g_fall" },
                 new[] { "rise", "shadow", "remain", "sew", "veil", "duck", "flurry", "fang", "haze" },
-                new[] { "rise", "flurry", "shadow", "remain", "veil", "duck" }),
+                new[] { "rise", "flurry", "shadow", "remain", "veil", "duck" },
+                new[] { "rise", "kesa", "shadow", "remain", "veil", "duck" }),
             new LineageDef(
                 "iron", "鋼鉄流", CommandStance.IronWall,
                 new[] { "c_after", "c_hilt", "c_toss", "c_pierce", "g_crag", "g_fudo", "g_kongo" },
                 new[] { "pommel", "brush", "brace", "draw", "root", "iron", "parry", "deflect", "walk", "drop" },
-                new[] { "pommel", "brush", "brace", "iron", "parry", "deflect", "walk" }),
+                new[] { "pommel", "brush", "brace", "iron", "parry", "deflect", "walk" },
+                new[] { "kesa", "pommel", "brace", "focus", "iron", "parry" }),
             new LineageDef(
                 "water", "明水流", CommandStance.Water,
                 new[] { "c_flash", "c_retreat", "g_hien", "g_ebb", "g_mirror" },
                 new[] { "throw", "skip", "surge", "leap", "still", "ford", "wade", "divert", "calm", "rain", "float", "eddy" },
-                new[] { "throw", "skip", "surge", "leap", "still", "divert", "calm" }),
+                new[] { "throw", "skip", "surge", "leap", "still", "divert", "calm" },
+                new[] { "throw", "skip", "leap", "still", "divert", "calm" }),
             new LineageDef(
                 "moon", "烈火流", CommandStance.Moon,
                 new[] { "c_split", "c_crush", "c_three", "c_oni", "g_fall", "g_heaven", "g_blaze", "g_sun" },
                 new[] { "over", "trip", "step", "kindle", "close", "press", "spark", "scorch", "ember" },
-                new[] { "over", "trip", "spark", "step", "kindle", "close", "press" }),
+                new[] { "over", "trip", "spark", "step", "kindle", "close", "press" },
+                new[] { "over", "trip", "step", "kindle", "close", "press" }),
         };
 
         public static readonly IReadOnlyList<string> Common = new[] { "sweep", "kesa", "thrust", "focus", "breath", "yield", "knot" };
@@ -257,11 +264,18 @@ namespace CommandCore
 
         /// <summary>
         /// What a 流派 takes along by itself: the ones it starts with, the rest of its own, then the common ones, until each kind is
-        /// full. <paramref name="found"/> limits it to what is in hand; null for all.
+        /// full. <paramref name="found"/> limits it to what is in hand; null for all. With fewer places than twelve, its six come first.
         /// </summary>
-        public static IReadOnlyList<string> DeckOf(LineageDef lineage, IReadOnlyCollection<string>? found = null) =>
-            lineage.First.Concat(lineage.Commands).Concat(Common).Distinct().Where(id => found == null || IsHeld(new[] { lineage.Id }, id, found))
+        public static IReadOnlyList<string> DeckOf(LineageDef lineage, IReadOnlyCollection<string>? found = null, int slots = CommandRules.AllSlots)
+        {
+            var full = lineage.First.Concat(lineage.Commands).Concat(Common).Distinct().Where(id => found == null || IsHeld(new[] { lineage.Id }, id, found))
                 .GroupBy(id => CommandCatalog.Get(id).Kind).SelectMany(g => g.Take(CommandRules.SlotsPerKind)).ToList();
+            if (slots >= CommandRules.AllSlots) return full;
+            var deck = new List<string>();
+            foreach (string id in lineage.Six.Concat(full))
+                if (!deck.Contains(id) && CommandRules.Fits(deck.Append(id), slots)) deck.Add(id);
+            return deck;
+        }
 
         /// <summary>What the stance adds to the chain's blow, set off or used as a learned technique.</summary>
         public static int PowerFor(CommandStance stance, string chainId) =>

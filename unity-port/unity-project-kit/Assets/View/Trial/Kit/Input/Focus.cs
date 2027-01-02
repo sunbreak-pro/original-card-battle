@@ -5,6 +5,7 @@
 // - Only Tab moves the focus (the browser's default action of an unswallowed Tab: KeyStack calls MoveTab). It cycles
 //   through the focusable buttons of the top scope (a confirm card, a plate, the departure screen) in the order they
 //   were added (DOM order), skipping disabled and hidden ones, wrapping at the ends; Shift+Tab goes backwards.
+// - A card of things to choose may hand its arrow keys to MoveArrow, which the JS has no counterpart of.
 // - Any pointer press clears it (stage.js: `pointerdown` → tabFocus = null), and the focus ring goes away.
 // - So Current is always what stage.js calls tabFocus: a button Tab moved to. An unswallowed Enter presses it, an
 //   unswallowed Space presses it on release (KeyStack), and screens ask IsTabFocused / InScope for their own rules
@@ -197,6 +198,36 @@ namespace Trial.Kit
             }
             return false;
         }
+
+        /// <summary>An arrow key on a card of things to choose: the nearest focusable of the top scope that way, one far aside only when nothing else is, or the first one while none is focused.</summary>
+        public static bool MoveArrow(string key)
+        {
+            FocusScope s = Top;
+            Focusable cur = Current;
+            if (s == null) return false;
+            if (cur == null) return MoveTab(false);
+            Vector2 way = key == "ArrowLeft" ? Vector2.left : key == "ArrowRight" ? Vector2.right : key == "ArrowUp" ? Vector2.up : Vector2.down;
+            Vector2 from = Middle(cur);
+            Focusable best = null, wide = null;
+            float least = float.MaxValue, leastWide = float.MaxValue;
+            foreach (Focusable f in s.Items)
+            {
+                if (f == cur || !f.IsFocusable) continue;
+                Vector2 to = Middle(f) - from;
+                float along = to.x * way.x + to.y * way.y, aside = Math.Abs(to.x * way.y) + Math.Abs(to.y * way.x), cost = along + 3f * aside;
+                if (along <= .01f) continue;   // world units, about a hundred stage px each; a row stands level but for rounding
+                if (cost < leastWide) (wide, leastWide) = (f, cost);
+                if (aside > 2f * along || cost >= least) continue;
+                least = cost;
+                best = f;
+            }
+            best = best ?? wide;
+            if (best == null) return false;
+            Set(best);
+            return true;
+        }
+
+        private static Vector2 Middle(Focusable f) => f.Target.TransformPoint(f.Target.rect.center);
 
         private static int IndexOf(IReadOnlyList<Focusable> items, Focusable f)
         {

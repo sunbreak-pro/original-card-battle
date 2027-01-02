@@ -239,6 +239,9 @@ namespace Exploration
         /// </summary>
         public const string SceneWayNote = "道が続いている。近くまで行ける";
 
+        /// <summary>A place farther on along a road with no fork.</summary>
+        public const string RoadAheadNote = "この道の先にある。道は 1 本で、分かれ道はない";
+
         public static string SceneCutNote(Wood wood) => "道はないが、" + WildWords.Of(wood).Cut;
 
         public static string SceneFarNote(Wood wood) => WildWords.Of(wood).Land + "の中に見える景色。もう少し近づくと、直接行ける";
@@ -323,6 +326,7 @@ namespace Exploration
         {
             var rows = new List<SignRow>();
             if (shut.Count > 0) rows.Add(ShutSign(wood, shut[shut.Count - 1]));
+            if (wood.Plan.IsLine) return rows; // the road never changes, and what waits on it is not drawn
             if (wood.Shifts > 0 && walk.Count <= 1) rows.Add(ChangedSign(wood));
             if (!bossSeen) rows.Add(BossSign(wood));
             if (legible) rows.AddRange(WildRules.Signs(walk, layer).Select(sign => Row(WildWords.Of(wood), sign)));
@@ -345,6 +349,7 @@ namespace Exploration
         /// <summary>What can be told of a place from next door: the part of the wood it lies in, and, once seen, that the path ends there.</summary>
         public static IReadOnlyList<string> Look(Wood wood, WildPlace place, bool seen)
         {
+            if (wood.Plan.IsLine) return Array.Empty<string>();
             WildWords words = WildWords.Of(wood);
             var lines = new List<string>
             {
