@@ -22,7 +22,7 @@ namespace Trial.Bridge.Tests
                 Assert.That(b.X, Is.GreaterThanOrEqualTo(0f), "seat " + i);
                 Assert.That(b.Right, Is.LessThanOrEqualTo(PrepTable.BoardW), "seat " + i);
                 Assert.That(b.Y, Is.GreaterThanOrEqualTo(PrepTable.BoardHeadY + PrepTable.BoardHeadH), "seat " + i);
-                Assert.That(b.Bottom, Is.LessThanOrEqualTo(PrepTable.HintY), "seat " + i);
+                Assert.That(b.Bottom, Is.LessThanOrEqualTo(PrepTable.BoardH), "seat " + i);
                 foreach (TableBox other in seats) Assert.That(b.Overlaps(other), Is.False, "seat " + i);
                 seats.Add(b);
             }
@@ -43,14 +43,42 @@ namespace Trial.Bridge.Tests
                     Assert.That(count, Is.GreaterThan(0));
                     for (int i = 0; i < count; i++)
                     {
-                        TableBox chip = PrepTable.Chip(column, i, count);
-                        Assert.That(chip.Right, Is.LessThanOrEqualTo(PrepTable.Left + PrepTable.Width), lineage.Id);
+                        TableBox chip = PrepTable.Row(column, i, count);
+                        Assert.That(chip.Overlaps(PrepTable.Panel), Is.False, lineage.Id);
                         Assert.That(chip.Bottom, Is.LessThanOrEqualTo(PrepTable.Page.H), lineage.Id + " " + PrepTable.Columns[column] + " " + count);
                         Assert.That(chip.Overlaps(go), Is.False, lineage.Id);
                         if (column + 1 < PrepTable.Columns.Count) Assert.That(chip.Right, Is.LessThan(PrepTable.ColumnX(column + 1)), lineage.Id);
                     }
                 }
             }
+        }
+
+        [Test]
+        public void ThePanel_StandsOverTheButtonThatMovesOn()
+        {
+            Assert.That(PrepTable.Panel.X, Is.GreaterThan(PrepTable.ColumnX(2) + PrepTable.ColumnW(2)));
+            Assert.That(PrepTable.Panel.Bottom, Is.LessThan(PrepTable.Next.Y - PrepTable.Top));
+        }
+
+        [Test]
+        public void ThePanel_ShowsOnlyTheScrollsTheJournalHas()
+        {
+            ChainDef chain = ChainCatalog.Get(LineageCatalog.Get("shadow").Chains[0]);
+            string first = chain.Parts[0], last = CommandText.NameOf(chain.Parts.Last());
+            Assert.That(new TechniquePrep("shadow", chains: new string[0]).ScrollsFrom(first), Is.Empty);
+            string lacking = new TechniquePrep("shadow", chains: new[] { chain.Id }).ScrollsFrom(first).Single();
+            Assert.That((lacking.Contains("○○"), lacking.Contains(last)), Is.EqualTo((true, false)), "the missing step is not told");
+            var prep = new TechniquePrep("shadow", known: new[] { chain.Id }, chains: new[] { chain.Id });
+            Assert.That(prep.ScrollsFrom(first).Single(), Is.EqualTo(CommandText.ScrollOf(chain.Id, true)));
+            Assert.That(PrepTable.Facts(prep.Mine(first), prep.ScrollsFrom(first)).Last().Word, Is.EqualTo("伝書"));
+        }
+
+        [Test]
+        public void TheOrder_IsKeptWithTheSettings()
+        {
+            var kept = new TrialSettings();
+            kept.Apply(new TrialSettings { Order = ListOrderKind.Number }.ToJson());
+            Assert.That(kept.Order, Is.EqualTo(ListOrderKind.Number));
         }
 
         [Test]

@@ -46,6 +46,17 @@ namespace Trial.Kit
         /// <summary>A part laid whole: "slot", "slot-hot", "slot-off", "relic", "stone-wide", "mark-moon".</summary>
         public static Sprite Part(string name) => ArtImage.Load(Folder + name);
 
+        private static readonly IconDef Shackle = new IconDef("lock", "M7 11V8a5 5 0 0 1 10 0v3", IconDef.Box24, false, 2.4f), LockBody = new IconDef("lock-body", "M4.5 10.5h15v11h-15z", IconDef.Box24, true);
+
+        /// <summary>A place on a board of techniques that 灯の石板 has not opened yet (the prototype's .shut).</summary>
+        public static RectTransform LayLocked(RectTransform parent, float x, float y, float w, float h, float icon)
+        {
+            RectTransform el = BoxGraphic.Make(parent, "box-sizing: border-box; background: #0e1112; border: 2px solid #3c4447; box-shadow: inset 0 2px 8px #000;", x, y, w, h, "locked").rectTransform;
+            foreach (IconDef part in new[] { Shackle, LockBody })
+                Ui.Place(PathGraphic.Icon(el, part, icon, Rgba.Hex(0x737d7f)).rectTransform, (w - icon) / 2f, (h - icon) / 2f);
+            return el;
+        }
+
         public static TextStyle Display(float size, Rgba color) =>
             new TextStyle { Family = Family.Carved, Weight = 800, Size = size, LineHeight = size * 1.3f, Color = color, WhiteSpace = WhiteSpace.NoWrap };
 

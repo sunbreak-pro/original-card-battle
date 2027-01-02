@@ -166,6 +166,9 @@ namespace Trial.Meta
         public string GoWord;
 
         public Action OnChange;
+
+        /// <summary>The list's order was changed, to be kept for the next visit.</summary>
+        public Action<global::Depiction.Bridge.ListOrderKind> OnOrder;
         public Action<PrepGoal> OnGo;
         public Action OnBack, OnSettings, OnJournal;
     }

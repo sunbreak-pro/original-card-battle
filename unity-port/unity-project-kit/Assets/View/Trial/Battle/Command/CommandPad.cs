@@ -19,7 +19,7 @@ namespace Trial.Battle
         private const string OvalCss = "border: 2px solid #000000aa; border-radius: 50%; box-shadow: 0 1px 0 #ffffff1f;";
         private const string SayCss = "background: #2a0f0d; border: 1px solid #d9574a;", SayOkCss = "background: #1b1f1c; border: 1px solid #8b9384;";
         private const float TileName = 24f * CommandLayout.Big, LongName = .8f, FoundIcon = 20f;
-        private const float EnemyTurnAlpha = .5f, FoundTracingAlpha = .22f, FoundArmedAlpha = .4f;
+        private const float EnemyTurnAlpha = .5f, FoundTracingAlpha = .22f, FoundArmedAlpha = .4f, LockAlpha = .6f, LockIcon = 30f;
 
         private sealed class Tile
         {
@@ -83,6 +83,12 @@ namespace Trial.Battle
             BoxGraphic.Make(_ground, "background: #e8a84c66;", 0f, 0f, L.W, 2f, "edge");
             StageBox ring = CommandLayout.Ring;
             BoxGraphic.Make(_ground, OvalCss, ring.X, ring.Y - CommandLayout.BoardTop, ring.W, ring.H, "oval");
+            for (int i = 0; i < CommandSeats.Count; i++)
+            {
+                if (CommandSeats.IsOpen(i, desk.Slots)) continue;
+                StageBox b = CommandLayout.Seat(i);
+                UiNode.Of(StoneArt.LayLocked(_ground, b.X, b.Y - CommandLayout.BoardTop, b.W, b.H, LockIcon)).Opacity = LockAlpha;
+            }
             // Under the buttons, so the line never covers their words.
             _stroke = new CommandStroke(env.Layer.Hand, () => env.Real.Now);
             _board = Ui.Div(env.Layer.Hand, "command-board", 0f, 0f, L.W, L.H);

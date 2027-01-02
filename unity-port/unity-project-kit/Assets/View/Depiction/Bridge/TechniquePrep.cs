@@ -203,6 +203,11 @@ namespace Depiction.Bridge
             int slots = CommandRules.AllSlots, IEnumerable<string> chains = null) =>
             new CommandKit(new[] { lineage }, seats.Where(id => id != null).ToList(), known, uses: uses, seats: seats, slots: slots, chains: chains);
 
+        /// <summary>The 伝書 of the chosen 流派's chains that begin with this technique, as far as the journal has them; an incomplete one without its last step.</summary>
+        public IReadOnlyList<string> ScrollsFrom(string id) =>
+            LineageCatalog.Get(Lineage).Chains.Where(c => ChainCatalog.Get(c).Parts[0] == id && (_known.Contains(c) || _chains != null && _chains.Contains(c)))
+                .OrderByDescending(_known.Contains).Select(c => CommandText.ScrollOf(c, _known.Contains(c))).ToList();
+
         public IReadOnlyList<SchoolEntry> Schools => LineageCatalog.All.Select(l => new SchoolEntry
         {
             Id = l.Id, Name = l.Name,

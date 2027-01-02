@@ -24,13 +24,13 @@ namespace Trial.Bridge
     {
         // ---- the words ---------------------------------------------------------------------------------------------
 
-        public const string Title = "コマンドで戦う", BoardHead = "持っていく技と配置", SetsWord = "配置", ResetWord = "はじめの配置に戻す", EmptySeat = "空き", Go = "戦いに出る", ToMap = "地図へ戻る", ToDream = "夢へ戻る", ToCamp = "拠点へ戻る", NewMark = "新";
+        public const string Title = "コマンドで戦う", BoardHead = "セットしている技", SetsWord = "配置", ResetWord = "はじめの配置に戻す", EmptySeat = "空き", Go = "戦いに出る", ToMap = "地図へ戻る", ToDream = "夢へ戻る", ToCamp = "拠点へ戻る", NewMark = "新", SetMark = "セット", OffMark = "使えない";
 
         /// <summary>The buttons at the page's upper right.</summary>
         public const string HowWord = "戦い方", FindWord = "技の見つけ方", JournalWord = "手記で技を見る";
 
         /// <summary>Beside a kind's heading: how many of its techniques are still to be found on the road.</summary>
-        public static string Unfound(int count) => "まだ見つけていない技 " + count;
+        public static string Unfound(int count) => "未発見 " + count;
 
         /// <summary>The header's tag, and the page's title on the road.</summary>
         public const string Tag = HeaderBand.TechniquesWord;
@@ -62,7 +62,7 @@ namespace Trial.Bridge
         }
 
         /// <summary>Said of a lapsed technique before what it does.</summary>
-        public static string LapsedWords(string condition) => "いまは使えない。また使える条件: " + condition + "　";
+        public static string LapsedWords(string condition) => "いまは使えません。また使える条件: " + condition;
 
         public static string SetTaken(int set) => "配置" + (set + 1) + "にしました。";
 
@@ -70,9 +70,24 @@ namespace Trial.Bridge
 
         public static string HeldHint(string name) => "「" + name + "」を置く場所か、入れ替える技を押してください。";
 
-        public static string LitWords(string lit) => lit.Length == 0 ? "" : "　光る条件: " + lit;
-        public static string Notes(IEnumerable<string> notes) => string.Concat(notes.Select(n => "　" + n));
-        public static string GrowWords(int uses) => uses == 0 ? "" : "　つぎの段まで " + uses + "回";
+        /// <summary>The rows under what a technique does, on the panel beside the list: a word and what stands after it, one to a line.</summary>
+        public static IReadOnlyList<(string Word, string Text)> Facts(TechniqueEntry entry, IReadOnlyList<string> scrolls)
+        {
+            var facts = new List<(string, string)>();
+            if (entry.Reach.Length > 0) facts.Add(("間合い", entry.Reach));
+            if (entry.Lit.Length > 0) facts.Add(("光る条件", entry.Lit));
+            foreach (string note in CommandText.NotesOf(entry.Text + entry.Lit))
+            {
+                int at = note.IndexOf(": ", System.StringComparison.Ordinal);
+                facts.Add((note.Substring(0, at), note.Substring(at + 2)));
+            }
+            if (entry.ToGrow > 0) facts.Add(("つぎの段", "あと " + entry.ToGrow + " 回"));
+            if (scrolls.Count > 0) facts.Add(("伝書", string.Join("\n", scrolls)));
+            return facts;
+        }
+
+        /// <summary>Beside a technique's name on the panel: 「月影流・ガード」.</summary>
+        public static string FiledWords(TechniqueEntry entry) => (entry.Lineage.Length == 0 ? "共通" : LineageCatalog.Get(entry.Lineage).Name) + "・" + RoleWord(entry.Role);
 
         public static string RoleWord(CommandRole role) => role == CommandRole.Attack ? "アタック" : role == CommandRole.Guard ? "ガード" : "スキル";
 
@@ -98,23 +113,23 @@ namespace Trial.Bridge
         public const float Top = HeaderBand.H, Left = 75f, Width = 1770f;
         public static readonly TableBox Page = new TableBox(0f, Top, 1920f, 1080f - Top);
 
-        public const float HeadY = 12f, HeadH = 66f, GoalX = 420f, ButtonH = 48f, ButtonPadX = 21f, ButtonGap = 12f;
+        public const float HeadY = 8f, HeadH = 60f, GoalX = 420f, ButtonH = 48f, ButtonPadX = 21f, ButtonGap = 12f;
 
         /// <summary>The four 流派 side by side.</summary>
-        public const float SchoolY = HeadY + HeadH + 9f, SchoolH = 93f, SchoolGap = 12f, MarkX = 21f, MarkSize = 63f, NameX = 102f;
+        public const float SchoolY = HeadY + HeadH + 6f, SchoolH = 81f, SchoolGap = 12f, MarkX = 21f, MarkSize = 63f, NameX = 102f;
         public static float SchoolW => (Width - 3f * SchoolGap) / 4f;
         public static float SchoolX(int i) => Left + i * (SchoolW + SchoolGap);
 
         /// <summary>The chosen one's details: three lines are kept, so that the board stays where it is whichever is chosen.</summary>
-        public const float DetailY = SchoolY + SchoolH + 9f, DetailLine = 31f, DetailH = 3f * DetailLine;
+        public const float DetailY = SchoolY + SchoolH + 7f, DetailLine = 30f, DetailH = 3f * DetailLine;
 
         /// <summary>The board of the twelve places reaches past the page's parts on both sides.</summary>
-        public const float BoardX = Left - 21f, BoardY = DetailY + DetailH + 9f, BoardW = Width + 42f, BoardPadX = 21f, BoardHeadY = 15f, BoardHeadH = 50f, SeatsY = 78f;
+        public const float BoardX = Left - 21f, BoardY = DetailY + DetailH + 6f, BoardW = Width + 42f, BoardPadX = 21f, BoardHeadY = 10f, BoardHeadH = 50f, SeatsY = 70f;
 
         /// <summary>A place's px to one of CommandSeats'.</summary>
         public const float SeatScale = Width / CommandSeats.W;
 
-        public const float HintY = SeatsY + CommandSeats.H * SeatScale + 6f, HintH = 36f, BoardH = HintY + HintH + 12f;
+        public const float BoardH = SeatsY + CommandSeats.H * SeatScale + 8f;
         public const float ResetW = 284f, SetW = 48f, SetGap = 9f;
 
         /// <summary>A place, from the board's corner.</summary>
@@ -128,33 +143,44 @@ namespace Trial.Bridge
         /// <summary>The pointer has to come this far before a pressed technique is pulled.</summary>
         public const float PullFrom = 9f;
 
-        /// <summary>The list under the board: a column to a kind, in the order the ring has them.</summary>
+        /// <summary>The list under the board: a column to a kind, in the order the ring has them, a technique to a row.</summary>
         public static readonly IReadOnlyList<CommandRole> Columns = new[] { CommandRole.Guard, CommandRole.Skill, CommandRole.Attack };
-        public const float ListY = BoardY + BoardH + 12f, ListHeadH = 33f, ChipW = 147f, ChipH = 50f, ChipGapX = 12f, ChipGapY = 9f, ColumnGap = 30f;
-        public const int PerRow = 3;
-        private const int Rows = 3;
-        public const float ColumnW = PerRow * ChipW + (PerRow - 1) * ChipGapX;
+        public const float ListY = BoardY + BoardH + 10f, ListHeadH = 44f, RowH = 40.5f, RowGap = 2.25f, FoldGap = 15f;
+        private const float NarrowW = 267f, WideW = 642f, ColumnGap = 21f;
 
-        public static float ColumnX(int column) => Left + column * (ColumnW + ColumnGap);
+        /// <summary>The attacks' rows stand in two halves once there are more of them.</summary>
+        private const int Fold = 8;
 
-        /// <summary>The place of one technique of a column. The last column has the page's edge beside it and takes a fourth one to a row once three rows are full.</summary>
-        public static TableBox Chip(int column, int index, int count)
+        public static float ColumnX(int column) => Left + column * (NarrowW + ColumnGap);
+        public static float ColumnW(int column) => Columns[column] == CommandRole.Attack ? WideW : NarrowW;
+
+        /// <summary>The row of one technique of a column.</summary>
+        public static TableBox Row(int column, int index, int count)
         {
-            int per = column == Columns.Count - 1 && count > PerRow * Rows ? PerRow + 1 : PerRow;
-            return new TableBox(ColumnX(column) + index % per * (ChipW + ChipGapX), ListY + ListHeadH + index / per * (ChipH + ChipGapY), ChipW, ChipH);
+            bool folds = Columns[column] == CommandRole.Attack && count > Fold;
+            float w = folds ? (WideW - FoldGap) / 2f : ColumnW(column);
+            int half = folds ? index / Fold : 0;
+            return new TableBox(ColumnX(column) + half * (w + FoldGap), ListY + ListHeadH + (index - half * Fold) * (RowH + RowGap), w, RowH);
         }
+
+        /// <summary>A row's parts, from its left and its right: the 流派's colour, 「セット」, the name; the gap it reaches, the number.</summary>
+        public const float RowEdge = 6f, RowMarkW = 64f, RowNameX = 78f, RowPadR = 9f, RowReachW = 41f, RowNumberW = 66f, RowIcon = 27f;
+
+        /// <summary>The buttons of the three orders, at the right end of the attacks' heading.</summary>
+        public const float OrderH = 36f, OrderPadX = 14f, OrderGap = 6f;
+
+        /// <summary>The panel that says what one technique does, beside the list and over <see cref="Next"/>.</summary>
+        public static readonly TableBox Panel = new TableBox(Left + Width - 525f, ListY, 525f, 980f - Top - 12f - ListY);
+        public const float PanelPadX = 21f, PanelPadY = 13f;
 
         /// <summary>A panel opened by one of the upper right's buttons.</summary>
         public const float PopW = 930f, PopY = HeadY + HeadH + 3f, PopPadX = 30f, PopPadY = 24f;
 
-        /// <summary>The gap a technique reaches: under its name on the board, beside it in the list (the prototype's .rc).</summary>
-        public const float SeatReachPx = 14.5f * SeatScale, SeatReachGap = 3f * SeatScale, ChipReachPx = 17f, ChipReachGap = 6f;
+        /// <summary>The gap a technique reaches: under its name on the board (the prototype's .rc).</summary>
+        public const float SeatReachPx = 14.5f * SeatScale, SeatReachGap = 3f * SeatScale;
 
         /// <summary>The button that moves on, in the same place on every screen that has one (px of the whole stage).</summary>
         public static readonly TableBox Next = new TableBox(1672f, 980f, 232f, 82f);
-
-        /// <summary>Where the page's words say why <see cref="Next"/> is shut: right-aligned, ending before it.</summary>
-        public const float NextNoteRight = 1648f;
 
         /// <summary>The mark of a 流派 in Resources/Trial/Command.</summary>
         public static string MarkOf(string lineage) => lineage == "shadow" ? "mark-moon" : lineage == "moon" ? "mark-fire" : "mark-" + lineage;

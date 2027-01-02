@@ -3,7 +3,7 @@
 // TechniquePrep's. Nothing scrolls, and a choice redraws the whole page.
 //
 // A technique is moved by pulling it to a place, from the board or from the list, or by pressing it and then the other place.
-// What one does is said on the board's last line while the pointer is on it.
+// What one does is said on the panel beside the list: of the one under the pointer last, or else of the one pressed.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -45,12 +45,17 @@ namespace Trial.Meta
 
         private readonly RectTransform _board, _pullLayer;
         private readonly List<(TechniquePlate Plate, string Id)> _seats = new List<(TechniquePlate, string)>();
-        private TextMeshProUGUI _hint;
+        private readonly Dictionary<string, Action<bool>> _rows = new Dictionary<string, Action<bool>>();
+        private readonly RectTransform _panel;
+        private ListOrderKind _order;
+
+        /// <summary>The technique the panel speaks of; null for the board's first one.</summary>
+        private string _shown;
 
         /// <summary>The technique pressed on the board, which waits for the place to change with.</summary>
         private string _held;
 
-        /// <summary>Why the last press or pull did nothing, said in the hint's place until the next one.</summary>
+        /// <summary>Why the last press or pull did nothing, said on the panel until the next one.</summary>
         private string _said = "";
 
         // The technique under the pressed pointer; once it has left its place the click that follows does nothing.
@@ -76,6 +81,9 @@ namespace Trial.Meta
             ArtImage.Lay(_root, StoneArt.Part("stone-wide"), page.X, page.Y, page.W, page.H, 0f, (1f - shown) / 2f, 1f, shown, "stone");
             _content = Ui.Div(_root, "ocbg-meta-prep-page", page.X, page.Y, page.W, page.H);
             _board = BoxGraphic.Make(_root, "background: #23272a; box-shadow: 0 15px 21px -12px #000c;", page.X + PrepTable.BoardX, page.Y + PrepTable.BoardY, PrepTable.BoardW, PrepTable.BoardH, "ocbg-meta-prep-board").rectTransform;
+            TableBox panel = PrepTable.Panel;
+            _panel = BoxGraphic.Make(_root, "box-sizing: border-box; background: #171b1d; border: 2px solid #59625f;", page.X + panel.X, page.Y + panel.Y, panel.W, panel.H, "ocbg-meta-prep-panel").rectTransform;
+            _order = ctx.Settings?.Order ?? ListOrderKind.Filed;
             _foot = Ui.Div(_root, "ocbg-meta-prep-foot", 0f, 0f, MetaUtil.W, MetaUtil.H);
             _pop = Ui.Div(_root, "ocbg-meta-prep-pop", page.X, page.Y, page.W, page.H);
             _pullLayer = Ui.Div(_root, "ocbg-meta-prep-pull", 0f, 0f, MetaUtil.W, MetaUtil.H);
@@ -104,6 +112,7 @@ namespace Trial.Meta
             Ui.Clear(_foot);
             Ui.Clear(_board);
             _seats.Clear();
+            _rows.Clear();
             _rules = _ctx.Settings?.TraceWaits ?? true;
 
             DrawHead();
@@ -113,6 +122,7 @@ namespace Trial.Meta
             DrawBoard();
             for (int i = 0; i < PrepTable.Columns.Count; i++) DrawColumn(i);
             DrawNext();
+            DrawPanel();
             DrawPop();
             if (focused >= 0 && focused < _scope.Items.Count) Focus.Set(_scope.Items[focused]);
         }
@@ -227,16 +237,10 @@ namespace Trial.Meta
             float x = PrepTable.BoardPadX, mid = PrepTable.BoardHeadY + PrepTable.BoardHeadH / 2f;
             TextStyle head = StoneArt.Display(33f, StoneArt.Ink);
             Label.Make(_board, PrepTable.BoardHead, head, x, mid - head.LineHeight / 2f, null, null);
-            x += Ocb.TextWidth(PrepTable.BoardHead, head) + 36f;
-            foreach (CommandRole role in _roles)
-            {
-                int n = _prep.CountOf(role);
-                TextStyle st = Plain(n < TechniquePrep.SeatsPerRole ? StoneArt.Gold : StoneArt.Ink);
-                string text = PrepTable.RoleWord(role) + " " + n + "/" + TechniquePrep.SeatsPerRole;
-                float w = Ocb.TextWidth(text, st) + 2f;
-                Label.Make(_board, text, st, x, mid - st.LineHeight / 2f, w, st.LineHeight);
-                x += w + 33f;
-            }
+            x += Ocb.TextWidth(PrepTable.BoardHead, head) + 30f;
+            x = Words(PrepTable.PlacesWord(_prep.Techniques.Count, _prep.Slots), Plain(StoneArt.Ink).WithWeight(600), x, mid) + 30f;
+            string shut = PrepTable.LockWord(_prep.Slots);
+            if (shut.Length > 0) x = Words(shut, Small(StoneArt.Dim), x, mid) + 30f;
             DrawSets(mid, x);
             DrawReset(mid);
 
@@ -244,12 +248,14 @@ namespace Trial.Meta
             BoxGraphic.Make(_board, "box-sizing: border-box; border: 2px solid #000a; border-radius: 50%;", PrepTable.BoardPadX + CommandSeats.RingX * k,
                 PrepTable.SeatsY + CommandSeats.RingY * k, CommandSeats.RingW * k, CommandSeats.RingH * k, "ring");
             for (int i = 0; i < CommandSeats.Count; i++) DrawSeat(i);
+        }
 
-            TextStyle line = Plain(StoneArt.Ink).WithOverflow(TextOverflow.Ellipsis);
-            line.WhiteSpace = WhiteSpace.NoWrap;
-            line.RichText = true;
-            _hint = Label.Make(_board, "", line, PrepTable.BoardPadX, PrepTable.HintY, PrepTable.Width, PrepTable.HintH);
-            Tell(null);
+        /// <returns>Where the words end.</returns>
+        private float Words(string text, TextStyle style, float x, float mid)
+        {
+            float w = Ocb.TextWidth(text, style) + 2f;
+            Label.Make(_board, text, style, x, mid - style.LineHeight / 2f, w, style.LineHeight);
+            return x + w;
         }
 
         // The arrangements kept for the 流派: one press takes one up, and every change stays in it by itself.
@@ -307,12 +313,18 @@ namespace Trial.Meta
         {
             TableBox b = PrepTable.Seat(seat);
             string id = _prep.Seats[seat];
+            if (!_prep.IsOpen(seat))
+            {
+                RectTransform shut = StoneArt.LayLocked(_board, b.X, b.Y, b.W, b.H, 26f * PrepTable.SeatScale);
+                _seats.Add((null, null));
+                Grip(shut, null, () => Refuse(PrepTable.LockWord(_prep.Slots)), _ => { });
+                return;
+            }
             RectTransform el = Ui.Div(_board, "seat " + seat, b.X, b.Y, b.W, b.H);
             TechniquePlate plate = null;
-            BoxGraphic empty = null;
             if (id == null)
             {
-                empty = BoxGraphic.Make(el, EmptyCss + "border-color: #8b938f;", 0f, 0f, b.W, b.H, "empty");
+                BoxGraphic.Make(el, EmptyCss + "border-color: #8b938f;", 0f, 0f, b.W, b.H, "empty");
                 TextStyle st = Small(StoneArt.Dim);
                 float w = Ocb.TextWidth(PrepTable.EmptySeat, st);
                 Label.Make(el, PrepTable.EmptySeat, st, (b.W - w) / 2f, (b.H - st.LineHeight) / 2f, w + 2f, st.LineHeight);
@@ -322,7 +334,9 @@ namespace Trial.Meta
             void Light(bool on)
             {
                 LightSeat(seat, on);
-                Tell(on && _held == null ? id : null);
+                if (id == null) return;
+                LightRow(id, on);
+                if (on && _held == null) Tell(id);
             }
             Grip(el, id, () => PressSeat(seat), Light);
             _scope.Add(el, () => Press(() => PressSeat(seat)), Light);
@@ -356,23 +370,88 @@ namespace Trial.Meta
             plate?.Show(id == _held ? StoneState.Chosen : on ? StoneState.Hot : StoneState.Plain, _prep.RankOf(id));
         }
 
-        /// <summary>The line under the board: what a technique does, why the last press did nothing, or how the board is used.</summary>
+        private void LightRow(string id, bool on)
+        {
+            if (_rows.TryGetValue(id, out Action<bool> light)) light(on);
+        }
+
         private void Tell(string id)
         {
-            if (!_hint) return;
-            TechniqueEntry entry = id == null ? null : _prep.Mine(id);
-            MetaUtil.SetText(_hint, entry != null ? entry.Name + "　" + (entry.Condition.Length > 0 ? Colored(PrepTable.LapsedWords(entry.Condition), StoneArt.Gold) : "")
-                + entry.Text + Colored(PrepTable.LitWords(entry.Lit), StoneArt.Gold) + Colored(PrepTable.Notes(CommandText.NotesOf(entry.Text + entry.Lit)), StoneArt.Dim) + Colored(PrepTable.GrowWords(entry.ToGrow), StoneArt.Dim) : _said.Length > 0 ? _said
-                : _held != null ? PrepTable.HeldHint(CommandText.NameOf(_held)) : "");
+            if (id == _shown && _said.Length == 0) return;
+            _shown = id;
+            _said = "";
+            DrawPanel();
         }
+
+        // ================================================================================ the panel
+
+        // Why the last press did nothing, how the board is used or what the fight still lacks; then the technique.
+        private void DrawPanel()
+        {
+            Ui.Clear(_panel);
+            string id = _held ?? _shown;
+            if (id == null || !_prep.Has(id) && !_rows.ContainsKey(id)) id = _prep.Seats.FirstOrDefault(s => s != null);
+            string told = _said.Length > 0 ? _said : _held != null ? PrepTable.HeldHint(CommandText.NameOf(_held)) : _prep.Lacks;
+            // The longest texts are set smaller, until they end on the panel.
+            float scale = 1f;
+            RectTransform words = LayPanel(id, told, scale, out float h);
+            while (h > PrepTable.Panel.H - 2f * PrepTable.PanelPadY && scale > .65f)
+            {
+                Ui.Remove(words);
+                scale -= .06f;
+                words = LayPanel(id, told, scale, out h);
+            }
+        }
+
+        private RectTransform LayPanel(string id, string told, float scale, out float h)
+        {
+            const float inner = 525f - 2f * PrepTable.PanelPadX;
+            RectTransform el = Ui.Div(_panel, "words", PrepTable.PanelPadX, PrepTable.PanelPadY, inner, PrepTable.Panel.H - 2f * PrepTable.PanelPadY);
+            float y = 0f;
+            void Block(string text, TextStyle style, float x, float gap)
+            {
+                float th = Ocb.TextHeight(text, style, inner - x);
+                Label.Make(el, text, style, x, y, inner - x, th);
+                y += th + gap;
+            }
+            if (told.Length > 0) Block(told, StoneArt.Prose(22.5f * scale, StoneArt.Gold, 600).WithLineHeight(30f * scale), 0f, 8f * scale);
+            if (id != null)
+            {
+                TechniqueEntry entry = _prep.Mine(id);
+                TextStyle name = StoneArt.Display(37f * scale, StoneArt.Ink), filed = StoneArt.Body(21f * scale, StoneArt.Dim), number = StoneArt.Number(42f * scale, ToneOf(entry, false));
+                float icon = 42f * scale, numberW = Ocb.TextWidth(entry.Number, number), nameW = Ocb.TextWidth(entry.Name, name), head = 56f * scale;
+                Label.Make(el, entry.Name, name, 0f, y + (head - name.LineHeight) / 2f, nameW + 2f, name.LineHeight);
+                Label.Make(el, PrepTable.FiledWords(entry), filed, nameW + 16f, y + (head - filed.LineHeight) / 2f + 6f * scale, null, null);
+                Label.Make(el, entry.Number, number, inner - numberW, y + (head - number.LineHeight) / 2f, numberW + 2f, number.LineHeight);
+                ArtImage.Lay(el, IconOf(entry), inner - numberW - icon - 6f, y + (head - icon) / 2f, icon, icon, 0f, 0f, 1f, 1f, "icon");
+                y += head + 4f * scale;
+                if (entry.Condition.Length > 0) Block(PrepTable.LapsedWords(entry.Condition), StoneArt.Prose(21f * scale, StoneArt.Gold).WithLineHeight(29f * scale), 0f, 6f * scale);
+                Block(CommandText.Of(id, _prep.RankOf(id)), StoneArt.Prose(25f * scale, StoneArt.Ink).WithLineHeight(35f * scale), 0f, 6f * scale);
+                TextStyle word = StoneArt.Body(21f * scale, StoneArt.Gold, 600).WithLineHeight(29f * scale), text = StoneArt.Prose(21f * scale, StoneArt.Ink).WithLineHeight(29f * scale);
+                text.WhiteSpace = WhiteSpace.PreLine;
+                IReadOnlyList<(string Word, string Text)> facts = PrepTable.Facts(entry, _prep.ScrollsFrom(id));
+                float left = facts.Count == 0 ? 0f : facts.Max(f => Ocb.TextWidth(f.Word, word)) + 18f;
+                foreach ((string Word, string Text) fact in facts)
+                {
+                    Label.Make(el, fact.Word, word, 0f, y, left, word.LineHeight);
+                    Block(fact.Text, text, left, 3f * scale);
+                }
+            }
+            h = y;
+            return el;
+        }
+
+        private static string IconName(TechniqueEntry entry) => entry.Icon.ToString().ToLowerInvariant();
+        private static Sprite IconOf(TechniqueEntry entry) => StoneArt.Part("i-" + IconName(entry));
+        private static Rgba ToneOf(TechniqueEntry entry, bool paper) => TechniqueBadge.ToneOf(IconName(entry), paper);
 
         private void Refuse(string why)
         {
             _sound.Play("refusal");
             _said = why;
-            Tell(null);
-            UiNode line = UiNode.Of(_hint);
-            _clock.Run(360f, Ease.Linear, (_, t) => { if (line) line.PropTranslateX = Mathf.Sin(t * Mathf.PI * 6f) * 9f * (1f - t); }).Forget();
+            DrawPanel();
+            UiNode panel = UiNode.Of(_panel);
+            _clock.Run(360f, Ease.Linear, (_, t) => { if (panel) panel.PropTranslateX = Mathf.Sin(t * Mathf.PI * 6f) * 9f * (1f - t); }).Forget();
         }
 
         private void PressSeat(int seat)
@@ -394,7 +473,8 @@ namespace Trial.Meta
         {
             if (!entry.Held)
             {
-                Refuse(entry.Name + "　" + PrepTable.LapsedWords(entry.Condition));
+                _shown = entry.Id;
+                Refuse(entry.Name + "は、" + PrepTable.LapsedWords(entry.Condition));
                 return;
             }
             if (_held != null && !_prep.Has(entry.Id))
@@ -404,7 +484,8 @@ namespace Trial.Meta
             }
             if (!_prep.Toggle(entry.Id))
             {
-                Refuse(PrepTable.FullToTake(entry.Role));
+                _shown = entry.Id;
+                Refuse(_prep.Full ? PrepTable.FullPlaces(_prep.Slots) : PrepTable.FullToTake(entry.Role));
                 return;
             }
             _sound.Play("uiClick");
@@ -416,7 +497,7 @@ namespace Trial.Meta
         {
             if (!_prep.Stand(id, seat))
             {
-                Refuse(PrepTable.FullToStand(TechniquePrep.Entry(id).Role));
+                Refuse(!_prep.IsOpen(seat) ? PrepTable.LockWord(_prep.Slots) : PrepTable.FullToStand(TechniquePrep.Entry(id).Role));
                 return;
             }
             _sound.Play("frameIn");
@@ -473,7 +554,6 @@ namespace Trial.Meta
             _over = -1;
             int seat = Hit.PointerStage(out Vector2 at, _ctx.Stage) ? SeatAt(at) : -1;
             if (seat >= 0 && _prep.Seats[seat] != id) Stand(id, seat);
-            else Tell(null);
         }
 
         private int SeatAt(Vector2 at)
@@ -492,52 +572,97 @@ namespace Trial.Meta
         private void DrawColumn(int column)
         {
             CommandRole role = PrepTable.Columns[column];
-            TextStyle head = Small(StoneArt.Dim), lack = StoneArt.Body(19.5f, StoneArt.Dim);
-            head.Weight = 600;
-            float x = PrepTable.ColumnX(column);
+            TextStyle head = StoneArt.Body(24f, StoneArt.Ink, 600).WithLineHeight(36f), lack = StoneArt.Body(19.5f, StoneArt.Dim).WithLineHeight(36f);
+            float x = PrepTable.ColumnX(column), w = Ocb.TextWidth(PrepTable.RoleWord(role), head);
             Label.Make(_content, PrepTable.RoleWord(role), head, x, PrepTable.ListY, null, null);
             int unfound = _prep.Unfound(role);
-            if (unfound > 0)
-            {
-                float w = Ocb.TextWidth(PrepTable.Unfound(unfound), lack) + 2f;
-                Label.Make(_content, PrepTable.Unfound(unfound), lack, x + PrepTable.ColumnW - w, PrepTable.ListY + 1f, w, lack.LineHeight);
-            }
-            IReadOnlyList<TechniqueEntry> entries = _prep.InHand(role).Concat(_prep.OutOfUse(role)).ToList();
-            bool full = _prep.CountOf(role) >= TechniquePrep.SeatsPerRole && (_held == null || TechniquePrep.Entry(_held).Role != role);
-            for (int i = 0; i < entries.Count; i++) DrawChip(entries[i], PrepTable.Chip(column, i, entries.Count), full);
+            if (unfound > 0) Label.Make(_content, PrepTable.Unfound(unfound), lack, x + w + 16f, PrepTable.ListY + 1f, null, null);
+            if (role == CommandRole.Attack) DrawOrders(x + PrepTable.ColumnW(column));
+            List<TechniqueEntry> entries = InOrder(_prep.InHand(role)).Concat(InOrder(_prep.OutOfUse(role))).ToList();
+            for (int i = 0; i < entries.Count; i++) DrawRow(entries[i], PrepTable.Row(column, i, entries.Count));
         }
 
-        private void DrawChip(TechniqueEntry entry, TableBox b, bool full)
+        private IEnumerable<TechniqueEntry> InOrder(IReadOnlyList<TechniqueEntry> entries) =>
+            ListOrder.Sorted(entries.Select(t => ListOrder.Of(t, "")), _order).Select(line => entries.First(t => t.Id == line.Id));
+
+        private void DrawOrders(float right)
+        {
+            TextStyle words = StoneArt.Body(19.5f, StoneArt.Ink, 600);
+            foreach (ListOrderKind kind in new[] { ListOrderKind.Number, ListOrderKind.Kana, ListOrderKind.Filed })
+            {
+                bool on = kind == _order;
+                string word = ListOrder.NameOf(kind, false);
+                float tw = Ocb.TextWidth(word, words), w = tw + 2f * PrepTable.OrderPadX;
+                right -= w;
+                string css = "box-sizing: border-box; border: 2px solid " + (on ? "#ddd6c4; background: #ddd6c4;" : "#59625f; background: #1b1f21;");
+                BoxGraphic box = BoxGraphic.Make(_content, css, right, PrepTable.ListY, w, PrepTable.OrderH, "order " + kind);
+                Label.Make(box.rectTransform, word, words.WithColor(on ? StoneArt.Paper : StoneArt.Ink), PrepTable.OrderPadX, (PrepTable.OrderH - words.LineHeight) / 2f, tw + 2f, words.LineHeight);
+                void Light(bool lit) { if (box) box.SetCss(css + (lit ? " border-color: #ecebe4;" : "")); }
+                void Choose()
+                {
+                    if (kind == _order) return;
+                    _order = kind;
+                    _sound.Play("uiClick");
+                    _ctx.OnOrder?.Invoke(kind);
+                    Later(Draw);
+                }
+                Grip(box.rectTransform, null, Choose, Light);
+                _scope.Add(box.rectTransform, () => Press(Choose), Light);
+                right -= PrepTable.OrderGap;
+            }
+        }
+
+        // The 流派's colour at a row's left end (the prototype's .tl).
+        private static string EdgeOf(string lineage) => lineage == "shadow" ? "#9b8af0" : lineage == "iron" ? "#8fa3ad" : lineage == "water" ? "#4db8d4" : lineage == "moon" ? "#ec7440" : "#cfd2cf";
+
+        private void DrawRow(TechniqueEntry entry, TableBox b)
         {
             bool on = _prep.Has(entry.Id);
-            RectTransform el = Ui.Div(_content, "technique", b.X, b.Y, b.W, b.H);
-            if (full && !on && entry.Held) UiNode.Of(el).Opacity = .5f;
-            TechniquePlate plate = TechniquePlate.Lay(el, entry.Lineage, entry.Corners, b.W, b.H);
-            StoneState state = !entry.Held ? StoneState.Off : on ? StoneState.Chosen : StoneState.Plain;
-            plate.Show(state, _prep.RankOf(entry.Id));
-            TextStyle st = StoneArt.Display(24f, !entry.Held ? StoneArt.Dim : TechniquePlate.DarkWords(entry.Lineage, state) ? StoneArt.Paper : StoneArt.Ink);
-            TextStyle far = StoneArt.Body(PrepTable.ChipReachPx, st.Color, 600);
-            float farW = entry.Reach.Length > 0 ? Ocb.TextWidth(entry.Reach, far) : 0f, beside = farW > 0f ? farW + PrepTable.ChipReachGap : 0f;
-            float room = b.W - 18f - beside, w = Ocb.TextWidth(entry.Name, st);
-            if (w > room)
+            Rgba dark = Rgba.Hex(0x1a1207), ink = on ? dark : StoneArt.Ink;
+            RectTransform el = BoxGraphic.Make(_content, "background: " + (on ? "#e8a84c;" : "#171b1dcc;"), b.X, b.Y, b.W, b.H, "technique").rectTransform;
+            BoxGraphic.Make(el, "background: " + EdgeOf(entry.Lineage) + ";", 0f, 0f, PrepTable.RowEdge, b.H, "edge");
+            if (!entry.Held) UiNode.Of(el).Opacity = .6f;
+            if (on || !entry.Held)
             {
-                st = st.WithSize(st.Size * room / w, st.LineHeight);
-                w = room;
+                string word = on ? PrepTable.SetMark : PrepTable.OffMark;
+                TextStyle mark = StoneArt.Body(on ? 17f : 15f, on ? Rgba.Hex(0xf6c677) : StoneArt.Ink, 700);
+                float mw = Ocb.TextWidth(word, mark), pad = on ? 4f : 0f, mx = PrepTable.RowEdge + (PrepTable.RowMarkW - mw) / 2f;
+                if (on) BoxGraphic.Make(el, "background: #1a1207;", mx - pad, (b.H - 27f) / 2f, mw + 2f * pad, 27f, "set");
+                Label.Make(el, word, mark, mx, (b.H - mark.LineHeight) / 2f, mw + 2f, mark.LineHeight);
             }
-            float x = (b.W - w - beside) / 2f;
-            Label.Make(el, entry.Name, st, x, (b.H - st.LineHeight) / 2f, w + 4f, st.LineHeight);
-            if (farW > 0f) Label.Make(el, entry.Reach, far, x + w + PrepTable.ChipReachGap, (b.H - far.LineHeight) / 2f, farW + 2f, far.LineHeight);
-            if (entry.New)
+
+            float right = b.W - PrepTable.RowPadR;
+            if (entry.Role == CommandRole.Attack)
             {
-                BoxGraphic tag = BoxGraphic.Make(el, "background: #ffd89a;", b.W - 24f, -3f, 30f, 27f, "new");
-                TextStyle word = StoneArt.Body(18f, StoneArt.Paper, 700);
-                float tw = Ocb.TextWidth(PrepTable.NewMark, word);
-                Label.Make(tag.rectTransform, PrepTable.NewMark, word, (30f - tw) / 2f, (27f - word.LineHeight) / 2f, tw + 2f, word.LineHeight);
+                TextStyle far = StoneArt.Body(19.5f, on ? dark : StoneArt.Dim);
+                float fw = Ocb.TextWidth(entry.Reach, far);
+                Label.Make(el, entry.Reach, far, right - fw, (b.H - far.LineHeight) / 2f, fw + 2f, far.LineHeight);
+                right -= PrepTable.RowReachW + 6f;
             }
+            TextStyle number = StoneArt.Number(24f, on ? dark : ToneOf(entry, false));
+            float nw = Ocb.TextWidth(entry.Number, number);
+            Label.Make(el, entry.Number, number, right - nw, (b.H - number.LineHeight) / 2f, nw + 2f, number.LineHeight);
+            ArtImage.Lay(el, IconOf(entry), right - nw - 6f - PrepTable.RowIcon, (b.H - PrepTable.RowIcon) / 2f, PrepTable.RowIcon, PrepTable.RowIcon, 0f, 0f, 1f, 1f, "icon");
+
+            TextStyle name = StoneArt.Body(24f, ink), fresh = StoneArt.Body(17f, on ? dark : StoneArt.Gold, 700);
+            float newW = entry.New ? Ocb.TextWidth(PrepTable.NewMark, fresh) + 8f : 0f, room = right - PrepTable.RowNumberW - PrepTable.RowNameX - newW, wide = Ocb.TextWidth(entry.Name, name);
+            if (wide > room)
+            {
+                name = name.WithSize(name.Size * room / wide, name.LineHeight);
+                wide = room;
+            }
+            Label.Make(el, entry.Name, name, PrepTable.RowNameX, (b.H - name.LineHeight) / 2f, wide + 4f, name.LineHeight);
+            if (entry.New) Label.Make(el, PrepTable.NewMark, fresh, PrepTable.RowNameX + wide + 8f, (b.H - fresh.LineHeight) / 2f, newW, fresh.LineHeight);
+
+            GameObject ring = BoxGraphic.Make(el, "box-sizing: border-box; border: 3px solid #fff;", -1f, -1f, b.W + 2f, b.H + 2f, "ring").gameObject;
+            ring.SetActive(false);
+            _rows[entry.Id] = lit => { if (ring) ring.SetActive(lit); };
             void Light(bool lit)
             {
-                if (entry.Held) plate.Show(on ? StoneState.Chosen : lit ? StoneState.Hot : StoneState.Plain, _prep.RankOf(entry.Id));
-                Tell(lit ? entry.Id : null);
+                LightRow(entry.Id, lit);
+                int seat = _prep.Seats.ToList().IndexOf(entry.Id);
+                if (seat >= 0) LightSeat(seat, lit);
+                if (lit) Tell(entry.Id);
             }
             Grip(el, entry.Held ? entry.Id : null, () => PressInList(entry), Light);
             _scope.Add(el, () => Press(() => PressInList(entry)), Light);
@@ -566,14 +691,7 @@ namespace Trial.Meta
         private void DrawNext()
         {
             TableBox b = PrepTable.Next;
-            string lacks = _prep.Lacks;
-            bool ready = lacks.Length == 0;
-            if (!ready)
-            {
-                TextStyle note = Plain(StoneArt.Ink).WithShadows(new TextShadow(0f, 0f, 6f, Rgba.Hex(0x000000)), new TextShadow(0f, 2f, 6f, Rgba.Hex(0x000000)));
-                float w = Ocb.TextWidth(lacks, note) + 2f;
-                Label.Make(_foot, lacks, note, PrepTable.NextNoteRight - w, b.Y + (b.H - note.LineHeight) / 2f, w, note.LineHeight);
-            }
+            bool ready = _prep.Lacks.Length == 0;
             RectTransform el = Ui.Div(_foot, "next", b.X, b.Y, b.W, b.H);
             StoneArt.LayPlate(el, ready ? StonePlate.Pale : StonePlate.Off, b.W, b.H, 24f);
             TextStyle st = StoneArt.Display(39f, ready ? StoneArt.Paper : StoneArt.Dim);

@@ -48,6 +48,9 @@ namespace Trial.Script
         public string Icon = "";
 
         public string Target = "";
+
+        /// <summary>A 伝書 whose last step is missing: its frame is dashed.</summary>
+        public bool Lacking;
     }
 
     /// <summary>One slip: a page, or several behind one slip.</summary>
@@ -156,7 +159,7 @@ namespace Trial.Script
             };
         }
 
-        private static JournalBlock Hint(string id) => new JournalBlock { Kind = JournalBlockKind.Entry, Name = ChainCatalog.Get(id).Name, Aside = Incomplete, Strong = CommandText.ScrollOf(id, false) };
+        private static JournalBlock Hint(string id) => new JournalBlock { Kind = JournalBlockKind.Entry, Name = ChainCatalog.Get(id).Name, Aside = Incomplete, Strong = CommandText.ScrollOf(id, false), Lacking = true };
 
         private static JournalBlock Chain(string id, CommandRecord record)
         {
