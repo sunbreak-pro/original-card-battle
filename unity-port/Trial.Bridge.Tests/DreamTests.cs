@@ -220,13 +220,41 @@ namespace Trial.Bridge.Tests
         public void TheFire_EndsTheNight()
         {
             (_, Expedition raw, RecordedExpedition ex) = Asleep(Trained);
-            Opened(DreamTable.CardOf(DreamSpot.Fire, new RestStay(ex))).Act(null);
+            var stay = new RestStay(ex);
+            DreamCard fire = DreamTable.CardOf(DreamSpot.Fire, stay);
+            Opened(fire).Act(null);
+            Assert.That(fire.Gains.Take(2).Select(g => g.To + "/" + g.Of), Is.EqualTo(new[] { stay.Hp + "/" + stay.MaxHp, stay.Stamina + "/" + stay.MaxStamina }), "the card said what the rest gives");
             Assert.That(ex.Wake(), Is.True);
             Assert.That(raw.Session.State.Clock.IsNight, Is.False);
             Assert.That(raw.TechniqueRecord.Learned, Is.Empty);
         }
 
         // ---- the screens' places ----
+
+        [Test]
+        public void Portraits_StandOnTheScreen_HoweverManyEnemiesWereMet()
+        {
+            const float title = 52f, twoLines = 69f, top = 96f;
+            for (int n = 1; n <= Enemies.All.Count; n++)
+            {
+                PortraitSize size = DreamTable.PortraitOf(n);
+                int rows = (n + size.Columns - 1) / size.Columns;
+                float w = size.Columns * (size.W + DreamTable.ItemGap) + 2f * DreamTable.CardPad;
+                float h = top + 2f * DreamTable.CardPad + title + DreamTable.TitleGap + twoLines + rows * (size.H + DreamTable.ItemGap) + 2f * DreamTable.BlockGap + DreamTable.ButtonH;
+                Assert.That((w <= 1920f, h <= 1080f + DreamTable.ItemGap), Is.EqualTo((true, true)), n + ": " + w + " x " + h);
+            }
+        }
+
+        [Test]
+        public void APlacesName_SaysWhatIsLeftThere()
+        {
+            (_, _, RecordedExpedition ex) = Asleep(Trained);
+            var stay = new RestStay(ex);
+            Assert.That(DreamTable.LeftAt(DreamSpot.Swords, stay), Is.EqualTo(1));
+            stay.Rest();
+            Assert.That(DreamTable.LeftAt(DreamSpot.Swords, stay), Is.EqualTo(0));
+            foreach (DreamPlace place in DreamTable.Places) Assert.That(DreamTable.LineOf(place.Spot, stay), Is.Not.Empty);
+        }
 
         [Test]
         public void TheStonesWords_StandForEveryMark_AndSayWhatItGives()

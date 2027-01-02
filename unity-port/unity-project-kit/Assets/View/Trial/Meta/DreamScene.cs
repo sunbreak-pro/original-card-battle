@@ -25,6 +25,7 @@ namespace Trial.Meta
         private readonly Action _popKeys;
         private readonly List<UiNode> _breathing = new List<UiNode>();
         private DreamCardView _card;
+        private RectTransform _pins;
         private StoneView _stone;
         private bool _alive = true, _busy;
 
@@ -54,13 +55,11 @@ namespace Trial.Meta
 
         private void Draw()
         {
-            _scope.Clear();
             Ui.Clear(_plain);
             _breathing.Clear();
             _header.SetHp(_stay.Hp, _stay.MaxHp);
             _header.SetStamina(_stay.Stamina, _stay.MaxStamina);
             _header.SetLight(HeaderBand.LightOf(_stay.Dream));
-            foreach (Focusable f in _header.Focusables) _scope.Add(f);
 
             BoxGraphic.Make(_plain, "background: #0b0c0e;", 0f, 0f, MetaUtil.W, MetaUtil.H, "ground");
             IReadOnlyList<DreamPicture> pictures = DreamTable.Pictures(_stay);
@@ -77,11 +76,18 @@ namespace Trial.Meta
             if (hero) hero.color = Materials.VertexColor(new Rgba(DreamTable.HeroBrightness, DreamTable.HeroBrightness, DreamTable.HeroBrightness, 1f));
             BoxGraphic.Make(_plain, "background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 80%, rgba(0,0,0,.6) 100%);", 0f, 0f, MetaUtil.W, MetaUtil.H, "dusk");
 
-            DreamSpot? called = DreamTable.Called(_stay);
-            foreach (DreamPlace place in DreamTable.Places)
-                PlacePin.Lay(_plain, place.Name, place.Hit, place.PinX, place.PinY, place.Spot == called, _scope, () => Open(place.Spot), () => _card == null && _stone == null);
+            DrawPins();
+        }
 
-            PlacePin.Hint(_plain, DreamTable.HintOf(_stay));
+        private void DrawPins()
+        {
+            _scope.Clear();
+            foreach (Focusable f in _header.Focusables) _scope.Add(f);
+            if (_pins) Ui.Remove(_pins);
+            DreamSpot? called = DreamTable.Called(_stay);
+            _pins = Ui.Div(_plain, "pins", 0f, 0f, MetaUtil.W, MetaUtil.H);
+            foreach (DreamPlace place in DreamTable.Places)
+                PlacePin.Lay(_pins, place.Name, place.Art, place.Hit, place.PinX, place.PinY, place.Spot == called, DreamTable.LeftAt(place.Spot, _stay), () => DreamTable.LineOf(place.Spot, _stay), _scope, () => Open(place.Spot), () => _card == null && _stone == null);
         }
 
         // Between the stone's lights and the swords, as the pictures are ordered.
@@ -117,15 +123,19 @@ namespace Trial.Meta
         private void Show(DreamSpot spot, DreamCard card)
         {
             _sound.Play("uiClick");
-            CloseCard();
-            _card = new DreamCardView(_over, card, _clock, _sound, (button, chosen) => Pressed(spot, button, chosen), CloseCard);
+            _card = new DreamCardView(_over, card, _ctx.EnemyPicture, _clock, _sound, (button, chosen) => Pressed(spot, button, chosen), CloseCard);
+            HidePins();
         }
 
         private void CloseCard()
         {
             _card?.Destroy();
             _card = null;
+            if (_alive) DrawPins();
         }
+
+        /// <summary>The places' names stand back while a card is read; closing it draws them anew, with what is left to do.</summary>
+        private void HidePins() => UiNode.Of(_pins).Visible = false;
 
         private void Pressed(DreamSpot spot, DreamButton button, IReadOnlyList<string> chosen)
         {
@@ -149,6 +159,7 @@ namespace Trial.Meta
         private void OpenStone()
         {
             _sound.Play("uiClick");
+            HidePins();
             _stone = new StoneView(_over, _stay, _clock, _sound, () => _header.SetHp(_stay.Hp, _stay.MaxHp), () => _header.SetStamina(_stay.Stamina, _stay.MaxStamina), () => _header.SetLight(HeaderBand.LightOf(_stay.Dream)), () =>
             {
                 _stone?.Destroy();
