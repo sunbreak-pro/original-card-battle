@@ -66,6 +66,32 @@ namespace Backdrop
         /// </summary>
         public static string BossResourcePath(int layer) => HasSlot(layer) ? ResourcePath(layer) + "-boss" : null;
 
+        // 1〜4 are painted by day and 6 by night, so each has one more picture for its other hour (battle-visual-v1 §2.4).
+        // 5 knows no day and 7 neither day nor night: one picture each.
+        private const int LastDaylitLayer = 4, DarkLayerWithADay = 6;
+
+        /// <summary>What the name of <paramref name="layer"/>'s art ends in at an hour it has a picture of its own for; otherwise "".</summary>
+        private static string HourOf(int layer, bool? night) =>
+            night == true && layer <= LastDaylitLayer ? "-night" : night == false && layer == DarkLayerWithADay ? "-day" : "";
+
+        /// <summary>
+        /// The Resources paths of the art a fight is shown before, the one to take first: the boss's place comes before the
+        /// hour, so a picture still to be painted never moves a boss out of its place. <paramref name="night"/> null is a
+        /// fight with no hour. Empty for a layer without a slot.
+        /// </summary>
+        public static System.Collections.Generic.IReadOnlyList<string> BattlePaths(int layer, bool boss, bool? night)
+        {
+            var paths = new System.Collections.Generic.List<string>();
+            if (!HasSlot(layer)) return paths;
+            string hour = HourOf(layer, night);
+            foreach (string place in boss ? new[] { BossResourcePath(layer), ResourcePath(layer) } : new[] { ResourcePath(layer) })
+            {
+                if (hour.Length > 0) paths.Add(place + hour);
+                paths.Add(place);
+            }
+            return paths;
+        }
+
         /// <summary>
         /// Whether the code-drawn far view (BackdropScenery) is drawn: only while the layer has no art. The art is one opaque
         /// picture of the far view and the ground, so drawing both would stack two far views.
@@ -78,8 +104,12 @@ namespace Backdrop
         /// </summary>
         public const float HazeOverArt = 0.4f;
 
+        /// <summary>The hazes are daylight on layers 1〜4: over their night this little is left, or they would turn the dark milky.</summary>
+        private const float HazeByNight = 0.1f;
+
         /// <summary>The share of each haze's opacity a battle draws (battle-visual-v1 §2.4).</summary>
-        public static float HazeShare(bool hasArt) => hasArt ? HazeOverArt : 1f;
+        public static float HazeShare(int layer, bool hasArt, bool? night) =>
+            !hasArt ? 1f : night == true && layer <= LastDaylitLayer ? HazeByNight : HazeOverArt;
 
         // The ground of the battle, from the horizon (At 0) to the bottom of the stage (At 1), as the share of the ground token.
         // The plain earth is the design system's (field.css:9). Over art it opens at the horizon so the painted ground shows

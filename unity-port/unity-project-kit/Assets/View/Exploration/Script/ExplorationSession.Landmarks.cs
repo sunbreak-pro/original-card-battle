@@ -16,6 +16,11 @@ namespace Exploration
         /// <summary>The name of the technique found at this node.</summary>
         string LearnAt(int layer, int nodeId);
 
+        bool LacksScroll(int layer);
+
+        /// <summary>The line about the part of a 伝書 found at this node (command_battle_v1.md §6.0), or null when none is lacking.</summary>
+        string FindScrollPartAt(int layer, int nodeId);
+
         /// <summary>The next fight starts with this much Guard more.</summary>
         void Bless(int guard);
 
@@ -31,7 +36,7 @@ namespace Exploration
     /// <summary>The arguments of ScreenAction.DoDeed, as a save holds them.</summary>
     public static class LandmarkDeeds
     {
-        public const string Learn = "learn", Pray = "pray", Follow = "follow:", Gaze = "gaze", TurnAway = "turn", Read = "read", Search = "search", Wake = "wake";
+        public const string Learn = "learn", Scroll = "scroll", Pray = "pray", Follow = "follow:", Gaze = "gaze", TurnAway = "turn", Read = "read", Search = "search", Wake = "wake";
 
         /// <summary>旅人の書き置き, one for each life that looks into the tent: why the stag stays deep in the wood. Claude's proposal.</summary>
         public static readonly IReadOnlyList<string> Letters = new[]
@@ -95,7 +100,9 @@ namespace Exploration
                         Add($"灯を {LandmarkEvents.PrayerLight} つ使って祈る", LandmarkDeeds.Pray, $"次の戦いを Guard {LandmarkEvents.PrayerGuard} で始める");
                     break;
                 case EventKind.CarvedStone:
-                    foreach (TechniqueName t in keeper.CarvedAt(layer, node, LandmarkEvents.CarvingChoices))
+                    bool carved = keeper.LacksScroll(layer);
+                    if (carved) Add("彫られた技の順番を書き写す", LandmarkDeeds.Scroll, "伝書の一部が 1 つ見つかる　時間が 1 回分進む");
+                    foreach (TechniqueName t in keeper.CarvedAt(layer, node, LandmarkEvents.CarvingChoices - (carved ? 1 : 0)))
                         Add($"「{t.Name}」を練習する", LandmarkDeeds.Follow + t.Id, $"使った回数が {LandmarkEvents.CarvingUses} 回分増える　時間が 1 回分進む");
                     break;
                 case EventKind.WolfStatue:
@@ -104,7 +111,7 @@ namespace Exploration
                     break;
                 case EventKind.LeftTent:
                     if (LettersRead < LandmarkDeeds.Letters.Count) Add("書き置きを読む", LandmarkDeeds.Read, $"手記に書き写す（{LettersRead + 1} / {LandmarkDeeds.Letters.Count}）");
-                    Add("荷物を探す", LandmarkDeeds.Search, "消耗品が 1 つ見つかる　敵に会うことがある");
+                    Add("荷物を探す", LandmarkDeeds.Search, (keeper.LacksScroll(layer) ? "消耗品と伝書の一部が 1 つずつ見つかる" : "消耗品が 1 つ見つかる") + "　敵に会うことがある");
                     break;
                 case EventKind.OwlStatue:
                     if (!SawBossWay && Keeper.LanternLight >= LandmarkEvents.OwlLight)
@@ -129,6 +136,10 @@ namespace Exploration
                     lines.Add(ExplorationText.StaminaChange(State.Stamina, State.Stamina - LandmarkEvents.SwordStamina));
                     State = ExplorationReducer.Spend(State, LandmarkEvents.SwordStamina, 0);
                     lines.Add(ExplorationText.FoundTechnique(keeper.LearnAt(layer, node)));
+                    break;
+                case LandmarkDeeds.Scroll:
+                    lines.Add(keeper.FindScrollPartAt(layer, node));
+                    State = ExplorationReducer.Spend(State, 0, 1);
                     break;
                 case LandmarkDeeds.Pray:
                     Keeper.GiveLight(LandmarkEvents.PrayerLight);
@@ -161,6 +172,8 @@ namespace Exploration
                     string id = keeper.ItemAt(layer, node);
                     found = new ChestFind(null, new[] { id }, 0, false);
                     lines.Add(ExplorationText.FoundConsumable(ExplorationText.ItemName(id)));
+                    string part = keeper.FindScrollPartAt(layer, node);
+                    if (part != null) lines.Add(part);
                     if (WildRng(node).NextInt(0, 100) < LandmarkEvents.TentFightPercent)
                     {
                         lines.Add("荷物を探す音を聞いて、敵が来た");
@@ -199,7 +212,7 @@ namespace Exploration
         {
             string name = ExplorationText.EventName(kind);
             var deeds = session.DeedsNow().ToList();
-            var lines = new List<string> { ExplorationText.EventScene(kind, name) };
+            var lines = new List<string> { ExplorationText.EventScene(kind, name, session.State.Profile.Layer) };
             if (deeds.Count == 0) lines.Add(kind == EventKind.CarvedStone ? "持っている技は、どれも十分に使い込んでいる" : ExplorationText.NothingToDo);
             deeds.Add(new CardButton(ExplorationText.LeaveEvent, ScreenAction.DeclineEvent, null, ExplorationText.NothingChanges));
             return new ScreenCard(CardKind.EventChoice, name, lines, deeds);

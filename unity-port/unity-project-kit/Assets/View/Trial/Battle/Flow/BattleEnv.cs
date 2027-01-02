@@ -548,8 +548,9 @@ namespace Trial.Battle
         /// <param name="nodeKind">ctx.nodeKind (JS default 'Battle').</param>
         /// <param name="log">Where console.error goes; null = <see cref="BattleLog.Console"/>.</param>
         /// <param name="backdrop">The layer's backdrop slot (LayerProfile.BackdropLayer, 1..7); 0 = the layer's own.</param>
+        /// <param name="night">Whether the fight is by night (<see cref="Night"/>).</param>
         public BattleEnv(IBattleSettings settings = null, IBattleAudio audio = null, int layer = 1,
-            BattleNodeKind nodeKind = BattleNodeKind.Battle, IBattleLog log = null, int backdrop = 0)
+            BattleNodeKind nodeKind = BattleNodeKind.Battle, IBattleLog log = null, int backdrop = 0, bool? night = null)
         {
             Settings = settings ?? new BattleSettings();
             Clock = new BattleClock(Settings);
@@ -559,6 +560,7 @@ namespace Trial.Battle
             LayerNo = LayerNoOf(layer);
             BackdropNo = backdrop == 0 ? LayerNo : LayerNoOf(backdrop);
             NodeKind = nodeKind;
+            Night = night;
             Log = log ?? BattleLog.Console;
         }
 
@@ -591,6 +593,9 @@ namespace Trial.Battle
 
         /// <summary>env.nodeKind.</summary>
         public BattleNodeKind NodeKind { get; }
+
+        /// <summary>Unity addition: night or day on the layer's clock, for the backdrop; null where no time runs (the dream's practice, layer 7).</summary>
+        public bool? Night { get; }
 
         /// <summary>The boss that comes on the last night, when the layer's time is up: its lights are red (battle-visual-v1.md §4.16).</summary>
         public bool Raging { get; set; }

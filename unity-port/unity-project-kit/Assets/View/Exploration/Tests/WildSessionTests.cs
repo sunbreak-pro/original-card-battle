@@ -165,6 +165,37 @@ namespace Exploration.Tests
         }
 
         [TestCase(1, false)]
+        [TestCase(2, true)]
+        public void TheBrokenPrayer_IsOnLayerTwoOnly_AndWeakensItsBossForHp(int layer, bool there)
+        {
+            ExplorationSession s = Down(1, layer, Region.Dragon);
+            s.Keeper = new TrialKeeper { FightsWithCommands = true };
+            WalkToShrine(s);
+            ExplorationState before = s.State;
+            int boss = before.Map.Nodes.First(n => n.Kind == NodeKind.Boss).Id;
+            Assert.That(s.Screen().Card.Buttons.Any(b => b.Action == ScreenAction.SayPrayer), Is.EqualTo(there));
+            Assert.That(s.Act(ScreenAction.SayPrayer), Is.EqualTo(there));
+            if (!there) return;
+            Assert.That(before.Hp - s.State.Hp, Is.EqualTo((before.MaxHp * LayerEvents.PrayerHpPercent + 50) / 100));
+            Assert.That(ExplorationReducer.StrengthOn(before, boss).HpPercent - ExplorationReducer.StrengthOn(s.State, boss).HpPercent, Is.EqualTo(LayerEvents.PrayerBossHpPercent));
+            Assert.That(ExplorationReducer.StrengthOn(s.State, s.State.Map.EntryId), Is.EqualTo(ExplorationReducer.StrengthOn(before, before.Map.EntryId)), "only the boss");
+            Assert.That(s.Events.Last().Lines, Has.Member(ExplorationText.PrayerSaid));
+            Assert.That(ExplorationReducer.CanPray(s.State), Is.False, "once");
+        }
+
+        [Test]
+        public void LayerTwosEvents_HaveWordsOfTheirOwn_AndDoNotNameTheDragonGod()
+        {
+            foreach (EventKind kind in System.Enum.GetValues(typeof(EventKind)))
+            {
+                if (LandmarkEvents.IsOne(kind)) continue; // layer 1's own
+                string second = ExplorationText.EventScene(kind, "ここ", 2);
+                Assert.That(second, Is.Not.EqualTo(ExplorationText.EventScene(kind, "ここ", 1)));
+                Assert.That(second, Does.Not.Contain("龍"));
+            }
+        }
+
+        [TestCase(1, false)]
         [TestCase(5, true)]
         public void TheShrineTakesLight_ForATechnique(int light, bool takes)
         {

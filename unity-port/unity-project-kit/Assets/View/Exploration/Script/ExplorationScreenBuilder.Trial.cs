@@ -240,9 +240,9 @@ namespace Exploration
             MapNode node = state.Map.Node(session.PendingEvent.NodeId);
             EventForm form = EventForm.At(state.Map, node.Id);
             string name = ExplorationText.EventName(kind);
-            var lines = new List<string> { ExplorationText.EventScene(kind, state.Map.IsWild ? PlaceName(state, node.Id) : name) };
+            var lines = new List<string> { ExplorationText.EventScene(kind, state.Map.IsWild ? PlaceName(state, node.Id) : name, state.Profile.Layer) };
             if (form.Turn > 0) lines.Add(ExplorationText.FormLine(kind, form.Turn));
-            if (kind == EventKind.HeavyChest) lines.Add(ExplorationText.ChestContents(ExplorationReducer.ChestContents(state, node.Id), true));
+            if (kind == EventKind.HeavyChest) lines.Add(ExplorationText.ChestContents(ExplorationReducer.ChestContents(state, node.Id), true, session.ChestHasScroll));
             if (kind == EventKind.Shrine && state.Loadout.Consumables.Count == 0) lines.Add(ExplorationText.ShrineNothing);
 
             string Note(ExplorationState after, params string[] more)
@@ -267,6 +267,8 @@ namespace Exploration
             }
             if (kind == EventKind.Shrine && session.CanOfferLight)
                 deeds.Add(new CardButton(ExplorationText.LightLabel(LayerEvents.ShrineLightCost), ScreenAction.OfferLight, null, ExplorationText.ShrineNote(LayerEvents.ShrineLightGift, true)));
+            if (kind == EventKind.Shrine && session.CanSayPrayer)
+                deeds.Add(new CardButton(ExplorationText.PrayerLabel, ScreenAction.SayPrayer, null, Note(ExplorationReducer.Pray(state), ExplorationText.PrayerNote)));
             deeds.Add(new CardButton(ExplorationText.LeaveEvent, ScreenAction.DeclineEvent, null, ExplorationText.NothingChanges));
             return new ScreenCard(CardKind.EventChoice, name, lines, deeds);
         }

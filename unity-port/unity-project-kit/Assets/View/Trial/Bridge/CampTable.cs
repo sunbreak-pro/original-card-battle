@@ -188,7 +188,7 @@ namespace Trial.Bridge
             else
             {
                 lines.Add(trade ? "火種1つを、アイテム1つと交換できます。いま持っている火種は" + stay.EmbersWaiting.Count + "つです。" : "火種1つを、アイテム1つと交換できます。火種は、階層ボスを倒すと手に入ります。");
-                lines.Add("アイテムは、持っているだけでずっと効きます。道具の枠は使わず、倒れても失いません。");
+                lines.Add("アイテムは持っているだけで効き、倒れても失いません。道具の枠も使いません。");
             }
             var buttons = new List<DreamButton>();
             if (trade) buttons.Add(new DreamButton { Label = "交換する", Least = 1, Go = DreamGo.Again, Act = ids => stay.Trade(left.First(i => i.Id == ids[0]).Gift), Main = true });

@@ -86,6 +86,9 @@ namespace Exploration
         /// <summary>The name of the technique found, or null. It is the explorer's already; there is nothing to pick.</summary>
         public string Technique { get; }
 
+        /// <summary>The line about the 伝書 found, or null. It is the explorer's already, as the technique is.</summary>
+        public string Scroll { get; set; }
+
         /// <summary>灯 the lantern took, after its cap.</summary>
         public int Light { get; set; }
 

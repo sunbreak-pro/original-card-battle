@@ -377,6 +377,8 @@ model_id, weights_file, sha256, license, terms_url, terms_checked_on, notes
 ```
 ファイル : Assets/Resources/Backdrops/layer-<n>.png   （n = 1〜7）
            Assets/Resources/Backdrops/layer-<n>-boss.png   （ボス戦の絵。無い層は上の絵を使う）
+           Assets/Resources/Backdrops/layer-<n>-night.png、layer-<n>-boss-night.png   （1〜4 層の夜。無ければ昼の絵を使う）
+           Assets/Resources/Backdrops/layer-6-day.png、layer-6-boss-day.png   （6 層の昼。無ければ夜の絵を使う）
 asset id : bg.layer-<n>
 読み込み : Resources.Load<Sprite>("Backdrops/layer-" + n)
 ```

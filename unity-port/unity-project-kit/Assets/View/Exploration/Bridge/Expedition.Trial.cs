@@ -102,7 +102,8 @@ namespace Exploration.Bridge
             else KeepChestOutsideTrial(layer, consumables, contents.Pages, rng);
             // 灯 stands at the altar for whoever offers something; that passing by leaves it there is provisional (dungeon_exploration_v4.md §3.6).
             int light = Dreams && !forLight && Session.EventAt(nodeId) == EventKind.Shrine ? GainLight(LanternStone.ShrineLight) : 0;
-            return new ChestFind(cards, consumables, contents.Pages, spent, technique) { Light = light };
+            string scroll = FightsWithCommands && Session.EventAt(nodeId) == EventKind.HeavyChest ? Keep(CommandGrowth.FindScroll(_record, layer, ScrollRng(layer, nodeId))) : null;
+            return new ChestFind(cards, consumables, contents.Pages, spent, technique) { Light = light, Scroll = scroll };
         }
 
         /// <summary>

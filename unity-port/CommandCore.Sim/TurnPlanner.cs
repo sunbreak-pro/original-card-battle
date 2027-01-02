@@ -6,9 +6,10 @@ namespace CommandCore.Sim;
 /// <summary>
 /// Plans a whole turn: every order of techniques the stamina allows, each closed with the end of the turn on a copy.
 /// The enemies' shown actions therefore land in the copy; only their next omens are drawn from another seed.
+/// Without <c>readsOmens</c> it stops before the enemies' phase: a player who only looks at what their own blows do.
 /// Without <c>knowsChains</c> the plan leaves chains out, though the battle still sets them off: a player who has found none.
 /// </summary>
-public sealed class TurnPlanner(bool knowsChains, int depth = CommandRules.MaxStamina)
+public sealed class TurnPlanner(bool knowsChains, int depth = CommandRules.MaxStamina, bool readsOmens = true)
 {
     // In HP, as GreedyPlayer.Value is: Guard an enemy still holds, and a little against techniques that change nothing.
     private const double FoeGuardValue = 0.5;
@@ -62,9 +63,9 @@ public sealed class TurnPlanner(bool knowsChains, int depth = CommandRules.MaxSt
     private static IEnumerable<int> Targets(BattleState core, CommandDef def) =>
         def.HitsAll || (def.Power == 0 && def.Dulls == 0 && def.Pull == 0 && !def.Sews && def.Blow == BlowEffects.None && def.LitWhen != LitWhen.FoeCracked) ? [core.Nearest] : core.Living.ToList();
 
-    private static double ValueAtTurnEnd(CommandBattle battle)
+    private double ValueAtTurnEnd(CommandBattle battle)
     {
-        if (battle.Core.Result == GameResult.Ongoing) battle = CommandLoop.EndTurn(battle, new SeededRng(0)).State;
+        if (readsOmens && battle.Core.Result == GameResult.Ongoing) battle = CommandLoop.EndTurn(battle, new SeededRng(0)).State;
         var core = battle.Core;
         double value = GreedyPlayer.Value(core);
         return core.Result switch

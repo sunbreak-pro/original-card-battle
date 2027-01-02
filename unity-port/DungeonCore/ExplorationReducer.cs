@@ -166,11 +166,14 @@ namespace DungeonCore
             return grown.With(stamina: Math.Min(grown.MaxStamina, state.Stamina + maxStamina));
         }
 
-        /// <summary>What time has made of the enemies on a node (<see cref="LayerClock.StrengthOf"/>).</summary>
+        /// <summary>What time has made of the enemies on a node (<see cref="LayerClock.StrengthOf"/>), and a prayer of its boss.</summary>
         public static EnemyStrength StrengthOn(ExplorationState state, int nodeId)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
-            return state.Clock?.StrengthOf(state.Map.Node(nodeId).Kind, nodeId == state.Map.EntryId) ?? EnemyStrength.Plain;
+            NodeKind kind = state.Map.Node(nodeId).Kind;
+            var strength = state.Clock?.StrengthOf(kind, nodeId == state.Map.EntryId) ?? EnemyStrength.Plain;
+            bool prayed = kind == NodeKind.Boss && state.PrayedLayer == state.Profile.Layer;
+            return prayed ? strength with { HpPercent = strength.HpPercent - LayerEvents.PrayerBossHpPercent } : strength;
         }
 
         /// <summary>

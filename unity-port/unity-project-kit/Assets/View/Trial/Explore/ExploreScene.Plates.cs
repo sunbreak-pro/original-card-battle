@@ -781,7 +781,7 @@ namespace Trial.Explore
                 ClosePlate();
                 if (action == ScreenAction.TakeFound) Sfx("consumableUse");
                 else if (action == ScreenAction.ChooseSurvey) Sfx("infoGained");
-                else if (action is ScreenAction.AcceptEvent or ScreenAction.OfferItem or ScreenAction.LookIntoWater or ScreenAction.OfferLight or ScreenAction.DoDeed) Sfx("eventResolve");
+                else if (action is ScreenAction.AcceptEvent or ScreenAction.OfferItem or ScreenAction.LookIntoWater or ScreenAction.OfferLight or ScreenAction.DoDeed or ScreenAction.SayPrayer) Sfx("eventResolve");
                 else Sfx("uiCancel");
                 Render();
                 if (action == ScreenAction.ChooseSurvey) NoteBanner(ExploreText.SurveyKicker, ExplorationScreenBuilder.SurveyLine(Session.Raw), "Survey");

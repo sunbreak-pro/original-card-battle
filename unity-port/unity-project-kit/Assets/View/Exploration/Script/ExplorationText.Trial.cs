@@ -63,10 +63,11 @@ namespace Exploration
 
         /// <summary>§5 重い宝箱's contents in the table's order: 「カード 1 枚 + 頁 1 枚 + 消耗品 1 個」.</summary>
         // js: bridge/explorationScript/ExplorationText.js:138
-        public static string ChestContents(ChestContents contents, bool techniques = false)
+        public static string ChestContents(ChestContents contents, bool techniques = false, bool scroll = false)
         {
             var parts = new List<string>();
             if (contents.Cards > 0) parts.Add(techniques ? $"新しい技 {contents.Cards} つ" : $"カード {contents.Cards} 枚");
+            if (scroll) parts.Add("伝書 1 つ");
             if (contents.Pages > 0) parts.Add($"頁 {contents.Pages} 枚");
             if (contents.Consumables > 0) parts.Add($"消耗品 {contents.Consumables} 個");
             return $"中身: {string.Join(" + ", parts)}";
@@ -111,7 +112,17 @@ namespace Exploration
         // The events of a life that fights with techniques (encounters_and_rewards_v4.md §5): what is there, then what one can do.
 
         /// <summary>What lies at the place, under the name of the landmark it lies by.</summary>
-        public static string EventScene(EventKind kind, string place) => kind switch
+        public static string EventScene(EventKind kind, string place, int layer) => (kind, layer) switch
+        {
+            // ■■の秘跡 (world-v1.md §5.2.1): a sanctuary the miasma has ruined. 龍神 is not named here.
+            (EventKind.Spring, 2) => $"{place}に、水がたまっている。縁は瘴気で紫に濁っているが、中央の水はまだ澄んでいる。",
+            (EventKind.HeavyChest, 2) => $"{place}のそばに、供え物の箱がある。瘴気で黒く変色していて、封の紐に小さな鈴がいくつも結ばれている。",
+            (EventKind.StrangeMeal, 2) => $"{place}のそばに、祭りの料理が並んでいる。どの皿からも、紫の湯気が立っている。",
+            (EventKind.Shrine, 2) => $"{place}に、祈りの文が彫られている。石は瘴気で黒く変色しているが、文字はまだ読める。",
+            _ => EventScene(kind, place),
+        };
+
+        private static string EventScene(EventKind kind, string place) => kind switch
         {
             EventKind.Spring => $"{place}に、澄んだ水がある。のぞき込むと、水面に大きな獣の影が映った。",
             EventKind.HeavyChest => $"{place}のそばに、鉄の箱が半分埋まっている。ふたは重く、力まかせに開ければ、あたりに音が響きそうだ。",
@@ -146,6 +157,7 @@ namespace Exploration
             ChestLoud = "音を聞いて、手ごわい敵が寄ってくる", ChestQuiet = "手ごわい敵は寄ってこない";
 
         public const string NothingToDo = "いまの灯とスタミナでは、できることがない";
+        public const string PrayerLabel = "祈りを最後まで唱える", PrayerNote = "階層ボスの HP が減る", PrayerSaid = "祈りを最後まで唱えた。まわりの瘴気が薄くなり、階層ボスの HP が減った";
 
         public static string LightLabel(int light) => $"灯を {light} つ供える";
 
@@ -212,6 +224,9 @@ namespace Exploration
         public static string FoundLight(int light) => $"ランタンに灯が {light} つともった";
 
         public static string FoundTechnique(string name) => $"新しい技「{name}」";
+
+        /// <param name="words">「影踏み ＋ 袈裟斬り → 影斬り」; the missing step is 「○○」.</param>
+        public static string FoundScroll(string words, bool whole) => (whole ? "伝書" : "未完成の伝書") + $"「{words}」";
 
         // js: bridge/explorationScript/ExplorationText.js:190
         public static string FoundPages(int n) => $"希少な頁 {n} 枚";

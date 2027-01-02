@@ -172,7 +172,7 @@ namespace Trial.Battle
             // ---- the layer's art, or while it has none the far view (Unity additions of 2026-11-03, こうだいさん's
             // requests: a far view drawn in code, and a slot for the painted art, #858; the JS has neither) ----
             // A group that fails is logged like a spec that fails, and the backdrop draws on without the rest of the far view.
-            _art = LayArt(_root, spec, _env != null && _env.NodeKind == BattleNodeKind.Boss);
+            _art = LayArt(_root, spec, _env != null && _env.NodeKind == BattleNodeKind.Boss, _env?.Night);
             bool hasArt = _art;
             if (hasArt) _wholeArt = _art.uvRect;
             if (BackdropArt.DrawsFarView(hasArt))
@@ -188,7 +188,7 @@ namespace Trial.Battle
             NoFringe(GradientGraphic.Css(_root, EarthImage(spec.Layer, hasArt), 0f, EarthTop, W, EarthH, false, "ocbg-battle-earth"));
 
             // ---- the hazes, each with its own breath (BackdropMotion.FlickerAlpha), dimmed over art ----
-            _hazeShare = BackdropArt.HazeShare(hasArt) * (NightAir ? NightHaze : 1f);
+            _hazeShare = NightAir ? BackdropArt.HazeShare(spec.Layer, hasArt, null) * NightHaze : BackdropArt.HazeShare(spec.Layer, hasArt, _env?.Night);
             foreach (Haze haze in spec.Hazes ?? Array.Empty<Haze>())
             {
                 if (haze == null) continue;
@@ -227,12 +227,16 @@ namespace Trial.Battle
 
         /// <summary>
         /// The layer's painted art (Resources/Backdrops/layer-n, the path the old battle screen reads too) over the whole
-        /// stage, cropped to fill it, or in a boss fight the layer's boss art where there is one; null while the layer has none. The earth, the hazes and the specks go on top of it.
+        /// stage, cropped to fill it, or the boss fight's or the hour's own where there is one (BackdropArt.BattlePaths); null while the layer has none. The earth, the hazes and the specks go on top of it.
         /// </summary>
-        private static RawImage LayArt(RectTransform root, LayerBackdrop spec, bool boss)
+        private static RawImage LayArt(RectTransform root, LayerBackdrop spec, bool boss, bool? night)
         {
-            Sprite art = boss ? ArtImage.Load(BackdropArt.BossResourcePath(spec.Layer)) : null;
-            if (!art) art = ArtImage.Load(BackdropArt.ResourcePath(spec.Layer));
+            Sprite art = null;
+            foreach (string path in BackdropArt.BattlePaths(spec.Layer, boss, night))
+            {
+                art = ArtImage.Load(path);
+                if (art) break;
+            }
             if (!art) return null;
             ArtCrop c = BackdropArt.Cover(art.rect.width, art.rect.height, W, H);
             return ArtImage.Lay(root, art, 0f, 0f, W, H, c.X, c.Y, c.W, c.H, "ocbg-battle-art");
