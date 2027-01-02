@@ -501,12 +501,12 @@ namespace Trial.Battle
             return s.rectTransform;
         }
 
-        /// <summary>An enemy's vector figure as large as <paramref name="box"/> holds, standing on its foot; all in black for a shade.</summary>
+        /// <summary>An enemy's vector figure as large as <paramref name="box"/> holds, standing on its foot; all in one dark colour for a shade (an opaque one: where its parts overlap nothing may show).</summary>
         public static void DrawEnemyIn(RectTransform parent, string id, RectF box, bool shade)
         {
             FigureArtDef def = FigureDef(SilhouetteOf(UnitSide.Enemy, id, 1));
             float h = Math.Min(box.H, def.W > 0f ? box.W * def.H / def.W : box.H);
-            RectTransform figure = DrawFigure(parent, def, new DrawFigureOpts { ScaleTo = h, Foe = true, Fill = shade ? "#000000d9" : null, Rim = shade ? "transparent" : null });
+            RectTransform figure = DrawFigure(parent, def, new DrawFigureOpts { ScaleTo = h, Foe = true, Fill = shade ? "#090a0a" : null, Rim = shade ? "transparent" : null });
             Ui.Place(figure, box.X + (box.W - def.W * h / def.H) / 2f, box.Y + box.H - h);
         }
 

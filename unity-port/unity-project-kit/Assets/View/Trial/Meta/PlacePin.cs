@@ -41,7 +41,8 @@ namespace Trial.Meta
             {
                 if (plate && !called) plate.Art = StoneArt.Plate(on ? StonePlate.Hot : StonePlate.Plain);
                 else if (pin) UiNode.Of(pin).Filter = new ColorFilter(on ? 1.08f : 1f);
-                if (slip) Ui.Remove(slip);
+                // Not detached: this also runs while the whole scene is taken down, and its children must not change then.
+                if (slip) UnityEngine.Object.Destroy(slip.gameObject);
                 slip = on && parent ? Slip(parent, line(), x, y) : null;
             }
             foreach (ClickArea a in new[] { ClickArea.On(area), ClickArea.On(pin) })

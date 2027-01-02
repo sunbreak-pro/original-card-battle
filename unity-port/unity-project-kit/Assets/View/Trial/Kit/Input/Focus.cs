@@ -199,7 +199,7 @@ namespace Trial.Kit
             return false;
         }
 
-        /// <summary>An arrow key on a card of things to choose: the nearest focusable of the top scope that way, or the first one while none is focused.</summary>
+        /// <summary>An arrow key on a card of things to choose: the nearest focusable of the top scope that way, one far aside only when nothing else is, or the first one while none is focused.</summary>
         public static bool MoveArrow(string key)
         {
             FocusScope s = Top;
@@ -208,17 +208,20 @@ namespace Trial.Kit
             if (cur == null) return MoveTab(false);
             Vector2 way = key == "ArrowLeft" ? Vector2.left : key == "ArrowRight" ? Vector2.right : key == "ArrowUp" ? Vector2.up : Vector2.down;
             Vector2 from = Middle(cur);
-            Focusable best = null;
-            float least = float.MaxValue;
+            Focusable best = null, wide = null;
+            float least = float.MaxValue, leastWide = float.MaxValue;
             foreach (Focusable f in s.Items)
             {
                 if (f == cur || !f.IsFocusable) continue;
                 Vector2 to = Middle(f) - from;
                 float along = to.x * way.x + to.y * way.y, aside = Math.Abs(to.x * way.y) + Math.Abs(to.y * way.x), cost = along + 3f * aside;
-                if (along <= 0f || aside > 2f * along || cost >= least) continue;
+                if (along <= 1f) continue;
+                if (cost < leastWide) (wide, leastWide) = (f, cost);
+                if (aside > 2f * along || cost >= least) continue;
                 least = cost;
                 best = f;
             }
+            best = best ?? wide;
             if (best == null) return false;
             Set(best);
             return true;

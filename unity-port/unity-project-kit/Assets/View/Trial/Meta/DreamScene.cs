@@ -124,11 +124,14 @@ namespace Trial.Meta
             HidePins();
         }
 
-        private void CloseCard()
+        private void CloseCard() => CloseCard(_alive);
+
+        /// <param name="stays">The places' names come back; not while the scene fades out.</param>
+        private void CloseCard(bool stays)
         {
             _card?.Destroy();
             _card = null;
-            if (_alive) DrawPins();
+            if (stays) DrawPins();
         }
 
         /// <summary>The places' names stand back while a card is read; closing it draws them anew, with what is left to do.</summary>
@@ -139,8 +142,9 @@ namespace Trial.Meta
             if (_busy || !_alive) return;
             button.Act?.Invoke(chosen);
             _sound.Play(button.Act != null || button.Main ? "uiConfirm" : "uiClick");
-            CloseCard();
-            if (button.Act != null) Draw();
+            bool leaves = button.Go == DreamGo.Practice || button.Go == DreamGo.Wake;
+            CloseCard(!leaves);
+            if (button.Act != null && !leaves) Draw();
             switch (button.Go)
             {
                 case DreamGo.Again: Open(spot); break;

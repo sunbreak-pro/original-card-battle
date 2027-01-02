@@ -55,7 +55,7 @@ namespace Trial.Meta
             {
                 if (!el || !on && !ring) return;
                 UiNode node = UiNode.Of(el);
-                if (!ring) ring = BoxGraphic.Make(el, "box-sizing: border-box; border: 3px solid #e8a84c; border-radius: 10px;", -outside, -outside, node.W + 2f * outside, node.H + 2f * outside, "ring");
+                if (!ring) ring = BoxGraphic.Make(el, "box-sizing: border-box; border: 3px solid #e8a84c; border-radius: 10px; box-shadow: 0 0 0 2px #1c140c;", -outside, -outside, node.W + 2f * outside, node.H + 2f * outside, "ring");
                 ring.gameObject.SetActive(on);
             };
         }
