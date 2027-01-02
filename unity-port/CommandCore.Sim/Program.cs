@@ -40,7 +40,7 @@ public static class Program
         EnemyScale? normal = null, boss = null;
         string[]? pools = null;
         bool first = false;
-        int moves = 0;
+        int moves = 0, slots = CommandRules.AllSlots;
         List<Fight>? own = null;
         int? mapStamina = null;
         int mapMax = Constants.BaseMaxStamina;
@@ -58,6 +58,7 @@ public static class Program
                     case "--boss": boss = ParseScale(value); break;
                     case "--deck": first = value switch { "first" => true, "full" => false, _ => throw new ArgumentException($"unknown deck \"{value}\"") }; break;
                     case "--map": (mapStamina, mapMax) = value.Split(',').Select(s => int.Parse(s, CultureInfo.InvariantCulture)).ToArray() is [var left, var most] ? (left, most) : throw new FormatException("--map STAMINA,MAX"); break;
+                    case "--slots": slots = int.Parse(value, CultureInfo.InvariantCulture); break;
                     case "--moves": moves = int.Parse(value, CultureInfo.InvariantCulture); break;
                     case "--fights": own = value.Split(',').Select(ParseFight).ToList(); break;
                     case "--pool": pools = value.Split(','); break;
@@ -69,7 +70,7 @@ public static class Program
         catch (Exception e) when (e is ArgumentException or FormatException or IndexOutOfRangeException)
         {
             Console.Error.WriteLine(e.Message);
-            Console.Error.WriteLine("usage: CommandCore.Sim [--runs N] [--seed N] [--normal HP,POWER,GUARD] [--boss HP,POWER,GUARD] [--skill casual,careful,expert] [--pool 弱,強,精鋭,ボス] [--deck first|full] [--map STAMINA,MAX] [--moves N] [--fights ID+ID@HP,...]");
+            Console.Error.WriteLine("usage: CommandCore.Sim [--runs N] [--seed N] [--normal HP,POWER,GUARD] [--boss HP,POWER,GUARD] [--skill casual,careful,expert] [--pool 弱,強,精鋭,ボス] [--deck first|full] [--slots 6..12] [--map STAMINA,MAX] [--moves N] [--fights ID+ID@HP,...]");
             return 2;
         }
 
@@ -95,7 +96,7 @@ public static class Program
                     var lineage = LineageCatalog.All[run % LineageCatalog.All.Count];
                     int fightSeed = Runner.SeedFor(seed, "command", fight.ToString(), run);
                     keys.Add(new Row(name, fight.ToString(), skill, lineage.Name));
-                    var deck = DeckOf(lineage, first, run < LineageCatalog.All.Count ? null : new Random(fightSeed));
+                    var deck = DeckOf(lineage, first, slots, run < LineageCatalog.All.Count ? null : new Random(fightSeed));
                     jobs.Add(() => Fight(setup, deck, lineage, skill, fightSeed));
                 }
             }
@@ -114,12 +115,16 @@ public static class Program
 
     /// <summary>
     /// The enemies draw almost nothing at random, so the same techniques would fight the same battle every run:
-    /// from the second round on, one technique is left at home.
+    /// from the second round on, one technique is left at home, and with fewer places than twelve another one in hand goes instead.
     /// </summary>
-    private static IReadOnlyList<string> DeckOf(LineageDef lineage, bool first, Random? drops)
+    private static IReadOnlyList<string> DeckOf(LineageDef lineage, bool first, int slots, Random? drops)
     {
-        var deck = LineageCatalog.DeckOf(lineage, first ? [] : null).ToList();
-        if (drops != null) deck.RemoveAt(drops.Next(deck.Count));
+        var deck = LineageCatalog.DeckOf(lineage, first ? [] : null, slots).ToList();
+        if (drops == null) return deck;
+        var spare = LineageCatalog.DeckOf(lineage, first ? [] : null).Except(deck).ToList();
+        deck.RemoveAt(drops.Next(deck.Count));
+        spare.RemoveAll(id => !CommandRules.Fits(deck.Append(id), slots));
+        if (slots < CommandRules.AllSlots && spare.Count > 0) deck.Add(spare[drops.Next(spare.Count)]);
         return deck;
     }
 

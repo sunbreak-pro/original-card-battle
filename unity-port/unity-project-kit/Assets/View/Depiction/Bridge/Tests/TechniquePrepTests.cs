@@ -209,5 +209,25 @@ namespace Depiction.Bridge.Tests
             Assert.That((kesa.Name, kesa.Role), Is.EqualTo(("袈裟斬り", CommandRole.Attack)));
             Assert.That(kesa.Text, Does.EndWith("間合い 0〜2"));
         }
+
+        [Test]
+        public void OnlyTheOpenPlacesHoldATechnique_AndTheyOpenFromTheLeft()
+        {
+            Assert.That(Enumerable.Range(0, 12).Where(i => CommandSeats.IsOpen(i, 6)), Is.EqualTo(new[] { 0, 1, 4, 5, 8, 9 }));
+            Assert.That(Enumerable.Range(7, 6).Select(n => Enumerable.Range(0, 12).Single(i => CommandSeats.IsOpen(i, n) && !CommandSeats.IsOpen(i, n - 1))), Is.EqualTo(new[] { 2, 3, 6, 7, 10, 11 }));
+            foreach (LineageDef l in LineageCatalog.All)
+            {
+                var prep = new TechniquePrep(l.Id, slots: 6);
+                Assert.That(prep.Techniques, Is.EquivalentTo(l.Six), l.Id);
+                Assert.That(prep.Lacks, Is.Empty, l.Id);
+                string other = l.Commands.First(id => !l.Six.Contains(id)), first = prep.Seats[0];
+                Assert.That((prep.Full, prep.Toggle(other), prep.Stand(first, 2)), Is.EqualTo((true, false, false)), l.Id);
+                Assert.That(prep.Toggle(first) && prep.Toggle(other), Is.True, l.Id);
+                Assert.That(prep.Seats.Where((id, i) => !prep.IsOpen(i)), Is.All.Null, l.Id);
+                Assert.That(new TechniquePrep(l.Id, prep.Kept, slots: 6).Seats, Is.EqualTo(prep.Seats), l.Id);
+                Assert.That(new TechniquePrep(l.Id, prep.Kept, slots: 7).Techniques, Is.EquivalentTo(prep.Techniques), l.Id + ": an opened place waits for the player");
+            }
+            Assert.That(new TechniquePrep("iron", new Dictionary<string, IReadOnlyList<string>> { ["iron"] = new TechniquePrep("iron").Seats }, slots: 6).Techniques, Has.Count.EqualTo(6), "an arrangement of twelve");
+        }
     }
 }

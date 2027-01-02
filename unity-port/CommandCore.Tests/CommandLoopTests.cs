@@ -203,6 +203,17 @@ namespace CommandCore.Tests
         }
 
         [Test]
+        public void AChainWithoutItsScroll_DoesNotComeOut()
+        {
+            var rng = new SeededRng(1);
+            var battle = Boards.Open("wait", 1, 1, new[] { "shadow", "kesa" });
+            bool ComesOut(CommandBattle b) => CommandLoop.Use(CommandLoop.Use(b, "shadow", rng).State, "kesa", rng).Events.OfType<ChainSetOff>().Any();
+            Assert.That(ComesOut(battle), Is.True);
+            Assert.That(ComesOut(battle with { Chains = Array.Empty<string>() }), Is.False);
+            Assert.That(ComesOut(battle with { Chains = new[] { "c_shadow" } }), Is.True);
+        }
+
+        [Test]
         public void OnlyChainsOfTechniquesCanBeLearned()
         {
             Assert.That(CommandCatalog.Learned.Select(c => c.Id), Is.EquivalentTo(ChainCatalog.OfCommands.Select(c => c.Id)));

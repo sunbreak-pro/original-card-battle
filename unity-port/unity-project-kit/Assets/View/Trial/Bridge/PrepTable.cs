@@ -42,7 +42,7 @@ namespace Trial.Bridge
         {
             "技はどれもスタミナ1です。1ターンの中では、同じ技を続けて出すことと、同じ派生技を2回出すことはできません。",
             (traceWaits ? "技のボタンを押したままなぞり、「発動」を押すとまとめて出ます。" : "技のボタンを押したままなぞり、離すとまとめて出ます。") + "選んだ技に戻って少し止まると取り消せます。1つだけ押しても出せます。",
-            "決まった順に技を出すと、派生技がひとりでに出ます。派生技にさらにつなぐと「奥義」、奥義につなぐと「秘技」、その先は「神技」になります。どの順かは、戦いながら見つけてください。",
+            "決まった順に技を出すと、派生技がひとりでに出ます。派生技にさらにつなぐと「奥義」、奥義につなぐと「秘技」、その先は「神技」になります。派生技が出るのは、その伝書を持っているときだけです。最後の1手が欠けた伝書は、正しい技をつなぐか、探索で伝書を見つけると完成します。",
             "持っていく技は、つかんで動かすと場所が入れ替わります。下の技をつかんで置くこともできます。配置は流派ごとに" + TechniquePrep.Sets + "通りまで残せます。",
             "技は使うほど育ち、ボタンの飾りが増えます。",
         }.Concat(CommandText.NotesOf("剣気 威圧")).ToList();
@@ -75,6 +75,15 @@ namespace Trial.Bridge
         public static string GrowWords(int uses) => uses == 0 ? "" : "　つぎの段まで " + uses + "回";
 
         public static string RoleWord(CommandRole role) => role == CommandRole.Attack ? "アタック" : role == CommandRole.Guard ? "ガード" : "スキル";
+
+        /// <summary>The places open out of those a fight will hold, above the board.</summary>
+        public static string PlacesWord(int held, int slots) => "使える枠 " + held + "/" + slots;
+
+        /// <summary>Of the places with a lock; "" once every one is open.</summary>
+        public static string LockWord(int slots) => slots < CommandSeats.Count ? "鍵のかかった枠は、灯の石板で1つずつ開きます。" : "";
+
+        /// <summary>Why a technique pressed in the list is not taken while every open place is.</summary>
+        public static string FullPlaces(int slots) => "使える枠は" + slots + "つです。先に上の並びで外す技を押すか、この技をつかんで上に置いてください。";
 
         /// <summary>Why a technique pressed in the list is not taken.</summary>
         public static string FullToTake(CommandRole role) => Full(role) + "先に上の並びで外す技を押すか、この技をつかんで上に置いてください。";

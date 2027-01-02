@@ -31,6 +31,9 @@ namespace Exploration.Bridge.Tests
             return ex.Return();
         }
 
+        /// <summary>A record whose 灯の石板 has opened all twelve places.</summary>
+        private static CommandRecord Open => CommandRecord.Empty.WithDream(new DreamRecord(lit: new[] { LanternStone.Depth, 0, 0, 0 }));
+
         private static CommandRecord Found(params (string Id, int Uses)[] found) => new CommandRecord(found.Select(f => new ChainUse(f.Id, f.Uses)));
 
         [Test]
@@ -178,7 +181,7 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void TheChoice_IsWhatTheNextFightIsEnteredWith()
         {
-            Expedition ex = New();
+            Expedition ex = New(Open);
             CommandKit first = ex.HandIn().Commands;
             Assert.That(first.Lineages, Is.EqualTo(new[] { LineageCatalog.All[0].Id }));
             Assert.That(first.Commands, Is.EquivalentTo(BegunWith("shadow")));
@@ -198,8 +201,8 @@ namespace Exploration.Bridge.Tests
         {
             var both = new[] { "moon", "iron" };
             var mixed = new[] { "over", "trip", "pommel", "step", "kindle", "iron", "parry" };
-            Assert.That(CommandGrowth.MayChoose(CommandRecord.Empty, both, mixed, CommandRules.TwoLineagesFrom), Is.True);
-            CommandRecord record = CommandRecord.Empty.WithChoice(both, mixed);
+            Assert.That(CommandGrowth.MayChoose(Open, both, mixed, CommandRules.TwoLineagesFrom), Is.True);
+            CommandRecord record = Open.WithChoice(both, mixed);
             Assert.That(CommandGrowth.KitFor(record, CommandRules.TwoLineagesFrom).Commands, Is.EqualTo(mixed));
             CommandKit one = CommandGrowth.KitFor(record, 1);
             Assert.That(one.Lineages, Is.EqualTo(new[] { "moon" }));
@@ -235,7 +238,7 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void AChest_GivesATechniqueTheLineageLacks_UntilItHoldsAll()
         {
-            Expedition ex = New(CommandRecord.Empty.WithChoice(new[] { "moon" }, LineageCatalog.Get("moon").First));
+            Expedition ex = New(Open.WithChoice(new[] { "moon" }, LineageCatalog.Get("moon").First));
             var one = new ChestContents(1, 0, 0);
             var names = new List<string>();
             for (int node = 1; node <= 5; node++)
@@ -258,7 +261,7 @@ namespace Exploration.Bridge.Tests
         [Test]
         public void WhatIsDoneInAFight_TeachesACommonTechnique_Once()
         {
-            Expedition ex = New(CommandRecord.Empty.WithChoice(new[] { "moon" }, LineageCatalog.Get("moon").First));
+            Expedition ex = New(Open.WithChoice(new[] { "moon" }, LineageCatalog.Get("moon").First));
             IReadOnlyList<BattleEvent> five = new[] { "close", "over", "press", "trip", "step" }.Select(id => (BattleEvent)new CommandUsed(CommandCatalog.Get(id), false)).ToList();
             EncounterBattle battle = ex.StartEncounter();
             Assert.That(ex.TechniquesDuring(five).Techniques, Is.EqualTo(new[] { "knot" }));
@@ -303,8 +306,72 @@ namespace Exploration.Bridge.Tests
             Assert.That(CommandGrowth.After(CommandRecord.Empty, calm, 1).Techniques, Does.Not.Contain("focus"));
         }
 
+        [Test]
+        public void AFightHoldsTheOpenPlaces_AndTheTechniquesBeyondThemStayBehind()
+        {
+            CommandRecord begun = CommandRecord.Empty;
+            Assert.That(CommandGrowth.SlotsOf(begun), Is.EqualTo(CommandRules.FirstSlots));
+            foreach (LineageDef l in LineageCatalog.All)
+            {
+                CommandKit kit = CommandGrowth.KitFor(begun.WithChoice(new[] { l.Id }, new string[0]), 1);
+                Assert.That(kit.Commands, Is.EquivalentTo(l.Six), l.Id);
+                Assert.That(CommandGrowth.MayChoose(begun, new[] { l.Id }, l.Six, 1), Is.True, l.Id);
+            }
+            LineageDef moon = LineageCatalog.Get("moon");
+            Assert.That(CommandGrowth.MayChoose(begun, new[] { "moon" }, moon.First, 1), Is.False, "seven in six places");
+
+            // A life that carried twelve before places were shut: the ones on the lower row are left behind.
+            CommandRecord grown = Open.WithTechnique("scorch", false).WithTechnique("knot", false).WithChoice(new[] { "moon" }, new string[0]);
+            IReadOnlyList<string> twelve = CommandGrowth.KitFor(grown, 1).Commands;
+            Assert.That(twelve, Has.Count.EqualTo(12));
+            string[] seats = TechniquePrep.SeatsOf(null, twelve);
+            CommandKit cut = CommandGrowth.KitFor(grown.WithDream(DreamRecord.Empty).WithChoice(new[] { "moon" }, twelve), 1, seats);
+            Assert.That(cut.Commands, Is.EquivalentTo(seats.Where((id, i) => id != null && Depiction.CommandSeats.IsOpen(i, 6))));
+            Assert.That(cut.Seats.Where((id, i) => !Depiction.CommandSeats.IsOpen(i, 6)), Is.All.Null);
+
+            CommandRecord found = CommandGrowth.FindTechnique(begun.WithChoice(new[] { "moon" }, moon.Six), 1, new DungeonCore.SeededRng(3));
+            Assert.That((found.Techniques.Count, found.Carried.Count), Is.EqualTo((1, 6)), "found all the same");
+        }
+
+        [Test]
+        public void AScroll_MakesItsChainComeOut_AndAHigherOneIsHiddenUntilItsFirstChainIsKnownWell()
+        {
+            CommandRecord begun = CommandRecord.Empty.WithChoice(new[] { "shadow" }, LineageCatalog.Get("shadow").Six);
+            ChainDef high = ChainCatalog.All.First(c => ChainCatalog.TierOf(c) == 2 && LineageCatalog.MaySetOff(new[] { "shadow" }, c.Id));
+            Assert.That(CommandGrowth.ChainsOf(begun), Does.Contain("c_shadow").And.Not.Contain(high.Id));
+            Assert.That(CommandGrowth.ChainsOf(begun.WithHint(high.Id)), Does.Contain(high.Id));
+            Assert.That(CommandGrowth.ChainsOf(begun.WithScroll(high.Id)), Does.Contain(high.Id));
+            Assert.That(CommandGrowth.ChainsOf(begun.WithUses(Enumerable.Repeat(high.Parts[0], Scrolls.HintAt - 1))), Does.Not.Contain(high.Id));
+            Assert.That(CommandGrowth.ChainsOf(begun.WithUses(Enumerable.Repeat(high.Parts[0], Scrolls.HintAt))), Does.Contain(high.Id));
+            Assert.That(CommandGrowth.KitFor(begun, 1).Chains, Is.EquivalentTo(CommandGrowth.ChainsOf(begun)));
+        }
+
+        [Test]
+        public void ScrollsAndTheirParts_AreFoundOnTheRoad_UntilNoneIsLacking()
+        {
+            CommandRecord record = CommandRecord.Empty.WithChoice(new[] { "iron" }, LineageCatalog.Get("iron").Six);
+            var rng = new DungeonCore.SeededRng(3);
+            ScrollFind first = CommandGrowth.FindScrollPart(record, 1, rng);
+            Assert.That((first.Whole, first.Record.UsesOf(first.ChainId), ChainCatalog.TierOf(ChainCatalog.Get(first.ChainId))), Is.EqualTo((true, 0, 1)), "one part makes a 派生技's whole");
+            Assert.That(first.Words, Does.EndWith("→ " + ChainCatalog.Get(first.ChainId).Name).And.Not.Contain("○○"));
+
+            int finds = 0;
+            while (CommandGrowth.LacksScroll(record, 1))
+            {
+                ScrollFind find = CommandGrowth.FindScrollPart(record, 1, rng);
+                if (!find.Whole) Assert.That(find.Words, Does.Contain("○○"));
+                record = CommandRecord.FromJson(find.Record.ToJson());
+                finds++;
+            }
+            IReadOnlyList<string> own = LineageCatalog.Get("iron").Chains;
+            Assert.That(record.Found.Select(f => f.ChainId), Is.EquivalentTo(own));
+            Assert.That((record.Hints.Count, finds), Is.EqualTo((0, own.Sum(id => Scrolls.PartsOf(ChainCatalog.Get(id))))));
+            Assert.That((CommandGrowth.FindScroll(record, 1, rng), CommandGrowth.FindScrollPart(record, 1, rng)), Is.EqualTo(((ScrollFind)null, (ScrollFind)null)));
+            Assert.That(record.AfterFall(0).Found.Count, Is.EqualTo(own.Count), "a fall leaves them");
+        }
+
         private static CommandRecord Holding(params string[] ids) =>
-            ids.Aggregate(CommandRecord.Empty.WithChoice(new[] { "shadow" }, LineageCatalog.Get("shadow").First), (r, id) => r.WithTechnique(id, true));
+            ids.Aggregate(Open.WithChoice(new[] { "shadow" }, LineageCatalog.Get("shadow").First), (r, id) => r.WithTechnique(id, true));
 
         [Test]
         public void AFall_PutsTheFoundTechniquesOutOfUse_AndAConditionGivesOneBack()
