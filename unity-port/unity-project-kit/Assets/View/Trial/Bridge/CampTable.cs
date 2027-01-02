@@ -43,13 +43,13 @@ namespace Trial.Bridge
         private static readonly PlaceArt Bag = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Pack)), Book = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Journal)),
             Map = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Map)), Stairs = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderPlaceArt.Layer));
 
-        // In drawing order: one over another takes the press, so the stairs come after the rim they lead down from.
+        // In drawing order: one over another takes the press, so a way out comes after the place it leads past.
         private static readonly CampPlace[] First =
         {
-            new CampPlace(CampSpot.Supplies, "荷箱", Bag, new TableBox(310f, 780f, 142f, 110f), 374f, 724f),
-            new CampPlace(CampSpot.Fire, "焚き火", Book, new TableBox(500f, 725f, 150f, 120f), 557f, 907f),
-            new CampPlace(CampSpot.Rim, Tower, Map, new TableBox(600f, 380f, 690f, 390f), 941f, 464f),
-            new CampPlace(CampSpot.Down, "森に入る", Stairs, new TableBox(1180f, 440f, 290f, 320f), 1382f, 378f),
+            new CampPlace(CampSpot.Supplies, "荷箱", Bag, new TableBox(160f, 785f, 180f, 110f), 250f, 929f),
+            new CampPlace(CampSpot.Fire, "焚き火", Book, new TableBox(545f, 740f, 185f, 150f), 637f, 929f),
+            new CampPlace(CampSpot.Rim, Tower, Map, new TableBox(680f, 305f, 340f, 480f), 854f, 281f),
+            new CampPlace(CampSpot.Down, "森に入る", Stairs, new TableBox(1255f, 290f, 310f, 410f), 1382f, 562f),
         };
 
         private static readonly CampPlace[] Landing =
@@ -66,7 +66,7 @@ namespace Trial.Bridge
         public static string Picture(CampStay stay) => stay.IsFirst ? "camp-rim" : "camp-landing-" + Math.Max(stay.Backdrop, 2);
 
         /// <summary>The flame's box: the picture's own fire stands still under it.</summary>
-        public static TableBox Flame(CampStay stay) => stay.IsFirst ? new TableBox(533f, 712f, 64f, 102f) : new TableBox(139f, 595f, 76f, 122f);
+        public static TableBox Flame(CampStay stay) => stay.IsFirst ? new TableBox(598f, 728f, 76f, 122f) : new TableBox(134f, 595f, 76f, 122f);
 
         /// <summary>How many things are still to be done at a place on this visit.</summary>
         public static int LeftAt(CampSpot spot, CampStay stay) => spot switch

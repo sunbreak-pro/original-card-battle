@@ -454,7 +454,7 @@ namespace Trial.Bridge
             {
                 EmberGift.Fire => ("火で体を全部治す", "火で休むと戻るHP " + DreamRecord.UsualRestPercent + "% → 全部", PlaceArt.Header(HeaderBand.Pictures.Hp)),
                 EmberGift.FightAgain => ("負けた戦いをやり直す", "1回の探索で1度、その戦いを始めからやり直せる", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Techniques))),
-                EmberGift.WinStamina => ("勝って戻るスタミナを増やす", "戦いに勝つと戻るスタミナ " + StaminaRules.WinRecovery + " → " + StaminaRules.WinRecoveryRaised, PlaceArt.Header(HeaderBand.Pictures.Stamina)),
+                EmberGift.WinStamina => ("戻るスタミナを増やす", "戦いに勝つと戻るスタミナ " + StaminaRules.WinRecovery + " → " + StaminaRules.WinRecoveryRaised, PlaceArt.Header(HeaderBand.Pictures.Stamina)),
                 EmberGift.LongerStay => ("層にいられる日を延ばす", "階層ボスが来る夜 " + LayerClock.UsualDays + "日目 → " + (LayerClock.UsualDays + 1) + "日目", PlaceArt.Header(HeaderBand.Pictures.Sun)),
                 EmberGift.Return => ("行った場所へ一度に戻る", "1日に1度、離れた場所へもスタミナを使わずに戻れる", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderPlaceArt.Layer))),
                 _ => throw new ArgumentOutOfRangeException(nameof(gift), gift, "No such gift."),
