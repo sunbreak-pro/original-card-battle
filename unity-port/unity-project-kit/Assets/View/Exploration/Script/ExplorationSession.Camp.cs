@@ -11,10 +11,10 @@ namespace Exploration
     {
         public bool AtCamp => HasDreams && !InDream && AwaitsEntryBattle;
 
-        /// <summary>最初の拠点, over the whole lair; the camps under it are 石段の踊り場.</summary>
+        /// <summary>最初の拠点, before the wood; the camps of the layers under it are 石段の踊り場.</summary>
         public bool IsFirstCamp => State.Profile.Layer == 1;
 
-        /// <summary>The scene seen into from the rim on this layer, or −1.</summary>
+        /// <summary>The scene seen into from 最初の拠点's 見張り台, or −1.</summary>
         public int Overlooked { get; private set; } = None;
 
         /// <summary>The boss's place was seen from the 踊り場: the map shows it, by night too.</summary>

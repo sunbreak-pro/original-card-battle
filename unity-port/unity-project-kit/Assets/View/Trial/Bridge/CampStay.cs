@@ -1,4 +1,4 @@
-// 旅の拠点 as its scene sees it (CAMP_FACILITIES_DESIGN.md §7.9): 最初の拠点 over the lair, and 石段の踊り場 at the head of each layer under it.
+// 旅の拠点 as its scene sees it (CAMP_FACILITIES_DESIGN.md §7.9): 最初の拠点 before the wood, and 石段の踊り場 at the head of each layer under it.
 // Nothing is ruled here; every refusal is Expedition's or the session's.
 using System;
 using System.Collections.Generic;

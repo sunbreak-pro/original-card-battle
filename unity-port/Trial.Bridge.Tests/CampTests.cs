@@ -95,7 +95,7 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void FromTheRim_OneSceneIsSeenInto_AndThereItIs()
+        public void FromTheTower_OneSceneIsSeenInto_AndThereItIs()
         {
             var run = SetOut(DreamRecord.Empty);
             var stay = new CampStay(run.Ex);
@@ -111,7 +111,7 @@ namespace Trial.Bridge.Tests
             string name = ExplorationText.EventName(seen);
             Assert.That(CampTable.CardOf(CampSpot.Rim, stay).Found.Name, Is.EqualTo(name));
             NodePanel node = run.Raw.Session.Screen().Node(id);
-            Assert.That((node.Overlooked, node.Lines[0]), Is.EqualTo((true, CampText.SeenFromTheRim(seen))));
+            Assert.That((node.Overlooked, node.Lines[0]), Is.EqualTo((true, CampText.SeenFromTheCamp(seen))));
             IsReplayed(run);
         }
 
@@ -182,7 +182,7 @@ namespace Trial.Bridge.Tests
         {
             var stay = new CampStay(SetOut(DreamRecord.Empty).Ex);
             HeaderContent band = HeaderContent.ForCamp(stay);
-            Assert.That((band.PlaceName, band.Map.Pressable, band.Techniques.Pressable, band.OwnedCards.Shown), Is.EqualTo(("大穴の縁の野営地", true, true, false)));
+            Assert.That((band.PlaceName, band.Map.Pressable, band.Techniques.Pressable, band.OwnedCards.Shown), Is.EqualTo(("森の入り口の野営地", true, true, false)));
             Assert.That(HeaderContent.ForPrepAtCamp(stay).Techniques.Lit, Is.True);
             foreach (CampPlace p in CampTable.Places(stay))
             {
