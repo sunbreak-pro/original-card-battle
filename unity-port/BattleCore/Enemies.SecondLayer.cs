@@ -20,15 +20,15 @@ namespace BattleCore
             actions: new[]
             {
                 new EnemyActionDef(
-                    "rust_cut", "錆びた一太刀", BattleAttribute.Attack, 2,
-                    new Face(Power: 11, Reach: new Reach(0, 1)),
-                    Description: "間合い 0〜1 に届く"),
+                    "rust_cut", "近くを斬る", BattleAttribute.Attack, 2,
+                    new Face(Power: 10, Reach: new Reach(0, 1), Statuses: new[] { Foe(StatusKind.Bleed, 1) }),
+                    Description: "間合い 0〜1 に届く。出血を 1 付与する"),
                 new EnemyActionDef(
-                    "late_sweep", "遅れ薙ぎ", BattleAttribute.Attack, 2,
+                    "late_sweep", "剣で払う", BattleAttribute.Attack, 2,
                     new Face(Power: 10, Reach: new Reach(1, 3)),
                     Description: "間合い 1〜3 に届く"),
                 new EnemyActionDef(
-                    "sword_salute", "剣を捧げる", BattleAttribute.Guard, 1,
+                    "sword_salute", "剣を構える", BattleAttribute.Guard, 1,
                     new Face(Guard: 3),
                     Targets: TargetKind.Self,
                     Description: "Guard 3"),
@@ -45,7 +45,7 @@ namespace BattleCore
             actions: new[]
             {
                 new EnemyActionDef(
-                    "heavy_smoke", "まとわる煙", BattleAttribute.Skill, 1,
+                    "heavy_smoke", "まとわりつく煙", BattleAttribute.Skill, 1,
                     new Face(Reach: new Reach(0, 4), Statuses: new[] { Foe(StatusKind.Fatigue, 2) }),
                     Description: "間合い 0〜4 に届く。疲労を 2 付与する。疲労が残っているあいだは使わない",
                     NotWhileFoeHas: StatusKind.Fatigue),
@@ -59,15 +59,15 @@ namespace BattleCore
                     Targets: TargetKind.Self,
                     Description: "Guard 3"),
                 new EnemyActionDef(
-                    "smoke_drift", "漂い寄る", BattleAttribute.Guard, 1,
+                    "smoke_drift", "近づく", BattleAttribute.Guard, 1,
                     new Face(Move: 1, Guard: 2),
                     Targets: TargetKind.Self,
                     Description: "前へ 1、Guard 2"),
             });
 
-        /// <summary>roster §18.3: 甕ひそみ. In its jar it holds more Guard than a turn breaks; it has to put its head out to bite, and that is the turn to strike.</summary>
+        /// <summary>roster §18.3: 壺の小竜. Inside its jar it holds more Guard than a turn breaks; it has to put its head out to bite, and that is the turn to strike.</summary>
         public static readonly EnemyDef JarLurker = Build(
-            "jar_lurker", "甕ひそみ", EnemyRank.Normal,
+            "jar_lurker", "壺の小竜", EnemyRank.Normal,
             maxHp: 74, maxStamina: 10, recovery: 2, size: 1,
             branchAtGapZero: new[] { "jar_hide", "jar_bite" },
             branchAtGapOneToTwo: new[] { "jar_hide", "jar_bite" },
@@ -75,23 +75,23 @@ namespace BattleCore
             actions: new[]
             {
                 new EnemyActionDef(
-                    "jar_hide", "甕にこもる", BattleAttribute.Guard, 1,
+                    "jar_hide", "壺に隠れる", BattleAttribute.Guard, 1,
                     new Face(Guard: 10),
                     Targets: TargetKind.Self,
-                    Description: "Guard 10。次の番は必ず首を伸ばす",
+                    Description: "Guard 10。次の番は必ず噛みつく",
                     Then: "jar_bite"),
                 new EnemyActionDef(
-                    "jar_bite", "首を伸ばす", BattleAttribute.Attack, 2,
+                    "jar_bite", "噛みつく", BattleAttribute.Attack, 2,
                     new Face(Power: 17, Reach: new Reach(0, 2)),
                     Description: "間合い 0〜2 に届く。2 フェーズ続けては使わない",
                     NotTwiceRunning: true),
                 new EnemyActionDef(
-                    "jar_spit", "溜まり水を吐く", BattleAttribute.Attack, 1,
-                    new Face(Power: 10, Reach: new Reach(3, 4)),
-                    Description: "間合い 3〜4 に届く。2 フェーズ続けては使わない",
+                    "jar_spit", "瘴気の水を吐く", BattleAttribute.Attack, 1,
+                    new Face(Power: 9, Reach: new Reach(3, 4), Statuses: new[] { Foe(StatusKind.Slow, SlowStacks) }),
+                    Description: "間合い 3〜4 に届く。鈍足を 2 付与する。2 フェーズ続けては使わない",
                     NotTwiceRunning: true),
                 new EnemyActionDef(
-                    "jar_roll", "甕ごと転がる", BattleAttribute.Guard, 1,
+                    "jar_roll", "壺ごと転がる", BattleAttribute.Guard, 1,
                     new Face(Move: 2, Guard: 2),
                     Targets: TargetKind.Self,
                     Description: "前へ 2、Guard 2"),
@@ -129,9 +129,9 @@ namespace BattleCore
                     NotTwiceRunning: true),
             });
 
-        /// <summary>roster §18.5: 祈り火. Comes only beside others: it mends the strongest of them every other phase.</summary>
+        /// <summary>roster §18.5: 人魂. Comes only beside others: it mends the strongest of them every other phase.</summary>
         public static readonly EnemyDef PrayerFlame = Build(
-            "prayer_flame", "祈り火", EnemyRank.Normal,
+            "prayer_flame", "人魂", EnemyRank.Normal,
             maxHp: 24, maxStamina: 10, recovery: 2, size: 1,
             branchAtGapZero: new[] { "flame_mend", "flame_ember" },
             branchAtGapOneToTwo: new[] { "flame_mend", "flame_ember" },
@@ -141,20 +141,20 @@ namespace BattleCore
             actions: new[]
             {
                 new EnemyActionDef(
-                    "flame_mend", "途切れた祈り", BattleAttribute.Skill, 2,
+                    "flame_mend", "味方を治す", BattleAttribute.Skill, 2,
                     new Face(Statuses: new[] { Self(StatusKind.Regen, 2) }),
                     Targets: TargetKind.Self,
                     Description: "最大 HP がいちばん高い味方に再生を 2 付与する。2 フェーズ続けては使わない",
                     NotTwiceRunning: true, ForAlly: true),
                 new EnemyActionDef(
-                    "flame_ember", "火の粉", BattleAttribute.Attack, 1,
-                    new Face(Power: 5, Reach: new Reach(0, 4)),
-                    Description: "間合い 0〜4 に届く"),
+                    "flame_ember", "瘴気の火", BattleAttribute.Attack, 1,
+                    new Face(Power: 5, Reach: new Reach(0, 4), Statuses: new[] { Foe(StatusKind.Fatigue, 1) }),
+                    Description: "間合い 0〜4 に届く。疲労を 1 付与する"),
             });
 
-        /// <summary>roster §18.6: 影の子. Comes only beside others: weak, but it leaps to the player's side again and again.</summary>
+        /// <summary>roster §18.6: 子どもの影. Comes only beside others: weak, but it leaps to the player's side again and again.</summary>
         public static readonly EnemyDef ShadeChild = Build(
-            "shade_child", "影の子", EnemyRank.Normal,
+            "shade_child", "子どもの影", EnemyRank.Normal,
             maxHp: 28, maxStamina: 10, recovery: 2, size: 1,
             branchAtGapZero: new[] { "shade_tug", "shade_hide" },
             branchAtGapOneToTwo: new[] { "shade_tug", "shade_hide" },
@@ -164,7 +164,7 @@ namespace BattleCore
             actions: new[]
             {
                 new EnemyActionDef(
-                    "shade_tug", "裾を引く", BattleAttribute.Attack, 1,
+                    "shade_tug", "服を引っ張る", BattleAttribute.Attack, 1,
                     new Face(Power: 7, Reach: new Reach(0, 1)),
                     Description: "間合い 0〜1 に届く"),
                 new EnemyActionDef(
@@ -175,12 +175,12 @@ namespace BattleCore
             });
 
         /// <summary>
-        /// roster §18.7: 祀りの大霊, the boss. Light falls near it or far from it by turns, shown two phases ahead: the player has to
+        /// roster §18.7: 祀りの大霊, the boss. Light falls near it or far from it by turns: the player has to
         /// be on the other side when it lands. From half HP (stage_2) it rings on without a pause.
         /// </summary>
         public static readonly EnemyDef RiteKeeper = Build(
             "rite_keeper", "祀りの大霊", EnemyRank.Boss,
-            maxHp: 124, maxStamina: 14, recovery: 4, size: 1,
+            maxHp: 116, maxStamina: 14, recovery: 4, size: 1,
             branchAtGapZero: RiteBase.Zero,
             branchAtGapOneToTwo: RiteBase.One,
             branchAtGapThreePlus: RiteBase.Three,
@@ -188,12 +188,12 @@ namespace BattleCore
             {
                 new EnemyActionDef(
                     "light_near", "光の柱・手前", BattleAttribute.Attack, 3,
-                    new Face(Power: 14, Reach: new Reach(0, 2)),
+                    new Face(Power: 12, Reach: new Reach(0, 2)),
                     Description: "間合い 0〜2 に届く。2 フェーズ続けては使わない",
                     NotTwiceRunning: true),
                 new EnemyActionDef(
                     "light_far", "光の柱・奥", BattleAttribute.Attack, 3,
-                    new Face(Power: 14, Reach: new Reach(3, 5)),
+                    new Face(Power: 12, Reach: new Reach(3, 5)),
                     Description: "間合い 3〜5 に届く。2 フェーズ続けては使わない",
                     NotTwiceRunning: true),
                 new EnemyActionDef(
@@ -201,12 +201,12 @@ namespace BattleCore
                     new Face(Power: 9, Reach: new Reach(0, 1)),
                     Description: "間合い 0〜1 に届く"),
                 new EnemyActionDef(
-                    "mute_bell", "鳴らない鈴", BattleAttribute.Skill, 1,
-                    new Face(Reach: new Reach(0, 4), Statuses: new[] { Foe(StatusKind.Intimidate, 1) }),
-                    Description: "間合い 0〜4 に届く。威圧を 1 付与する。威圧が残っているあいだは使わない",
+                    "mute_bell", "鈴を振る", BattleAttribute.Skill, 1,
+                    new Face(Reach: new Reach(0, 4), Statuses: new[] { Foe(StatusKind.Intimidate, 1), Foe(StatusKind.Fatigue, 1) }),
+                    Description: "間合い 0〜4 に届く。威圧を 1、疲労を 1 付与する。威圧が残っているあいだは使わない",
                     NotWhileFoeHas: StatusKind.Intimidate),
                 new EnemyActionDef(
-                    "broken_prayer", "名の抜けた祈り", BattleAttribute.Guard, 1,
+                    "broken_prayer", "祈る", BattleAttribute.Guard, 1,
                     new Face(Guard: 4),
                     Targets: TargetKind.Self,
                     Description: "Guard 4"),
@@ -217,7 +217,7 @@ namespace BattleCore
                 adaptations: new Adaptation[0],
                 stages: new[]
                 {
-                    new Stage("stage_2", view => view.Hp <= 62,
+                    new Stage("stage_2", view => view.Hp <= 58,
                         tree => new Tree(
                             new[] { "light_near", "light_far", "staff_sweep", "broken_prayer" },
                             new[] { "light_far", "light_near", "staff_sweep", "broken_prayer" },

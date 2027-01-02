@@ -204,10 +204,10 @@ namespace DungeonCore
         // roster §18: layer 2's own.
         private const string RustBladeWraith = "rust_blade_wraith";   // 錆剣の霊兵
         private const string CenserSmoke = "censer_smoke";            // 香炉の煙
-        private const string JarLurker = "jar_lurker";                // 甕ひそみ
+        private const string JarLurker = "jar_lurker";                // 壺の小竜
         private const string StonePalm = "stone_palm";                // 石の手
-        private const string PrayerFlame = "prayer_flame";            // 祈り火, never alone
-        private const string ShadeChild = "shade_child";              // 影の子, never alone
+        private const string PrayerFlame = "prayer_flame";            // 人魂, never alone
+        private const string ShadeChild = "shade_child";              // 子どもの影, never alone
         private const string RiteKeeper = "rite_keeper";              // 祀りの大霊, the boss
 
         private static readonly IReadOnlyList<LayerEncounterTable> Tables = Array.AsReadOnly(BuildTables());
