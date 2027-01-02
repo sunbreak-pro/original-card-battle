@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BattleCore;
 using DungeonCore;
 using Exploration;
 using Exploration.Bridge;
@@ -28,8 +29,10 @@ namespace Trial.Bridge
         public int Stamina => State.Stamina;
         public int MaxStamina => State.MaxStamina;
 
-        /// <summary>The names of what the run carries now, the tools first.</summary>
-        public IReadOnlyList<string> Carried => State.Loadout.Tools.Concat(State.Loadout.Consumables).Select(i => ExplorationText.ItemName(i.Id)).ToList();
+        /// <summary>What the run carries now, by id.</summary>
+        public IReadOnlyList<string> Tools => State.Loadout.Tools.Select(i => i.Id).ToList();
+        public IReadOnlyList<string> Consumables => State.Loadout.Consumables.Select(i => i.Id).ToList();
+        public int ToolSlots => State.Loadout.ToolSlotCount;
 
         public void Pack(IReadOnlyList<string> tools, IReadOnlyList<string> consumables) => Did(_run.PackSupplies(tools, consumables));
 
@@ -43,6 +46,16 @@ namespace Trial.Bridge
         public int ReadsLeft => _run.CanReadMove ? Dream.ReadsPerCamp - Dream.Reads : 0;
         public void Read(string enemyId) => Did(_run.ReadMove(enemyId));
 
+        /// <summary>How many of an enemy's moves the journal holds, of how many.</summary>
+        public (int Seen, int All) MovesOf(string enemyId)
+        {
+            int all = Enemies.ById(enemyId).Actions.Count;
+            return (all - DreamRules.Unread(_run.Raw.Moves, enemyId).Count, all);
+        }
+
+        /// <summary>The move of an enemy <see cref="Read"/> wrote down last.</summary>
+        public EnemyActionDef LastReadOf(string enemyId) => Enemies.ById(enemyId).Actions[_run.Raw.Moves[enemyId].Last()];
+
         public IReadOnlyList<int> ScenesInSight => Session.ScenesInSight;
         public int Overlooked => Session.Overlooked;
         public EventKind? OverlookedEvent => Overlooked < 0 ? null : Session.EventAt(Overlooked);
@@ -51,6 +64,9 @@ namespace Trial.Bridge
         public bool SawBossWay => Session.SawBossWay;
         public bool CanSeeBossWay => Session.CanSeeBossWay;
         public void SeeBossWay() => Did(_run.SeeBossWay());
+
+        /// <summary>The large picture of a place, by its path under Resources.</summary>
+        public string PictureOf(int nodeId) => MapArt.ForLayer(Backdrop).Large(State.Map.Wood.Place(nodeId).Mark);
 
         public string NameOf(int nodeId) => WildText.MarkName(State.Map.Wood, nodeId);
 
