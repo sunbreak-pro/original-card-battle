@@ -404,6 +404,77 @@ namespace Depiction
                     },
                 },
             },
+            // Layer 2, written by enemies/layer2-acts/src/gen_cs.py
+            ["rust_blade_wraith"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(562f, 1166f), Rides = false, Behind = true, Radius = 330f, Flat = 0.15f, Alpha = 0.55f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(562f, 1166f), Rides = false, Behind = true, Radius = 165f, Flat = 0.15f, Alpha = 0.4f, Color = Shade },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(812f, 1076f), Behind = true, Count = 12, Turns = 2, Drift = new SwayPoint(150f, -30f), Rise = -50f, Sway = 20f, Spread = 60f, Tall = 40f,
+                        SizeFrom = 40f, SizeTo = 130f, Alpha = 0.5f, Colors = new[] { new AuraColor(107, 74, 156), new AuraColor(60, 42, 96), new AuraColor(138, 104, 192) },
+                    },
+                },
+            },
+            ["stone_palm"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(291f, 1092f), Rides = false, Behind = true, Radius = 250f, Flat = 0.15f, Alpha = 0.55f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(291f, 1092f), Rides = false, Behind = true, Radius = 125f, Flat = 0.15f, Alpha = 0.4f, Color = Shade },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(431f, 250f), Behind = false, Count = 9, Turns = 2, Drift = new SwayPoint(10f, -60f), Rise = -60f, Sway = 20f, Spread = 160f, Tall = 10f,
+                        SizeFrom = 20f, SizeTo = 80f, Alpha = 0.5f, Colors = new[] { new AuraColor(107, 74, 156), new AuraColor(60, 42, 96), new AuraColor(138, 104, 192) },
+                    },
+                },
+            },
+            ["censer_smoke"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(521f, 1062f), Rides = false, Behind = true, Radius = 240f, Flat = 0.15f, Alpha = 0.55f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(521f, 1062f), Rides = false, Behind = true, Radius = 120f, Flat = 0.15f, Alpha = 0.4f, Color = Shade },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(201f, 236f), Behind = true, Count = 14, Turns = 2, Drift = new SwayPoint(-240f, -40f), Rise = -60f, Sway = 20f, Spread = 160f, Tall = 220f,
+                        SizeFrom = 70f, SizeTo = 190f, Alpha = 0.45f, Colors = new[] { new AuraColor(91, 70, 144), new AuraColor(58, 48, 96), new AuraColor(122, 98, 180) },
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(521f, 741f), Behind = false, Count = 8, Turns = 2, Drift = new SwayPoint(0f, -130f), Rise = -30f, Sway = 20f, Spread = 30f, Tall = 10f,
+                        SizeFrom = 16f, SizeTo = 60f, Alpha = 0.5f, Colors = new[] { new AuraColor(122, 98, 180), new AuraColor(91, 70, 144) },
+                    },
+                },
+            },
+            ["shade_child"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(429f, 1098f), Rides = false, Behind = true, Radius = 330f, Flat = 0.15f, Alpha = 0.55f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(429f, 1098f), Rides = false, Behind = true, Radius = 165f, Flat = 0.15f, Alpha = 0.4f, Color = Shade },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(649f, 1031f), Behind = true, Count = 12, Turns = 2, Drift = new SwayPoint(150f, -60f), Rise = -80f, Sway = 20f, Spread = 60f, Tall = 40f,
+                        SizeFrom = 40f, SizeTo = 120f, Alpha = 0.5f, Colors = new[] { new AuraColor(107, 74, 156), new AuraColor(60, 42, 96), new AuraColor(138, 104, 192) },
+                    },
+                },
+            },
+            // Layer 2 ends
         };
 
         /// <summary>Every art id with haze or lights, and its values.</summary>

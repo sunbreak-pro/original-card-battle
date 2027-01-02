@@ -1705,7 +1705,7 @@ namespace Trial.Battle
                     badge.SetActing(true);
                     if (WithCommands) Sfx(EffectStrength.IsStrong(cue.Intensity) ? "foe_big" : "foe");
                     Effect(EffectId.OmenExecute, () => badge.Flare(Ms(EffectId.OmenExecute))).Forget();
-                    await HoldBeat(EffectId.EnemyMotion, () => _field.EnemyMotion(cue.System, Ms(EffectId.EnemyMotion), foe, DeedOf(ev, cue.System)), () => _field.SetPose(UnitSide.Enemy, FigurePose.Act, foe));
+                    await HoldBeat(EffectId.EnemyMotion, () => _field.EnemyMotion(cue.System, Ms(EffectId.EnemyMotion), foe, DeedOf(ev, cue.System), ev.ActionId), () => _field.SetPose(UnitSide.Enemy, FigurePose.Act, foe));
                     break;
                 }
 

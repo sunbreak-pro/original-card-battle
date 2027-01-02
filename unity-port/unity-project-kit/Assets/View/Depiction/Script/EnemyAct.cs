@@ -4,6 +4,7 @@
 // A track is keys "ms:value"; the letter after a value says how it is reached: o slows down, i speeds up, l is even, none is
 // smooth at both ends. Channels of the body: wind = px back from the hero, go = the share of the way to him, up = px up,
 // rot = degrees about the feet, roll = degrees about Middle, sx / sy = stretch, big = size, dark = brightness, fade = opacity,
+// bare = opacity of all but the pieces that stay (ActPiece.Stays): a ghost leaves its sword behind,
 // glow = light over the paint, shake = px, night = how dark the scene behind the figures is, turn = 1 shows the parts drawn from
 // another side (ActPiece.Turned). A bend's own name turns it, its
 // name + X / Y moves what lies past it (Y up). A fall does not use rot: the painted ground at the feet would tilt with the figure
@@ -57,6 +58,8 @@ namespace Depiction
         public readonly string[] Own, Free;
         /// <summary>True: shown only while the turn channel is up; false: only while it is down; null: always. A leg painted from the front cannot kneel, so another drawing of it takes over.</summary>
         public bool? Turned;
+        /// <summary>The bare channel does not fade it.</summary>
+        public bool Stays;
 
         public ActPiece(string name, bool front, string[] own, params string[] free)
         {
@@ -202,6 +205,21 @@ namespace Depiction
         internal (int Channel, ActKey[] Keys)[] Compiled;
     }
 
+    /// <summary>What one action of the enemy plays. Act: an attack of its own; null = the foe's motion of that kind.</summary>
+    public sealed class ActMove
+    {
+        public readonly string Action;
+        public readonly ActKind Kind;
+        public readonly FoeAct Act;
+
+        public ActMove(string action, ActKind kind, FoeAct act = null)
+        {
+            Action = action;
+            Kind = kind;
+            Act = act;
+        }
+    }
+
     internal readonly struct ActKey
     {
         public readonly float Ms, Value;
@@ -244,9 +262,9 @@ namespace Depiction
 
     public sealed class FoeActs
     {
-        // The body's channels, then three per bend (turn, X, Y), then the layer's three, then the orbit's two. From Sx to Fade, 1 is at rest.
-        public const int Wind = 0, Go = 1, Up = 2, Rot = 3, Roll = 4, Shake = 5, Glow = 6, Night = 7, Turn = 8, Sx = 9, Sy = 10, Big = 11, Dark = 12, Fade = 13, Body = 14;
-        private static readonly string[] BodyNames = { "wind", "go", "up", "rot", "roll", "shake", "glow", "night", "turn", "sx", "sy", "big", "dark", "fade" };
+        // The body's channels, then three per bend (turn, X, Y), then the layer's three, then the orbit's two. From Sx to Bare, 1 is at rest.
+        public const int Wind = 0, Go = 1, Up = 2, Rot = 3, Roll = 4, Shake = 5, Glow = 6, Night = 7, Turn = 8, Sx = 9, Sy = 10, Big = 11, Dark = 12, Fade = 13, Bare = 14, Body = 15;
+        private static readonly string[] BodyNames = { "wind", "go", "up", "rot", "roll", "shake", "glow", "night", "turn", "sx", "sy", "big", "dark", "fade", "bare" };
 
         /// <summary>How far from the hero's middle its step in ends; 0 = EnemyBody's. A long weapon stops further off.</summary>
         public float Clear;
@@ -254,6 +272,10 @@ namespace Depiction
         public SwayPoint? Middle;
         public ActBend[] Bends = Array.Empty<ActBend>();
         public ActPiece[] Pieces = Array.Empty<ActPiece>();
+        /// <summary>What a piece alone follows does not carry the haze and the particles of the body along: a dropped sword would take them down with it.</summary>
+        public bool Apart;
+        /// <summary>The motions of single actions, where they are not the one their kind of action plays.</summary>
+        public ActMove[] Moves = Array.Empty<ActMove>();
         public ActLayer Layer;
         public ActOrbit Orbit;
         /// <summary>It is drawn as a jointed puppet, not from its one standing picture: it then has no bends, pieces or layer.</summary>
@@ -271,7 +293,7 @@ namespace Depiction
         /// <summary>Of the body's channels only.</summary>
         public static string NameOf(int channel) => BodyNames[channel];
 
-        public static bool IsShare(int channel) => channel >= Sx && channel <= Fade;
+        public static bool IsShare(int channel) => channel >= Sx && channel <= Bare;
 
         /// <summary>The name of the body's own picture among the parts, once the others are cut out of it.</summary>
         public const string BodyPart = "body";
@@ -306,6 +328,17 @@ namespace Depiction
                 if (p.Name == part) return p.Turned == null || p.Turned.Value == v[Turn] >= 0.5f;
             return true;
         }
+
+        /// <summary>The opacity of the part of PartNames at the values `v`, FoeActs.Fade apart.</summary>
+        public float OpacityOf(string part, float[] v)
+        {
+            foreach (ActPiece p in Pieces)
+                if (p.Name == part && p.Stays) return 1f;
+            return Math.Max(0f, Math.Min(1f, v[Bare]));
+        }
+
+        /// <summary>The motion of the action `id`, or null when its kind of action decides.</summary>
+        public ActMove MoveOf(string id) => id != null ? Array.Find(Moves, m => m.Action == id) : null;
 
         public float[] Rest() => Rest(new float[Channels]);
 
@@ -447,6 +480,7 @@ namespace Depiction
             {
                 ActBend bend = _foe.Bends[j];
                 if (piece != null && Array.IndexOf(piece.Free, bend.Name) >= 0) continue;
+                if (_foe.Apart && (piece == null || Array.IndexOf(piece.Own, bend.Name) < 0) && OwnedByAPiece(bend.Name)) continue;
                 Turn(v, j, bend.Weight(at.X, at.Y, piece), ref x, ref y);
             }
             x += swayed.X - at.X;
@@ -533,6 +567,7 @@ namespace Depiction
         private readonly float[] _now, _rest, _act, _swell, _left;
         private float _restMs, _runMs, _sinceMs = BlendMs, _homeMs = -1f, _homeLength = 1f;
         private bool _swollen;
+        private FoeAct _attack, _next;
 
         /// <param name="restMs">How far the idle has come, so that two of a kind are not in step.</param>
         public ActPlayer(FoeActs foe, float restMs = 0f)
@@ -567,11 +602,18 @@ namespace Depiction
 
         public FoeAct Act => Kind == ActKind.Rest ? Foe.Idle : Of(Kind);
 
+        /// <summary>The attack to come is this one; null = the foe's own.</summary>
+        public void Choose(FoeAct attack)
+        {
+            // The one that runs is read until the next begins.
+            _next = attack;
+        }
+
         public FoeAct Of(ActKind kind)
         {
             switch (kind)
             {
-                case ActKind.Attack: return Foe.Attack;
+                case ActKind.Attack: return _attack ?? Foe.Attack;
                 case ActKind.Kick: return Foe.Kick;
                 case ActKind.Cast: return Foe.Cast;
                 case ActKind.Load: return Foe.Load;
@@ -597,6 +639,7 @@ namespace Depiction
             if (Of(kind) == null || Gone) return;
             if (kind != ActKind.Hit && kind != ActKind.Charge) _swollen = false;
             for (int c = 0; c < _left.Length; c++) _left[c] = _now[c];
+            if (kind == ActKind.Attack) _attack = _next;
             Kind = kind;
             Ms = fromMs;
             _homeMs = -1f;
@@ -648,7 +691,7 @@ namespace Depiction
                 if ((Kind == ActKind.Cast || Kind == ActKind.Load) && Ms >= LengthOf(Kind)) SendHome(HomeMs);
                 if (Act.SpendsMs > 0f && Ms >= Act.SpendsMs) Empty = true;
                 if (Act.FillsMs > 0f && Ms >= Act.FillsMs) Empty = false;
-                if (Kind == ActKind.Attack && Foe.Attack.Gone && _act[FoeActs.Fade] <= 0f) Gone = true;
+                if (Kind == ActKind.Attack && Act.Gone && _act[FoeActs.Fade] <= 0f) Gone = true;
                 if (Kind == ActKind.Charge && Ms >= LengthOf(ActKind.Charge))
                 {
                     Foe.Read(Foe.Charge, Ms, _swell);

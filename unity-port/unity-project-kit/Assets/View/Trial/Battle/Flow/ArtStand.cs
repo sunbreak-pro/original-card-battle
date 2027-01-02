@@ -98,6 +98,12 @@ namespace Trial.Battle
             // It has no feet: the horns' tips, the floor under its chin, and the place on its head that stands in the middle of its two
             // cells. The picture is cut at its top and right edges, which lie off the screen
             ["miasma_priest"] = new ArtMarks(465f, 929f, 189f, 1944f, 1024f),
+            // The middle of its two feet; the sword and the train of its cloak reach far to both sides
+            ["rust_blade_wraith"] = new ArtMarks(5f, 1171f, 562f, 1117f, 1171f),
+            ["stone_palm"] = new ArtMarks(5f, 1099f, 291f, 633f, 1099f),
+            // It floats: the feet line lies under the censer
+            ["censer_smoke"] = new ArtMarks(5f, 1065f, 521f, 728f, 993f),
+            ["shade_child"] = new ArtMarks(5f, 1103f, 429f, 950f, 1103f),
             ["swordsman"] = new ArtMarks(418f, 1434f, 524f, 1152f, 1536f),
         };
 
@@ -168,6 +174,23 @@ namespace Trial.Battle
             {
                 Width = 400f, Left = 110f, Right = 560f, Omen = new StagePoint(250f, 560f), Chest = new StagePoint(330f, 730f), Head = new StagePoint(290f, 760f),
             },
+            ["rust_blade_wraith"] = new ArtBody
+            {
+                Width = 560f, Left = 5f, Right = 1112f, Omen = new StagePoint(520f, 5f), Chest = new StagePoint(540f, 480f), Head = new StagePoint(520f, 190f),
+            },
+            ["stone_palm"] = new ArtBody
+            {
+                Width = 560f, Left = 5f, Right = 628f, Omen = new StagePoint(375f, 5f), Chest = new StagePoint(350f, 520f), Head = new StagePoint(370f, 260f),
+            },
+            // Over the cloud, left of its middle where the face looks out; hits land on the face, not the cloud
+            ["censer_smoke"] = new ArtBody
+            {
+                Width = 460f, Left = 20f, Right = 723f, Omen = new StagePoint(400f, 5f), Chest = new StagePoint(480f, 440f), Head = new StagePoint(485f, 410f),
+            },
+            ["shade_child"] = new ArtBody
+            {
+                Width = 420f, Left = 5f, Right = 945f, Omen = new StagePoint(370f, 5f), Chest = new StagePoint(430f, 520f), Head = new StagePoint(330f, 150f),
+            },
             ["twig_imp_b"] = new ArtBody
             {
                 Width = 460f, Left = 5f, Right = 614f, Omen = new StagePoint(260f, 4f), Chest = new StagePoint(290f, 560f), Head = new StagePoint(190f, 210f),
@@ -191,6 +214,10 @@ namespace Trial.Battle
             ["forest_pelter"] = new ArtFace(390f, 430f, 740f),
             ["forest_piper"] = new ArtFace(447f, 125f, 360f),
             ["crossbow_hunter"] = new ArtFace(950f, 245f, 290f),
+            ["rust_blade_wraith"] = new ArtFace(520f, 170f, 330f),
+            ["stone_palm"] = new ArtFace(320f, 560f, 620f),
+            ["censer_smoke"] = new ArtFace(485f, 415f, 330f),
+            ["shade_child"] = new ArtFace(345f, 150f, 300f),
             ["miasma_priest"] = new ArtFace(300f, 745f, 400f),
         };
 

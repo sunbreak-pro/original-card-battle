@@ -669,10 +669,10 @@ namespace Trial.Battle
 
         /// <summary>
         /// enemyMotion(system, ms, unit) = EnemyMotion: EnemyBody.Motion, back and then in by EnemyBody.Reach; it stays there until it
-        /// returns. An enemy with an attack of its own (EnemyActs) plays that, and holds the flow until its wind-up is over.
+        /// returns. An enemy with an attack of its own (EnemyActs) plays that, or the one of the action `action`, and holds the flow until its wind-up is over.
         /// </summary>
         // js: scenes/battle/field.js:733
-        Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1, EnemyDeed deed = EnemyDeed.Blow);
+        Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1, EnemyDeed deed = EnemyDeed.Blow, string action = null);
 
         /// <summary>
         /// The striker's own motion stands still for `ms` as its blow lands; a figure whose picture does not move has none. Not

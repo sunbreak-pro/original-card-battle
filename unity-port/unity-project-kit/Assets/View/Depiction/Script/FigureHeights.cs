@@ -40,6 +40,11 @@ namespace Depiction
             ["forest_piper"] = 226f,
             // 灰弩の竜兵, from its whole horn to the soles: the sample's size (2027-01-02)
             ["crossbow_hunter"] = 298f,
+            // Layer 2, as tall beside the hero as on the page they were shown on (2027-01-02); 香炉の煙 with the 24 px of air under its censer
+            ["rust_blade_wraith"] = 284f,
+            ["stone_palm"] = 254f,
+            ["censer_smoke"] = 352f,
+            ["shade_child"] = 189f,
             // 大黒蛇: from the horns' tips to the chin over the floor; the neck and the coils reach out of the screen above and to the right.
             ["miasma_priest"] = 385f,
             // Head to soles, without the upright sword. Only the old Battle.unity reads it: the trial's hero is the camera's.

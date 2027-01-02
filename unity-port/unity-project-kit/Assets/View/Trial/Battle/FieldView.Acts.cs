@@ -85,10 +85,18 @@ namespace Trial.Battle
         }
 
         /// <summary>The windup of an enemy with motions of its own; null when it has none for this action.</summary>
-        private Promise OwnMotion(Fig f, StrikeSystem system, float ms, EnemyDeed deed)
+        private Promise OwnMotion(Fig f, StrikeSystem system, float ms, EnemyDeed deed, string action)
         {
             ActPlayer acts = ActsOf(f);
             if (acts == null) return null;
+            ActMove move = acts.Foe.MoveOf(action);
+            acts.Choose(move?.Act);
+            if (move != null)
+            {
+                if (move.Kind == ActKind.Cast) acts.Start(ActKind.Cast);
+                else StartAttack(f, 0f);
+                return _clock.Wait(Math.Max(ms, ActPlayer.WindUpMs));
+            }
             if (deed == EnemyDeed.Fuse && acts.Foe.Charge != null)
             {
                 acts.Start(ActKind.Charge);
