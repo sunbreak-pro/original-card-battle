@@ -140,7 +140,7 @@ namespace Trial.Bridge
         private bool Stands;
 
         /// <summary>「2/3」, the day on the layer, or 「残り 87 日」.</summary>
-        public HeaderFigure Figure => Clock == null ? HeaderBand.DaysFigure(DaysLeft) : HeaderBand.OutOf(Clock.Day, DungeonCore.LayerClock.Days);
+        public HeaderFigure Figure => Clock == null ? HeaderBand.DaysFigure(DaysLeft) : HeaderBand.OutOf(Clock.Day, Clock.Days);
 
         /// <summary>The sun by day and the moon by night; the calendar where the days of a life are counted.</summary>
         public string Picture => Clock != null ? (Clock.IsNight ? HeaderBand.Pictures.Night : HeaderBand.Pictures.Sun)

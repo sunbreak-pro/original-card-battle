@@ -69,11 +69,11 @@ namespace Exploration.Bridge
         public bool RestAtFire() => Visit != null && Session.RestInDream(TechniqueRecord.Dream.RestPercent);
 
         /// <summary>How many swords may still be pulled on this visit, in place of the fire's rest.</summary>
-        public int SwordsLeft => Visit is { Rested: false } visit ? System.Math.Min(TechniqueRecord.Dream.SwordsPerRest - visit.Pulled, CommandGrowth.Ready(TechniqueRecord).Count) : 0;
+        public int SwordsLeft => Visit is { Rested: false } visit ? System.Math.Min(DreamRecord.SwordsPerRest - visit.Pulled, CommandGrowth.Ready(TechniqueRecord).Count) : 0;
 
         public bool PullSword(string chainId)
         {
-            if (Visit == null || chainId == null || !CommandGrowth.CanLearn(TechniqueRecord, chainId) || !Session.PullSword(_record.Dream.SwordsPerRest)) return false;
+            if (Visit == null || chainId == null || !CommandGrowth.CanLearn(TechniqueRecord, chainId) || !Session.PullSword(DreamRecord.SwordsPerRest)) return false;
             _record = CommandGrowth.Learn(_record, chainId, Session.State.Profile.Layer);
             return true;
         }
@@ -100,10 +100,29 @@ namespace Exploration.Bridge
         public IReadOnlyList<string> EmbersWaiting =>
             Dreams ? DreamRules.EmbersWaiting(_startProofs.Concat(ProofsWon), TechniqueRecord.Dream) : new string[0];
 
-        public bool PlaceEmber(string bossId, DreamFacility facility)
+        public bool PlaceEmber(string bossId, EmberGift gift)
         {
-            if (Visit == null || !EmbersWaiting.Contains(bossId) || !TechniqueRecord.Dream.CanChoose(facility)) return false;
-            _record = _record.WithDream(_record.Dream.Place(bossId, facility));
+            if (Visit == null || !EmbersWaiting.Contains(bossId) || TechniqueRecord.Dream.Has(gift)) return false;
+            _record = _record.WithDream(_record.Dream.Place(bossId, gift));
+            Session.Grow(0, 0, CommandGrowth.LanternOf(_record));
+            return true;
+        }
+
+        private bool _foughtAgain;
+
+        /// <summary>The encounter was lost, and a 火種 lets it be fought from its start once a run. <see cref="Return"/> gives that up.</summary>
+        public bool CanFightAgain => Dreams && Battle is { Over: true, Lost: true } && TechniqueRecord.Dream.Has(EmberGift.FightAgain) && !_foughtAgain;
+
+        /// <summary>
+        /// Drops the lost encounter, so that StartEncounter begins it anew with the HP, the stamina and the items it was
+        /// entered with. Only the moves seen in it stay in the journal.
+        /// </summary>
+        public bool FightAgain()
+        {
+            if (!CanFightAgain) return false;
+            if (Trial) WriteMoves(Battle);
+            _foughtAgain = true;
+            Battle = null;
             return true;
         }
     }

@@ -11,13 +11,13 @@ namespace Trial.Battle.Flow.Tests
 {
     public sealed class FallShowTests
     {
-        private static Rig Lost(List<string> said, bool light = false, BattleSettings settings = null)
+        private static Rig Lost(List<string> said, bool light = false, BattleSettings settings = null, string again = null)
         {
             var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed, 6, startHp: 1, startGap: 0), settings: settings);
             rig.Ctx.Fall = new FallTold
             {
                 Lines = () => { said.Add("lines"); return new[] { "a", "b" }; },
-                Button = "再び夢の中へ", Light = light,
+                Button = "再び夢の中へ", Light = light, Again = () => again,
                 Hush = () => said.Add("hush"), Mourn = () => said.Add("mourn"),
             };
             rig.Start();
@@ -59,6 +59,21 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(rig.Hud.Hurried, Is.EqualTo(1));
             rig.Run(60_000);
             Assert.That(rig.Finished, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void AFightOfferedAgain_IsNotGivenUpByAPressBesideTheButtons()
+        {
+            Rig rig = Lost(new List<string>(), again: "もう一度戦う");
+            rig.Run(60_000);
+            rig.Input(() => rig.Player.SkipResult());
+            rig.Run(FallShow.LeaveMs + 5);
+            Assert.That(rig.Finished, Is.EqualTo(0));
+            rig.Ctx.Fall.TookAgain = true;
+            rig.Input(() => rig.Hud.FallButton());
+            rig.Run(FallShow.LeaveMs + 5);
+            Assert.That(rig.Finished, Is.EqualTo(1));
+            Assert.That(rig.Audio.Plays.Any(p => p.Name == FallShow.LeaveSound), Is.False, "it does not lead to the dream");
         }
 
         [Test]

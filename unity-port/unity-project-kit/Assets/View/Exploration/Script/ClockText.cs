@@ -27,22 +27,27 @@ namespace Exploration
         public static string ForecastLine(LayerClock before, LayerClock after)
         {
             if (after.Moves == before.Moves) return "時間は進まない";
-            if (after.IsOver) return "時間 3 日目の夜になる";
+            if (after.IsOver) return $"時間 {after.Days} 日目の夜になる";
             if (Label(after) != Label(before)) return $"時間 {Label(before)} → {Label(after)}";
             return $"時間 {Until(before)}まで {before.Left} → {after.Left} 回";
         }
 
-        public const string BossWarning = "3 日目の夜になります。どこへ進んでも、休めずに、強くなった階層ボスとの戦闘になります";
+        public static string BossWarning(LayerClock clock) => $"{clock.Days} 日目の夜になります。どこへ進んでも、休めずに、強くなった階層ボスとの戦闘になります";
 
         public const string BossKicker = "時間切れ";
 
-        public const string BossLine = "3 日目の夜になり、強くなった階層ボスが現れた";
+        public static string BossLine(LayerClock clock) => $"{clock.Days} 日目の夜になり、強くなった階層ボスが現れた";
 
         public const string ReachNote = "進むと時間がたつ";
 
         public const string RevisitNote = "行った場所。戻る移動でも時間がたつ";
 
         public const string RevisitFreeNote = "行った場所。帰り道の糸で、時間がたたずに戻れる";
+
+        /// <summary>The one way back a day that a 火種 gives (CAMP_FACILITIES_DESIGN.md §7.2).</summary>
+        public const string ReturnLabel = "一度に戻る";
+
+        public const string ReturnNote = "行った場所。1 日に 1 度だけ、離れていても、スタミナを使わずに戻れる";
 
         public const string Hint = "矢印の方角か、印の付いた場所へ進めます。通った所へ戻る移動でも、時間がたちます。";
 

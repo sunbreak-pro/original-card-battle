@@ -21,8 +21,8 @@ namespace Trial.Battle
         private RectTransform _root;
         private FallShow _show;
         private FlameSheet _flame;
-        private UiNode _edge, _iris, _dark, _glow, _word, _rule, _button, _light, _black;
-        private readonly List<UiNode> _letters = new List<UiNode>(), _lines = new List<UiNode>();
+        private UiNode _edge, _iris, _dark, _glow, _word, _rule, _light, _black;
+        private readonly List<UiNode> _letters = new List<UiNode>(), _lines = new List<UiNode>(), _buttons = new List<UiNode>();
         private readonly List<(UiNode Node, GradientGraphic Dot)> _embers = new List<(UiNode, GradientGraphic)>();
         private (float X, float Y) _hero;
         private float _at, _rate = 1f;
@@ -41,6 +41,7 @@ namespace Trial.Battle
             Destroy();
             FigureGeom hero = _env.Geom.Figure?.Invoke(UnitSide.Player, -1);
             _hero = hero != null ? (hero.X, hero.FeetY - hero.Height * LanternUp) : (600f, 700f);
+            string again = told.Again?.Invoke();
             IReadOnlyList<string> lines = (told.Lines?.Invoke() ?? Array.Empty<string>()).Take(FallShow.MostLines).ToList();
             _show = new FallShow(told.Word.Length, lines.Count);
             _onWord = onWord;
@@ -48,7 +49,7 @@ namespace Trial.Battle
             _rate = 1f;
             _leaving = null;
             _ready = new PromiseSource();
-            Build(told, lines, onButton);
+            Build(told, again, lines, onButton);
             UiNode.ResortSiblings(_env.Layer.Over);
             _offFrame = _env.Clock.OnFrame((_, real) => Step(real));
             Step(0f);
@@ -66,7 +67,7 @@ namespace Trial.Battle
             return _left.Promise;
         }
 
-        private void Build(FallTold told, IReadOnlyList<string> lines, Action onButton)
+        private void Build(FallTold told, string again, IReadOnlyList<string> lines, Action onButton)
         {
             _root = Ui.Div(_env.Layer.Over, "ocbg-battle-fall", 0f, 0f, L.W, L.H);
             _root.gameObject.AddComponent<RectMask2D>();
@@ -113,19 +114,31 @@ namespace Trial.Battle
                 _lines.Add(UiNode.Of(Label.Make(_root, lines[i], body, (L.W - w) / 2f, FallShow.LinesY + i * FallShow.LineH, w, body.LineHeight).rectTransform));
             }
 
-            RectTransform button = Ui.Div(_root, "button", (L.W - FallShow.ButtonW) / 2f, FallShow.ButtonY, FallShow.ButtonW, FallShow.ButtonH);
-            _button = UiNode.Of(button);
-            ArtPlate plate = StoneArt.LayPlate(button, StonePlate.Plain, FallShow.ButtonW, FallShow.ButtonH);
-            TextStyle label = StoneArt.Display(34f, StoneArt.Ink);
-            float lw = Ocb.TextWidth(told.Button, label) + 2f;
-            Label.Make(button, told.Button, label, (FallShow.ButtonW - lw) / 2f, (FallShow.ButtonH - label.LineHeight) / 2f, lw, label.LineHeight);
-            ClickArea area = ClickArea.On(button);
-            area.HoverChanged += on => { if (plate) plate.Art = StoneArt.Plate(on ? StonePlate.Hot : StonePlate.Plain); };
-            area.Click += _ => onButton?.Invoke();
+            float left = (L.W - FallShow.ButtonW) / 2f, aside = again == null ? 0f : (FallShow.ButtonW + FallShow.ButtonsGap) / 2f;
+            if (again != null) Button(again, left - aside, () =>
+            {
+                if (_at < _show.ReadyAt || _leaving != null) return;
+                told.TookAgain = true;
+                onButton?.Invoke();
+            });
+            Button(told.Button, left + aside, onButton);
 
             _light = Cover("#f0b060", "light");
             _black = Cover("#040507", "black");
             foreach (UiNode cover in new[] { _edge, _iris, _dark, _light, _black }) cover.PointerEvents = PointerEvents.None;
+        }
+
+        private void Button(string word, float x, Action press)
+        {
+            RectTransform button = Ui.Div(_root, "button", x, FallShow.ButtonY, FallShow.ButtonW, FallShow.ButtonH);
+            _buttons.Add(UiNode.Of(button));
+            ArtPlate plate = StoneArt.LayPlate(button, StonePlate.Plain, FallShow.ButtonW, FallShow.ButtonH);
+            TextStyle label = StoneArt.Display(34f, StoneArt.Ink);
+            float lw = Ocb.TextWidth(word, label) + 2f;
+            Label.Make(button, word, label, (FallShow.ButtonW - lw) / 2f, (FallShow.ButtonH - label.LineHeight) / 2f, lw, label.LineHeight);
+            ClickArea area = ClickArea.On(button);
+            area.HoverChanged += on => { if (plate) plate.Art = StoneArt.Plate(on ? StonePlate.Hot : StonePlate.Plain); };
+            area.Click += _ => press?.Invoke();
         }
 
         private void Step(float realMs)
@@ -166,7 +179,7 @@ namespace Trial.Battle
             _rule.ScaleX = k.Rule;
             _rule.Opacity = k.Rule * words;
             for (int i = 0; i < _lines.Count; i++) _lines[i].Opacity = _show.Line(i, _at) * words;
-            _button.Opacity = k.Button * words;
+            foreach (UiNode button in _buttons) button.Opacity = k.Button * words;
             for (int i = 0; i < _embers.Count; i++)
             {
                 (float x, float y, float s, float o, float ash) = FallShow.Ember(i, _at);
@@ -198,6 +211,7 @@ namespace Trial.Battle
             _root = null;
             _letters.Clear();
             _lines.Clear();
+            _buttons.Clear();
             _embers.Clear();
         }
     }

@@ -67,18 +67,16 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void AnEmber_MustBePlacedBeforeWaking_AndOpensABandAndAFacility()
+        public void AnEmber_MustBePlacedBeforeWaking_AndOpensABand_AndIsChosenFor()
         {
             FallStay stay = Stay(Fallen(new CommandRecord(), new[] { new BossProof(Stag, null) }));
             Assert.That(DreamTable.Called(stay), Is.EqualTo(DreamSpot.Stone));
             Assert.That(Opened(DreamTable.CardOf(DreamSpot.Fire, stay)).Go, Is.EqualTo(DreamGo.Stone));
             DreamCard card = DreamTable.CardOf(DreamSpot.Stone, stay);
             Assert.That(card.Title, Is.EqualTo("大鹿の火種"));
-            Assert.That(card.Items.Select(i => i.Id), Is.EqualTo(new[] { "Fire", "Swords", "Hut", "Hall" }));
-            Assert.That(DreamRules.Supplies(stay.Dream), Has.Count.EqualTo(5));
-            Opened(card).Act(new[] { "Hut" });
-            Assert.That((stay.Dream.OpenBands, stay.Dream.MoreSupplies, stay.EmbersWaiting.Count), Is.EqualTo((2, true, 0)));
-            Assert.That(DreamRules.Supplies(stay.Dream), Has.Count.EqualTo(9));
+            Assert.That(card.Items.Select(i => i.Id), Is.EqualTo(new[] { "Fire", "FightAgain", "WinStamina", "LongerStay", "Return" }));
+            Opened(card).Act(new[] { "FightAgain" });
+            Assert.That((stay.Dream.OpenBands, stay.Dream.Has(EmberGift.FightAgain), stay.EmbersWaiting.Count), Is.EqualTo((2, true, 0)));
             Assert.That(DreamTable.CardOf(DreamSpot.Stone, stay), Is.Null, "the stone's own screen");
             Assert.That(DreamTable.Pictures(stay).Select(p => p.Name), Does.Contain("stone-band-2").And.Contain("shade-oojika"));
         }
@@ -86,7 +84,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void MoreTechniquesThanTheStoneKeeps_AreChosenAtTheRing_BeforeWaking()
         {
-            var dream = new DreamRecord(lit: new[] { 5, 0, 0, 0 }, embers: new[] { new PlacedEmber(Stag, DreamFacility.Fire) });
+            var dream = new DreamRecord(lit: new[] { 5, 0, 0, 0 }, embers: new[] { new PlacedEmber(Stag, EmberGift.Fire) });
             CommandRecord record = new CommandRecord(techniques: new[] { "kindle", "focus" }, dream: dream).AfterFall(1);
             FallStay stay = Stay(Fallen(record));
             Assert.That(stay.MustChooseKept, Is.True);
@@ -162,12 +160,58 @@ namespace Trial.Bridge.Tests
             global::Exploration.ExplorationScreen won = raw.Session.Screen();
             Assert.That(won.Clock, Is.Not.Null);
             Assert.That((HeaderCalendar.Of(won).ShownNote, won.Signs.Any(s => s.Text.Contains("階層ボスが"))), Is.EqualTo(("", false)), "the boss is down: none is coming");
-            Opened(DreamTable.CardOf(DreamSpot.Stone, stay)).Act(new[] { "Swords" });
-            Assert.That((stay.Dream.OpenBands, stay.Dream.SwordsPerRest, stay.EmbersWaiting.Count), Is.EqualTo((2, 2, 0)));
+            Opened(DreamTable.CardOf(DreamSpot.Stone, stay)).Act(new[] { "LongerStay" });
+            Assert.That((stay.Dream.OpenBands, stay.EmbersWaiting.Count), Is.EqualTo((2, 0)));
             stay.Rest();
             Assert.That(ex.Wake(), Is.True);
-            Assert.That((raw.Session.InDream, raw.Session.State.Profile.Layer), Is.EqualTo((false, 2)));
+            Assert.That((raw.Session.InDream, raw.Session.State.Profile.Layer, raw.Session.State.Clock.Days), Is.EqualTo((false, 2, 4)));
             Assert.That(Snap(Replayed(start, ex.Log)), Is.EqualTo(Snap(raw)));
+        }
+
+        [Test]
+        public void ALostFight_IsFoughtAgainOnceARun_AsItWasEntered()
+        {
+            (LifeStartData start, Expedition raw, RecordedExpedition ex) = Set(new DreamRecord(embers: new[] { new PlacedEmber(Stag, EmberGift.FightAgain) }));
+            raw.Session.StartEntryBattle();
+            ExplorationState before = raw.Session.State;
+            EncounterBattle first = Lose(ex);
+            Assert.That(ex.CanFightAgain, Is.True);
+            Assert.That(ex.FightAgain(), Is.True);
+            Assert.That((raw.Battle, raw.Session.State), Is.EqualTo(((EncounterBattle)null, before)));
+            Assert.That(raw.Moves, Is.Not.Empty, "the moves seen stay in the journal");
+            EncounterBattle second = Lose(ex);
+            Assert.That((second.HandIn.Hp, second.HandIn.Seed, second.HandIn.Encounter), Is.EqualTo((first.HandIn.Hp, first.HandIn.Seed, first.HandIn.Encounter)));
+            Assert.That((ex.CanFightAgain, ex.FightAgain()), Is.EqualTo((false, false)), "once a run");
+            ex.Return();
+            Assert.That(raw.Session.State.Phase, Is.EqualTo(RunPhase.Fallen));
+            Assert.That(Snap(Replayed(start, ex.Log)), Is.EqualTo(Snap(raw)));
+
+            RecordedExpedition without = Set(DreamRecord.Empty).Ex;
+            without.Raw.Session.StartEntryBattle();
+            Lose(without);
+            Assert.That(without.CanFightAgain, Is.False);
+        }
+
+        private static (LifeStartData Start, Expedition Raw, RecordedExpedition Ex) Set(DreamRecord dream)
+        {
+            LifeStart ls = Inheritance.StartLife(Fallen(new CommandRecord(dream: dream)));
+            LifeStartData start = Clone(Life.MakeStart(ls, Plain(ls), "moon"));
+            Expedition raw = Life.LifeSetup(start).Expedition;
+            return (start, raw, Recorder.RecordExpedition(raw));
+        }
+
+        private static EncounterBattle Lose(RecordedExpedition ex)
+        {
+            RecordedBattle battle = ex.StartEncounter();
+            while (!battle.Over)
+            {
+                RecordedSource source = battle.StartNext();
+                for (int i = 0; i < 20000 && !source.Finished; i++)
+                    if (source.WaitingForPlayer) source.EndTurn();
+                    else source.AdvanceAuto();
+                battle.Finish(source);
+            }
+            return battle.Raw;
         }
 
         private sealed class Dreamt : Exception

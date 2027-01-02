@@ -632,6 +632,7 @@ namespace Exploration.Bridge
             _record = _startRecord?.WithDream(_startRecord.Dream.Arrived());
             _seats = _startKit?.Seats;
             _reward = null;
+            _foughtAgain = false;
             Battle = null;
             Mastery = MasteryBook.Begin();
             BeginLifeTrial(); // Trial extension: nothing pending, the pages the heir set out with, what is carried in

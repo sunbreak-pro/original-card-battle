@@ -168,11 +168,6 @@ namespace Trial.Bridge
                 deck = DeckBuilder.Starter(limits).WithOwned(kinds);
             }
             DepartureBuilder supplies = DepartureCarry.NewBuilder(limits);
-            if (dream != null)
-            {
-                IReadOnlyList<string> given = DreamRules.Supplies(dream);
-                supplies = new DepartureBuilder(supplies.ToolOptions, supplies.ConsumableOptions.Where(o => given.Contains(o.Id)).ToList(), limits);
-            }
             if (draft != null)
             {
                 foreach (string id in draft.Tools) supplies.AddTool(id);

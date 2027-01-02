@@ -10,7 +10,10 @@ namespace Trial.Bridge
         /// <summary>Koudai-san's words (2027-01-02), in place of a new life's.</summary>
         public const string ToDream = global::Exploration.ExplorationText.BackToDream;
 
-        public const string Beaten = "敗れた", BackToDream = "夢へ戻る", ToTable = "支度へ戻る";
+        public const string Beaten = "敗れた", BackToDream = "夢へ戻る", ToTable = "支度へ戻る", Again = "もう一度戦う";
+
+        /// <summary>What the second button is, where a 火種 offers the lost fight again.</summary>
+        public const string AgainLine = "火種の力で、この戦いを始めからやり直せる。1回の探索で1度だけ。";
 
         public static IReadOnlyList<string> Lines(int layer, string enemy, CommandRecord record, IReadOnlyList<string> taught)
         {

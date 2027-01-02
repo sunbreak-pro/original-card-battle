@@ -34,6 +34,15 @@ namespace DungeonCore.Tests
         }
 
         [Test]
+        public void AnEmberGivesADayMore_AsStrongAsTheThird()
+        {
+            LayerClock clock = LayerClock.Start(false, longerStay: true) with { Moves = 18 };
+            Assert.That((clock.IsOver, clock.Day, clock.IsNight, clock.ToMorning().Day), Is.EqualTo((false, 3, true, 4)));
+            Assert.That((new LayerClock(14, 4).MeetsStrong, new LayerClock(14, 4).IsLastDay, new LayerClock(21, 4).MeetsStrong), Is.EqualTo((true, false, true)));
+            Assert.That((new LayerClock(24, 4).IsLastDay, new LayerClock(24, 4).Tick().IsOver), Is.EqualTo((true, true)));
+        }
+
+        [Test]
         public void TheSandMakesTheFirstDayLonger_OnEveryLayer()
         {
             ExplorationState state = Entered(With(ReliefKind.EntryDay));

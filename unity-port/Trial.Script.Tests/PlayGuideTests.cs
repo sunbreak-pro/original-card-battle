@@ -129,7 +129,7 @@ namespace Trial.Script.Tests
             Assert.That(StaminaRules.BaseMaxStamina, Is.EqualTo(Constants.BaseMaxStamina), "the exploration's maximum is the battle's");
 
             string days = Row(PlayGuide.CarryPageId, "探索で減るもの");
-            Assert.That(days, Does.Contain($"{LayerClock.Days} 日目の昼までいられる。昼は {LayerClock.DayMoves} 回、夜は {LayerClock.NightMoves} 回動くと終わり"));
+            Assert.That(days, Does.Contain($"{LayerClock.UsualDays} 日目の昼までいられる。昼は {LayerClock.DayMoves} 回、夜は {LayerClock.NightMoves} 回動くと終わり"));
         }
 
         [Test]

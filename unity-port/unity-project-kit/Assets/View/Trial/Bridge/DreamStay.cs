@@ -49,7 +49,7 @@ namespace Trial.Bridge
         public abstract void Pour();
         public abstract void Kindle(StoneColumn column);
         public abstract IReadOnlyList<string> EmbersWaiting { get; }
-        public abstract void Place(string bossId, DreamFacility facility);
+        public abstract void Place(string bossId, EmberGift gift);
 
         /// <summary>The found techniques one of which may be kept through the fall, or none where there is nothing to choose.</summary>
         public virtual IReadOnlyList<string> Keepable => Array.Empty<string>();
@@ -105,7 +105,7 @@ namespace Trial.Bridge
         public override void Pour() => _write(DreamAtBase.Pour(Lineage));
         public override void Kindle(StoneColumn column) => _write(DreamAtBase.LightMark(Lineage, column));
         public override IReadOnlyList<string> EmbersWaiting => DreamAtBase.EmbersWaiting(Lineage);
-        public override void Place(string bossId, DreamFacility facility) => _write(DreamAtBase.PlaceEmber(Lineage, bossId, facility));
+        public override void Place(string bossId, EmberGift gift) => _write(DreamAtBase.PlaceEmber(Lineage, bossId, gift));
         public override IReadOnlyList<string> Keepable => Dream.Powers.Keeps > 0 && Record.Lost.Count > Dream.Powers.Keeps ? Record.Lost : Array.Empty<string>();
         public override bool MustChooseKept => DreamAtBase.MustChooseKept(Record);
         public override void Keep(IReadOnlyList<string> commandIds) => _write(DreamAtBase.Keep(Lineage, commandIds));
@@ -145,7 +145,7 @@ namespace Trial.Bridge
         public override void Pour() => Did(_run.PourLight());
         public override void Kindle(StoneColumn column) => Did(_run.LightMark(column));
         public override IReadOnlyList<string> EmbersWaiting => _run.EmbersWaiting;
-        public override void Place(string bossId, DreamFacility facility) => Did(_run.PlaceEmber(bossId, facility));
+        public override void Place(string bossId, EmberGift gift) => Did(_run.PlaceEmber(bossId, gift));
 
         private static void Did(bool done)
         {

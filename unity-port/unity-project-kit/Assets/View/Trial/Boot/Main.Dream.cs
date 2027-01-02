@@ -80,17 +80,21 @@ namespace Trial.Boot
         private FallTold FallOnTheRoad(RecordedBattle battle)
         {
             Expedition raw = Live.Raw;
+            IReadOnlyList<string> Told() => FallWords.Lines(raw.Session.State.Profile.Layer, string.Join("と", battle.Raw.Fought.Last().Fight.EnemyIds.Distinct().Select(EnemyPages.NameOf)), raw.TechniqueRecord, raw.TaughtByFight);
             return new FallTold
             {
+                Again = () => raw.CanFightAgain ? FallWords.Again : null,
                 Lines = () =>
                 {
+                    // The run takes nothing in while the fight can still be fought again.
+                    if (raw.CanFightAgain) return new[] { Told()[0], FallWords.AgainLine };
                     // What the fight taught is known only once the run has taken it in.
                     if (raw.Battle != null && raw.Battle.Over)
                     {
                         Live.Expedition.Return();
                         Persist();
                     }
-                    return FallWords.Lines(raw.Session.State.Profile.Layer, string.Join("と", battle.Raw.Fought.Last().Fight.EnemyIds.Distinct().Select(EnemyPages.NameOf)), raw.TechniqueRecord, raw.TaughtByFight);
+                    return Told();
                 },
                 Button = FallWords.ToDream,
                 Hush = () => _audio?.SetMusic(null),

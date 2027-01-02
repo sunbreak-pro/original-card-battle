@@ -11,12 +11,8 @@ namespace Exploration.Bridge
 {
     public static class DreamRules
     {
-        // Which supplies wait for the 火種 is not decided (§7.2); this split is provisional.
-        private static readonly IReadOnlyList<string> FromEmber = new[] { "shirube_no_ishi", "haidama", "kazakiribane", "mejirushi_no_himo" };
-
         /// <summary>The consumables 旅の拠点 gives, by id, in the catalogue's order.</summary>
-        public static IReadOnlyList<string> Supplies(DreamRecord dream) =>
-            ItemCatalogue.Consumables.Select(c => c.Id).Where(id => dream.MoreSupplies || !FromEmber.Contains(id)).ToList();
+        public static IReadOnlyList<string> Supplies => ItemCatalogue.Consumables.Select(c => c.Id).ToList();
 
         /// <summary>An enemy's actions the journal does not hold yet, by id.</summary>
         public static IReadOnlyList<string> Unread(IReadOnlyDictionary<string, IReadOnlyList<string>> moves, string enemyId)
@@ -54,10 +50,10 @@ namespace Exploration.Bridge
         public static IReadOnlyList<string> EmbersWaiting(Lineage lineage) =>
             lineage.Carryover?.Commands is CommandRecord record ? DreamRules.EmbersWaiting(lineage.Carryover.Proofs.Select(p => p.BossId), record.Dream) : Array.Empty<string>();
 
-        public static Lineage PlaceEmber(Lineage lineage, string bossId, DreamFacility facility)
+        public static Lineage PlaceEmber(Lineage lineage, string bossId, EmberGift gift)
         {
             if (!EmbersWaiting(lineage).Contains(bossId)) throw new InheritanceRuleException($"no 火種 of {bossId} waits");
-            return Change(lineage, r => r.WithDream(r.Dream.Place(bossId, facility)));
+            return Change(lineage, r => r.WithDream(r.Dream.Place(bossId, gift)));
         }
 
         /// <summary>More techniques were in hand at the fall than the stone lets through, and none of them is chosen.</summary>

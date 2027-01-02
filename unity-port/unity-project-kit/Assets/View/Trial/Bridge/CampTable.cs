@@ -119,7 +119,7 @@ namespace Trial.Bridge
             return new DreamCard
             {
                 Title = "棚", Lines = new[] { "空いた枠に、消耗品を" + stay.SuppliesLeft + "つまで補えます。" },
-                Items = DreamRules.Supplies(stay.Dream).Select(id => new DreamItem { Id = id, Name = ExplorationText.ItemName(id), Text = CampPack.EffectOf(id), Art = PlaceArt.Item(id) }).ToList(),
+                Items = DreamRules.Supplies.Select(id => new DreamItem { Id = id, Name = ExplorationText.ItemName(id), Text = CampPack.EffectOf(id), Art = PlaceArt.Item(id) }).ToList(),
                 Most = stay.SuppliesLeft,
                 Buttons = new[] { new DreamButton { Label = "持っていく", Least = 1, Act = ids => { foreach (string id in ids) stay.Stock(id); }, Main = true }, Close() },
             };
@@ -128,8 +128,8 @@ namespace Trial.Bridge
         private static DreamCard Fire(CampStay stay)
         {
             IReadOnlyList<string> readable = stay.ReadsLeft > 0 ? stay.Readable : Array.Empty<string>();
-            string line = stay.Dream.ReadsPerCamp == 0 ? "火のそばで、手記を読み返せます。火種で「旅の拠点の手記」を開くと、敵の技も読み解けます。"
-                : stay.ReadsLeft == 0 ? "ここでは、もう読み解けません。次の拠点で、また読み解けます。"
+            string line = stay.ReadsLeft == 0 ? "ここでは、もう読み解けません。次の拠点で、また読み解けます。"
+                : !stay.HasMet ? "まだ敵と会っていません。戦った敵の技を、あとでここで読み解けます。"
                 : readable.Count == 0 ? "会った敵の技は、もう全部見ています。"
                 : "会った敵の、まだ見ていない技を読み解けます。あと" + stay.ReadsLeft + "つです。";
             var buttons = new List<DreamButton>();

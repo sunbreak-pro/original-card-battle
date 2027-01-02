@@ -229,7 +229,7 @@ namespace Trial.Bridge.Tests
             ReplayTable t = Recorder.TrialTable();
             Assert.That(t.Keys.Except(ReplayTable.Standard().Keys), Is.EqualTo(new[]
             {
-                "E.ChooseCommands", "E.CloseResult", "E.CloseTaken", "E.Inherit", "E.LearnChain", "E.LightLantern", "E.LightMark",
+                "E.ChooseCommands", "E.CloseResult", "E.CloseTaken", "E.FightAgain", "E.Inherit", "E.LearnChain", "E.LightLantern", "E.LightMark",
                 "E.Overlook", "E.PackSupplies", "E.PlaceEmber", "E.PourLight", "E.PullSword", "E.Raise", "E.ReadMove", "E.RestAtFire", "E.SeeBossWay", "E.ShowTaken", "E.StockSupply", "E.TakeItem", "E.TakeShards", "E.Wake",
             }));
             Assert.That(ReplayTable.Shared.Has("E", "Inherit"), Is.False);

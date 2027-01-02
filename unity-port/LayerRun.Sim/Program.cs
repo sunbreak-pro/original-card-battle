@@ -210,7 +210,7 @@ public static class Program
             var walks = new Walked[runs];
             Parallel.For(0, runs, i => walks[i] = Walk(unchecked((ulong)(seed * 1_000_003L + i)), Route.Blind, new GreedyPlayer(policy), stayUntil: until));
             string Share(Func<Walked, bool> of) => Text(100.0 * walks.Count(of) / runs);
-            Console.Write($"| {(until == 0 ? "the boss at once" : until > LayerClock.Days ? "the time runs out" : "day " + until)} | {policy} | {Share(w => w.End == End.Cleared)} | {Share(w => w.End == End.FellBeforeBoss)} | {Share(w => w.TimeUp)} | " +
+            Console.Write($"| {(until == 0 ? "the boss at once" : until > LayerClock.UsualDays ? "the time runs out" : "day " + until)} | {policy} | {Share(w => w.End == End.Cleared)} | {Share(w => w.End == End.FellBeforeBoss)} | {Share(w => w.TimeUp)} | " +
                 $"{Median(walks, w => w.Fights)} | {Median(walks, w => w.Moves)} | {Median(walks, w => w.Raised)} | {Median(walks, w => w.Learned)} | {Median(walks.Where(w => w.HpAtBoss > 0).ToList(), w => w.HpAtBoss)} |\n");
         }
     }

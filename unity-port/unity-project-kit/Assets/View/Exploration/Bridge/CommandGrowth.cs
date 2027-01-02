@@ -31,7 +31,9 @@ namespace Exploration.Bridge
         public static Lantern LanternOf(CommandRecord record)
         {
             StonePowers p = record.Dream.Powers;
-            return new Lantern(p.Sight, p.DeadEnds, p.Steady, p.Lasts, p.Straight, p.BossWay);
+            return new Lantern(p.Sight, p.DeadEnds, p.Steady, p.Lasts, p.Straight, p.BossWay,
+                WinStamina: record.Dream.Has(EmberGift.WinStamina) ? StaminaRules.WinRecoveryRaised : StaminaRules.WinRecovery,
+                LongerStay: record.Dream.Has(EmberGift.LongerStay), Returns: record.Dream.Has(EmberGift.Return));
         }
 
         /// <summary>The 派生技 that came out, in order. History is a fight's events, over or under way.</summary>

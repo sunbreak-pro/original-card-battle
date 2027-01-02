@@ -76,7 +76,7 @@ namespace Trial.Bridge
         {
             "E.StartEncounter", "E.Return", "E.Abandon", "E.Learn", "E.Raise", "E.Train", "E.CloseResult", "E.ShowTaken", "E.CloseTaken", "E.Inherit",
             "E.TakeShards", "E.TakeItem", "E.LearnChain", "E.ChooseCommands",
-            "E.LightLantern", "E.RestAtFire", "E.PullSword", "E.Wake", "E.PourLight", "E.LightMark", "E.PlaceEmber", "E.StockSupply", "E.ReadMove", "E.PackSupplies", "E.Overlook", "E.SeeBossWay",
+            "E.LightLantern", "E.RestAtFire", "E.PullSword", "E.Wake", "E.PourLight", "E.LightMark", "E.PlaceEmber", "E.FightAgain", "E.StockSupply", "E.ReadMove", "E.PackSupplies", "E.Overlook", "E.SeeBossWay",
             "S.Step", "S.Jump", "S.UseConsumable", "S.Act", "S.Escape", "S.Toggle", "S.OpenTraining", "S.PutOffTraining",
             "B.StartNext", "B.Finish",
             "C.AdvanceAuto", "C.EndTurn", "C.TryPlay", "C.TakeFreeStep", "C.UseItem",
@@ -140,7 +140,8 @@ namespace Trial.Bridge
             table.Add("E", "Wake", (c, a) => c.Expedition.Wake());
             table.Add("E", "PourLight", (c, a) => c.Expedition.PourLight());
             table.Add("E", "LightMark", (c, a) => c.Expedition.LightMark(a.Enum<StoneColumn>(0)));
-            table.Add("E", "PlaceEmber", (c, a) => c.Expedition.PlaceEmber(a.String(0), a.Enum<DreamFacility>(1)));
+            table.Add("E", "PlaceEmber", (c, a) => c.Expedition.PlaceEmber(a.String(0), a.Enum<EmberGift>(1)));
+            table.Add("E", "FightAgain", (c, a) => c.Expedition.FightAgain());
             table.Add("E", "StockSupply", (c, a) => c.Expedition.StockSupply(a.String(0)));
             table.Add("E", "ReadMove", (c, a) => c.Expedition.ReadMove(a.String(0)));
             table.Add("E", "PackSupplies", (c, a) => c.Expedition.PackSupplies(IdsOf(a.String(0)), IdsOf(a.String(1))));
@@ -184,7 +185,7 @@ namespace Trial.Bridge
         }
 
         // The ids are words, so a list is logged as one text with commas between them.
-        private static IReadOnlyList<string> IdsOf(string text) => text.Split(',');
+        private static IReadOnlyList<string> IdsOf(string text) => text.Length == 0 ? Array.Empty<string>() : text.Split(',');
 
         // An empty place is an empty word between its commas.
         private static IReadOnlyList<string> SeatsOf(string text) => text?.Split(',').Select(id => id.Length == 0 ? null : id).ToArray();
@@ -346,7 +347,8 @@ namespace Trial.Bridge
         public bool Wake() => Dreamt(Raw.Wake(), "Wake");
         public bool PourLight() => Dreamt(Raw.PourLight(), "PourLight");
         public bool LightMark(StoneColumn column) => Dreamt(Raw.LightMark(column), "LightMark", column);
-        public bool PlaceEmber(string bossId, DreamFacility facility) => Dreamt(Raw.PlaceEmber(bossId, facility), "PlaceEmber", bossId, facility);
+        public bool PlaceEmber(string bossId, EmberGift gift) => Dreamt(Raw.PlaceEmber(bossId, gift), "PlaceEmber", bossId, gift);
+        public bool FightAgain() => Dreamt(Raw.FightAgain(), "FightAgain");
         public bool StockSupply(string itemId) => Dreamt(Raw.StockSupply(itemId), "StockSupply", itemId);
         public bool ReadMove(string enemyId) => Dreamt(Raw.ReadMove(enemyId), "ReadMove", enemyId);
         public bool PackSupplies(IReadOnlyList<string> tools, IReadOnlyList<string> consumables) =>
@@ -406,6 +408,7 @@ namespace Trial.Bridge
         public int LightWon => Raw.LightWon;
         public bool CanLightLantern => Raw.CanLightLantern;
         public int SwordsLeft => Raw.SwordsLeft;
+        public bool CanFightAgain => Raw.CanFightAgain;
         public IReadOnlyList<string> EmbersWaiting => Raw.EmbersWaiting;
         public int SuppliesLeft => Raw.SuppliesLeft;
         public bool CanReadMove => Raw.CanReadMove;

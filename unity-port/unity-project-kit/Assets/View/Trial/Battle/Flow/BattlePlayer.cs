@@ -2955,7 +2955,14 @@ namespace Trial.Battle
             if (!(FrameNow.Player != null && FrameNow.Player.Down))
                 Effect(EffectId.Defeat, () => _field.Fall(UnitSide.Player, Ms(EffectId.Defeat)), () => _field.SetDown(UnitSide.Player, true)).Forget();
             Unawaited(_field.DimFeet(atOnce ? 0 : Loss.FeetMs));
-            void Press() => SkipResult();
+            // where the same fight is offered again, no press beside the two buttons may give it up
+            bool offered = told.Again?.Invoke() != null, stands = false;
+            var pressed = new PromiseSource();
+            void Press()
+            {
+                if (offered && stands) pressed.TryResolve();
+                else SkipResult();
+            }
             _resultUpAt = _real.Now;
             _resultLastPress = float.NegativeInfinity;
             _resultSkip = _hud.HurryFall;
@@ -2966,13 +2973,16 @@ namespace Trial.Battle
             if (!_alive) return;
             told.Mourn?.Invoke();
             _resultUpAt = _real.Now;
-            var pressed = new PromiseSource();
-            _resultSkip = () => pressed.TryResolve();
+            stands = true;
+            _resultSkip = () =>
+            {
+                if (!offered) pressed.TryResolve();
+            };
             await Promise.Race(_ctx.Auto == null ? Promise.Never() : HoldUnpaused(L.ResultHoldMs), pressed.Promise);
             _resultSkip = null;
             if (!_alive) return;
             told.Hush?.Invoke();
-            if (!told.Light) Sfx(FallShow.LeaveSound);
+            if (!told.Light && !told.TookAgain) Sfx(FallShow.LeaveSound);
             await _hud.FallLeave(atOnce);
             if (!_alive || _finishedCalled) return;
             _finishedCalled = true;
