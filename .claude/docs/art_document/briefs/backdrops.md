@@ -153,3 +153,13 @@ Realistic dark fantasy matte painting for a game battle stage, believable natura
 | --- | --- | --- |
 | 6 の昼 | 1 | Realistic dark fantasy matte painting for a game battle stage, believable natural materials, softly blended visible brush marks, atmospheric depth. On the floor of a vast rocky gorge by day, before a storm. A huge daytime sky of thick layered grey storm clouds, billowing soft cloud masses with clear shapes, pale cold daylight breaking through a gap in the clouds in the middle and lighting their edges. Broken grey basalt cliffs on both sides, higher on the right. The whole lower half is one wide level ground of grey rock, darker toward the viewer, empty and unobstructed. Slate grey, blue grey, pale silver. Empty and silent. |
 | 6 の昼のボス戦 | 1 | Realistic dark fantasy matte painting for a game battle stage, believable natural materials, softly blended visible brush marks, atmospheric depth. On the floor of a vast rocky gorge by day, before a storm. A huge daytime sky of thick layered grey storm clouds, billowing soft cloud masses with clear shapes, pale cold daylight breaking through a gap in the clouds in the middle and lighting their edges. A towering dark basalt cliff at the left edge and another at the right edge, rows of distant cliffs between them fading into pale mist. The whole lower half is one wide level ground of grey rock, darker toward the viewer, empty and unobstructed. Slate grey, blue grey, pale silver. Empty and silent. |
+
+## 1 層の通常戦（地上の森）
+
+1 層が地上の森に決まったので（2027-01-02 のこうだいさんの決定）、石の建物の中に見えていた通常戦の絵を描き直しました。ボス戦の絵は、もう地上の森に見えるので替えていません。前の絵を作る値は `finish/backdrops.json` の `layer-1` に残っていますが、もう使いません。
+
+- **下絵**: ボス戦の絵の森を奥に敷き、前の絵の大木・石の柱・地面をその上に重ねました。平らな色で描いた下絵からは、アニメの背景のような平らな絵になったので使いません
+- **描き方**: 下絵から画像から画像で描きます（`restyle-zimage`、1920×1088、強さ 0.45、種 1。0.58 は輪郭が平らになりました）
+- **仕上げ**: `open_backdrop.py` の `layer-1`。夜の絵は、仕上げた絵から `hour_backdrop.py` で作ります
+
+プロンプト: Realistic dark fantasy matte painting for a game battle stage, believable natural materials, thick softly blended visible brush marks, rich dark shadows, soft dim light, atmospheric depth. An ancient deep forest above ground, giant old trees one behind another fading into pale mist, pale open sky showing through gaps in the leaves, soft shafts of daylight falling from the upper left. A colossal old tree with thick spreading roots at the left edge. Weathered freestanding ruined stone piers with crumbled broken tops, wrapped in roots and moss, a broken remnant of an arch at the right edge. The whole lower half is one wide level ground of bare damp earth, darker toward the viewer, empty and unobstructed. Deep moss green, grey stone, earth brown. Empty and silent.

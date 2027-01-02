@@ -1,9 +1,9 @@
-"""Finish the opened boss backdrops: the pictures that show a wider place behind a large boss.
+"""Finish the opened boss backdrops: the pictures that show a wider place behind a large boss. Also layer 1's forest above ground.
 
 Usage: python open_backdrop.py <painting dir> <reference dir> <out dir> [name ...]
 
 <painting dir>   the ComfyUI paintings, <name>.jpg or .png, 1920x1088
-<reference dir>  the boss backdrops these replace, <name>.png: brightness, contrast and colour are matched to them
+<reference dir>  the backdrops these replace, <name>.png: brightness, contrast and colour are matched to them
 
 No image generation: the same input gives the same output. The prompts and seeds are in art_document/briefs/backdrops.md.
 """
@@ -25,6 +25,10 @@ EARTH_AT, EARTH_DARK = [0, 0.16, 0.42, 1], [0.12, 0.40, 0.78, 0.92]  # BackdropA
 
 # mend: small specks to paint out. across: larger blots on plain ground, redrawn from what lies left and right of them.
 PICTURES = {
+    "layer-1": {
+        "mend": [[1352, 68, 1382, 142], [284, 14, 306, 162], [1424, 564, 1540, 616], [550, 544, 606, 564], [556, 624, 586, 640], [142, 702, 170, 720], [720, 650, 766, 664], [750, 732, 800, 754], [1606, 638, 1634, 652]],
+        "across": [(600, 762, 850, 842), (452, 572, 540, 628), (770, 648, 860, 684), (1160, 830, 1300, 890), (1740, 672, 1880, 712), (795, 712, 1050, 760)],
+    },
     "layer-1-boss": {
         "mend": [[1868, 674, 1888, 688], [1485, 750, 1520, 764], [1790, 768, 1802, 778], [1250, 64, 1262, 78], [886, 346, 898, 358]],
     },
@@ -112,6 +116,14 @@ def finish(name: str, painting: np.ndarray, reference: np.ndarray) -> np.ndarray
     img = mend(img, PICTURES[name]["mend"])
     if name == "layer-1-boss":  # approved before the matching and the earth step were worked out
         return finish_first(img)
+    if name == "layer-1":  # the paint as thick as in the boss picture of the same forest
+        a = match(soften(brush(img, 9, 0.5), 0.3), reference).astype(np.float32)
+        light = np.clip((grey(a) - 30) * 1.42 + 20, 2, 255)  # clear daylight: the sun and the sky between the trunks carry it
+        lit = relight(a, np.where(light > 200, 200 + (light - 200) * 0.5, light))
+        lit *= 1 + smooth((light - 110) / 90) * np.array([0.05, 0.03, -0.05], np.float32)
+        up = np.clip((690 - YY) / 150, 0, 1)[..., None]
+        # no hide_earth_step: this fight is shown nearer (BattleCamera), and the steps would no longer lie on each other
+        return np.clip(a * (1 - up) + lit * up, 0, 255).astype(np.uint8)
     if name == "layer-4-boss":
         img = cool_red_twigs(img)
     out = match(soften(brush(img, 7, 0.4), 0.3), reference).astype(np.float32)

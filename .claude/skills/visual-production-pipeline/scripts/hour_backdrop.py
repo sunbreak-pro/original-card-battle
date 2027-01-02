@@ -29,9 +29,9 @@ LUMA = np.array([0.299, 0.587, 0.114], np.float32)
 
 NIGHT = {
     "layer-1": dict(
-        shade="#0d1e3a", light="#a8cdf4", lean=0.7, dim=0.66, depth=1.35,
-        pools=[[1350, 500, 430, 150, "#3f6a86", 0.34], [620, 300, 330, 260, "#5f86ac", 0.22], [760, 640, 520, 70, "#4f7396", 0.2]],
-        glints=[[150, 600, 16, "#7fe0cf", 0.8], [212, 618, 11, "#7fe0cf", 0.7], [420, 560, 10, "#7fe0cf", 0.6], [1240, 520, 12, "#7fe0cf", 0.7], [1282, 534, 8, "#7fe0cf", 0.6], [1660, 560, 14, "#7fe0cf", 0.7], [1700, 574, 9, "#7fe0cf", 0.6]],
+        shade="#0d1e3a", light="#9cc6f6", lean=0.78, dim=0.56, depth=1.35,
+        pools=[[1260, 500, 430, 130, "#3f6a86", 0.34], [700, 260, 300, 240, "#5f86ac", 0.16], [760, 640, 520, 70, "#4f7396", 0.2]],
+        glints=[[128, 640, 14, "#7fe0cf", 0.8], [300, 590, 10, "#7fe0cf", 0.7], [690, 520, 9, "#7fe0cf", 0.6], [1010, 545, 11, "#7fe0cf", 0.7], [1330, 548, 9, "#7fe0cf", 0.6], [1650, 560, 13, "#7fe0cf", 0.7], [1690, 596, 8, "#7fe0cf", 0.6]],
     ),
     "layer-1-boss": dict(
         shade="#0d1e3a", light="#a8cdf4", lean=0.7, dim=0.7, depth=1.3,
@@ -176,7 +176,7 @@ def main() -> None:
     target.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[4:] or [*NIGHT, *DAY]:
         img = cv2.imread(str(source / f"{name}.png"))[..., ::-1].astype(np.float32)
-        eased = name.endswith("-boss") and name != "layer-1-boss"
+        eased = name.endswith("-boss") and name != "layer-1-boss"  # finished by hide_earth_step
         if eased:
             img = earth(img, back=True)
         hour = "night" if name in NIGHT else "day"
