@@ -67,10 +67,15 @@ namespace Trial.Battle
         private static readonly (float At, float White, float Alpha)[] Core =
             { (-1.9f, 0f, 0f), (-0.7f, 0.1f, 0.3f), (-0.34f, 1f, 1f), (0.34f, 1f, 1f), (0.7f, 0.1f, 0.3f), (1.9f, 0f, 0f) };
 
+        /// <summary>Water: its own colour through the whole width, with one thin line of light on it.</summary>
+        private static readonly (float At, float White, float Alpha)[] Flow =
+            { (-1.2f, 0f, 0f), (-0.9f, 0f, 0.55f), (0.1f, 0.05f, 0.45f), (0.35f, 0.9f, 0.9f), (0.6f, 0.1f, 0.5f), (1.1f, 0f, 0f) };
+
         // ---- how wide a ribbon is along its way (0 to 1); all of them end in a point --------------------------------
 
         private static float Crescent(float u) => (float)Math.Sin(Math.PI * Math.Pow(u, 1.35));
         private static float Leaf(float u) => (float)Math.Sin(Math.PI * u);
+        private static float Stream(float u) => (float)Math.Pow(Math.Sin(Math.PI * Math.Pow(u, 1.6)), 0.7);
         private static float Needle(float u)
         {
             if (u < 0.82f) return (float)Math.Pow(u / 0.82f, 1.5);
@@ -179,19 +184,25 @@ namespace Trial.Battle
         {
             mesh.Clear();
             if (ms < 0f || ms >= SplashMs) return;
-            for (int k = 0; k < 5; k++)
+            // Each stream lies along the way its water was thrown, so that it bends over and falls: a straight one reads as a spike of ice.
+            for (int k = 0; k < 11; k++)
             {
-                float aside = k - 2f, t = Unit((ms - k * 14f) / 420f);
-                if (t <= 0f || t >= 1f) continue;
-                float high = 250f * (1f - 0.22f * Math.Abs(aside)) * (float)Math.Sin(t * Math.PI);
-                var foot = new StagePoint(feet.X + aside * 46f, feet.Y);
-                Line(mesh, foot, Radians(-90f + aside * 7f), 0f, high, 44f * (1f - 0.5f * t), Needle, 0.8f * (1f - t * t));
+                float aside = (k - 5f) / 5f, now = (ms - k * 29 % 40) / 1000f;
+                float up = 1700f * (1f - 0.42f * Math.Abs(aside)) * (0.74f + k * 7 % 5 * 0.065f), vx = aside * 230f + (k * 13 % 7 - 3f) * 14f;
+                float lands = up / 2600f, head = Math.Min(now, lands), tail = Math.Max(0f, now - 0.17f);
+                if (head - tail <= 0.01f) continue;
+                StagePoint Way(float u)
+                {
+                    float s = Lerp(tail, head, u);
+                    return new StagePoint(feet.X + aside * 70f + vx * s, feet.Y - up * s + 2600f * s * s);
+                }
+                Ribbon(mesh, Way, 0f, 1f, (7f + k * 5 % 4 * 2f) * (1f - 0.9f * ms / SplashMs), Stream, Flow, Unit(1.7f - 2.4f * ms / SplashMs), 1);
             }
             for (int k = 0; k < 44; k++)
             {
                 float s = (ms - k * 17 % 50) / 1000f;
                 if (s <= 0f) continue;
-                float way = k * 37 % 89 / 44f - 1f, up = 820f * (0.35f + 0.65f * (k * 53 % 97 / 96f));
+                float way = k * 37 % 89 / 44f - 1f, up = 1150f * (0.3f + 0.7f * (k * 53 % 97 / 96f));
                 float vx = way * 300f, x = feet.X + way * 110f + vx * s, y = feet.Y - up * s + 1500f * s * s, vy = -up + 3000f * s;
                 if (y > feet.Y) continue;
                 float l = Math.Max(5f, Math.Min(30f, 0.022f * (float)Math.Sqrt(vx * vx + vy * vy)));
