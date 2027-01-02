@@ -215,7 +215,7 @@ namespace Trial.Kit
                 if (f == cur || !f.IsFocusable) continue;
                 Vector2 to = Middle(f) - from;
                 float along = to.x * way.x + to.y * way.y, aside = Math.Abs(to.x * way.y) + Math.Abs(to.y * way.x), cost = along + 3f * aside;
-                if (along <= 1f) continue;
+                if (along <= .01f) continue;   // world units, about a hundred stage px each; a row stands level but for rounding
                 if (cost < leastWide) (wide, leastWide) = (f, cost);
                 if (aside > 2f * along || cost >= least) continue;
                 least = cost;
