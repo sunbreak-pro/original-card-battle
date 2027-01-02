@@ -20,6 +20,12 @@ namespace Trial.Geometry
             "ryushi", "haidama", "kazakiribane", "mejirushi_no_himo",
         });
 
+        /// <summary>The 強敵の戦利品 (Exploration.Bridge.Keepsakes).</summary>
+        public static readonly IReadOnlyList<string> Keepsakes = Array.AsReadOnly(new[]
+        {
+            "keepsake_spear", "keepsake_fang", "keepsake_crown", "keepsake_cap", "keepsake_seed", "keepsake_wing", "keepsake_string", "keepsake_claw",
+        });
+
         /// <summary>石板のかけら, which is no item: it is counted, not carried.</summary>
         public const string Shard = "shard";
 
@@ -28,6 +34,7 @@ namespace Trial.Geometry
         {
             if (id == Shard) return Prefix + id;
             foreach (string known in Ids) if (known == id) return Prefix + id;
+            foreach (string known in Keepsakes) if (known == id) return Prefix + id;
             return null;
         }
     }

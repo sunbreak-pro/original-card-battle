@@ -399,6 +399,7 @@ namespace Trial.Boot
                 Record = raw != null ? raw.TechniqueRecord : Save?.Lineage?.Carryover?.Commands,
                 Embers = raw != null ? raw.EmbersWaiting : Save?.Lineage != null ? DreamAtBase.EmbersWaiting(Save.Lineage) : null,
                 Pages = raw?.Pages ?? 0,
+                Keepsakes = raw?.HeldKeepsakes,
             });
         }
 
@@ -954,6 +955,8 @@ namespace Trial.Boot
                 RaisedOnWin = () => RaisedCards.OfLastFight(raw),
                 Fall = raw.FightsWithCommands ? FallOnTheRoad(battle) : null,
                 HushMusic = () => _audio?.SetMusic(null),
+                Raging = battle.HandIn.Kind == NodeKind.Boss && raw.Session.State.Clock is { IsOver: true },
+                EmberWords = () => FallWords.EmberTaken(raw, battle.HandIn.Encounter.Fights.Last().EnemyIds),
                 Light = raw.FightsWithCommands ? HeaderBand.LightOf(raw.TechniqueRecord.Dream) : (HeaderFigure?)null,
             };
         }

@@ -454,6 +454,7 @@ namespace Exploration
                 case ScreenAction.OfferItem:
                 case ScreenAction.LookIntoWater:
                 case ScreenAction.OfferLight:
+                case ScreenAction.DoDeed:
                 case ScreenAction.TakeFound:
                 case ScreenAction.LeaveFound:
                 case ScreenAction.ChooseSurvey:

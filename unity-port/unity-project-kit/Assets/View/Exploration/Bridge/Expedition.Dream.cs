@@ -100,6 +100,13 @@ namespace Exploration.Bridge
         public IReadOnlyList<string> EmbersWaiting =>
             Dreams ? DreamRules.EmbersWaiting(_startProofs.Concat(ProofsWon), TechniqueRecord.Dream) : new string[0];
 
+        /// <summary>Whether beating this boss gives its 火種: the first time only.</summary>
+        public bool LeavesEmber(string bossId) => Dreams && !_startProofs.Contains(bossId) && DreamRules.EmbersWaiting(new[] { bossId }, TechniqueRecord.Dream).Count > 0;
+
+        /// <summary>The chains found since this run began, in the order they were.</summary>
+        public IReadOnlyList<string> FoundThisRun =>
+            TechniqueRecord.Found.Select(f => f.ChainId).Except(_startRecord.Found.Select(f => f.ChainId)).ToList();
+
         public bool PlaceEmber(string bossId, DreamFacility facility)
         {
             if (Visit == null || !EmbersWaiting.Contains(bossId) || !TechniqueRecord.Dream.CanChoose(facility)) return false;

@@ -65,6 +65,8 @@ namespace Trial.Bridge
         public IReadOnlyList<string> Embers;
 
         public int Pages;
+
+        public IReadOnlyList<Exploration.Bridge.Keepsake> Keepsakes;
     }
 
     public static class PackContents
@@ -77,6 +79,7 @@ namespace Trial.Bridge
         public const string EmptySlot = "空いている枠", EmptySlotLine = "拾った品が入ります。";
         public const string ShardName = "石板のかけら", ShardLine = "灰の夢の石板を育てるのに使います。倒れても失われません。";
         public const string EmberLine = "灰の夢に納めると、施設を 1 つ選んで開けます。";
+        public const string KeepsakeLine = "この探索の間だけ効きます。";
         public const string PageName = "希少な頁", PageLine = "中身はまだ読めません。";
 
         public static string PressHint(int index) => "クリックか " + (index + 1).ToString(CultureInfo.InvariantCulture) + " キーで使います。";
@@ -110,7 +113,7 @@ namespace Trial.Bridge
             return new[]
             {
                 new PackSection { Name = SuppliesName, Hint = SuppliesHint, Empty = NoSupplies, Entries = Supplies(source) },
-                new PackSection { Name = ToolsName, Hint = ToolsHint, Empty = NoTools, Entries = Tools(source.Screen) },
+                new PackSection { Name = ToolsName, Hint = ToolsHint, Empty = NoTools, Entries = Tools(source.Screen).Concat(KeepsakesOf(source)).ToList() },
                 new PackSection { Name = KeysName, Hint = KeysHint, Empty = NoKeys, Entries = Keys(source) },
             };
         }
@@ -122,6 +125,9 @@ namespace Trial.Bridge
 
         private static IReadOnlyList<PackEntry> Tools(ExplorationScreen screen) => (screen?.ToolCards ?? Array.Empty<ToolCard>())
             .Select(t => new PackEntry { Id = t.Id, Name = t.Name, Text = Lines(t.Effect, t.Note) }).ToList();
+
+        private static IEnumerable<PackEntry> KeepsakesOf(PackSource source) => (source.Keepsakes ?? Array.Empty<Exploration.Bridge.Keepsake>()).GroupBy(k => k.Id)
+            .Select(same => new PackEntry { Id = same.Key, Name = same.First().Name, Count = same.Count() > 1 ? CountOf(same.Count()) : "", Text = same.First().Text + KeepsakeLine });
 
         private static IReadOnlyList<PackEntry> Keys(PackSource source)
         {

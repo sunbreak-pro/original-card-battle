@@ -10,11 +10,11 @@ namespace Trial.Battle.Flow.Tests
     public class EliteFightTests
     {
         [Test]
-        public void EveryEliteCompanyOfLayerOne_HasANameOfItsOwn()
+        public void EveryEliteCompanyOfLayerOne_IsNamedByItsEnemies()
         {
             string[] names = LayerEncounters.Of(1).Elite.Select(e => EliteFight.NameOf(e.EnemyIds)).ToArray();
             Assert.That(names, Is.Unique);
-            Assert.That(names.Where(n => n.Contains("・")), Is.Empty);
+            Assert.That(names, Has.All.Contains("と"));
         }
 
         [Test]
@@ -33,7 +33,7 @@ namespace Trial.Battle.Flow.Tests
         {
             var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed, more: new[] { "forest_piper" }, cells: 8), kind: BattleNodeKind.Elite);
             rig.Start();
-            Assert.That(rig.Hud.EliteBanners, Is.EqualTo(new[] { "巫を守る槍" }));
+            Assert.That(rig.Hud.EliteBanners, Is.EqualTo(new[] { EliteFight.NameOf(new[] { Enemies.PolearmWarpedId, "forest_piper" }) }));
             var common = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed));
             common.Start();
             Assert.That(common.Hud.EliteBanners, Is.Empty);

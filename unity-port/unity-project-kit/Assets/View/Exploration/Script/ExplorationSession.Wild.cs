@@ -39,7 +39,7 @@ namespace Exploration
             LayerMap map = State.Map;
             if (!map.IsWild) return true;
             MapNode node = map.Node(nodeId);
-            return node.Row == 0 || node.Kind == NodeKind.Boss && (SawBossWay || map.Wood.Plan.ShowsBoss && ExplorationReducer.Shows(State, l => l.BossWay)) || node.Kind == NodeKind.Trace || map.Record.KindAt(nodeId) != null;
+            return node.Row == 0 || node.Kind == NodeKind.Boss && (SawBossWay || map.Wood.Plan.ShowsBoss && ExplorationReducer.Shows(State, l => l.BossWay)) || node.Kind == NodeKind.Trace || _sighted.Contains(nodeId) || map.Record.KindAt(nodeId) != null;
         }
 
         /// <summary>How many cells off a 標の石 finds a place of a wood the map does not show.</summary>
@@ -102,6 +102,8 @@ namespace Exploration
             Strayed = null;
             Overlooked = None;
             SawBossWay = false;
+            _sighted.Clear();
+            Unseen = false;
         }
 
         /// <summary>The stray the player's last new place came of, until the next new place; null when it was reached as meant.</summary>
@@ -173,8 +175,10 @@ namespace Exploration
             IReadOnlyList<WildStep> walk = Walk;
             IRng rng = WildRng(nodeId);
             LayerClock clock = State.Clock;
-            EventKind? hidden = WildRules.HiddenEvent(place, State.Map.Record);
-            NodeKind kind = HidesCarving(place) ? NodeKind.Carving : hidden != null ? NodeKind.Event : WildRules.DrawKind(State.Profile.Layer, place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest), Strayed?.Landed == nodeId, clock);
+            EventKind? hidden = WildRules.HiddenEvent(place, State.Map.Record) ?? OwnEvent(place, clock);
+            bool unseen = Unseen;
+            Unseen = false;
+            NodeKind kind = HidesCarving(place) ? NodeKind.Carving : hidden != null ? NodeKind.Event : WildRules.DrawKind(State.Profile.Layer, place, walk, rng, State.Map.Nodes.Count(n => n.Kind == NodeKind.Rest), Strayed?.Landed == nodeId, clock, unseen);
             if (kind == NodeKind.Event) _wildEvents[nodeId] = hidden ?? place.Drawn.Value;
             else if (kind.IsCombat()) _met[nodeId] = WildRules.DrawEncounter(kind, State.Profile.Layer, place, walk, rng, clock);
             State = State.With(map: State.Map.Reveal(nodeId, kind));

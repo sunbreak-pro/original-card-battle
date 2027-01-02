@@ -242,6 +242,8 @@ namespace Trial.Script
                 if (past != null && !pages.Any(p => p.Id == past.Id)) pages.Add(past);
                 JournalPage events = EventsPage(EventNotesOf(ctx));
                 if (events != null && !pages.Any(p => p.Id == events.Id)) pages.Add(events);
+                JournalPage letters = LettersPage(EventNotesOf(ctx));
+                if (letters != null) pages.Add(letters);
             }
             List<JournalPage> ordered = TabOrder.SelectMany(tab => pages.Where(p => p.Tab == tab)).ToList();
             return new JournalBook(ordered, context);
@@ -362,6 +364,17 @@ namespace Trial.Script
                 return new JournalRow(MetaLines.EventLabel(g.Key.Layer, g.Key.Name), string.Join("\n", lines));
             }).ToList();
             return new JournalPage(EventsPageId, JournalTab.Dungeon, MetaLines.EventsTitle, rows);
+        }
+
+        /// <summary>旅人の書き置き read so far (encounters_and_rewards_v4.md §5.1), which lives read one after the other. Null before the first.</summary>
+        public static JournalPage LettersPage(IReadOnlyList<InheritanceCore.EventNote> notes)
+        {
+            IReadOnlyList<string> letters = global::Exploration.LandmarkDeeds.Letters;
+            int read = Math.Min(letters.Count, notes?.Count(e => e.Accepted && global::Exploration.LandmarkDeeds.IsLetter(e.Name, e.Text)) ?? 0);
+            if (read == 0) return null;
+            List<JournalRow> rows = letters.Take(read).Select((text, i) => new JournalRow(i + 1 + " 枚目", text)).ToList();
+            if (read < letters.Count) rows.Add(new JournalRow("", MetaLines.LettersMore));
+            return new JournalPage("letters", JournalTab.Dungeon, MetaLines.LettersTitle, rows);
         }
 
         /// <summary>The id of <see cref="PastLivesPage"/>.</summary>

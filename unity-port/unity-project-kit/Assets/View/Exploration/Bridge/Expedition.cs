@@ -261,7 +261,7 @@ namespace Exploration.Bridge
             get
             {
                 SyncLife();
-                return _record != null ? CommandGrowth.KitFor(_record, Session.State.Profile.Layer, _seats).With(Dreams ? CommandGrowth.BoonsOf(_record) : null) : _kit;
+                return _record != null ? CommandGrowth.KitFor(_record, Session.State.Profile.Layer, _seats).With(Keepsakes.With(Dreams ? CommandGrowth.BoonsOf(_record) : null, _keepsakes, _blessing)) : _kit;
             }
         }
 
@@ -427,6 +427,7 @@ namespace Exploration.Bridge
             bool pileSpent = Trial && battle.Won && !FightsWithCommands && rest.CardChoices.Count == 0 && PileWanted(handIn, reward);
             _offer = (reward.Offered.Count > 0 ? reward.Offered : rest.CardChoices).ToList();
             _reward = null;
+            _blessing = 0;
             if (FightsWithCommands) GrowCommands(battle);
             else if (PicksGrowth && battle.Won) LayGrowth(handIn, plays);
             OfferComesRaised = PicksGrowth && !FightsWithCommands && battle.Won && Session.State.Clock is { IsNight: true };
@@ -450,7 +451,7 @@ namespace Exploration.Bridge
                 _pages += pagesRead.Count;
             }
 
-            int hpAfter = battle.Won && Dreams ? Math.Min(handIn.MaxHp, battle.HpAfter + _record.Dream.Powers.WinHeal) : battle.HpAfter;
+            int hpAfter = battle.Won ? Math.Min(handIn.MaxHp, battle.HpAfter + (Dreams ? _record.Dream.Powers.WinHeal : 0) + _keepsakes.Sum(k => k.WinHeal)) : battle.HpAfter;
             Session.ReportBattle(hpAfter, battle.StaminaAfter, battle.Fought.SelectMany(f => BattleItems.SpentIn(f.History)));
             // Trial extension (js: Expedition.js:250): the battle's consumables go into the slots, or wait on a
             // swap the session asks for (encounters_and_rewards_v4.md §4.3, tools_and_consumables_v4.md §3).
@@ -632,6 +633,8 @@ namespace Exploration.Bridge
             _record = _startRecord?.WithDream(_startRecord.Dream.Arrived());
             _seats = _startKit?.Seats;
             _reward = null;
+            _keepsakes.Clear();
+            _blessing = 0;
             Battle = null;
             Mastery = MasteryBook.Begin();
             BeginLifeTrial(); // Trial extension: nothing pending, the pages the heir set out with, what is carried in

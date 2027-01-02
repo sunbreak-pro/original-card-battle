@@ -10,20 +10,23 @@ using InheritanceCore;
 
 namespace Exploration.Bridge
 {
-    /// <summary>What a won encounter gives: the 石板のかけら or the item, one of the two; a 精鋭 gives both (command_battle_v1.md §6.1).</summary>
+    /// <summary>What a won encounter gives: the 石板のかけら or the item, one of the two; a 精鋭 gives both and a 戦利品 of its own (command_battle_v1.md §6.1).</summary>
     public sealed class CommandReward
     {
-        internal CommandReward(int shards, string itemId, bool both = false)
+        internal CommandReward(int shards, string itemId, Keepsake keepsake = null)
         {
-            Both = both;
+            Keepsake = keepsake;
             Shards = shards;
             ItemId = itemId;
         }
 
         public int Shards { get; }
 
-        /// <summary>Nothing is chosen: <see cref="Expedition.TakeShards"/> takes the item as well, which waits when no slot is free.</summary>
-        public bool Both { get; }
+        /// <summary>Nothing is chosen: <see cref="Expedition.TakeShards"/> takes all of it, and the item waits when no slot is free.</summary>
+        public bool Both => Keepsake != null;
+
+        /// <summary>Null but for a 精鋭.</summary>
+        public Keepsake Keepsake { get; }
 
         /// <summary>A consumable's catalogue id.</summary>
         public string ItemId { get; }
@@ -35,6 +38,17 @@ namespace Exploration.Bridge
         private CommandRecord _record;
         private CommandReward _reward;
         private IReadOnlyList<string> _seats;
+        private readonly List<Keepsake> _keepsakes = new List<Keepsake>();
+
+        /// <summary>The 強敵の戦利品 taken in this run, in the order taken; the same one may come twice.</summary>
+        public IReadOnlyList<Keepsake> HeldKeepsakes
+        {
+            get
+            {
+                SyncLife();
+                return _keepsakes;
+            }
+        }
 
         /// <summary>The fights are fought with techniques, so nothing here deals, raises or teaches a card.</summary>
         public bool FightsWithCommands => _startRecord != null;
@@ -82,7 +96,9 @@ namespace Exploration.Bridge
             CommandReward reward = _reward;
             _record = _record.WithShards(_record.Shards + reward.Shards);
             CloseReward();
-            if (reward.Both) Keep(reward.ItemId);
+            if (!reward.Both) return true;
+            _keepsakes.Add(reward.Keepsake);
+            Keep(reward.ItemId);
             return true;
         }
 
@@ -178,9 +194,9 @@ namespace Exploration.Bridge
             if (Dreams) _record = _record.WithDream(_record.Dream.Met(battle.HandIn.Encounter.EnemyIds.Last()));
             if (!battle.Won) return;
             BattleHandIn handIn = battle.HandIn;
-            if (Dreams) LightWon = GainLight(CommandGrowth.LightOf(handIn.Kind, _record.Dream.Powers));
+            if (Dreams) LightWon = GainLight(CommandGrowth.LightOf(handIn.Kind, _record.Dream.Powers) + _keepsakes.Sum(k => k.WinLight));
             var rng = new DungeonCore.SeededRng(RewardSeed(Session.RunSeed, handIn.Layer, Session.PendingBattleNode));
-            _reward = new CommandReward(CommandGrowth.ShardsOf(handIn.Kind), BattleRewards.DrawConsumable(handIn.Layer, rng), handIn.Kind == NodeKind.Elite);
+            _reward = new CommandReward(CommandGrowth.ShardsOf(handIn.Kind), BattleRewards.DrawConsumable(handIn.Layer, rng), handIn.Kind == NodeKind.Elite ? Keepsakes.Of(handIn.Encounter.EnemyIds) : null);
         }
     }
 }

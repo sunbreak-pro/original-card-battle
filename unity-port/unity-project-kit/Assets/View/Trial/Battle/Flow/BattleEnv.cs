@@ -592,6 +592,9 @@ namespace Trial.Battle
         /// <summary>env.nodeKind.</summary>
         public BattleNodeKind NodeKind { get; }
 
+        /// <summary>The boss that comes on the last night, when the layer's time is up: its lights are red (battle-visual-v1.md §4.16).</summary>
+        public bool Raging { get; set; }
+
         /// <summary>The scene's console.error.</summary>
         public IBattleLog Log { get; }
 

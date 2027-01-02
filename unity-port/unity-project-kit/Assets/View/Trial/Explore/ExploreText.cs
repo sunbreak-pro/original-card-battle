@@ -153,7 +153,9 @@ namespace Trial.Explore
         public const string TrainedKicker = "訓練した";
 
         // what a fight with techniques gives, and what a rest teaches (command_battle_v1 §6, §6.1)
-        public const string TechPickOne = "もらうものを1つ選ぶ", TechTakeBoth = "手ごわい敵の報酬（両方もらえる）", TakeButton = "もらう", ItemSwaps = "（枠がいっぱいなので、持っている品と入れ替え）";
+        public const string TechPickOne = "もらうものを1つ選ぶ", TechTakeBoth = "手ごわい敵の報酬（全部もらえる）", TakeButton = "もらう", ItemSwaps = "（枠がいっぱいなので、持っている品と入れ替え）";
+        public static string KeepsakeName(string name) => "強敵の戦利品「" + name + "」";
+        public const string KeepsakeNote = "この探索の間、持っているだけで効きます。";
         public static string Shards(int count) => "石板のかけら ×" + N(count);
         public static string ShardsNote(int held) => "灰の夢にある石板を育てる素材です。倒れても残ります。いま " + N(held) + " 個";
         public const string LearnTitle = "派生技を覚える", LearnLead = "覚えると、スタミナ1で最後の一撃だけを出せる技になります。アタックの枠を1つ使います。";

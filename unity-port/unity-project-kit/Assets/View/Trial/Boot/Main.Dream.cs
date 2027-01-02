@@ -50,6 +50,8 @@ namespace Trial.Boot
             })), "ocbg-hall");
         }
 
+        private (LiveLife, int) _summaryTold;
+
         private void ToDream()
         {
             if (Stale || Live == null) return;
@@ -57,9 +59,13 @@ namespace Trial.Boot
             LiveLife live = Live;
             var stay = new RestStay(live.Expedition);
             _audio?.SetAmbience("hall", 1500);
+            // Told once on arriving, not again on coming back from a practice fight or 技一覧.
+            bool tells = _summaryTold != (live, stay.Layer);
+            _summaryTold = (live, stay.Layer);
             Show(host => DreamScene.Mount(host, Base(new DreamCtx
             {
                 Stay = stay,
+                Summary = tells ? LayerSummary.Of(live.Raw) : null,
                 OnWake = () =>
                 {
                     live.Expedition.Wake();

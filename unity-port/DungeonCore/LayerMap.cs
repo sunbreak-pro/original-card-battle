@@ -105,6 +105,13 @@ namespace DungeonCore
             return new LayerMap(Layer, Seed, Nodes.Select(n => n.Id == nodeId ? n with { Kind = kind } : n).ToList(), _edges, Wood, Record);
         }
 
+        /// <summary>This map with the event at a place become a fight. The record keeps the event, which is what comes back after a fall.</summary>
+        public LayerMap TurnToFight(int nodeId)
+        {
+            if (Node(nodeId).Kind != NodeKind.Event) throw new InvalidOperationException($"node {nodeId} holds no event");
+            return new LayerMap(Layer, Seed, Nodes.Select(n => n.Id == nodeId ? n with { Kind = NodeKind.Battle } : n).ToList(), _edges, Wood, Record);
+        }
+
         public IReadOnlyList<MapNode> Nodes { get; }
 
         public int RowCount { get; }

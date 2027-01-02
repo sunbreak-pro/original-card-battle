@@ -253,6 +253,24 @@ namespace Trial.Battle.Flow.Tests.Fakes
             return Promise.Resolved();
         }
 
+        public readonly List<string> BossOpenings = new List<string>(), BossClosings = new List<string>();
+        public int BossHurried;
+
+        public Promise BossOpening(string name, string artId, Action onName)
+        {
+            BossOpenings.Add(name);
+            onName();
+            return _env.Real.Wait(BossShow.OpenMs);
+        }
+
+        public Promise BossClosing(string words)
+        {
+            BossClosings.Add(words);
+            return _env.Real.Wait(BossShow.CloseLength(words != null));
+        }
+
+        public void HurryBoss() => BossHurried++;
+
         public Promise ChainBanner(string title, string name, float scale, Action onOut)
         {
             ChainBanners.Add((title, name, scale));

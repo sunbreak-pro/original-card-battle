@@ -238,6 +238,16 @@ namespace Trial.Script.Tests
         }
 
         [Test]
+        public void TheLettersRead_StandInTheirOrder_AndSayThatMoreAreLeft()
+        {
+            IReadOnlyList<string> letters = global::Exploration.LandmarkDeeds.Letters;
+            EventNote Letter(int i) => new EventNote(1, 1, global::Exploration.ExplorationText.EventName(DungeonCore.EventKind.LeftTent), true, global::Exploration.LandmarkDeeds.LetterRead(i));
+            Assert.That(JournalBookOf.LettersPage(System.Array.Empty<EventNote>()), Is.Null);
+            Assert.That(JournalBookOf.LettersPage(new[] { Letter(0), Letter(1) }).Rows.Select(r => r.Text), Is.EqualTo(new[] { letters[0], letters[1], MetaLines.LettersMore }));
+            Assert.That(JournalBookOf.LettersPage(letters.Select((_, i) => Letter(i)).ToArray()).Rows, Has.Count.EqualTo(letters.Count));
+        }
+
+        [Test]
         public void NoEventMet_NoPage() => Assert.That(JournalBookOf.EventsPage(System.Array.Empty<EventNote>()), Is.Null);
     }
 }
