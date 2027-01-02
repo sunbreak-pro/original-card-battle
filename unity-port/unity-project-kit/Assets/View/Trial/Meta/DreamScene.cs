@@ -154,7 +154,7 @@ namespace Trial.Meta
                 case DreamGo.Swords:
                     Show(DreamSpot.Swords, _stay.Keepable.Count > 0 ? DreamTable.Keep(_stay) : DreamTable.CardOf(DreamSpot.Swords, _stay));
                     break;
-                case DreamGo.Stone: Open(DreamSpot.Stone); break;
+                case DreamGo.Stone: OpenStone(); break;
                 case DreamGo.Practice: Leave(() => _ctx.OnPractice?.Invoke(chosen[0])); break;
                 case DreamGo.Wake: Leave(_ctx.OnWake); break;
             }

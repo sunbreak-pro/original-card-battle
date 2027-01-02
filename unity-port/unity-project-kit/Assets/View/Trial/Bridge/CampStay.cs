@@ -58,6 +58,11 @@ namespace Trial.Bridge
         /// <summary>The move of an enemy <see cref="Read"/> wrote down last.</summary>
         public EnemyActionDef LastReadOf(string enemyId) => Enemies.ById(enemyId).Actions[_run.Raw.Moves[enemyId].Last()];
 
+        public IReadOnlyList<string> EmbersWaiting => _run.EmbersWaiting;
+
+        /// <summary>Exchanges the 火種 held longest for an item.</summary>
+        public void Trade(EmberGift gift) => Did(_run.TradeEmber(EmbersWaiting[0], gift));
+
         public IReadOnlyList<int> ScenesInSight => Session.ScenesInSight;
         public int Overlooked => Session.Overlooked;
         public EventKind? OverlookedEvent => Overlooked < 0 ? null : Session.EventAt(Overlooked);

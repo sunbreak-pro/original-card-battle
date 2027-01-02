@@ -36,6 +36,14 @@ namespace Exploration.Bridge
             return true;
         }
 
+        /// <summary>Exchanges a 火種 for an item the explorer has not got. It works from this run on.</summary>
+        public bool TradeEmber(string bossId, EmberGift gift)
+        {
+            if (!AtCamp || !EmbersWaiting.Contains(bossId) || TechniqueRecord.Dream.Has(gift)) return false;
+            _record = _record.WithDream(_record.Dream.Trade(bossId, gift));
+            return Session.Equip(CommandGrowth.LanternOf(_record));
+        }
+
         public bool CanReadMove => AtCamp && TechniqueRecord.Dream.Reads < DreamRecord.ReadsPerCamp;
 
         public bool ReadMove(string enemyId)

@@ -184,12 +184,18 @@ namespace Exploration.Bridge
             }
         }
 
+        /// <summary>The boss whose 証, or whose 火種 where the run dreams, this win gave.</summary>
         private string WinProof(EncounterBattle battle)
         {
             if (!Trial || !battle.Won) return null;
-            string boss = battle.Fought.SelectMany(f => f.Fight.EnemyIds)
-                .FirstOrDefault(id => BossProofs.Leaves(id) && !_startProofs.Contains(id) && !_proofsWon.Contains(id));
+            string boss = battle.Fought.SelectMany(f => f.Fight.EnemyIds).FirstOrDefault(BossProofs.Leaves);
             if (boss == null) return null;
+            if (_startProofs.Contains(boss) || _proofsWon.Contains(boss))
+            {
+                if (!LeavesEmber(boss)) return null;
+                _record = _record.WithDream(_record.Dream.BeatenAgain(boss));
+                return boss;
+            }
             _proofsWon.Add(boss);
             if (!Dreams) Session.OfferProof(new ProofOffer(boss, BossProofs.NameOf(boss), BossProofs.MaxHpGain, BossProofs.MaxStaminaGain));
             return boss;

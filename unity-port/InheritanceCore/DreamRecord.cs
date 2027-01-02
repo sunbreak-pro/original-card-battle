@@ -21,7 +21,7 @@ namespace InheritanceCore
         Spirit,
     }
 
-    /// <summary>What a 火種 gives the runs after it, each once (CAMP_FACILITIES_DESIGN.md §7.2). The names are saved.</summary>
+    /// <summary>The items a 火種 is exchanged for at a 旅の拠点, one of each, which work for good by being held (CAMP_FACILITIES_DESIGN.md §7.2). The names are saved.</summary>
     public enum EmberGift
     {
         /// <summary>The dream's fire gives back all HP.</summary>
@@ -38,6 +38,9 @@ namespace InheritanceCore
 
         /// <summary>Once a day, the way back to any place reached takes no stamina.</summary>
         Return,
+
+        /// <summary>The map shows where the heavy chests and the stone altars of a wood are.</summary>
+        Treasures,
     }
 
     /// <summary>Why a mark of the stone cannot be lit now.</summary>
@@ -93,8 +96,11 @@ namespace InheritanceCore
 
         public static (int Light, int Shards) CostOf(int mark) => Costs[mark];
 
-        /// <summary>How many bands are open: the 1st, 2nd and 4th 火種 open one each.</summary>
-        public static int OpenBands(int embers) => embers >= 4 ? 4 : embers >= 2 ? 3 : embers >= 1 ? 2 : 1;
+        /// <summary>How many 火種 open the whole stone.</summary>
+        public const int EmbersToOpen = 4;
+
+        /// <summary>How many bands are open: the 1st, 2nd and 4th 火種 put into the stone open one each.</summary>
+        public static int OpenBands(int embers) => embers >= EmbersToOpen ? 4 : embers >= 2 ? 3 : embers >= 1 ? 2 : 1;
 
         /// <summary>
         /// What these many lit marks of each column give. The marks of the 3rd and 4th bands that are not read here yet
@@ -126,8 +132,8 @@ namespace InheritanceCore
         }
     }
 
-    /// <summary>A 火種 put into the stone, and what was chosen for it.</summary>
-    public sealed record PlacedEmber(string BossId, EmberGift Gift);
+    /// <summary>A 火種 that was used: put into the stone, or exchanged for <paramref name="Gift"/>.</summary>
+    public sealed record PlacedEmber(string BossId, EmberGift? Gift = null);
 
     /// <summary>
     /// What the explorer's 灰の夢 holds: the lantern's 灯, the marks lit on the stone and the 火種 put into it
@@ -135,16 +141,18 @@ namespace InheritanceCore
     /// </summary>
     public sealed class DreamRecord
     {
-        public DreamRecord(int light = 0, int poured = 0, IEnumerable<int>? lit = null, IEnumerable<PlacedEmber>? embers = null, int reads = 0, int stocked = 0, string? foe = null, IEnumerable<string>? pack = null)
+        public DreamRecord(int light = 0, int poured = 0, IEnumerable<int>? lit = null, IEnumerable<PlacedEmber>? embers = null, int reads = 0, int stocked = 0, string? foe = null, IEnumerable<string>? pack = null, IEnumerable<string>? again = null)
         {
             Light = Inheritance.RequireInt(light, "light", 0);
             Poured = Inheritance.RequireInt(poured, "poured light", 0);
             Lit = Frozen.List(lit ?? new int[LanternStone.Columns]);
             if (Lit.Count != LanternStone.Columns || Lit.Any(n => n < 0 || n > LanternStone.Depth)) throw new InheritanceRuleException("the stone has no such marks");
             Embers = Frozen.List(embers ?? Array.Empty<PlacedEmber>());
-            if (Embers.Any(e => string.IsNullOrEmpty(e.BossId)) || Embers.Select(e => e.BossId).Distinct(StringComparer.Ordinal).Count() != Embers.Count)
-                throw new InheritanceRuleException("a 火種 needs its boss, and each boss leaves one");
-            if (Embers.Select(e => e.Gift).Distinct().Count() != Embers.Count) throw new InheritanceRuleException("each gift is chosen once");
+            Again = Frozen.List(again ?? Array.Empty<string>());
+            if (Embers.Any(e => string.IsNullOrEmpty(e.BossId)) || Again.Any(string.IsNullOrEmpty)) throw new InheritanceRuleException("a 火種 needs its boss");
+            List<EmberGift> gifts = Embers.Where(e => e.Gift != null).Select(e => e.Gift!.Value).ToList();
+            if (gifts.Distinct().Count() != gifts.Count) throw new InheritanceRuleException("each item is taken once");
+            if (InStone > LanternStone.EmbersToOpen) throw new InheritanceRuleException("the stone takes no more 火種");
             Reads = Inheritance.RequireInt(reads, "reads", 0);
             Stocked = Inheritance.RequireInt(stocked, "stocked", 0);
             Foe = foe;
@@ -163,7 +171,16 @@ namespace InheritanceCore
         /// <summary>How many marks of each column are lit, from its foot.</summary>
         public IReadOnlyList<int> Lit { get; }
 
+        /// <summary>The 火種 used so far, in order.</summary>
         public IReadOnlyList<PlacedEmber> Embers { get; }
+
+        /// <summary>The bosses beaten once more that left a 火種 over the one their first defeat left (BossProofs), used or not.</summary>
+        public IReadOnlyList<string> Again { get; }
+
+        /// <summary>All there is to use 火種 for: the stone's bands and one of each item. Nothing leaves more than that (Koudai-san, 2027-01-02).</summary>
+        public static readonly int EmberUses = LanternStone.EmbersToOpen + Enum.GetValues(typeof(EmberGift)).Length;
+
+        private int InStone => Embers.Count(e => e.Gift == null);
 
         /// <summary>The moves read at this layer's 旅の拠点 (§7.9).</summary>
         public int Reads { get; }
@@ -179,9 +196,15 @@ namespace InheritanceCore
 
         public StonePowers Powers { get; }
 
-        internal bool IsEmpty => Light == 0 && Poured == 0 && Lit.All(n => n == 0) && Embers.Count == 0 && Foe == null && Pack.Count == 0;
+        internal bool IsEmpty => Light == 0 && Poured == 0 && Lit.All(n => n == 0) && Embers.Count == 0 && Foe == null && Pack.Count == 0 && Again.Count == 0;
 
-        public int OpenBands => LanternStone.OpenBands(Embers.Count);
+        public int OpenBands => LanternStone.OpenBands(InStone);
+
+        /// <summary>Whether a 火種 can still be put into the stone.</summary>
+        public bool StoneTakesEmber => InStone < LanternStone.EmbersToOpen;
+
+        /// <summary>How many bands one more 火種 in the stone leaves open.</summary>
+        public int BandsWithOneMore => LanternStone.OpenBands(InStone + 1);
 
         public bool Has(EmberGift gift) => Embers.Any(e => e.Gift == gift);
 
@@ -214,7 +237,13 @@ namespace InheritanceCore
             return With(light: Light - (cost - fromStone), poured: Poured - fromStone, lit: Lit.Select((n, i) => i == (int)column ? n + 1 : n));
         }
 
-        public DreamRecord Place(string bossId, EmberGift gift) => With(embers: Embers.Append(new PlacedEmber(bossId, gift)));
+        /// <summary>A 火種 put into the stone.</summary>
+        public DreamRecord Place(string bossId) => With(embers: Embers.Append(new PlacedEmber(bossId)));
+
+        /// <summary>A 火種 exchanged for an item.</summary>
+        public DreamRecord Trade(string bossId, EmberGift gift) => With(embers: Embers.Append(new PlacedEmber(bossId, gift)));
+
+        public DreamRecord BeatenAgain(string bossId) => With(again: Again.Append(bossId));
 
         public DreamRecord Met(string enemyId) => With(foe: enemyId);
 
@@ -227,24 +256,27 @@ namespace InheritanceCore
 
         public DreamRecord Stock() => Stocked < SuppliesPerCamp ? With(stocked: Stocked + 1) : throw new InheritanceRuleException("no more supplies at this camp");
 
-        private DreamRecord With(int? light = null, int? poured = null, IEnumerable<int>? lit = null, IEnumerable<PlacedEmber>? embers = null, int? reads = null, int? stocked = null, string? foe = null, IEnumerable<string>? pack = null) =>
-            new DreamRecord(light ?? Light, poured ?? Poured, lit ?? Lit, embers ?? Embers, reads ?? Reads, stocked ?? Stocked, foe ?? Foe, pack ?? Pack);
+        private DreamRecord With(int? light = null, int? poured = null, IEnumerable<int>? lit = null, IEnumerable<PlacedEmber>? embers = null, int? reads = null, int? stocked = null, string? foe = null, IEnumerable<string>? pack = null, IEnumerable<string>? again = null) =>
+            new DreamRecord(light ?? Light, poured ?? Poured, lit ?? Lit, embers ?? Embers, reads ?? Reads, stocked ?? Stocked, foe ?? Foe, pack ?? Pack, again ?? Again);
 
         public JsonObject ToJson() => new JsonObject
         {
             ["Light"] = Light,
             ["Poured"] = Poured,
             ["Lit"] = Lit.Cast<object?>().ToList(),
-            ["Embers"] = Embers.Select(e => (object?)new JsonObject { ["Boss"] = e.BossId, ["Gift"] = JsonName.Of(e.Gift) }).ToList(),
+            ["Embers"] = Embers.Select(e => (object?)new JsonObject { ["Boss"] = e.BossId, ["Use"] = e.Gift is EmberGift gift ? JsonName.Of(gift) : InTheStone }).ToList(),
             ["Reads"] = Reads,
             ["Stocked"] = Stocked,
             ["Foe"] = Foe,
             ["Pack"] = Pack.Cast<object?>().ToList(),
+            ["Again"] = Again.Cast<object?>().ToList(),
         };
 
+        private const string InTheStone = "Stone";
+
         /// <summary>
-        /// A save from before the dream has none, which is an empty one. A 火種 put in for a gift there is no more is out of
-        /// the stone again, so that its boss's waits to be put in anew.
+        /// A save from before the dream has none, which is an empty one. A 火種 of a save from before it was used for one thing
+        /// alone has no "Use", and is in hand again, to be used anew.
         /// </summary>
         public static DreamRecord FromJson(object? json)
         {
@@ -254,13 +286,14 @@ namespace InheritanceCore
                 Js.RequireInt(Js.Get(json, "Poured"), "poured light", 0),
                 Js.List(Js.Get(json, "Lit"), "lit marks").Select(n => Js.RequireInt(n, "lit marks", 0)),
                 Js.List(Js.Get(json, "Embers"), "embers")
-                    .Where(e => Enum.TryParse(Js.Get(e, "Gift") as string, out EmberGift _))
+                    .Where(e => Js.Get(e, "Use") is string use && (use == InTheStone || Enum.TryParse(use, out EmberGift _)))
                     .Select(e => new PlacedEmber(
                         Js.Get(e, "Boss") as string ?? throw new InheritanceRuleException("bad save: an ember"),
-                        (EmberGift)Enum.Parse(typeof(EmberGift), (string)Js.Get(e, "Gift")!))),
+                        Enum.TryParse(Js.Get(e, "Use") as string, out EmberGift gift) ? gift : (EmberGift?)null)),
                 Js.RequireInt(Js.Get(json, "Reads"), "reads", 0),
                 Js.RequireInt(Js.Get(json, "Stocked"), "stocked", 0), Js.Get(json, "Foe") as string,
-                Js.IsNullish(Js.Get(json, "Pack")) ? null : Js.List(Js.Get(json, "Pack"), "pack").Select(id => id as string ?? throw new InheritanceRuleException("bad save: the pack")));
+                Js.IsNullish(Js.Get(json, "Pack")) ? null : Js.List(Js.Get(json, "Pack"), "pack").Select(id => id as string ?? throw new InheritanceRuleException("bad save: the pack")),
+                Js.IsNullish(Js.Get(json, "Again")) ? null : Js.List(Js.Get(json, "Again"), "again").Select(id => id as string ?? throw new InheritanceRuleException("bad save: a 火種")));
         }
     }
 }

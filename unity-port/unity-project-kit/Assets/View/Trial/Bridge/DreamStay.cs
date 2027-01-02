@@ -49,7 +49,10 @@ namespace Trial.Bridge
         public abstract void Pour();
         public abstract void Kindle(StoneColumn column);
         public abstract IReadOnlyList<string> EmbersWaiting { get; }
-        public abstract void Place(string bossId, EmberGift gift);
+
+        /// <summary>Puts a 火種 into the stone; it can be kept instead, for an item at a 旅の拠点.</summary>
+        public abstract void Place(string bossId);
+        public bool CanPlace => EmbersWaiting.Count > 0 && Dream.StoneTakesEmber;
 
         /// <summary>The found techniques one of which may be kept through the fall, or none where there is nothing to choose.</summary>
         public virtual IReadOnlyList<string> Keepable => Array.Empty<string>();
@@ -105,7 +108,7 @@ namespace Trial.Bridge
         public override void Pour() => _write(DreamAtBase.Pour(Lineage));
         public override void Kindle(StoneColumn column) => _write(DreamAtBase.LightMark(Lineage, column));
         public override IReadOnlyList<string> EmbersWaiting => DreamAtBase.EmbersWaiting(Lineage);
-        public override void Place(string bossId, EmberGift gift) => _write(DreamAtBase.PlaceEmber(Lineage, bossId, gift));
+        public override void Place(string bossId) => _write(DreamAtBase.PlaceEmber(Lineage, bossId));
         public override IReadOnlyList<string> Keepable => Dream.Powers.Keeps > 0 && Record.Lost.Count > Dream.Powers.Keeps ? Record.Lost : Array.Empty<string>();
         public override bool MustChooseKept => DreamAtBase.MustChooseKept(Record);
         public override void Keep(IReadOnlyList<string> commandIds) => _write(DreamAtBase.Keep(Lineage, commandIds));
@@ -145,7 +148,7 @@ namespace Trial.Bridge
         public override void Pour() => Did(_run.PourLight());
         public override void Kindle(StoneColumn column) => Did(_run.LightMark(column));
         public override IReadOnlyList<string> EmbersWaiting => _run.EmbersWaiting;
-        public override void Place(string bossId, EmberGift gift) => Did(_run.PlaceEmber(bossId, gift));
+        public override void Place(string bossId) => Did(_run.PlaceEmber(bossId));
 
         private static void Did(bool done)
         {

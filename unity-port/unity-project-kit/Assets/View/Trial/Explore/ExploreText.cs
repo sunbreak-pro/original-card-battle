@@ -54,7 +54,7 @@ namespace Trial.Explore
         /// <summary>The section of a boss's 証 on the result card, and its line.</summary>
         public const string Proof = "証", Ember = "火種";
 
-        public static string EmberWon(string name) => name + "を手に入れた。このあとの灰の夢で、灯の石板に納める";
+        public static string EmberWon(string name) => name + "を手に入れた。灰の夢で石板に納めるか、旅の拠点でアイテムと交換できる";
         public const string Lantern = "ランタンの灯";
         public static string LightWon(int won, int held) => "灯が " + won + " つたまった（いま " + held + " つ）";
         public static string LightFull(int held) => "ランタンがいっぱいで、灯はたまらなかった（いま " + held + " つ）";

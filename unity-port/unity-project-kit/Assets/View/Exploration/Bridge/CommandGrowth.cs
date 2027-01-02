@@ -55,7 +55,8 @@ namespace Exploration.Bridge
             StonePowers p = record.Dream.Powers;
             return new Lantern(p.Sight, p.DeadEnds, p.Steady, p.Lasts, p.Straight, p.BossWay,
                 WinStamina: record.Dream.Has(EmberGift.WinStamina) ? StaminaRules.WinRecoveryRaised : StaminaRules.WinRecovery,
-                LongerStay: record.Dream.Has(EmberGift.LongerStay), Returns: record.Dream.Has(EmberGift.Return));
+                LongerStay: record.Dream.Has(EmberGift.LongerStay), Returns: record.Dream.Has(EmberGift.Return),
+                Treasures: record.Dream.Has(EmberGift.Treasures));
         }
 
         /// <summary>The 派生技 that came out, in order. History is a fight's events, over or under way.</summary>

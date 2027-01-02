@@ -100,25 +100,24 @@ namespace Exploration.Bridge
         public IReadOnlyList<string> EmbersWaiting =>
             Dreams ? DreamRules.EmbersWaiting(_startProofs.Concat(ProofsWon), TechniqueRecord.Dream) : new string[0];
 
-        /// <summary>Whether beating this boss gives its 火種: the first time only.</summary>
-        public bool LeavesEmber(string bossId) => Dreams && !_startProofs.Contains(bossId) && DreamRules.EmbersWaiting(new[] { bossId }, TechniqueRecord.Dream).Count > 0;
+        /// <summary>Whether beating this boss gives a 火種: every time, until there are as many as can be used (Koudai-san, 2027-01-02).</summary>
+        public bool LeavesEmber(string bossId) => Dreams && BossProofs.Leaves(bossId) && TechniqueRecord.Dream.Embers.Count + EmbersWaiting.Count < DreamRecord.EmberUses;
 
         /// <summary>The techniques found since this run began, then the chains, in the order they were.</summary>
         public IReadOnlyList<string> FoundThisRun =>
             TechniqueRecord.Techniques.Except(_startRecord.Techniques)
                 .Concat(TechniqueRecord.Found.Select(f => f.ChainId).Except(_startRecord.Found.Select(f => f.ChainId))).ToList();
 
-        public bool PlaceEmber(string bossId, EmberGift gift)
+        public bool PlaceEmber(string bossId)
         {
-            if (Visit == null || !EmbersWaiting.Contains(bossId) || TechniqueRecord.Dream.Has(gift)) return false;
-            _record = _record.WithDream(_record.Dream.Place(bossId, gift));
-            Session.Grow(0, 0, CommandGrowth.LanternOf(_record));
+            if (Visit == null || !EmbersWaiting.Contains(bossId) || !TechniqueRecord.Dream.StoneTakesEmber) return false;
+            _record = _record.WithDream(_record.Dream.Place(bossId));
             return true;
         }
 
         private bool _foughtAgain;
 
-        /// <summary>The encounter was lost, and a 火種 lets it be fought from its start once a run. <see cref="Return"/> gives that up.</summary>
+        /// <summary>The encounter was lost, and お守り lets it be fought from its start once a run. <see cref="Return"/> gives that up.</summary>
         public bool CanFightAgain => Dreams && Battle is { Over: true, Lost: true } && TechniqueRecord.Dream.Has(EmberGift.FightAgain) && !_foughtAgain;
 
         /// <summary>

@@ -16,20 +16,20 @@ namespace Trial.Bridge.Tests
     {
         private const string Herb = "yakuso", Hound = "shadow_hound";
 
-        private static (LifeStartData Start, Expedition Raw, RecordedExpedition Ex) SetOut(DreamRecord dream, InheritanceCore.Journal journal = null, ulong seed = 7)
+        private static (LifeStartData Start, Expedition Raw, RecordedExpedition Ex) SetOut(DreamRecord dream, InheritanceCore.Journal journal = null, ulong seed = 7, params BossProof[] proofs)
         {
-            LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(seed, carryOver: true).WithCarryover(new Carryover(null, null, journal, null, new CommandRecord(dream: dream))));
+            LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(seed, carryOver: true).WithCarryover(new Carryover(null, null, journal, proofs, new CommandRecord(dream: dream))));
             LifeStartData start = Clone(Life.MakeStart(ls, DeparturePack.Open(ls, null, false, null, null, dream).Choice(), "moon"));
             Expedition raw = Life.LifeSetup(start).Expedition;
             return (start, raw, Recorder.RecordExpedition(raw));
         }
 
         /// <summary>A run that beat the stag and stands at layer 2's camp.</summary>
-        private static (LifeStartData Start, Expedition Raw, RecordedExpedition Ex) Below(DreamRecord dream)
+        private static (LifeStartData Start, Expedition Raw, RecordedExpedition Ex) Below(DreamRecord dream, params BossProof[] proofs)
         {
             for (ulong seed = 1; seed <= 60; seed++)
             {
-                var run = SetOut(new DreamRecord(lit: new[] { 0, 0, 14, 12 }, embers: dream.Embers), seed: seed);
+                var run = SetOut(new DreamRecord(lit: new[] { 0, 0, 14, 12 }, embers: dream.Embers), seed: seed, proofs: proofs);
                 try
                 {
                     Walk(run.Ex, (open, st) => open.FirstOrDefault(n => n.Kind == NodeKind.Rest) ?? open[0], new WalkOptions { OnDream = e => { if (e.Session.State.Dream.Cause == DreamCause.Boss) throw new Beaten(); } });
@@ -37,7 +37,6 @@ namespace Trial.Bridge.Tests
                 catch (Beaten)
                 {
                     var rest = new RestStay(run.Ex);
-                    if (rest.EmbersWaiting.Count > 0) rest.Place(rest.EmbersWaiting[0], EmberGift.Fire);
                     rest.Rest();
                     run.Ex.Wake();
                     if (run.Raw.Session.State.Profile.Layer == 2) return run;
@@ -67,6 +66,64 @@ namespace Trial.Bridge.Tests
             Assert.That(run.Raw.Session.State.Clock.Days, Is.EqualTo(4));
             Assert.That(new CampPack(new CampStay(run.Ex)).Add(Herb), Is.True);
             Assert.That(run.Raw.Session.State.Clock.Days, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void AtTheLanding_AnEmberIsExchangedForAnItem_WhichWorksAtOnce()
+        {
+            var run = Below(DreamRecord.Empty);
+            var stay = new CampStay(run.Ex);
+            Assert.That((CampTable.LeftAt(CampSpot.Ember, stay), run.Raw.Session.State.Clock.Days), Is.EqualTo((1, 3)));
+            DreamCard store = CampTable.CardOf(CampSpot.Ember, stay);
+            Assert.That(store.Items.Select(i => i.Id), Is.EqualTo(Trial.Geometry.ItemArt.EmberItems));
+            Main(store).Act(new[] { "ember_sundial" });
+            Assert.That((run.Raw.Session.State.Clock.Days, stay.EmbersWaiting.Count, stay.Dream.OpenBands), Is.EqualTo((4, 0, 1)));
+            DreamCard after = CampTable.CardOf(CampSpot.Ember, stay);
+            Assert.That((after.Items.Count, after.Most, after.Buttons.Count), Is.EqualTo((5, 0, 1)), "the others can be read, and nothing is left to give for them");
+            Assert.That(PackContents.Of(new PackSource { Record = run.Raw.TechniqueRecord })[1].Entries.Single().Name, Is.EqualTo("日時計"));
+            IsReplayed(run);
+        }
+
+        [Test]
+        public void TheSameBoss_LeavesAnEmberAgain_UntilThereAreEnoughForEverything()
+        {
+            const string stag = "vine_crown_stag";
+            DreamRecord Used(int again) => new DreamRecord(embers: new[] { new PlacedEmber(stag) }, again: Enumerable.Repeat(stag, again));
+            Assert.That(DreamRecord.EmberUses, Is.EqualTo(10));
+            Assert.That(DreamRules.EmbersWaiting(new[] { stag }, Used(0)), Is.Empty);
+            Assert.That(DreamRules.EmbersWaiting(new[] { stag }, Used(2)), Is.EqualTo(new[] { stag, stag }));
+            Assert.That(DreamRules.EmbersWaiting(new[] { stag }, Used(20)).Count, Is.EqualTo(9), "no more than can be used");
+
+            var again = Below(Used(0), new BossProof(stag));
+            Assert.That((again.Raw.EmbersWaiting.Single(), again.Raw.ProofsWon.Count, again.Raw.TechniqueRecord.AfterFall(0).Dream.Again.Count), Is.EqualTo((stag, 0, 1)));
+            IsReplayed(again);
+
+            Expedition raw = Below(DreamRecord.Empty).Raw;
+            Assert.That((raw.EmbersWaiting.Count, raw.LeavesEmber(stag), raw.LeavesEmber(Hound)), Is.EqualTo((1, true, false)));
+            LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(3, carryOver: true).WithCarryover(new Carryover(null, null, null, new[] { new BossProof(stag) }, new CommandRecord(dream: Used(20)))));
+            Assert.That(Life.LifeSetup(Clone(Life.MakeStart(ls, DeparturePack.Open(ls, null, false, null, null, DreamRecord.Empty).Choice(), "moon"))).Expedition.LeavesEmber(stag), Is.False);
+        }
+
+        [Test]
+        public void TheOldMap_ShowsTheChestsAndAltars_OnTheMapAndNowhereElse()
+        {
+            bool Shown(EventKind? k) => k is EventKind.HeavyChest or EventKind.Shrine;
+            int marked = 0;
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                var run = SetOut(new DreamRecord(embers: new[] { new PlacedEmber("x", EmberGift.Treasures) }), seed: seed);
+                Wood wood = run.Raw.Session.State.Map.Wood;
+                foreach (NodePanel n in run.Raw.Session.Screen().Nodes)
+                {
+                    EventKind? hidden = wood.Place(n.Id).Scene;
+                    Assert.That(n.Found, Is.EqualTo(Shown(hidden) ? hidden : null), "seed " + seed + " place " + n.Id);
+                    if (n.Found.HasValue) Assert.That((n.Seen, n.Lines.Single()), Is.EqualTo((true, CampText.MarkedOnTheOldMap(n.Found.Value))));
+                    marked += n.Found.HasValue ? 1 : 0;
+                }
+                Assert.That(new CampStay(run.Ex).ScenesInSight.Select(id => wood.Place(id).Scene), Has.None.Matches<EventKind?>(k => Shown(k)), "the tower has other places to look into");
+                Assert.That(SetOut(DreamRecord.Empty, seed: seed).Raw.Session.Screen().Nodes.Select(n => n.Found), Is.All.Null);
+            }
+            Assert.That(marked, Is.GreaterThan(0));
         }
 
         [Test]
@@ -122,7 +179,7 @@ namespace Trial.Bridge.Tests
             Assert.That(found.Name, Is.EqualTo(name));
             Assert.That(found.Text.Contains(name), Is.False, "the name already stands above the text");
             NodePanel node = run.Raw.Session.Screen().Node(id);
-            Assert.That((node.Overlooked, node.Lines[0]), Is.EqualTo((true, CampText.SeenFromTheCamp(seen))));
+            Assert.That((node.Found, node.Lines[0]), Is.EqualTo(((EventKind?)seen, CampText.SeenFromTheCamp(seen))));
             IsReplayed(run);
         }
 

@@ -26,9 +26,13 @@ namespace Exploration.Bridge
         public static IReadOnlyList<string> Readable(IReadOnlyDictionary<string, IReadOnlyList<string>> moves) =>
             moves.Keys.Where(id => Unread(moves, id).Count > 0).ToList();
 
-        /// <summary>The bosses whose 火種 the explorer holds and has not put into the stone.</summary>
-        public static IReadOnlyList<string> EmbersWaiting(IEnumerable<string> held, DreamRecord dream) =>
-            held.Where(id => dream.Embers.All(e => e.BossId != id)).ToList();
+        /// <summary>The bosses of the 火種 the explorer holds and has not used, never more than there is left to use them for.</summary>
+        public static IReadOnlyList<string> EmbersWaiting(IEnumerable<string> proofs, DreamRecord dream)
+        {
+            List<string> held = proofs.Concat(dream.Again).ToList();
+            foreach (PlacedEmber used in dream.Embers) held.Remove(used.BossId);
+            return held.Take(Math.Max(0, DreamRecord.EmberUses - dream.Embers.Count)).ToList();
+        }
     }
 
     /// <summary>灰の夢 after a fall. Every change is made on the lineage, between two runs, and throws where it does not apply.</summary>
@@ -50,10 +54,10 @@ namespace Exploration.Bridge
         public static IReadOnlyList<string> EmbersWaiting(Lineage lineage) =>
             lineage.Carryover?.Commands is CommandRecord record ? DreamRules.EmbersWaiting(lineage.Carryover.Proofs.Select(p => p.BossId), record.Dream) : Array.Empty<string>();
 
-        public static Lineage PlaceEmber(Lineage lineage, string bossId, EmberGift gift)
+        public static Lineage PlaceEmber(Lineage lineage, string bossId)
         {
             if (!EmbersWaiting(lineage).Contains(bossId)) throw new InheritanceRuleException($"no 火種 of {bossId} waits");
-            return Change(lineage, r => r.WithDream(r.Dream.Place(bossId, gift)));
+            return Change(lineage, r => r.WithDream(r.Dream.Place(bossId)));
         }
 
         /// <summary>More techniques were in hand at the fall than the stone lets through, and none of them is chosen.</summary>

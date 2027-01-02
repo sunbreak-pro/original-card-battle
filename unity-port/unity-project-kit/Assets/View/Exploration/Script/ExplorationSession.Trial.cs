@@ -401,7 +401,7 @@ namespace Exploration
         public EventKind? EventAt(int nodeId)
         {
             var map = State.Map;
-            if (map.IsWild) return _wildEvents.TryGetValue(nodeId, out var drawn) ? drawn : nodeId == Overlooked ? map.Wood.Place(nodeId).Scene : null;
+            if (map.IsWild) return _wildEvents.TryGetValue(nodeId, out var drawn) ? drawn : FoundOut(nodeId);
             if (!ReferenceEquals(_eventMap, map))
             {
                 int layer = State.Profile.Layer;

@@ -22,7 +22,19 @@ namespace Exploration
 
         /// <summary>The scenes one of which can be seen into: those the map shows and nobody has entered.</summary>
         public IReadOnlyList<int> ScenesInSight => !AtCamp || !IsFirstCamp || Overlooked != None || !State.Map.IsWild ? new int[0]
-            : State.Map.Nodes.Select(n => n.Id).Where(IsScene).ToList();
+            : State.Map.Nodes.Select(n => n.Id).Where(id => IsScene(id) && FoundOut(id) == null).ToList();
+
+        /// <summary>
+        /// The event known to wait in a place nobody has entered on this walk: what was seen from the 見張り台, and with
+        /// 古い地図 every chest and altar whose place is settled before it is entered (WildRules.HiddenEvent). Null elsewhere.
+        /// </summary>
+        public EventKind? FoundOut(int nodeId)
+        {
+            if (!State.Map.IsWild || State.Map.Node(nodeId).Kind != NodeKind.Unknown) return null;
+            WildPlace place = State.Map.Wood.Place(nodeId);
+            if (nodeId == Overlooked) return place.Scene;
+            return State.Lantern is { Treasures: true } && WildRules.HiddenEvent(place, State.Map.Record) is EventKind hidden && hidden is EventKind.HeavyChest or EventKind.Shrine ? hidden : (EventKind?)null;
+        }
 
         /// <summary>Sees what is hidden in a scene. It is what an entry will find there: a scene's event is its own (WildRules.HiddenEvent).</summary>
         public bool Overlook(int nodeId)
@@ -41,11 +53,24 @@ namespace Exploration
             return true;
         }
 
-        /// <summary>Sets out with another loadout. The layer's time has not begun to run, so it starts anew with what these tools spare of it.</summary>
+        /// <summary>An item taken for a 火種 works from here on.</summary>
+        public bool Equip(Lantern lantern)
+        {
+            if (!AtCamp) return false;
+            Grow(0, 0, lantern);
+            State = State.With(clock: FreshClock(State.Loadout));
+            return true;
+        }
+
+        /// <summary>The layer's time has not begun to run at a camp, so it can start anew with what the items carried spare of it.</summary>
+        private LayerClock FreshClock(RunLoadout loadout) =>
+            State.Clock == null ? null : LayerClock.Start(State.Profile.Layer, loadout.EntryDayFree, State.Lantern is { LongerStay: true });
+
+        /// <summary>Sets out with another loadout.</summary>
         public bool Repack(RunLoadout loadout)
         {
             if (!AtCamp || !IsFirstCamp) return false;
-            State = State.With(loadout: loadout, clock: LayerClock.Start(State.Profile.Layer, loadout.EntryDayFree, State.Lantern is { LongerStay: true }));
+            State = State.With(loadout: loadout, clock: FreshClock(loadout));
             return true;
         }
     }

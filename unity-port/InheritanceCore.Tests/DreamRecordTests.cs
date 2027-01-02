@@ -38,19 +38,23 @@ namespace InheritanceCore.Tests
         }
 
         [Test]
-        public void TheFirstBossesEmber_OpensTheSecondBand_AndGivesOneGift()
+        public void AnEmber_OpensABandOfTheStone_OrIsTakenForAnItem()
         {
             CommandRecord r = Rich();
             for (int i = 0; i < 3; i++) r = r.LightMark(StoneColumn.Spirit);
             Assert.That(r.Dream.WhyNot(StoneColumn.Spirit, r.Shards), Is.EqualTo(MarkRefusal.BandShut));
-            r = r.WithDream(r.Dream.Place(Stag, EmberGift.Fire));
-            Assert.That((r.Dream.RestPercent, r.Dream.Has(EmberGift.Fire), r.Dream.Has(EmberGift.Return)), Is.EqualTo((100, true, false)));
+            r = r.WithDream(r.Dream.Place(Stag));
+            Assert.That((r.Dream.RestPercent, r.Dream.OpenBands), Is.EqualTo((DreamRecord.UsualRestPercent, 2)));
             for (int i = 0; i < 3; i++) r = r.LightMark(StoneColumn.Spirit);
             Assert.That(r.Dream.WhyNot(StoneColumn.Spirit, r.Shards), Is.EqualTo(MarkRefusal.BandShut), "the third band waits on the second boss");
             StonePowers p = r.Dream.Powers;
             Assert.That((p.StartGuard, p.WinHeal, p.FirstBlow, p.StartStamina), Is.EqualTo((10, 4, 5, 1)));
-            Assert.Throws<InheritanceRuleException>(() => r.Dream.Place(Stag, EmberGift.Return), "one 火種 a boss");
-            Assert.Throws<InheritanceRuleException>(() => r.Dream.Place("another", EmberGift.Fire), "each gift once");
+            DreamRecord held = r.Dream.Trade(Stag, EmberGift.Fire);
+            Assert.That((held.RestPercent, held.Has(EmberGift.Fire), held.Has(EmberGift.Return), held.OpenBands), Is.EqualTo((100, true, false, 2)), "an item opens no band");
+            Assert.Throws<InheritanceRuleException>(() => held.Trade("another", EmberGift.Fire), "one of each item");
+            DreamRecord whole = held.Place(Stag).Place(Stag).Place(Stag);
+            Assert.That((whole.OpenBands, whole.StoneTakesEmber, held.StoneTakesEmber), Is.EqualTo((4, false, true)));
+            Assert.Throws<InheritanceRuleException>(() => whole.Place(Stag));
         }
 
         [Test]
@@ -72,12 +76,13 @@ namespace InheritanceCore.Tests
         [Test]
         public void TheRecord_ComesBackFromTheSave_AndASaveWithoutADreamIsAnEmptyOne()
         {
-            var dream = new DreamRecord(2, 5, new[] { 3, 1, 4, 0 }, new[] { new PlacedEmber(Stag, EmberGift.FightAgain) }, 1, 0, "shadow_hound");
+            var dream = new DreamRecord(2, 5, new[] { 3, 1, 4, 0 }, new[] { new PlacedEmber(Stag, EmberGift.FightAgain), new PlacedEmber(Stag) }, 1, 0, "shadow_hound", again: new[] { Stag });
             DreamRecord back = DreamRecord.FromJson(Json.Parse(Json.Stringify(dream.ToJson())));
             Assert.That(Json.Stringify(back.ToJson()), Is.EqualTo(Json.Stringify(dream.ToJson())));
             Assert.That((back.Foe, back.Has(EmberGift.FightAgain), back.Reads), Is.EqualTo(("shadow_hound", true, 1)));
-            string older = Json.Stringify(dream.ToJson()).Replace("\"Gift\":\"FightAgain\"", "\"Facility\":\"Hall\"");
-            Assert.That((older.Contains("Hall"), DreamRecord.FromJson(Json.Parse(older)).Embers.Count), Is.EqualTo((true, 0)), "a 火種 chosen for what is no more is chosen for anew");
+            Assert.That((back.OpenBands, back.Again.Single()), Is.EqualTo((2, Stag)));
+            string older = Json.Stringify(dream.ToJson()).Replace("\"Use\":\"FightAgain\"", "\"Gift\":\"FightAgain\"");
+            Assert.That((older.Contains("Gift"), DreamRecord.FromJson(Json.Parse(older)).Embers.Count), Is.EqualTo((true, 1)), "a 火種 that both opened a band and gave something is in hand again");
             Assert.That(DreamRecord.FromJson(null), Is.SameAs(DreamRecord.Empty));
             Assert.That(Json.Stringify(new CommandRecord(shards: 1).ToJson()), Does.Not.Contain("Dream"), "an older save reads as before");
             Assert.Throws<InheritanceRuleException>(() => new DreamRecord(lit: new[] { 15, 0, 0, 0 }));

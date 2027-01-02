@@ -59,9 +59,9 @@ namespace Trial.Bridge
         private static readonly StoneBand[] BandTexts =
         {
             new StoneBand("1層", "はじめからともせます"),
-            new StoneBand("2層", "第1層のボスの火種を納めるとともせます"),
-            new StoneBand("3〜4層", "第2層のボスの火種を納めるとともせます"),
-            new StoneBand("5層から", "第4層のボスの火種を納めるとともせます"),
+            new StoneBand("2層", "火種を1つ納めると、ともせます"),
+            new StoneBand("3〜4層", "火種を2つ納めると、ともせます"),
+            new StoneBand("5層から", "火種を4つ納めると、ともせます"),
         };
 
         private static readonly StoneColumnText[] ColumnTexts =

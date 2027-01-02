@@ -76,7 +76,7 @@ namespace Trial.Bridge
         {
             "E.StartEncounter", "E.Return", "E.Abandon", "E.Learn", "E.Raise", "E.Train", "E.CloseResult", "E.ShowTaken", "E.CloseTaken", "E.Inherit",
             "E.TakeShards", "E.TakeItem", "E.LearnChain", "E.ChooseCommands",
-            "E.LightLantern", "E.RestAtFire", "E.PullSword", "E.Wake", "E.PourLight", "E.LightMark", "E.PlaceEmber", "E.FightAgain", "E.StockSupply", "E.ReadMove", "E.PackSupplies", "E.Overlook", "E.SeeBossWay",
+            "E.LightLantern", "E.RestAtFire", "E.PullSword", "E.Wake", "E.PourLight", "E.LightMark", "E.PlaceEmber", "E.FightAgain", "E.StockSupply", "E.ReadMove", "E.PackSupplies", "E.Overlook", "E.SeeBossWay", "E.TradeEmber",
             "S.Step", "S.Jump", "S.UseConsumable", "S.Act", "S.Escape", "S.Toggle", "S.OpenTraining", "S.PutOffTraining",
             "B.StartNext", "B.Finish",
             "C.AdvanceAuto", "C.EndTurn", "C.TryPlay", "C.TakeFreeStep", "C.UseItem",
@@ -140,7 +140,8 @@ namespace Trial.Bridge
             table.Add("E", "Wake", (c, a) => c.Expedition.Wake());
             table.Add("E", "PourLight", (c, a) => c.Expedition.PourLight());
             table.Add("E", "LightMark", (c, a) => c.Expedition.LightMark(a.Enum<StoneColumn>(0)));
-            table.Add("E", "PlaceEmber", (c, a) => c.Expedition.PlaceEmber(a.String(0), a.Enum<EmberGift>(1)));
+            table.Add("E", "PlaceEmber", (c, a) => c.Expedition.PlaceEmber(a.String(0)));
+            table.Add("E", "TradeEmber", (c, a) => c.Expedition.TradeEmber(a.String(0), a.Enum<EmberGift>(1)));
             table.Add("E", "FightAgain", (c, a) => c.Expedition.FightAgain());
             table.Add("E", "StockSupply", (c, a) => c.Expedition.StockSupply(a.String(0)));
             table.Add("E", "ReadMove", (c, a) => c.Expedition.ReadMove(a.String(0)));
@@ -347,7 +348,8 @@ namespace Trial.Bridge
         public bool Wake() => Dreamt(Raw.Wake(), "Wake");
         public bool PourLight() => Dreamt(Raw.PourLight(), "PourLight");
         public bool LightMark(StoneColumn column) => Dreamt(Raw.LightMark(column), "LightMark", column);
-        public bool PlaceEmber(string bossId, EmberGift gift) => Dreamt(Raw.PlaceEmber(bossId, gift), "PlaceEmber", bossId, gift);
+        public bool PlaceEmber(string bossId) => Dreamt(Raw.PlaceEmber(bossId), "PlaceEmber", bossId);
+        public bool TradeEmber(string bossId, EmberGift gift) => Dreamt(Raw.TradeEmber(bossId, gift), "TradeEmber", bossId, gift);
         public bool FightAgain() => Dreamt(Raw.FightAgain(), "FightAgain");
         public bool StockSupply(string itemId) => Dreamt(Raw.StockSupply(itemId), "StockSupply", itemId);
         public bool ReadMove(string enemyId) => Dreamt(Raw.ReadMove(enemyId), "ReadMove", enemyId);
@@ -608,6 +610,7 @@ namespace Trial.Bridge
         public bool AtCamp => Raw.AtCamp;
         public bool IsFirstCamp => Raw.IsFirstCamp;
         public int Overlooked => Raw.Overlooked;
+        public EventKind? FoundOut(int nodeId) => Raw.FoundOut(nodeId);
         public bool SawBossWay => Raw.SawBossWay;
         public IReadOnlyList<int> ScenesInSight => Raw.ScenesInSight;
         public bool CanSeeBossWay => Raw.CanSeeBossWay;

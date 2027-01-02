@@ -31,5 +31,7 @@ namespace Exploration
         public static string Hint(bool first) => NameOf(first) + "の印を押すと、支度ができます。入口の部屋を押すと、戦闘が始まります。";
 
         public static string SeenFromTheCamp(EventKind kind) => "拠点の見張り台から、「" + ExplorationText.EventName(kind) + "」があると分かった";
+
+        public static string MarkedOnTheOldMap(EventKind kind) => "「古い地図」で、ここに「" + ExplorationText.EventName(kind) + "」があると分かっている";
     }
 }

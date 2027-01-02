@@ -61,7 +61,7 @@ namespace Trial.Bridge
 
         public CommandRecord Record;
 
-        /// <summary>The bosses whose 火種 waits to be set at a facility (DreamStay.EmbersWaiting).</summary>
+        /// <summary>The bosses whose 火種 waits to be used (DreamStay.EmbersWaiting).</summary>
         public IReadOnlyList<string> Embers;
 
         public int Pages;
@@ -78,7 +78,7 @@ namespace Trial.Bridge
         public const string NoSupplies = "いまは持っていません。", NoTools = "いまは持っていません。", NoKeys = "まだありません。";
         public const string EmptySlot = "空いている枠", EmptySlotLine = "拾った品が入ります。";
         public const string ShardName = "石板のかけら", ShardLine = "灰の夢の石板を育てるのに使います。倒れても失われません。";
-        public const string EmberLine = "灰の夢に納めると、施設を 1 つ選んで開けます。";
+        public const string EmberLine = "灰の夢で石板に納めるか、旅の拠点でアイテム 1 つと交換できます。";
         public const string KeepsakeLine = "この探索の間だけ効きます。";
         public const string PageName = "希少な頁", PageLine = "中身はまだ読めません。";
 
@@ -113,7 +113,7 @@ namespace Trial.Bridge
             return new[]
             {
                 new PackSection { Name = SuppliesName, Hint = SuppliesHint, Empty = NoSupplies, Entries = Supplies(source) },
-                new PackSection { Name = ToolsName, Hint = ToolsHint, Empty = NoTools, Entries = Tools(source.Screen).Concat(KeepsakesOf(source)).ToList() },
+                new PackSection { Name = ToolsName, Hint = ToolsHint, Empty = NoTools, Entries = Tools(source.Screen).Concat(EmberItemsOf(source.Record)).Concat(KeepsakesOf(source)).ToList() },
                 new PackSection { Name = KeysName, Hint = KeysHint, Empty = NoKeys, Entries = Keys(source) },
             };
         }
@@ -126,6 +126,9 @@ namespace Trial.Bridge
         private static IReadOnlyList<PackEntry> Tools(ExplorationScreen screen) => (screen?.ToolCards ?? Array.Empty<ToolCard>())
             .Select(t => new PackEntry { Id = t.Id, Name = t.Name, Text = Lines(t.Effect, t.Note) }).ToList();
 
+        private static IEnumerable<PackEntry> EmberItemsOf(CommandRecord record) => EmberItems.HeldIn(record?.Dream ?? DreamRecord.Empty)
+            .Select(i => new PackEntry { Id = i.Id, Name = i.Name, Text = i.Text + "。" });
+
         private static IEnumerable<PackEntry> KeepsakesOf(PackSource source) => (source.Keepsakes ?? Array.Empty<Exploration.Bridge.Keepsake>()).GroupBy(k => k.Id)
             .Select(same => new PackEntry { Id = same.Key, Name = same.First().Name, Count = same.Count() > 1 ? CountOf(same.Count()) : "", Text = same.First().Text + KeepsakeLine });
 
@@ -133,7 +136,8 @@ namespace Trial.Bridge
         {
             var keys = new List<PackEntry>();
             if (source.Record != null && source.Record.Shards > 0) keys.Add(new PackEntry { Id = ShardArt, Name = ShardName, Count = CountOf(source.Record.Shards), Text = ShardLine });
-            foreach (string boss in source.Embers ?? Array.Empty<string>()) keys.Add(new PackEntry { Name = BossProofs.EmberNameOf(boss), Text = EmberLine });
+            foreach (IGrouping<string, string> same in (source.Embers ?? Array.Empty<string>()).GroupBy(boss => boss))
+                keys.Add(new PackEntry { Name = BossProofs.EmberNameOf(same.Key), Count = same.Count() > 1 ? CountOf(same.Count()) : "", Text = EmberLine });
             if (source.Pages > 0) keys.Add(new PackEntry { Id = PageArt, Name = PageName, Count = CountOf(source.Pages), Text = PageLine });
             return keys;
         }

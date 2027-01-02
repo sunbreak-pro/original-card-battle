@@ -26,6 +26,12 @@ namespace Trial.Geometry
             "keepsake_spear", "keepsake_fang", "keepsake_crown", "keepsake_cap", "keepsake_seed", "keepsake_wing", "keepsake_string", "keepsake_claw",
         });
 
+        /// <summary>The items a 火種 is exchanged for (Trial.Bridge.EmberItems).</summary>
+        public static readonly IReadOnlyList<string> EmberItems = Array.AsReadOnly(new[]
+        {
+            "ember_flint", "ember_charm", "ember_flask", "ember_sundial", "ember_ladder", "ember_map",
+        });
+
         /// <summary>石板のかけら, which is no item: it is counted, not carried.</summary>
         public const string Shard = "shard";
 
@@ -34,6 +40,7 @@ namespace Trial.Geometry
         {
             if (id == Shard) return Prefix + id;
             foreach (string known in Ids) if (known == id) return Prefix + id;
+            foreach (string known in EmberItems) if (known == id) return Prefix + id;
             foreach (string known in Keepsakes) if (known == id) return Prefix + id;
             return null;
         }

@@ -14,8 +14,8 @@ namespace Trial.Bridge
 
         public const string Beaten = "敗れた", BackToDream = "夢へ戻る", ToTable = "支度へ戻る", Again = "もう一度戦う";
 
-        /// <summary>What the second button is, where a 火種 offers the lost fight again.</summary>
-        public const string AgainLine = "火種の力で、この戦いを始めからやり直せる。1回の探索で1度だけ。";
+        /// <summary>What the second button is, where お守り offers the lost fight again.</summary>
+        public const string AgainLine = "お守りの力で、この戦いを始めからやり直せる。1回の探索で1度だけ。";
 
         /// <summary>What is said as the boss's 火種 goes into the lantern; null when it leaves none (BattleCtx.EmberWords).</summary>
         public static string EmberTaken(Expedition run, IEnumerable<string> enemyIds)

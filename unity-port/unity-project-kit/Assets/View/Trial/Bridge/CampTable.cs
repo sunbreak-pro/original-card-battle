@@ -13,6 +13,9 @@ namespace Trial.Bridge
         Supplies,
         Fire,
         Rim,
+
+        /// <summary>Where a 火種 is exchanged: the tent, and the storeroom of a 踊り場.</summary>
+        Ember,
         Down,
     }
 
@@ -38,14 +41,16 @@ namespace Trial.Bridge
 
     public static class CampTable
     {
-        private const string Down = "石段を降りる", Tower = "見張り台", RimWord = "石段の縁", CloseWord = "閉じる";
+        private const string Down = "石段を降りる", Tower = "見張り台", RimWord = "石段の縁", Tent = "テント", Store = "倉庫", CloseWord = "閉じる";
 
         private static readonly PlaceArt Bag = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Pack)), Book = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Journal)),
-            Map = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Map)), Stairs = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderPlaceArt.Layer));
+            Map = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Map)), Stairs = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderPlaceArt.Layer)),
+            Flint = PlaceArt.Item(EmberItems.All[0].Id);
 
         // In drawing order: one over another takes the press, so a way out comes after the place it leads past.
         private static readonly CampPlace[] First =
         {
+            new CampPlace(CampSpot.Ember, Tent, Flint, new TableBox(75f, 605f, 475f, 180f), 300f, 570f),
             new CampPlace(CampSpot.Supplies, "荷箱", Bag, new TableBox(160f, 785f, 180f, 110f), 250f, 929f),
             new CampPlace(CampSpot.Fire, "焚き火", Book, new TableBox(545f, 740f, 185f, 150f), 637f, 929f),
             new CampPlace(CampSpot.Rim, Tower, Map, new TableBox(680f, 305f, 340f, 480f), 854f, 281f),
@@ -54,6 +59,7 @@ namespace Trial.Bridge
 
         private static readonly CampPlace[] Landing =
         {
+            new CampPlace(CampSpot.Ember, Store, Flint, new TableBox(1545f, 350f, 190f, 430f), 1640f, 320f),
             new CampPlace(CampSpot.Fire, "暖炉", Book, new TableBox(70f, 360f, 300f, 420f), 222f, 815f),
             new CampPlace(CampSpot.Supplies, "棚", Bag, new TableBox(404f, 390f, 165f, 310f), 486f, 352f),
             new CampPlace(CampSpot.Rim, RimWord, Map, new TableBox(480f, 680f, 910f, 210f), 800f, 925f),
@@ -73,6 +79,7 @@ namespace Trial.Bridge
         {
             CampSpot.Supplies => stay.SuppliesLeft,
             CampSpot.Fire => stay.Readable.Count > 0 ? stay.ReadsLeft : 0,
+            CampSpot.Ember => Tradeable(stay) ? stay.EmbersWaiting.Count : 0,
             CampSpot.Rim => stay.ScenesInSight.Count > 0 || stay.CanSeeBossWay ? 1 : 0,
             _ => 0,
         };
@@ -89,6 +96,9 @@ namespace Trial.Bridge
                 case CampSpot.Rim:
                     if (!stay.IsFirst) return stay.SawBossWay ? "階層ボスは、入口から見て" + stay.BossWay + "にいます。" : "階層ボスのいる場所を調べられます。";
                     return LeftAt(spot, stay) > 0 ? "森の場所を1つ選んで、そこに何があるかを調べられます。" : "調べた場所を、もう一度確かめられます。";
+                case CampSpot.Ember:
+                    return Left(stay).Count == 0 ? "火種と交換できるアイテムは、もう全部持っています。"
+                        : stay.EmbersWaiting.Count > 0 ? "火種を、アイテムと交換できます。" : "火種があると、アイテムと交換できます。火種は、階層ボスを倒すと手に入ります。";
                 case CampSpot.Down: return "入口の戦闘が始まるまで、何度でも戻って来られます。";
                 default: throw new ArgumentOutOfRangeException(nameof(spot), spot, "No such place.");
             }
@@ -102,6 +112,7 @@ namespace Trial.Bridge
                 case CampSpot.Supplies: return stay.IsFirst ? null : Shelf(stay);
                 case CampSpot.Fire: return Fire(stay);
                 case CampSpot.Rim: return stay.IsFirst ? Rim(stay) : Edge(stay);
+                case CampSpot.Ember: return Ember(stay);
                 case CampSpot.Down: return null;
                 default: throw new ArgumentOutOfRangeException(nameof(spot), spot, "No such place.");
             }
@@ -161,6 +172,31 @@ namespace Trial.Bridge
                 Title = DreamTable.NameOfEnemy(enemyId) + "の技が分かりました",
                 Found = new DreamFound { Art = PlaceArt.Enemy(enemyId), Name = move.Name, Text = EnemyMoveLooks.Of(enemyId, move.Id) ?? "", Note = "手記の「敵」に書きました。" },
                 Buttons = buttons,
+            };
+        }
+
+        private static IReadOnlyList<EmberItem> Left(CampStay stay) => EmberItems.All.Where(i => !stay.Dream.Has(i.Gift)).ToList();
+
+        private static bool Tradeable(CampStay stay) => stay.EmbersWaiting.Count > 0 && Left(stay).Count > 0;
+
+        private static DreamCard Ember(CampStay stay)
+        {
+            IReadOnlyList<EmberItem> left = Left(stay);
+            bool trade = Tradeable(stay);
+            var lines = new List<string>();
+            if (left.Count == 0) lines.Add("火種と交換できるアイテムは、もう全部持っています。");
+            else
+            {
+                lines.Add(trade ? "火種1つを、アイテム1つと交換できます。いま持っている火種は" + stay.EmbersWaiting.Count + "つです。" : "火種1つを、アイテム1つと交換できます。火種は、階層ボスを倒すと手に入ります。");
+                lines.Add("アイテムは、持っているだけでずっと効きます。道具の枠は使わず、倒れても失いません。");
+            }
+            var buttons = new List<DreamButton>();
+            if (trade) buttons.Add(new DreamButton { Label = "交換する", Least = 1, Go = DreamGo.Again, Act = ids => stay.Trade(left.First(i => i.Id == ids[0]).Gift), Main = true });
+            buttons.Add(Close());
+            return new DreamCard
+            {
+                Title = stay.IsFirst ? Tent : Store, Lines = lines, Most = trade ? 1 : 0, Buttons = buttons,
+                Items = left.Select(i => new DreamItem { Id = i.Id, Name = i.Name, Text = i.Text, Art = PlaceArt.Item(i.Id) }).ToList(),
             };
         }
 

@@ -25,10 +25,10 @@ namespace Exploration
         public IReadOnlyList<PathShut> ShutNow => _shutNow.ToList();
 
         /// <summary>Whether the map shows a place: one that is known, a scene of the wood, or any place of a road with no fork. Every place of a generated map is shown.</summary>
-        public bool IsSeen(int nodeId) => IsKnown(nodeId) || IsScene(nodeId) || State.Map.Wood.Plan.IsLine;
+        public bool IsSeen(int nodeId) => IsKnown(nodeId) || IsScene(nodeId) || FoundOut(nodeId) != null || State.Map.Wood.Plan.IsLine;
 
         /// <summary>A scene nobody has entered: the map shows it, and not that a place is there until the player stands next to it.</summary>
-        public bool IsScene(int nodeId) => !IsKnown(nodeId) && State.Map.Wood.Place(nodeId).Scene != null && InSight(nodeId);
+        public bool IsScene(int nodeId) => !IsKnown(nodeId) && State.Map.Wood.Place(nodeId).Scene != null && (InSight(nodeId) || FoundOut(nodeId) != null);
 
         /// <summary>
         /// Whether it is known that a place is there: one entered on this walk or an earlier one, the entry, the trace,

@@ -22,6 +22,8 @@ namespace Trial.Meta
     {
         private const float BoardX = 160f, BoardY = 132f, BoardW = 1600f, BoardH = 820f;
         private const float SheetY = 118f, SheetH = 590f, SheetW = 478f, SheetGap = 23f, SheetX = 60f, PadX = 30f, PadY = 26f;
+        private const float ListFoot = 16f;
+        private const string FadeBelow = "linear-gradient(180deg, #000 88%, transparent)", FadeAbove = "linear-gradient(0deg, #000 88%, transparent)", FadeBoth = "linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent)";
         private const float FrameSize = 72f, PictureSize = 50f, FrameGap = 16f, EntryGap = 18f;
         private const float CloseW = 194f, CloseH = 60f;
         private static readonly Rgba Cream = Rgba.Hex(0xf3e6cf);
@@ -75,9 +77,12 @@ namespace Trial.Meta
             BoxGraphic.Make(sheet, "background: #76664a;", PadX, y, inner, 1.5f, "rule");
             y += 18f;
             if (section.Entries.Count == 0) Label.Make(sheet, section.Empty, text, PadX, y, inner, text.LineHeight, "none");
+            // more than the sheet holds rolls under the pointer's wheel
+            ScrollArea list = ScrollArea.Make(sheet, "entries", 0f, y - 4f, SheetW, SheetH - y + 4f - ListFoot);
+            y = 4f;
             foreach (PackEntry entry in section.Entries)
             {
-                RectTransform frame = Ui.Div(sheet, "frame", PadX, y, FrameSize, FrameSize);
+                RectTransform frame = Ui.Div(list.Content, "frame", PadX, y, FrameSize, FrameSize);
                 Sprite leather = PackArt.Slot(false, true);
                 if (leather) ArtPlate.Make(frame, leather, 0f, 0f, FrameSize, FrameSize, name: "leather");
                 else BoxGraphic.Make(frame, HeaderBand.Css.Slot, 0f, 0f, FrameSize, FrameSize, "leather");
@@ -86,12 +91,14 @@ namespace Trial.Meta
 
                 float countW = entry.Count.Length > 0 ? Ocb.TextWidth(entry.Count, count) + 2f : 0f, wide = Ocb.TextWidth(entry.Name, name), room = textW - countW - 8f;
                 TextStyle fitted = wide > room ? name.WithSize(name.Size * room / wide, name.LineHeight) : name;
-                Label.Make(sheet, entry.Name, fitted, textX, y - 2f, room + 2f, name.LineHeight, "entry");
-                if (countW > 0f) Label.Make(sheet, entry.Count, count, textX + textW - countW, y - 2f, countW, count.LineHeight, "count");
+                Label.Make(list.Content, entry.Name, fitted, textX, y - 2f, room + 2f, name.LineHeight, "entry");
+                if (countW > 0f) Label.Make(list.Content, entry.Count, count, textX + textW - countW, y - 2f, countW, count.LineHeight, "count");
                 float th = Ocb.TextHeight(entry.Text, text, textW);
-                Label.Make(sheet, entry.Text, text, textX, y + name.LineHeight, textW, th, "text");
+                Label.Make(list.Content, entry.Text, text, textX, y + name.LineHeight, textW, th, "text");
                 y += Math.Max(FrameSize, name.LineHeight + th) + EntryGap;
             }
+            list.ScrollHeight = y;
+            list.SetFades(FadeBelow, FadeAbove, FadeBoth);
         }
 
         /// <summary>What is no item and has no picture: a flame for a 火種, an open book for the pages.</summary>

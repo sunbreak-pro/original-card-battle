@@ -259,7 +259,7 @@ namespace Trial.Bridge
 
         /// <summary>The place whose name is called in amber, because waking waits on it.</summary>
         public static DreamSpot? Called(DreamStay stay) =>
-            stay.EmbersWaiting.Count > 0 ? DreamSpot.Stone : stay.MustChooseKept ? DreamSpot.Swords : stay.Rested || stay.Pulled ? DreamSpot.Fire : (DreamSpot?)null;
+            stay.MustChooseKept ? DreamSpot.Swords : stay.Rested || stay.Pulled ? DreamSpot.Fire : (DreamSpot?)null;
 
         // ---- the card over the scene -------------------------------------------------------------------------------
 
@@ -301,7 +301,7 @@ namespace Trial.Bridge
         /// <summary>How many things are still to be done at a place on this visit.</summary>
         public static int LeftAt(DreamSpot spot, DreamStay stay) => spot switch
         {
-            DreamSpot.Stone => stay.EmbersWaiting.Count,
+            DreamSpot.Stone => stay.CanPlace ? stay.EmbersWaiting.Count : 0,
             DreamSpot.Swords => stay.MustChooseKept ? stay.Dream.Powers.Keeps : stay.SwordsLeft,
             _ => 0,
         };
@@ -312,13 +312,13 @@ namespace Trial.Bridge
             switch (spot)
             {
                 case DreamSpot.Stone:
-                    return stay.EmbersWaiting.Count > 0 ? BossProofs.EmberNameOf(stay.EmbersWaiting[0]) + "を、石板に納めてください。" : "ためた灯を使って、最大HPや最大スタミナなどを増やせます。";
+                    return stay.CanPlace ? BossProofs.EmberNameOf(stay.EmbersWaiting[0]) + "を、石板に納められます。" : "ためた灯を使って、最大HPや最大スタミナなどを増やせます。";
                 case DreamSpot.Swords:
                     return stay.MustChooseKept ? "次の探索に引き継ぐ技を選んでください。"
                         : stay.SwordsLeft > 0 ? "光る剣を抜くと、派生技が基本技になります。"
                         : stay.Ready.Count > 0 ? "この休憩では、もう抜けません。" : "いま光っている剣はありません。";
                 case DreamSpot.Fire:
-                    return stay.EmbersWaiting.Count > 0 || stay.MustChooseKept ? "目を覚ます前に、まだ済ませることがあります。"
+                    return stay.MustChooseKept ? "目を覚ます前に、まだ済ませることがあります。"
                         : stay.MayWake ? "目を覚まします。" : stay.SwordsLeft > 0 ? "休んで目を覚まします。休むと、剣は抜けません。" : "休んで目を覚まします。";
                 case DreamSpot.Mist: return stay.Shades.Count == 0 ? "まだ影はいません。" : "戦った敵の影と、練習できます。";
                 default: throw new ArgumentOutOfRangeException(nameof(spot), spot, "No such place.");
@@ -333,14 +333,14 @@ namespace Trial.Bridge
 
         public static string NameOfEnemy(string id) => Enemies.Find(id)?.Name ?? id;
 
-        /// <summary>The card of a place. The stone has its own screen and a card only while a 火種 waits.</summary>
+        /// <summary>The card of a place. The stone has its own screen, and a card before it while a 火種 can be put in.</summary>
         public static DreamCard CardOf(DreamSpot spot, DreamStay stay)
         {
             switch (spot)
             {
                 case DreamSpot.Fire: return Fire(stay);
                 case DreamSpot.Swords: return stay.MustChooseKept ? Keep(stay) : Swords(stay);
-                case DreamSpot.Stone: return stay.EmbersWaiting.Count > 0 ? Ember(stay) : null;
+                case DreamSpot.Stone: return stay.CanPlace ? Ember(stay) : null;
                 case DreamSpot.Mist: return Mist(stay);
                 default: throw new ArgumentOutOfRangeException(nameof(spot), spot, "No such place.");
             }
@@ -348,12 +348,6 @@ namespace Trial.Bridge
 
         private static DreamCard Fire(DreamStay stay)
         {
-            if (stay.EmbersWaiting.Count > 0)
-                return new DreamCard
-                {
-                    Title = "火", Lines = new[] { BossProofs.EmberNameOf(stay.EmbersWaiting[0]) + "を、まだ石板に納めていません。目を覚ます前に納めます。" },
-                    Buttons = new[] { new DreamButton { Label = "石板に納める", Go = DreamGo.Stone, Main = true }, Close(StayWord) },
-                };
             if (stay.MustChooseKept)
                 return new DreamCard
                 {
@@ -436,30 +430,18 @@ namespace Trial.Bridge
         private static DreamCard Ember(DreamStay stay)
         {
             string boss = stay.EmbersWaiting[0];
-            int placed = stay.Dream.Embers.Count + 1, band = LanternStone.OpenBands(placed);
-            string opens = band > stay.Dream.OpenBands ? "納めると、石板の「" + StoneTable.Band(band - 1).Name + "」の帯が開きます。" : "";
+            int open = stay.Dream.OpenBands, next = stay.Dream.BandsWithOneMore;
+            string band = "石板の「" + StoneTable.Band(open).Name + "」の帯";
             return new DreamCard
             {
                 Title = BossProofs.EmberNameOf(boss),
-                Lines = new[] { opens + "次の中から1つを選ぶと、これからの探索でずっと続きます。" },
-                Items = ((EmberGift[])Enum.GetValues(typeof(EmberGift))).Where(g => !stay.Dream.Has(g)).Select(GiftOf).ToList(),
-                Most = 1,
-                Buttons = new[] { new DreamButton { Label = "納める", Least = 1, Act = ids => stay.Place(boss, (EmberGift)Enum.Parse(typeof(EmberGift), ids[0])), Main = true }, Close(StayWord) },
+                Lines = new[] { next > open ? "納めると、" + band + "が開きます。" : "納めて、次にもう1つ納めると、" + band + "が開きます。", "納めずに持って出ると、旅の拠点でアイテム1つと交換できます。" },
+                Buttons = new[]
+                {
+                    new DreamButton { Label = "石板に納める", Go = DreamGo.Stone, Act = _ => stay.Place(boss), Main = true },
+                    new DreamButton { Label = "石板を見る", Go = DreamGo.Stone }, Close(),
+                },
             };
-        }
-
-        private static DreamItem GiftOf(EmberGift gift)
-        {
-            (string name, string text, PlaceArt art) = gift switch
-            {
-                EmberGift.Fire => ("火で体を全部治す", "火で休むと戻るHP " + DreamRecord.UsualRestPercent + "% → 全部", PlaceArt.Header(HeaderBand.Pictures.Hp)),
-                EmberGift.FightAgain => ("負けた戦いをやり直す", "1回の探索で1度、その戦いを始めからやり直せる", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Techniques))),
-                EmberGift.WinStamina => ("戻るスタミナを増やす", "戦いに勝つと戻るスタミナ " + StaminaRules.WinRecovery + " → " + StaminaRules.WinRecoveryRaised, PlaceArt.Header(HeaderBand.Pictures.Stamina)),
-                EmberGift.LongerStay => ("層にいられる日を延ばす", "階層ボスが来る夜 " + LayerClock.UsualDays + "日目 → " + (LayerClock.UsualDays + 1) + "日目", PlaceArt.Header(HeaderBand.Pictures.Sun)),
-                EmberGift.Return => ("行った場所へ一度に戻る", "1日に1度、離れた場所へもスタミナを使わずに戻れる", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderPlaceArt.Layer))),
-                _ => throw new ArgumentOutOfRangeException(nameof(gift), gift, "No such gift."),
-            };
-            return new DreamItem { Id = gift.ToString(), Name = name, Text = text, Art = art };
         }
 
         private static DreamCard Mist(DreamStay stay)

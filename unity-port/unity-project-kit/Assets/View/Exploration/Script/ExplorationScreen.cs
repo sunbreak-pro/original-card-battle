@@ -293,14 +293,14 @@ namespace Exploration
         /// <summary>An earlier walk entered the place, and this one has not.</summary>
         public bool Remembered { get; init; }
 
-        /// <summary>What is hidden in the scene was seen from 最初の拠点 (ExplorationSession.Overlooked).</summary>
-        public bool Overlooked { get; init; }
+        /// <summary>The event known to wait in the place before it is entered (ExplorationSession.FoundOut), which the map marks.</summary>
+        public EventKind? Found { get; init; }
 
         /// <summary>The landmark on the place (WildPlace.Mark); -1 outside a wood.</summary>
         public int Mark { get; init; } = -1;
 
         /// <summary>Whether the view can keep what it drew for <paramref name="o"/>, but for the standing.</summary>
-        public bool DrawnAs(NodePanel o) => o != null && Kind == o.Kind && Seen == o.Seen && Way == o.Way && SpotX == o.SpotX && SpotY == o.SpotY && Remembered == o.Remembered;
+        public bool DrawnAs(NodePanel o) => o != null && Kind == o.Kind && Seen == o.Seen && Way == o.Way && SpotX == o.SpotX && SpotY == o.SpotY && Remembered == o.Remembered && Found == o.Found;
 
         /// <summary>The one-character stand-in for the node's icon (戦・精・主・休・調・事・痕・彫).</summary>
         public string Glyph { get; init; }

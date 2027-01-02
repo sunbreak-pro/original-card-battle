@@ -56,6 +56,9 @@ namespace Trial.Geometry
             // against straying in a wood (dungeon_exploration_v4.md §3.4)
             { "ryukotsu_no_rashin", "M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0zM15.5 8.5 13 13l-4.500 2.500L11 11zM12 4V2" },
             { "mejirushi_no_himo", "M17 8a5 3 0 1 1-10 0a5 3 0 1 1 10 0zM7 8v7c0 1.700 2.200 3 5 3s5-1.300 5-3V8M7 11.500c0 1.700 2.200 3 5 3s5-1.300 5-3M16 17l3 4M14 18l1 4" },
+            // the events a place is known to hold before it is entered
+            { "chest", "M4 11a5 5 0 015-5h6a5 5 0 015 5v8H4zM4 12h16M10.5 10.5h3v4h-3z" },
+            { "altar", "M4 9h16v3H4zM7 12v6M17 12v6M4 18h16v3H4zM12 2c1.600 2 1.600 3.400 0 4.400c-1.600-1-1.600-2.400 0-4.400z" },
         };
 
         // js: scenes/explore/icons.js:41 FILLED

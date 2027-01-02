@@ -67,16 +67,16 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void AnEmber_MustBePlacedBeforeWaking_AndOpensABand_AndIsChosenFor()
+        public void AnEmber_IsPutIntoTheStone_OrCarriedOut()
         {
             FallStay stay = Stay(Fallen(new CommandRecord(), new[] { new BossProof(Stag, null) }));
-            Assert.That(DreamTable.Called(stay), Is.EqualTo(DreamSpot.Stone));
-            Assert.That(Opened(DreamTable.CardOf(DreamSpot.Fire, stay)).Go, Is.EqualTo(DreamGo.Stone));
+            Assert.That((DreamTable.Called(stay), DreamTable.LeftAt(DreamSpot.Stone, stay)), Is.EqualTo(((DreamSpot?)null, 1)));
+            Assert.That(Opened(DreamTable.CardOf(DreamSpot.Fire, stay)).Go, Is.EqualTo(DreamGo.Wake), "it can be kept for an item");
             DreamCard card = DreamTable.CardOf(DreamSpot.Stone, stay);
             Assert.That(card.Title, Is.EqualTo("大鹿の火種"));
-            Assert.That(card.Items.Select(i => i.Id), Is.EqualTo(new[] { "Fire", "FightAgain", "WinStamina", "LongerStay", "Return" }));
-            Opened(card).Act(new[] { "FightAgain" });
-            Assert.That((stay.Dream.OpenBands, stay.Dream.Has(EmberGift.FightAgain), stay.EmbersWaiting.Count), Is.EqualTo((2, true, 0)));
+            Assert.That((card.Items.Count, card.Lines[0]), Is.EqualTo((0, "納めると、石板の「2層」の帯が開きます。")));
+            Opened(card).Act(null);
+            Assert.That((stay.Dream.OpenBands, stay.EmbersWaiting.Count), Is.EqualTo((2, 0)));
             Assert.That(DreamTable.CardOf(DreamSpot.Stone, stay), Is.Null, "the stone's own screen");
             Assert.That(DreamTable.Pictures(stay).Select(p => p.Name), Does.Contain("stone-band-2").And.Contain("shade-oojika"));
         }
@@ -167,12 +167,11 @@ namespace Trial.Bridge.Tests
             Assert.That((raw.FoundThisRun[0], summary.Lines[1].Contains(CommandCore.CommandCatalog.Get(first).Name)), Is.EqualTo((first, true)));
             Assert.That(summary.Lines[2], Does.Contain(raw.Events[0].Name));
             Assert.That((raw.LeavesEmber(Stag), FallWords.EmberTaken(raw, new[] { Stag })), Is.EqualTo((true, "大鹿の火種を手に入れた")));
-            Opened(DreamTable.CardOf(DreamSpot.Stone, stay)).Act(new[] { "LongerStay" });
-            Assert.That(FallWords.EmberTaken(raw, new[] { Stag }), Is.Null, "a boss leaves one 火種");
+            Opened(DreamTable.CardOf(DreamSpot.Stone, stay)).Act(null);
             Assert.That((stay.Dream.OpenBands, stay.EmbersWaiting.Count), Is.EqualTo((2, 0)));
             stay.Rest();
             Assert.That(ex.Wake(), Is.True);
-            Assert.That((raw.Session.InDream, raw.Session.State.Profile.Layer, raw.Session.State.Clock.Days), Is.EqualTo((false, 2, 4)));
+            Assert.That((raw.Session.InDream, raw.Session.State.Profile.Layer, raw.Session.State.Clock.Days), Is.EqualTo((false, 2, 3)));
             Assert.That(Snap(Replayed(start, ex.Log)), Is.EqualTo(Snap(raw)));
         }
 
@@ -332,7 +331,7 @@ namespace Trial.Bridge.Tests
             Assert.That(StoneTable.WhyNot(r, StoneColumn.Vessel, 1), Is.EqualTo("灯があと1つ、かけらがあと1つ足りません。"));
             Assert.That(StoneTable.WhyNot(r, StoneColumn.Vessel, 0), Is.EqualTo("この印は、もうともっています。"));
             Assert.That(StoneTable.WhyNot(r, StoneColumn.Vessel, 2), Is.EqualTo("先に、すぐ下の印をともします。"));
-            Assert.That(StoneTable.WhyNot(r, StoneColumn.Vessel, 3), Is.EqualTo("第1層のボスの火種を納めるとともせます。"));
+            Assert.That(StoneTable.WhyNot(r, StoneColumn.Vessel, 3), Is.EqualTo("火種を1つ納めると、ともせます。"));
             Assert.That(StoneTable.MayLight(r, StoneColumn.Vitality, 0), Is.True);
             Assert.That(StoneTable.CountOf(r.Dream, 0), Is.EqualTo("1/12"));
         }

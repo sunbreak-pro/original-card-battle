@@ -119,8 +119,8 @@ namespace Exploration
                 var standing = StandingOf(state, node.Id);
                 int rowWidth = map.Row(node.Row).Count;
 
-                bool overlooked = node.Id == session.Overlooked && node.Kind == NodeKind.Unknown;
-                var lines = overlooked ? OverlookedLines(session, node) : standing == NodeStanding.Far || !session.IsSeen(node.Id) && standing != NodeStanding.Reachable ? new string[0] : ContentLines(session, node);
+                EventKind? found = session.FoundOut(node.Id);
+                var lines = found.HasValue ? FoundLines(session, node, found.Value) : standing == NodeStanding.Far || !session.IsSeen(node.Id) && standing != NodeStanding.Reachable ? new string[0] : ContentLines(session, node);
                 // Trial extension (js: ExplorationScreenBuilder.js:692): while a 標の石 is aimed, the nodes it can land
                 // on take its jump instead.
                 WildDrift drift = mapLive && !entryWait && standing == NodeStanding.Reachable ? session.DriftTo(node.Id) : WildDrift.None;
@@ -149,7 +149,7 @@ namespace Exploration
                     Way = way,
                     Branches = drift.Aside.Select(id => WildLook.Branch(map.Wood, state.CurrentNodeId, id)).ToList(),
                     Remembered = session.IsRemembered(node.Id),
-                    Overlooked = overlooked,
+                    Found = found,
                     Mark = place?.Mark ?? -1,
                     Glyph = ExplorationText.Glyph(node.Kind),
                     KindLabel = label,
