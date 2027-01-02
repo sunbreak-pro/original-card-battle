@@ -1315,16 +1315,22 @@ namespace Trial.Battle
             else if (pose == FigurePose.Idle) ActsOf(f)?.SendHome(ActPlayer.HomeMs);
             float meets = BattlePacing.BladeMeetsMs(_env.Fx.Switches);
             f.Rig?.Pose(pose, meets, f.X);
-            if (side == UnitSide.Player && pose == FigurePose.Act) ComeNear(meets);
+            if (side == UnitSide.Player && pose == FigurePose.Act) ComeNear(meets + _blowAfterCut);
         }
 
-        public void SetMotion(string motion, bool now = false, bool chain = false)
+        /// <summary>From the first cut of the motion until its great blow: the picture stays near until that one.</summary>
+        private float _blowAfterCut;
+
+        public void SetMotion(string motion, bool now = false, bool chain = false, bool cuts = false)
         {
             _chainWaits = chain;
+            IReadOnlyList<float> at = cuts ? TechniqueMotions.CutsOf(motion) : Array.Empty<float>();
+            _blowAfterCut = at.Count > 0 ? Math.Max(0f, TechniqueMotions.BlowAt(motion) - at[0]) * 1000f : 0f;
             if (now) ComeNear(TechniqueMotions.BlowAt(motion) * 1000f);
             Fig f = FigOf(UnitSide.Player, -1);
             if (f?.Rig == null) return;
             f.Rig.Motion = motion;
+            f.Rig.Cuts = cuts;
             if (now && !f.Falling) f.Rig.Act(f.X);
         }
 
@@ -1843,8 +1849,11 @@ namespace Trial.Battle
                     foreach (Fig e in _foeList)
                         if (e.Acting) { striker = e; break; }
             }
-            return _fx.Strike(f != null ? ChestOf(f) : NoPoint, new FxStrikeArgs
+            StagePoint at = f != null ? ChestOf(f) : NoPoint;
+            at = new StagePoint(at.X + CutsBeside[o.Cut % CutsBeside.Length], at.Y + CutsOver[o.Cut % CutsOver.Length]);
+            return _fx.Strike(at, new FxStrikeArgs
             {
+                Upward = o.Upward,
                 ColorName = o.ByPlayer ? "amber" : "violet",
                 Tier = o.Intensity,
                 TowardLeft = !o.ByPlayer,
@@ -1853,6 +1862,19 @@ namespace Trial.Battle
                 Room = f != null ? BlowRoomOf(f, striker) : (BlowRoom?)null,
                 Half = f != null ? f.Width / 2f : 50f,
             });
+        }
+
+        /// <summary>Where the cuts of a technique land beside the first one (the prototype's game.js, strikes).</summary>
+        private static readonly float[] CutsBeside = { 0f, 26f, -22f, 14f, 0f }, CutsOver = { 0f, -26f, 22f, -14f, 0f };
+
+        public Promise Throw(int unit, int cut, float ms)
+        {
+            Fig f = FigOf(UnitSide.Enemy, unit);
+            if (f == null || _hero == null) return Promise.Resolved();
+            StagePoint chest = ChestOf(f);
+            int row = cut % 3;
+            var hand = new StagePoint(_hero.X + _shiftX + 50f, L.FeetY + _hero.Y - _hero.Height * 0.62f - row * 14f);
+            return _fx.Dart(hand, new StagePoint(chest.X - 40f, chest.Y + (1 - row) * 22f), ms);
         }
 
         /// <summary>

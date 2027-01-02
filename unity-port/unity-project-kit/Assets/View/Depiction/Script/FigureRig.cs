@@ -133,9 +133,11 @@ namespace Depiction
             public readonly float Blow, Held, TrailFrom, TrailUntil, TrailSeconds, Light, LightUntil, GatherUntil, GhostFrom, GhostUntil;
             public readonly int Tint, Ghost;
             public readonly ElementBurst[] Thrown;
+            public readonly float[] Cuts;
+            public readonly bool Flip;
 
             public Motion(Key[] keys, float blow, float held, float trailFrom, float trailUntil, float trailSeconds, float light = 0f, float lightUntil = 0f, float gatherUntil = 0f, int tint = -1, ElementBurst[] thrown = null,
-                int ghost = -1, float ghostFrom = 0f, float ghostUntil = 0f)
+                int ghost = -1, float ghostFrom = 0f, float ghostUntil = 0f, float[] cuts = null, bool flip = false)
             {
                 Keys = keys;
                 Blow = blow;
@@ -151,6 +153,8 @@ namespace Depiction
                 Ghost = ghost;
                 GhostFrom = ghostFrom;
                 GhostUntil = ghostUntil;
+                Cuts = cuts ?? Array.Empty<float>();
+                Flip = flip;
             }
         }
 
@@ -240,7 +244,7 @@ namespace Depiction
 
         private Key[] _keys;
         private Motion _motion;
-        private float _time, _rate = 1f, _blend = 1f, _breath, _carried, _downRate = 1f;
+        private float _time, _meets, _rate = 1f, _blend = 1f, _breath, _carried, _downRate = 1f;
         private bool _sentHome, _struck;
         private Pose _pose, _from;
         private readonly Spring[] _cape = { new Spring(17f, 0.32f), new Spring(12f, 0.26f), new Spring(9f, 0.22f) };
@@ -296,28 +300,33 @@ namespace Depiction
         private const float MostHurry = 2.5f;
 
         /// <summary>Winds up, strides in and cuts, the blade meeting the enemy `contact` seconds from now, then holds until SendHome.</summary>
-        public void Attack(float contact) => Strike(Cutting, contact);
+        public void Attack(float contact) => Strike(Cutting, contact, Cutting.Blow);
 
-        /// <summary>As Attack, in the motion of this name (TechniqueMotions.NameOf).</summary>
-        public void Attack(string motion, float contact) => Strike(TechniqueMotions.Of(motion), contact);
+        /// <summary>As Attack, in the motion of this name (TechniqueMotions.NameOf). `cuts`: its several cuts land, and the first of them is the one on the beat.</summary>
+        public void Attack(string motion, float contact, bool cuts = false)
+        {
+            FigureRig.Motion m = TechniqueMotions.Of(motion);
+            Strike(m, contact, cuts && m.Cuts.Length > 0 ? m.Cuts[0] : m.Blow);
+        }
 
         /// <summary>The motion of this name at its own pace and home again: a technique that strikes no one.</summary>
         public void Act(string motion)
         {
-            Strike(TechniqueMotions.Of(motion), 0f);
+            Strike(TechniqueMotions.Of(motion), 0f, TechniqueMotions.Of(motion).Blow);
             _rate = 1f;
             _time = 0f;
             _sentHome = true;
         }
 
-        private void Strike(Motion motion, float contact)
+        private void Strike(Motion motion, float contact, float meets)
         {
             Start(motion.Keys);
             _motion = motion;
             TrailTint = motion.Tint;
             contact = Math.Max(0.01f, contact);
-            if (motion != Cutting) _time = Math.Max(0f, motion.Blow - contact * MostHurry);
-            _rate = (motion.Blow - _time) / contact;
+            if (motion != Cutting) _time = Math.Max(0f, meets - contact * MostHurry);
+            _meets = meets;
+            _rate = (meets - _time) / contact;
             _struck = false;
             _sentHome = false;
         }
@@ -416,7 +425,7 @@ namespace Depiction
             float before = _time;
             // Up to the blow the motion is hurried or slowed to meet it on the battle's beat.
             _time += attack && !_struck ? dt * _rate : _keys == DownKeys ? dt * _downRate : dt;
-            if (attack && _time >= _motion.Blow) _struck = true;
+            if (attack && _time >= _meets) _struck = true;
             if (attack && !_sentHome) _time = Math.Min(_time, _motion.Held);
             if (attack)
                 foreach (ElementBurst burst in _motion.Thrown)

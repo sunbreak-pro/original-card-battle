@@ -42,6 +42,7 @@ namespace Depiction.Bridge.Tests
             "DepictionFrame.Enemies",
             "StanceRow.Decay", "StanceRow.Effect", // #605: the stance frame's hover panel
             "Cue.SideLabel", // #455: what rode on a blow, beside its floating number
+            "Cue.Cuts", "Cue.Burst", // command_battle_v1 §4: the cuts of one technique, and the drops that burst
             "Cue.Fired", // #1040: the effect that fired, as data
             "CardFace.ConditionText", "CardFace.CutsRecovery", // #1039: the conditional effect as a sentence
             "UnitFrame.Broken", "UnitFrame.Strengthened", "UnitFrame.Tone", // #1081: the 崩し中 mark

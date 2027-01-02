@@ -1,6 +1,7 @@
 // CoreScriptWriter (see CoreScriptWriter.cs): the beats the event cases share (a trait, a blow, the wall,
 // 構え) and the cues for stamina, statuses, HP and Guard.
 using System;
+using System.Collections.Generic;
 using BattleCore;
 
 namespace Depiction.Bridge
@@ -59,6 +60,9 @@ namespace Depiction.Bridge
                 StanceTimesOf(damage.PowerStance, damage.Actor, damage.Unit),
                 StanceTimesOf(damage.TakenStance, damage.Target, damage.Unit));
             bool splits = damage.Absorbed > 0 || damage.Actor == Actor.Enemy;
+            List<CutLanding> cuts = CutsOf(damage);
+            bool burst = damage.Actor == Actor.Player && _dropsBurst;
+            if (burst) _dropsBurst = false;
             if (!splits)
             {
                 ev.Cues.Add(new Cue
@@ -66,7 +70,7 @@ namespace Depiction.Bridge
                     Kind = CueKind.Slash, Source = source, Target = target, System = _strike,
                     Fx = EffectGrammar.FromStrike(_strike), TraitAccent = _traitLit,
                     Amount = damage.Raw, Intensity = EffectStrength.Uniform, HpAfter = damage.TargetHpAfter, Unit = damage.Unit,
-                    SideLabel = sideLabel,
+                    SideLabel = sideLabel, Cuts = cuts, Burst = burst,
                 });
                 return;
             }
@@ -75,7 +79,7 @@ namespace Depiction.Bridge
             {
                 Kind = CueKind.Slash, Source = source, Target = target, System = _strike,
                 Fx = EffectGrammar.FromStrike(_strike), TraitAccent = _traitLit,
-                Amount = damage.Raw, Intensity = EffectStrength.Uniform, Unit = damage.Unit,
+                Amount = damage.Raw, Intensity = EffectStrength.Uniform, Unit = damage.Unit, Cuts = cuts, Burst = burst,
             });
             if (damage.Absorbed > 0)
             {
