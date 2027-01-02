@@ -84,5 +84,20 @@ namespace Trial.Battle.Flow.Tests
             StrikeCut.BuildShards(Chest, false, StrikeCut.ShardMs, late);
             Assert.That(late.Vertices, Is.Empty);
         }
+
+        [Test]
+        public void TheSplash_RisesFromTheFloor_AndIsGoneAtItsEnd()
+        {
+            var mesh = new CutMesh();
+            var feet = new StagePoint(StrikeCut.SplashW / 2f, StrikeCut.SplashH);
+            for (float ms = 20f; ms < StrikeCut.SplashMs; ms += 20f)
+            {
+                StrikeCut.BuildSplash(feet, ms, mesh);
+                Assert.That(mesh.Vertices.All(v => v.X > 0f && v.X < StrikeCut.SplashW && v.Y > 0f && v.Y < StrikeCut.SplashH + 24f), Is.True, ms + " ms");
+                if (ms < 300f) Assert.That(mesh.Vertices, Is.Not.Empty);
+            }
+            StrikeCut.BuildSplash(feet, StrikeCut.SplashMs, mesh);
+            Assert.That(mesh.Vertices, Is.Empty);
+        }
     }
 }

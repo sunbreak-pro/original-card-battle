@@ -169,6 +169,36 @@ namespace Trial.Battle
             Line(mesh, at, (float)Math.Atan2(to.Y - from.Y, to.X - from.X), -150f, 34f, 11f, Needle, 1f);
         }
 
+        public const float SplashMs = 760f, SplashW = 620f, SplashH = 520f;
+
+        /// <summary>
+        /// Water that bursts up from the floor at `feet`: a few columns that rise and sink, and drops thrown out of them. The
+        /// prototype's big splash (command-battle/game/water.js, splash) with its chances fixed, and lower, for the smaller figures here.
+        /// </summary>
+        public static void BuildSplash(StagePoint feet, float ms, CutMesh mesh)
+        {
+            mesh.Clear();
+            if (ms < 0f || ms >= SplashMs) return;
+            for (int k = 0; k < 5; k++)
+            {
+                float aside = k - 2f, t = Unit((ms - k * 14f) / 420f);
+                if (t <= 0f || t >= 1f) continue;
+                float high = 250f * (1f - 0.22f * Math.Abs(aside)) * (float)Math.Sin(t * Math.PI);
+                var foot = new StagePoint(feet.X + aside * 46f, feet.Y);
+                Line(mesh, foot, Radians(-90f + aside * 7f), 0f, high, 44f * (1f - 0.5f * t), Needle, 0.8f * (1f - t * t));
+            }
+            for (int k = 0; k < 44; k++)
+            {
+                float s = (ms - k * 17 % 50) / 1000f;
+                if (s <= 0f) continue;
+                float way = k * 37 % 89 / 44f - 1f, up = 820f * (0.35f + 0.65f * (k * 53 % 97 / 96f));
+                float vx = way * 300f, x = feet.X + way * 110f + vx * s, y = feet.Y - up * s + 1500f * s * s, vy = -up + 3000f * s;
+                if (y > feet.Y) continue;
+                float l = Math.Max(5f, Math.Min(30f, 0.022f * (float)Math.Sqrt(vx * vx + vy * vy)));
+                Line(mesh, new StagePoint(x, y), (float)Math.Atan2(vy, vx), -l, 0f, 5f + k % 4 * 2f, Leaf, Unit(1.3f - 1.3f * ms / SplashMs));
+            }
+        }
+
         /// <summary>A Guard that breaks: slivers thrown out from the shield at `at`, carried on the way the blow was going.</summary>
         public static void BuildShards(StagePoint at, bool towardLeft, float ms, CutMesh mesh)
         {

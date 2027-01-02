@@ -32,11 +32,19 @@ namespace Trial.Kit
             else BoxGraphic.Make(parent, StripCss, x, y, w, h, "strip");
         }
 
+        // On a slip of one line the torn sides between the corners would be squeezed into a few px and show as a notch: the upper and
+        // the lower half of the picture meet in the middle there.
+        private static void LaySlip(RectTransform parent, Sprite art, float w, float h, float edge, string name)
+        {
+            bool low = h < 3f * edge;
+            ArtPlate.Make(parent, art, 0f, 0f, w, h, low ? h / 2f : edge, SlipCorner / 540f, name: name, sliceV: low ? 0.5f : SlipCorner / 360f);
+        }
+
         /// <summary>The ground of a slip of paper, over the whole of its box.</summary>
         public static void LayPaper(RectTransform parent, float w, float h, float edge = 24f)
         {
             Sprite art = Part("tip-paper");
-            if (art) ArtPlate.Make(parent, art, 0f, 0f, w, h, edge, SlipCorner / 540f, name: "paper", sliceV: SlipCorner / 360f);
+            if (art) LaySlip(parent, art, w, h, edge, "paper");
             else BoxGraphic.Make(parent, PaperCss, 0f, 0f, w, h, "paper");
         }
 
@@ -44,7 +52,7 @@ namespace Trial.Kit
         public static void LayStone(RectTransform parent, float w, float h, float edge = 24f)
         {
             Sprite art = Part("tip-stone");
-            if (art) ArtPlate.Make(parent, art, 0f, 0f, w, h, edge, SlipCorner / 540f, name: "stone", sliceV: SlipCorner / 360f);
+            if (art) LaySlip(parent, art, w, h, edge, "stone");
             else BoxGraphic.Make(parent, StoneCss, 0f, 0f, w, h, "stone");
         }
     }

@@ -348,6 +348,19 @@ namespace Trial.Battle
             return Clock.Wait(a.Ms);
         }
 
+        /// <summary>Water thrown up from the floor at `feet`; the promise ends in `ms`, and the drops fall beside the flow.</summary>
+        public Promise Splash(StagePoint feet, float ms)
+        {
+            const float w = StrikeCut.SplashW, h = StrikeCut.SplashH;
+            UiNode el = Piece(LayerFx, "ocbg-battle-splash", new StagePoint(feet.X, feet.Y - h / 2f), w, h);
+            StrikeCutView view = StrikeCutView.Make(el.Rect, w, h, Water, Rgba.Hex(0xffffff), (t, mesh) => StrikeCut.BuildSplash(new StagePoint(w / 2f, h), t, mesh));
+            Clock.Run(StrikeCut.SplashMs, Ease.Linear, t => { if (view) view.Show(t * StrikeCut.SplashMs); }).Then(() => Drop(el)).Forget();
+            return Clock.Wait(ms);
+        }
+
+        /// <summary>The drops' colour in the prototype (command-battle/game/water.js, spray).</summary>
+        private static readonly Rgba Water = Rgba.Hex(0x93dcd8);
+
         /// <summary>A blade of the player's flies from his hand to the enemy.</summary>
         public Promise Dart(StagePoint from, StagePoint to, float ms)
         {

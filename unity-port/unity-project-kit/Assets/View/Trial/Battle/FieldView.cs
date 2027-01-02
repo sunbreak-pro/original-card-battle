@@ -1877,6 +1877,12 @@ namespace Trial.Battle
             return _fx.Dart(hand, new StagePoint(chest.X - 40f, chest.Y + (1 - row) * 22f), ms);
         }
 
+        public Promise Splash(int unit, float ms)
+        {
+            Fig f = FigOf(UnitSide.Enemy, unit);
+            return f == null ? Promise.Resolved() : _fx.Splash(new StagePoint(ChestOf(f).X, L.FeetY + f.Y), ms);
+        }
+
         /// <summary>
         /// battle_ui_ux_v2 §5.7 順 7 (review 19; scene addition — the writer marks the wall by its event, Unity draws none): `side`
         /// (enemy `unit`) was pushed toward `dir` (−1 left, +1 right) into what stopped it. The edge it hit lights for `ms` — the

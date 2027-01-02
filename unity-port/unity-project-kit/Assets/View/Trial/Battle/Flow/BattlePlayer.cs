@@ -782,7 +782,7 @@ namespace Trial.Battle
         private void FloatEffect(EffectId id, StagePoint at, string text, FxRole role, float size, FloatOpts o)
         {
             if (!_switches.IsOn(id)) return;
-            Safe(() => _field.FloatText(at, text, role, size, o)).Forget();
+            Safe(() => _field.FloatText(_field.Seen(at), text, role, size, o)).Forget();
         }
 
         /// <summary>Scene addition (review): a float stops 8 px under every omen badge standing over its path.</summary>
@@ -827,7 +827,7 @@ namespace Trial.Battle
             return () =>
             {
                 FigureGeom g = Figure(side, unit);
-                return g != null ? g.X : (float?)null;
+                return g != null ? _field.Seen(new StagePoint(g.X, g.Chest.Y)).X : (float?)null;
             };
         }
 
@@ -1964,7 +1964,7 @@ namespace Trial.Battle
         private async Promise Burst(Cue cue, StagePoint numberAt, FloatOpts under)
         {
             int unit = UnitOf(cue);
-            await HoldBeat(EffectId.StrikeShape, () => _field.Strike(UnitSide.Enemy, new StrikeOpts { ByPlayer = true, System = StrikeSystem.Strike, Intensity = cue.Intensity, Ms = Ms(EffectId.StrikeShape), Unit = unit }), null);
+            await HoldBeat(EffectId.StrikeShape, () => _field.Splash(unit, Ms(EffectId.StrikeShape)), null);
             Sfx(TechniqueSounds.Common(StrikeSystem.Strike, false));
             FloatEffect(EffectId.DamageNumber, new StagePoint(numberAt.X + 60f, numberAt.Y - 60f), Str(HpLostOf(_hud.Status(UnitSide.Enemy, unit), cue)), FxRole.Omen, BattleLayout.NumberFont(cue.Intensity), Copy(under));
             Effect(EffectId.HitFlash, () => _field.Flash(UnitSide.Enemy, FxRole.White, Ms(EffectId.HitFlash), unit)).Forget();
@@ -1987,29 +1987,45 @@ namespace Trial.Battle
             Cue first = run.Swings[0];
             bool strong = EffectStrength.IsStrong(first.Intensity);
             float shape = Ms(EffectId.StrikeShape);
-            if (run.Throws) _clock.Wait(Math.Max(0f, Ms(EffectId.AttackLunge) + shape - DartMs)).Then(() => Fly(ev, run, 0, DartMs)).Forget();
             await HoldBeat(EffectId.AttackLunge, () => _field.Lunge(UnitSide.Player, L.LungePx, Ms(EffectId.AttackLunge), -1), () => _field.SetPose(UnitSide.Player, FigurePose.Act));
-            await HoldBeat(EffectId.StrikeShape, () => Shapes(ev, run, 0, shape), null);
+            await HoldBeat(EffectId.StrikeShape, () =>
+            {
+                if (run.Throws) Fly(ev, run, 0, shape);   // his arm is still back before the blow's own beat
+                return Shapes(ev, run, 0, shape);
+            }, null);
             _field.Freeze(UnitSide.Player, run.Several ? CutRun.PauseMs : BattlePacing.FreezeMs(strong, _switches));
             await HoldBeat(strong ? EffectId.HitStopStrong : EffectId.HitStop, () => _clock.Wait(Ms(strong ? EffectId.HitStopStrong : EffectId.HitStop)), null);
             if (run.Several)
             {
                 Land(ev, run, 0, strong);
+                // Every cut is timed from the first, or each wait's last frame would push the next one back; and the last number
+                // waits for its light, whichever of the two a slow frame holds up.
+                var lastCut = new PromiseSource();
+                bool plays = false;
+                float began = _clock.Now, due = 0f;
                 await HoldBeat(EffectId.CutRun, async () =>
                 {
+                    plays = true;
                     for (int k = 1; k < run.Count; k++)
                     {
                         float gap = run.GapMs(k);
+                        due += gap;
                         if (run.Throws) Fly(ev, run, k, Math.Min(DartMs, gap));
-                        await _clock.Wait(Math.Max(0f, gap - shape));
+                        await _clock.Wait(Math.Max(0f, due - shape - (_clock.Now - began)));
                         if (!_alive) return;
                         await Shapes(ev, run, k, Math.Min(shape, gap));
                         if (!_alive) return;
-                        if (k == run.Count - 1) return;
+                        if (k == run.Count - 1)
+                        {
+                            lastCut.TryResolve();
+                            return;
+                        }
                         _field.Freeze(UnitSide.Player, CutRun.PauseMs);
                         Land(ev, run, k, strong);
                     }
                 }, () => { for (int k = 1; k < run.Count - 1; k++) Land(ev, run, k, strong); });
+                if (!_alive) return;
+                if (plays) await lastCut.Promise;
                 if (!_alive) return;
                 _field.Freeze(UnitSide.Player, BattlePacing.FreezeMs(strong, _switches));
             }

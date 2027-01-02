@@ -683,6 +683,12 @@ namespace Trial.Battle
         /// <summary>The player's `cut`-th thrown blade flies to the enemy in `ms` (TechniqueMotions.Throws).</summary>
         Promise Throw(int unit, int cut, float ms);
 
+        /// <summary>Water bursts out of an enemy from its feet; the promise ends in `ms`, and the drops fall beside the flow.</summary>
+        Promise Splash(int unit, float ms);
+
+        /// <summary>Where a point by the figures is seen now: ChainShot moves the scene, not the numbers over it.</summary>
+        StagePoint Seen(StagePoint at);
+
         /// <summary>recoil(side, strong, ms, unit) = Recoil: Hit pose, leans away 7° (12° strong), shakes 10 px (20) ×3; an enemy goes by EnemyBody.Struck.</summary>
         // js: scenes/battle/field.js:763
         Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1);

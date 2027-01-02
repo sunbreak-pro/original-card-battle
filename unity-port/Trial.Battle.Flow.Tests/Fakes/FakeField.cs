@@ -105,6 +105,13 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public void SetMotion(string motion, bool now = false, bool chain = false, bool cuts = false) => Motions.Add((motion, now));
 
         public readonly List<(int Unit, int Cut)> Thrown = new List<(int, int)>();
+        public readonly List<int> Splashed = new List<int>();
+        public Promise Splash(int unit, float ms)
+        {
+            Splashed.Add(unit);
+            return Wait(ms);
+        }
+        public StagePoint Seen(StagePoint at) => at;
         public Promise Throw(int unit, int cut, float ms)
         {
             Thrown.Add((unit, cut));

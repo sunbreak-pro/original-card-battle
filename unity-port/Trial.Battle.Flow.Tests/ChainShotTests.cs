@@ -36,5 +36,16 @@ namespace Trial.Battle.Flow.Tests
             shot.Stop();
             Assert.That((shot.Zoom, shot.Shift, shot.Amount), Is.EqualTo((1f, 0f, 0f)));
         }
+
+        [Test]
+        public void AtTheNearest_AFiguresNumberStandsWhereTheFigureIsSeen()
+        {
+            var shot = new ChainShot();
+            var at = new StagePoint(1400f, 500f);
+            Assert.That((shot.Seen(at).X, shot.Seen(at).Y), Is.EqualTo((at.X, at.Y)));
+            shot.Start(600f);
+            shot.Step(300f);
+            Assert.That(shot.Seen(at).X, Is.EqualTo(ChainShot.CentreX + (at.X - ChainShot.CentreX) * ChainShot.Near).Within(0.01f));
+        }
     }
 }

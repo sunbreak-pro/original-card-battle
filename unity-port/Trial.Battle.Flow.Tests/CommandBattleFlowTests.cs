@@ -64,7 +64,7 @@ namespace Trial.Battle.Flow.Tests
             List<DepictionEvent> blows = rig.Source.Events.Select(e => e.Ev).ToList();
             List<CutRun> runs = blows.Select(CutRun.Of).Where(r => r != null).ToList();
             int landed = blows.Sum(ev => ev.Cues.Where(c => c.Kind == CueKind.Slash && c.Source == UnitSide.Player).Sum(c => c.Cuts?.Count ?? 1));
-            Assert.That(rig.Field.Strikes.Count, Is.EqualTo(landed));
+            Assert.That(rig.Field.Strikes.Count + rig.Field.Splashed.Count, Is.EqualTo(landed));
             Assert.That(rig.Field.Strikes.Max(s => s.Cut) + 1, Is.EqualTo(runs.Select(r => r.Count).DefaultIfEmpty(1).Max()));
             foreach (CutRun run in runs.Where(r => r.Several))
                 Assert.That(TechniqueMotions.CutsOf(run.Motion).Count, Is.GreaterThanOrEqualTo(run.Count), run.Motion + ": a moment for every cut");

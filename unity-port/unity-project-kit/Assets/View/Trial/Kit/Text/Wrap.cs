@@ -25,9 +25,16 @@ namespace Trial.Kit
             float baseRight = st ? st.MarginRight : 0f; // the trailing letter-spacing (Label)
             float full = t.rectTransform.rect.width;
             if (full <= 0f) return;
+            // Counted without the clamp: TMP counts only the lines it shows, so a clamped text seemed to fit any width.
+            int clamp = t.maxVisibleLines;
+            TextOverflowModes overflow = t.overflowMode;
+            t.maxVisibleLines = 99999;
+            t.overflowMode = TextOverflowModes.Overflow;
             int lines = LinesAt(t, full, top, bottom, baseRight);
-            if (lines <= 1 || lines > BalanceMaxLines)
+            if (lines <= 1 || lines > BalanceMaxLines || lines > clamp)
             {
+                t.maxVisibleLines = clamp;
+                t.overflowMode = overflow;
                 t.margin = new Vector4(0f, top, baseRight, bottom);
                 t.ForceMeshUpdate(true, true);
                 return;
@@ -38,6 +45,8 @@ namespace Trial.Kit
                 float mid = (lo + hi) * 0.5f;
                 if (LinesAt(t, mid, top, bottom, baseRight) <= lines) hi = mid; else lo = mid;
             }
+            t.maxVisibleLines = clamp;
+            t.overflowMode = overflow;
             float extra = Math.Max(0f, full - hi);
             switch (t.horizontalAlignment)
             {

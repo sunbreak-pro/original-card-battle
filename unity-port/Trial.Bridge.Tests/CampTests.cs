@@ -123,6 +123,25 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
+        public void TheEntrysCard_LeavesTheMarkOpen([Values(1, 2)] int layer)
+        {
+            const float w = MapSheet.CardW, h = 230f, side = WildLook.CampSide;
+            for (ulong seed = 1; seed <= (layer == 1 ? 12u : 1u); seed++)
+            {
+                ExplorationScreen screen = (layer == 1 ? SetOut(DreamRecord.Empty, seed: seed) : Below(DreamRecord.Empty)).Raw.Session.Screen();
+                NodePanel entry = screen.Node(screen.CurrentNodeId);
+                var at = new MapPoint(MapLayout.AreaCentreX + MapLayout.OffsetX(entry.SpotX), MapLayout.AreaCentreY + MapLayout.OffsetY(entry.SpotY));
+                foreach (MapView view in new[] { MapView.Whole, MapCamera.Near(at, new[] { at }) })
+                {
+                    MapPoint mid = view.ToStage(at.X, at.Y), mark = view.ToStage(screen.Camp.At.X, screen.Camp.At.Y);
+                    float box = WildLook.Target(entry.Kind) * view.Scale, half = side * view.Scale / 2f;
+                    MapPoint card = MapSheet.CardAt(mid.X, mid.Y, box, box, w, h, MapSheet.Obstacles(screen, entry.Id, 700f, view));
+                    Assert.That(card.X >= mark.X + half || card.X + w <= mark.X - half || card.Y >= mark.Y + half || card.Y + h <= mark.Y - half, Is.True, "seed " + seed);
+                }
+            }
+        }
+
+        [Test]
         public void TheLandingBelow_GivesASupply_AndShowsWhereTheBossIs()
         {
             var run = Below(Embers(DreamFacility.Hut, DreamFacility.Hut));

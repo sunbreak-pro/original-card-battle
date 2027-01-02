@@ -23,6 +23,9 @@ namespace Trial.Battle
             _layer = layer;
         }
 
+        /// <summary>The lowest of its chains' names ends here; 0 while it is not shown.</summary>
+        public float Foot { get; private set; }
+
         /// <param name="running">The technique going off now; −1 while the line is still being drawn.</param>
         public void Show(IReadOnlyList<string> names, IReadOnlyList<ChainMark> marks, int damage, int running)
         {
@@ -34,6 +37,7 @@ namespace Trial.Battle
             List<float> widths = names.Select(n => Ocb.TextWidth(n, name) + 2f * PadX).ToList();
             float all = widths.Sum() + Gap * (names.Count - 1), left = (L.W - all) / 2f;
             int rows = marks.Count > 0 ? marks.Max(m => m.Row) + 1 : 0;
+            Foot = CommandLayout.StripY + GroundH + rows * MarkH;
             BoxGraphic.Make(_el, GroundCss, 430f, 0f, L.W - 860f, GroundH + rows * MarkH, "ground");
 
             var at = new List<float>();
@@ -74,6 +78,7 @@ namespace Trial.Battle
         {
             if (_el) Ui.Remove(_el);
             _el = null;
+            Foot = 0f;
         }
     }
 }

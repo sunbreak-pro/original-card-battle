@@ -313,7 +313,7 @@ namespace Trial.Meta
             float y = JournalBookOf.PageTop;
             void Turn()
             {
-                if (columns.Count == 1 && _spread.Right != null) columns.Add(_spread.Right.Select(b => (b, (float)JournalBookOf.PageTop)).ToList());
+                if (columns.Count == 1 && _spread.Right != null) columns.Add(RightPage());
                 columns.Add(new List<(JournalBlock, float)>());
                 y = JournalBookOf.PageTop;
             }
@@ -332,8 +332,21 @@ namespace Trial.Meta
                 columns[columns.Count - 1].Add((b, y + gap));
                 y += gap + h;
             }
-            if (columns.Count == 1 && _spread.Right != null) columns.Add(_spread.Right.Select(b => (b, (float)JournalBookOf.PageTop)).ToList());
+            if (columns.Count == 1 && _spread.Right != null) columns.Add(RightPage());
             return columns;
+        }
+
+        private List<(JournalBlock, float)> RightPage()
+        {
+            var page = new List<(JournalBlock, float)>();
+            float y = JournalBookOf.PageTop;
+            foreach (JournalBlock b in _spread.Right)
+            {
+                if (page.Count > 0) y += GapOver(b);
+                page.Add((b, y));
+                y += HeightOf(b);
+            }
+            return page;
         }
 
         private static float GapOver(JournalBlock b) => b.Kind == JournalBlockKind.Heading ? 20f : b.Kind == JournalBlockKind.Entry ? 10f : 12f;

@@ -26,7 +26,7 @@ namespace Trial.Geometry
             if (!(w > 0f) || !(h > 0f)) return cells;
             float b = Math.Min(border, Math.Min(w, h) / 2f);
             float down = sliceV > 0f ? sliceV : slice;
-            bool cut = b > 0f && slice > 0f && slice < 0.5f && down < 0.5f;
+            bool cut = b > 0f && slice > 0f && slice < 0.5f && down <= 0.5f;
             float[] xs = cut ? new[] { 0f, b, w - b, w } : new[] { 0f, w };
             float[] ys = cut ? new[] { 0f, b, h - b, h } : new[] { 0f, h };
             float[] at = cut ? new[] { 0f, slice, 1f - slice, 1f } : new[] { 0f, 1f };

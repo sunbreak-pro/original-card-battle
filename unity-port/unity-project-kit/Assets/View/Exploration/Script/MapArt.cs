@@ -241,6 +241,11 @@ namespace Exploration
                 MapPoint at = view.ToStage(MapLayout.AreaCentreX + MapLayout.OffsetX(n.SpotX), MapLayout.AreaCentreY + MapLayout.OffsetY(n.SpotY));
                 list.Add(new CardObstacle(at.X, at.Y, screen.Strata.Width(n.Kind) * view.Scale, screen.Strata.Height(n.Kind) * view.Scale, cost));
             }
+            if (screen.Camp != null)
+            {
+                MapPoint at = view.ToStage(screen.Camp.At.X, screen.Camp.At.Y + CampNameH / 2f);
+                list.Add(new CardObstacle(at.X, at.Y, WildLook.CampSide * view.Scale, (WildLook.CampSide + CampNameH) * view.Scale, KeepClear));
+            }
             // the branches of a place that may be strayed from are read together with its card
             NodePanel aimed = own < 0 ? null : screen.Node(own);
             if (aimed != null)
@@ -295,6 +300,9 @@ namespace Exploration
 
         private static CardObstacle Between(float left, float top, float right, float bottom, float cost) =>
             new CardObstacle((left + right) / 2f, (top + bottom) / 2f, right - left, bottom - top, cost);
+
+        /// <summary>The camp's name under its mark.</summary>
+        private const float CampNameH = 22f;
 
         private const float StageW = 1920f, PanelTop = 112f;
     }
