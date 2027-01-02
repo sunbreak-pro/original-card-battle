@@ -358,8 +358,8 @@ namespace Trial.Battle
             return Clock.Wait(ms);
         }
 
-        /// <summary>The drops' colour in the prototype (command-battle/game/water.js, spray).</summary>
-        private static readonly Rgba Water = Rgba.Hex(0x93dcd8);
+        /// <summary>Bluer than the prototype's drops (command-battle/game/water.js, spray): the streams in that green read as blades of grass.</summary>
+        private static readonly Rgba Water = Rgba.Hex(0x84c6ee);
 
         /// <summary>A blade of the player's flies from his hand to the enemy.</summary>
         public Promise Dart(StagePoint from, StagePoint to, float ms)
