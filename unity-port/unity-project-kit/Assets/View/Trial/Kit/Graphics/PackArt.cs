@@ -32,6 +32,14 @@ namespace Trial.Kit
             else BoxGraphic.Make(parent, StripCss, x, y, w, h, "strip");
         }
 
+        /// <summary>The pack laid open: a picture drawn for its page at the size it is shown, whose grain the strip's small one would blow up.</summary>
+        public static void LayBoard(RectTransform parent, float w, float h)
+        {
+            Sprite art = Part("bag-board");
+            if (art) ArtImage.Lay(parent, art, 0f, 0f, w, h, 0f, 0f, 1f, 1f, "board");
+            else LayStrip(parent, 0f, 0f, w, h, 56f);
+        }
+
         // On a slip of one line the torn sides between the corners would be squeezed into a few px and show as a notch: the upper and
         // the lower half of the picture meet in the middle there.
         private static void LaySlip(RectTransform parent, Sprite art, float w, float h, float edge, string name)

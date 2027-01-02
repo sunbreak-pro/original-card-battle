@@ -20,7 +20,7 @@ namespace Trial.Meta
 
     public sealed class PackPage : IOverlay
     {
-        private const float BoardX = 160f, BoardY = 132f, BoardW = 1600f, BoardH = 820f, BoardEdge = 56f;
+        private const float BoardX = 160f, BoardY = 132f, BoardW = 1600f, BoardH = 820f;
         private const float SheetY = 118f, SheetH = 590f, SheetW = 478f, SheetGap = 23f, SheetX = 60f, PadX = 30f, PadY = 26f;
         private const float FrameSize = 72f, PictureSize = 50f, FrameGap = 16f, EntryGap = 18f;
         private const float CloseW = 194f, CloseH = 60f;
@@ -43,7 +43,7 @@ namespace Trial.Meta
             BoxGraphic shade = BoxGraphic.Make(_root, "background: #080a0cb8;", 0f, HeaderBand.H, MetaUtil.W, MetaUtil.H - HeaderBand.H, "shade");
             ClickArea.On(shade).Click += _ => Close();
             RectTransform board = Ui.Div(_root, "pack-board", BoardX, BoardY, BoardW, BoardH);
-            PackArt.LayStrip(board, 0f, 0f, BoardW, BoardH, BoardEdge);
+            PackArt.LayBoard(board, BoardW, BoardH);
             Hit.Area(board);   // a press on the pack stays on it
 
             TextStyle title = StoneArt.Display(44f, Cream);
