@@ -131,6 +131,9 @@ namespace Trial.Bridge
         /// <summary>The time spent on the layer, shown in place of the days (dungeon_exploration_v4.md §3.5); null for the days.</summary>
         public DungeonCore.LayerClock Clock { get; private set; }
 
+        /// <summary>Night or day on the layer; null where the days of a life are counted.</summary>
+        public bool? Night => Clock?.IsNight;
+
         /// <summary>The band's calendar on a screen of the exploration: its layer's time, or the days of a life by the calendar.</summary>
         public static HeaderCalendar Of(global::Exploration.ExplorationScreen screen) => screen.Clock != null
             ? new HeaderCalendar { Clock = screen.Clock, Stands = screen.TimeStands }

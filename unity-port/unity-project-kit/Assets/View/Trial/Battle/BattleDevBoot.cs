@@ -44,6 +44,8 @@ namespace Trial.Battle
         public int layer = 1;
         [Tooltip("ctx.nodeKind.")]
         public BattleNodeKind nodeKind = BattleNodeKind.Battle;
+        [Tooltip("ctx.night: the layer's backdrop by night, or off, by day.")]
+        public bool night;
         [Tooltip("ctx.chain.index (1-based) and total; total 1 = a fight on its own.")]
         public int chainIndex = 1;
         public int chainTotal = 1;
@@ -141,6 +143,7 @@ namespace Trial.Battle
                 Layer = layer,
                 LayerTitle = "",
                 NodeKind = nodeKind,
+                Night = night,
                 Chain = chainTotal > 1 ? new BattleChain(Math.Max(1, chainIndex), chainTotal) : null,
                 DisclosureOf = _ => disclosure,
                 SettingsInBattle = settingsInBattle,

@@ -105,8 +105,8 @@ namespace Trial.Battle
         private bool _contextPinned;
 
         internal BattleViewEnv(IBattleSettings settings, IBattleAudio audio, int layer, BattleNodeKind nodeKind, int backdrop,
-            IBattleLog log, TrialStage stage, bool painted = true)
-            : base(settings, audio, layer, nodeKind, log, backdrop)
+            IBattleLog log, TrialStage stage, bool painted = true, bool? night = null)
+            : base(settings, audio, layer, nodeKind, log, backdrop, night)
         {
             Stage = stage;
             Layer = new BattleViewLayers();

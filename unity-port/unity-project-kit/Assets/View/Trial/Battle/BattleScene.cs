@@ -55,6 +55,8 @@ namespace Trial.Battle
         /// and the band leaves them out.
         /// </summary>
         public HeaderCalendar Calendar;
+        /// <summary>Night or day for the backdrop, over what <see cref="Calendar"/>'s clock says (dev); null: the clock's, or no hour.</summary>
+        public bool? Night;
         /// <summary>ctx.disclosureOf(enemyId) → the journal's 開示度.</summary>
         public Func<string, int> DisclosureOf;
         /// <summary>ctx.openJournal(host, opts) → the journal mounted into host (the battle's over layer); its Destroy is the JS destroy().</summary>
@@ -355,7 +357,8 @@ namespace Trial.Battle
                 else if (message != null) Debug.LogError(message);
             });
             // The painted gate frames the card hand; the command battle's board has its own ground (2026-12-31 こうだいさん: no frame).
-            var env = new BattleViewEnv(settings, battleAudio, ctx.Layer, ctx.NodeKind, ctx.BackdropLayer, log, ctx.Stage, DeskOf(ctx) == null);
+            var env = new BattleViewEnv(settings, battleAudio, ctx.Layer, ctx.NodeKind, ctx.BackdropLayer, log, ctx.Stage, DeskOf(ctx) == null,
+                ctx.Night ?? ctx.Calendar?.Night);
             env.BuildRoot(host);
             return env;
         }
