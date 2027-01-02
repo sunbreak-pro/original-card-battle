@@ -345,7 +345,7 @@
 - 奥義から先が見つかるのは、途中に入る派生技の伝書が全部そろっているときだけです。派生技がまだ残っているときは、5 回に 1 回だけ奥義から先が出ます。燕落としは、2 つの流派を使っているときだけ見つかります
 - 伝書は倒れても残ります
 - どの出来事で手に入るかは、`encounters_and_rewards_v4.md` と `dungeon_exploration_v4.md` が持ちます
-- 欠けた伝書が、つなぐだけでそろうか、探索で見つけたときだけそろうかは、こうだいさんに確かめているところです。いまは両方でそろいます
+- 欠けた伝書の最後の 1 手は、戦闘で正しい技をつないでも、探索で拾っても埋まります（こうだいさんの決定）
 - 規則は `CommandCore/Scrolls.cs`、残す記録は `InheritanceCore/CommandRecord.cs`（`Found` がそろった伝書、`Hints` が探索で見つけた欠けた伝書）、見つける処理は `View/Exploration/Bridge/CommandGrowth.cs` の `FindScroll`・`FindScrollPart`・`LacksScroll` が持ちます
 
 ### 6.0.1 派生技を基本技にする
