@@ -301,6 +301,7 @@ namespace Trial.Battle
                 new HeaderActions
                 {
                     OnOwnedCards = () => _opts.OnCards?.Invoke(),
+                    OnPack = () => _opts.OnPack?.Invoke(),
                     OnMap = () => _opts.OnMap?.Invoke(),
                     OnJournal = () => _opts.OnJournal?.Invoke(),
                     OnSettings = () =>
@@ -395,6 +396,7 @@ namespace Trial.Battle
             if (key == _tagKey) return;
             _tagKey = key;
             _header.SetTags(HeaderBand.BattleTags(c.Turn, index, total));
+            HeaderShelf.Refresh();   // what the last turn taught stands in the journal
         }
 
         private void SyncJournalButton()

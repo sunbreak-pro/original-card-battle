@@ -27,6 +27,9 @@ namespace Trial.Battle
         public float Zoom => 1f + (Near - 1f) * Amount;
         public float Shift => (Near - 1f) * Down * Amount;
 
+        /// <summary>Where a point of the scene stands on the screen at this moment of the shot.</summary>
+        public StagePoint Seen(StagePoint at) => new StagePoint(CentreX + (at.X - CentreX) * Zoom, CentreY + (at.Y - CentreY) * Zoom + Shift);
+
         /// <summary>The hero winds up now and lands his blow in `blowMs`.</summary>
         public void Start(float blowMs)
         {

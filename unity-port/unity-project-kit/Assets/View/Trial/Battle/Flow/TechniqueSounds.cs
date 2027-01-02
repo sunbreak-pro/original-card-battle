@@ -130,7 +130,13 @@ namespace Trial.Battle
         public RecordedSound NextBlow(StrikeSystem system, bool strong)
         {
             _left--;
-            RecordedSound own = TechniqueSounds.Of(_id, _eachLast || _left <= 0 ? SoundPart.Blow : SoundPart.Early);
+            return Cut(_eachLast || _left <= 0, system, strong);
+        }
+
+        /// <summary>One cut of a run (CutRun), whatever number of enemies it lands on.</summary>
+        public RecordedSound Cut(bool last, StrikeSystem system, bool strong)
+        {
+            RecordedSound own = TechniqueSounds.Of(_id, last ? SoundPart.Blow : SoundPart.Early);
             return own.Name != null ? own : TechniqueSounds.Common(system, strong);
         }
     }

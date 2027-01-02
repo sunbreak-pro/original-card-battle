@@ -43,6 +43,9 @@ namespace Trial.Bridge
 
         public abstract void Pull(string chainId);
         public abstract void Rest();
+
+        /// <summary>The HP, the stamina and its maximum the fire's rest would leave; only where <see cref="MayWake"/> still waits on it.</summary>
+        public abstract (int Hp, int Stamina, int MaxStamina) AfterRest { get; }
         public abstract void Pour();
         public abstract void Kindle(StoneColumn column);
         public abstract IReadOnlyList<string> EmbersWaiting { get; }
@@ -54,19 +57,6 @@ namespace Trial.Bridge
         public virtual bool MustChooseKept => false;
 
         public virtual void Keep(IReadOnlyList<string> commandIds) => throw new InvalidOperationException("nothing is kept outside a fall");
-
-        /// <summary>Supplies 薬棚の小屋 still gives here; after a fall they are chosen on the table.</summary>
-        public virtual int SuppliesLeft => 0;
-
-        public virtual void Stock(string itemId) => throw new InvalidOperationException("the supplies are chosen on the table");
-
-        protected abstract IReadOnlyDictionary<string, IReadOnlyList<string>> Moves { get; }
-
-        /// <summary>The enemies of which 手記の広間 can read a move, and how many moves it still reads on this visit.</summary>
-        public IReadOnlyList<string> Readable => DreamRules.Readable(Moves);
-
-        public abstract int ReadsLeft { get; }
-        public abstract void Read(string enemyId);
 
         /// <summary>Whom the shades in the mist are: the bosses beaten, then the enemy fought last.</summary>
         public IReadOnlyList<string> Shades => Dream.Embers.Select(e => e.BossId).Concat(EmbersWaiting)
@@ -111,6 +101,7 @@ namespace Trial.Bridge
         public override int SwordsLeft => Ready.Count;
         public override void Pull(string chainId) => _write(CommandGrowth.LearnAtBase(Lineage, chainId));
         public override void Rest() => throw new InvalidOperationException("the body is whole after a fall");
+        public override (int Hp, int Stamina, int MaxStamina) AfterRest => (Hp, Stamina, MaxStamina);
         public override void Pour() => _write(DreamAtBase.Pour(Lineage));
         public override void Kindle(StoneColumn column) => _write(DreamAtBase.LightMark(Lineage, column));
         public override IReadOnlyList<string> EmbersWaiting => DreamAtBase.EmbersWaiting(Lineage);
@@ -118,9 +109,6 @@ namespace Trial.Bridge
         public override IReadOnlyList<string> Keepable => Dream.Powers.Keeps > 0 && Record.Lost.Count > Dream.Powers.Keeps ? Record.Lost : Array.Empty<string>();
         public override bool MustChooseKept => DreamAtBase.MustChooseKept(Record);
         public override void Keep(IReadOnlyList<string> commandIds) => _write(DreamAtBase.Keep(Lineage, commandIds));
-        protected override IReadOnlyDictionary<string, IReadOnlyList<string>> Moves => Lineage.Carryover.Journal.Moves;
-        public override int ReadsLeft => Math.Max(0, Dream.ReadsPerVisit - Dream.Reads);
-        public override void Read(string enemyId) => _write(DreamAtBase.Read(Lineage, enemyId));
     }
 
     /// <summary>The visit of a night's rest or of the rest after a boss.</summary>
@@ -144,15 +132,20 @@ namespace Trial.Bridge
         public override int SwordsLeft => Math.Max(0, _run.SwordsLeft);
         public override void Pull(string chainId) => Did(_run.PullSword(chainId));
         public override void Rest() => Did(_run.RestAtFire());
+
+        public override (int Hp, int Stamina, int MaxStamina) AfterRest
+        {
+            get
+            {
+                ExplorationState after = ExplorationReducer.RestInDream(State, Dream.RestPercent);
+                return (after.Hp, after.Stamina, after.MaxStamina);
+            }
+        }
+
         public override void Pour() => Did(_run.PourLight());
         public override void Kindle(StoneColumn column) => Did(_run.LightMark(column));
         public override IReadOnlyList<string> EmbersWaiting => _run.EmbersWaiting;
         public override void Place(string bossId, DreamFacility facility) => Did(_run.PlaceEmber(bossId, facility));
-        public override int SuppliesLeft => Math.Max(0, _run.SuppliesLeft);
-        public override void Stock(string itemId) => Did(_run.StockSupply(itemId));
-        protected override IReadOnlyDictionary<string, IReadOnlyList<string>> Moves => _run.Raw.Moves;
-        public override int ReadsLeft => _run.CanReadMove ? Dream.ReadsPerVisit - Dream.Reads : 0;
-        public override void Read(string enemyId) => Did(_run.ReadMove(enemyId));
 
         private static void Did(bool done)
         {

@@ -158,6 +158,12 @@ namespace Trial.Battle
             OpenAppOverlay(_s.Ctx.OnCards);
         }
 
+        internal void OpenPack()
+        {
+            if (_s.Ctx.OnPack == null || !MayRead()) return;
+            OpenAppOverlay(_s.Ctx.OnPack);
+        }
+
         private bool MayRead() => !OverlayUp() && _s.PlayerCore.State != BattlePlayerState.Over;
 
         private void OpenAppOverlay(Action open)

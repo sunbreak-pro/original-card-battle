@@ -4,6 +4,7 @@
 // (Trial.Bridge.Tests/HeaderContentTests). Trial.Header's HeaderBar draws what this says; where it stands is HeaderBand.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Trial.Bridge
 {
@@ -33,9 +34,12 @@ namespace Trial.Bridge
         Layer,
     }
 
-    /// <summary>The buttons on the right of the band, left to right.</summary>
+    /// <summary>The band's buttons, left to right: the pack beside the figures, and the rest on the right.</summary>
     public enum HeaderButtonKind
     {
+        /// <summary>Everything carried (PackContents); the three items at hand stand beside it.</summary>
+        Pack,
+
         /// <summary>The owned cards, with the deck's count on its corner.</summary>
         OwnedCards,
 
@@ -51,13 +55,15 @@ namespace Trial.Bridge
     }
 
     /// <summary>
-    /// What a Tab stop of the band is: the table's chip back, then the buttons left to right. A screen that names the
+    /// What a Tab stop of the band is: the table's chip back, the pack, then the buttons left to right. A screen that names the
     /// stops (the exploration's key legend) reads this instead of the stops' order.
     /// </summary>
     public enum HeaderStop
     {
         /// <summary>The table's chip back to the base.</summary>
         Back,
+
+        Pack,
 
         OwnedCards,
 
@@ -127,14 +133,28 @@ namespace Trial.Bridge
 
         /// <summary>The band's calendar on a screen of the exploration: its layer's time, or the days of a life by the calendar.</summary>
         public static HeaderCalendar Of(global::Exploration.ExplorationScreen screen) => screen.Clock != null
-            ? new HeaderCalendar { Clock = screen.Clock, Note = screen.TimeStands ? "" : global::Exploration.ClockText.Left(screen.Clock) }
+            ? new HeaderCalendar { Clock = screen.Clock, Stands = screen.TimeStands }
             : Of(screen.DaysLeft, screen.CalendarFrozen, screen.CalendarNote);
 
-        /// <summary>「2 日目の夜」 or 「残り 87 日」.</summary>
-        public HeaderFigure Figure => Clock == null ? HeaderBand.DaysFigure(DaysLeft)
-            : new HeaderFigure("", 0f, Clock.Day.ToString(System.Globalization.CultureInfo.InvariantCulture), HeaderBand.DaysMargin, global::Exploration.ClockText.Tail(Clock));
+        /// <summary>No boss comes any more, so nothing counts down.</summary>
+        private bool Stands;
 
-        /// <summary>The short note beside the days while <see cref="Frozen"/>, or how long the day or the night still lasts.</summary>
+        /// <summary>「2/3」, the day on the layer, or 「残り 87 日」.</summary>
+        public HeaderFigure Figure => Clock == null ? HeaderBand.DaysFigure(DaysLeft) : HeaderBand.OutOf(Clock.Day, DungeonCore.LayerClock.Days);
+
+        /// <summary>The sun by day and the moon by night; the calendar where the days of a life are counted.</summary>
+        public string Picture => Clock != null ? (Clock.IsNight ? HeaderBand.Pictures.Night : HeaderBand.Pictures.Sun)
+            : Frozen ? HeaderBand.Pictures.CalendarStill : HeaderBand.Pictures.Calendar;
+
+        /// <summary>What the moves left run to, drawn small before their count (<see cref="ShownNote"/>); null: nothing counts down.</summary>
+        public string NextPicture => Clock == null || Clock.IsOver || Stands ? null : Clock.IsNight ? HeaderBand.Pictures.Sun : HeaderBand.Pictures.Night;
+
+        /// <summary>What a hover says: the time in words.</summary>
+        public IReadOnlyList<string> Words => Clock == null ? new[] { Figure.Text, ShownNote }.Where(l => l.Length > 0).ToArray()
+            : Stands ? new[] { global::Exploration.ClockText.Label(Clock) }
+            : new[] { global::Exploration.ClockText.Label(Clock), global::Exploration.ClockText.Left(Clock) };
+
+        /// <summary>The short note beside the days while <see cref="Frozen"/>.</summary>
         public string Note = "";
 
         /// <summary>The calendar; a frozen one without a note of its own takes <see cref="HeaderBand.FrozenNote"/>.</summary>
@@ -145,20 +165,18 @@ namespace Trial.Bridge
             Note = frozen ? (string.IsNullOrEmpty(note) ? HeaderBand.FrozenNote : note) : "",
         };
 
-        /// <summary>What shows beside the days: the note while frozen, else "".</summary>
-        public string ShownNote => Frozen || Clock != null ? Note ?? "" : "";
+        /// <summary>What shows beside the days: the note while frozen, the moves left of the day or the night, else "".</summary>
+        public string ShownNote => NextPicture != null ? HeaderBand.Count(Clock.Left) : Frozen ? Note ?? "" : "";
 
         /// <summary>
         /// The same days with <see cref="HeaderBand.FrozenNote"/> beside them. The battle's band takes it: with the turn
         /// tags and the map's button it has little room for CalendarText.Note's 「竜王が戻るまで 41 日。暦は止まっている」, which
         /// runs under the buttons on the longest layer title (#1074).
         /// </summary>
-        public HeaderCalendar Shortened() => Clock != null
-            ? new HeaderCalendar { Clock = Clock, Note = string.IsNullOrEmpty(Note) ? "" : global::Exploration.ClockText.ShortLeft(Clock) }
-            : Of(DaysLeft, Frozen);
+        public HeaderCalendar Shortened() => Clock != null ? this : Of(DaysLeft, Frozen);
 
-        /// <summary>The same days without a note, where not even the short one fits: the days' steel still says they stand still.</summary>
-        public HeaderCalendar WithoutNote() => new HeaderCalendar { DaysLeft = DaysLeft, Frozen = Frozen, Clock = Clock };
+        /// <summary>The same days without a note, where not even the short one fits: the days' steel still says they stand still. A layer's time is short enough as it is.</summary>
+        public HeaderCalendar WithoutNote() => Clock != null ? this : new HeaderCalendar { DaysLeft = DaysLeft, Frozen = Frozen };
     }
 
     /// <summary>
@@ -224,12 +242,19 @@ namespace Trial.Bridge
         /// <summary>The deck's count on the owned cards' corner.</summary>
         public int DeckCount;
 
-        public HeaderButtonState OwnedCards, Map, Techniques, Journal, Settings;
+        /// <summary>The items at hand, beside the pack; null where only the pack stands (no life is under way, or a fight shows them beside its moves).</summary>
+        public IReadOnlyList<PackSlot> Items;
+
+        /// <summary>How many things in the journal have not been read (JournalNews).</summary>
+        public int News;
+
+        public HeaderButtonState Pack, OwnedCards, Map, Techniques, Journal, Settings;
 
         public HeaderButtonState StateOf(HeaderButtonKind kind)
         {
             switch (kind)
             {
+                case HeaderButtonKind.Pack: return Pack;
                 case HeaderButtonKind.OwnedCards: return OwnedCards;
                 case HeaderButtonKind.Map: return Map;
                 case HeaderButtonKind.Techniques: return Techniques;
@@ -243,6 +268,7 @@ namespace Trial.Bridge
         {
             switch (kind)
             {
+                case HeaderButtonKind.Pack: Pack = state; break;
                 case HeaderButtonKind.OwnedCards: OwnedCards = state; break;
                 case HeaderButtonKind.Map: Map = state; break;
                 case HeaderButtonKind.Techniques: Techniques = state; break;
@@ -317,6 +343,27 @@ namespace Trial.Bridge
             return c;
         }
 
+        /// <summary>旅の拠点: the body as it stands. Its map is the way down.</summary>
+        public static HeaderContent ForCamp(CampStay stay)
+        {
+            HeaderContent c = Body(HeaderScreen.Explore, global::Exploration.CampText.NameOf(stay.IsFirst), stay.IsFirst ? HeaderPlaceArt.Base : HeaderPlaceArt.Layer, null, stay.Hp, stay.MaxHp, stay.Stamina, stay.MaxStamina, 0);
+            c.Light = HeaderBand.LightOf(stay.Dream);
+            c.OwnedCards = HeaderButtonState.Hidden;
+            c.Map = HeaderButtonState.Ready;
+            c.Techniques = HeaderButtonState.Ready;
+            return c;
+        }
+
+        /// <summary>The techniques' page opened from 旅の拠点.</summary>
+        public static HeaderContent ForPrepAtCamp(CampStay stay)
+        {
+            HeaderContent c = ForCamp(stay);
+            c.Tags = new[] { PrepTable.Tag };
+            c.Map = HeaderButtonState.Hidden;
+            c.Techniques = HeaderButtonState.Open;
+            return c;
+        }
+
         /// <summary>The exploration: the layer's title (ExplorationScreen.LayerTitle) and the body as it stands. An explorer who fights with commands has no cards to open.</summary>
         public static HeaderContent ForExplore(string layerTitle, HeaderCalendar calendar, int hp, int maxHp, int stamina, int maxStamina,
             int deckCount, bool canOpenCards, bool canOpenSettings = true, bool commands = false)
@@ -358,7 +405,9 @@ namespace Trial.Bridge
             c.Tags = battle.Tags;
             c.ShowsStamina = battle.ShowsStamina;
             c.Light = battle.Light;
-            foreach (HeaderButtonKind kind in HeaderBand.Buttons)
+            c.Items = battle.Items;
+            c.News = battle.News;
+            foreach (HeaderButtonKind kind in HeaderBand.Every)
                 c.SetState(kind, battle.StateOf(kind).Shown ? HeaderButtonState.Off : HeaderButtonState.Hidden);
             c.Map = HeaderButtonState.Open;
             return c;
@@ -404,6 +453,7 @@ namespace Trial.Bridge
                 Stamina = stamina,
                 MaxStamina = maxStamina,
                 DeckCount = deckCount,
+                Pack = HeaderButtonState.Hidden,
                 OwnedCards = HeaderButtonState.Ready,
                 Map = HeaderButtonState.Hidden,
                 Techniques = HeaderButtonState.Hidden,

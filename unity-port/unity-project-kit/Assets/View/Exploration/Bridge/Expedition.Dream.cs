@@ -106,40 +106,5 @@ namespace Exploration.Bridge
             _record = _record.WithDream(_record.Dream.Place(bossId, facility));
             return true;
         }
-
-        /// <summary>
-        /// How many supplies 薬棚の小屋 still gives on this visit, as far as there is room: one on a night once it is
-        /// strengthened, and after a boss as many as the slots take.
-        /// </summary>
-        public int SuppliesLeft
-        {
-            get
-            {
-                if (Visit == null || !TechniqueRecord.Dream.HutOpen) return 0;
-                int room = RunLoadout.ConsumableSlots - Session.State.Loadout.Consumables.Count;
-                return Visit.Cause == DreamCause.Boss ? room : System.Math.Min(room, _record.Dream.SuppliesPerRest - _record.Dream.Stocked);
-            }
-        }
-
-        public bool StockSupply(string itemId)
-        {
-            if (SuppliesLeft <= 0 || !DreamRules.Supplies(_record.Dream).Contains(itemId)) return false;
-            if (!Session.TakeConsumable(RunStart.Consumable(itemId))) return false;
-            if (Visit.Cause == DreamCause.Night) _record = _record.WithDream(_record.Dream.Stock());
-            return true;
-        }
-
-        /// <summary>手記の広間 reads after a boss; by night the journal is only looked at (§7.2).</summary>
-        public bool CanReadMove => Visit is { Cause: DreamCause.Boss } && TechniqueRecord.Dream.Reads < _record.Dream.ReadsPerVisit;
-
-        public bool ReadMove(string enemyId)
-        {
-            if (!CanReadMove || enemyId == null) return false;
-            string move = DreamRules.Unread(Moves, enemyId).FirstOrDefault();
-            if (move == null) return false;
-            _record = _record.WithDream(_record.Dream.Read());
-            Write(enemyId, move);
-            return true;
-        }
     }
 }

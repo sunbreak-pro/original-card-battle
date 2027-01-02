@@ -120,18 +120,32 @@ namespace Trial.Meta
     {
         public DreamStay Stay;
 
-        /// <summary>After a fall: the names of the supplies the explorer will set out with.</summary>
-        public Func<IReadOnlyList<string>> Supplies;
-
         /// <summary>The explorer wakes. In a run the scene has not called Expedition.Wake.</summary>
         public Action OnWake;
 
-        public Action OnTable, OnTechniques, OnJournal, OnSettings;
+        public Action OnTechniques, OnJournal, OnSettings;
 
         /// <summary>A practice fight with the enemy of this id.</summary>
         public Action<string> OnPractice;
 
         /// <summary>An enemy's standing picture by its id, which the shade of the one fought last is cut from.</summary>
+        public Func<string, UnityEngine.Sprite> EnemyPicture;
+    }
+
+    /// <summary>旅の拠点 (CampScene).</summary>
+    public sealed class CampCtx : MetaCtx
+    {
+        public CampStay Stay;
+
+        /// <summary>Something was done here that the run keeps.</summary>
+        public Action OnChange;
+
+        /// <summary>Down the stairs, onto the map.</summary>
+        public Action OnDown;
+
+        public Action OnTechniques, OnJournal, OnSettings;
+
+        /// <summary>An enemy's standing picture by its id.</summary>
         public Func<string, UnityEngine.Sprite> EnemyPicture;
     }
 
@@ -324,6 +338,9 @@ namespace Trial.Meta
 
         /// <summary>The player's own memo text (null: no memo; "" an empty one).</summary>
         public string Memo;
+
+        /// <summary>How much is new on each page, by the page's id (JournalNews): those pages' bookmarks carry a red seal. Null: none does.</summary>
+        public IReadOnlyDictionary<string, int> News;
 
         /// <summary>The 走り書き handed down ({ Generation, Name, Text }).</summary>
         public IReadOnlyList<Scribble> Scribbles;

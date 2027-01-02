@@ -25,7 +25,6 @@ namespace Trial.Boot
 
         private void ToDreamAtBase()
         {
-            LifeStart Start() => Inheritance.StartLife(Save.Lineage);
             var stay = new FallStay(() => Save.Lineage, lineage =>
             {
                 if (!InSync()) return;   // another instance moved the lineage on; the stored one is shown a turn later
@@ -36,9 +35,7 @@ namespace Trial.Boot
             Show(host => DreamScene.Mount(host, Base(new DreamCtx
             {
                 Stay = stay,
-                Supplies = () => DepartureScene.Carried(DepartureCtxOf(Start())),
-                OnWake = () => DepartureScene.SetOutAsPacked(DepartureCtxOf(Start())),
-                OnTable = () => ToDeparture(Start()),
+                OnWake = () => DepartureScene.SetOutAsPacked(DepartureCtxOf(Inheritance.StartLife(Save.Lineage))),
                 OnTechniques = () => ToTechniquesAtBase(),
                 OnPractice = id =>
                 {

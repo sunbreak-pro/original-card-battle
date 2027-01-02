@@ -28,13 +28,14 @@ namespace Trial.Battle
         }
 
         /// <param name="tier">0 for a technique; a chain's tier is written larger and gold.</param>
-        public void Name(string text, int tier)
+        /// <param name="under">What it must stand below: the row of the traced names, when that is shown.</param>
+        public void Name(string text, int tier, float under)
         {
             if (_name) Ui.Remove(_name);
             TextStyle st = StoneArt.Display(tier > 0 ? 64f + 8f * tier : 42f, tier > 0 ? StoneArt.Gold : StoneArt.Ink)
                 .WithShadows(new TextShadow(0f, 2f, 10f, Rgba.Hex(0x000000)), new TextShadow(0f, 0f, 4f, Rgba.Hex(0x000000)));
             float w = Ocb.TextWidth(text, st);
-            RectTransform el = Label.Make(_env.Layer.Float, text, st, (L.W - w) / 2f, NameY, w + 4f, st.LineHeight).rectTransform;
+            RectTransform el = Label.Make(_env.Layer.Float, text, st, (L.W - w) / 2f, Math.Max(NameY, under + 4f), w + 4f, st.LineHeight).rectTransform;
             _name = el;
             UiNode node = UiNode.Of(el).SetOrigin(.5f, .5f);
             node.PointerEvents = PointerEvents.None;

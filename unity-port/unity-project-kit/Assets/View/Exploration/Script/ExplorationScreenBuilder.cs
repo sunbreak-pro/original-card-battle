@@ -30,7 +30,7 @@ namespace Exploration
             // Trial extension (js: ExplorationScreenBuilder.js:717): the aim's hint.
             bool timed = state.Clock != null;
             bool wild = state.Map.IsWild, door = session.DoorNode != ExplorationSession.None;
-            string hint = entryWait ? EntryBattleHint : !mapLive ? "" : session.IsAiming ? (timed ? ClockText.AimHint : ExplorationText.AimHint)
+            string hint = entryWait ? (session.AtCamp ? CampText.Hint(session.IsFirstCamp) : EntryBattleHint) : !mapLive ? "" : session.IsAiming ? (timed ? ClockText.AimHint : ExplorationText.AimHint)
                 : door ? (timed ? ClockText.DoorHint : WildText.DoorHint) : wild ? (timed ? ClockText.Hint : WildText.Hint)
                 : timed ? ClockText.GeneratedHint : "明るい枠の場所へ進めます。行った場所へは日数を使わずに移れます。";
             var (nextDays, daysForecast) = DaysAhead(session);
@@ -90,6 +90,7 @@ namespace Exploration
                 Aiming = session.IsAiming,
                 Events = session.Events,
                 AwaitsEntryBattle = entryWait,
+                Camp = entryWait && session.AtCamp && wild ? new CampMark(CampText.NameOf(session.IsFirstCamp), session.IsFirstCamp, WildLook.CampAt(state.Map.Wood)) : null,
             };
         }
 
@@ -118,7 +119,8 @@ namespace Exploration
                 var standing = StandingOf(state, node.Id);
                 int rowWidth = map.Row(node.Row).Count;
 
-                var lines = standing == NodeStanding.Far || !session.IsSeen(node.Id) && standing != NodeStanding.Reachable ? new string[0] : ContentLines(session, node);
+                bool overlooked = node.Id == session.Overlooked && node.Kind == NodeKind.Unknown;
+                var lines = overlooked ? OverlookedLines(session, node) : standing == NodeStanding.Far || !session.IsSeen(node.Id) && standing != NodeStanding.Reachable ? new string[0] : ContentLines(session, node);
                 // Trial extension (js: ExplorationScreenBuilder.js:692): while a 標の石 is aimed, the nodes it can land
                 // on take its jump instead.
                 WildDrift drift = mapLive && !entryWait && standing == NodeStanding.Reachable ? session.DriftTo(node.Id) : WildDrift.None;
@@ -147,6 +149,7 @@ namespace Exploration
                     Way = way,
                     Branches = drift.Aside.Select(id => WildLook.Branch(map.Wood, state.CurrentNodeId, id)).ToList(),
                     Remembered = session.IsRemembered(node.Id),
+                    Overlooked = overlooked,
                     Mark = place?.Mark ?? -1,
                     Glyph = ExplorationText.Glyph(node.Kind),
                     KindLabel = label,

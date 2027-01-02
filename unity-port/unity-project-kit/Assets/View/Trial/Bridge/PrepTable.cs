@@ -4,6 +4,7 @@
 // What is chosen is Depiction.Bridge's TechniquePrep; Trial.Meta's PrepScene draws it.
 using System.Collections.Generic;
 using System.Linq;
+using CommandCore;
 using Depiction;
 using Depiction.Bridge;
 
@@ -23,7 +24,7 @@ namespace Trial.Bridge
     {
         // ---- the words ---------------------------------------------------------------------------------------------
 
-        public const string Title = "コマンドで戦う", BoardHead = "持っていく技と配置", SetsWord = "配置", ResetWord = "はじめの配置に戻す", EmptySeat = "空き", Go = "戦いに出る", ToMap = "地図へ戻る", ToDream = "夢へ戻る", NewMark = "新";
+        public const string Title = "コマンドで戦う", BoardHead = "持っていく技と配置", SetsWord = "配置", ResetWord = "はじめの配置に戻す", EmptySeat = "空き", Go = "戦いに出る", ToMap = "地図へ戻る", ToDream = "夢へ戻る", ToCamp = "拠点へ戻る", NewMark = "新";
 
         /// <summary>The buttons at the page's upper right.</summary>
         public const string HowWord = "戦い方", FindWord = "技の見つけ方", JournalWord = "手記で技を見る";
@@ -51,7 +52,7 @@ namespace Trial.Bridge
         {
             var lines = new List<string>
             {
-                "はじめに持っている技は、流派の専用の技7つです。探索の宝箱や祭壇で、新しい技が1つずつ見つかります。",
+                "はじめに持っている技は、流派の専用の技と、どの流派でも使える技" + LineageCatalog.Start.Count + "つです。この技は倒れても使えます。探索の宝箱や祭壇で、新しい技が1つずつ見つかります。",
                 "倒れると、見つけた技は使えなくなります。名前と条件は残り、戦いの中で条件を満たすと、次の戦いからまた使えます。",
                 "どの流派でも使える技は、いま " + common + "/" + allCommon + " です。",
             };

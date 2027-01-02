@@ -633,14 +633,14 @@ namespace Trial.Battle
             Play(face == null || face.Kind == CardKind.Attack ? "releaseAttack" : face.Kind == CardKind.Guard ? "releaseDefense" : "releaseSkill");
             _ran++;
             if (_running.Count > 1 && _ran < _running.Count) _strip.Show(_running.Select(NameOf).ToList(), _runningMarks, 0, _ran);
-            else _notice.Name(ev.Title, 0);
+            else _notice.Name(ev.Title, 0, _strip.Foot);
             return new ReleaseResult { Done = Promise.Resolved(), VanishedAt = () => default, Face = face };
         }
 
         public Promise ShowChain(DepictionEvent ev)
         {
             if (ev.ChainFound) return _notice.Found(ev);
-            _notice.Name(ev.Title, ev.ChainTier);
+            _notice.Name(ev.Title, ev.ChainTier, _strip.Foot);
             return Promise.Resolved();
         }
 

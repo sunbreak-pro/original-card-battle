@@ -193,13 +193,13 @@ namespace Trial.Meta
             float top = _y + RowPad;
             TextStyle head = StoneArt.Display(32f, StoneArt.Ink), key = StoneArt.Body(23f, StoneArt.Gold), does = StoneArt.Body(23f, StoneArt.Ink);
             Label.Make(_body.Content, SettingsText.Keys, head, 0f, top, null, null);
-            float y = top + head.LineHeight + 14f;
+            float y = top + head.LineHeight + 6f;
             foreach ((string press, string what) in SettingsText.KeyList)
             {
                 float h = Math.Max(Ocb.TextHeight(press, key, SettingsText.KeyW), Ocb.TextHeight(what, does, BodyW - SettingsText.KeyW - 30f));
                 Label.Make(_body.Content, press, key, 0f, y, SettingsText.KeyW, h);
                 Label.Make(_body.Content, what, does, SettingsText.KeyW + 30f, y, BodyW - SettingsText.KeyW - 30f, h);
-                y += h + 12f;
+                y += h + 4f;   // the whole list stands on the slab without scrolling
             }
             _y = y;
         }

@@ -655,7 +655,7 @@ namespace Trial.Meta
                 case "Escape":
                     if (e.Repeat) return true;
                     if (_leaf != Leaf.None) Open(Leaf.None);
-                    else if (_held == null) OpenSettings();
+                    else if (_held == null) Back();
                     else
                     {
                         _held = null;
@@ -665,6 +665,10 @@ namespace Trial.Meta
                 case "j":
                 case "J":
                     if (!e.Repeat) OpenJournal();
+                    return true;
+                case "i":
+                case "I":
+                    if (!e.Repeat) HeaderShelf.OpenPack();
                     return true;
                 case "t":
                 case "T":

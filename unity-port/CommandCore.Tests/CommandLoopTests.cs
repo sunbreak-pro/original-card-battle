@@ -68,10 +68,11 @@ namespace CommandCore.Tests
                     var deck = LineageCatalog.DeckOf(lineage);
                     Assert.That(deck, Has.Count.EqualTo(3 * CommandRules.SlotsPerKind), lineage.Id);
                     Assert.That(CommandRules.OverfullKinds(deck), Is.Empty, lineage.Id);
-                    Assert.That(lineage.First, Has.Count.EqualTo(7).And.SubsetOf(lineage.Commands), lineage.Id);
-                    Assert.That(lineage.Commands.Concat(LineageCatalog.Common).Count(), Is.EqualTo(lineage.Id switch { "moon" => 15, "water" => 18, _ => 16 }), lineage.Id);
-                    Assert.That(CommandRules.OverfullKinds(lineage.First), Is.Empty, lineage.Id);
-                    Assert.That(LineageCatalog.DeckOf(lineage, Array.Empty<string>()), Is.EquivalentTo(lineage.First), lineage.Id);
+                    Assert.That(lineage.First, Has.Count.EqualTo(lineage.Id == "shadow" ? 6 : 7).And.SubsetOf(lineage.Commands), lineage.Id);
+                    Assert.That(lineage.Commands.Concat(LineageCatalog.Common).Count(), Is.EqualTo(lineage.Id switch { "moon" => 16, "water" => 19, "iron" => 17, _ => 16 }), lineage.Id);
+                    var begun = LineageCatalog.DeckOf(lineage, Array.Empty<string>());
+                    Assert.That(begun, Is.SupersetOf(lineage.First).And.SubsetOf(lineage.First.Concat(LineageCatalog.Start)), lineage.Id);
+                    Assert.That(LineageCatalog.Start.All(id => LineageCatalog.IsHeld(new[] { lineage.Id }, id, Array.Empty<string>())), lineage.Id);
                 }
                 Assert.That(
                     LineageCatalog.All.SelectMany(l => l.Commands).Concat(LineageCatalog.Common), Is.EquivalentTo(CommandCatalog.Basic.Select(c => c.Id)),
@@ -335,8 +336,8 @@ namespace CommandCore.Tests
             var lacking = LineageCatalog.Lacking(one, Array.Empty<string>());
             Assert.Multiple(() =>
             {
-                Assert.That(lacking, Has.Count.EqualTo(8));
-                Assert.That(lacking, Does.Contain("scorch").And.Contain("kesa").And.Not.Contains("over").And.Not.Contains("rain"));
+                Assert.That(lacking, Has.Count.EqualTo(5));
+                Assert.That(lacking, Does.Contain("scorch").And.Contain("thrust").And.Not.Contains("kesa").And.Not.Contains("over").And.Not.Contains("rain"));
                 Assert.That(LineageCatalog.Lacking(one, lacking), Is.Empty);
                 Assert.That(LineageCatalog.IsHeld(one, "rain", new[] { "rain" }), Is.False, "another lineage's");
                 Assert.That(LineageCatalog.DeckOf(LineageCatalog.Get("moon"), new[] { "scorch" }), Does.Contain("scorch"));

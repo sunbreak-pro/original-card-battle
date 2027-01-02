@@ -142,6 +142,12 @@ namespace Trial.Meta
 
         private JournalGroup GroupOf(JournalSpread spread) => _groups.First(g => g.Spreads.Contains(spread));
 
+        /// <summary>What was written since the last look, until its page is turned to.</summary>
+        private bool IsNew(JournalSpread spread) => _ctx.News != null && _ctx.News.ContainsKey(spread.Id) && !_turned.Contains(spread.Id);
+
+        private readonly HashSet<string> _turned = new HashSet<string>();
+        private const float SealSize = 24f;
+
         private void DrawMarks()
         {
             Ui.Clear(_marks);
@@ -154,7 +160,7 @@ namespace Trial.Meta
                 bool on = g == open;
                 TextStyle name = StoneArt.Display(28f, Cloth);
                 Mark("cloth-" + g.Cloth, g.Icon, g.Name, name, MarkX + (on ? GroupOut : 0f), y, GroupW, GroupH, GroupPad, GroupIcon, on, false,
-                    () => Go(_last.TryGetValue(group, out JournalSpread last) ? last : group.Slips.First()));
+                    !on && group.Spreads.Any(IsNew), () => Go(_last.TryGetValue(group, out JournalSpread last) ? last : group.Slips.First()));
                 y += GroupStep;
                 if (!on || slips.Count < 2) continue;
                 foreach (JournalSpread s in slips)
@@ -162,14 +168,14 @@ namespace Trial.Meta
                     JournalSpread slip = s;
                     bool here = s == _spread || _spread.Under == s.Id, wordy = s.Name.Length > 5;
                     Mark("slip-" + g.Cloth + (here ? "-on" : ""), wordy ? "" : s.Icon, s.Name, StoneArt.Display(wordy ? 18f : 22f, here ? Ink : Cloth), MarkX, y,
-                        here ? SlipOnW : SlipW, SlipH, wordy ? 50f : SlipPad, SlipIcon, false, here, () => Go(slip));
+                        here ? SlipOnW : SlipW, SlipH, wordy ? 50f : SlipPad, SlipIcon, false, here, IsNew(slip) || open.Spreads.Any(u => u.Under == slip.Id && IsNew(u)), () => Go(slip));
                     y += step;
                 }
                 y += SlipsGap;
             }
         }
 
-        private void Mark(string art, string icon, string word, TextStyle style, float x, float y, float w, float h, float pad, float iconSize, bool bright, bool paper, Action press)
+        private void Mark(string art, string icon, string word, TextStyle style, float x, float y, float w, float h, float pad, float iconSize, bool bright, bool paper, bool news, Action press)
         {
             RectTransform el = Ui.Div(_marks, "bookmark", x, y, w, h);
             RawImage cloth = ArtImage.Lay(el, StoneArt.Part(art), 0f, 0f, w, h, 0f, 0f, 1f, 1f, art);
@@ -184,6 +190,12 @@ namespace Trial.Meta
             float room = w - pad - 16f, wide = Ocb.TextWidth(word, style);
             if (wide > room) style = style.WithSize(style.Size * room / wide, style.LineHeight);
             Label.Make(el, word, style, pad, (h - style.LineHeight) / 2f, room + 2f, style.LineHeight);
+            if (news)
+            {
+                Sprite wax = PackArt.Part("seal");
+                if (wax) ArtPlate.Make(el, wax, w - SealSize - 8f, -6f, SealSize, SealSize, name: "news");
+                else BoxGraphic.Make(el, HeaderBand.Css.Seal, w - SealSize - 8f, -6f, SealSize, SealSize, "news");
+            }
             ClickArea area = ClickArea.On(el);
             area.HoverChanged += over =>
             {
@@ -245,6 +257,7 @@ namespace Trial.Meta
         private void Draw(bool animate)
         {
             _last[GroupOf(_spread)] = _spread;
+            _turned.Add(_spread.Id);
             DrawMarks();
             _sheet?.Dispose();
             _sheet = null;
@@ -300,7 +313,7 @@ namespace Trial.Meta
             float y = JournalBookOf.PageTop;
             void Turn()
             {
-                if (columns.Count == 1 && _spread.Right != null) columns.Add(_spread.Right.Select(b => (b, (float)JournalBookOf.PageTop)).ToList());
+                if (columns.Count == 1 && _spread.Right != null) columns.Add(RightPage());
                 columns.Add(new List<(JournalBlock, float)>());
                 y = JournalBookOf.PageTop;
             }
@@ -319,8 +332,21 @@ namespace Trial.Meta
                 columns[columns.Count - 1].Add((b, y + gap));
                 y += gap + h;
             }
-            if (columns.Count == 1 && _spread.Right != null) columns.Add(_spread.Right.Select(b => (b, (float)JournalBookOf.PageTop)).ToList());
+            if (columns.Count == 1 && _spread.Right != null) columns.Add(RightPage());
             return columns;
+        }
+
+        private List<(JournalBlock, float)> RightPage()
+        {
+            var page = new List<(JournalBlock, float)>();
+            float y = JournalBookOf.PageTop;
+            foreach (JournalBlock b in _spread.Right)
+            {
+                if (page.Count > 0) y += GapOver(b);
+                page.Add((b, y));
+                y += HeightOf(b);
+            }
+            return page;
         }
 
         private static float GapOver(JournalBlock b) => b.Kind == JournalBlockKind.Heading ? 20f : b.Kind == JournalBlockKind.Entry ? 10f : 12f;

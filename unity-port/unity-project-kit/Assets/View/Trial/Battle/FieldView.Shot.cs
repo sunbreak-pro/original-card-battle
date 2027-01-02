@@ -30,6 +30,8 @@ namespace Trial.Battle
             if (_env.Layer.ByFigures) UiNode.Of(_env.Layer.ByFigures).Opacity = 1f - _shot.Amount;
         }
 
+        public StagePoint Seen(StagePoint at) => _shotDrawn ? _shot.Seen(at) : at;
+
         private void Lay(UiNode node)
         {
             if (!node) return;

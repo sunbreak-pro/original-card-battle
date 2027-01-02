@@ -40,8 +40,16 @@ namespace Exploration
         /// </summary>
         public const float NearScale = 1.5f;
 
-        /// <summary>The part of the page the places may stand on: inside its drawn border, left of the sheet (StrataLayout.DetailLeft) and over the hint.</summary>
-        public const float Left = 26f, Right = 1290f, Top = 120f, Bottom = 950f;
+        /// <summary>The part of the page the places may stand on: inside its drawn border and over the hint.</summary>
+        public const float Left = 26f, Right = 1894f, Top = 120f, Bottom = 950f;
+
+        /// <summary>
+        /// How far the whole wood stands to the right, so that it is in the middle of the page: its places were laid out beside
+        /// a panel, which went on 2027-01-02. What the picture has not got at its left is filled from the picture itself (MapArt.Turned).
+        /// </summary>
+        public const float Aside = 302f;
+
+        public static readonly MapView Whole = new MapView(1f, Aside, 0f);
 
         /// <summary>The room kept round the middle of a place to go to: its landmark, and its sign or its arrow's word.</summary>
         private const float PadX = 36f, PadY = 50f;
@@ -68,15 +76,15 @@ namespace Exploration
             y0 -= PadY;
             y1 += PadY;
             float s = Math.Max(1f, Math.Min(NearScale, Math.Min((Right - Left) / (x1 - x0), (Bottom - Top) / (y1 - y0))));
-            return new MapView(s, Along(s, walker.X, x0, x1, Left, Right), Along(s, walker.Y, y0, y1, Top, Bottom));
+            return new MapView(s, Along(s, walker.X, x0, x1, Left, Right, Aside), Along(s, walker.Y, y0, y1, Top, Bottom, 0f));
         }
 
         // The shift along one axis: the walker in the window's middle, then what must be seen pulled in, then the wood's edge.
-        private static float Along(float s, float walker, float a, float b, float from, float to)
+        private static float Along(float s, float walker, float a, float b, float from, float to, float aside)
         {
             float shift = (from + to) / 2f - s * walker;
             shift = Math.Max(from - s * a, Math.Min(to - s * b, shift));
-            return Math.Max(to - s * to, Math.Min(from - s * from, shift));
+            return Math.Max(to - s * (to - aside), Math.Min(from - s * (from - aside), shift));
         }
     }
 }

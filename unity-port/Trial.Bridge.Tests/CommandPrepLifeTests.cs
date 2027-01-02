@@ -28,10 +28,10 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void TheFirstLife_SetsOutWithTheSevenOfItsSchool_AndARecord()
+        public void TheFirstLife_SetsOutWithWhatItsSchoolBegins_AndARecord()
         {
             LifeStartData start = Depart(Start(), "moon", out TechniquePrep prep);
-            Assert.That(prep.Techniques, Is.EquivalentTo(LineageCatalog.Get("moon").First));
+            Assert.That(prep.Techniques, Is.EquivalentTo(LineageCatalog.DeckOf(LineageCatalog.Get("moon"), System.Array.Empty<string>())));
             Expedition raw = Life.LifeSetup(start).Expedition;
             Assert.That(raw.FightsWithCommands, Is.True);
             Assert.That(raw.Commands.Lineages, Is.EqualTo(new[] { "moon" }));
@@ -89,7 +89,7 @@ namespace Trial.Bridge.Tests
             Assert.That(prep.Choose("water"), Is.True);
             Assert.That(raw.ChooseCommands(new[] { prep.Lineage }, prep.Techniques, prep.Seats), Is.True);
             Assert.That(raw.Commands.Lineages, Is.EqualTo(new[] { "water" }));
-            Assert.That(raw.Commands.Commands, Is.EquivalentTo(LineageCatalog.Get("water").First));
+            Assert.That(raw.Commands.Commands, Is.EquivalentTo(LineageCatalog.DeckOf(LineageCatalog.Get("water"), System.Array.Empty<string>())));
         }
 
         [Test]

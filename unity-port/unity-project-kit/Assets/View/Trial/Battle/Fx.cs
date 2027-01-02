@@ -58,6 +58,8 @@ namespace Trial.Battle
         public float Ms;
         /// <summary>It lands at once and only its light plays (a figure pushed into a wall).</summary>
         public bool Landed;
+        /// <summary>The blade comes from below (TechniqueMotions.Upward).</summary>
+        public bool Upward;
         /// <summary>room: field.js blowRoom (null: no limit).</summary>
         public BlowRoom? Room;
         /// <summary>half: the struck body's half width (0 = 50).</summary>
@@ -341,9 +343,33 @@ namespace Trial.Battle
             float length = SlashLength[Idx(a.Tier)];
             Reach r = ReachOf(a.TowardLeft, length * (a.System == StrikeSystem.Thrust ? 0.85f : a.System == StrikeSystem.Sweep ? 0.7f : 1f), a.Room, a.Half);
             UiNode el = Piece(LayerFx, "ocbg-battle-strike", at, CutBox, CutBox);
-            var cut = new StrikeCut(a.System, new StagePoint(CutBox / 2f, CutBox / 2f), a.TowardLeft, r.Near, r.Far, length, SlashThickness[Idx(a.Tier)], a.Landed ? 0f : a.Ms);
+            var cut = new StrikeCut(a.System, new StagePoint(CutBox / 2f, CutBox / 2f), a.TowardLeft, r.Near, r.Far, length, SlashThickness[Idx(a.Tier)], a.Landed ? 0f : a.Ms, a.Upward);
             Play(el, Col(a.ColorName ?? "ink"), a.ColorName == "violet" ? CutWhiteCold : CutWhiteWarm, cut.Build, cut.TotalMs).Forget();
             return Clock.Wait(a.Ms);
+        }
+
+        /// <summary>Water thrown up from the floor at `feet`; the promise ends in `ms`, and the drops fall beside the flow.</summary>
+        public Promise Splash(StagePoint feet, float ms)
+        {
+            const float w = StrikeCut.SplashW, h = StrikeCut.SplashH;
+            UiNode el = Piece(LayerFx, "ocbg-battle-splash", new StagePoint(feet.X, feet.Y - h / 2f), w, h);
+            StrikeCutView view = StrikeCutView.Make(el.Rect, w, h, Water, Rgba.Hex(0xffffff), (t, mesh) => StrikeCut.BuildSplash(new StagePoint(w / 2f, h), t, mesh));
+            Clock.Run(StrikeCut.SplashMs, Ease.Linear, t => { if (view) view.Show(t * StrikeCut.SplashMs); }).Then(() => Drop(el)).Forget();
+            return Clock.Wait(ms);
+        }
+
+        /// <summary>Bluer than the prototype's drops (command-battle/game/water.js, spray): the streams in that green read as blades of grass.</summary>
+        private static readonly Rgba Water = Rgba.Hex(0x84c6ee);
+
+        /// <summary>A blade of the player's flies from his hand to the enemy.</summary>
+        public Promise Dart(StagePoint from, StagePoint to, float ms)
+        {
+            var mid = new StagePoint((from.X + to.X) / 2f, (from.Y + to.Y) / 2f);
+            float w = Math.Abs(to.X - from.X) + CutBox, h = Math.Abs(to.Y - from.Y) + CutBox;
+            StagePoint In(StagePoint p) => new StagePoint(p.X - mid.X + w / 2f, p.Y - mid.Y + h / 2f);
+            UiNode el = Piece(LayerFx, "ocbg-battle-dart", mid, w, h);
+            StrikeCutView view = StrikeCutView.Make(el.Rect, w, h, Col("amber"), CutWhiteWarm, (t, mesh) => StrikeCut.BuildDart(In(from), In(to), t, mesh));
+            return Clock.Run(ms, Ease.Linear, t => { if (view) view.Show(t); }).Then(() => Drop(el));
         }
 
         /// <summary>The white a blow's light rises to: warm on the player's side (as the light behind his blade), cold on the enemy's, icy off a Guard.</summary>

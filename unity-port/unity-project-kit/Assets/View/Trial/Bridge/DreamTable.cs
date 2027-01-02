@@ -17,15 +17,37 @@ namespace Trial.Bridge
         Swords,
         Stone,
         Mist,
-        Hut,
-        Hall,
+    }
+
+    /// <summary>A portrait's size on its card, and how many stand in a row.</summary>
+    public readonly struct PortraitSize
+    {
+        public PortraitSize(int columns, float w, float h, float picture, float name)
+        {
+            Columns = columns;
+            W = w;
+            H = h;
+            Picture = picture;
+            Name = name;
+        }
+
+        public int Columns { get; }
+        public float W { get; }
+        public float H { get; }
+
+        /// <summary>The height of the picture's box.</summary>
+        public float Picture { get; }
+
+        /// <summary>The name's size.</summary>
+        public float Name { get; }
     }
 
     /// <summary>A place to press: the area, its name's centre.</summary>
     public readonly struct DreamPlace
     {
-        public DreamPlace(DreamSpot spot, string name, TableBox hit, float pinX, float pinY)
+        public DreamPlace(DreamSpot spot, string name, PlaceArt art, TableBox hit, float pinX, float pinY)
         {
+            Art = art;
             Spot = spot;
             Name = name;
             Hit = hit;
@@ -35,6 +57,7 @@ namespace Trial.Bridge
 
         public DreamSpot Spot { get; }
         public string Name { get; }
+        public PlaceArt Art { get; }
         public TableBox Hit { get; }
         public float PinX { get; }
         public float PinY { get; }
@@ -64,16 +87,75 @@ namespace Trial.Bridge
         /// <summary>The same place's card, drawn anew.</summary>
         Again,
         Wake,
-        Table,
         Stone,
         Swords,
         Practice,
         Journal,
     }
 
+    public enum PlaceArtKind
+    {
+        None,
+
+        /// <summary>A picture under Resources, by its path.</summary>
+        Icon,
+
+        /// <summary>A tool's or a consumable's, by its id.</summary>
+        Item,
+
+        /// <summary>An enemy's standing picture, by its id.</summary>
+        Enemy,
+
+        /// <summary>The same picture, all in black.</summary>
+        Shade,
+
+        /// <summary>A place of the wood, by its path: white lines on black.</summary>
+        Scene,
+    }
+
+    public readonly struct PlaceArt
+    {
+        private PlaceArt(PlaceArtKind kind, string id)
+        {
+            Kind = kind;
+            Id = id;
+        }
+
+        public PlaceArtKind Kind { get; }
+        public string Id { get; }
+
+        public static PlaceArt Header(string picture) => new PlaceArt(PlaceArtKind.Icon, HeaderBand.Pictures.Prefix + picture);
+        public static PlaceArt Battle(string picture) => new PlaceArt(PlaceArtKind.Icon, "BattleIcon/" + picture);
+        public static PlaceArt Item(string id) => new PlaceArt(PlaceArtKind.Item, id);
+        public static PlaceArt Enemy(string id) => new PlaceArt(PlaceArtKind.Enemy, id);
+        public static PlaceArt Shade(string id) => new PlaceArt(PlaceArtKind.Shade, id);
+        public static PlaceArt Scene(string path) => new PlaceArt(PlaceArtKind.Scene, path);
+    }
+
     public sealed class DreamItem
     {
         public string Id = "", Name = "", Text = "";
+        public PlaceArt Art;
+
+        /// <summary>The way a place lies, in degrees from the east, clockwise; an arrow beside the text.</summary>
+        public float? Way;
+
+        /// <summary>How many of its moves the journal holds, of how many; no diamonds are drawn for 0.</summary>
+        public int Seen, Moves;
+    }
+
+    /// <summary>A line of pictures and numbers: what a figure is now and what it becomes.</summary>
+    public sealed class DreamGain
+    {
+        public PlaceArt Art, Into;
+        public string From = "", To = "", Of = "", Text = "";
+    }
+
+    /// <summary>What was found out: its picture, its name in gold and a line about it.</summary>
+    public sealed class DreamFound
+    {
+        public PlaceArt Art;
+        public string Name = "", Text = "", Note = "";
     }
 
     public sealed class DreamButton
@@ -89,6 +171,9 @@ namespace Trial.Bridge
 
         /// <summary>The pale stone: what the card is opened for.</summary>
         public bool Main;
+
+        /// <summary>The card that follows, made once <see cref="Act"/> is done; null for what <see cref="Go"/> says.</summary>
+        public Func<DreamCard> Then;
     }
 
     public sealed class DreamCard
@@ -100,6 +185,14 @@ namespace Trial.Bridge
         public IReadOnlyList<DreamItem> Items = Array.Empty<DreamItem>();
 
         public int Most;
+
+        /// <summary>The items stand as pictures with their names under them.</summary>
+        public bool Portraits;
+
+        public IReadOnlyList<DreamGain> Gains = Array.Empty<DreamGain>();
+
+        public DreamFound Found;
+
         public IReadOnlyList<DreamButton> Buttons = Array.Empty<DreamButton>();
     }
 
@@ -110,14 +203,12 @@ namespace Trial.Bridge
         // ---- the scene ---------------------------------------------------------------------------------------------
 
         /// <summary>In drawing order: one over another takes the press, so 火 and 剣の輪 come last.</summary>
-        private static readonly DreamPlace[] AllPlaces =
+        public static readonly IReadOnlyList<DreamPlace> Places = new[]
         {
-            new DreamPlace(DreamSpot.Mist, "霧の影", new TableBox(700f, 160f, 630f, 335f), 1114f, 140f),
-            new DreamPlace(DreamSpot.Hall, "手記の広間", new TableBox(0f, 260f, 365f, 370f), 230f, 670f),
-            new DreamPlace(DreamSpot.Hut, "薬棚の小屋", new TableBox(384f, 335f, 244f, 240f), 499f, 302f),
-            new DreamPlace(DreamSpot.Stone, "灯の石板", new TableBox(1605f, 240f, 290f, 320f), 1750f, 178f),
-            new DreamPlace(DreamSpot.Fire, "火", new TableBox(840f, 500f, 260f, 220f), 970f, 475f),
-            new DreamPlace(DreamSpot.Swords, "剣の輪", new TableBox(1240f, 600f, 130f, 280f), 1306f, 918f),
+            new DreamPlace(DreamSpot.Mist, "霧の影", PlaceArt.Battle("mist"), new TableBox(700f, 160f, 630f, 335f), 1114f, 140f),
+            new DreamPlace(DreamSpot.Stone, "灯の石板", PlaceArt.Header(HeaderBand.Pictures.Lantern), new TableBox(1605f, 240f, 290f, 320f), 1750f, 178f),
+            new DreamPlace(DreamSpot.Fire, "火", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderPlaceArt.Base)), new TableBox(840f, 500f, 260f, 220f), 970f, 475f),
+            new DreamPlace(DreamSpot.Swords, "剣の輪", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Techniques)), new TableBox(1240f, 600f, 130f, 280f), 1306f, 918f),
         };
 
         /// <summary>The protagonist's back: feet 6 % over the screen's foot, 33 % of its height, centred on x 998.</summary>
@@ -144,16 +235,11 @@ namespace Trial.Bridge
 
         private static readonly float[] BandTops = { 406f, 355f, 305f };
 
-        public static IReadOnlyList<DreamPlace> Places(DreamRecord dream) =>
-            AllPlaces.Where(p => p.Spot != DreamSpot.Hut || dream.HutOpen).Where(p => p.Spot != DreamSpot.Hall || dream.LevelOf(DreamFacility.Hall) > 0).ToList();
-
         /// <summary>The pictures that stand now, from the back to the front.</summary>
         public static IReadOnlyList<DreamPicture> Pictures(DreamStay stay)
         {
             DreamRecord dream = stay.Dream;
             var all = new List<DreamPicture> { new DreamPicture("dream-0", new TableBox(0f, 0f, 1920f, 1080f)) };
-            if (dream.HutOpen) all.Add(new DreamPicture("hut", new TableBox(367f, 316f, 356f, 344f)));
-            if (dream.LevelOf(DreamFacility.Hall) > 0) all.Add(new DreamPicture("hall", new TableBox(0f, 216f, 404f, 444f)));
             for (int band = 1; band < dream.OpenBands; band++) all.Add(new DreamPicture("stone-band-" + (band + 1), new TableBox(1639f, BandTops[band - 1], 228f, 32f)));
             if (dream.Poured > 0 || dream.Lit.Any(n => n > 0)) all.Add(new DreamPicture("stone-light-0", new TableBox(1531f, 383f, 389f, 220f)));
             for (int c = 0; c < LanternStone.Columns; c++)
@@ -181,6 +267,27 @@ namespace Trial.Bridge
         /// <summary>A card without things to choose is as wide as two columns of them.</summary>
         public static int ColumnsOf(int items) => items > 8 ? 3 : 2;
 
+        /// <summary>A tile of the list with its picture in a leather frame.</summary>
+        public const float FrameX = 20f, FrameSize = 72f, FramePicture = 50f, FrameGap = 18f;
+
+        private static readonly PortraitSize[] Portraits = { new PortraitSize(4, 232f, 300f, 200f, 24f), new PortraitSize(8, 192f, 190f, 106f, 21f), new PortraitSize(10, 158f, 140f, 62f, 18f) };
+
+        /// <summary>The largest portraits of which <paramref name="items"/> stand on the screen together.</summary>
+        public static PortraitSize PortraitOf(int items) => Portraits[items <= 8 ? 0 : items <= 24 ? 1 : 2];
+
+        /// <summary>A card of figures is narrower than one of things to choose, one of something found as wide as its picture and words.</summary>
+        public static float InnerW(DreamCard card)
+        {
+            if (card.Portraits && card.Items.Count > 0)
+            {
+                PortraitSize size = PortraitOf(card.Items.Count);
+                return Math.Max(InnerW(0), size.Columns * (size.W + ItemGap) - ItemGap);
+            }
+            return card.Gains.Count > 0 ? 680f : card.Found != null ? 830f : InnerW(card.Items.Count);
+        }
+
+        public const float GainH = 60f, GainIcon = 46f, FoundW = 232f, FoundH = 240f, FoundGap = 34f;
+
         /// <summary>Over this many, their lines would not stand on the screen together, and their names stand alone.</summary>
         public const int NamesOnlyOver = 12;
 
@@ -190,14 +297,31 @@ namespace Trial.Bridge
 
         public static string TagOf(DreamArrival arrival) => arrival == DreamArrival.Fall ? "" : arrival == DreamArrival.Night ? "夜の休憩" : "ボスのあとの休憩";
 
-        /// <summary>The line at the scene's foot, until the explorer may wake.</summary>
-        public static string HintOf(DreamStay stay)
+        /// <summary>How many things are still to be done at a place on this visit.</summary>
+        public static int LeftAt(DreamSpot spot, DreamStay stay) => spot switch
         {
-            if (stay.EmbersWaiting.Count > 0) return BossProofs.EmberNameOf(stay.EmbersWaiting[0]) + "が、ランタンの中で燃えています。灯の石板に納めてください。";
-            if (stay.MustChooseKept) return "剣の輪で、次の探索に引き継ぐ技を選んでください。";
-            if (stay.Arrival == DreamArrival.Fall) return "支度ができたら、火のそばで目を覚まします。流派と技は、上の「" + HeaderBand.TechniquesWord + "」で変えられます。";
-            if (stay.MayWake) return "火のそばで、目を覚ませます。";
-            return stay.SwordsLeft > 0 ? "火で休むか、光る剣を抜くか、どちらか1つを選べます。" : "火のそばで休めます。";
+            DreamSpot.Stone => stay.EmbersWaiting.Count,
+            DreamSpot.Swords => stay.MustChooseKept ? stay.Dream.Powers.Keeps : stay.SwordsLeft,
+            _ => 0,
+        };
+
+        /// <summary>What a hover over a place's name says.</summary>
+        public static string LineOf(DreamSpot spot, DreamStay stay)
+        {
+            switch (spot)
+            {
+                case DreamSpot.Stone:
+                    return stay.EmbersWaiting.Count > 0 ? BossProofs.EmberNameOf(stay.EmbersWaiting[0]) + "を、石板に納めてください。" : "ためた灯を使って、最大HPや最大スタミナなどを増やせます。";
+                case DreamSpot.Swords:
+                    return stay.MustChooseKept ? "次の探索に引き継ぐ技を選んでください。"
+                        : stay.SwordsLeft > 0 ? "光る剣を抜くと、派生技が基本技になります。"
+                        : stay.Ready.Count > 0 ? "この休憩では、もう抜けません。" : "いま光っている剣はありません。";
+                case DreamSpot.Fire:
+                    return stay.EmbersWaiting.Count > 0 || stay.MustChooseKept ? "目を覚ます前に、まだ済ませることがあります。"
+                        : stay.MayWake ? "目を覚まします。" : stay.SwordsLeft > 0 ? "休んで目を覚まします。休むと、剣は抜けません。" : "休んで目を覚まします。";
+                case DreamSpot.Mist: return stay.Shades.Count == 0 ? "まだ影はいません。" : "戦った敵の影と、練習できます。";
+                default: throw new ArgumentOutOfRangeException(nameof(spot), spot, "No such place.");
+            }
         }
 
         private const string StayWord = "まだここにいる", CloseWord = "閉じる";
@@ -209,22 +333,19 @@ namespace Trial.Bridge
         public static string NameOfEnemy(string id) => Enemies.Find(id)?.Name ?? id;
 
         /// <summary>The card of a place. The stone has its own screen and a card only while a 火種 waits.</summary>
-        /// <param name="supplies">After a fall: the names of the supplies the explorer will set out with.</param>
-        public static DreamCard CardOf(DreamSpot spot, DreamStay stay, IReadOnlyList<string> supplies = null)
+        public static DreamCard CardOf(DreamSpot spot, DreamStay stay)
         {
             switch (spot)
             {
-                case DreamSpot.Fire: return Fire(stay, supplies ?? Array.Empty<string>());
+                case DreamSpot.Fire: return Fire(stay);
                 case DreamSpot.Swords: return stay.MustChooseKept ? Keep(stay) : Swords(stay);
                 case DreamSpot.Stone: return stay.EmbersWaiting.Count > 0 ? Ember(stay) : null;
                 case DreamSpot.Mist: return Mist(stay);
-                case DreamSpot.Hut: return Hut(stay);
-                case DreamSpot.Hall: return Hall(stay);
                 default: throw new ArgumentOutOfRangeException(nameof(spot), spot, "No such place.");
             }
         }
 
-        private static DreamCard Fire(DreamStay stay, IReadOnlyList<string> supplies)
+        private static DreamCard Fire(DreamStay stay)
         {
             if (stay.EmbersWaiting.Count > 0)
                 return new DreamCard
@@ -242,9 +363,10 @@ namespace Trial.Bridge
                 return new DreamCard
                 {
                     Title = "火",
-                    Lines = new[] { "目を覚ますと、1層の入口から始まります。体は元に戻っています。", "持っていく品: " + (supplies.Count == 0 ? "なし" : string.Join("、", supplies)) },
-                    Buttons = new[] { new DreamButton { Label = "目を覚ます", Go = DreamGo.Wake, Main = true }, new DreamButton { Label = "品を選ぶ", Go = DreamGo.Table }, Close(StayWord) },
+                    Lines = new[] { "目を覚ますと、1層の入口から始まります。体は元に戻っています。", "持っていく品は、入口のそばの「" + CampText.NameOf(true) + "」で選べます。" },
+                    Buttons = new[] { new DreamButton { Label = "目を覚ます", Go = DreamGo.Wake, Main = true }, Close(StayWord) },
                 };
+            PlaceArt hp = PlaceArt.Header(HeaderBand.Pictures.Hp), stamina = PlaceArt.Header(HeaderBand.Pictures.Stamina);
             string where = stay.Arrival == DreamArrival.Night ? "休んだ場所へ戻ります。" : "次の層へ向かいます。";
             if (stay.MayWake)
                 return new DreamCard
@@ -252,14 +374,24 @@ namespace Trial.Bridge
                     Title = "火", Lines = new[] { (stay.Pulled ? "剣を抜いたので、火では休めません。体はそのままです。" : "体は休まりました。") + "目を覚ますと、" + where },
                     Buttons = new[] { new DreamButton { Label = "目を覚ます", Go = DreamGo.Wake, Main = true }, Close(StayWord) },
                 };
-            var lines = new List<string> { "休むと、HPが" + stay.Dream.RestPercent + "%戻り、スタミナが全部戻ります。" + (stay.Arrival == DreamArrival.Night ? "朝になり、" : "") + where };
-            if (stay.SwordsLeft > 0) lines.Add("休むと、光る剣は抜けません。");
+            (int toHp, int toStamina, int ofStamina) = stay.AfterRest;
             return new DreamCard
             {
-                Title = "火", Lines = lines,
+                Title = "火",
+                Lines = stay.SwordsLeft > 0 ? new[] { "休むと、光る剣は抜けません。" } : Array.Empty<string>(),
+                Gains = new[]
+                {
+                    new DreamGain { Art = hp, From = N(stay.Hp), To = N(toHp), Of = N(stay.MaxHp) },
+                    new DreamGain { Art = stamina, From = N(stay.Stamina), To = N(toStamina), Of = N(ofStamina) },
+                    stay.Arrival == DreamArrival.Night
+                        ? new DreamGain { Art = PlaceArt.Header(HeaderBand.Pictures.Night), Into = PlaceArt.Header(HeaderBand.Pictures.Sun), Text = "朝になり、" + where }
+                        : new DreamGain { Art = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderPlaceArt.Layer)), Text = where },
+                },
                 Buttons = new[] { new DreamButton { Label = "休んで目を覚ます", Go = DreamGo.Wake, Act = _ => stay.Rest(), Main = true }, Close(StayWord) },
             };
         }
+
+        private static string N(int n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         private static DreamCard Swords(DreamStay stay)
         {
@@ -308,7 +440,7 @@ namespace Trial.Bridge
             return new DreamCard
             {
                 Title = BossProofs.EmberNameOf(boss),
-                Lines = new[] { opens + "火を届ける施設を、1つ選んでください。" },
+                Lines = new[] { opens + "強くするものを、1つ選んでください。" },
                 Items = ((DreamFacility[])Enum.GetValues(typeof(DreamFacility))).Where(stay.Dream.CanChoose).Select(f => FacilityOf(f, stay.Dream.LevelOf(f))).ToList(),
                 Most = 1,
                 Buttons = new[] { new DreamButton { Label = "納める", Least = 1, Act = ids => stay.Place(boss, (DreamFacility)Enum.Parse(typeof(DreamFacility), ids[0])), Main = true }, Close(StayWord) },
@@ -317,14 +449,14 @@ namespace Trial.Bridge
 
         private static DreamItem FacilityOf(DreamFacility facility, int level)
         {
-            (string name, string text) = facility switch
+            (string name, string text, PlaceArt art) = facility switch
             {
-                DreamFacility.Fire => ("火を強くする", "休むと戻るHPが、30%から40%になります。"),
-                DreamFacility.Swords => ("剣の輪を強くする", "休憩で抜ける剣が、1本から2本になります。"),
-                DreamFacility.Hut => level == 0 ? ("薬棚の小屋を開く", "持っていける品の種類が増えます。") : ("薬棚の小屋を強くする", "夜の休憩でも、品を1つ補えます。"),
-                _ => level == 0 ? ("手記の広間を開く", "会った敵の、まだ見ていない技を1つ読み解けます。") : ("手記の広間を強くする", "読み解ける技が2つになります。"),
+                DreamFacility.Fire => ("火を強くする", "休むと戻るHP 30% → 40%", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderPlaceArt.Base))),
+                DreamFacility.Swords => ("剣の輪を強くする", "休憩で抜ける剣 1本 → 2本", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Techniques))),
+                DreamFacility.Hut => (level == 0 ? "旅の拠点の品を増やす" : "旅の拠点の棚を増やす", level == 0 ? "野営地で選べる消耗品の種類が増える" : "石段の踊り場で補える品 1つ → 2つ", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Pack))),
+                _ => (level == 0 ? "旅の拠点の手記を開く" : "旅の拠点の手記を深める", level == 0 ? "拠点に着くたび、敵の技を1つ読み解ける" : "拠点で読み解ける技 1つ → 2つ", PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Journal))),
             };
-            return new DreamItem { Id = facility.ToString(), Name = name, Text = text };
+            return new DreamItem { Id = facility.ToString(), Name = name, Text = text, Art = art };
         }
 
         private static DreamCard Mist(DreamStay stay)
@@ -334,53 +466,10 @@ namespace Trial.Bridge
             return new DreamCard
             {
                 Title = "霧の影",
-                Lines = new[] { "戦った敵の影と、何回でも練習できます。傷は負わず、報酬もありません。派生技を出した回数にも数えません。" },
-                Items = shades.Select(id => new DreamItem { Id = id, Name = NameOfEnemy(id), Text = "" }).ToList(),
-                Most = 1,
+                Lines = new[] { "戦った敵の影と、何回でも練習できます。傷は負わず、報酬も、技を出した回数も残りません。" },
+                Items = shades.Select(id => new DreamItem { Id = id, Name = NameOfEnemy(id), Art = PlaceArt.Shade(id) }).ToList(),
+                Most = 1, Portraits = true,
                 Buttons = new[] { new DreamButton { Label = "練習する", Least = 1, Go = DreamGo.Practice, Main = true }, Close() },
-            };
-        }
-
-        private static DreamCard Hut(DreamStay stay)
-        {
-            if (stay.Arrival == DreamArrival.Fall)
-                return new DreamCard
-                {
-                    Title = "薬棚の小屋", Lines = new[] { "次の探索に持っていく品を選びます。" },
-                    Buttons = new[] { new DreamButton { Label = "品を選ぶ", Go = DreamGo.Table, Main = true }, Close() },
-                };
-            if (stay.SuppliesLeft == 0)
-                return new DreamCard
-                {
-                    Title = "薬棚の小屋",
-                    Lines = new[] { stay.Arrival == DreamArrival.Night && stay.Dream.SuppliesPerRest == 0 ? "夜の休憩では使えません。小屋を強くすると、品を1つ補えます。" : "いまは補えません。品の枠がいっぱいか、この休憩の分を補い終えています。" },
-                    Buttons = new[] { Close() },
-                };
-            return new DreamCard
-            {
-                Title = "薬棚の小屋", Lines = new[] { "空いた枠に、品を" + stay.SuppliesLeft + "つまで補えます。" },
-                Items = DreamRules.Supplies(stay.Dream).Select(id => new DreamItem { Id = id, Name = ExplorationText.ItemName(id), Text = ExplorationText.ItemNote(id) }).ToList(),
-                Most = stay.SuppliesLeft,
-                Buttons = new[] { new DreamButton { Label = "持っていく", Least = 1, Act = ids => { foreach (string id in ids) stay.Stock(id); }, Main = true }, Close() },
-            };
-        }
-
-        private static DreamCard Hall(DreamStay stay)
-        {
-            var journal = new DreamButton { Label = "手記を開く", Go = DreamGo.Journal };
-            IReadOnlyList<string> readable = stay.ReadsLeft > 0 ? stay.Readable : Array.Empty<string>();
-            string line = stay.Arrival == DreamArrival.Night ? "書いた手記を読み返せます。読み解けるのは、倒れて来たときと、ボスを倒して来たときです。"
-                : stay.ReadsLeft == 0 ? "いまは、これ以上読み解けません。"
-                : readable.Count == 0 ? "会った敵の技は、もう全部見ています。"
-                : "会った敵の、まだ見ていない技を読み解けます。あと" + stay.ReadsLeft + "つです。";
-            var buttons = new List<DreamButton>();
-            if (readable.Count > 0) buttons.Add(new DreamButton { Label = "読み解く", Least = 1, Go = DreamGo.Again, Act = ids => stay.Read(ids[0]), Main = true });
-            buttons.Add(journal);
-            buttons.Add(Close());
-            return new DreamCard
-            {
-                Title = "手記の広間", Lines = new[] { line }, Most = readable.Count > 0 ? 1 : 0, Buttons = buttons,
-                Items = readable.Select(id => new DreamItem { Id = id, Name = NameOfEnemy(id), Text = "" }).ToList(),
             };
         }
     }

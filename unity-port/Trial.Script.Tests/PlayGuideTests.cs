@@ -117,6 +117,7 @@ namespace Trial.Script.Tests
             Assert.That(uses.Select(n => (CommandCore.CommandRules.RankAt(n - 1), CommandCore.CommandRules.RankAt(n))), Is.EqualTo(new[] { (0, 1), (1, 2), (2, 3) }));
             Assert.That(Text(PlayGuide.GrowthPageId, "使うほど育つ"), Does.Contain("10 回・30 回・70 回"));
             Assert.That(Text(PlayGuide.GrowthPageId, "派生技を覚える"), Does.Contain($"派生技を {CommandCore.CommandRules.UsesToLearn} 回出す"));
+            Assert.That(Text(PlayGuide.GrowthPageId, "新しい技を見つける"), Does.Contain($"どの流派でも使える技を {CommandCore.LineageCatalog.Start.Count} つ"));
         }
 
         // ------------------------------------------------------------------ 戦闘をまたいで変わるもの

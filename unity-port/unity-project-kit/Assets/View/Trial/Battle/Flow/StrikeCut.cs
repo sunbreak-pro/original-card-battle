@@ -36,17 +36,20 @@ namespace Trial.Battle
         private readonly StrikeSystem _system;
         private readonly StagePoint _at;
         private readonly int _dir;
+        private readonly bool _upward;
         private readonly float _near, _far, _length, _thickness, _landsAt;
 
         /// <param name="at">The struck chest.</param>
         /// <param name="near">How far the shape may reach towards the striker.</param>
         /// <param name="far">How far it may reach past the chest.</param>
         /// <param name="landsAt">ms from the first light until the blow lands; 0 lands at once.</param>
-        public StrikeCut(StrikeSystem system, StagePoint at, bool towardLeft, float near, float far, float length, float thickness, float landsAt)
+        /// <param name="upward">The blade comes the other way, from below.</param>
+        public StrikeCut(StrikeSystem system, StagePoint at, bool towardLeft, float near, float far, float length, float thickness, float landsAt, bool upward = false)
         {
             _system = system;
             _at = at;
             _dir = towardLeft ? -1 : 1;
+            _upward = upward;
             _near = near;
             _far = far;
             _length = length;
@@ -64,10 +67,15 @@ namespace Trial.Battle
         private static readonly (float At, float White, float Alpha)[] Core =
             { (-1.9f, 0f, 0f), (-0.7f, 0.1f, 0.3f), (-0.34f, 1f, 1f), (0.34f, 1f, 1f), (0.7f, 0.1f, 0.3f), (1.9f, 0f, 0f) };
 
+        /// <summary>Water: its own colour through the whole width, with one thin line of light on it.</summary>
+        private static readonly (float At, float White, float Alpha)[] Flow =
+            { (-1.2f, 0f, 0f), (-0.9f, 0f, 0.55f), (0.1f, 0.05f, 0.45f), (0.35f, 0.9f, 0.9f), (0.6f, 0.1f, 0.5f), (1.1f, 0f, 0f) };
+
         // ---- how wide a ribbon is along its way (0 to 1); all of them end in a point --------------------------------
 
         private static float Crescent(float u) => (float)Math.Sin(Math.PI * Math.Pow(u, 1.35));
         private static float Leaf(float u) => (float)Math.Sin(Math.PI * u);
+        private static float Stream(float u) => (float)Math.Pow(Math.Sin(Math.PI * Math.Pow(u, 1.6)), 0.7);
         private static float Needle(float u)
         {
             if (u < 0.82f) return (float)Math.Pow(u / 0.82f, 1.5);
@@ -130,6 +138,12 @@ namespace Trial.Battle
                 }
             }
             if (ms >= _landsAt) Landing(mesh, hit, angle, ms - _landsAt, size);
+            if (!_upward) return;
+            for (int i = 0; i < mesh.Vertices.Count; i++)
+            {
+                CutVertex v = mesh.Vertices[i];
+                mesh.Vertices[i] = new CutVertex(v.X, 2f * y - v.Y, v.White, v.Alpha);
+            }
         }
 
         /// <summary>The flash where the blow lands and the sparks it throws on.</summary>
@@ -149,6 +163,50 @@ namespace Trial.Battle
             {
                 float m = (22f + far * Out(t)) * size, half = length * (1f - 0.75f * t) * size / 2f;
                 Line(mesh, hit, angle + Radians(deg), m - half, m + half, 3.6f * (1f - 0.7f * t) * size, Needle, 1f - t * t);
+            }
+        }
+
+        /// <summary>A thrown blade `share` of its way from `from` to `to` (the prototype's cut.js, dart).</summary>
+        public static void BuildDart(StagePoint from, StagePoint to, float share, CutMesh mesh)
+        {
+            mesh.Clear();
+            var at = new StagePoint(Lerp(from.X, to.X, share), Lerp(from.Y, to.Y, share));
+            Line(mesh, at, (float)Math.Atan2(to.Y - from.Y, to.X - from.X), -150f, 34f, 11f, Needle, 1f);
+        }
+
+        public const float SplashMs = 760f, SplashW = 620f, SplashH = 520f;
+
+        /// <summary>
+        /// Water that bursts up from the floor at `feet`: a few columns that rise and sink, and drops thrown out of them. The
+        /// prototype's big splash (command-battle/game/water.js, splash) with its chances fixed, and lower, for the smaller figures here.
+        /// </summary>
+        public static void BuildSplash(StagePoint feet, float ms, CutMesh mesh)
+        {
+            mesh.Clear();
+            if (ms < 0f || ms >= SplashMs) return;
+            // Each stream lies along the way its water was thrown, so that it bends over and falls: a straight one reads as a spike of ice.
+            for (int k = 0; k < 11; k++)
+            {
+                float aside = (k - 5f) / 5f, now = (ms - k * 29 % 40) / 1000f;
+                float up = 1700f * (1f - 0.42f * Math.Abs(aside)) * (0.74f + k * 7 % 5 * 0.065f), vx = aside * 230f + (k * 13 % 7 - 3f) * 14f;
+                float lands = up / 2600f, head = Math.Min(now, lands), tail = Math.Max(0f, now - 0.17f);
+                if (head - tail <= 0.01f) continue;
+                StagePoint Way(float u)
+                {
+                    float s = Lerp(tail, head, u);
+                    return new StagePoint(feet.X + aside * 70f + vx * s, feet.Y - up * s + 2600f * s * s);
+                }
+                Ribbon(mesh, Way, 0f, 1f, (7f + k * 5 % 4 * 2f) * (1f - 0.9f * ms / SplashMs), Stream, Flow, Unit(1.7f - 2.4f * ms / SplashMs), 1);
+            }
+            for (int k = 0; k < 44; k++)
+            {
+                float s = (ms - k * 17 % 50) / 1000f;
+                if (s <= 0f) continue;
+                float way = k * 37 % 89 / 44f - 1f, up = 1150f * (0.3f + 0.7f * (k * 53 % 97 / 96f));
+                float vx = way * 300f, x = feet.X + way * 110f + vx * s, y = feet.Y - up * s + 1500f * s * s, vy = -up + 3000f * s;
+                if (y > feet.Y) continue;
+                float l = Math.Max(5f, Math.Min(30f, 0.022f * (float)Math.Sqrt(vx * vx + vy * vy)));
+                Line(mesh, new StagePoint(x, y), (float)Math.Atan2(vy, vx), -l, 0f, 5f + k % 4 * 2f, Leaf, Unit(1.3f - 1.3f * ms / SplashMs));
             }
         }
 

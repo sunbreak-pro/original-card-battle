@@ -230,7 +230,7 @@ namespace Depiction.Bridge
             CommandDef def = CommandCatalog.Get(id);
             (entry.Icon, entry.Number) = CommandBattleSource.BadgeOf(def, CommandLoop.AtRest(id, RankOf(id), LineageCatalog.Get(lineage).Stance), def.Move);
             entry.Held = MayTake(lineage, id, _found);
-            if (_lapsed.Contains(id)) entry.Condition = CommandText.ConditionOf(id);
+            if (!entry.Held && _lapsed.Contains(id)) entry.Condition = CommandText.ConditionOf(id);
             int uses = _uses != null && _uses.TryGetValue(id, out int n) ? n : 0;
             entry.New = uses == 0 && _found != null && _found.Contains(id) && def.ChainId == null;
             entry.ToGrow = CommandRules.UsesToGrow.Where(need => need > uses).Select(need => need - uses).FirstOrDefault();

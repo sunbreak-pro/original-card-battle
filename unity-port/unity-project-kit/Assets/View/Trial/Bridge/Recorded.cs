@@ -76,7 +76,7 @@ namespace Trial.Bridge
         {
             "E.StartEncounter", "E.Return", "E.Abandon", "E.Learn", "E.Raise", "E.Train", "E.CloseResult", "E.ShowTaken", "E.CloseTaken", "E.Inherit",
             "E.TakeShards", "E.TakeItem", "E.LearnChain", "E.ChooseCommands",
-            "E.LightLantern", "E.RestAtFire", "E.PullSword", "E.Wake", "E.PourLight", "E.LightMark", "E.PlaceEmber", "E.StockSupply", "E.ReadMove",
+            "E.LightLantern", "E.RestAtFire", "E.PullSword", "E.Wake", "E.PourLight", "E.LightMark", "E.PlaceEmber", "E.StockSupply", "E.ReadMove", "E.PackSupplies", "E.Overlook", "E.SeeBossWay",
             "S.Step", "S.Jump", "S.UseConsumable", "S.Act", "S.Escape", "S.Toggle", "S.OpenTraining", "S.PutOffTraining",
             "B.StartNext", "B.Finish",
             "C.AdvanceAuto", "C.EndTurn", "C.TryPlay", "C.TakeFreeStep", "C.UseItem",
@@ -143,6 +143,9 @@ namespace Trial.Bridge
             table.Add("E", "PlaceEmber", (c, a) => c.Expedition.PlaceEmber(a.String(0), a.Enum<DreamFacility>(1)));
             table.Add("E", "StockSupply", (c, a) => c.Expedition.StockSupply(a.String(0)));
             table.Add("E", "ReadMove", (c, a) => c.Expedition.ReadMove(a.String(0)));
+            table.Add("E", "PackSupplies", (c, a) => c.Expedition.PackSupplies(IdsOf(a.String(0)), IdsOf(a.String(1))));
+            table.Add("E", "Overlook", (c, a) => c.Expedition.Overlook(a.Int(0)));
+            table.Add("E", "SeeBossWay", (c, a) => c.Expedition.SeeBossWay());
             table.Add("E", "CloseResult", (c, a) => c.Expedition.CloseResult());
             table.Add("E", "ShowTaken", (c, a) => c.Expedition.ShowTaken(ReceiptOf(a)));
             table.Add("E", "CloseTaken", (c, a) => c.Expedition.CloseTaken());
@@ -329,7 +332,7 @@ namespace Trial.Bridge
             return r;
         }
 
-        // ---- 灰の夢 (Expedition.Dream.cs): a refused call changes nothing, so it is not logged ----
+        // ---- 灰の夢 and 旅の拠点 (Expedition.Dream.cs, Expedition.Camp.cs): a refused call changes nothing, so it is not logged ----
 
         private bool Dreamt(bool done, string method, params object[] args)
         {
@@ -346,6 +349,10 @@ namespace Trial.Bridge
         public bool PlaceEmber(string bossId, DreamFacility facility) => Dreamt(Raw.PlaceEmber(bossId, facility), "PlaceEmber", bossId, facility);
         public bool StockSupply(string itemId) => Dreamt(Raw.StockSupply(itemId), "StockSupply", itemId);
         public bool ReadMove(string enemyId) => Dreamt(Raw.ReadMove(enemyId), "ReadMove", enemyId);
+        public bool PackSupplies(IReadOnlyList<string> tools, IReadOnlyList<string> consumables) =>
+            Dreamt(Raw.PackSupplies(tools, consumables), "PackSupplies", string.Join(",", tools), string.Join(",", consumables));
+        public bool Overlook(int nodeId) => Dreamt(Raw.Overlook(nodeId), "Overlook", nodeId);
+        public bool SeeBossWay() => Dreamt(Raw.SeeBossWay(), "SeeBossWay");
 
         public bool CloseResult()
         {
@@ -382,6 +389,7 @@ namespace Trial.Bridge
 
         // ---- reads (not logged) ----
 
+        public bool AtCamp => Raw.AtCamp;
         public IReadOnlyList<CardInstance> Deck => Raw.Deck;
         public IReadOnlyCollection<string> Owned => Raw.Owned;
         public CommandKit Commands => Raw.Commands;
@@ -592,6 +600,12 @@ namespace Trial.Bridge
         public int PendingJumpSlot => Raw.PendingJumpSlot;
         public bool TrainingWaiting => Raw.TrainingWaiting;
         public bool InDream => Raw.InDream;
+        public bool AtCamp => Raw.AtCamp;
+        public bool IsFirstCamp => Raw.IsFirstCamp;
+        public int Overlooked => Raw.Overlooked;
+        public bool SawBossWay => Raw.SawBossWay;
+        public IReadOnlyList<int> ScenesInSight => Raw.ScenesInSight;
+        public bool CanSeeBossWay => Raw.CanSeeBossWay;
         public Func<int> TechniquesToLearn => Raw.TechniquesToLearn;
         public Overlay OpenOverlay => Raw.OpenOverlay;
         public PendingEventInfo PendingEvent => Raw.PendingEvent;

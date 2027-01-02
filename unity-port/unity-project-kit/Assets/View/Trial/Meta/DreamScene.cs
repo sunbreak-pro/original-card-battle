@@ -1,5 +1,4 @@
-// 灰の夢 (CAMP_FACILITIES_DESIGN.md §7): the plain of ash with the fire, the ring of swords, 灯の石板, the shades in the mist and
-// the buildings the 火種 opened. A place pressed opens its card, the stone its own screen (StoneView). What stands where, the
+// 灰の夢 (CAMP_FACILITIES_DESIGN.md §7): the plain of ash with the fire, the ring of swords, 灯の石板 and the shades in the mist. A place pressed opens its card, the stone its own screen (StoneView). What stands where, the
 // words and what a button does are Trial.Bridge's DreamTable; what the explorer may do is DreamStay's.
 using System;
 using System.Collections.Generic;
@@ -15,10 +14,6 @@ namespace Trial.Meta
 {
     public sealed class DreamScene : IScene
     {
-        private const string PinCss = "box-sizing: border-box; background: rgba(17,18,21,.85); border: 1px solid #8c8a82;";
-        private const string PinHotCss = "box-sizing: border-box; background: rgba(17,18,21,.95); border: 2px solid #f4f2ea;";
-        private const string PinCallCss = "box-sizing: border-box; background: #e8a84c; border: 1px solid #fff3d6; box-shadow: 0 0 0 4px rgba(232,168,76,.35);";
-
         private readonly DreamCtx _ctx;
         private readonly DreamStay _stay;
         private readonly MetaSound _sound;
@@ -30,6 +25,7 @@ namespace Trial.Meta
         private readonly Action _popKeys;
         private readonly List<UiNode> _breathing = new List<UiNode>();
         private DreamCardView _card;
+        private RectTransform _pins;
         private StoneView _stone;
         private bool _alive = true, _busy;
 
@@ -56,13 +52,11 @@ namespace Trial.Meta
 
         private void Draw()
         {
-            _scope.Clear();
             Ui.Clear(_plain);
             _breathing.Clear();
             _header.SetHp(_stay.Hp, _stay.MaxHp);
             _header.SetStamina(_stay.Stamina, _stay.MaxStamina);
             _header.SetLight(HeaderBand.LightOf(_stay.Dream));
-            foreach (Focusable f in _header.Focusables) _scope.Add(f);
 
             BoxGraphic.Make(_plain, "background: #0b0c0e;", 0f, 0f, MetaUtil.W, MetaUtil.H, "ground");
             IReadOnlyList<DreamPicture> pictures = DreamTable.Pictures(_stay);
@@ -79,13 +73,18 @@ namespace Trial.Meta
             if (hero) hero.color = Materials.VertexColor(new Rgba(DreamTable.HeroBrightness, DreamTable.HeroBrightness, DreamTable.HeroBrightness, 1f));
             BoxGraphic.Make(_plain, "background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 80%, rgba(0,0,0,.6) 100%);", 0f, 0f, MetaUtil.W, MetaUtil.H, "dusk");
 
-            DreamSpot? called = DreamTable.Called(_stay);
-            foreach (DreamPlace place in DreamTable.Places(_stay.Dream)) DrawPlace(place, place.Spot == called);
+            DrawPins();
+        }
 
-            TextStyle hint = StoneArt.Body(24f, StoneArt.Ink).WithShadows(new TextShadow(0f, 0f, 8f, Rgba.Hex(0x000000)), new TextShadow(0f, 2f, 8f, Rgba.Hex(0x000000)));
-            string words = DreamTable.HintOf(_stay);
-            float w = Ocb.TextWidth(words, hint) + 2f;
-            Label.Make(_plain, words, hint, (MetaUtil.W - w) / 2f, 1026f, w, hint.LineHeight);
+        private void DrawPins()
+        {
+            _scope.Clear();
+            foreach (Focusable f in _header.Focusables) _scope.Add(f);
+            if (_pins) Ui.Remove(_pins);
+            DreamSpot? called = DreamTable.Called(_stay);
+            _pins = Ui.Div(_plain, "pins", 0f, 0f, MetaUtil.W, MetaUtil.H);
+            foreach (DreamPlace place in DreamTable.Places)
+                PlacePin.Lay(_pins, place.Name, place.Art, place.Hit, place.PinX, place.PinY, place.Spot == called, DreamTable.LeftAt(place.Spot, _stay), () => DreamTable.LineOf(place.Spot, _stay), _scope, () => Open(place.Spot), () => _card == null && _stone == null);
         }
 
         // Between the stone's lights and the swords, as the pictures are ordered.
@@ -108,29 +107,12 @@ namespace Trial.Meta
             foreach (UiNode n in _breathing) if (n) n.Opacity = o;
         }
 
-        private void DrawPlace(DreamPlace place, bool called)
-        {
-            TextStyle name = StoneArt.Display(25f, called ? StoneArt.Paper : StoneArt.Ink);
-            float tw = Ocb.TextWidth(place.Name, name), w = tw + 36f, h = 48f;
-            BoxGraphic pin = BoxGraphic.Make(_plain, called ? PinCallCss : PinCss, place.PinX - w / 2f, place.PinY - h / 2f, w, h, "pin");
-            Label.Make(pin.rectTransform, place.Name, name, (w - tw) / 2f, (h - name.LineHeight) / 2f, tw + 2f, name.LineHeight);
-            void Light(bool on) => pin.SetCss(called ? PinCallCss : on ? PinHotCss : PinCss);
-            void Press() => Open(place.Spot);
-            RectTransform hit = Ui.Div(_plain, "place " + place.Spot, place.Hit.X, place.Hit.Y, place.Hit.W, place.Hit.H);
-            foreach (ClickArea area in new[] { ClickArea.On(hit), ClickArea.On(pin) })
-            {
-                area.HoverChanged += Light;
-                area.Click += _ => Press();
-            }
-            _scope.Add(pin.rectTransform, Press, Light, () => _card == null && _stone == null);
-        }
-
         // ================================================================================ the cards
 
         private void Open(DreamSpot spot)
         {
             if (_busy || _card != null || _stone != null) return;
-            DreamCard card = DreamTable.CardOf(spot, _stay, _ctx.Supplies?.Invoke());
+            DreamCard card = DreamTable.CardOf(spot, _stay);
             if (card == null) OpenStone();
             else Show(spot, card);
         }
@@ -138,15 +120,19 @@ namespace Trial.Meta
         private void Show(DreamSpot spot, DreamCard card)
         {
             _sound.Play("uiClick");
-            CloseCard();
-            _card = new DreamCardView(_over, card, _clock, _sound, (button, chosen) => Pressed(spot, button, chosen), CloseCard);
+            _card = new DreamCardView(_over, card, _ctx.EnemyPicture, _clock, _sound, (button, chosen) => Pressed(spot, button, chosen), CloseCard);
+            HidePins();
         }
 
         private void CloseCard()
         {
             _card?.Destroy();
             _card = null;
+            if (_alive) DrawPins();
         }
+
+        /// <summary>The places' names stand back while a card is read; closing it draws them anew, with what is left to do.</summary>
+        private void HidePins() => UiNode.Of(_pins).Visible = false;
 
         private void Pressed(DreamSpot spot, DreamButton button, IReadOnlyList<string> chosen)
         {
@@ -162,8 +148,6 @@ namespace Trial.Meta
                     Show(DreamSpot.Swords, _stay.Keepable.Count > 0 ? DreamTable.Keep(_stay) : DreamTable.CardOf(DreamSpot.Swords, _stay));
                     break;
                 case DreamGo.Stone: Open(DreamSpot.Stone); break;
-                case DreamGo.Journal: OpenJournal(); break;
-                case DreamGo.Table: Leave(_ctx.OnTable); break;
                 case DreamGo.Practice: Leave(() => _ctx.OnPractice?.Invoke(chosen[0])); break;
                 case DreamGo.Wake: Leave(_ctx.OnWake); break;
             }
@@ -172,6 +156,7 @@ namespace Trial.Meta
         private void OpenStone()
         {
             _sound.Play("uiClick");
+            HidePins();
             _stone = new StoneView(_over, _stay, _clock, _sound, () => _header.SetHp(_stay.Hp, _stay.MaxHp), () => _header.SetStamina(_stay.Stamina, _stay.MaxStamina), () => _header.SetLight(HeaderBand.LightOf(_stay.Dream)), () =>
             {
                 _stone?.Destroy();
@@ -219,6 +204,10 @@ namespace Trial.Meta
                 case "j":
                 case "J":
                     if (!e.Repeat) OpenJournal();
+                    return true;
+                case "i":
+                case "I":
+                    if (!e.Repeat) HeaderShelf.OpenPack();
                     return true;
                 case "t":
                 case "T":

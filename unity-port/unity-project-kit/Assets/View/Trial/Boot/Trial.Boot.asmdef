@@ -12,6 +12,7 @@
         "Trial.Battle.Flow",
         "Trial.Battle",
         "Trial.Explore",
+        "Trial.Header",
         "Trial.Meta",
         "BattleCore",
         "DungeonCore",

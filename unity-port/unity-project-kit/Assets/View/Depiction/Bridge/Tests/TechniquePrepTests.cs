@@ -62,16 +62,16 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void AKeptArrangement_LosesOnlyWhatAFallPutOutOfUse()
         {
-            var prep = new TechniquePrep("iron", found: new[] { "drop", "kesa" });
+            var prep = new TechniquePrep("iron", found: new[] { "drop", "knot" });
             string first = prep.Seats.First(id => id != null);
             prep.Stand(first, 11);
             string[] kept = prep.Seats.ToArray();
-            var after = new TechniquePrep("iron", prep.Kept, found: new string[0], lapsed: new[] { "drop", "kesa" });
-            Assert.That(after.Techniques, Is.EquivalentTo(LineageCatalog.Get("iron").First));
+            var after = new TechniquePrep("iron", prep.Kept, found: new string[0], lapsed: new[] { "drop", "knot" });
+            Assert.That(after.Techniques, Is.EquivalentTo(LineageCatalog.DeckOf(LineageCatalog.Get("iron"), new string[0])));
             Assert.That(after.Seats[11], Is.EqualTo(first));
             for (int i = 0; i < kept.Length; i++)
-                if (kept[i] != null && kept[i] != "drop" && kept[i] != "kesa") Assert.That(after.Seats[i], Is.EqualTo(kept[i]), "place " + i);
-            Assert.That(Roles.SelectMany(after.OutOfUse).Select(t => t.Id), Is.EquivalentTo(new[] { "drop", "kesa" }));
+                if (kept[i] != null && kept[i] != "drop" && kept[i] != "knot") Assert.That(after.Seats[i], Is.EqualTo(kept[i]), "place " + i);
+            Assert.That(Roles.SelectMany(after.OutOfUse).Select(t => t.Id), Is.EquivalentTo(new[] { "drop", "knot" }));
         }
 
         [Test]
@@ -79,19 +79,19 @@ namespace Depiction.Bridge.Tests
         {
             LineageDef iron = LineageCatalog.Get("iron");
             var prep = new TechniquePrep("iron", found: new[] { "drop" });
-            Assert.That(prep.Techniques, Is.EquivalentTo(iron.First.Append("drop")));
+            Assert.That(prep.Techniques, Is.EquivalentTo(iron.First.Concat(new[] { "drop", "sweep", "focus" })));
             Assert.That(prep.Toggle("draw") || prep.Stand("draw", 11), Is.False);
             SchoolEntry school = prep.Schools.Single(s => s.Id == "iron");
             Assert.That((school.Techniques, school.AllTechniques), Is.EqualTo((8, 10)));
-            Assert.That(Roles.SelectMany(prep.InHand).Select(t => t.Id), Is.EquivalentTo(new[] { "pommel", "brush", "brace", "iron", "parry", "deflect", "walk", "drop" }));
-            Assert.That(Roles.Sum(prep.Unfound), Is.EqualTo(2 + 6));
+            Assert.That(Roles.SelectMany(prep.InHand).Select(t => t.Id), Is.EquivalentTo(new[] { "pommel", "brush", "brace", "iron", "parry", "deflect", "walk", "drop" }.Concat(LineageCatalog.Start)));
+            Assert.That(Roles.Sum(prep.Unfound), Is.EqualTo(2 + 3));
             Assert.That(Roles.SelectMany(prep.InHand).Where(t => t.New).Select(t => t.Id), Is.EqualTo(new[] { "drop" }), "found and not used yet");
-            Assert.That(prep.Common.Where(t => t.Held), Is.Empty, "no 流派 starts with a common one");
-            Assert.That(new TechniquePrep("iron", found: new[] { "kesa" }).Common.Where(t => t.Held).Select(t => t.Id), Is.EqualTo(new[] { "kesa" }));
-            Assert.That(CommandText.FeatsLeft(new[] { "kesa", "drop" }), Has.Count.EqualTo(5).And.None.Contains("倒す"));
+            Assert.That(prep.Common.Where(t => t.Held).Select(t => t.Id), Is.EquivalentTo(LineageCatalog.Start));
+            Assert.That(new TechniquePrep("iron", found: new[] { "knot" }).Common.Where(t => t.Held).Select(t => t.Id), Does.Contain("knot"));
+            Assert.That(CommandText.FeatsLeft(new[] { "knot", "drop" }), Has.Count.EqualTo(2).And.None.Contains("倒す"));
 
             var kept = new Dictionary<string, IReadOnlyList<string>> { ["iron"] = new TechniquePrep("iron").Seats };
-            Assert.That(new TechniquePrep("iron", kept, found: new[] { "drop" }).Seats, Is.EqualTo(prep.Seats), "places holding what is not in hand are filled anew");
+            Assert.That(new TechniquePrep("iron", kept, found: new[] { "drop" }).Seats, Is.EquivalentTo(prep.Seats), "places holding what is not in hand are filled anew");
         }
 
         [Test]
@@ -205,7 +205,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(prep.Schools.Select(s => s.Id), Is.EqualTo(CommandKit.All.Select(l => l.Id)));
             Assert.That(prep.Schools.All(s => s.Name.Length > 0 && s.StanceName.Length > 0 && s.Stance.Length > 0), Is.True);
             Assert.That((prep.Schools[0].Found, prep.Schools[0].Chains), Is.EqualTo((1, 9)));
-            TechniqueEntry kesa = new TechniquePrep("iron").Common[0];
+            TechniqueEntry kesa = new TechniquePrep("iron").Mine("kesa");
             Assert.That((kesa.Name, kesa.Role), Is.EqualTo(("袈裟斬り", CommandRole.Attack)));
             Assert.That(kesa.Text, Does.EndWith("間合い 0〜2"));
         }

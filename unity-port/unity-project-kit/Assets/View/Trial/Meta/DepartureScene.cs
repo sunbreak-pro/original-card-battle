@@ -130,14 +130,7 @@ namespace Trial.Meta
             DeparturePack.Open(ctx.LifeStart, ctx.Owned, ctx.OwnsCatalogue, ctx.SavedDeck, ReadDraft(DepartureDraft.IdOf(ctx.LifeStart)),
                 ctx.Commands && ctx.LifeStart != null ? Life.RecordOf(ctx.LifeStart).Dream : null);
 
-        /// <summary>The names of what the explorer sets out with as the table last left it, the tools first.</summary>
-        public static IReadOnlyList<string> Carried(DepartureCtx ctx)
-        {
-            DepartureBuilder supplies = PackOf(ctx).Supplies;
-            return supplies.Tools.Concat(supplies.Consumables).Select(global::Exploration.ExplorationText.ItemName).ToList();
-        }
-
-        /// <summary>Sets out with that, without the table: how the explorer wakes from 灰の夢.</summary>
+        /// <summary>Sets out with that pack, without the table: how the explorer wakes from 灰の夢.</summary>
         public static void SetOutAsPacked(DepartureCtx ctx)
         {
             DepartureChoice choice = PackOf(ctx).Choice();
@@ -1158,6 +1151,7 @@ namespace Trial.Meta
                 return true;
             }
             if ((e.Key == "j" || e.Key == "J") && _ctx.OnJournal != null) { if (!e.Repeat) OpenJournal(); return true; }
+            if (e.Key == "i" || e.Key == "I") { if (!e.Repeat) HeaderShelf.OpenPack(); return true; }
             if (e.Key == "Enter" && KeyboardFocus()) return false;
             if (e.Key == "Enter") { if (_supplies.CanSetOut(_deck)) SetOut(); else _sound.Play("refusal"); return true; }
             if (_suppliesOnly) return false;

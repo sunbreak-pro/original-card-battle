@@ -293,6 +293,9 @@ namespace Exploration
         /// <summary>An earlier walk entered the place, and this one has not.</summary>
         public bool Remembered { get; init; }
 
+        /// <summary>What is hidden in the scene was seen from 最初の拠点 (ExplorationSession.Overlooked).</summary>
+        public bool Overlooked { get; init; }
+
         /// <summary>The landmark on the place (WildPlace.Mark); -1 outside a wood.</summary>
         public int Mark { get; init; } = -1;
 
@@ -708,6 +711,9 @@ namespace Exploration
         /// one way in (StepOption.StartsBattle) and Enter start the battle, and no other node can be walked to yet.
         /// </summary>
         public bool AwaitsEntryBattle { get; init; }
+
+        /// <summary>旅の拠点's mark beside the entry, on which the explorer stands until the entry's battle begins; null where there is none.</summary>
+        public CampMark Camp { get; init; }
 
         /// <summary>
         /// The map takes input only while no card covers it. The carried items, the band and

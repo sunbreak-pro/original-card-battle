@@ -782,7 +782,7 @@ namespace Trial.Battle
         private void FloatEffect(EffectId id, StagePoint at, string text, FxRole role, float size, FloatOpts o)
         {
             if (!_switches.IsOn(id)) return;
-            Safe(() => _field.FloatText(at, text, role, size, o)).Forget();
+            Safe(() => _field.FloatText(_field.Seen(at), text, role, size, o)).Forget();
         }
 
         /// <summary>Scene addition (review): a float stops 8 px under every omen badge standing over its path.</summary>
@@ -827,7 +827,7 @@ namespace Trial.Battle
             return () =>
             {
                 FigureGeom g = Figure(side, unit);
-                return g != null ? g.X : (float?)null;
+                return g != null ? _field.Seen(new StagePoint(g.X, g.Chest.Y)).X : (float?)null;
             };
         }
 
@@ -836,9 +836,12 @@ namespace Trial.Battle
         private StagePoint PileMiddle(PileKind kind) => _env.Geom.PileMiddle != null ? _env.Geom.PileMiddle(kind) : default;
 
         // js: scenes/battle/player.js:443
+        private CutRun _run;
+
         private void BeginPlan(DepictionEvent ev)
         {
             _planned = new List<EffectStep>(EffectPlan.StepsOf(ev));
+            _run = CutRun.Of(ev);
             _plannedEvent = ev;
             _budget = 2;
             _essentialLeft = Math.Min(_budget, EssentialSoundsOf(ev));
@@ -1508,6 +1511,11 @@ namespace Trial.Battle
         // js: scenes/battle/player.js:1038
         private async Promise PlayCue(DepictionEvent ev, Cue cue)
         {
+            if (_run != null && _run.Has(cue))
+            {
+                if (cue == _run.Swings[0]) await Cuts(ev, _run);
+                return;
+            }
             UnitSide T = cue.Target;
             // The enemy of the exchange (Cue.Unit); the target's unit when the target is an enemy.
             int foe = UnitOf(cue);
@@ -1901,6 +1909,11 @@ namespace Trial.Battle
         private async Promise Attack(DepictionEvent ev, Cue cue, StagePoint chest, StagePoint numberAt, FloatOpts under)
         {
             if (!cue.Source.HasValue) _env.Log.Error("[battle] event " + Str(ev.Order) + ": Slash cue has no Source");
+            if (cue.Burst)
+            {
+                await Burst(cue, numberAt, under);
+                return;
+            }
             UnitSide source = EffectPlan.AttackerOf(cue);
             bool byPlayer = source == UnitSide.Player;
             bool strong = EffectStrength.IsStrong(cue.Intensity);
@@ -1922,7 +1935,7 @@ namespace Trial.Battle
             if (cue.TraitAccent) Effect(EffectId.TraitAccent, () => _field.TraitAccent(T, Ms(EffectId.TraitAccent), tu)).Forget();
             // The action sound of an enemy blow is its system's hit; a player's card already sounded on release.
             if (!byPlayer && !WithCommands) SfxBudget(HitSound(cue.System), true);   // the command battle sounded the enemy at its windup
-            await HoldBeat(EffectId.StrikeShape, () => _field.Strike(T, new StrikeOpts { ByPlayer = byPlayer, System = cue.System, Intensity = cue.Intensity, Ms = Ms(EffectId.StrikeShape), Unit = tu, Source = su }), null);
+            await HoldBeat(EffectId.StrikeShape, () => _field.Strike(T, new StrikeOpts { ByPlayer = byPlayer, System = cue.System, Intensity = cue.Intensity, Ms = Ms(EffectId.StrikeShape), Unit = tu, Source = su, Upward = byPlayer && TechniqueMotions.Upward(_motion, 0) }), null);
             EffectId stop = strong ? EffectId.HitStopStrong : EffectId.HitStop;
             _field.Freeze(source, BattlePacing.FreezeMs(strong, _switches), su);
             await HoldBeat(stop, () => _clock.Wait(Ms(stop)), null);
@@ -1945,6 +1958,137 @@ namespace Trial.Battle
                 await HoldBeat(EffectId.AttackReturn, () => _field.ReturnHome(source, Ms(EffectId.AttackReturn)), () => _field.SnapHome(source));
             }
             else if (byPlayer) _field.SetPose(source, FigurePose.Idle);
+        }
+
+        /// <summary>The drops on an enemy burst: a push of water out of it and its number, the player standing as he is.</summary>
+        private async Promise Burst(Cue cue, StagePoint numberAt, FloatOpts under)
+        {
+            int unit = UnitOf(cue);
+            await HoldBeat(EffectId.StrikeShape, () => _field.Splash(unit, Ms(EffectId.StrikeShape)), null);
+            Sfx(TechniqueSounds.Common(StrikeSystem.Strike, false));
+            FloatEffect(EffectId.DamageNumber, new StagePoint(numberAt.X + 60f, numberAt.Y - 60f), Str(HpLostOf(_hud.Status(UnitSide.Enemy, unit), cue)), FxRole.Omen, BattleLayout.NumberFont(cue.Intensity), Copy(under));
+            Effect(EffectId.HitFlash, () => _field.Flash(UnitSide.Enemy, FxRole.White, Ms(EffectId.HitFlash), unit)).Forget();
+            Reel(UnitSide.Enemy, false, unit);
+            await DrainHp(UnitSide.Enemy, cue.HpAfter, unit);
+        }
+
+        /// <summary>Where the numbers of the cuts before the last one rise from, beside and over the chest (the prototype's game.js, strikes).</summary>
+        private static readonly StagePoint[] CutNumbers = { new StagePoint(-90f, -30f), new StagePoint(40f, -90f), new StagePoint(-40f, -150f), new StagePoint(100f, 10f) };
+
+        /// <summary>A thrown blade is this long on its way.</summary>
+        private const float DartMs = 110f;
+
+        /// <summary>
+        /// The blows of a technique within its one motion (CutRun): he steps in once, each cut lands as the blade comes round, on
+        /// every enemy it reaches at once and with its own number, and he steps back after the last.
+        /// </summary>
+        private async Promise Cuts(DepictionEvent ev, CutRun run)
+        {
+            Cue first = run.Swings[0];
+            bool strong = EffectStrength.IsStrong(first.Intensity);
+            float shape = Ms(EffectId.StrikeShape);
+            await HoldBeat(EffectId.AttackLunge, () => _field.Lunge(UnitSide.Player, L.LungePx, Ms(EffectId.AttackLunge), -1), () => _field.SetPose(UnitSide.Player, FigurePose.Act));
+            await HoldBeat(EffectId.StrikeShape, () =>
+            {
+                if (run.Throws) Fly(ev, run, 0, shape);   // his arm is still back before the blow's own beat
+                return Shapes(ev, run, 0, shape);
+            }, null);
+            _field.Freeze(UnitSide.Player, run.Several ? CutRun.PauseMs : BattlePacing.FreezeMs(strong, _switches));
+            await HoldBeat(strong ? EffectId.HitStopStrong : EffectId.HitStop, () => _clock.Wait(Ms(strong ? EffectId.HitStopStrong : EffectId.HitStop)), null);
+            if (run.Several)
+            {
+                Land(ev, run, 0, strong);
+                // Every cut is timed from the first, or each wait's last frame would push the next one back; and the last number
+                // waits for its light, whichever of the two a slow frame holds up.
+                var lastCut = new PromiseSource();
+                bool plays = false;
+                float began = _clock.Now, due = 0f;
+                await HoldBeat(EffectId.CutRun, async () =>
+                {
+                    plays = true;
+                    for (int k = 1; k < run.Count; k++)
+                    {
+                        float gap = run.GapMs(k);
+                        due += gap;
+                        if (run.Throws) Fly(ev, run, k, Math.Min(DartMs, gap));
+                        await _clock.Wait(Math.Max(0f, due - shape - (_clock.Now - began)));
+                        if (!_alive) return;
+                        await Shapes(ev, run, k, Math.Min(shape, gap));
+                        if (!_alive) return;
+                        if (k == run.Count - 1)
+                        {
+                            lastCut.TryResolve();
+                            return;
+                        }
+                        _field.Freeze(UnitSide.Player, CutRun.PauseMs);
+                        Land(ev, run, k, strong);
+                    }
+                }, () => { for (int k = 1; k < run.Count - 1; k++) Land(ev, run, k, strong); });
+                if (!_alive) return;
+                if (plays) await lastCut.Promise;
+                if (!_alive) return;
+                _field.Freeze(UnitSide.Player, BattlePacing.FreezeMs(strong, _switches));
+            }
+            Land(ev, run, run.Count - 1, strong);
+            if (strong) Effect(EffectId.ScreenShake, () => _field.ShakeArena(Ms(EffectId.ScreenShake))).Forget();
+            List<IStatusPanel> panels = run.Swings.Select(s => _hud.Status(UnitSide.Enemy, UnitOf(s))).ToList();
+            await HoldBeat(EffectId.HpDrain, () => _clock.Wait(Ms(EffectId.HpDrain)), null, 1,
+                () => { foreach (IStatusPanel s in panels) Effect(EffectId.HpTrail, () => s.AnimateTrail(Ms(EffectId.HpTrail)), () => s.SnapTrail()).Forget(); });
+            if (EffectPlan.MoveFollows(ev, run.Last)) _field.SetPose(UnitSide.Player, FigurePose.Idle);
+            else await HoldBeat(EffectId.AttackReturn, () => _field.ReturnHome(UnitSide.Player, Ms(EffectId.AttackReturn)), () => _field.SnapHome(UnitSide.Player));
+        }
+
+        /// <summary>The light of the `cut`-th cut on every enemy it lands on; ends as it lands.</summary>
+        private Promise Shapes(DepictionEvent ev, CutRun run, int cut, float ms)
+        {
+            foreach (Cue swing in run.Swings)
+            {
+                if (CutRun.LandingOf(ev, swing, cut) == null) continue;
+                _field.Strike(UnitSide.Enemy, new StrikeOpts
+                {
+                    ByPlayer = true, System = swing.System, Intensity = swing.Intensity, Ms = ms, Unit = UnitOf(swing), Cut = cut, Upward = TechniqueMotions.Upward(run.Motion, cut),
+                }).Forget();
+            }
+            return _clock.Wait(ms);
+        }
+
+        private void Fly(DepictionEvent ev, CutRun run, int cut, float ms)
+        {
+            if (!_alive) return;
+            foreach (Cue swing in run.Swings)
+                if (CutRun.LandingOf(ev, swing, cut) != null) _field.Throw(UnitOf(swing), cut, ms).Forget();
+        }
+
+        /// <summary>The `cut`-th cut lands: its sound once, and on each enemy its Guard, its number and its HP.</summary>
+        private void Land(DepictionEvent ev, CutRun run, int cut, bool strong)
+        {
+            bool last = cut == run.Count - 1;
+            if (_voice != null) Sfx(_voice.Cut(last, run.Swings[0].System, last && strong));
+            foreach (Cue swing in run.Swings)
+            {
+                if (!(CutRun.LandingOf(ev, swing, cut) is CutLanding landed)) continue;
+                int unit = UnitOf(swing);
+                IStatusPanel S = _hud.Status(UnitSide.Enemy, unit);
+                if (landed.Blocked)
+                {
+                    S.SetGuard(landed.GuardAfter);
+                    if (landed.GuardAfter == 0) Effect(EffectId.GuardBreak, () => S.CrackGuard(Ms(EffectId.GuardBreak))).Forget();
+                    else Safe(() => S.PopGuard(landed.GuardAfter, 260)).Forget();
+                    if (landed.Damage <= 0) Sfx(landed.GuardAfter == 0 ? "guardBreak" : "hitGuard");
+                    if (last || landed.GuardAfter == 0) Effect(EffectId.GuardBlock, () => _field.ShieldBlock(UnitSide.Enemy, Ms(EffectId.GuardBlock), unit, landed.GuardAfter == 0)).Forget();
+                }
+                if (landed.Damage <= 0) continue;
+                FigureGeom fig = Figure(UnitSide.Enemy, unit) ?? new FigureGeom { Chest = new StagePoint(960, 423), Head = new StagePoint(960, 380) };
+                FloatOpts under = UnderBadges(new FloatOpts { Track = TrackOf(UnitSide.Enemy, unit), Rise = Math.Max(0f, fig.Chest.Y - fig.Head.Y) });
+                StagePoint beside = last ? new StagePoint(run.Several ? 30f : 0f, 0f) : CutNumbers[cut % CutNumbers.Length];
+                int lost = Math.Min(landed.Damage, Math.Max(0, S.Hp - landed.HpAfter));
+                FloatEffect(EffectId.DamageNumber, new StagePoint(fig.Chest.X + beside.X, fig.Chest.Y + beside.Y), Str(lost > 0 ? lost : landed.Damage), FxRole.Omen, BattleLayout.NumberFont(swing.Intensity), under);
+                Effect(EffectId.HitFlash, () => _field.Flash(UnitSide.Enemy, FxRole.White, Ms(EffectId.HitFlash), unit)).Forget();
+                Reel(UnitSide.Enemy, last && strong, unit);
+                float ms = last ? Ms(EffectId.HpDrain) : Math.Min(Ms(EffectId.HpDrain), run.GapMs(cut + 1));
+                if (_switches.IsOn(EffectId.HpDrain)) Safe(() => S.AnimateHp(landed.HpAfter, ms)).Forget();
+                else S.SetHpKeepingTrail(landed.HpAfter);
+            }
         }
 
         /// <summary>The sound of the player's blow as it lands: its technique's own, or its weapon's.</summary>
@@ -2105,10 +2249,13 @@ namespace Trial.Battle
         }
 
         /// <summary>A technique or a chain is made in its own motion, not the one cut every card shares.</summary>
+        private string _motion;
+
         private void MoveAs(DepictionEvent ev)
         {
             (string motion, bool now) = TechniqueMotions.For(ev, _playerCell);
-            _field.SetMotion(motion, now, ev.Kind == DepictionEventKind.Chain);
+            _field.SetMotion(motion, now, ev.Kind == DepictionEventKind.Chain, _run != null && _run.Several);
+            _motion = motion;
             _voice = TechniqueVoice.Of(ev);
             if (_voice == null) return;
             Sfx(_voice.Start());

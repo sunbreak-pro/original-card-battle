@@ -54,5 +54,13 @@ namespace Trial.Geometry.Tests
             Assert.That(cells.Sum(c => c.Box.W * c.Box.H), Is.EqualTo(1200f).Within(0.1f));
             Assert.That(NineSlice.Cells(0f, 60f, 22f, 0.25f), Is.Empty);
         }
+
+        [Test]
+        public void HalvesOfThePicture_MeetInTheMiddle_OfALowBox()
+        {
+            var cells = NineSlice.Cells(200f, 60f, 30f, 60f / 540f, sliceV: 0.5f);
+            Assert.That(cells.Count, Is.EqualTo(6));
+            Assert.That(cells.All(c => c.Uv.H == 0.5f && c.Box.H == 30f), Is.True);
+        }
     }
 }

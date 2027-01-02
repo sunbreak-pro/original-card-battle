@@ -472,6 +472,10 @@ namespace Trial.Battle
         public int Unit = -1;
         /// <summary>source: the striking enemy's unit (−1: the player, or the enemy acting now).</summary>
         public int Source = -1;
+        /// <summary>Which of a technique's several cuts it is (CutRun): each lands a little beside the one before.</summary>
+        public int Cut;
+        /// <summary>The blade comes from below (TechniqueMotions.Upward).</summary>
+        public bool Upward;
     }
 
     /// <summary>field.mark's o: { fx, intensity, ms, crestLight, unit }.</summary>
@@ -623,7 +627,7 @@ namespace Trial.Battle
         /// The player's next blows are made in this motion (TechniqueMotions.NameOf), null for the one cut of the cards. `now`: no
         /// blow follows, so it plays at once. `chain`: a 派生技, which is seen from nearer (ChainShot).
         /// </summary>
-        void SetMotion(string motion, bool now = false, bool chain = false);
+        void SetMotion(string motion, bool now = false, bool chain = false, bool cuts = false);
 
         /// <summary>setDown(side, down, unit) = FigureView.SetDown: gone or standing, at rest either way.</summary>
         // js: scenes/battle/field.js:653
@@ -675,6 +679,15 @@ namespace Trial.Battle
         /// in the JS (BattlePacing.HitFreezeMs).
         /// </summary>
         void Freeze(UnitSide side, float ms, int unit = -1);
+
+        /// <summary>The player's `cut`-th thrown blade flies to the enemy in `ms` (TechniqueMotions.Throws).</summary>
+        Promise Throw(int unit, int cut, float ms);
+
+        /// <summary>Water bursts out of an enemy from its feet; the promise ends in `ms`, and the drops fall beside the flow.</summary>
+        Promise Splash(int unit, float ms);
+
+        /// <summary>Where a point by the figures is seen now: ChainShot moves the scene, not the numbers over it.</summary>
+        StagePoint Seen(StagePoint at);
 
         /// <summary>recoil(side, strong, ms, unit) = Recoil: Hit pose, leans away 7° (12° strong), shakes 10 px (20) ×3; an enemy goes by EnemyBody.Struck.</summary>
         // js: scenes/battle/field.js:763
@@ -820,6 +833,8 @@ namespace Trial.Battle
         public Action OnMap;
         /// <summary>The 所持カード button; null: it does not stand.</summary>
         public Action OnCards;
+        /// <summary>The pack's page.</summary>
+        public Action OnPack;
         /// <summary>onSettings(): the gear's click — only with SettingsInBattle (Esc is the scene's).</summary>
         public Action OnSettings;
         /// <summary>settingsInBattle: the gear only when the app opts in.</summary>

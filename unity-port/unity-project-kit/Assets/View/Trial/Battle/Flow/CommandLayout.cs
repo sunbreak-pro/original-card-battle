@@ -28,7 +28,7 @@ namespace Trial.Battle
 
         public static readonly StageBox EndTurn = new StageBox(1690f, 988f, 194f, 66f);
 
-        public const float ItemX = 1668f, ItemY = 880f, ItemSize = 72f, ItemStep = 81f;
+        public const float ItemX = 1678f, ItemY = 882f, ItemSize = 69f, ItemStep = 77f;
 
         /// <summary>「発動」 and 「やめる」, over the board's upper right while a line waits to be set off.</summary>
         public static readonly StageBox Fire = new StageBox(1600f, 795f, 196f, 72f), Quit = new StageBox(1808f, 795f, 96f, 72f);

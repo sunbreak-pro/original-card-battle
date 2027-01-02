@@ -25,6 +25,8 @@ namespace Trial.Battle
         public static readonly float FollowUpRight = CardBattle.X - 16f, FollowUpTop = CardBattle.Y + (CardBattle.Size - Depiction.PlayedLayout.Size) / 2f;
 
         public const float ArrowW = 44f, ArrowH = 36f, ArrowGap = 6f;
+        /// <summary>The leather strip under the frames reaches this far past them.</summary>
+        public const float StripPad = 9f;
         public const float TipW = 320f, TipGap = 10f;
 
         public readonly float X, Y, Size, Gap, Picture;
