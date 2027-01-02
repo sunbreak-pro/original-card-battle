@@ -13,13 +13,14 @@ namespace Exploration.Bridge.Tests
 {
     public class LandmarkTests
     {
-        private static Expedition New(ulong seed, int lettersRead = 0)
+        private static Expedition New(ulong seed, int lettersRead = 0, int falls = 0)
         {
             CommandRecord record = CommandRecord.Empty.WithDream(new DreamRecord(light: 4));
             var start = new RunStart
             {
                 Seed = seed, PicksGrowth = true, DayAndNight = true, LettersRead = lettersRead, Lantern = CommandGrowth.LanternOf(record),
-                MapFor = (profile, layerSeed) => WildMap.Of(profile, layerSeed),
+                MapFor = (profile, layerSeed) =>
+                    WildMap.Of(profile, layerSeed, Enumerable.Range(1, falls).Aggregate(new WoodRecord(layerSeed), (wood, fall) => wood.AfterFall(layerSeed + (ulong)fall))),
             };
             return new Expedition(start, PrototypeDeck.Build(), null, null, null, new ExpeditionOptions { Trial = true, StartCommands = record });
         }
@@ -54,11 +55,11 @@ namespace Exploration.Bridge.Tests
             return false;
         }
 
-        private static Expedition At(EventKind kind, int lettersRead = 0, Func<ExplorationSession, bool> also = null)
+        private static Expedition At(EventKind kind, int lettersRead = 0, Func<ExplorationSession, bool> also = null, int falls = 0)
         {
             for (ulong seed = 1; seed < 400; seed++)
             {
-                Expedition ex = New(seed, lettersRead);
+                Expedition ex = New(seed, lettersRead, falls);
                 if (Walk(ex, s => s.PendingEvent?.Kind == kind && (also == null || also(s)))) return ex;
             }
             throw new AssertionException($"no wood led to {kind}");
@@ -188,11 +189,12 @@ namespace Exploration.Bridge.Tests
         }
 
         [Test]
-        public void EveryLandmarkEventCanBeLeft_AndHasItsWords()
+        public void EveryLandmarkEventCanBeLeft_AndHasItsWords([Range(0, 2)] int falls)
         {
             foreach (EventKind kind in Enum.GetValues(typeof(EventKind)).Cast<EventKind>().Where(LandmarkEvents.IsOne))
             {
-                Expedition ex = At(kind);
+                Expedition ex = At(kind, falls: falls);
+                Assert.That(ex.Session.State.Map.Wood.Shifts, Is.EqualTo(falls));
                 Assert.That(ex.Session.Act(ScreenAction.AcceptEvent), Is.False);
                 Assert.That(ex.Session.Act(ScreenAction.DoDeed, "nothing"), Is.False);
                 ScreenCard card = ex.Session.Screen().Card;
