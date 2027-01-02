@@ -16,6 +16,8 @@ using Depiction.Bridge;
 using Exploration.Bridge;
 using TMPro;
 using Trial.Geometry;
+using Trial.Header;
+using Trial.Bridge;
 using Trial.Kit;
 using Trial.Script;
 using UnityEngine;
@@ -217,6 +219,7 @@ namespace Trial.Meta
             _sound.Play("journalOpen");
 
             _popKeys = KeyStack.Push(OnKey);
+            HeaderOpen.Opened(HeaderButtonKind.OwnedCards, Close);
         }
 
         /// <summary>mountOwnedCards(host, ctx) → { destroy(), close() }.</summary>
@@ -650,6 +653,7 @@ namespace Trial.Meta
         // js: scenes/meta/owned.js:229
         public void Destroy()
         {
+            HeaderOpen.Gone(Close);
             _alive = false;
             _popKeys?.Invoke();
             _popKeys = null;

@@ -1,4 +1,4 @@
-// The shared header band (#1074): one 80 px band at the top of the base, 「支度の卓」, the exploration and the battle,
+// The shared header band (#1074): one 64 px band at the top of the base, 「支度の卓」, the exploration and the battle,
 // drawn after the design canvas's 「共通ヘッダー」. The band computes nothing: what it shows is Trial.Bridge's
 // HeaderContent, where it stands is HeaderBand, and the texts' widths it measures are all it adds. What a button opens
 // is the screen's, handed in as HeaderActions.
@@ -18,7 +18,7 @@ namespace Trial.Header
     /// <summary>What the band's buttons open. A null action leaves its button standing but deaf.</summary>
     public sealed class HeaderActions
     {
-        public Action OnOwnedCards, OnMap, OnJournal, OnSettings;
+        public Action OnOwnedCards, OnMap, OnTechniques, OnJournal, OnSettings;
 
         /// <summary>The table's chip back to the base.</summary>
         public Action OnBack;
@@ -29,6 +29,7 @@ namespace Trial.Header
             {
                 case HeaderButtonKind.OwnedCards: return OnOwnedCards;
                 case HeaderButtonKind.Map: return OnMap;
+                case HeaderButtonKind.Techniques: return OnTechniques;
                 case HeaderButtonKind.Journal: return OnJournal;
                 case HeaderButtonKind.Settings: return OnSettings;
                 default: return null;
@@ -59,7 +60,6 @@ namespace Trial.Header
         private readonly HeaderActions _actions;
         private readonly RectTransform _tipLayer;
         private readonly RectTransform _root;
-        private readonly bool _onFrame;
         private readonly float _buttonsInset;
         private HeaderContent _content;
 
@@ -83,7 +83,6 @@ namespace Trial.Header
 
         private HeaderBar(RectTransform parent, HeaderContent content, HeaderActions actions, RectTransform tipLayer, bool blockPointer, bool onFrame, float buttonsInset)
         {
-            _onFrame = onFrame;
             _buttonsInset = buttonsInset;
             _content = content ?? throw new ArgumentNullException(nameof(content));
             _actions = actions ?? new HeaderActions();
@@ -101,7 +100,7 @@ namespace Trial.Header
             _tipS = Ocb.TextOf(HeaderBand.Css.TipText);
 
             TableBox band = HeaderBand.Band;
-            _root = Ui.Div(parent, "ocbg-header", band.X, band.Y - (onFrame ? HeaderBand.FrameLift : 0f), band.W, band.H);
+            _root = Ui.Div(parent, "ocbg-header", band.X, band.Y, band.W, onFrame ? HeaderBand.FrameShadeH : band.H);
             BoxGraphic bandBox = BoxGraphic.On(_root, onFrame ? HeaderBand.Css.BandOnFrame : HeaderBand.Css.Band);
             // a div takes the pointer: what lies under the band is not reached through it
             bandBox.raycastTarget = blockPointer;
@@ -146,6 +145,7 @@ namespace Trial.Header
             _badgeText = Label.Make(_badge, "", _badgeS, 0f, 0f, null, null, "text");
 
             Show(_content);
+            HeaderOpen.Changed += OpenChanged;
         }
 
         /// <summary>
@@ -166,7 +166,7 @@ namespace Trial.Header
         /// <summary>What the band shows now. Change it through the setters, which redraw.</summary>
         public HeaderContent Content => _content;
 
-        /// <summary>The band's Tab stops in order (the chip back, the owned cards, the map, the journal, the settings), each with its kind.</summary>
+        /// <summary>The band's Tab stops in order (the chip back, then HeaderBand.Buttons), each with its kind.</summary>
         public IReadOnlyList<HeaderTabStop> Stops
         {
             get
@@ -207,7 +207,7 @@ namespace Trial.Header
             if (!_root) return;
             _content = content ?? throw new ArgumentNullException(nameof(content));
             ShowTags(_content.Tags);
-            foreach (HeaderButtonKind kind in Kinds) _buttons[kind].SetState(_content.StateOf(kind));
+            ShowButtons();
             Layout();
         }
 
@@ -263,12 +263,30 @@ namespace Trial.Header
         public void SetButton(HeaderButtonKind kind, HeaderButtonState state)
         {
             _content.SetState(kind, state);
-            _buttons[kind].SetState(state);
+            ShowButtons();
             Layout();
+        }
+
+        // The open overlay's button is the one lit, where this band has it, in place of the screen's own.
+        private void ShowButtons()
+        {
+            HeaderButtonKind? open = HeaderOpen.Kind is HeaderButtonKind over && _content.StateOf(over).Shown ? over : (HeaderButtonKind?)null;
+            foreach (HeaderButtonKind kind in Kinds)
+            {
+                HeaderButtonState state = _content.StateOf(kind);
+                _buttons[kind].SetState(state, open.HasValue ? kind == open.Value : state.Lit, open.HasValue && (kind == open.Value || state.Lit));
+            }
+        }
+
+        private void OpenChanged()
+        {
+            if (_root) ShowButtons();
+            else HeaderOpen.Changed -= OpenChanged;
         }
 
         public void Destroy()
         {
+            HeaderOpen.Changed -= OpenChanged;
             HideTip(null);
             if (_root) Ui.Remove(_root);
         }
@@ -294,8 +312,7 @@ namespace Trial.Header
             float liW = c.Light is HeaderFigure light ? Figure(_lightGroup, _lantern.Root, HeaderBand.LanternIcon, light, _light, _lightTail) : 0f;
 
             // the buttons' row first: the left side checks itself against its left edge
-            HeaderButtonRow row = HeaderBand.ButtonRow(StandingWidth(HeaderButtonKind.OwnedCards), StandingWidth(HeaderButtonKind.Map),
-                StandingWidth(HeaderButtonKind.Journal), StandingWidth(HeaderButtonKind.Settings), _buttonsInset);
+            HeaderButtonRow row = HeaderBand.ButtonRow(StandingWidth, _buttonsInset);
 
             // the calendar: steel and its note while it stands still; none at all when the screen hands none. A long note
             // that would run under the buttons gives way to the short one, and that one to none; c.Calendar keeps the long one, so the band
@@ -339,7 +356,7 @@ namespace Trial.Header
             string count = c.DeckBadge;
             Label.SetText(_badgeText, count);
             float countW = Ocb.TextWidth(count, _badgeS);
-            TableBox badge = HeaderBand.BadgeBox(row.Box(HeaderButtonKind.OwnedCards), countW, _onFrame ? HeaderBand.FrameLift : 0f);
+            TableBox badge = HeaderBand.BadgeBox(row.Box(HeaderButtonKind.OwnedCards), countW);
             Ui.Place(_badge, badge.X, badge.Y, badge.W, badge.H);
             Ui.Place(_badgeText.rectTransform, (badge.W - countW) / 2f, (badge.H - _badgeS.LineHeightPx) / 2f);
             _badge.SetAsLastSibling();
@@ -512,8 +529,10 @@ namespace Trial.Header
             private readonly BoxGraphic _box;
             private readonly Picture _icon;
             private readonly TextMeshProUGUI _word;
-            private bool _hovered, _ring;
+            private readonly UiNode _glow;
+            private bool _hovered, _ring, _lit, _closes;
             private TableBox _at;
+            private static readonly string GlowAnim = "ocbg-header-glow " + HeaderBand.GlowMs + "ms ease-in-out infinite", IconAnim = "ocbg-header-lift " + HeaderBand.GlowMs + "ms ease-in-out infinite";
             private static readonly Rgba LitWord = Rgba.Hex(0xffd89a);
 
             public Button(HeaderBar bar, HeaderButtonKind kind)
@@ -532,11 +551,16 @@ namespace Trial.Header
                     if (on && State.Shown && State.Enabled) _bar.ShowTip(this, _at, HeaderBand.TipOf(_bar._content.Screen, _kind));
                     else _bar.HideTip(this);
                 };
+                const float glow = HeaderBand.ButtonIcon + 2f * HeaderBand.GlowReach;
+                RectTransform light = GradientGraphic.Css(Root, HeaderBand.Css.ButtonGlow, HeaderBand.ButtonPadX - HeaderBand.GlowReach, HeaderBand.ButtonIconTop - HeaderBand.GlowReach, glow, glow, name: "glow").rectTransform;
+                _glow = UiNode.Of(light).SetOrigin(.5f, .5f);
+                _glow.Visible = false;
                 _icon = new Picture(Root, kind.ToString(), HeaderBand.ButtonIcon);
+                UiNode.Of(_icon.Root).SetOrigin(.5f, .5f);
                 _icon.Show(HeaderBand.Pictures.Of(kind), HeaderBand.Icons.Of(kind), DsTokens.Ink);
                 _word = Label.Make(Root, "", bar._buttonS, 0f, HeaderBand.ButtonLabelTop, null, null, "word");
-                Focus = new Focusable { Target = Root, Press = Press, Ring = on => { _ring = on; Restyle(); }, CanFocus = () => State.Pressable };
-                SetWord(HeaderBand.WordOf(kind));
+                Focus = new Focusable { Target = Root, Press = Press, Ring = on => { _ring = on; Restyle(); }, CanFocus = () => Pressable };
+                SetWord(HeaderBand.WordOf(kind, bar._content.Screen));
             }
 
             public RectTransform Root { get; }
@@ -544,6 +568,7 @@ namespace Trial.Header
             public Focusable Focus { get; }
             public HeaderButtonState State { get; private set; } = HeaderButtonState.Ready;
             public float Width { get; private set; } = HeaderBand.ButtonW(0f);
+            private bool Pressable => _closes ? State.Shown && State.Enabled : State.Pressable;
 
             public void SetWord(string word)
             {
@@ -555,9 +580,19 @@ namespace Trial.Header
                 Ui.Place(_word.rectTransform, HeaderBand.ButtonLabelX, HeaderBand.ButtonLabelTop);
             }
 
-            public void SetState(HeaderButtonState state)
+            /// <param name="lit">What is open now is this button's.</param>
+            /// <param name="closes">A press closes the overlay that lies over the screen.</param>
+            public void SetState(HeaderButtonState state, bool lit, bool closes)
             {
                 State = state;
+                _closes = closes;
+                if (_lit != lit)
+                {
+                    _lit = lit;
+                    _glow.Visible = lit;
+                    CssAnimator.Set(_glow.Rect, lit ? GlowAnim : "");
+                    CssAnimator.Set(_icon.Root, lit ? IconAnim : "");
+                }
                 Node.Opacity = state.Enabled ? 1f : HeaderBand.DisabledOpacity;
                 if (!state.Shown || !state.Enabled) _bar.HideTip(this);
                 Restyle();
@@ -571,16 +606,20 @@ namespace Trial.Header
 
             private void Restyle()
             {
-                _box.SetCss(HeaderBand.Css.Button + (State.Lit ? HeaderBand.Css.ButtonLit : "") +
-                    (_hovered && State.Pressable ? HeaderBand.Css.ButtonHover : "") + (_ring ? FocusCss : ""));
-                Label.SetColor(_word, State.Lit ? LitWord : DsTokens.Ink);
+                _box.SetCss(HeaderBand.Css.Button + (_lit ? HeaderBand.Css.ButtonLit : "") +
+                    (_hovered && Pressable ? HeaderBand.Css.ButtonHover : "") + (_ring ? FocusCss : ""));
+                Label.SetColor(_word, _lit ? LitWord : DsTokens.Ink);
             }
 
             private void Press()
             {
-                if (!State.Pressable || !Root) return;
+                if (!Pressable || !Root) return;
                 _bar.HideTip(this);
-                try { _bar._actions.Of(_kind)?.Invoke(); }
+                try
+                {
+                    if (_closes) HeaderOpen.Close();
+                    else _bar._actions.Of(_kind)?.Invoke();
+                }
                 catch (Exception e) { Debug.LogException(e); }
                 Microtasks.Drain();
             }

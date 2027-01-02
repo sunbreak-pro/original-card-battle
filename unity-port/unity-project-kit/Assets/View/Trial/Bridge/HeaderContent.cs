@@ -39,8 +39,11 @@ namespace Trial.Bridge
         /// <summary>The owned cards, with the deck's count on its corner.</summary>
         OwnedCards,
 
-        /// <summary>The layer's map, to read during a battle (only in battle).</summary>
+        /// <summary>The layer's map: in battle to read it, and lit on the exploration, whose own screen it is.</summary>
         Map,
+
+        /// <summary>The techniques carried and where they stand (PrepScene), for who fights with them and is not in a fight.</summary>
+        Techniques,
 
         Journal,
 
@@ -59,6 +62,8 @@ namespace Trial.Bridge
         OwnedCards,
 
         Map,
+
+        Techniques,
 
         Journal,
 
@@ -81,7 +86,7 @@ namespace Trial.Bridge
         /// <summary>False: drawn at <see cref="HeaderBand.DisabledOpacity"/> and takes no press.</summary>
         public bool Enabled { get; }
 
-        /// <summary>The wick's 2 px frame; a lit button takes no press, as its screen is already open, unless it <see cref="Closes"/>.</summary>
+        /// <summary>What is open now; a lit button takes no press, as its screen is already open, unless it <see cref="Closes"/>.</summary>
         public bool Lit { get; }
 
         /// <summary>A press on the lit button closes what it opened.</summary>
@@ -219,7 +224,7 @@ namespace Trial.Bridge
         /// <summary>The deck's count on the owned cards' corner.</summary>
         public int DeckCount;
 
-        public HeaderButtonState OwnedCards, Map, Journal, Settings;
+        public HeaderButtonState OwnedCards, Map, Techniques, Journal, Settings;
 
         public HeaderButtonState StateOf(HeaderButtonKind kind)
         {
@@ -227,6 +232,7 @@ namespace Trial.Bridge
             {
                 case HeaderButtonKind.OwnedCards: return OwnedCards;
                 case HeaderButtonKind.Map: return Map;
+                case HeaderButtonKind.Techniques: return Techniques;
                 case HeaderButtonKind.Journal: return Journal;
                 case HeaderButtonKind.Settings: return Settings;
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
@@ -239,6 +245,7 @@ namespace Trial.Bridge
             {
                 case HeaderButtonKind.OwnedCards: OwnedCards = state; break;
                 case HeaderButtonKind.Map: Map = state; break;
+                case HeaderButtonKind.Techniques: Techniques = state; break;
                 case HeaderButtonKind.Journal: Journal = state; break;
                 case HeaderButtonKind.Settings: Settings = state; break;
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
@@ -267,7 +274,7 @@ namespace Trial.Bridge
         public static HeaderContent ForTable(HeaderCalendar calendar, int maxHp, int maxStamina, int deckCount) =>
             AtTheBase(HeaderScreen.Table, calendar, maxHp, maxStamina, deckCount);
 
-        /// <summary>The command battle's preparation: the table's band without the cards it has none of, and without the stamina its fights count themselves.</summary>
+        /// <summary>The techniques' page at the base: the table's band without the cards it has none of, and without the stamina its fights count themselves.</summary>
         public static HeaderContent ForPrep(int maxHp, HeaderFigure? light = null)
         {
             HeaderContent c = AtTheBase(HeaderScreen.Table, null, maxHp, 0, 0);
@@ -275,14 +282,26 @@ namespace Trial.Bridge
             c.Light = light;
             c.ShowsStamina = false;
             c.OwnedCards = HeaderButtonState.Hidden;
+            c.Techniques = HeaderButtonState.Open;
             return c;
         }
 
-        /// <summary>The preparation before a fight on the road: the exploration's band as it stands, with no way back from the enemy met.</summary>
+        /// <summary>The techniques' page on the road: the exploration's band, whose map leads back.</summary>
         public static HeaderContent ForPrepOnTheRoad(string layerTitle, HeaderCalendar calendar, int hp, int maxHp, int stamina, int maxStamina)
         {
             HeaderContent c = ForExplore(layerTitle, calendar, hp, maxHp, stamina, maxStamina, 0, false, commands: true);
             c.Tags = new[] { PrepTable.Tag };
+            c.Map = HeaderButtonState.Ready;
+            c.Techniques = HeaderButtonState.Open;
+            return c;
+        }
+
+        /// <summary>The techniques' page opened from 灰の夢 in the middle of a run.</summary>
+        public static HeaderContent ForPrepInDream(DreamStay stay)
+        {
+            HeaderContent c = ForDream(stay);
+            c.Tags = new[] { PrepTable.Tag };
+            c.Techniques = HeaderButtonState.Open;
             return c;
         }
 
@@ -294,6 +313,7 @@ namespace Trial.Bridge
             if (tag.Length > 0) c.Tags = new[] { tag };
             c.Light = HeaderBand.LightOf(stay.Dream);
             c.OwnedCards = HeaderButtonState.Hidden;
+            c.Techniques = HeaderButtonState.Ready;
             return c;
         }
 
@@ -303,6 +323,8 @@ namespace Trial.Bridge
         {
             HeaderContent c = Body(HeaderScreen.Explore, layerTitle, HeaderPlaceArt.Layer, calendar, hp, maxHp, stamina, maxStamina, deckCount);
             c.OwnedCards = commands ? HeaderButtonState.Hidden : OwnedCardsState(HeaderScreen.Explore, canOpenCards);
+            c.Map = HeaderButtonState.On;
+            c.Techniques = commands ? HeaderButtonState.Ready : HeaderButtonState.Hidden;
             c.Settings = canOpenSettings ? HeaderButtonState.Ready : HeaderButtonState.Off;
             return c;
         }
@@ -384,6 +406,7 @@ namespace Trial.Bridge
                 DeckCount = deckCount,
                 OwnedCards = HeaderButtonState.Ready,
                 Map = HeaderButtonState.Hidden,
+                Techniques = HeaderButtonState.Hidden,
                 Journal = HeaderButtonState.Ready,
                 Settings = HeaderButtonState.Ready,
             };
