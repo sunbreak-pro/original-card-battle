@@ -74,7 +74,8 @@ namespace DungeonCore
             int sureSteps = 0,
             LayerClock? clock = null,
             Lantern? lantern = null,
-            DreamVisit? dream = null)
+            DreamVisit? dream = null,
+            int prayedLayer = 0)
         {
             Profile = profile ?? throw new ArgumentNullException(nameof(profile));
             Map = map ?? throw new ArgumentNullException(nameof(map));
@@ -96,6 +97,7 @@ namespace DungeonCore
             Clock = clock;
             Lantern = lantern;
             Dream = dream;
+            PrayedLayer = prayedLayer;
         }
 
         public LayerProfile Profile { get; }
@@ -121,6 +123,9 @@ namespace DungeonCore
 
         /// <summary>The visit to 灰の夢 going on, or null. Nothing else of the run goes on meanwhile.</summary>
         public DreamVisit? Dream { get; }
+
+        /// <summary>The layer whose boss a prayer at the 石の祭壇 has weakened (encounters_and_rewards_v4.md §5), 0 for none.</summary>
+        public int PrayedLayer { get; }
 
         /// <summary>Days until the world ends.</summary>
         public int DaysLeft => Calendar.DaysLeft;
@@ -209,7 +214,8 @@ namespace DungeonCore
             int? baseMaxStamina = null,
             Lantern? lantern = null,
             DreamVisit? dream = null,
-            bool wakes = false) =>
+            bool wakes = false,
+            int? prayedLayer = null) =>
             new ExplorationState(
                 profile ?? Profile,
                 map ?? Map,
@@ -230,6 +236,7 @@ namespace DungeonCore
                 sureSteps ?? SureSteps,
                 clock ?? Clock,
                 lantern ?? Lantern,
-                wakes ? null : dream ?? Dream);
+                wakes ? null : dream ?? Dream,
+                prayedLayer ?? PrayedLayer);
     }
 }

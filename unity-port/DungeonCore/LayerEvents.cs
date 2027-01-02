@@ -47,6 +47,9 @@ namespace DungeonCore
         /// <summary>§5 石の祭壇: 灯 asked for in place of a consumable, and what it gives. Both are a first proposal, not measured in play.</summary>
         public const int ShrineLightCost = 2;
 
+        /// <summary>§5 石の祭壇, layer 2 alone: the HP a prayer said to its end costs, and what it takes off the boss's, in percent. Measured with CommandCore.Sim: 83% of the fights won become 93%.</summary>
+        public const int PrayerLayer = 2, PrayerHpPercent = 10, PrayerBossHpPercent = 20;
+
         public static readonly ChestContents ShrineLightGift = new ChestContents(1, 0, 0);
 
         private static readonly EventKind[] Order = { EventKind.Spring, EventKind.HeavyChest, EventKind.StrangeMeal };

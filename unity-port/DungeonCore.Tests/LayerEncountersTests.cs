@@ -145,6 +145,23 @@ namespace DungeonCore.Tests
         }
 
         [Test]
+        public void TheSecondLayerToCome_MatchesTheDesignDoc_AndIsNotDrawnYet()
+        {
+            // encounters_and_rewards_v4.md §2.1 「二層の新しい表」.
+            var table = LayerEncounters.SecondToCome;
+            Assert.That(Render(table.Weak), Is.EqualTo("rust_blade_wraith | censer_smoke | jar_lurker | shade_child+shade_child | shade_child+censer_smoke | prayer_flame+jar_lurker"));
+            Assert.That(Render(table.Strong), Is.EqualTo("stone_palm | rusted_revenant | crossbow_hunter | polearm_warped | shade_child+shade_child+rust_blade_wraith | shade_child+prayer_flame+shade_child | prayer_flame+rust_blade_wraith | shade_child+jar_lurker"));
+            Assert.That(Render(table.Elite), Is.EqualTo("prayer_flame+stone_palm | shade_child+stone_palm | prayer_flame+crossbow_hunter | shade_child+rusted_revenant"));
+            Assert.That(Render(table.Boss), Is.EqualTo("rite_keeper"));
+            Assert.That(LayerEncounters.Of(2), Is.Not.SameAs(table));
+
+            // No more than half of a pool may refuse a push altogether: ghosts, and 石の手 of size 2.
+            var unmoved = new HashSet<string> { "rust_blade_wraith", "prayer_flame", "shade_child", "stone_palm" };
+            foreach (var pool in new[] { table.Weak, table.Strong })
+                Assert.That(pool.Count(e => e.EnemyIds.All(unmoved.Contains)) * 2, Is.LessThanOrEqualTo(pool.Count));
+        }
+
+        [Test]
         public void TheTableMatchesTheDesignDoc()
         {
             // encounters_and_rewards_v4.md §2.1. "+" = on the field together.

@@ -31,7 +31,7 @@ namespace BattleCore
     /// The HP, the boss recovery 3 and the heavy blows on column 2 are the v4.4 numbers measured
     /// headless for #204 (roster §0, §10).
     /// </summary>
-    public static class Enemies
+    public static partial class Enemies
     {
         /// <summary>The roster id. Ids never change (roster §1.8); names do.</summary>
         public const string PolearmWarpedId = "polearm_warped";
@@ -1511,7 +1511,7 @@ namespace BattleCore
         };
 
         /// <summary>
-        /// The enemy of this id, among <see cref="All"/>, <see cref="LineageBosses"/> and the parasites
+        /// The enemy of this id, among <see cref="All"/>, <see cref="LineageBosses"/>, <see cref="SecondLayer"/> and the parasites
         /// that come out of them: the screen looks an emerged parasite's name up by its id.
         /// </summary>
         public static EnemyDef ById(string id) => Find(id) ?? throw new KeyNotFoundException($"Unknown enemy id \"{id}\".");
@@ -1525,6 +1525,10 @@ namespace BattleCore
                 if (string.Equals(def.Id, id, StringComparison.Ordinal)) return def;
             }
             foreach (var def in LineageBosses)
+            {
+                if (string.Equals(def.Id, id, StringComparison.Ordinal)) return def;
+            }
+            foreach (var def in SecondLayer)
             {
                 if (string.Equals(def.Id, id, StringComparison.Ordinal)) return def;
             }

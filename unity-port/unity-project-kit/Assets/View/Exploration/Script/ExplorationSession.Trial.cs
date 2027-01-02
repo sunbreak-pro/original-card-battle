@@ -220,6 +220,17 @@ namespace Exploration
                     return true;
                 }
 
+                case ScreenAction.SayPrayer:
+                {
+                    if (!HasPendingEvent || PendingEvent.Kind != EventKind.Shrine || !CanSayPrayer) return false;
+                    var waiting = PendingEvent;
+                    PendingEvent = null;
+                    int hp = State.Hp;
+                    State = ExplorationReducer.Pray(State);
+                    Keep(waiting.NodeId, waiting.Kind, new[] { ExplorationText.PrayerSaid, ExplorationText.HpChange(hp, State.Hp) }, ChestFind.None);
+                    return true;
+                }
+
                 case ScreenAction.OfferItem:
                 {
                     if (!HasPendingEvent || !SlotOf(arg, out int offer) || offer < 0 || offer >= State.Loadout.Consumables.Count) return false;
@@ -479,6 +490,8 @@ namespace Exploration
         public bool CanGlimpse => EventsAsk && Keeper.CanGlimpse(State.Profile.Layer);
 
         public bool CanOfferLight => EventsAsk && Keeper.LanternLight >= LayerEvents.ShrineLightCost;
+
+        public bool CanSayPrayer => EventsAsk && ExplorationReducer.CanPray(State);
 
         private void OfferLight(int nodeId)
         {

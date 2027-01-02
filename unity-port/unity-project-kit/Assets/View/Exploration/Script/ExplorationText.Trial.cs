@@ -106,7 +106,17 @@ namespace Exploration
         // The events of a life that fights with techniques (encounters_and_rewards_v4.md §5): what is there, then what one can do.
 
         /// <summary>What lies at the place, under the name of the landmark it lies by.</summary>
-        public static string EventScene(EventKind kind, string place) => kind switch
+        public static string EventScene(EventKind kind, string place, int layer) => (kind, layer) switch
+        {
+            // ■■の秘跡 (world-v1.md §5.2.1): what is left of its prayers. 龍神 is not named here.
+            (EventKind.Spring, 2) => $"{place}に、澄んだ水がたまっている。のぞき込むと、水面にだけ、祈る人の列が映った。",
+            (EventKind.HeavyChest, 2) => $"{place}のそばに、供え物の箱が砂に埋まっている。封の紐には、小さな鈴がいくつも結ばれている。",
+            (EventKind.StrangeMeal, 2) => $"{place}のそばに、祭りの膳が並んでいる。どれも、今よそったように湯気が立っている。",
+            (EventKind.Shrine, 2) => $"{place}に、祈りの文が彫られている。終わりの一行だけが、途中で途切れている。",
+            _ => EventScene(kind, place),
+        };
+
+        private static string EventScene(EventKind kind, string place) => kind switch
         {
             EventKind.Spring => $"{place}に、澄んだ水がある。のぞき込むと、水面に大きな獣の影が映った。",
             EventKind.HeavyChest => $"{place}のそばに、鉄の箱が半分埋まっている。ふたは重く、力まかせに開ければ、あたりに音が響きそうだ。",
@@ -134,6 +144,8 @@ namespace Exploration
         public const string LookLabel = "水面をのぞく", LookNote = "この層の主の動きを 1 つ、手記に書く",
             LeaveEvent = "立ち去る", NothingChanges = "何も変わらない",
             ChestLoud = "音を聞いて、手ごわい敵が寄ってくる", ChestQuiet = "手ごわい敵は寄ってこない";
+
+        public const string PrayerLabel = "祈りを最後まで唱える", PrayerNote = "この層の主の HP が減る", PrayerSaid = "祈りを最後まで唱えた。どこかで、鈴の音が止まった";
 
         public static string LightLabel(int light) => $"灯を {light} つ供える";
 

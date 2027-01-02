@@ -201,10 +201,40 @@ namespace DungeonCore
         /// </summary>
         public const int GroupHpPercent = 70, EliteGroupHpPercent = 50;
 
+        // roster §18: layer 2's own.
+        private const string RustBladeWraith = "rust_blade_wraith";   // 錆剣の霊兵
+        private const string CenserSmoke = "censer_smoke";            // 香炉の煙
+        private const string JarLurker = "jar_lurker";                // 甕ひそみ
+        private const string StonePalm = "stone_palm";                // 石の手
+        private const string PrayerFlame = "prayer_flame";            // 祈り火, never alone
+        private const string ShadeChild = "shade_child";              // 影の子, never alone
+        private const string RiteKeeper = "rite_keeper";              // 祀りの大霊, the boss
+
         private static readonly IReadOnlyList<LayerEncounterTable> Tables = Array.AsReadOnly(BuildTables());
 
         /// <summary>The seven tables, layer 1 first. Read-only: callers cannot swap a layer out.</summary>
         public static IReadOnlyList<LayerEncounterTable> All => Tables;
+
+        /// <summary>
+        /// Layer 2 with the enemies made for it (encounters_and_rewards_v4.md §2.1). It takes the place of <see cref="Of"/>(2) once they have
+        /// their art; until then only CommandCore.Sim fights it. No more than half of a pool refuses a push (ghosts and size 2).
+        /// </summary>
+        public static LayerEncounterTable SecondToCome { get; } = new LayerEncounterTable(2,
+            Singles(RustBladeWraith, CenserSmoke, JarLurker, StonePalm, RustedRevenant, CrossbowHunter, PolearmWarped),
+            new[]
+            {
+                Helped(PrayerFlame, StonePalm), Helped(ShadeChild, StonePalm), Helped(PrayerFlame, CrossbowHunter), Helped(ShadeChild, RustedRevenant),
+            },
+            new[] { Single(RiteKeeper, standIn: false) },
+            weak: Singles(RustBladeWraith, CenserSmoke, JarLurker).Concat(new[]
+            {
+                Group(100, ShadeChild, ShadeChild), Group(GroupHpPercent, ShadeChild, CenserSmoke), Group(GroupHpPercent, PrayerFlame, JarLurker),
+            }).ToArray(),
+            strong: Singles(StonePalm, RustedRevenant, CrossbowHunter, PolearmWarped).Concat(new[]
+            {
+                Group(GroupHpPercent, ShadeChild, ShadeChild, RustBladeWraith), Group(100, ShadeChild, PrayerFlame, ShadeChild),
+                Group(GroupHpPercent, PrayerFlame, RustBladeWraith), Group(GroupHpPercent, ShadeChild, JarLurker),
+            }).ToArray());
 
         public static LayerEncounterTable Of(int layer)
         {

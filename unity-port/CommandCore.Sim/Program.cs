@@ -18,11 +18,14 @@ public enum Skill
 
     /// <summary>Plans the whole turn with every chain.</summary>
     Expert,
+
+    /// <summary>Plans the whole turn without a look at the enemies' omens. Only on request: what an enemy's omens are worth is the gap to Careful.</summary>
+    Heedless,
 }
 
 /// <summary>
-/// dotnet run -c Release --project CommandCore.Sim -- [--runs N] [--seed N] [--normal HP,POWER,GUARD] [--boss HP,POWER,GUARD] [--skill casual,careful,expert] [--pool 弱,強,精鋭,ボス] [--deck first|full] [--map STAMINA,MAX] [--moves N] [--fights ID+ID@HP,...]
-/// Every fight of layer 1 from full HP, each run with the stance and the techniques of one 流派 in turn (<see cref="DeckOf"/>): win rate, median turns, median HP lost, mean HP lost.
+/// dotnet run -c Release --project CommandCore.Sim -- [--runs N] [--seed N] [--normal HP,POWER,GUARD] [--boss HP,POWER,GUARD] [--skill casual,careful,expert,heedless] [--pool 弱,強,精鋭,ボス] [--deck first|full] [--map STAMINA,MAX] [--moves N] [--layer 1|2] [--fights ID+ID@HP,...]
+/// Every fight of a layer (the first; 2 is <see cref="LayerEncounters.SecondToCome"/>) from full HP, each run with the stance and the techniques of one 流派 in turn (<see cref="DeckOf"/>): win rate, median turns, median HP lost, mean HP lost.
 /// --moves: the enemies as strong as after that many moves on the layer (<see cref="LayerClock"/>). --fights: these instead of the layer's.
 /// --map: the stamina and its maximum as the map left them. --deck first: only the techniques a 流派 starts with. Without the scales, those the game uses (<see cref="EnemyScale.For"/>).
 /// </summary>
@@ -40,11 +43,11 @@ public static class Program
         EnemyScale? normal = null, boss = null;
         string[]? pools = null;
         bool first = false;
-        int moves = 0;
+        int moves = 0, layer = 1;
         List<Fight>? own = null;
         int? mapStamina = null;
         int mapMax = Constants.BaseMaxStamina;
-        var skills = Enum.GetValues<Skill>().ToList();
+        var skills = Enum.GetValues<Skill>().Where(s => s != Skill.Heedless).ToList();
         try
         {
             for (int i = 0; i < args.Length; i += 2)
@@ -59,6 +62,7 @@ public static class Program
                     case "--deck": first = value switch { "first" => true, "full" => false, _ => throw new ArgumentException($"unknown deck \"{value}\"") }; break;
                     case "--map": (mapStamina, mapMax) = value.Split(',').Select(s => int.Parse(s, CultureInfo.InvariantCulture)).ToArray() is [var left, var most] ? (left, most) : throw new FormatException("--map STAMINA,MAX"); break;
                     case "--moves": moves = int.Parse(value, CultureInfo.InvariantCulture); break;
+                    case "--layer": layer = value switch { "1" => 1, "2" => 2, _ => throw new ArgumentException("--layer 1 or 2") }; break;
                     case "--fights": own = value.Split(',').Select(ParseFight).ToList(); break;
                     case "--pool": pools = value.Split(','); break;
                     case "--skill": skills = value.Split(',').Select(s => Enum.Parse<Skill>(s, ignoreCase: true)).ToList(); break;
@@ -69,11 +73,11 @@ public static class Program
         catch (Exception e) when (e is ArgumentException or FormatException or IndexOutOfRangeException)
         {
             Console.Error.WriteLine(e.Message);
-            Console.Error.WriteLine("usage: CommandCore.Sim [--runs N] [--seed N] [--normal HP,POWER,GUARD] [--boss HP,POWER,GUARD] [--skill casual,careful,expert] [--pool 弱,強,精鋭,ボス] [--deck first|full] [--map STAMINA,MAX] [--moves N] [--fights ID+ID@HP,...]");
+            Console.Error.WriteLine("usage: CommandCore.Sim [--runs N] [--seed N] [--normal HP,POWER,GUARD] [--boss HP,POWER,GUARD] [--skill casual,careful,expert,heedless] [--pool 弱,強,精鋭,ボス] [--deck first|full] [--map STAMINA,MAX] [--moves N] [--layer 1|2] [--fights ID+ID@HP,...]");
             return 2;
         }
 
-        var table = LayerEncounters.Of(1);
+        var table = layer == 2 ? LayerEncounters.SecondToCome : LayerEncounters.Of(layer);
         var fights = new (string Name, NodeKind Kind, IReadOnlyList<Encounter> Pool)[] { ("弱", NodeKind.Battle, table.Weak), ("強", NodeKind.Battle, table.Strong), ("精鋭", NodeKind.Elite, table.Elite), ("ボス", NodeKind.Boss, table.Boss) }
             .Where(p => pools == null || pools.Contains(p.Name)).SelectMany(p => p.Pool.Select(e => (p.Name, p.Kind, Fight: e.Fights[0]))).ToList();
 
@@ -87,7 +91,7 @@ public static class Program
             EnemyStrength strength = clock.StrengthOf(kind, atEntry: false);
             var foes = fight.EnemyIds.Select(id => Enemies.ById(id).WithHpPercent(fight.HpPercent).Stronger(strength.HpPercent, strength.Attack))
                 .Select(e => ((e.Rank == EnemyRank.Normal ? normal : boss) ?? EnemyScale.For(e.Rank)).Apply(e)).ToList();
-            var setup = EnemyScale.Widened(new BattleSetup(foes[0], [], BattleField.CellsFor(1, kind, foes.Sum(f => f.Size)), MoreEnemies: foes.Skip(1).ToList(), PlayerMaxStamina: mapMax, PlayerStartStamina: mapStamina));
+            var setup = EnemyScale.Widened(new BattleSetup(foes[0], [], BattleField.CellsFor(layer, kind, foes.Sum(f => f.Size)), MoreEnemies: foes.Skip(1).ToList(), PlayerMaxStamina: mapMax, PlayerStartStamina: mapStamina));
             foreach (var skill in skills)
             {
                 for (int run = 0; run < runs; run++)
@@ -103,7 +107,7 @@ public static class Program
         var done = Bench.RunAll(jobs, 0);
         var results = keys.Zip(done).ToList();
 
-        Console.WriteLine($"第1層、{runs} 回ずつ、seed {seed}、{moves} 回動いたあと。勝率 % / ターンの中央値 / 減った HP の中央値 / その平均");
+        Console.WriteLine($"第{layer}層、{runs} 回ずつ、seed {seed}、{moves} 回動いたあと。勝率 % / ターンの中央値 / 減った HP の中央値 / その平均");
         Console.WriteLine($"| 戦い | {string.Join(" | ", skills)} |\n| --- |{string.Concat(skills.Select(_ => " --- |"))}");
         foreach (var fight in results.GroupBy(r => (r.First.Pool, r.First.Fight)).Concat(results.GroupBy(r => (r.First.Pool, Fight: "全体"))).Concat(results.GroupBy(r => (r.First.Pool, Fight: r.First.Lineage))))
         {
@@ -143,7 +147,7 @@ public static class Program
     {
         var rng = new SeededRng(seed);
         var slips = new Random(seed);
-        var planner = new TurnPlanner(skill == Skill.Expert, skill == Skill.Casual ? CasualDepth : CommandRules.MaxStamina);
+        var planner = new TurnPlanner(skill == Skill.Expert, skill == Skill.Casual ? CasualDepth : CommandRules.MaxStamina, skill != Skill.Heedless);
         var battle = CommandLoop.Start(setup, deck, rng, lineage.Stance, lineages: [lineage.Id]).State;
         while (battle.Core.Result == GameResult.Ongoing && battle.Core.Turn < Runner.TurnLimit)
         {

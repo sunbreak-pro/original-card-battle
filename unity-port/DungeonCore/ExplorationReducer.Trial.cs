@@ -111,6 +111,19 @@ namespace DungeonCore
             }
         }
 
+        public static bool CanPray(ExplorationState state)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            return !state.IsOver && state.Profile.Layer == LayerEvents.PrayerLayer && state.PrayedLayer != state.Profile.Layer;
+        }
+
+        /// <summary>The broken prayer at layer 2's 石の祭壇, said to its end: HP now, never the last one, for a weaker boss (encounters_and_rewards_v4.md §5).</summary>
+        public static ExplorationState Pray(ExplorationState state)
+        {
+            if (!CanPray(state)) throw new ExplorationRuleException("no prayer to say here");
+            return state.With(hp: Math.Max(1, state.Hp - Share(state.MaxHp, LayerEvents.PrayerHpPercent)), prayedLayer: state.Profile.Layer);
+        }
+
         /// <summary>
         /// Trial extension: HP 階層間の休憩 gives back on this state, before the maximum clamps it — 30%, or 45% with
         /// 灯芯の欠片 in trial mode (InterludePercent). Interlude adds exactly this, up to the maximum.
