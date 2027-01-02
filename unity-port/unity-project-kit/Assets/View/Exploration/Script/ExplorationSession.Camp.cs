@@ -1,0 +1,52 @@
+// The session's half of 旅の拠点 (CAMP_FACILITIES_DESIGN.md §7.9): the place a layer is prepared for at, open until the entry's
+// battle is pressed. Like 灰の夢 it is there only in a run with a lantern. What of the explorer's record it changes is the
+// expedition's (Exploration.Bridge, Expedition.Camp.cs), which alone calls the changes here.
+using System.Collections.Generic;
+using System.Linq;
+using DungeonCore;
+
+namespace Exploration
+{
+    public sealed partial class ExplorationSession
+    {
+        public bool AtCamp => HasDreams && !InDream && AwaitsEntryBattle;
+
+        /// <summary>最初の拠点, over the whole lair; the camps under it are 石段の踊り場.</summary>
+        public bool IsFirstCamp => State.Profile.Layer == 1;
+
+        /// <summary>The scene seen into from the rim on this layer, or −1.</summary>
+        public int Overlooked { get; private set; } = None;
+
+        /// <summary>The boss's place was seen from the 踊り場: the map shows it, by night too.</summary>
+        public bool SawBossWay { get; private set; }
+
+        /// <summary>The scenes one of which can be seen into: those the map shows and nobody has entered.</summary>
+        public IReadOnlyList<int> ScenesInSight => !AtCamp || !IsFirstCamp || Overlooked != None || !State.Map.IsWild ? new int[0]
+            : State.Map.Nodes.Select(n => n.Id).Where(IsScene).ToList();
+
+        /// <summary>Sees what is hidden in a scene. It is what an entry will find there: a scene's event is its own (WildRules.HiddenEvent).</summary>
+        public bool Overlook(int nodeId)
+        {
+            if (!ScenesInSight.Contains(nodeId)) return false;
+            Overlooked = nodeId;
+            return true;
+        }
+
+        public bool CanSeeBossWay => AtCamp && !IsFirstCamp && !SawBossWay && State.Map.IsWild;
+
+        public bool SeeBossWay()
+        {
+            if (!CanSeeBossWay) return false;
+            SawBossWay = true;
+            return true;
+        }
+
+        /// <summary>Sets out with another loadout. The layer's time has not begun to run, so it starts anew with what these tools spare of it.</summary>
+        public bool Repack(RunLoadout loadout)
+        {
+            if (!AtCamp || !IsFirstCamp) return false;
+            State = State.With(loadout: loadout, clock: LayerClock.Start(loadout.EntryDayFree));
+            return true;
+        }
+    }
+}

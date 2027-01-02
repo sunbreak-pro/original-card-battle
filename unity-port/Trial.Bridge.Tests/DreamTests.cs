@@ -61,9 +61,9 @@ namespace Trial.Bridge.Tests
             Opened(swords).Act(new[] { "c_split" });
             Assert.That(stay.Record.Learned, Is.EqualTo(new[] { "c_split" }));
             Assert.That(DreamTable.Pictures(stay).Select(p => p.Name), Has.None.EqualTo(DreamTable.GlowingSword));
-            DreamCard fire = DreamTable.CardOf(DreamSpot.Fire, stay, new[] { "薬草" });
+            DreamCard fire = DreamTable.CardOf(DreamSpot.Fire, stay);
             Assert.That((Opened(fire).Go, Opened(fire).Act), Is.EqualTo((DreamGo.Wake, (Action<IReadOnlyList<string>>)null)));
-            Assert.That(fire.Lines[1], Is.EqualTo("持っていく品: 薬草"));
+            Assert.That(fire.Buttons.Select(b => b.Label), Is.EqualTo(new[] { "目を覚ます", "まだここにいる" }), "the supplies are chosen at the camp");
         }
 
         [Test]
@@ -77,11 +77,10 @@ namespace Trial.Bridge.Tests
             Assert.That(card.Items.Select(i => i.Id), Is.EqualTo(new[] { "Fire", "Swords", "Hut", "Hall" }));
             Assert.That(DreamRules.Supplies(stay.Dream), Has.Count.EqualTo(5));
             Opened(card).Act(new[] { "Hut" });
-            Assert.That((stay.Dream.OpenBands, stay.Dream.HutOpen, stay.EmbersWaiting.Count), Is.EqualTo((2, true, 0)));
+            Assert.That((stay.Dream.OpenBands, stay.Dream.MoreSupplies, stay.EmbersWaiting.Count), Is.EqualTo((2, true, 0)));
             Assert.That(DreamRules.Supplies(stay.Dream), Has.Count.EqualTo(9));
             Assert.That(DreamTable.CardOf(DreamSpot.Stone, stay), Is.Null, "the stone's own screen");
-            Assert.That(DreamTable.Places(stay.Dream).Select(p => p.Spot), Does.Contain(DreamSpot.Hut).And.Not.Contain(DreamSpot.Hall));
-            Assert.That(DreamTable.Pictures(stay).Select(p => p.Name), Does.Contain("hut").And.Contain("stone-band-2").And.Contain("shade-oojika"));
+            Assert.That(DreamTable.Pictures(stay).Select(p => p.Name), Does.Contain("stone-band-2").And.Contain("shade-oojika"));
         }
 
         [Test]
@@ -114,20 +113,6 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void TheHall_WritesOneUnseenMoveOfAnEnemyMet_AVisit()
-        {
-            EnemyDef hound = Enemies.ById("shadow_hound");
-            string seen = hound.Actions.Keys.First();
-            var journal = new InheritanceCore.Journal(null, null, "", null, moves: new Dictionary<string, IReadOnlyList<string>> { [hound.Id] = new[] { seen } });
-            FallStay stay = Stay(Fallen(new CommandRecord(dream: new DreamRecord(embers: new[] { new PlacedEmber(Stag, DreamFacility.Hall) })), journal: journal));
-            DreamCard hall = DreamTable.CardOf(DreamSpot.Hall, stay);
-            Assert.That(hall.Items.Single().Name, Is.EqualTo(hound.Name));
-            Opened(hall).Act(new[] { hound.Id });
-            Assert.That(stay.ReadsLeft, Is.Zero);
-            Assert.That(DreamTable.CardOf(DreamSpot.Hall, stay).Items, Is.Empty);
-        }
-
-        [Test]
         public void TheBase_IsTheDream_BeforeTheFirstRunToo()
         {
             Lineage lineage = Inheritance.NewLineage(7, carryOver: true);
@@ -135,7 +120,7 @@ namespace Trial.Bridge.Tests
             Assert.That(FallStay.Holds(Inheritance.StartLife(lineage).Lineage), Is.False, "a run is under way");
 
             var stay = new FallStay(() => lineage, l => lineage = l);
-            foreach (DreamPlace place in DreamTable.Places(stay.Dream)) DreamTable.CardOf(place.Spot, stay, new string[0]);
+            foreach (DreamPlace place in DreamTable.Places) DreamTable.CardOf(place.Spot, stay);
             Assert.That((stay.MayWake, HeaderContent.ForDream(stay).Techniques.Pressable), Is.EqualTo((true, true)));
             Assert.That(DreamTable.CardOf(DreamSpot.Fire, stay).Buttons[0].Go, Is.EqualTo(DreamGo.Wake));
             Assert.That(lineage.Carryover.Commands, Is.Null, "looking round writes nothing");

@@ -1,5 +1,4 @@
-// 灰の夢 (CAMP_FACILITIES_DESIGN.md §7): the plain of ash with the fire, the ring of swords, 灯の石板, the shades in the mist and
-// the buildings the 火種 opened. A place pressed opens its card, the stone its own screen (StoneView). What stands where, the
+// 灰の夢 (CAMP_FACILITIES_DESIGN.md §7): the plain of ash with the fire, the ring of swords, 灯の石板 and the shades in the mist. A place pressed opens its card, the stone its own screen (StoneView). What stands where, the
 // words and what a button does are Trial.Bridge's DreamTable; what the explorer may do is DreamStay's.
 using System;
 using System.Collections.Generic;
@@ -15,10 +14,6 @@ namespace Trial.Meta
 {
     public sealed class DreamScene : IScene
     {
-        private const string PinCss = "box-sizing: border-box; background: rgba(17,18,21,.85); border: 1px solid #8c8a82;";
-        private const string PinHotCss = "box-sizing: border-box; background: rgba(17,18,21,.95); border: 2px solid #f4f2ea;";
-        private const string PinCallCss = "box-sizing: border-box; background: #e8a84c; border: 1px solid #fff3d6; box-shadow: 0 0 0 4px rgba(232,168,76,.35);";
-
         private readonly DreamCtx _ctx;
         private readonly DreamStay _stay;
         private readonly MetaSound _sound;
@@ -80,12 +75,10 @@ namespace Trial.Meta
             BoxGraphic.Make(_plain, "background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 80%, rgba(0,0,0,.6) 100%);", 0f, 0f, MetaUtil.W, MetaUtil.H, "dusk");
 
             DreamSpot? called = DreamTable.Called(_stay);
-            foreach (DreamPlace place in DreamTable.Places(_stay.Dream)) DrawPlace(place, place.Spot == called);
+            foreach (DreamPlace place in DreamTable.Places)
+                PlacePin.Lay(_plain, place.Name, place.Hit, place.PinX, place.PinY, place.Spot == called, _scope, () => Open(place.Spot), () => _card == null && _stone == null);
 
-            TextStyle hint = StoneArt.Body(24f, StoneArt.Ink).WithShadows(new TextShadow(0f, 0f, 8f, Rgba.Hex(0x000000)), new TextShadow(0f, 2f, 8f, Rgba.Hex(0x000000)));
-            string words = DreamTable.HintOf(_stay);
-            float w = Ocb.TextWidth(words, hint) + 2f;
-            Label.Make(_plain, words, hint, (MetaUtil.W - w) / 2f, 1026f, w, hint.LineHeight);
+            PlacePin.Hint(_plain, DreamTable.HintOf(_stay));
         }
 
         // Between the stone's lights and the swords, as the pictures are ordered.
@@ -108,29 +101,12 @@ namespace Trial.Meta
             foreach (UiNode n in _breathing) if (n) n.Opacity = o;
         }
 
-        private void DrawPlace(DreamPlace place, bool called)
-        {
-            TextStyle name = StoneArt.Display(25f, called ? StoneArt.Paper : StoneArt.Ink);
-            float tw = Ocb.TextWidth(place.Name, name), w = tw + 36f, h = 48f;
-            BoxGraphic pin = BoxGraphic.Make(_plain, called ? PinCallCss : PinCss, place.PinX - w / 2f, place.PinY - h / 2f, w, h, "pin");
-            Label.Make(pin.rectTransform, place.Name, name, (w - tw) / 2f, (h - name.LineHeight) / 2f, tw + 2f, name.LineHeight);
-            void Light(bool on) => pin.SetCss(called ? PinCallCss : on ? PinHotCss : PinCss);
-            void Press() => Open(place.Spot);
-            RectTransform hit = Ui.Div(_plain, "place " + place.Spot, place.Hit.X, place.Hit.Y, place.Hit.W, place.Hit.H);
-            foreach (ClickArea area in new[] { ClickArea.On(hit), ClickArea.On(pin) })
-            {
-                area.HoverChanged += Light;
-                area.Click += _ => Press();
-            }
-            _scope.Add(pin.rectTransform, Press, Light, () => _card == null && _stone == null);
-        }
-
         // ================================================================================ the cards
 
         private void Open(DreamSpot spot)
         {
             if (_busy || _card != null || _stone != null) return;
-            DreamCard card = DreamTable.CardOf(spot, _stay, _ctx.Supplies?.Invoke());
+            DreamCard card = DreamTable.CardOf(spot, _stay);
             if (card == null) OpenStone();
             else Show(spot, card);
         }
@@ -162,8 +138,6 @@ namespace Trial.Meta
                     Show(DreamSpot.Swords, _stay.Keepable.Count > 0 ? DreamTable.Keep(_stay) : DreamTable.CardOf(DreamSpot.Swords, _stay));
                     break;
                 case DreamGo.Stone: Open(DreamSpot.Stone); break;
-                case DreamGo.Journal: OpenJournal(); break;
-                case DreamGo.Table: Leave(_ctx.OnTable); break;
                 case DreamGo.Practice: Leave(() => _ctx.OnPractice?.Invoke(chosen[0])); break;
                 case DreamGo.Wake: Leave(_ctx.OnWake); break;
             }

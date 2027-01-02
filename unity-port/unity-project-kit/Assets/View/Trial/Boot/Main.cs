@@ -729,6 +729,7 @@ namespace Trial.Boot
                 }),
                 OnLifeEnd = ending => EndLife(),
                 OnDream = ToDream,
+                OnCamp = ToCamp,
                 OnTechniques = ToTechniques,
                 OnOverlay = (kind, info) =>
                 {

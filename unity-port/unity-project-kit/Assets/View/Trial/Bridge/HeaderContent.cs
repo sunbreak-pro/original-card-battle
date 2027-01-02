@@ -317,6 +317,37 @@ namespace Trial.Bridge
             return c;
         }
 
+        /// <summary>旅の拠点: the body as it stands. Its map is the way down.</summary>
+        public static HeaderContent ForCamp(CampStay stay)
+        {
+            HeaderContent c = Body(HeaderScreen.Explore, global::Exploration.CampText.NameOf(stay.IsFirst), stay.IsFirst ? HeaderPlaceArt.Base : HeaderPlaceArt.Layer, null, stay.Hp, stay.MaxHp, stay.Stamina, stay.MaxStamina, 0);
+            c.Light = HeaderBand.LightOf(stay.Dream);
+            c.OwnedCards = HeaderButtonState.Hidden;
+            c.Map = HeaderButtonState.Ready;
+            c.Techniques = HeaderButtonState.Ready;
+            return c;
+        }
+
+        /// <summary>The techniques' page opened from 旅の拠点.</summary>
+        public static HeaderContent ForPrepAtCamp(CampStay stay)
+        {
+            HeaderContent c = ForCamp(stay);
+            c.Tags = new[] { PrepTable.Tag };
+            c.Map = HeaderButtonState.Hidden;
+            c.Techniques = HeaderButtonState.Open;
+            return c;
+        }
+
+        /// <summary>The table of supplies opened from 最初の拠点.</summary>
+        public static HeaderContent ForSuppliesAtCamp(CampStay stay)
+        {
+            HeaderContent c = ForCamp(stay);
+            c.BackChip = true;
+            c.Map = HeaderButtonState.Hidden;
+            c.Techniques = HeaderButtonState.Hidden;
+            return c;
+        }
+
         /// <summary>The exploration: the layer's title (ExplorationScreen.LayerTitle) and the body as it stands. An explorer who fights with commands has no cards to open.</summary>
         public static HeaderContent ForExplore(string layerTitle, HeaderCalendar calendar, int hp, int maxHp, int stamina, int maxStamina,
             int deckCount, bool canOpenCards, bool canOpenSettings = true, bool commands = false)

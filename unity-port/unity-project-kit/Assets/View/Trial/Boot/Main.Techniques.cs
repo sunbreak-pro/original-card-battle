@@ -51,7 +51,9 @@ namespace Trial.Boot
             })), "ocbg-departure");
         }
 
-        private void ToTechniques()
+        private void ToTechniques() => OpenTechniques(false);
+
+        private void OpenTechniques(bool fromCamp)
         {
             Expedition raw = Live?.Raw;
             TechniquePrep prep = Stale || raw == null || raw.Battle != null ? null : raw.PrepareNext(_settings.Seats, _settings.SeatSets);
@@ -59,14 +61,14 @@ namespace Trial.Boot
             CloseOverlay(refresh: false);
             LiveLife live = Live;
             bool dreams = raw.Session.InDream;
-            _screen = dreams ? "dream" : "prep";
+            _screen = dreams ? "dream" : fromCamp ? "camp" : "prep";
             global::Exploration.ExplorationScreen screen = raw.Session.Screen();
             Show(host => PrepScene.Mount(host, Base(new PrepCtx
             {
                 Prep = prep,
-                Band = dreams ? HeaderContent.ForPrepInDream(new RestStay(live.Expedition))
+                Band = fromCamp ? HeaderContent.ForPrepAtCamp(new CampStay(live.Expedition)) : dreams ? HeaderContent.ForPrepInDream(new RestStay(live.Expedition))
                     : HeaderContent.ForPrepOnTheRoad(screen.LayerTitle, HeaderCalendar.Of(screen), screen.Hp, screen.MaxHp, screen.Stamina, screen.MaxStamina).WithLight(HeaderBand.LightOf(raw.TechniqueRecord.Dream)),
-                GoWord = dreams ? PrepTable.ToDream : PrepTable.ToMap,
+                GoWord = fromCamp ? PrepTable.ToCamp : dreams ? PrepTable.ToDream : PrepTable.ToMap,
                 OnChange = () =>
                 {
                     Keep(prep);
@@ -77,7 +79,9 @@ namespace Trial.Boot
                 OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),
                 OnGo = _ =>
                 {
-                    if (Live == live) ToExplore();
+                    if (Live != live) return;
+                    if (fromCamp) ToCamp();
+                    else ToExplore();
                 },
             })), "ocbg-departure");
         }

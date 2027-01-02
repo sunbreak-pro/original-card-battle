@@ -311,6 +311,7 @@ namespace Trial.Explore
                 // Enter starts the entry's waiting battle from any node (#1104): name it when the node shown has no way in
                 StepOption entry = live && Screen.AwaitsEntryBattle ? Screen.Node(Screen.CurrentNodeId)?.Options.FirstOrDefault() : null;
                 if (entry != null && (node == null || node.Options.Count == 0)) Key(entry.Label, ExploreText.KeyEnter);
+                if (live && CampOpens) Key(CampText.MapName, "B");
                 if (live && Screen.Aiming) Key(ExploreText.StopAim, "Esc");
                 if (live && IsWood(Screen)) Key(Near ? WildText.SeeWhole : WildText.SeeNear, "Z");
                 if (Screen != null && Plate == null && !Busy && Session.State.Phase == RunPhase.Interlude && Screen.Card.Buttons.Count > 0 &&
@@ -465,6 +466,7 @@ namespace Trial.Explore
 
             DrawHeader();
             UpdateMap(Screen);
+            DrawCamp(mapChanged);
             if (WalkerAnim == null && !mapChanged) PlaceWalkerOnCurrent();
             DrawCarried(); // first: it may take height from the detail panel (FitCarried)
             DrawDetail();
@@ -498,7 +500,7 @@ namespace Trial.Explore
         {
             NodePanel cur = Screen.Node(Screen.CurrentNodeId);
             if (cur == null) return;
-            Vector2 p = NodePos(cur);
+            Vector2 p = Screen.Camp != null && !Reading ? PosOf(Screen.Camp) : NodePos(cur);
             SetWalker(p.x, p.y);
         }
 
@@ -521,7 +523,7 @@ namespace Trial.Explore
             string k = e.Key.Length == 1 ? e.Key.ToLowerInvariant() : e.Key;
             // A held key repeats: only a fresh press opens an overlay (the app's overlays close on a fresh press only, so a
             // held J, C or Esc no longer opens and closes them over and over).
-            if (e.Repeat && (k == "j" || k == "c" || k == "t" || k == "Escape")) return true;
+            if (e.Repeat && (k == "j" || k == "c" || k == "t" || k == "b" || k == "Escape")) return true;
             if (k == "j")
             {
                 if (!Session.HasPendingBattle || !Busy) OpenOverlay(ExploreOverlayKind.Journal).Forget();
@@ -531,6 +533,11 @@ namespace Trial.Explore
             if (k == "t")
             {
                 OpenTechniques();
+                return true;
+            }
+            if (k == "b" && CampOpens)
+            {
+                OpenCamp();
                 return true;
             }
             if (k == "c")
@@ -611,7 +618,7 @@ namespace Trial.Explore
         private void OpenTechniques()
         {
             if (Screen == null || Ctx.OnTechniques == null || !Expedition.FightsWithCommands) return;
-            if (Busy || ConfirmOpen || Session.HasPendingBattle || Plate != null && Plate.Kind != ExploreStyle.PlateScreen)
+            if (Busy || ConfirmOpen || Session.HasPendingBattle && !Session.AwaitsEntryBattle || Plate != null && Plate.Kind != ExploreStyle.PlateScreen)
             {
                 Sfx("refusal");
                 return;

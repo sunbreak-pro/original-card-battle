@@ -193,7 +193,7 @@ namespace Exploration.Bridge
         public MasteryBook Mastery { get; internal set; }
 
         /// <summary>The in-battle tools (§9.1, #452) as amounts, with the deck the battles read.</summary>
-        public Departure Tools { get; }
+        public Departure Tools { get; private set; }
 
         /// <summary>
         /// Cards waiting for the player to pick one (<see cref="Learn"/>): a real elite's two, or the card
@@ -629,7 +629,7 @@ namespace Exploration.Bridge
             _pileDeals = 0;
             _pileRng = null;
             _learnedCopies = 0;
-            _record = _startRecord;
+            _record = _startRecord?.WithDream(_startRecord.Dream.Arrived());
             _seats = _startKit?.Seats;
             _reward = null;
             Battle = null;

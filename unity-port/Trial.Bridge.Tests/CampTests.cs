@@ -1,0 +1,159 @@
+// 旅の拠点 as its scene sees it, and through the save (CAMP_FACILITIES_DESIGN.md §7.9).
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BattleCore;
+using DungeonCore;
+using Exploration;
+using Exploration.Bridge;
+using InheritanceCore;
+using NUnit.Framework;
+using static Trial.Bridge.Tests.LifeTestKit;
+
+namespace Trial.Bridge.Tests
+{
+    public sealed class CampTests
+    {
+        private const string Herb = "yakuso", Hound = "shadow_hound";
+
+        private static DreamRecord Embers(params DreamFacility[] to) => new DreamRecord(embers: to.Select((f, i) => new PlacedEmber("boss" + i, f)));
+
+        private static (LifeStartData Start, Expedition Raw, RecordedExpedition Ex) SetOut(DreamRecord dream, InheritanceCore.Journal journal = null, ulong seed = 7)
+        {
+            LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(seed, carryOver: true).WithCarryover(new Carryover(null, null, journal, null, new CommandRecord(dream: dream))));
+            LifeStartData start = Clone(Life.MakeStart(ls, DeparturePack.Open(ls, null, false, null, null, dream).Choice(), "moon"));
+            Expedition raw = Life.LifeSetup(start).Expedition;
+            return (start, raw, Recorder.RecordExpedition(raw));
+        }
+
+        /// <summary>A run that beat the stag and stands at layer 2's camp.</summary>
+        private static (LifeStartData Start, Expedition Raw, RecordedExpedition Ex) Below(DreamRecord dream)
+        {
+            for (ulong seed = 1; seed <= 60; seed++)
+            {
+                var run = SetOut(new DreamRecord(lit: new[] { 0, 0, 14, 12 }, embers: dream.Embers), seed: seed);
+                try
+                {
+                    Walk(run.Ex, (open, st) => open.FirstOrDefault(n => n.Kind == NodeKind.Rest) ?? open[0], new WalkOptions { OnDream = e => { if (e.Session.State.Dream.Cause == DreamCause.Boss) throw new Beaten(); } });
+                }
+                catch (Beaten)
+                {
+                    var rest = new RestStay(run.Ex);
+                    if (rest.EmbersWaiting.Count > 0) rest.Place(rest.EmbersWaiting[0], DreamFacility.Fire);
+                    rest.Rest();
+                    run.Ex.Wake();
+                    if (run.Raw.Session.State.Profile.Layer == 2) return run;
+                }
+            }
+            throw new AssertionException("nobody beat the stag");
+        }
+
+        private sealed class Beaten : Exception
+        {
+        }
+
+        private static DreamButton Main(DreamCard card) => card.Buttons.Single(b => b.Main);
+
+        private static void IsReplayed((LifeStartData Start, Expedition Raw, RecordedExpedition Ex) run)
+        {
+            Expedition again = Life.LifeSetup(Clone(run.Start)).Expedition;
+            Recorder.ReplayLife(again, Saved(run.Ex.Log));
+            string Of(Expedition e) => Snap(e) + Json.Stringify(e.TechniqueRecord.ToJson()) + string.Join(",", e.Session.State.Loadout.Tools.Concat(e.Session.State.Loadout.Consumables).Select(i => i.Id)) + e.Session.Overlooked + e.Session.SawBossWay;
+            Assert.That(Of(again), Is.EqualTo(Of(run.Raw)));
+        }
+
+        [Test]
+        public void TheFirstCamp_PacksTheRun_AndTheNextOneSetsOutWithThat()
+        {
+            var run = SetOut(DreamRecord.Empty);
+            var stay = new CampStay(run.Ex);
+            Assert.That((run.Raw.AtCamp, stay.IsFirst, stay.Carried.Count), Is.EqualTo((true, true, 0)));
+            Assert.That(CampTable.CardOf(CampSpot.Supplies, stay).Lines[1], Is.EqualTo("いまの荷: なし"));
+
+            int free = run.Raw.Session.State.Clock.Moves;
+            stay.Pack(new[] { "hiyomi_no_suna", "ikitsugi_no_fue" }, new[] { Herb, Herb });
+            Assert.That(run.Raw.Tools.StartStaminaBonus, Is.GreaterThan(0), "the battles read it");
+            Assert.That(run.Raw.Session.State.Clock.Moves, Is.Not.EqualTo(free), "the layer's time has not begun, and starts with what the sand spares");
+            Assert.That(run.Ex.PackSupplies(new string[0], new[] { "haidama" }), Is.False, "it waits for a 火種");
+            Assert.That(run.Ex.PackSupplies(new string[0], new[] { Herb, Herb, Herb, Herb }), Is.False);
+            IsReplayed(run);
+
+            DreamRecord after = run.Raw.TechniqueRecord.AfterFall(0).Dream;
+            DreamRecord read = DreamRecord.FromJson(Json.Parse(Json.Stringify(after.ToJson())));
+            Assert.That(read.Pack, Is.EqualTo(new[] { "hiyomi_no_suna", "ikitsugi_no_fue", Herb, Herb }));
+            Assert.That(new CampStay(SetOut(read, seed: 8).Ex).Carried, Has.Count.EqualTo(4));
+
+            run.Raw.Session.StartEntryBattle();
+            Assert.That((run.Raw.AtCamp, run.Ex.PackSupplies(new string[0], new string[0]), run.Raw.Session.Screen().Camp), Is.EqualTo((false, false, (CampMark)null)));
+        }
+
+        [Test]
+        public void FromTheRim_OneSceneIsSeenInto_AndThereItIs()
+        {
+            var run = SetOut(DreamRecord.Empty);
+            var stay = new CampStay(run.Ex);
+            DreamCard rim = CampTable.CardOf(CampSpot.Rim, stay);
+            Assert.That(rim.Items, Is.Not.Empty);
+            int id = int.Parse(rim.Items[0].Id);
+            Main(rim).Act(new[] { rim.Items[0].Id });
+            Assert.That(stay.ScenesInSight, Is.Empty, "one on a run");
+            EventKind seen = stay.OverlookedEvent.Value;
+            Assert.That(seen, Is.EqualTo(run.Raw.Session.State.Map.Wood.Place(id).Scene));
+            string name = ExplorationText.EventName(seen);
+            Assert.That(CampTable.CardOf(CampSpot.Rim, stay).Lines[0], Does.Contain(name));
+            NodePanel node = run.Raw.Session.Screen().Node(id);
+            Assert.That((node.Overlooked, node.Lines[0]), Is.EqualTo((true, CampText.SeenFromTheRim(seen))));
+            IsReplayed(run);
+        }
+
+        [Test]
+        public void TheCampsFire_ReadsAMove_OnceAnEmberOpenedIt()
+        {
+            string first = Enemies.ById(Hound).Actions.Keys.First();
+            var journal = new InheritanceCore.Journal(null, null, "", null, moves: new Dictionary<string, IReadOnlyList<string>> { [Hound] = new[] { first } });
+            Assert.That(CampTable.CardOf(CampSpot.Fire, new CampStay(SetOut(DreamRecord.Empty, journal).Ex)).Buttons.Select(b => b.Label), Is.EqualTo(new[] { "手記を開く", "閉じる" }));
+
+            var run = SetOut(Embers(DreamFacility.Hall), journal);
+            var stay = new CampStay(run.Ex);
+            DreamCard fire = CampTable.CardOf(CampSpot.Fire, stay);
+            Main(fire).Act(new[] { fire.Items.Single().Id });
+            Assert.That((run.Raw.Moves[Hound].Count, stay.ReadsLeft), Is.EqualTo((2, 0)));
+            Assert.That(CampTable.CardOf(CampSpot.Fire, stay).Items, Is.Empty);
+            IsReplayed(run);
+        }
+
+        [Test]
+        public void TheLandingBelow_GivesASupply_AndShowsWhereTheBossIs()
+        {
+            var run = Below(Embers(DreamFacility.Hut, DreamFacility.Hut));
+            var stay = new CampStay(run.Ex);
+            Assert.That((run.Raw.AtCamp, stay.IsFirst, run.Ex.PackSupplies(new string[0], new string[0])), Is.EqualTo((true, false, false)));
+            int room = RunLoadout.ConsumableSlots - run.Raw.Session.State.Loadout.Consumables.Count;
+            Assert.That(stay.SuppliesLeft, Is.EqualTo(Math.Min(2, room)));
+            if (stay.SuppliesLeft > 0)
+            {
+                int left = stay.SuppliesLeft;
+                Main(CampTable.CardOf(CampSpot.Supplies, stay)).Act(new[] { Herb });
+                Assert.That((stay.SuppliesLeft, run.Raw.Session.State.Loadout.Consumables.Last().Id), Is.EqualTo((left - 1, Herb)));
+            }
+            int boss = run.Raw.Session.State.Map.Nodes.Single(n => n.Kind == NodeKind.Boss).Id;
+            Assert.That(run.Raw.Session.Screen().Node(boss).Seen, Is.False);
+            Main(CampTable.CardOf(CampSpot.Rim, stay)).Act(null);
+            Assert.That(run.Raw.Session.Screen().Node(boss).Seen, Is.True);
+            Assert.That(CampTable.CardOf(CampSpot.Rim, stay).Lines[0], Does.Contain(stay.BossWay));
+            IsReplayed(run);
+        }
+
+        [Test]
+        public void TheBand_LeadsToTheMapAndTheTechniques()
+        {
+            var stay = new CampStay(SetOut(DreamRecord.Empty).Ex);
+            HeaderContent band = HeaderContent.ForCamp(stay);
+            Assert.That((band.PlaceName, band.Map.Pressable, band.Techniques.Pressable, band.OwnedCards.Shown), Is.EqualTo(("大穴の縁の野営地", true, true, false)));
+            Assert.That(HeaderContent.ForPrepAtCamp(stay).Techniques.Lit, Is.True);
+            Assert.That(HeaderContent.ForSuppliesAtCamp(stay).BackChip, Is.True);
+            foreach (CampPlace p in CampTable.Places(stay))
+                Assert.That(p.Hit.X >= 0f && p.Hit.Y >= HeaderBand.Band.Bottom && p.Hit.Right <= 1920f && p.Hit.Bottom <= 1000f && p.PinY < 1000f, Is.True, p.Name);
+        }
+    }
+}

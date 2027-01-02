@@ -17,8 +17,6 @@ namespace Trial.Bridge
         Swords,
         Stone,
         Mist,
-        Hut,
-        Hall,
     }
 
     /// <summary>A place to press: the area, its name's centre.</summary>
@@ -64,6 +62,8 @@ namespace Trial.Bridge
         /// <summary>The same place's card, drawn anew.</summary>
         Again,
         Wake,
+
+        /// <summary>旅の拠点's shelf of supplies.</summary>
         Table,
         Stone,
         Swords,
@@ -110,11 +110,9 @@ namespace Trial.Bridge
         // ---- the scene ---------------------------------------------------------------------------------------------
 
         /// <summary>In drawing order: one over another takes the press, so 火 and 剣の輪 come last.</summary>
-        private static readonly DreamPlace[] AllPlaces =
+        public static readonly IReadOnlyList<DreamPlace> Places = new[]
         {
             new DreamPlace(DreamSpot.Mist, "霧の影", new TableBox(700f, 160f, 630f, 335f), 1114f, 140f),
-            new DreamPlace(DreamSpot.Hall, "手記の広間", new TableBox(0f, 260f, 365f, 370f), 230f, 670f),
-            new DreamPlace(DreamSpot.Hut, "薬棚の小屋", new TableBox(384f, 335f, 244f, 240f), 499f, 302f),
             new DreamPlace(DreamSpot.Stone, "灯の石板", new TableBox(1605f, 240f, 290f, 320f), 1750f, 178f),
             new DreamPlace(DreamSpot.Fire, "火", new TableBox(840f, 500f, 260f, 220f), 970f, 475f),
             new DreamPlace(DreamSpot.Swords, "剣の輪", new TableBox(1240f, 600f, 130f, 280f), 1306f, 918f),
@@ -144,16 +142,11 @@ namespace Trial.Bridge
 
         private static readonly float[] BandTops = { 406f, 355f, 305f };
 
-        public static IReadOnlyList<DreamPlace> Places(DreamRecord dream) =>
-            AllPlaces.Where(p => p.Spot != DreamSpot.Hut || dream.HutOpen).Where(p => p.Spot != DreamSpot.Hall || dream.LevelOf(DreamFacility.Hall) > 0).ToList();
-
         /// <summary>The pictures that stand now, from the back to the front.</summary>
         public static IReadOnlyList<DreamPicture> Pictures(DreamStay stay)
         {
             DreamRecord dream = stay.Dream;
             var all = new List<DreamPicture> { new DreamPicture("dream-0", new TableBox(0f, 0f, 1920f, 1080f)) };
-            if (dream.HutOpen) all.Add(new DreamPicture("hut", new TableBox(367f, 316f, 356f, 344f)));
-            if (dream.LevelOf(DreamFacility.Hall) > 0) all.Add(new DreamPicture("hall", new TableBox(0f, 216f, 404f, 444f)));
             for (int band = 1; band < dream.OpenBands; band++) all.Add(new DreamPicture("stone-band-" + (band + 1), new TableBox(1639f, BandTops[band - 1], 228f, 32f)));
             if (dream.Poured > 0 || dream.Lit.Any(n => n > 0)) all.Add(new DreamPicture("stone-light-0", new TableBox(1531f, 383f, 389f, 220f)));
             for (int c = 0; c < LanternStone.Columns; c++)
@@ -209,22 +202,19 @@ namespace Trial.Bridge
         public static string NameOfEnemy(string id) => Enemies.Find(id)?.Name ?? id;
 
         /// <summary>The card of a place. The stone has its own screen and a card only while a 火種 waits.</summary>
-        /// <param name="supplies">After a fall: the names of the supplies the explorer will set out with.</param>
-        public static DreamCard CardOf(DreamSpot spot, DreamStay stay, IReadOnlyList<string> supplies = null)
+        public static DreamCard CardOf(DreamSpot spot, DreamStay stay)
         {
             switch (spot)
             {
-                case DreamSpot.Fire: return Fire(stay, supplies ?? Array.Empty<string>());
+                case DreamSpot.Fire: return Fire(stay);
                 case DreamSpot.Swords: return stay.MustChooseKept ? Keep(stay) : Swords(stay);
                 case DreamSpot.Stone: return stay.EmbersWaiting.Count > 0 ? Ember(stay) : null;
                 case DreamSpot.Mist: return Mist(stay);
-                case DreamSpot.Hut: return Hut(stay);
-                case DreamSpot.Hall: return Hall(stay);
                 default: throw new ArgumentOutOfRangeException(nameof(spot), spot, "No such place.");
             }
         }
 
-        private static DreamCard Fire(DreamStay stay, IReadOnlyList<string> supplies)
+        private static DreamCard Fire(DreamStay stay)
         {
             if (stay.EmbersWaiting.Count > 0)
                 return new DreamCard
@@ -242,8 +232,8 @@ namespace Trial.Bridge
                 return new DreamCard
                 {
                     Title = "火",
-                    Lines = new[] { "目を覚ますと、1層の入口から始まります。体は元に戻っています。", "持っていく品: " + (supplies.Count == 0 ? "なし" : string.Join("、", supplies)) },
-                    Buttons = new[] { new DreamButton { Label = "目を覚ます", Go = DreamGo.Wake, Main = true }, new DreamButton { Label = "品を選ぶ", Go = DreamGo.Table }, Close(StayWord) },
+                    Lines = new[] { "目を覚ますと、1層の入口から始まります。体は元に戻っています。", "持っていく品は、入口のそばの「" + CampText.NameOf(true) + "」で選べます。" },
+                    Buttons = new[] { new DreamButton { Label = "目を覚ます", Go = DreamGo.Wake, Main = true }, Close(StayWord) },
                 };
             string where = stay.Arrival == DreamArrival.Night ? "休んだ場所へ戻ります。" : "次の層へ向かいます。";
             if (stay.MayWake)
@@ -308,7 +298,7 @@ namespace Trial.Bridge
             return new DreamCard
             {
                 Title = BossProofs.EmberNameOf(boss),
-                Lines = new[] { opens + "火を届ける施設を、1つ選んでください。" },
+                Lines = new[] { opens + "火で強くするものを、1つ選んでください。" },
                 Items = ((DreamFacility[])Enum.GetValues(typeof(DreamFacility))).Where(stay.Dream.CanChoose).Select(f => FacilityOf(f, stay.Dream.LevelOf(f))).ToList(),
                 Most = 1,
                 Buttons = new[] { new DreamButton { Label = "納める", Least = 1, Act = ids => stay.Place(boss, (DreamFacility)Enum.Parse(typeof(DreamFacility), ids[0])), Main = true }, Close(StayWord) },
@@ -321,8 +311,8 @@ namespace Trial.Bridge
             {
                 DreamFacility.Fire => ("火を強くする", "休むと戻るHPが、30%から40%になります。"),
                 DreamFacility.Swords => ("剣の輪を強くする", "休憩で抜ける剣が、1本から2本になります。"),
-                DreamFacility.Hut => level == 0 ? ("薬棚の小屋を開く", "持っていける品の種類が増えます。") : ("薬棚の小屋を強くする", "夜の休憩でも、品を1つ補えます。"),
-                _ => level == 0 ? ("手記の広間を開く", "会った敵の、まだ見ていない技を1つ読み解けます。") : ("手記の広間を強くする", "読み解ける技が2つになります。"),
+                DreamFacility.Hut => level == 0 ? ("旅の拠点の品を増やす", "野営地で選べる消耗品の種類が増えます。") : ("旅の拠点の棚を増やす", "石段の踊り場で補える品が、1つから2つになります。"),
+                _ => level == 0 ? ("旅の拠点の手記を開く", "拠点に着くたびに、会った敵のまだ見ていない技を1つ読み解けます。") : ("旅の拠点の手記を深める", "拠点で読み解ける技が、1つから2つになります。"),
             };
             return new DreamItem { Id = facility.ToString(), Name = name, Text = text };
         }
@@ -338,49 +328,6 @@ namespace Trial.Bridge
                 Items = shades.Select(id => new DreamItem { Id = id, Name = NameOfEnemy(id), Text = "" }).ToList(),
                 Most = 1,
                 Buttons = new[] { new DreamButton { Label = "練習する", Least = 1, Go = DreamGo.Practice, Main = true }, Close() },
-            };
-        }
-
-        private static DreamCard Hut(DreamStay stay)
-        {
-            if (stay.Arrival == DreamArrival.Fall)
-                return new DreamCard
-                {
-                    Title = "薬棚の小屋", Lines = new[] { "次の探索に持っていく品を選びます。" },
-                    Buttons = new[] { new DreamButton { Label = "品を選ぶ", Go = DreamGo.Table, Main = true }, Close() },
-                };
-            if (stay.SuppliesLeft == 0)
-                return new DreamCard
-                {
-                    Title = "薬棚の小屋",
-                    Lines = new[] { stay.Arrival == DreamArrival.Night && stay.Dream.SuppliesPerRest == 0 ? "夜の休憩では使えません。小屋を強くすると、品を1つ補えます。" : "いまは補えません。品の枠がいっぱいか、この休憩の分を補い終えています。" },
-                    Buttons = new[] { Close() },
-                };
-            return new DreamCard
-            {
-                Title = "薬棚の小屋", Lines = new[] { "空いた枠に、品を" + stay.SuppliesLeft + "つまで補えます。" },
-                Items = DreamRules.Supplies(stay.Dream).Select(id => new DreamItem { Id = id, Name = ExplorationText.ItemName(id), Text = ExplorationText.ItemNote(id) }).ToList(),
-                Most = stay.SuppliesLeft,
-                Buttons = new[] { new DreamButton { Label = "持っていく", Least = 1, Act = ids => { foreach (string id in ids) stay.Stock(id); }, Main = true }, Close() },
-            };
-        }
-
-        private static DreamCard Hall(DreamStay stay)
-        {
-            var journal = new DreamButton { Label = "手記を開く", Go = DreamGo.Journal };
-            IReadOnlyList<string> readable = stay.ReadsLeft > 0 ? stay.Readable : Array.Empty<string>();
-            string line = stay.Arrival == DreamArrival.Night ? "書いた手記を読み返せます。読み解けるのは、倒れて来たときと、ボスを倒して来たときです。"
-                : stay.ReadsLeft == 0 ? "いまは、これ以上読み解けません。"
-                : readable.Count == 0 ? "会った敵の技は、もう全部見ています。"
-                : "会った敵の、まだ見ていない技を読み解けます。あと" + stay.ReadsLeft + "つです。";
-            var buttons = new List<DreamButton>();
-            if (readable.Count > 0) buttons.Add(new DreamButton { Label = "読み解く", Least = 1, Go = DreamGo.Again, Act = ids => stay.Read(ids[0]), Main = true });
-            buttons.Add(journal);
-            buttons.Add(Close());
-            return new DreamCard
-            {
-                Title = "手記の広間", Lines = new[] { line }, Most = readable.Count > 0 ? 1 : 0, Buttons = buttons,
-                Items = readable.Select(id => new DreamItem { Id = id, Name = NameOfEnemy(id), Text = "" }).ToList(),
             };
         }
     }

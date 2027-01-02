@@ -24,6 +24,10 @@ namespace Exploration
                 : WildText.RememberedNote(session.State.Map.Record.KindAt(node.Id).Value);
         }
 
+        /// <summary>A scene seen into from 最初の拠点: what an entry will find, while the map still shows the scene alone.</summary>
+        private static IReadOnlyList<string> OverlookedLines(ExplorationSession session, MapNode node) =>
+            new[] { CampText.SeenFromTheRim(session.EventAt(node.Id).Value) }.Concat(TrialEventLines(session, node)).ToList();
+
         private static string DriftLine(ExplorationState state, WildDrift drift) =>
             WildText.DriftLine(state.Map.Wood, drift, state.Map.Wood.Place(state.CurrentNodeId).Quarter == WildQuarter.Middle, state.Loadout.StrayCut > 0);
 

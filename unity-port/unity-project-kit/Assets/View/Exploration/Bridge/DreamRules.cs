@@ -11,12 +11,12 @@ namespace Exploration.Bridge
 {
     public static class DreamRules
     {
-        // Which supplies need 薬棚の小屋 is not decided (§7.2); this split is provisional.
-        private static readonly IReadOnlyList<string> FromHut = new[] { "shirube_no_ishi", "haidama", "kazakiribane", "mejirushi_no_himo" };
+        // Which supplies wait for the 火種 is not decided (§7.2); this split is provisional.
+        private static readonly IReadOnlyList<string> FromEmber = new[] { "shirube_no_ishi", "haidama", "kazakiribane", "mejirushi_no_himo" };
 
-        /// <summary>The consumables the explorer may take from the dream, by id, in the catalogue's order.</summary>
+        /// <summary>The consumables 旅の拠点 gives, by id, in the catalogue's order.</summary>
         public static IReadOnlyList<string> Supplies(DreamRecord dream) =>
-            ItemCatalogue.Consumables.Select(c => c.Id).Where(id => dream.HutOpen || !FromHut.Contains(id)).ToList();
+            ItemCatalogue.Consumables.Select(c => c.Id).Where(id => dream.MoreSupplies || !FromEmber.Contains(id)).ToList();
 
         /// <summary>An enemy's actions the journal does not hold yet, by id.</summary>
         public static IReadOnlyList<string> Unread(IReadOnlyDictionary<string, IReadOnlyList<string>> moves, string enemyId)
@@ -26,7 +26,7 @@ namespace Exploration.Bridge
             return def.Actions.Keys.Where(id => !seen.Contains(id)).ToList();
         }
 
-        /// <summary>The enemies met whose actions are not all known: the ones 手記の広間 can read.</summary>
+        /// <summary>The enemies met whose actions are not all known: the ones a camp's fire can read of.</summary>
         public static IReadOnlyList<string> Readable(IReadOnlyDictionary<string, IReadOnlyList<string>> moves) =>
             moves.Keys.Where(id => Unread(moves, id).Count > 0).ToList();
 
@@ -69,20 +69,5 @@ namespace Exploration.Bridge
 
         public static Lineage Keep(Lineage lineage, IReadOnlyCollection<string> commandIds) =>
             CommandGrowth.KeepAtBase(lineage, commandIds, CommandGrowth.RecordAtBase(lineage).Dream.Powers.Keeps);
-
-        public static bool CanRead(Lineage lineage) => lineage.Carryover?.Commands is CommandRecord r && r.Dream.Reads < r.Dream.ReadsPerVisit;
-
-        /// <summary>手記の広間: the first action of an enemy the journal does not hold is written into it.</summary>
-        public static Lineage Read(Lineage lineage, string enemyId)
-        {
-            InheritanceCore.Journal j = lineage.Carryover.Journal;
-            string move = DreamRules.Unread(j.Moves, enemyId).FirstOrDefault() ?? throw new InheritanceRuleException($"nothing of {enemyId} is left to read");
-            Lineage read = Change(lineage, r => r.WithDream(r.Dream.Read()));
-            Carryover c = read.Carryover;
-            var moves = j.Moves.ToDictionary(m => m.Key, m => m.Key == enemyId ? m.Value.Append(move).ToList() : m.Value, StringComparer.Ordinal);
-            var known = j.Disclosure.ToDictionary(d => d.Key, d => d.Value, StringComparer.Ordinal);
-            if (Depiction.Bridge.MoveSight.KnowsAll(enemyId, moves[enemyId])) known[enemyId] = Depiction.OmenDisclosure.Full;
-            return read.WithCarryover(new Carryover(c.Cards, c.Owned, new InheritanceCore.Journal(known, j.Pages, j.Memo, j.Scribbles, moves: moves, events: j.Events), c.Proofs, c.Commands));
-        }
     }
 }

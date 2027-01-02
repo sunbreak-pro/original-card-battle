@@ -161,5 +161,8 @@ namespace Trial.Explore
 
         /// <summary>The explorer fell asleep into 灰の夢 (ExplorationSession.InDream): the app shows it and mounts this scene again on waking.</summary>
         public Action OnDream { get; set; }
+
+        /// <summary>旅の拠点's mark was pressed: the app shows the camp and mounts this scene again when the stairs are gone down.</summary>
+        public Action OnCamp { get; set; }
     }
 }

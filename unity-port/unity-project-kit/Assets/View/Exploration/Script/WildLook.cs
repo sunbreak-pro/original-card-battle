@@ -68,6 +68,21 @@ namespace Exploration
             ? new MapPoint(CellX0 + CellW * place.CellX, CellY0 + CellH * place.CellY)
             : WildLand.CellAt(wood.Plan, place.CellX, place.CellY);
 
+        /// <summary>The mark of 旅の拠点: its side, and how far beside the entry it stands. The page's own border and the places around decide the corner.</summary>
+        public const float CampSide = 84f;
+        private const float CampX = 92f, CampY = 46f, CampClear = 74f;
+
+        /// <summary>The middle of 旅の拠点's mark: the corner of the entry farthest from everything else on the wood.</summary>
+        public static MapPoint CampAt(Wood wood)
+        {
+            MapPoint entry = PlaceAt(wood, wood.Places[0]);
+            List<MapPoint> others = wood.Places.Skip(1).Select(p => PlaceAt(wood, p)).ToList();
+            double Clear(MapPoint at) => others.Min(p => Math.Sqrt((p.X - at.X) * (p.X - at.X) + (p.Y - at.Y) * (p.Y - at.Y)));
+            var corners = new[] { (-1f, 1f), (1f, 1f), (-1f, -1f), (1f, -1f) }.Select(c => new MapPoint(entry.X + CampX * c.Item1, entry.Y + CampY * c.Item2))
+                .Where(at => at.X - CampSide / 2f >= MapCamera.Left && at.X + CampSide / 2f <= MapCamera.Right && at.Y - CampSide / 2f >= MapCamera.Top && at.Y + CampSide / 2f <= MapCamera.Bottom).ToList();
+            return corners.OrderByDescending(at => Math.Min(Clear(at), CampClear)).First();
+        }
+
         public static MapPoint WayAt(Wood wood, WildPlace from, WildWay way)
         {
             MapPoint at = PlaceAt(wood, from);

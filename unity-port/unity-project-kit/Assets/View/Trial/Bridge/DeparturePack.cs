@@ -145,7 +145,8 @@ namespace Trial.Bridge
         /// The pack 出立 opens with: the kinds the heir may build from (the router's, else the initial ones, plus the starter
         /// deck's; null with <paramref name="ownsCatalogue"/>), the life's limits, then the draft's deck and supplies when
         /// <paramref name="draft"/> is this life's, else <paramref name="savedDeck"/> (read over the cap with its reason),
-        /// else the starter deck with an empty pack. With <paramref name="dream"/> only the consumables it gives are on the shelf.
+        /// else the starter deck with an empty pack. With <paramref name="dream"/> only the consumables it gives are on the shelf,
+        /// and without a draft the pack is the one chosen last at 最初の拠点.
         /// </summary>
         public static DeparturePack Open(LifeStart lifeStart, IReadOnlyList<string> owned, bool ownsCatalogue, string savedDeck, DepartureDraft draft, DreamRecord dream = null)
         {
@@ -176,6 +177,12 @@ namespace Trial.Bridge
             {
                 foreach (string id in draft.Tools) supplies.AddTool(id);
                 foreach (string id in draft.Consumables) supplies.AddConsumable(id);
+            }
+            else if (dream != null)
+            {
+                foreach (string id in dream.Pack)
+                    if (supplies.ToolOptions.Any(o => o.Id == id)) supplies.AddTool(id);
+                    else supplies.AddConsumable(id);
             }
             return new DeparturePack(kinds, limits, deck, notice, supplies, draftId);
         }

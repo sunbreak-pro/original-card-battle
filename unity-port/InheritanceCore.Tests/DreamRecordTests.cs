@@ -44,7 +44,7 @@ namespace InheritanceCore.Tests
             for (int i = 0; i < 3; i++) r = r.LightMark(StoneColumn.Spirit);
             Assert.That(r.Dream.WhyNot(StoneColumn.Spirit, r.Shards), Is.EqualTo(MarkRefusal.BandShut));
             r = r.WithDream(r.Dream.Place(Stag, DreamFacility.Fire));
-            Assert.That((r.Dream.RestPercent, r.Dream.SwordsPerRest, r.Dream.HutOpen, r.Dream.CanChoose(DreamFacility.Fire)), Is.EqualTo((40, 1, false, false)));
+            Assert.That((r.Dream.RestPercent, r.Dream.SwordsPerRest, r.Dream.MoreSupplies, r.Dream.CanChoose(DreamFacility.Fire)), Is.EqualTo((40, 1, false, false)));
             for (int i = 0; i < 3; i++) r = r.LightMark(StoneColumn.Spirit);
             Assert.That(r.Dream.WhyNot(StoneColumn.Spirit, r.Shards), Is.EqualTo(MarkRefusal.BandShut), "the third band waits on the second boss");
             StonePowers p = r.Dream.Powers;

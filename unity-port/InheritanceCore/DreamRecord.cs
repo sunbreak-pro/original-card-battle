@@ -21,12 +21,16 @@ namespace InheritanceCore
         Spirit,
     }
 
-    /// <summary>What a 火種 opens or strengthens (CAMP_FACILITIES_DESIGN.md §7.2). The names are saved.</summary>
+    /// <summary>What a 火種 opens or strengthens (CAMP_FACILITIES_DESIGN.md §7.2). The names are saved, so they stay as they were when both last ones stood in the dream.</summary>
     public enum DreamFacility
     {
         Fire,
         Swords,
+
+        /// <summary>旅の拠点の品.</summary>
         Hut,
+
+        /// <summary>旅の拠点の手記.</summary>
         Hall,
     }
 
@@ -118,7 +122,7 @@ namespace InheritanceCore
     /// </summary>
     public sealed class DreamRecord
     {
-        public DreamRecord(int light = 0, int poured = 0, IEnumerable<int>? lit = null, IEnumerable<PlacedEmber>? embers = null, int reads = 0, int stocked = 0, string? foe = null)
+        public DreamRecord(int light = 0, int poured = 0, IEnumerable<int>? lit = null, IEnumerable<PlacedEmber>? embers = null, int reads = 0, int stocked = 0, string? foe = null, IEnumerable<string>? pack = null)
         {
             Light = Inheritance.RequireInt(light, "light", 0);
             Poured = Inheritance.RequireInt(poured, "poured light", 0);
@@ -131,6 +135,7 @@ namespace InheritanceCore
             Reads = Inheritance.RequireInt(reads, "reads", 0);
             Stocked = Inheritance.RequireInt(stocked, "stocked", 0);
             Foe = foe;
+            Pack = Frozen.List(pack ?? Array.Empty<string>());
             Powers = LanternStone.Powers(Lit);
         }
 
@@ -147,18 +152,21 @@ namespace InheritanceCore
 
         public IReadOnlyList<PlacedEmber> Embers { get; }
 
-        /// <summary>The moves read at 手記の広間 on this visit.</summary>
+        /// <summary>The moves read at this layer's 旅の拠点 (§7.9).</summary>
         public int Reads { get; }
 
-        /// <summary>The supplies taken from 薬棚の小屋 on this visit.</summary>
+        /// <summary>The supplies taken from this layer's 石段の踊り場.</summary>
         public int Stocked { get; }
 
         /// <summary>The enemy fought last, whose shade stands in the mist; null before any fight.</summary>
         public string? Foe { get; }
 
+        /// <summary>The tools and consumables chosen last at 最初の拠点, by id: a run sets out with them until others are chosen.</summary>
+        public IReadOnlyList<string> Pack { get; }
+
         public StonePowers Powers { get; }
 
-        internal bool IsEmpty => Light == 0 && Poured == 0 && Lit.All(n => n == 0) && Embers.Count == 0 && Foe == null;
+        internal bool IsEmpty => Light == 0 && Poured == 0 && Lit.All(n => n == 0) && Embers.Count == 0 && Foe == null && Pack.Count == 0;
 
         public int OpenBands => LanternStone.OpenBands(Embers.Count);
 
@@ -171,9 +179,9 @@ namespace InheritanceCore
         // The numbers of CAMP_FACILITIES_DESIGN.md §7.2 are Claude's proposal.
         public int RestPercent => LevelOf(DreamFacility.Fire) > 0 ? 40 : 30;
         public int SwordsPerRest => LevelOf(DreamFacility.Swords) > 0 ? 2 : 1;
-        public bool HutOpen => LevelOf(DreamFacility.Hut) > 0;
-        public int SuppliesPerRest => LevelOf(DreamFacility.Hut) > 1 ? 1 : 0;
-        public int ReadsPerVisit => LevelOf(DreamFacility.Hall);
+        public bool MoreSupplies => LevelOf(DreamFacility.Hut) > 0;
+        public int SuppliesPerCamp => LevelOf(DreamFacility.Hut) > 1 ? 2 : 1;
+        public int ReadsPerCamp => LevelOf(DreamFacility.Hall);
 
         /// <summary>灯 won: what the lantern has no room for is lost.</summary>
         public DreamRecord Gain(int light) => With(light: Math.Max(Light, (int)Math.Min((long)Powers.LightCap, (long)Light + light)));
@@ -203,15 +211,17 @@ namespace InheritanceCore
 
         public DreamRecord Met(string enemyId) => With(foe: enemyId);
 
-        /// <summary>A new visit: what each visit allows is allowed again.</summary>
+        public DreamRecord Packed(IEnumerable<string> itemIds) => With(pack: itemIds);
+
+        /// <summary>A way down to a new layer begins: what each 旅の拠点 allows is allowed again.</summary>
         public DreamRecord Arrived() => With(reads: 0, stocked: 0);
 
-        public DreamRecord Read() => Reads < ReadsPerVisit ? With(reads: Reads + 1) : throw new InheritanceRuleException("nothing more can be read on this visit");
+        public DreamRecord Read() => Reads < ReadsPerCamp ? With(reads: Reads + 1) : throw new InheritanceRuleException("nothing more can be read at this camp");
 
-        public DreamRecord Stock() => Stocked < SuppliesPerRest ? With(stocked: Stocked + 1) : throw new InheritanceRuleException("no more supplies on this visit");
+        public DreamRecord Stock() => Stocked < SuppliesPerCamp ? With(stocked: Stocked + 1) : throw new InheritanceRuleException("no more supplies at this camp");
 
-        private DreamRecord With(int? light = null, int? poured = null, IEnumerable<int>? lit = null, IEnumerable<PlacedEmber>? embers = null, int? reads = null, int? stocked = null, string? foe = null) =>
-            new DreamRecord(light ?? Light, poured ?? Poured, lit ?? Lit, embers ?? Embers, reads ?? Reads, stocked ?? Stocked, foe ?? Foe);
+        private DreamRecord With(int? light = null, int? poured = null, IEnumerable<int>? lit = null, IEnumerable<PlacedEmber>? embers = null, int? reads = null, int? stocked = null, string? foe = null, IEnumerable<string>? pack = null) =>
+            new DreamRecord(light ?? Light, poured ?? Poured, lit ?? Lit, embers ?? Embers, reads ?? Reads, stocked ?? Stocked, foe ?? Foe, pack ?? Pack);
 
         public JsonObject ToJson() => new JsonObject
         {
@@ -222,6 +232,7 @@ namespace InheritanceCore
             ["Reads"] = Reads,
             ["Stocked"] = Stocked,
             ["Foe"] = Foe,
+            ["Pack"] = Pack.Cast<object?>().ToList(),
         };
 
         /// <summary>A save from before the dream has none, which is an empty one.</summary>
@@ -236,7 +247,8 @@ namespace InheritanceCore
                     Js.Get(e, "Boss") as string ?? throw new InheritanceRuleException("bad save: an ember"),
                     Enum.TryParse(Js.Get(e, "Facility") as string, out DreamFacility facility) ? facility : throw new InheritanceRuleException("bad save: an ember's facility"))),
                 Js.RequireInt(Js.Get(json, "Reads"), "reads", 0),
-                Js.RequireInt(Js.Get(json, "Stocked"), "stocked", 0), Js.Get(json, "Foe") as string);
+                Js.RequireInt(Js.Get(json, "Stocked"), "stocked", 0), Js.Get(json, "Foe") as string,
+                Js.IsNullish(Js.Get(json, "Pack")) ? null : Js.List(Js.Get(json, "Pack"), "pack").Select(id => id as string ?? throw new InheritanceRuleException("bad save: the pack")));
         }
     }
 }
