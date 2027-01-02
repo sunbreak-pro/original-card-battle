@@ -420,7 +420,7 @@ namespace Trial.Explore
                     return true;
                 }
                 int n = ResKeyNumber(e);
-                if (count > 0 && n >= 1 && n <= count) { if (gifts == null || !gifts[n - 1].Off) Select(n - 1); return true; }
+                if (count > 0 && n >= 1 && n <= count) { Select(n - 1); return true; }
                 if (e.Key == "Enter")
                 {
                     if (count == 0) Finish(false);
