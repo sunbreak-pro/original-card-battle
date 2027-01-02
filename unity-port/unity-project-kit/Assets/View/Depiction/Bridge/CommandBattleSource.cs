@@ -24,6 +24,7 @@ namespace Depiction.Bridge
             : base(setup, new SeededRng(seed), opening.Open, suggestCards, stopAfterTurns, chainIndex, chainTotal, disclosure, disclosures, moves)
         {
             _seats = kit.Seats;
+            Slots = kit.Slots;
             _command = opening.Battle;
             _known = new HashSet<string>(kit.Known, StringComparer.Ordinal);
             Writer.Commands = true;
@@ -61,13 +62,15 @@ namespace Depiction.Bridge
 
             public StepResult Open(BattleSetup setup, IRng rng)
             {
-                CommandStep step = CommandLoop.Start(setup, _kit.Commands, rng, _kit.Stance, _kit.Ranks, _kit.Lineages, _kit.Uses, _kit.Boons);
+                CommandStep step = CommandLoop.Start(setup, _kit.Commands, rng, _kit.Stance, _kit.Ranks, _kit.Lineages, _kit.Uses, _kit.Boons, _kit.Chains);
                 Battle = step.State;
                 return new StepResult(step.State.Core, step.Events);
             }
         }
 
         public override ICommandDesk Commands => this;
+
+        public int Slots { get; }
 
         /// <summary>The battle with the core as it stands: an item used goes through the core alone.</summary>
         private CommandBattle Now => ReferenceEquals(_command.Core, State) ? _command : _command with { Core = State };
@@ -223,7 +226,7 @@ namespace Depiction.Bridge
             List<CommandTile> tiles = shown.Commands.Select(CommandCatalog.Get)
                 .OrderBy(def => def.Kind == CommandKind.Guard ? 0 : def.Kind == CommandKind.Skill ? 1 : 2).ThenBy(def => def.Move)
                 .Select(def => TileOf(shown, truth, def, preferred)).ToList();
-            IReadOnlyList<string> seats = TechniquePrep.SeatsOf(_seats, tiles.Select(t => t.Id));
+            IReadOnlyList<string> seats = TechniquePrep.SeatsOf(_seats, tiles.Select(t => t.Id), Slots);
             foreach (CommandTile tile in tiles)
                 for (int i = 0; i < seats.Count; i++)
                     if (seats[i] == tile.Id) tile.Seat = i;

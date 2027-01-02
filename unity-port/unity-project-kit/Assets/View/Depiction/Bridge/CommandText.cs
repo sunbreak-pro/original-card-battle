@@ -181,12 +181,15 @@ namespace Depiction.Bridge
         public static string StanceText(CommandStance stance) => Stances.TryGetValue(stance, out var s) ? s.Does : "";
 
         /// <summary>command_battle_v1 §4: 1 for a chain of techniques, one more than the highest chain it is made of otherwise.</summary>
-        public static int TierOf(ChainDef chain)
+        public static int TierOf(ChainDef chain) => ChainCatalog.TierOf(chain);
+
+        /// <summary>A 伝書 as the journal writes it: 「影踏み ＋ ○○ → 影斬り」 with its last step missing.</summary>
+        public static string ScrollOf(string chainId, bool whole)
         {
-            int below = 0;
-            foreach (string part in chain.Parts)
-                if (ChainCatalog.IsChain(part)) below = Math.Max(below, TierOf(ChainCatalog.Get(part)));
-            return below + 1;
+            ChainDef chain = ChainCatalog.Get(chainId);
+            List<string> parts = chain.Parts.Select(NameOf).ToList();
+            if (!whole) parts[parts.Count - 1] = "○○";
+            return string.Join(" ＋ ", parts) + " → " + chain.Name;
         }
 
         public static string TierWord(int tier) => TierWords[tier];

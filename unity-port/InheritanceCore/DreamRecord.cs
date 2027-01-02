@@ -44,9 +44,10 @@ namespace InheritanceCore
         NotEnoughShards,
     }
 
-    /// <summary>What the lit marks give. A later mark of a kind takes the earlier one's place; max HP and max stamina add up.</summary>
+    /// <summary>What the lit marks give. A later mark of a kind takes the earlier one's place; max HP and max stamina add up. TechniqueSlots is
+    /// how many of the board's twelve places are open, and so how many techniques a fight is entered with.</summary>
     public sealed record StonePowers(
-        int LightCap, int Keeps, int WinLight, int ShrineLight,
+        int LightCap, int Keeps, int WinLight, int TechniqueSlots,
         int Sight, bool DeadEnds, bool Steady, int Lasts, bool Straight, bool BossWay,
         int MaxHp, int MaxStamina,
         int StartGuard, int WinHeal, int FirstBlow, int StartStamina);
@@ -55,6 +56,12 @@ namespace InheritanceCore
     public static class LanternStone
     {
         public const int Columns = 4, Bands = 4, Depth = 14;
+
+        /// <summary>The places open before any mark is lit (Koudai-san, 2027-01-02): the board's upper row.</summary>
+        public const int FirstTechniqueSlots = 6;
+
+        /// <summary>灯 the altar leaves (dungeon_exploration_v4.md §3.6).</summary>
+        public const int ShrineLight = 2;
 
         private static readonly int[] BandSizes = { 3, 3, 4, 4 };
 
@@ -93,10 +100,10 @@ namespace InheritanceCore
                 vital = lit[(int)StoneColumn.Vitality], spirit = lit[(int)StoneColumn.Spirit];
             int[] stamina = { 3, 6, 10, 14 };
             return new StonePowers(
-                LightCap: At(vessel, 3, (1, 4), (2, 5), (3, 6), (4, 8), (6, 10), (7, 13), (10, 16), (11, 20), (14, int.MaxValue)),
+                LightCap: At(vessel, 3, (1, 5), (3, 7), (7, 12), (11, 20), (14, int.MaxValue)),
                 Keeps: At(vessel, 0, (5, 1), (9, 2)),
-                WinLight: At(vessel, 1, (12, 2)),
-                ShrineLight: At(vessel, 2, (8, 3)),
+                WinLight: At(vessel, 1, (13, 2)),
+                TechniqueSlots: At(vessel, FirstTechniqueSlots, (2, 7), (4, 8), (6, 9), (8, 10), (10, 11), (12, 12)),
                 Sight: At(bright, 0, (1, 1), (4, 2), (7, 3), (11, int.MaxValue)),
                 DeadEnds: bright >= 2, Steady: bright >= 3, Lasts: At(bright, 1, (5, 2)), Straight: bright >= 6, BossWay: bright >= 8,
                 MaxHp: 5 * (vital - stamina.Count(s => vital >= s)), MaxStamina: stamina.Count(s => vital >= s),

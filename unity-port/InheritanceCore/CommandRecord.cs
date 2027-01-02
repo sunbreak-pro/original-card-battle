@@ -5,14 +5,14 @@ using System.Linq;
 
 namespace InheritanceCore
 {
-    /// <summary>A 派生技 that was found, and how many times it came out.</summary>
+    /// <summary>A 派生技 whose 伝書 is whole, and how many times it came out: 0 for one found on the road and not used yet.</summary>
     public sealed class ChainUse
     {
         public ChainUse(string chainId, int uses)
         {
             if (string.IsNullOrEmpty(chainId)) throw new InheritanceRuleException("a found chain needs its id");
             ChainId = chainId;
-            Uses = Inheritance.RequireInt(uses, $"uses of {chainId}", 1);
+            Uses = Inheritance.RequireInt(uses, $"uses of {chainId}", 0);
         }
 
         public string ChainId { get; }
@@ -30,7 +30,7 @@ namespace InheritanceCore
         public CommandRecord(IEnumerable<ChainUse>? found = null, IEnumerable<string>? learned = null,
             IEnumerable<string>? lineages = null, IEnumerable<string>? carried = null, int shards = 0,
             IEnumerable<KeyValuePair<string, int>>? practice = null, IEnumerable<string>? techniques = null,
-            IEnumerable<string>? lapsed = null, IEnumerable<string>? lost = null, DreamRecord? dream = null)
+            IEnumerable<string>? lapsed = null, IEnumerable<string>? lost = null, DreamRecord? dream = null, IEnumerable<string>? hints = null)
         {
             Dream = dream ?? DreamRecord.Empty;
             Found = Frozen.List(found ?? Array.Empty<ChainUse>());
@@ -40,6 +40,7 @@ namespace InheritanceCore
             Lineages = Ids(lineages, "a chosen lineage");
             Carried = Ids(carried, "a carried technique");
             Techniques = Ids(techniques, "a found technique");
+            Hints = Ids(hints, "an incomplete 伝書").Where(id => Found.All(f => f.ChainId != id)).ToList();
             Lapsed = Ids(lapsed, "a lapsed technique");
             Lost = Ids(lost, "a lost technique");
             if (Lapsed.Any(Techniques.Contains)) throw new InheritanceRuleException("a technique is both in hand and lapsed");
@@ -58,6 +59,9 @@ namespace InheritanceCore
 
         /// <summary>The 派生技 found, in the order they were found.</summary>
         public IReadOnlyList<ChainUse> Found { get; }
+
+        /// <summary>The chains whose incomplete 伝書 was found on the road (§6.1). One that is whole is not in it.</summary>
+        public IReadOnlyList<string> Hints { get; }
 
         /// <summary>The 派生技 learned as techniques, by the chain's id, in the order they were learned.</summary>
         public IReadOnlyList<string> Learned { get; }
@@ -100,6 +104,13 @@ namespace InheritanceCore
             }
             return With(found: found);
         }
+
+        /// <summary>The record with the whole 伝書 of a chain.</summary>
+        public CommandRecord WithScroll(string chainId) =>
+            Found.Any(f => f.ChainId == chainId) ? this : With(found: Found.Append(new ChainUse(chainId, 0)));
+
+        /// <summary>The record with the incomplete 伝書 of a chain.</summary>
+        public CommandRecord WithHint(string chainId) => Hints.Contains(chainId) ? this : With(hints: Hints.Append(chainId));
 
         /// <summary>The record with each of these techniques used once more; one named twice was used twice.</summary>
         public CommandRecord WithPractice(IEnumerable<string> commandIds)
@@ -151,9 +162,9 @@ namespace InheritanceCore
 
         private CommandRecord With(IEnumerable<ChainUse>? found = null, IEnumerable<string>? learned = null, IEnumerable<string>? lineages = null,
             IEnumerable<string>? carried = null, int? shards = null, IEnumerable<KeyValuePair<string, int>>? practice = null,
-            IEnumerable<string>? techniques = null, IEnumerable<string>? lapsed = null, IEnumerable<string>? lost = null, DreamRecord? dream = null) =>
+            IEnumerable<string>? techniques = null, IEnumerable<string>? lapsed = null, IEnumerable<string>? lost = null, DreamRecord? dream = null, IEnumerable<string>? hints = null) =>
             new CommandRecord(found ?? Found, learned ?? Learned, lineages ?? Lineages, carried ?? Carried, shards ?? Shards, practice ?? Practice,
-                techniques ?? Techniques, lapsed ?? Lapsed, lost ?? Lost, dream ?? Dream);
+                techniques ?? Techniques, lapsed ?? Lapsed, lost ?? Lost, dream ?? Dream, hints ?? Hints);
 
         public JsonObject ToJson()
         {
@@ -172,6 +183,7 @@ namespace InheritanceCore
                 ["Lost"] = Lost.Cast<object?>().ToList(),
             };
             // Only when there is one, so a record without it reads and writes as before.
+            if (Hints.Count > 0) json["Hints"] = Hints.Cast<object?>().ToList();
             if (!Dream.IsEmpty) json["Dream"] = Dream.ToJson();
             return json;
         }
@@ -186,12 +198,12 @@ namespace InheritanceCore
             IEnumerable<string>? Later(string key) => Js.IsNullish(Js.Get(json, key)) ? null : Strings(key);
             return new CommandRecord(
                 Js.List(Js.Get(json, "Found"), "found chains").Select(f => Js.Get(f, "Chain") is string id
-                    ? new ChainUse(id, Js.RequireInt(Js.Get(f, "Uses"), $"uses of {id}", 1))
+                    ? new ChainUse(id, Js.RequireInt(Js.Get(f, "Uses"), $"uses of {id}", 0))
                     : throw new InheritanceRuleException("bad save: a found chain")),
                 Strings("Learned"), Strings("Lineages"), Strings("Carried"),
                 Js.RequireInt(Js.Get(json, "Shards"), "shards", 0),
                 (Js.Get(json, "Practice") as JsonObject)?.Select(p => new KeyValuePair<string, int>(p.Key, Js.RequireInt(p.Value, $"uses of {p.Key}", 1))),
-                Later("Techniques"), Later("Lapsed"), Later("Lost"), DreamRecord.FromJson(Js.Get(json, "Dream")));
+                Later("Techniques"), Later("Lapsed"), Later("Lost"), DreamRecord.FromJson(Js.Get(json, "Dream")), Later("Hints"));
         }
 
         private static IReadOnlyList<string> Ids(IEnumerable<string>? ids, string what)

@@ -130,7 +130,7 @@ namespace Exploration.Bridge
             if (seats != null)
                 foreach (KeyValuePair<string, IReadOnlyList<string>> pair in seats) kept[pair.Key] = pair.Value;
             int set = sets != null && sets.TryGetValue(lineage, out int used) ? used : 0;
-            kept[TechniquePrep.KeyOf(lineage, set)] = TechniquePrep.SeatsOf(kit.Seats, kit.Commands);
+            kept[TechniquePrep.KeyOf(lineage, set)] = TechniquePrep.SeatsOf(kit.Seats, kit.Commands, kit.Slots);
             return CommandGrowth.PrepFor(_record, lineage, kept, sets);
         }
 

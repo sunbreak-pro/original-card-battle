@@ -31,7 +31,7 @@ namespace Trial.Bridge.Tests
         public void TheFirstLife_SetsOutWithWhatItsSchoolBegins_AndARecord()
         {
             LifeStartData start = Depart(Start(), "moon", out TechniquePrep prep);
-            Assert.That(prep.Techniques, Is.EquivalentTo(LineageCatalog.DeckOf(LineageCatalog.Get("moon"), System.Array.Empty<string>())));
+            Assert.That(prep.Techniques, Is.EquivalentTo(LineageCatalog.Get("moon").Six));
             Expedition raw = Life.LifeSetup(start).Expedition;
             Assert.That(raw.FightsWithCommands, Is.True);
             Assert.That(raw.Commands.Lineages, Is.EqualTo(new[] { "moon" }));
@@ -61,14 +61,14 @@ namespace Trial.Bridge.Tests
         [Test]
         public void WhatIsChosenOnTheRoad_StandsWhereItWasPut_AndReplaysFromTheLog()
         {
-            LifeStartData start = Depart(Start(new CommandRecord(techniques: new[] { "kindle" })), "moon", out _);
+            LifeStartData start = Depart(Start(new CommandRecord(techniques: new[] { "kindle" }, dream: new DreamRecord(lit: new[] { LanternStone.Depth, 0, 0, 0 }))), "moon", out _);
             var log = new LifeLog();
             RecordedExpedition ex = Recorder.RecordExpedition(Life.LifeSetup(start).Expedition, log);
             TechniquePrep prep = ex.Raw.PrepareNext();
             Assert.That(prep.Seats, Is.EqualTo(ex.Raw.Commands.Seats), "the page opens with what the last fight had");
             Assert.That(ex.ChooseCommands(new[] { prep.Lineage }, prep.Techniques, prep.Seats), Is.True, "left as it is");
 
-            int last = Enumerable.Range(0, prep.Seats.Count).Last(i => prep.Seats[i] != null), empty = Enumerable.Range(0, prep.Seats.Count).First(i => prep.Seats[i] == null);
+            int last = Enumerable.Range(0, prep.Seats.Count).Last(i => prep.Seats[i] != null), empty = Enumerable.Range(0, prep.Seats.Count).First(i => prep.Seats[i] == null && prep.IsOpen(i));
             string moved = prep.Seats[last];
             Assert.That(prep.Stand(moved, empty), Is.True);
             Assert.That(ex.ChooseCommands(new[] { prep.Lineage }, prep.Techniques, prep.Seats), Is.True);
@@ -89,7 +89,7 @@ namespace Trial.Bridge.Tests
             Assert.That(prep.Choose("water"), Is.True);
             Assert.That(raw.ChooseCommands(new[] { prep.Lineage }, prep.Techniques, prep.Seats), Is.True);
             Assert.That(raw.Commands.Lineages, Is.EqualTo(new[] { "water" }));
-            Assert.That(raw.Commands.Commands, Is.EquivalentTo(LineageCatalog.DeckOf(LineageCatalog.Get("water"), System.Array.Empty<string>())));
+            Assert.That(raw.Commands.Commands, Is.EquivalentTo(LineageCatalog.Get("water").Six));
         }
 
         [Test]

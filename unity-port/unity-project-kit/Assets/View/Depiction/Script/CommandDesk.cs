@@ -124,6 +124,9 @@ namespace Depiction
     /// <summary>The command battle's side of a source. Every call only reads.</summary>
     public interface ICommandDesk
     {
+        /// <summary>How many of the board's twelve places this fight has (CommandSeats.IsOpen); the rest are drawn with a lock.</summary>
+        int Slots { get; }
+
         /// <summary>The fight's techniques: guards, skills, attacks, each kind from the one that steps back to the one that steps forward.</summary>
         IReadOnlyList<CommandTile> Tiles(int preferred);
 

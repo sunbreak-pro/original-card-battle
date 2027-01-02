@@ -40,18 +40,29 @@ namespace Trial.Script.Tests
         }
 
         [Test]
-        public void AChainNotFoundYet_IsAnEmptyFrameBelowTheFound_AndItsNameStandsNowhere()
+        public void AChainIsWhole_OrWantsItsLastStep_OrIsAnEmptyFrame_InThatOrder()
         {
             IReadOnlyList<JournalGroup> groups = Base(CommandRecord.Empty.WithUses(new[] { "c_whirl" }));
             JournalSpread shadow = Group(groups, "流派").Spreads.Single(s => s.Id == JournalMarks.SchoolId("shadow"));
             Assert.That(shadow.Ranks.Select(r => r.Rank), Is.EqualTo(new[] { "派生技", "奥義", "秘技", "神技" }));
             Assert.That(shadow.Ranks.Sum(r => r.Chains.Count), Is.EqualTo(LineageCatalog.Get("shadow").Chains.Count));
             Assert.That(shadow.Ranks[0].Chains[0].Name, Is.EqualTo("旋風"));
-            Assert.That(shadow.Ranks.SelectMany(r => r.Chains).Count(c => c != null), Is.EqualTo(1));
+            Assert.That(shadow.Ranks[0].Chains[0].Strong, Does.EndWith(" → 旋風").And.Not.Contain("○○"));
+            Assert.That(shadow.Ranks[0].Chains.Skip(1).Select(c => c.Aside), Is.All.EqualTo(JournalMarks.Incomplete));
+            Assert.That(shadow.Ranks[0].Chains.Select(c => c.Strong), Does.Contain("影踏み ＋ ○○ → 影斬り"));
+            Assert.That(shadow.Ranks.Skip(1).SelectMany(r => r.Chains), Is.All.Null);
             Assert.That(shadow.Blocks[0].Aside, Does.Contain(JournalMarks.ChosenSchool).And.Contain("1/9"));
 
             string all = string.Join("\n", groups.SelectMany(g => g.Spreads).SelectMany(WordsOf));
-            foreach (ChainDef chain in ChainCatalog.All.Where(c => c.Id != "c_whirl")) Assert.That(all, Does.Not.Contain(chain.Name), chain.Id);
+            foreach (ChainDef chain in ChainCatalog.All.Where(c => ChainCatalog.TierOf(c) > 1)) Assert.That(all, Does.Not.Contain(chain.Name), chain.Id);
+        }
+
+        [Test]
+        public void ACommonTechniqueNotFoundYet_SaysHowItIsFound()
+        {
+            JournalSpread common = Group(Base(), "基本技").Spreads.Single(s => s.Id == JournalMarks.BasicId(""));
+            foreach (string id in LineageCatalog.Common.Except(LineageCatalog.Start))
+                Assert.That(common.Blocks.Single(b => b.Name == CommandCatalog.Get(id).Name).Strong, Is.EqualTo(JournalMarks.HowToFind(Depiction.Bridge.CommandText.ConditionOf(id))));
         }
 
         [Test]

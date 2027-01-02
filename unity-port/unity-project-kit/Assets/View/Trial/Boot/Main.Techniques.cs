@@ -26,6 +26,12 @@ namespace Trial.Boot
             Saves.WriteSettings(_store, _settings);
         }
 
+        private void KeepOrder(ListOrderKind order)
+        {
+            _settings.Order = order;
+            Saves.WriteSettings(_store, _settings);
+        }
+
         private void ToTechniquesAtBase(PrepGoal goal = PrepGoal.Explore)
         {
             if (Stale) return;
@@ -39,6 +45,7 @@ namespace Trial.Boot
                 Goal = goal,
                 MaxHp = DepartGate.MaxHpOf(lifeStart.Lineage, true),
                 Light = DepartGate.LightOf(lifeStart.Lineage),
+                OnOrder = KeepOrder,
                 OnChange = () => Keep(prep),
                 OnBack = ToHall,
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.LineageSave),
@@ -69,6 +76,7 @@ namespace Trial.Boot
                 Band = fromCamp ? HeaderContent.ForPrepAtCamp(new CampStay(live.Expedition)) : dreams ? HeaderContent.ForPrepInDream(new RestStay(live.Expedition))
                     : HeaderContent.ForPrepOnTheRoad(screen.LayerTitle, HeaderCalendar.Of(screen), screen.Hp, screen.MaxHp, screen.Stamina, screen.MaxStamina).WithLight(HeaderBand.LightOf(raw.TechniqueRecord.Dream)),
                 GoWord = fromCamp ? PrepTable.ToCamp : dreams ? PrepTable.ToDream : PrepTable.ToMap,
+                OnOrder = KeepOrder,
                 OnChange = () =>
                 {
                     Keep(prep);

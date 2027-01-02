@@ -17,6 +17,12 @@ namespace Depiction
         /// <summary>The oval the places stand on.</summary>
         public const float RingX = 92f, RingY = 31f, RingW = 1480f, RingH = 146f;
 
+        /// <summary>The lower places in the order 灯の石板 opens them (command_battle_v1 §7), left to right. The upper six are open from the start.</summary>
+        private static readonly int[] Lower = { 2, 3, 6, 7, 10, 11 };
+
+        /// <summary>Whether a fight of this many places has this one; a shut one is drawn with a lock.</summary>
+        public static bool IsOpen(int seat, int slots) => Array.IndexOf(Lower, seat) < slots - (Count - Lower.Length);
+
         private const float MidX = W / 2f, Across = 208f;
         private static readonly (float Aside, float Down)[] Oval = { (710f, 66f), (430f, 42f), (145f, 31f) };
 

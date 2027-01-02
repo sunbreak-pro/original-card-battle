@@ -23,6 +23,9 @@ namespace CommandCore
         /// <summary>The 流派 of this fight, the stance's first; null for no limit on the chains.</summary>
         public IReadOnlyList<string>? Lineages { get; init; }
 
+        /// <summary>The chains whose 伝書 is at hand (<see cref="Scrolls.AtHand"/>), which alone go off; null for all.</summary>
+        public IReadOnlyCollection<string>? Chains { get; init; }
+
         /// <summary>集中: added to the next technique with a blow. Stays from turn to turn.</summary>
         public int Focus { get; init; }
 
