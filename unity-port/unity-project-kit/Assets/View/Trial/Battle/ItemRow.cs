@@ -19,7 +19,7 @@ namespace Trial.Battle
         private const string BareCss = "background: transparent; border-color: transparent;";
         private const string LitCss = "border-color: var(--amber);";
         private const string ArrowCss = "position: absolute; box-sizing: border-box; background: var(--panel-solid); border: var(--stroke-rule) solid var(--amber); border-radius: var(--radius-panel);";
-        /// <summary>In a stone frame the frame itself says it is shut ("slot-off"); the picture all but leaves it.</summary>
+        /// <summary>In a leather frame the frame itself says it is shut; the picture all but leaves it.</summary>
         private const float StoneDim = 0.16f;
         private const float Dim = 0.45f, Empty = 0.35f, ArrowIcon = 26f;
 
@@ -45,7 +45,7 @@ namespace Trial.Battle
         private int _open = -1;
         private int _hover = -1;
 
-        /// <param name="commands">In the command battle a slot is a carved stone frame, and its picture stands in it.</param>
+        /// <param name="commands">In the command battle a slot is a leather frame of the pack, as in the header (Koudai-san, 2027-01-02).</param>
         public HudItemRow(BattleViewEnv env, HudTip tip, Action<int, int> use, bool commands = false)
         {
             _at = commands ? ItemPlace.CommandBattle : ItemPlace.CardBattle;
@@ -55,6 +55,11 @@ namespace Trial.Battle
             _use = use;
             _root = Ui.Div(env.Layer.Hud, "ocbg-battle-items", 0f, 0f, L.W, L.H);
             UiNode.Of(_root).PointerEvents = PointerEvents.None;
+            if (_stone)
+            {
+                const float pad = ItemPlace.StripPad;
+                PackArt.LayStrip(_root, _at.X - pad, _at.Y - pad, _at.Left(_slots.Length - 1) + _at.Size - _at.X + 2f * pad, _at.Size + 2f * pad, 24f);
+            }
             for (int i = 0; i < _slots.Length; i++) _slots[i] = MakeSlot(i);
         }
 
@@ -68,7 +73,7 @@ namespace Trial.Battle
             UiNode.Of(el).Opacity = _stone ? 1f : Empty;
             BattleHitTag.Mark(el);
             var slot = new Slot { El = el, Box = el.GetComponent<BoxGraphic>() };
-            if (_stone) slot.Stone = ArtPlate.Make(el, StoneArt.Part("slot"), 0f, 0f, _at.Size, _at.Size, name: "stone");
+            if (_stone) slot.Stone = ArtPlate.Make(el, PackArt.Slot(false, false), 0f, 0f, _at.Size, _at.Size, name: "stone");
             ClickArea area = ClickArea.On(el);
             area.Enter += _ => { _hover = index; ShowTip(); Light(); };
             area.Exit += _ =>
@@ -166,7 +171,7 @@ namespace Trial.Battle
                 Slot s = _slots[i];
                 bool lit = s.Item != null && s.Item.Usable && (_hover == i || _open == i);
                 if (s.Box) s.Box.SetCss(SlotRule(lit));
-                if (s.Stone) s.Stone.Art = StoneArt.Part(lit ? "slot-hot" : s.Item != null && s.Item.Usable ? "slot" : "slot-off");
+                if (s.Stone) s.Stone.Art = PackArt.Slot(lit, s.Item != null && s.Item.Usable);
             }
         }
 

@@ -78,7 +78,7 @@ namespace Trial.Explore
 
             PlateClassSet.Clear();
             foreach (string c in (o.Cls ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) PlateClassSet.Add(c);
-            float x = o.X ?? ExplorePlateKit.JsRound(ExploreStyle.MapCenterX - o.W / 2f);
+            float x = o.X ?? ExplorePlateKit.JsRound((Screen != null && IsWood(Screen) ? ExploreStyle.WoodCenterX : ExploreStyle.MapCenterX) - o.W / 2f);
             float y = o.Y ?? ExplorePlateKit.JsRound(ExploreStyle.MapCenterY - (o.Ht ?? 0f) / 2f);
             RectTransform el = Ui.Div(CardLayer, ("ocbg-explore-plate " + (o.Cls ?? "")).Trim(), x, y, o.W, o.Ht ?? 0f);
             UiNode.Of(el).PointerEvents = PointerEvents.Auto;
@@ -975,7 +975,7 @@ namespace Trial.Explore
             float top = enc ? 362f : note ? 412f : 392f;
             float h = enc ? 260f : note ? 160f : 200f;
             float gap = enc ? 6f : 4f;
-            UiNode.Of(Banner).Place(24f, top, BannerW, h);
+            UiNode.Of(Banner).Place(Screen != null && IsWood(Screen) ? ExploreStyle.WoodCenterX - BannerW / 2f : 24f, top, BannerW, h);
             // ::before / ::after: left 24%, right 24%, 2 px, top 10 / bottom 10
             float rx = BannerW * 0.24f, rw = BannerW * 0.52f;
             string ruleCss = ExplorePlateKit.BannerRuleCss + (enc ? ExplorePlateKit.BannerEncounterRuleCss : "");

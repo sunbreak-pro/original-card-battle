@@ -246,6 +246,7 @@ namespace Trial.Battle
             if (HudView.DrawerOpen()) return true; // the pile list lies over all the other keys work on
             if (k == "j" || k == "J") { if (!e.Repeat) _s.Overlays.ToggleJournal(); return true; }
             if ((k == "c" || k == "C") && _s.Overlays.Journal == null) { if (!e.Repeat) _s.Overlays.OpenCards(); return true; }
+            if ((k == "i" || k == "I") && _s.Overlays.Journal == null) { if (!e.Repeat) _s.Overlays.OpenPack(); return true; }
             if ((k == "m" || k == "M") && _s.Overlays.Journal == null) { if (!e.Repeat) _s.Overlays.OpenMap(); return true; }
             if (_s.Overlays.Journal != null) return false; // the journal has the keys while it is open
             // battle_ui_ux_v2 §3.8: while 俊敏's choice waits, ← / → move its focus and Enter chooses (a held arrow repeats).

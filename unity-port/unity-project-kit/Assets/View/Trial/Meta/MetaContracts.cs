@@ -325,6 +325,9 @@ namespace Trial.Meta
         /// <summary>The player's own memo text (null: no memo; "" an empty one).</summary>
         public string Memo;
 
+        /// <summary>How much is new on each page, by the page's id (JournalNews): those pages' bookmarks carry a red seal. Null: none does.</summary>
+        public IReadOnlyDictionary<string, int> News;
+
         /// <summary>The 走り書き handed down ({ Generation, Name, Text }).</summary>
         public IReadOnlyList<Scribble> Scribbles;
 

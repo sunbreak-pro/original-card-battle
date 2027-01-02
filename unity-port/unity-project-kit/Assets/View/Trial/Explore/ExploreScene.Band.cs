@@ -56,6 +56,8 @@ namespace Trial.Explore
             TopHeader = HeaderBar.Create(Root, HeaderOf(Session.Screen()), new HeaderActions
             {
                 OnOwnedCards = () => OpenOverlay(ExploreOverlayKind.Cards).Forget(),
+                OnPack = () => OpenOverlay(ExploreOverlayKind.Pack).Forget(),
+                OnItem = UseConsumable,
                 OnTechniques = OpenTechniques,
                 OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal).Forget(),
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings).Forget(),
@@ -98,10 +100,11 @@ namespace Trial.Explore
             // js: scenes/explore/ExploreScene.js:897 syncMarks(): what is left of it is the carried slots' held look (the
             // JS also enabled the 訓練の刻み button here; the header has none)
             SyncHeld();
+            HeaderShelf.Refresh();
         }
 
         private static bool SameCalendar(HeaderCalendar a, HeaderCalendar b) =>
-            ReferenceEquals(a, b) || a != null && b != null && a.Figure.Text == b.Figure.Text && a.Frozen == b.Frozen && a.ShownNote == b.ShownNote;
+            ReferenceEquals(a, b) || a != null && b != null && a.Figure.Text == b.Figure.Text && a.Picture == b.Picture && a.NextPicture == b.NextPicture && a.Frozen == b.Frozen && a.ShownNote == b.ShownNote;
 
         // js: scenes/explore/ExploreScene.js:903
         /// <summary>

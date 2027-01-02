@@ -123,7 +123,7 @@ namespace Trial.Script
                 });
             }
             groups.Add(new JournalGroup { Name = EnemiesName, Cloth = "red", Icon = "i-attack", Spreads = Enemies(book) });
-            if (book.Context != JournalContext.Battle) groups.Add(new JournalGroup { Name = EventsName, Cloth = "green", Icon = "h-map", Spreads = Events(book) });
+            if (book.Context != JournalContext.Battle) groups.Add(new JournalGroup { Name = EventsName, Cloth = "green", Icon = "h-map", Spreads = Events(ctx, book) });
             groups.Add(new JournalGroup { Name = ItemsName, Cloth = "ochre", Icon = "item:wasuremizu", Spreads = new[] { Items("tools", ToolsName, ItemCatalogue.Tools), Items("supplies", SuppliesName, ItemCatalogue.Consumables) } });
             groups.Add(new JournalGroup { Name = NotesName, Cloth = "grey", Icon = "h-journal", Spreads = Notes(ctx, book) });
             return groups;
@@ -192,7 +192,7 @@ namespace Trial.Script
         private static IReadOnlyList<JournalSpread> Enemies(JournalBook book)
         {
             List<JournalSpread> each = book.Pages.Where(p => p.Tab == JournalTab.Enemy && book.CanOpen(p)).Select(Enemy).ToList();
-            if (each.Count == 0) return new[] { new JournalSpread { Id = "enemy-none", Name = EnemiesName, Blocks = new[] { Title(EnemiesName), Text(NoEnemies) } } };
+            if (each.Count == 0) return new[] { new JournalSpread { Id = NoEnemiesId, Name = EnemiesName, Blocks = new[] { Title(EnemiesName), Text(NoEnemies) } } };
             if (each.Count <= MostSlips) return each;
             var spreads = new List<JournalSpread>();
             foreach (IGrouping<int, JournalSpread> layer in each.GroupBy(s => LayerOf(s.Id.Substring(JournalBookOf.EnemyPageId("").Length))).OrderBy(g => g.Key))
@@ -265,11 +265,40 @@ namespace Trial.Script
             Id = page.Id, Name = page.Id == PlayGuide.CarryPageId ? CarrySlip : page.Title, Blocks = new[] { Title(page.Title) }.Concat(page.Rows.Select(r => Row(page, r))).ToList(),
         };
 
-        private static IReadOnlyList<JournalSpread> Events(JournalBook book)
+        /// <summary>A page that only says there is nothing yet.</summary>
+        internal static bool IsBlank(JournalSpread spread) => spread.Id == NoEnemiesId || spread.Id == NoEventsId;
+
+        private const string NoEnemiesId = "enemy-none", NoEventsId = "events-none";
+
+        private static IReadOnlyList<JournalSpread> Events(JournalCtx ctx, JournalBook book)
         {
             List<JournalSpread> pages = book.Pages.Where(p => p.Tab == JournalTab.Dungeon && book.CanOpen(p)).Select(Page).ToList();
-            return pages.Count > 0 ? pages : new List<JournalSpread> { new JournalSpread { Id = "events-none", Name = EventsName, Blocks = new[] { Title(EventsName), Text(NoEvents) } } };
+            JournalSpread road = Road(ctx.Expedition?.Session.Screen());
+            if (road != null) pages.Insert(0, road);
+            return pages.Count > 0 ? pages : new List<JournalSpread> { new JournalSpread { Id = NoEventsId, Name = EventsName, Blocks = new[] { Title(EventsName), Text(NoEvents) } } };
         }
+
+        /// <summary>
+        /// The layer's walk, the last place first, and on the right how the land ahead stands: what the map's panel told until 2027-01-02. Null off a
+        /// land that is walked place by place.
+        /// </summary>
+        public static JournalSpread Road(Exploration.ExplorationScreen screen)
+        {
+            if (screen?.Walk == null || screen.Signs == null) return null;
+            var walked = new List<JournalBlock> { Title(Exploration.WildText.WalkHeading, aside: screen.LayerTitle) };
+            for (int i = screen.Walk.Count - 1; i >= 0; i--)
+                walked.Add(new JournalBlock { Kind = JournalBlockKind.Entry, Name = WalkName(i + 1, screen.Walk[i].Text), Text = screen.Walk[i].Place });
+            if (screen.Walk.Count == 0) walked.Add(Text(NoWalk));
+            return new JournalSpread
+            {
+                Id = RoadId, Name = RoadName, Icon = "h-map", Blocks = walked,
+                Right = new[] { Heading(Exploration.WildText.SignHeading) }.Concat(screen.Signs.Select(s => new JournalBlock { Kind = JournalBlockKind.Entry, Name = s.Text, Text = s.Cause })).ToList(),
+            };
+        }
+
+        public const string RoadId = "road", RoadName = "今回の道", NoWalk = "まだ、どこにも進んでいません。";
+
+        public static string WalkName(int step, string what) => $"{step}　{what}";
 
         private static JournalSpread Items(string id, string name, IReadOnlyList<ItemDef> items) => new JournalSpread
         {

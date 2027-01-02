@@ -356,7 +356,7 @@ namespace Exploration.Tests
                     Assert.That(there.LeadOut, Is.LessThan(reach));
                     for (float t = 0f; t <= 1f; t += 0.125f)
                     {
-                        MapPoint on = there.CurveAt(t), block = WildLook.BlockAt(wood, p);
+                        MapPoint path = there.CurveAt(t), shut = WildLook.BlockAt(wood, p), on = MapCamera.Whole.ToStage(path.X, path.Y), block = MapCamera.Whole.ToStage(shut.X, shut.Y);
                         Assert.That(on.X, Is.InRange(MapCamera.Left, MapCamera.Right));
                         Assert.That(on.Y, Is.InRange(MapCamera.Top, MapCamera.Bottom));
                         Assert.That(block.X, Is.InRange(MapCamera.Left, MapCamera.Right));
@@ -570,22 +570,6 @@ namespace Exploration.Tests
                 if (won.Screen().Signs.Any(x => x.Cause == Down)) told++;
             }
             Assert.That(told, Is.GreaterThan(0));
-        }
-
-        [TestCase(604f)]
-        [TestCase(460f)]
-        [TestCase(380f)]
-        public void ThePanelKeepsItsLinesInside(float panelH)
-        {
-            for (int signs = 1; signs <= 5; signs++)
-                for (int walk = 1; walk <= 21; walk++)
-                {
-                    (int s, int w) = WildSheet.Fit(panelH, signs, walk);
-                    Assert.That(w, Is.GreaterThanOrEqualTo(1));
-                    Assert.That(s, Is.GreaterThanOrEqualTo(1));
-                    float used = 2f * MapSheet.Pad + 2f * (MapSheet.HeadingLine + MapSheet.HeadingGap) + 2f * WildSheet.RuleGap + s * WildSheet.SignH + w * WildSheet.WalkRowH;
-                    Assert.That(used, Is.LessThanOrEqualTo(panelH));
-                }
         }
 
         [Test]

@@ -820,6 +820,8 @@ namespace Trial.Battle
         public Action OnMap;
         /// <summary>The 所持カード button; null: it does not stand.</summary>
         public Action OnCards;
+        /// <summary>The pack's page.</summary>
+        public Action OnPack;
         /// <summary>onSettings(): the gear's click — only with SettingsInBattle (Esc is the scene's).</summary>
         public Action OnSettings;
         /// <summary>settingsInBattle: the gear only when the app opts in.</summary>

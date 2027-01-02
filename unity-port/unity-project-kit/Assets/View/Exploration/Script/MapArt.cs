@@ -52,6 +52,12 @@ namespace Exploration
         /// <summary>The land alone, over the whole stage and past the page's edge: the near view enlarges them (MapCamera). No landmark stands in them.</summary>
         public string Ground => Root + Layer + "/ground";
 
+        /// <summary>
+        /// What of the land's picture stands again at its left, where the whole view looks past it (MapCamera.Aside): the picture turned over, whose
+        /// edge meets its own; the star chart instead shows its right end again, for turned over it would show a second ring.
+        /// </summary>
+        public bool Turned => Layer != StarChart;
+
         /// <summary>The open page round the trees, with a clear window where they show: it lies still over the map.</summary>
         public string Frame => Root + Layer + "/frame";
 
@@ -213,7 +219,7 @@ namespace Exploration
         }
 
         /// <summary>The card beside a room: its width, its padding, the room between it and the hollow.</summary>
-        public const float CardW = 348f, CardPad = 16f, CardGap = 26f, CardEdge = 8f;
+        public const float CardW = 348f, CardPad = 22f, CardGap = 26f, CardEdge = 8f;
 
         /// <summary>What covering a whole thing costs a card, and what a px of distance from its own box does.</summary>
         public const float KeepClear = 10000f, WalkBackCost = 60f, OtherRoomCost = 25f, DepthCost = 100f, PanelCost = 100f, CarriedCost = 1000f;
@@ -244,6 +250,7 @@ namespace Exploration
                     list.Add(Between(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.X, b.X), Math.Max(a.Y, b.Y), KeepClear));
                 }
             float right = StageW - CardEdge, bottom = StrataLayout.StageBottom;
+            if (screen.Signs != null) return list;   // a wood's page has no panel beside it
             list.Add(Between(StrataLayout.DetailLeft, PanelTop, right, panelBottom, PanelCost));
             list.Add(Between(StrataLayout.DetailLeft, panelBottom, right, bottom, CarriedCost));
             if (!screen.ShowsDepths) return list;

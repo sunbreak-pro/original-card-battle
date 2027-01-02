@@ -35,8 +35,11 @@ namespace Trial.Explore
         // js: scenes/explore/ExploreScene.js:276
         public const float EndLifeX = 24f, EndLifeY = 980f, EndLifeW = 288f, EndLifeH = 68f;
 
-        /// <summary>The button between the whole wood and the near view, at the right of the sheet's heading: over no place of the map.</summary>
-        public const float ZoomX = 1704f, ZoomY = 131f, ZoomW = 168f, ZoomH = 40f;
+        /// <summary>The same in a wood, whose map has the whole page (2027-01-02).</summary>
+        public const float WoodCenterX = 960f;
+
+        /// <summary>The button between the whole wood and the near view, on the page's blank edge over the map: over no place of it.</summary>
+        public const float ZoomX = 1716f, ZoomY = 70f, ZoomW = 168f, ZoomH = 40f;
 
         // js: scenes/explore/ExploreScene.js:277
         public const float HintX = 336f, HintY = 980f, HintW = 724f, HintH = 68f;
@@ -72,7 +75,7 @@ namespace Trial.Explore
         public const int ZMap = 2;
         /// <summary>.ocbg-explore-detail (explore.css:134).</summary>
         public const int ZDetail = 3;
-        /// <summary>The zoom button: on the detail panel, under the cards.</summary>
+        /// <summary>The zoom button: under the cards.</summary>
         public const int ZZoom = 4;
         /// <summary>.ocbg-explore-banner (explore.css:115).</summary>
         public const int ZBanner = 4;

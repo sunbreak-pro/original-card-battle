@@ -428,6 +428,7 @@ namespace Trial.Explore
             if (Pictures != null)
             {
                 MapPicture.Lay(GroundLayer, Pictures.Ground, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ground");
+                MapPicture.Beside(GroundLayer, Pictures.Ground, ExploreStyle.StageW, ExploreStyle.StageH, scr.Art.Turned);
                 MapPicture.Lay(FrameLayer, Pictures.Frame, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "frame");
             }
             Near = !Reading;
@@ -629,7 +630,7 @@ namespace Trial.Explore
             bool wood = IsWood(scr);
             ZoomBtn.Node.Visible = wood && Readable;
             ZoomBtn.Text = Near ? WildText.SeeWhole : WildText.SeeNear;
-            MapView to = MapView.Whole;
+            MapView to = wood ? MapCamera.Whole : MapView.Whole;
             NodePanel here = scr.Node(scr.CurrentNodeId);
             if (wood && Near && here != null)
             {

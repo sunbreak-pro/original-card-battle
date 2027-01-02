@@ -41,13 +41,17 @@ namespace Exploration.Tests
                 for (float y = 130f; y <= 940f; y += 45f)
                 {
                     MapView view = MapCamera.Near(new MapPoint(x, y), new MapPoint[0]);
-                    MapPoint a = view.ToStage(MapCamera.Left, MapCamera.Top), b = view.ToStage(MapCamera.Right, MapCamera.Bottom);
+                    MapPoint a = view.ToStage(MapCamera.Left - MapCamera.Aside, MapCamera.Top), b = view.ToStage(MapCamera.Right - MapCamera.Aside, MapCamera.Bottom);
                     Assert.That(a.X <= MapCamera.Left + 0.01f && a.Y <= MapCamera.Top + 0.01f && b.X >= MapCamera.Right - 0.01f && b.Y >= MapCamera.Bottom - 0.01f, Is.True, $"{x}, {y}");
                 }
         }
 
         [Test]
-        public void TheWindowEndsBeforeTheSheet() => Assert.That(MapCamera.Right, Is.LessThan(StrataLayout.DetailLeft));
+        public void TheWholeWoodStandsInTheMiddleOfThePage()
+        {
+            float left = MapCamera.Whole.ToStage(MapCamera.Left, 0f).X, right = MapCamera.Whole.ToStage(StrataLayout.DetailLeft, 0f).X;
+            Assert.That((left + right) / 2f, Is.EqualTo((MapCamera.Left + MapCamera.Right) / 2f).Within(20f));
+        }
 
         [Test]
         public void AMoveStartsAndEndsOnItsViews()
