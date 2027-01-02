@@ -268,6 +268,7 @@ namespace Trial.Bridge.Tests
                 StoneMark mark = StoneTable.Column(StoneColumn.Vessel).Marks[m];
                 int cap = new DreamRecord(lit: new[] { m + 1, 0, 0, 0 }).Powers.LightCap;
                 if (mark.Title.StartsWith("灯を") && cap < int.MaxValue && !mark.Title.Contains("出発")) Assert.That(mark.Title, Does.Contain(cap.ToString()), "mark " + m);
+                if (mark.Name.StartsWith("技の枠")) Assert.That(mark.After, Is.EqualTo(new DreamRecord(lit: new[] { m + 1, 0, 0, 0 }).Powers.TechniqueSlots + "個"), "mark " + m);
             }
         }
 

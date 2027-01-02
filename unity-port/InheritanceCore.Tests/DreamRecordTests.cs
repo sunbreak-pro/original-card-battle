@@ -18,7 +18,7 @@ namespace InheritanceCore.Tests
         {
             DreamRecord dream = DreamRecord.Empty.Gain(2).Gain(3);
             Assert.That(dream.Light, Is.EqualTo(3));
-            Assert.That(Lit(vessel: 3).Gain(9).Light, Is.EqualTo(6));
+            Assert.That(Lit(vessel: 3).Gain(9).Light, Is.EqualTo(7));
             Assert.That(Lit(vessel: 14).Gain(900).Light, Is.EqualTo(900), "the last mark takes the cap away");
             dream = dream.Pour();
             Assert.That((dream.Light, dream.Poured), Is.EqualTo((0, 3)));
@@ -58,6 +58,14 @@ namespace InheritanceCore.Tests
             StonePowers all = Lit(14, 14, 14, 14).Powers;
             Assert.That((all.MaxHp, all.MaxStamina, all.Keeps, all.Sight), Is.EqualTo((50, 4, 2, int.MaxValue)));
             Assert.That(Enumerable.Range(0, LanternStone.Depth).Select(LanternStone.BandOf), Is.EqualTo(new[] { 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3 }));
+        }
+
+        [Test]
+        public void TheVesselsMarks_OpenTheSixLockedPlaces_OneOnTheFirstLayer()
+        {
+            Assert.That(DreamRecord.Empty.Powers.TechniqueSlots, Is.EqualTo(6));
+            Assert.That(Enumerable.Range(1, LanternStone.Depth).Select(n => Lit(vessel: n).Powers.TechniqueSlots),
+                Is.EqualTo(new[] { 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 12 }));
         }
 
         [Test]
