@@ -38,7 +38,7 @@ namespace DungeonCore
         public static int RestPercent(ExplorationState state)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
-            return state.Clock == null ? RestHpPercent : state.Clock.IsNight ? SleepHpPercent : 0;
+            return state.Clock == null ? RestHpPercent : state.Clock.CanSleep ? SleepHpPercent : 0;
         }
 
         /// <summary>HP a 休息 gives back at this maximum, before the maximum clamps it. The screen prints this.</summary>
@@ -113,7 +113,7 @@ namespace DungeonCore
                 nextStepFree,
                 movesTire,
                 baseMaxStamina,
-                clock: dayAndNight ? LayerClock.Start(loadout.EntryDayFree) : null,
+                clock: dayAndNight ? LayerClock.Start(profile.Layer, loadout.EntryDayFree) : null,
                 lantern: lantern == null ? null : lantern with { Lit = 0 });
 
             return Resolve(fresh, map.EntryId, RestChoice.Rest);
@@ -399,16 +399,16 @@ namespace DungeonCore
             int temp = state.TempMaxStaminaMod;
             int hp = state.Hp;
             int marks = state.TrainingMarks;
-            bool dreams = node.Kind == NodeKind.Rest && IsDark(state); // the dream's fire gives what the rest would
+            bool dreams = node.Kind == NodeKind.Rest && IsDark(state) && clock!.CanSleep; // the dream's fire gives what the rest would
 
             if (node.Kind == NodeKind.Rest && !dreams)
             {
-                if (clock is { IsNight: true } || state.Lantern != null) choice = RestChoice.Rest;
+                if (clock is { CanSleep: true } || state.Lantern != null) choice = RestChoice.Rest;
                 if (choice == RestChoice.Rest)
                 {
                     hp = Math.Min(state.MaxHp, hp + RestHeal(state));
                     temp = Clamp(temp + RestMaxStaminaBonus);
-                    if (clock is { IsNight: true }) clock = clock.ToMorning();
+                    if (clock is { CanSleep: true }) clock = clock.ToMorning();
                 }
                 else
                 {

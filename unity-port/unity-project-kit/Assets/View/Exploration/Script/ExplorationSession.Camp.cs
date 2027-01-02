@@ -45,7 +45,7 @@ namespace Exploration
         public bool Repack(RunLoadout loadout)
         {
             if (!AtCamp || !IsFirstCamp) return false;
-            State = State.With(loadout: loadout, clock: LayerClock.Start(loadout.EntryDayFree));
+            State = State.With(loadout: loadout, clock: LayerClock.Start(State.Profile.Layer, loadout.EntryDayFree));
             return true;
         }
     }

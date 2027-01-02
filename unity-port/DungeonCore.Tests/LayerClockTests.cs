@@ -7,7 +7,7 @@ namespace DungeonCore.Tests
     {
         private static ExplorationState Entered(RunLoadout loadout = null, int hp = 50, int layer = 1)
         {
-            LayerProfile profile = Lair.Of(layer);
+            LayerProfile profile = layer < 3 ? Lair.Of(layer) : Lair.Of(layer, Region.Dragon);
             return ExplorationReducer.Enter(profile, profile.Map(11UL), loadout ?? RunLoadout.Empty, hp, 50, 10, CalendarState.Fresh,
                 trial: true, movesTire: true, dayAndNight: true);
         }
@@ -21,7 +21,7 @@ namespace DungeonCore.Tests
         [Test]
         public void ADayIsFourMoves_ANightThree_AndTheThirdNightIsTheLimit()
         {
-            LayerClock clock = LayerClock.Start(false);
+            LayerClock clock = LayerClock.Start(1, false);
             Assert.That((clock.Day, clock.IsNight, clock.Left), Is.EqualTo((1, false, 4)));
             clock = new LayerClock(4);
             Assert.That((clock.Day, clock.IsNight, clock.Left), Is.EqualTo((1, true, 3)));
@@ -37,7 +37,7 @@ namespace DungeonCore.Tests
         public void TheSandMakesTheFirstDayLonger_OnEveryLayer()
         {
             ExplorationState state = Entered(With(ReliefKind.EntryDay));
-            Assert.That((state.Clock.Day, state.Clock.IsNight, state.Clock.Left), Is.EqualTo((1, false, LayerClock.DayMoves + LayerClock.LongerFirstDay)));
+            Assert.That((state.Clock.Day, state.Clock.IsNight, state.Clock.Left), Is.EqualTo((1, false, LayerHours.Of(1).Day + LayerClock.LongerFirstDay)));
         }
 
         [Test]
@@ -149,6 +149,49 @@ namespace DungeonCore.Tests
             }
             Assert.That(LayerEncounters.Of(2).Weak, Is.SameAs(LayerEncounters.Of(2).Normal));
             Assert.That(LayerEncounters.Of(2).Strong, Is.SameAs(LayerEncounters.Of(2).Normal));
+        }
+
+        private static string Hours(int layer) =>
+            string.Concat(Enumerable.Range(0, 30).Select(m => new LayerClock(m, layer)).TakeWhile(c => !c.IsOver).Select(c => c.IsNight ? 'n' : 'd'));
+
+        [Test]
+        public void TheDeepLayers_HaveTheirOwnHours()
+        {
+            Assert.That(Hours(4), Is.EqualTo("ddddnnnddddnnndddd"));
+            Assert.That(Hours(5), Is.EqualTo(new string('n', 18)), "no day at all, and as long as any other layer");
+            Assert.That(Hours(6), Is.EqualTo("ddnnnnnddnnnnndd"));
+            LayerClock third = new LayerClock(12, 5);
+            Assert.That((third.Day, third.Left, third.CanSleep, new LayerClock(11, 5).ToMorning()), Is.EqualTo((3, 6, false, third)));
+            Assert.That(LayerClock.Start(5, true).Left, Is.EqualTo(8), "the sand lengthens the first night where there is no day");
+        }
+
+        [Test]
+        public void OnTheKingsLayer_TimeDoesNotPass_AndNobodyRests()
+        {
+            ExplorationState state = Entered(With(ReliefKind.EntryDay), layer: Lair.KingLayer);
+            for (int i = 0; i < 40; i++) state = state.With(clock: state.Clock.Tick());
+            Assert.That((state.Clock.IsStill, state.Clock.IsNight, state.Clock.IsOver, state.Clock.Day, state.Clock.Left), Is.EqualTo((true, false, false, 1, 0)));
+            Assert.That(ExplorationReducer.BossComes(state, Next(state)), Is.False);
+            Assert.That((state.Clock.StrengthOf(NodeKind.Battle, false), state.Clock.StrengthOf(NodeKind.Boss, false)), Is.EqualTo((EnemyStrength.Plain, EnemyStrength.Plain)));
+            foreach (WildPlace place in WildMap.Of(Lair.Of(Lair.KingLayer, Region.Dragon), 5UL).Wood.Places)
+            {
+                Assert.That(WildRules.KindWeights(Lair.KingLayer, place, new WildStep[0], clock: state.Clock)[NodeKind.Rest], Is.Zero);
+            }
+        }
+
+        [Test]
+        public void WhereNoDayComes_ARestIsASleepIntoTheNextNight_AndOnTheLastDayOnlyARest()
+        {
+            ExplorationState state = Entered(hp: 20).With(stamina: 3);
+            int rest = state.Map.Nodes.First(n => n.Kind == NodeKind.Rest).Id;
+            state = state.With(currentNodeId: state.Map.Neighbours(rest).First());
+            ExplorationState On(int moves, Lantern lantern = null) =>
+                ExplorationReducer.Step(state.With(clock: new LayerClock(moves, 5), lantern: lantern), rest);
+            ExplorationState slept = On(2);
+            Assert.That((slept.Hp, slept.Clock.Day, slept.Clock.IsNight, slept.Clock.Moves), Is.EqualTo((35, 2, true, 6)));
+            ExplorationState last = On(13);
+            Assert.That((last.Hp, last.Stamina, last.Clock.Moves), Is.EqualTo((20, last.MaxStamina, 14)));
+            Assert.That((On(2, new Lantern()).Dream?.Cause, On(13, new Lantern()).Dream), Is.EqualTo(((DreamCause?)DreamCause.Night, (DreamVisit)null)), "the dream comes with sleep alone");
         }
 
         [Test]

@@ -880,7 +880,7 @@ namespace Trial.Explore
             Busy = false;
             if (bossCame)
             {
-                NoteBanner(ClockText.BossKicker, ClockText.BossLine);
+                NoteBanner(ClockText.BossKicker, ClockText.BossLine(Session.State.Clock));
                 await Delay(Dur(StrayReadMs));
             }
             if (stray != null && !ReferenceEquals(aimed, node))

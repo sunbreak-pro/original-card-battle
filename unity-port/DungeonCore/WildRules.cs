@@ -60,8 +60,8 @@ namespace DungeonCore
         /// </summary>
         public const int RestCap = 3;
 
-        /// <summary>One in a king room: two would let a life rest twice right before the king (seven_layers_v4.md §7.1).</summary>
-        private static int RestCapOf(int layer) => layer == Lair.KingLayer ? 1 : RestCap;
+        /// <summary>None in a king room, where time does not pass (2027-01-02 Koudai-san). By the calendar one: two would let a life rest twice right before the king (seven_layers_v4.md §7.1).</summary>
+        private static int RestCapOf(int layer, LayerClock? clock) => clock is { IsStill: true } ? 0 : layer == Lair.KingLayer ? 1 : RestCap;
 
         public const int EnemyBase = 20;
 
@@ -135,7 +135,7 @@ namespace DungeonCore
             else if (place.Row >= LateRow) rest += 20;
             // the way in is gentle: no elite and no need of a rest yet
             if (place.Row <= 1) elite = rest = 0;
-            if (restsKnown >= RestCapOf(layer)) rest = 0;
+            if (restsKnown >= RestCapOf(layer, clock)) rest = 0;
             if (path.Any(s => s.Kind == NodeKind.Survey) || layer == Lair.KingLayer) survey = 0;
             if (place.Drawn is EventKind drawn)
             {

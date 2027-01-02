@@ -129,7 +129,7 @@ namespace Trial.Script.Tests
             Assert.That(StaminaRules.BaseMaxStamina, Is.EqualTo(Constants.BaseMaxStamina), "the exploration's maximum is the battle's");
 
             string days = Row(PlayGuide.CarryPageId, "探索で減るもの");
-            Assert.That(days, Does.Contain($"{LayerClock.Days} 日目の昼までいられる。昼は {LayerClock.DayMoves} 回、夜は {LayerClock.NightMoves} 回動くと終わり"));
+            Assert.That(days, Does.Contain($"{LayerClock.Days} 日目の昼までいられる。昼は {LayerHours.Of(1).Day} 回、夜は {LayerHours.Of(1).Night} 回動くと終わり"));
         }
 
         [Test]
@@ -168,7 +168,7 @@ namespace Trial.Script.Tests
             Assert.That(heal, Does.Contain($"階層間の休憩で、HP が最大の {plain}% 戻る（{wick.Name}を持っていれば {withWick}%）"));
             int first = LayerEvents.SpringPercent(1), second = LayerEvents.SpringPercent(2), third = LayerEvents.SpringPercent(3);
             int deepest = Enumerable.Range(1, Lair.LayerCount).Max(LayerEvents.SpringPercent);
-            Assert.That(heal, Does.Contain($"泉では、HP が最大の {first}〜{deepest}% 戻る（第 1 層は {first}%、第 3 層からは {third}%）。2 日目からは、1 日ごとに {new LayerClock(LayerClock.DayMoves + LayerClock.NightMoves).SpringBonus}% 多く戻る"));
+            Assert.That(heal, Does.Contain($"泉では、HP が最大の {first}〜{deepest}% 戻る（第 1 層は {first}%、第 3 層からは {third}%）。2 日目からは、1 日ごとに {new LayerClock(LayerHours.Of(1).Whole).SpringBonus}% 多く戻る"));
             Assert.That(Enumerable.Range(3, Lair.LayerCount - 2).Select(LayerEvents.SpringPercent), Is.All.EqualTo(third), "from layer 3 on, one share");
             Assert.That(second, Is.GreaterThan(first).And.LessThan(third), "layer 2 lies between, so the text leaves it out");
 

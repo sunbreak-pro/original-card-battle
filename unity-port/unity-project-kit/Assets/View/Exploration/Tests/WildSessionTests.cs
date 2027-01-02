@@ -387,9 +387,9 @@ namespace Exploration.Tests
         }
 
         /// <summary>A life at the entry of layer <paramref name="layer"/>, every boss above it beaten.</summary>
-        private static ExplorationSession Down(ulong seed, int layer, Region region, bool? carvingKnown = null)
+        private static ExplorationSession Down(ulong seed, int layer, Region region, bool? carvingKnown = null, bool dayAndNight = false)
         {
-            var s = new ExplorationSession(new RunStart { Seed = seed, Trial = true, Region = region, CarvingKnown = carvingKnown, MaxHp = 9999, Hp = 9999, MapFor = (profile, layerSeed) => WildMap.Of(profile, layerSeed) });
+            var s = new ExplorationSession(new RunStart { Seed = seed, Trial = true, Region = region, CarvingKnown = carvingKnown, DayAndNight = dayAndNight, MaxHp = 9999, Hp = 9999, MapFor = (profile, layerSeed) => WildMap.Of(profile, layerSeed) });
             s.StartEntryBattle();
             Clear(s);
             while (s.State.Profile.Layer < layer)
@@ -445,6 +445,30 @@ namespace Exploration.Tests
                         if (layer > 1) Assert.That(screen.Signs.Any(x => (x.Text + x.Cause).Contains("森") || x.Cause.Contains("茸の小人")), Is.False);
                     });
                     Assert.That(s.Woods.Of(layer).Seen, Has.Count.EqualTo(s.Walk.Count));
+                }
+        }
+
+        [Test]
+        public void UnderTheTimeLimit_EveryLayerIsWalkedByItsOwnHours()
+        {
+            for (ulong seed = 1; seed <= 12; seed++)
+                foreach (int layer in new[] { 5, 6, Lair.KingLayer })
+                {
+                    ExplorationSession s = Down(seed, layer, Region.Dragon, dayAndNight: true);
+                    Assert.That(s.State.Clock, Is.EqualTo(LayerClock.Start(layer, false)));
+                    bool still = layer == Lair.KingLayer;
+                    for (int n = 0; n < 60 && s.State.Phase == RunPhase.Exploring; n++)
+                    {
+                        ExplorationScreen screen = s.Screen();
+                        Assert.That(screen.DaysLabel.Length == 0, Is.EqualTo(still));
+                        if (still) Assert.That(screen.Nodes.SelectMany(x => x.Options).Where(o => o.Forecast != null).SelectMany(o => o.Forecast.Lines).Any(l => l.Contains("時間") || l.Contains("日目")), Is.False);
+                        if (layer == 5) Assert.That(screen.DaysLabel, Does.EndWith("夜"));
+                        Assert.That(s.Step(Onward(s)), Is.True);
+                        if (s.DoorNode >= 0) s.Step(s.DoorNode);
+                        Clear(s);
+                    }
+                    Assert.That(s.State.Phase == RunPhase.Exploring, Is.EqualTo(still), $"seed {seed} layer {layer}: only where time stands does no boss come");
+                    if (still) Assert.That(s.State.Map.CountOf(NodeKind.Rest), Is.Zero);
                 }
         }
 
