@@ -43,7 +43,7 @@ namespace Trial.Meta
             _scope = Focus.PushScope("dream");
             _plain = Ui.Div(_root, "ocbg-meta-dream-plain", 0f, 0f, MetaUtil.W, MetaUtil.H);
             _over = Ui.Div(_root, "ocbg-meta-dream-over", 0f, 0f, MetaUtil.W, MetaUtil.H);
-            _header = HeaderBar.Create(_root, HeaderContent.ForDream(_stay), new HeaderActions { OnJournal = OpenJournal, OnSettings = OpenSettings });
+            _header = HeaderBar.Create(_root, HeaderContent.ForDream(_stay), new HeaderActions { OnTechniques = OpenTechniques, OnJournal = OpenJournal, OnSettings = OpenSettings });
             Draw();
             _fade = Styler.Of(MetaStyle.Fade(_root), o: 1f);
             _clock.Tween(_fade, "o", 0f, 900f, Ease.Out).Forget();
@@ -189,6 +189,13 @@ namespace Trial.Meta
             _clock.Tween(_fade, "o", 1f, 700f, Ease.In).Then(() => { if (_alive) then(); }).Forget();
         }
 
+        private void OpenTechniques()
+        {
+            if (_busy || _ctx.OnTechniques == null) return;
+            _sound.Play("uiClick");
+            Leave(_ctx.OnTechniques);
+        }
+
         private void OpenJournal()
         {
             if (!_busy) _ctx.OnJournal?.Invoke();
@@ -212,6 +219,10 @@ namespace Trial.Meta
                 case "j":
                 case "J":
                     if (!e.Repeat) OpenJournal();
+                    return true;
+                case "t":
+                case "T":
+                    if (!e.Repeat) OpenTechniques();
                     return true;
                 default: return false;
             }

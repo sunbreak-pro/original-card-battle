@@ -73,7 +73,7 @@ namespace Trial.Bridge
             .Concat(Dream.Foe == null ? Array.Empty<string>() : new[] { Dream.Foe }).Distinct(StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>The visit after a fall.</summary>
+    /// <summary>The visit between two runs: after a fall, and before the first one.</summary>
     public sealed class FallStay : DreamStay
     {
         private readonly Func<Lineage> _read;
@@ -85,11 +85,19 @@ namespace Trial.Bridge
             _write = write ?? throw new ArgumentNullException(nameof(write));
         }
 
-        private Lineage Lineage => _read();
+        /// <summary>The lineage; one that has never fought with techniques has an empty record, which is kept with the first change made here.</summary>
+        private Lineage Lineage
+        {
+            get
+            {
+                Lineage lineage = _read();
+                return lineage.Carryover.Commands != null ? lineage : lineage.WithCarryover(lineage.Carryover.WithCommands(CommandRecord.Empty));
+            }
+        }
 
-        /// <summary>Whether the explorer of <paramref name="lineage"/> stands in the dream: a run with techniques has ended and the next has not begun.</summary>
+        /// <summary>Whether the explorer of <paramref name="lineage"/> stands in the dream: no run is under way (Koudai-san, 2027-01-02: 「はじめる」 opens the dream too).</summary>
         public static bool Holds(Lineage lineage) =>
-            lineage != null && lineage.CarriesOver && lineage.Current == null && lineage.Lives.Count > 0 && lineage.Carryover?.Commands != null;
+            lineage != null && lineage.CarriesOver && lineage.Current == null;
 
         public override DreamArrival Arrival => DreamArrival.Fall;
         public override CommandRecord Record => Lineage.Carryover.Commands;

@@ -1,7 +1,7 @@
 // Where everything of the shared header band (#1074) stands, its words, its line icons and its CSS. The band is the
 // exploration's band made common to the base, 「支度の卓」, the exploration and the battle, lowered from its 96 px to 80
-// (Koudai-san, 2026-11-29: the band could stand lower), after the design canvas's 「共通ヘッダー」 (docs/mockups/2026-11-28-common-header/header.dc.html): on the left the place, a rule, the
-// calendar, HP and stamina packed one after another; on the right the buttons (the owned cards with the deck's count, the battle's map, the journal, the settings).
+// and then, with its texts and icons, to 64 (Koudai-san, 2026-11-29 and 2027-01-02), after the design canvas's 「共通ヘッダー」 (docs/mockups/2026-11-28-common-header/header.dc.html): on the left the place, a rule, the
+// calendar, HP and stamina packed one after another; on the right the buttons (the owned cards with the deck's count, the map, the techniques, the journal, the settings).
 //
 // It lives here, engine-free, so the four screens read the same constants and `dotnet test` holds them
 // (Trial.Bridge.Tests/HeaderBandTests): the band is as tall as the exploration map's top (StrataLayout.StageTop), every
@@ -65,7 +65,7 @@ namespace Trial.Bridge
         public const float StageW = 1920f;
 
         /// <summary>The band's height, its 1 px bottom rule included (border-box).</summary>
-        public const float H = 80f;
+        public const float H = 64f;
 
         public const float BorderBottom = 1f;
 
@@ -75,7 +75,7 @@ namespace Trial.Bridge
         public const float PadX = 28f;
 
         /// <summary>Between the left side's groups (the place, the calendar, HP, stamina).</summary>
-        public const float Gap = 34f;
+        public const float Gap = 28f;
 
         public static readonly TableBox Band = new TableBox(0f, 0f, StageW, H);
 
@@ -93,13 +93,13 @@ namespace Trial.Bridge
 
         // ---- the place: its picture, its name, its tags and the chip back ---------------------------------------
 
-        public const float PlaceIcon = 46f, PlaceGap = 8f;
+        public const float PlaceIcon = 36f, PlaceGap = 7f;
 
         /// <summary>Between the name, each tag and the chip back.</summary>
-        public const float TagGap = 24f;
+        public const float TagGap = 20f;
 
-        /// <summary>The chip back to the base: 20 px on a 30 px line, 12 px each side, a 1 px frame. A tag is its words alone.</summary>
-        public const float ChipLine = 30f, ChipPadX = 12f, ChipBorder = 1f, ChipH = ChipLine + 2f * ChipBorder;
+        /// <summary>The chip back to the base: 18 px on a 26 px line, 12 px each side, a 1 px frame. A tag is its words alone.</summary>
+        public const float ChipLine = 26f, ChipPadX = 12f, ChipBorder = 1f, ChipH = ChipLine + 2f * ChipBorder;
 
         public static float ChipW(float textW) => textW + 2f * (ChipPadX + ChipBorder);
 
@@ -127,8 +127,8 @@ namespace Trial.Bridge
 
         // ---- on the battle's painted lintel ------------------------------------------------------------------------
 
-        /// <summary>The band stands this much higher there: its texts end over the iron rail (y 59).</summary>
-        public const float FrameLift = 6f;
+        /// <summary>How far down the shade under the texts reaches there: over the iron rail (y 58–73).</summary>
+        public const float FrameShadeH = 73f;
 
         /// <summary>The buttons' row ends this much further in there: the lintel's corner fitting (x 1847 on, y 47 on) would run under the last label.</summary>
         public const float FrameButtonsInset = 56f;
@@ -136,9 +136,9 @@ namespace Trial.Bridge
         // ---- the calendar, HP and stamina --------------------------------------------------------------------------
 
         /// <summary>Between a figure's picture and its runs, and before its note.</summary>
-        public const float FigureGap = 8f, NoteGap = 24f;
+        public const float FigureGap = 7f, NoteGap = 20f;
 
-        public const float CalendarIcon = 46f, HeartIcon = 46f, StaminaPip = 46f, LanternIcon = 46f;
+        public const float CalendarIcon = 36f, HeartIcon = 36f, StaminaPip = 36f, LanternIcon = 36f;
 
         /// <summary>The days' number stands 2 px off 「残り」 and 「日」.</summary>
         public const float DaysMargin = 2f;
@@ -222,15 +222,18 @@ namespace Trial.Bridge
         // ---- the buttons ------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// A button: the picture and its word beside it on the bare band (the prototype's #head button), 64 tall, 6 px each side
-        /// that take the pointer with it. A lit one stands on a line of amber.
+        /// A button: the picture and its word beside it on the bare band (the prototype's #head button), 52 tall, 6 px each side
+        /// that take the pointer with it. A lit one stands on a line of amber, with a light that breathes behind its picture.
         /// </summary>
-        public const float ButtonH = 64f, ButtonPadX = 6f, ButtonIcon = 46f, ButtonIconGap = 6f, ButtonLabelLine = 36f, ButtonGap = 10f;
+        public const float ButtonH = 52f, ButtonPadX = 6f, ButtonIcon = 36f, ButtonIconGap = 6f, ButtonLabelLine = 30f, ButtonGap = 10f;
+
+        /// <summary>The light reaches this far past a lit button's picture, and a beat of it takes this long.</summary>
+        public const float GlowReach = 14f, GlowMs = 2600f;
 
         /// <summary>Every button, left to right.</summary>
         public static readonly IReadOnlyList<HeaderButtonKind> Buttons = new[]
         {
-            HeaderButtonKind.OwnedCards, HeaderButtonKind.Map, HeaderButtonKind.Journal, HeaderButtonKind.Settings,
+            HeaderButtonKind.OwnedCards, HeaderButtonKind.Map, HeaderButtonKind.Techniques, HeaderButtonKind.Journal, HeaderButtonKind.Settings,
         };
 
         /// <summary>The buttons stand centred in the content box.</summary>
@@ -244,18 +247,16 @@ namespace Trial.Bridge
         public const float ButtonIconTop = (ButtonH - ButtonIcon) / 2f, ButtonLabelTop = (ButtonH - ButtonLabelLine) / 2f, ButtonLabelX = ButtonPadX + ButtonIcon + ButtonIconGap;
 
         /// <summary>
-        /// The buttons right-aligned, the last word on the band's padding: the owned cards, the map, the journal, the settings. A
-        /// button whose width is 0 does not stand, and the rest close up.
+        /// The buttons right-aligned, the last word on the band's padding, in the order of <see cref="Buttons"/>. A button whose
+        /// width is 0 does not stand, and the rest close up.
         /// </summary>
-        public static HeaderButtonRow ButtonRow(float ownedCardsW, float mapW, float journalW, float settingsW, float inset = 0f)
+        public static HeaderButtonRow ButtonRow(Func<HeaderButtonKind, float> widthOf, float inset = 0f)
         {
             var kinds = new List<HeaderButtonKind>();
             var widths = new List<float>();
-            foreach ((HeaderButtonKind kind, float w) in new[]
+            foreach (HeaderButtonKind kind in Buttons)
             {
-                (HeaderButtonKind.OwnedCards, ownedCardsW), (HeaderButtonKind.Map, mapW), (HeaderButtonKind.Journal, journalW), (HeaderButtonKind.Settings, settingsW),
-            })
-            {
+                float w = widthOf(kind);
                 if (w <= 0f) continue;
                 kinds.Add(kind);
                 widths.Add(w);
@@ -271,13 +272,12 @@ namespace Trial.Bridge
         /// <summary>
         /// The count's pill: on the picture's upper right corner, 30 × 24 at least, 6 px each side.
         /// </summary>
-        public const float BadgeX = 34f, BadgeMinW = 30f, BadgeH = 24f, BadgePadX = 6f;
+        public const float BadgeX = 26f, BadgeMinW = 30f, BadgeH = 24f, BadgePadX = 6f;
 
-        /// <param name="lift">How far the band stands above the screen's top (<see cref="FrameLift"/>): the pill stops at the screen's edge.</param>
-        public static TableBox BadgeBox(TableBox button, float textW, float lift = 0f)
+        public static TableBox BadgeBox(TableBox button, float textW)
         {
             float w = Math.Max(BadgeMinW, textW + 2f * BadgePadX);
-            return new TableBox(button.X + BadgeX, Math.Max(lift, button.Y), w, BadgeH);
+            return new TableBox(button.X + BadgeX, button.Y, w, BadgeH);
         }
 
         // ---- a button's bubble ------------------------------------------------------------------------------------
@@ -313,12 +313,17 @@ namespace Trial.Bridge
 
         public const string OwnedCardsWord = "所持カード";
         public const string MapWord = "地図";
+
+        /// <summary>The map's button on the exploration, where the map is the screen itself.</summary>
+        public const string ExploreWord = "探索";
+
+        public const string TechniquesWord = "技一覧";
         public const string JournalWord = "手記";
         public const string SettingsWord = "設定";
 
         /// <summary>
         /// What each button's bubble says on a screen: what it opens and its key, as the exploration's band named them. J and
-        /// Esc open the journal and the settings on all four screens, and M the map in battle; C opens the owned cards on the exploration and in
+        /// Esc open the journal and the settings on all four screens, M the map in battle and T the techniques wherever their button stands; C opens the owned cards on the exploration and in
         /// battle (the base and the table have no C key), so elsewhere the bubble names no key.
         /// </summary>
         public static string TipOf(HeaderScreen screen, HeaderButtonKind kind)
@@ -327,20 +332,22 @@ namespace Trial.Bridge
             {
                 case HeaderButtonKind.OwnedCards:
                     return screen == HeaderScreen.Explore || screen == HeaderScreen.Battle ? global::Exploration.ExplorationText.CardsButton : OwnedCardsWord;
-                case HeaderButtonKind.Map: return global::Exploration.ExplorationText.MapButton;
+                case HeaderButtonKind.Map: return screen == HeaderScreen.Explore ? ExploreWord : global::Exploration.ExplorationText.MapButton;
+                case HeaderButtonKind.Techniques: return TechniquesWord + "（T）";
                 case HeaderButtonKind.Journal: return global::Exploration.ExplorationText.JournalButton;
                 case HeaderButtonKind.Settings: return global::Exploration.ExplorationText.SettingsButton;
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
             }
         }
 
-        /// <summary>The word under each button's picture.</summary>
-        public static string WordOf(HeaderButtonKind kind)
+        /// <summary>The word beside each button's picture.</summary>
+        public static string WordOf(HeaderButtonKind kind, HeaderScreen screen = HeaderScreen.Battle)
         {
             switch (kind)
             {
                 case HeaderButtonKind.OwnedCards: return OwnedCardsWord;
-                case HeaderButtonKind.Map: return MapWord;
+                case HeaderButtonKind.Map: return screen == HeaderScreen.Explore ? ExploreWord : MapWord;
+                case HeaderButtonKind.Techniques: return TechniquesWord;
                 case HeaderButtonKind.Journal: return JournalWord;
                 case HeaderButtonKind.Settings: return SettingsWord;
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
@@ -354,6 +361,7 @@ namespace Trial.Bridge
             {
                 case HeaderButtonKind.OwnedCards: return HeaderStop.OwnedCards;
                 case HeaderButtonKind.Map: return HeaderStop.Map;
+                case HeaderButtonKind.Techniques: return HeaderStop.Techniques;
                 case HeaderButtonKind.Journal: return HeaderStop.Journal;
                 case HeaderButtonKind.Settings: return HeaderStop.Settings;
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
@@ -368,6 +376,7 @@ namespace Trial.Bridge
                 case HeaderStop.Back: return BackWord;
                 case HeaderStop.OwnedCards: return OwnedCardsWord;
                 case HeaderStop.Map: return MapWord;
+                case HeaderStop.Techniques: return TechniquesWord;
                 case HeaderStop.Journal: return JournalWord;
                 case HeaderStop.Settings: return SettingsWord;
                 default: throw new ArgumentOutOfRangeException(nameof(stop), stop, "No such header stop.");
@@ -422,6 +431,7 @@ namespace Trial.Bridge
                 {
                     case HeaderButtonKind.OwnedCards: return "cards";
                     case HeaderButtonKind.Map: return "map";
+                    case HeaderButtonKind.Techniques: return "technique";
                     case HeaderButtonKind.Journal: return "journal";
                     case HeaderButtonKind.Settings: return "settings";
                     default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
@@ -454,6 +464,9 @@ namespace Trial.Bridge
             /// <summary>The map: a sheet folded in three.</summary>
             public const string Map = "M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14";
 
+            /// <summary>The techniques: a sword and three lines.</summary>
+            public const string Techniques = "M8 3v12M4 15h8M8 15v6M15 6h6M15 12h6M15 18h6";
+
             public const string Journal = "M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13";
 
             /// <summary>The settings: the canvas's circle (r 3) and its eight spokes.</summary>
@@ -465,6 +478,7 @@ namespace Trial.Bridge
                 {
                     case HeaderButtonKind.OwnedCards: return OwnedCards;
                     case HeaderButtonKind.Map: return Map;
+                    case HeaderButtonKind.Techniques: return Techniques;
                     case HeaderButtonKind.Journal: return Journal;
                     case HeaderButtonKind.Settings: return Settings;
                     default: throw new ArgumentOutOfRangeException(nameof(kind), kind, "No such header button.");
@@ -485,25 +499,26 @@ namespace Trial.Bridge
             public const string Band = "background: linear-gradient(#0b0d0bf2, #0b0d0bd9); box-shadow: 0 2px 0 #e8a84c66;";
             /// <summary>On the battle's painted lintel (battle-visual-v1 §4.13) the band is only a shade under its texts: open in the middle, where the picture shows, and whole again (x 1344) before the first button. Its foot fades out over the iron rail (y 58–73) in rows of 3 px, side by side: shades laid over one another add up their rounding into stripes.</summary>
             public static readonly string BandOnFrame = "background: " + string.Join(", ",
-                new (int Y, int H, float Of)[] { (0, 64, 1f), (64, 3, .83f), (67, 3, .67f), (70, 3, .5f), (73, 3, .33f), (76, 3, .17f) }.Select(r =>
+                new (int Y, int H, float Of)[] { (0, 58, 1f), (58, 3, .83f), (61, 3, .67f), (64, 3, .5f), (67, 3, .33f), (70, 3, .17f) }.Select(r =>
                     "linear-gradient(90deg, " + Shade(.66f * r.Of) + " 0%, " + Shade(.66f * r.Of) + " 40%, " + Shade(0f) + " 58%, " + Shade(0f) + " 60%, " + Shade(.6f * r.Of) + " 70%) 0 " + r.Y + "px / 100% " + r.H + "px no-repeat")) + ";";
 
             private static string Shade(float alpha) => "rgba(11,13,20," + alpha.ToString("0.###", CultureInfo.InvariantCulture) + ")";
 
-            public const string PlaceName = "font: 400 25px/36px var(--font-body); white-space: nowrap;";
-            public const string TagText = "font: 400 25px/36px var(--font-body); white-space: nowrap;";
-            public const string BackText = "font: 400 20px/30px var(--font-body); white-space: nowrap;";
+            public const string PlaceName = "font: 400 21px/30px var(--font-body); white-space: nowrap;";
+            public const string TagText = "font: 400 21px/30px var(--font-body); white-space: nowrap;";
+            public const string BackText = "font: 400 18px/26px var(--font-body); white-space: nowrap;";
             public const string Back = "background: var(--panel-solid); border: 1px solid var(--steel); border-radius: var(--radius-tag);";
             public const string BackHover = "border-color: var(--ink);";
-            public const string Words = "font: 400 25px/36px var(--font-body); white-space: nowrap;";
-            public const string Days = "font: 400 25px/36px var(--font-body); white-space: nowrap;";
-            public const string FrozenNote = "font: 400 25px/36px var(--font-body); white-space: nowrap;";
-            public const string Number = "font: 700 25px/36px var(--font-body); white-space: nowrap;";
+            public const string Words = "font: 400 21px/30px var(--font-body); white-space: nowrap;";
+            public const string Days = "font: 400 21px/30px var(--font-body); white-space: nowrap;";
+            public const string FrozenNote = "font: 400 21px/30px var(--font-body); white-space: nowrap;";
+            public const string Number = "font: 700 21px/30px var(--font-body); white-space: nowrap;";
             public const string StaminaPip = "background: var(--amber); border-radius: 50%;";
             public const string Button = "background: transparent;";
             public const string ButtonHover = "background: #ffffff14;";
-            public const string ButtonLit = "box-shadow: inset 0 -4px 0 #e8a84c;";
-            public const string ButtonLabel = "font: 400 25px/36px var(--font-body); white-space: nowrap;";
+            public const string ButtonLit = "box-shadow: inset 0 -3px 0 #e8a84c;";
+            public const string ButtonGlow = "radial-gradient(closest-side, rgba(255,196,104,.75), rgba(232,168,76,.32) 55%, rgba(232,168,76,0))";
+            public const string ButtonLabel = "font: 400 21px/30px var(--font-body); white-space: nowrap;";
             public const string Badge = "background: var(--amber); border-radius: 12px;";
             public const string BadgeText = "font: 700 16px/24px var(--font-mono); color: var(--ground); white-space: nowrap;";
             public const string Tip = "background: var(--panel-solid); border: 1px solid var(--steel); border-radius: var(--radius-panel); box-shadow: var(--shadow-tip);";

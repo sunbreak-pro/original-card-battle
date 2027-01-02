@@ -38,7 +38,7 @@ namespace Trial.Explore
         /// <summary>The header's buttons that open something from here.</summary>
         private static readonly HeaderButtonKind[] HeaderButtons =
         {
-            HeaderButtonKind.OwnedCards, HeaderButtonKind.Journal, HeaderButtonKind.Settings,
+            HeaderButtonKind.OwnedCards, HeaderButtonKind.Techniques, HeaderButtonKind.Journal, HeaderButtonKind.Settings,
         };
 
         /// <summary>
@@ -56,6 +56,7 @@ namespace Trial.Explore
             TopHeader = HeaderBar.Create(Root, HeaderOf(Session.Screen()), new HeaderActions
             {
                 OnOwnedCards = () => OpenOverlay(ExploreOverlayKind.Cards).Forget(),
+                OnTechniques = OpenTechniques,
                 OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal).Forget(),
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings).Forget(),
             });

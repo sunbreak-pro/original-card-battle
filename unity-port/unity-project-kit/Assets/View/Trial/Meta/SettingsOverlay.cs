@@ -13,6 +13,7 @@ using TMPro;
 using Trial.Audio;
 using Trial.Bridge;
 using Trial.Geometry;
+using Trial.Header;
 using Trial.Kit;
 using Trial.Script;
 using UnityEngine;
@@ -101,6 +102,7 @@ namespace Trial.Meta
             _clock.Tween(_slabIn, new[] { ("o", 1f), ("y", 0f) }, 220f, Ease.Out).Forget();
             _sound.Play("uiClick");
             _popKeys = KeyStack.Push(OnKey);
+            HeaderOpen.Opened(HeaderButtonKind.Settings, Close);
 
             // Trial.Meta does not reference Trial.Audio.Synth, where ITrialAudio.OnChange's argument lives, so a change made
             // elsewhere (the mute key) is read off the audio.
@@ -449,6 +451,7 @@ namespace Trial.Meta
 
         public void Destroy()
         {
+            HeaderOpen.Gone(Close);
             _alive = false;
             _popKeys?.Invoke();
             _watch?.Dispose();

@@ -156,6 +156,9 @@ namespace Trial.Explore
         /// <summary>ctx.onCarving(): a fresh 彫刻 was read; the lineage keeps it.</summary>
         public Action OnCarving { get; set; }
 
+        /// <summary>「技一覧」 was pressed: the app shows it and mounts this scene again when it is left.</summary>
+        public Action OnTechniques { get; set; }
+
         /// <summary>The explorer fell asleep into 灰の夢 (ExplorationSession.InDream): the app shows it and mounts this scene again on waking.</summary>
         public Action OnDream { get; set; }
     }

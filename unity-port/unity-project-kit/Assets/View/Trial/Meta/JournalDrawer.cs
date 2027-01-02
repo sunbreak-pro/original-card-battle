@@ -17,6 +17,7 @@ using System.Linq;
 using TMPro;
 using Trial.Bridge;
 using Trial.Geometry;
+using Trial.Header;
 using Trial.Kit;
 using Trial.Script;
 using UnityEngine;
@@ -98,6 +99,7 @@ namespace Trial.Meta
             _clock.Tween(_shadeIn, "o", 1f, 220f, Ease.Out).Forget();
             _sound.Play("journalOpen");
             _popKeys = KeyStack.Push(OnKey);
+            HeaderOpen.Opened(HeaderButtonKind.Journal, Close);
             KeyStack.KeyDownCapture += OnKeyCapture;
         }
 
@@ -555,6 +557,7 @@ namespace Trial.Meta
         // js: scenes/meta/journal.js:347
         public void Destroy()
         {
+            HeaderOpen.Gone(Close);
             if (_destroyed) return;
             _destroyed = true;
             _alive = false;

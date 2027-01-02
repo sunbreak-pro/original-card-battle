@@ -562,40 +562,9 @@ namespace Trial.Boot
                 {
                     if (!InSync()) return;              // another instance moved the lineage on: this hall was out of date
                     if (_settings.Lineage == TrialSettings.CardBattles) SetOut(lifeStart, choice);
-                    else ToPrep(lifeStart, choice);
+                    else SetOut(lifeStart, choice, PrepAtBase(lifeStart));
                 },
             });
-        }
-
-        /// <summary>The command battle's preparation, between the base and the descent. Nothing of the life is written until it sets out.</summary>
-        private void ToPrep(LifeStart lifeStart, DepartureChoice choice, PrepGoal goal = PrepGoal.Explore)
-        {
-            if (Stale) return;
-            _screen = "departure";
-            InheritanceCore.CommandRecord record = Trial.Bridge.Life.RecordOf(lifeStart);
-            TechniquePrep prep = CommandGrowth.PrepFor(record, _settings.Lineage == TrialSettings.CardBattles ? TrialSettings.DefaultLineage : _settings.Lineage, _settings.Seats, _settings.SeatSets);
-            Show(host => PrepScene.Mount(host, Base(new PrepCtx
-            {
-                Prep = prep,
-                Goal = goal,
-                MaxHp = DepartGate.MaxHpOf(lifeStart.Lineage, true),
-                Light = DepartGate.LightOf(lifeStart.Lineage),
-                OnChange = () =>
-                {
-                    _settings.Lineage = prep.Lineage;
-                    _settings.Seats = prep.Kept;
-                    _settings.SeatSets = prep.SetsInUse;
-                    Saves.WriteSettings(_store, _settings);
-                },
-                OnBack = ToHall,
-                OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.LineageSave),
-                OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),
-                OnGo = to =>
-                {
-                    if (to == PrepGoal.Serpent) FightSerpent(prep.Kit()).Then(() => ToPrep(lifeStart, choice, to)).Forget();
-                    else if (InSync()) SetOut(lifeStart, choice, _settings.Lineage == TrialSettings.CardBattles ? null : prep);
-                },
-            })), "ocbg-departure");
         }
 
         /// <summary>One fight with 大黒蛇 on its own layer's floor: no life is running, so nothing of it is saved.</summary>
@@ -653,7 +622,6 @@ namespace Trial.Boot
             // the heir's own memo sheet starts empty; a survivor's journal comes in through start.journal
             // (its pages, 開示度 and 走り書き, the survivor's memo among them: Inheritance.HeirJournal). Under the
             // carry-over (#1025) the explorer picks up their own sheet again (LifeStart.Memo).
-            _preparedAtBase = prep != null;
             BeginLife(start, new LifeLog(), lifeStart.Memo, null);
         }
 
@@ -753,7 +721,7 @@ namespace Trial.Boot
                     Scribbles = () => Live != null ? (IReadOnlyList<Scribble>)Live.Scribbles.ToList() : Array.Empty<Scribble>(),
                     Take = picks => Take(raw, picks),
                 },
-                OnBattle = () => PrepareOnTheRoad().Then(() => RunEncounter()).Then(() =>
+                OnBattle = () => RunEncounter().Then(() =>
                 {
                     if (Stale || Live == null) return;
                     Persist();
@@ -761,6 +729,7 @@ namespace Trial.Boot
                 }),
                 OnLifeEnd = ending => EndLife(),
                 OnDream = ToDream,
+                OnTechniques = ToTechniques,
                 OnOverlay = (kind, info) =>
                 {
                     OpenOverlay(kind);

@@ -1,4 +1,4 @@
-// 灰の夢's place in the app (CAMP_FACILITIES_DESIGN.md §7.1): after a fall it is the base of who fights with techniques, and in a run
+// 灰の夢's place in the app (CAMP_FACILITIES_DESIGN.md §7.1): it is the base of who fights with techniques, before the first run and after every fall, and in a run
 // it stands between the map's night or boss and the waking. A practice fight leaves nothing behind in either.
 using System;
 using System.Collections.Generic;
@@ -20,7 +20,7 @@ namespace Trial.Boot
 {
     public sealed partial class Main
     {
-        /// <summary>The explorer fell and lies in the dream: the base is not 「降り口の前」.</summary>
+        /// <summary>Who fights with techniques has the dream for a base, not 「降り口の前」.</summary>
         private bool DreamsAtBase => _settings.Lineage != TrialSettings.CardBattles && FallStay.Holds(Save?.Lineage);
 
         private void ToDreamAtBase()
@@ -39,6 +39,7 @@ namespace Trial.Boot
                 Supplies = () => DepartureScene.Carried(DepartureCtxOf(Start())),
                 OnWake = () => DepartureScene.SetOutAsPacked(DepartureCtxOf(Start())),
                 OnTable = () => ToDeparture(Start()),
+                OnTechniques = () => ToTechniquesAtBase(),
                 OnPractice = id =>
                 {
                     CommandRecord record = stay.Record;
@@ -68,6 +69,7 @@ namespace Trial.Boot
                     Persist();
                     ToExplore();
                 },
+                OnTechniques = ToTechniques,
                 OnPractice = id => Practise(id, live.Raw.Commands, stay).Then(() => { if (Live == live) ToDream(); }).Forget(),
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings),
                 OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal),

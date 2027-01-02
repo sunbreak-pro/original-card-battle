@@ -78,15 +78,15 @@ namespace Trial.Battle
         /// <summary>
         /// Review 21 (the frames at the screen's edges were drawn across the figures — a slid arena beside an open drawer, the
         /// hound's tail on the last of 8 cells, the hero beside the journal): a list that a standing figure's art would come
-        /// under moves to its high place, 12 px under the header band at its own edge's x (#1074: the corner chrome it stood
+        /// under moves to its high place, 12 px under the painted lintel at its own edge's x (#1074: the corner chrome it stood
         /// beside in the top bar went into the band) — one frame there, the newest, with 「+n」 on it for the rest (its hover
         /// lists them all). It comes back to the slot once the figures leave the place. A look call: Unity's StanceListView has
-        /// one place, and battle-visual-v1 §4.6 none for a slid arena. Its bottom (y 144 under the 80 px band) stands over
+        /// one place, and battle-visual-v1 §4.6 none for a slid arena. Its bottom (y 144 under the lintel, which ends at y 80) stands over
         /// the highest an omen goes (OmenPlace.MinTop).
         /// </summary>
         // js: scenes/battle/hud/stances.js:40
         private const float HighGap = 12f;
-        private const float HighTop = Trial.Bridge.HeaderBand.H + HighGap;
+        private const float HighTop = 80f + HighGap;
         // js: scenes/battle/hud/stances.js:41
         private const float SwitchFadeMs = 150f;
         /// <summary>The real-time step of the high place's fade (env.real.wait(16)).</summary>

@@ -23,7 +23,7 @@ namespace Trial.Bridge
     {
         // ---- the words ---------------------------------------------------------------------------------------------
 
-        public const string Title = "コマンドで戦う", NextFight = "次の戦い", BoardHead = "持っていく技と配置", SetsWord = "配置", ResetWord = "はじめの配置に戻す", EmptySeat = "空き", Go = "戦いに出る", NewMark = "新";
+        public const string Title = "コマンドで戦う", BoardHead = "持っていく技と配置", SetsWord = "配置", ResetWord = "はじめの配置に戻す", EmptySeat = "空き", Go = "戦いに出る", ToMap = "地図へ戻る", ToDream = "夢へ戻る", NewMark = "新";
 
         /// <summary>The buttons at the page's upper right.</summary>
         public const string HowWord = "戦い方", FindWord = "技の見つけ方", JournalWord = "手記で技を見る";
@@ -31,8 +31,8 @@ namespace Trial.Bridge
         /// <summary>Beside a kind's heading: how many of its techniques are still to be found on the road.</summary>
         public static string Unfound(int count) => "まだ見つけていない技 " + count;
 
-        /// <summary>The header's tag.</summary>
-        public const string Tag = "戦いの支度";
+        /// <summary>The header's tag, and the page's title on the road.</summary>
+        public const string Tag = HeaderBand.TechniquesWord;
 
         public static string GoalName(PrepGoal goal) => goal == PrepGoal.Serpent ? "第3層のボス 大黒蛇" : "第1層を探索する";
 
@@ -52,7 +52,7 @@ namespace Trial.Bridge
             var lines = new List<string>
             {
                 "はじめに持っている技は、流派の専用の技7つです。探索の宝箱や祭壇で、新しい技が1つずつ見つかります。",
-                "倒れると、見つけた技は使えなくなります。名前と条件は残り、戦いの中で条件を満たすと、次の支度からまた使えます。",
+                "倒れると、見つけた技は使えなくなります。名前と条件は残り、戦いの中で条件を満たすと、次の戦いからまた使えます。",
                 "どの流派でも使える技は、いま " + common + "/" + allCommon + " です。",
             };
             if (lapsed.Count > 0) lines.Add("また使える条件\n" + string.Join("\n", lapsed.Select(t => "・" + t.Name + ": " + t.Condition)));
@@ -89,9 +89,6 @@ namespace Trial.Bridge
         public static readonly TableBox Page = new TableBox(0f, Top, 1920f, 1080f - Top);
 
         public const float HeadY = 12f, HeadH = 66f, GoalX = 420f, ButtonH = 48f, ButtonPadX = 21f, ButtonGap = 12f;
-
-        /// <summary>The enemies' names on the road, up to the upper right's buttons.</summary>
-        public const float AgainstX = 300f, AgainstW = 840f;
 
         /// <summary>The four 流派 side by side.</summary>
         public const float SchoolY = HeadY + HeadH + 9f, SchoolH = 93f, SchoolGap = 12f, MarkX = 21f, MarkSize = 63f, NameX = 102f;

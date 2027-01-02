@@ -128,10 +128,19 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void WithAnOrWithoutAFall_TheBaseIsTheDreamOrTheWayDown()
+        public void TheBase_IsTheDream_BeforeTheFirstRunToo()
         {
-            Assert.That(FallStay.Holds(Inheritance.NewLineage(7, carryOver: true)), Is.False);
-            Assert.That(FallStay.Holds(Fallen(new CommandRecord())), Is.False, "no life has ended yet");
+            Lineage lineage = Inheritance.NewLineage(7, carryOver: true);
+            Assert.That(FallStay.Holds(lineage), Is.True);
+            Assert.That(FallStay.Holds(Inheritance.StartLife(lineage).Lineage), Is.False, "a run is under way");
+
+            var stay = new FallStay(() => lineage, l => lineage = l);
+            foreach (DreamPlace place in DreamTable.Places(stay.Dream)) DreamTable.CardOf(place.Spot, stay, new string[0]);
+            Assert.That((stay.MayWake, HeaderContent.ForDream(stay).Techniques.Pressable), Is.EqualTo((true, true)));
+            Assert.That(DreamTable.CardOf(DreamSpot.Fire, stay).Buttons[0].Go, Is.EqualTo(DreamGo.Wake));
+            Assert.That(lineage.Carryover.Commands, Is.Null, "looking round writes nothing");
+            stay.Pour();
+            Assert.That(lineage.Carryover.Commands, Is.Not.Null);
         }
 
         // ---- in a run ----

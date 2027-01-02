@@ -521,13 +521,18 @@ namespace Trial.Explore
             string k = e.Key.Length == 1 ? e.Key.ToLowerInvariant() : e.Key;
             // A held key repeats: only a fresh press opens an overlay (the app's overlays close on a fresh press only, so a
             // held J, C or Esc no longer opens and closes them over and over).
-            if (e.Repeat && (k == "j" || k == "c" || k == "Escape")) return true;
+            if (e.Repeat && (k == "j" || k == "c" || k == "t" || k == "Escape")) return true;
             if (k == "j")
             {
                 if (!Session.HasPendingBattle || !Busy) OpenOverlay(ExploreOverlayKind.Journal).Forget();
                 return true;
             }
             if (Busy) return false;
+            if (k == "t")
+            {
+                OpenTechniques();
+                return true;
+            }
             if (k == "c")
             {
                 OpenOverlay(ExploreOverlayKind.Cards).Forget();
@@ -601,6 +606,19 @@ namespace Trial.Explore
         }
 
         // ------------------------------------------------------------------ overlays (the app mounts them)
+
+        // The page takes the scene's place, so a card that waits for an answer holds it back: the answer would be lost.
+        private void OpenTechniques()
+        {
+            if (Screen == null || Ctx.OnTechniques == null || !Expedition.FightsWithCommands) return;
+            if (Busy || ConfirmOpen || Session.HasPendingBattle || Plate != null && Plate.Kind != ExploreStyle.PlateScreen)
+            {
+                Sfx("refusal");
+                return;
+            }
+            Sfx("uiClick");
+            Ctx.OnTechniques();
+        }
 
         // js: scenes/explore/ExploreScene.js:2194
         /// <summary>openOverlay(kind): 'journal' | 'cards' | 'settings' through ctx.onOverlay (the fallback without it).</summary>

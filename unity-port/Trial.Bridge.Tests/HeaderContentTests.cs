@@ -84,7 +84,7 @@ namespace Trial.Bridge.Tests
         {
             Assert.That(HeaderContent.ForBattle("第 1 層", 1, 1, 1, Running, 50, 50, 10, 10, hasMap: true).Map, Is.EqualTo(HeaderButtonState.Ready));
             Assert.That(HeaderContent.ForBattle("第 1 層", 1, 1, 1, Running, 50, 50, 10, 10).Map, Is.EqualTo(HeaderButtonState.Hidden));
-            Assert.That(HeaderContent.ForExplore("第 1 層", Running, 50, 50, 10, 10, 20, true).Map, Is.EqualTo(HeaderButtonState.Hidden), "the map is that screen");
+            Assert.That(HeaderContent.ForExplore("第 1 層", Running, 50, 50, 10, 10, 20, true).Map, Is.EqualTo(HeaderButtonState.On), "the map is that screen");
         }
 
         [Test]
@@ -116,6 +116,18 @@ namespace Trial.Bridge.Tests
             Assert.That(HeaderContent.OwnedCardsState(HeaderScreen.Explore, false), Is.EqualTo(HeaderButtonState.Off));
             Assert.That(HeaderContent.OwnedCardsState(HeaderScreen.Battle, true), Is.EqualTo(HeaderButtonState.Ready));
             Assert.That(HeaderContent.OwnedCardsState(HeaderScreen.Battle, false), Is.EqualTo(HeaderButtonState.Off));
+        }
+
+        [Test]
+        public void TheTechniques_OpenFromTheMapAndTheDream_AndTheMapLeadsBack()
+        {
+            HeaderContent map = HeaderContent.ForExplore("第 1 層", null, 30, 30, 3, 3, 0, false, commands: true);
+            HeaderContent page = HeaderContent.ForPrepOnTheRoad("第 1 層", null, 30, 30, 3, 3);
+            Assert.That((map.Map.Lit, map.Map.Pressable, map.Techniques.Lit, map.Techniques.Pressable), Is.EqualTo((true, false, false, true)));
+            Assert.That((page.Map.Lit, page.Map.Pressable, page.Techniques.Lit, page.Techniques.Pressable), Is.EqualTo((false, true, true, true)));
+            Assert.That(HeaderContent.ForPrep(30).Techniques, Is.EqualTo(HeaderButtonState.Open));
+            Assert.That(HeaderContent.ForExplore("第 1 層", null, 30, 30, 3, 3, 20, true).Techniques.Shown, Is.False, "the card battle has none");
+            Assert.That(HeaderContent.ForBattle("第 1 層", 1, 1, 1, null, 30, 30, 3, 3, commands: true).Techniques.Shown, Is.False, "nothing is changed in a fight");
         }
 
         [Test]

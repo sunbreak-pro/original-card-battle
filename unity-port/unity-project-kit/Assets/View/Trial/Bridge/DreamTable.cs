@@ -195,7 +195,7 @@ namespace Trial.Bridge
         {
             if (stay.EmbersWaiting.Count > 0) return BossProofs.EmberNameOf(stay.EmbersWaiting[0]) + "が、ランタンの中で燃えています。灯の石板に納めてください。";
             if (stay.MustChooseKept) return "剣の輪で、次の探索に引き継ぐ技を選んでください。";
-            if (stay.Arrival == DreamArrival.Fall) return "支度ができたら、火のそばで目を覚まします。";
+            if (stay.Arrival == DreamArrival.Fall) return "支度ができたら、火のそばで目を覚まします。流派と技は、上の「" + HeaderBand.TechniquesWord + "」で変えられます。";
             if (stay.MayWake) return "火のそばで、目を覚ませます。";
             return stay.SwordsLeft > 0 ? "火で休むか、光る剣を抜くか、どちらか1つを選べます。" : "火のそばで休めます。";
         }
@@ -268,7 +268,7 @@ namespace Trial.Bridge
             int left = stay.SwordsLeft;
             if (left > 0)
             {
-                lines.Add("光る剣を抜くと、その派生技が基本技になり、戦いの支度で持っていけます。" + (stay.Arrival == DreamArrival.Fall ? "" : "抜いたら、火では休めません。"));
+                lines.Add("光る剣を抜くと、その派生技が基本技になり、「技一覧」で選んで持っていけます。" + (stay.Arrival == DreamArrival.Fall ? "" : "抜いたら、火では休めません。"));
                 lines.Add(stay.Arrival == DreamArrival.Fall ? "何本でも抜けます。" : "この休憩で抜けるのは、あと" + left + "本です。");
                 buttons.Add(new DreamButton { Label = "抜く", Least = 1, Act = ids => { foreach (string id in ids) stay.Pull(id); }, Main = true });
             }

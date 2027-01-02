@@ -126,7 +126,7 @@ namespace Trial.Meta
         /// <summary>The explorer wakes. In a run the scene has not called Expedition.Wake.</summary>
         public Action OnWake;
 
-        public Action OnTable, OnJournal, OnSettings;
+        public Action OnTable, OnTechniques, OnJournal, OnSettings;
 
         /// <summary>A practice fight with the enemy of this id.</summary>
         public Action<string> OnPractice;
@@ -135,7 +135,7 @@ namespace Trial.Meta
         public Func<string, UnityEngine.Sprite> EnemyPicture;
     }
 
-    /// <summary>The command battle's preparation (PrepScene): what is chosen goes back through <see cref="OnChange"/> as it changes.</summary>
+    /// <summary>「技一覧」 (PrepScene): what is chosen goes back through <see cref="OnChange"/> as it changes.</summary>
     public sealed class PrepCtx : MetaCtx
     {
         public global::Depiction.Bridge.TechniquePrep Prep;
@@ -145,11 +145,11 @@ namespace Trial.Meta
         /// <summary>The lantern's light in the base's band; null on the road, whose <see cref="Band"/> carries it.</summary>
         public HeaderFigure? Light;
 
-        /// <summary>The enemies met on the road, which the page then names in the place of the goals; null at the base.</summary>
-        public string Against;
-
-        /// <summary>The band of the page on the road; null for the base's.</summary>
+        /// <summary>The band of the page on the road, where there is no goal to choose; null for the base's.</summary>
         public HeaderContent Band;
+
+        /// <summary>The word of the button that leaves the page; null for the base's.</summary>
+        public string GoWord;
 
         public Action OnChange;
         public Action<PrepGoal> OnGo;

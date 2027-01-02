@@ -1,4 +1,4 @@
-// The command battle's preparation: what to set out to, the 流派, and the techniques to take (ui-design-base-v1 §6.8). The page is
+// 「技一覧」: the 流派 and the techniques to take, and at the base what to set out to (ui-design-base-v1 §6.8). The page is
 // the prototype's first one (command-battle/game: game.js prep, next.js); its words and places are PrepTable's, its rules are
 // TechniquePrep's. Nothing scrolls, and a choice redraws the whole page.
 //
@@ -81,7 +81,7 @@ namespace Trial.Meta
             _pullLayer = Ui.Div(_root, "ocbg-meta-prep-pull", 0f, 0f, MetaUtil.W, MetaUtil.H);
             UiNode.Of(_pullLayer).PointerEvents = PointerEvents.None;
 
-            _header = HeaderBar.Create(_root, ctx.Band ?? HeaderContent.ForPrep(ctx.MaxHp, ctx.Light), new HeaderActions { OnBack = Back, OnJournal = OpenJournal, OnSettings = OpenSettings });
+            _header = HeaderBar.Create(_root, ctx.Band ?? HeaderContent.ForPrep(ctx.MaxHp, ctx.Light), new HeaderActions { OnBack = Back, OnMap = Back, OnTechniques = Back, OnJournal = OpenJournal, OnSettings = OpenSettings });
             if (ctx.OnJournal == null) _header.SetButton(HeaderButtonKind.Journal, HeaderButtonState.Off);
             if (ctx.OnSettings == null) _header.SetButton(HeaderButtonKind.Settings, HeaderButtonState.Off);
 
@@ -123,14 +123,8 @@ namespace Trial.Meta
         {
             const float mid = PrepTable.HeadY + PrepTable.HeadH / 2f;
             TextStyle title = StoneArt.Display(45f, StoneArt.Ink);
-            Label.Make(_content, _ctx.Against == null ? PrepTable.Title : PrepTable.NextFight, title, PrepTable.Left, mid - title.LineHeight / 2f, null, null);
-            if (_ctx.Against != null)
-            {
-                TextStyle names = StoneArt.Display(33f, StoneArt.Gold).WithOverflow(TextOverflow.Ellipsis);
-                names.WhiteSpace = WhiteSpace.NoWrap;
-                Label.Make(_content, _ctx.Against, names, PrepTable.AgainstX, mid - names.LineHeight / 2f, PrepTable.AgainstW, names.LineHeight);
-                return;
-            }
+            Label.Make(_content, _ctx.Band == null ? PrepTable.Title : PrepTable.Tag, title, PrepTable.Left, mid - title.LineHeight / 2f, null, null);
+            if (_ctx.Band != null) return;
             float x = PrepTable.GoalX;
             foreach (PrepGoal goal in new[] { PrepGoal.Explore, PrepGoal.Serpent })
             {
@@ -583,8 +577,9 @@ namespace Trial.Meta
             RectTransform el = Ui.Div(_foot, "next", b.X, b.Y, b.W, b.H);
             StoneArt.LayPlate(el, ready ? StonePlate.Pale : StonePlate.Off, b.W, b.H, 24f);
             TextStyle st = StoneArt.Display(39f, ready ? StoneArt.Paper : StoneArt.Dim);
-            float tw = Ocb.TextWidth(PrepTable.Go, st);
-            Label.Make(el, PrepTable.Go, st, (b.W - tw) / 2f, (b.H - st.LineHeight) / 2f, tw + 2f, st.LineHeight);
+            string go = _ctx.GoWord ?? PrepTable.Go;
+            float tw = Ocb.TextWidth(go, st);
+            Label.Make(el, go, st, (b.W - tw) / 2f, (b.H - st.LineHeight) / 2f, tw + 2f, st.LineHeight);
             UiNode node = UiNode.Of(el).SetOrigin(.5f, .5f);
             ClickArea area = ClickArea.On(el);
             area.HoverChanged += on => node.PropScale = on && ready ? 1.03f : 1f;
@@ -616,9 +611,15 @@ namespace Trial.Meta
             Leave(() => _ctx.OnGo?.Invoke(_goal));
         }
 
+        // The page is not left with a choice no fight can be entered with.
         private void Back()
         {
             if (_busy) return;
+            if (_ctx.Band != null || _prep.Lacks.Length > 0)
+            {
+                Go();
+                return;
+            }
             _sound.Play("uiCancel");
             Leave(() => _ctx.OnBack?.Invoke());
         }
@@ -664,6 +665,10 @@ namespace Trial.Meta
                 case "j":
                 case "J":
                     if (!e.Repeat) OpenJournal();
+                    return true;
+                case "t":
+                case "T":
+                    if (!e.Repeat) Back();
                     return true;
                 default: return false;
             }
