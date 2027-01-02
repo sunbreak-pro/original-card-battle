@@ -10,7 +10,7 @@ namespace Exploration.Bridge
 {
     public sealed partial class Expedition : ILandmarkKeeper
     {
-        private const ulong LandmarkSalt = 0x3C6EF372FE94F82BUL;
+        private const ulong LandmarkSalt = 0x3C6EF372FE94F82BUL, ScrollSalt = 0xA54FF53A5F1D36F1UL;
 
         private static readonly int FullyGrown = CommandRules.UsesToGrow[CommandRules.UsesToGrow.Count - 1];
 
@@ -24,6 +24,24 @@ namespace Exploration.Bridge
         {
             SyncLife();
             return FindTechnique(layer, LandmarkRng(layer, nodeId));
+        }
+
+        public bool LacksScroll(int layer) => CommandGrowth.LacksScroll(TechniqueRecord, layer);
+
+        public string FindScrollPartAt(int layer, int nodeId)
+        {
+            SyncLife();
+            return Keep(CommandGrowth.FindScrollPart(_record, layer, ScrollRng(layer, nodeId)));
+        }
+
+        // Its own draw, so that what else a place gives is as it was.
+        private DungeonCore.IRng ScrollRng(int layer, int nodeId) => new DungeonCore.SeededRng(RewardSeed(Session.RunSeed, layer, nodeId) ^ ScrollSalt);
+
+        private string Keep(ScrollFind find)
+        {
+            if (find == null) return null;
+            _record = find.Record;
+            return ExplorationText.FoundScroll(find.Words, find.Whole);
         }
 
         public void Bless(int guard)

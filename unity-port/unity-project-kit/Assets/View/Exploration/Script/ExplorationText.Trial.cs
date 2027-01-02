@@ -63,10 +63,11 @@ namespace Exploration
 
         /// <summary>§5 重い宝箱's contents in the table's order: 「カード 1 枚 + 頁 1 枚 + 消耗品 1 個」.</summary>
         // js: bridge/explorationScript/ExplorationText.js:138
-        public static string ChestContents(ChestContents contents, bool techniques = false)
+        public static string ChestContents(ChestContents contents, bool techniques = false, bool scroll = false)
         {
             var parts = new List<string>();
             if (contents.Cards > 0) parts.Add(techniques ? $"新しい技 {contents.Cards} つ" : $"カード {contents.Cards} 枚");
+            if (scroll) parts.Add("伝書 1 つ");
             if (contents.Pages > 0) parts.Add($"頁 {contents.Pages} 枚");
             if (contents.Consumables > 0) parts.Add($"消耗品 {contents.Consumables} 個");
             return $"中身: {string.Join(" + ", parts)}";
@@ -212,6 +213,9 @@ namespace Exploration
         public static string FoundLight(int light) => $"ランタンに灯が {light} つともった";
 
         public static string FoundTechnique(string name) => $"新しい技「{name}」";
+
+        /// <param name="words">「影踏み ＋ 袈裟斬り → 影斬り」; the missing step is 「○○」.</param>
+        public static string FoundScroll(string words, bool whole) => (whole ? "伝書" : "未完成の伝書") + $"「{words}」";
 
         // js: bridge/explorationScript/ExplorationText.js:190
         public static string FoundPages(int n) => $"希少な頁 {n} 枚";

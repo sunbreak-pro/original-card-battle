@@ -102,11 +102,44 @@ namespace Exploration.Bridge.Tests
             Expedition ex = At(EventKind.CarvedStone);
             IReadOnlyList<string> deeds = Deeds(ex);
             Assert.That(deeds, Has.Count.EqualTo(LandmarkEvents.CarvingChoices).And.Unique);
+            Assert.That(deeds[0], Is.EqualTo(LandmarkDeeds.Scroll));
             string id = deeds[1].Substring(LandmarkDeeds.Follow.Length);
             ex.TechniqueRecord.Practice.TryGetValue(id, out int had);
             int moves = ex.Session.State.Clock.Moves;
             Do(ex, deeds[1]);
             Assert.That((ex.TechniqueRecord.Practice[id], ex.Session.State.Clock.Moves), Is.EqualTo((had + LandmarkEvents.CarvingUses, moves + 1)));
+        }
+
+        private static int ScrollsOf(Expedition ex) => ex.TechniqueRecord.Found.Count + ex.TechniqueRecord.Hints.Count;
+
+        [Test]
+        public void TheCarvedStone_GivesAPartOfAScroll_ForATurnOfTheClock()
+        {
+            Expedition ex = At(EventKind.CarvedStone);
+            int had = ScrollsOf(ex), moves = ex.Session.State.Clock.Moves;
+            Do(ex, LandmarkDeeds.Scroll);
+            Assert.That((ScrollsOf(ex), ex.Session.State.Clock.Moves), Is.EqualTo((had + 1, moves + 1)));
+            Assert.That(ex.Session.Events.Last().Lines.Single(), Does.Contain("伝書「").And.Contain("→"));
+        }
+
+        [Test]
+        public void TheHeavyChest_HoldsAWholeScroll_BesideItsTechnique()
+        {
+            Expedition ex = At(EventKind.HeavyChest);
+            Assert.That(ex.Session.Screen().Card.Lines, Has.Some.Contains("伝書 1 つ"));
+            int had = ex.TechniqueRecord.Found.Count, known = ex.TechniqueRecord.Techniques.Count;
+            Assert.That(ex.Session.Act(ScreenAction.AcceptEvent), Is.True);
+            Assert.That((ex.TechniqueRecord.Found.Count, ex.TechniqueRecord.Techniques.Count), Is.EqualTo((had + 1, known + 1)));
+            Assert.That(ex.Session.Events.Last().Lines, Has.Some.StartsWith("伝書「"));
+        }
+
+        [Test]
+        public void TheTentsBags_HoldAPartOfAScroll()
+        {
+            Expedition ex = At(EventKind.LeftTent);
+            int had = ScrollsOf(ex);
+            Do(ex, LandmarkDeeds.Search);
+            Assert.That(ScrollsOf(ex), Is.EqualTo(had + 1));
         }
 
         [Test]

@@ -242,7 +242,7 @@ namespace Exploration
             string name = ExplorationText.EventName(kind);
             var lines = new List<string> { ExplorationText.EventScene(kind, state.Map.IsWild ? PlaceName(state, node.Id) : name) };
             if (form.Turn > 0) lines.Add(ExplorationText.FormLine(kind, form.Turn));
-            if (kind == EventKind.HeavyChest) lines.Add(ExplorationText.ChestContents(ExplorationReducer.ChestContents(state, node.Id), true));
+            if (kind == EventKind.HeavyChest) lines.Add(ExplorationText.ChestContents(ExplorationReducer.ChestContents(state, node.Id), true, session.ChestHasScroll));
             if (kind == EventKind.Shrine && state.Loadout.Consumables.Count == 0) lines.Add(ExplorationText.ShrineNothing);
 
             string Note(ExplorationState after, params string[] more)

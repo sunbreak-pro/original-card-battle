@@ -136,7 +136,7 @@ namespace Trial.Bridge.Tests
             var internalCalls = new HashSet<string>(StringComparer.Ordinal)
             {
                 "E.TakeChest", "E.TakeSurvey", "E.GiveLight", "E.CanGlimpse", "E.Glimpse",
-                "E.LacksTechnique", "E.LearnAt", "E.Bless", "E.CarvedAt", "E.Practise", "E.ItemAt",                                  // the session's Keeper
+                "E.LacksTechnique", "E.LearnAt", "E.LacksScroll", "E.FindScrollPartAt", "E.Bless", "E.CarvedAt", "E.Practise", "E.ItemAt", // the session's Keeper
                 "S.ReportBattle", "S.SpendTrainingMark", "S.Receive", "S.TurnDownFind", "S.OfferProof", // the Expedition's own calls on its session
                 "B.TryFinish",                                                   // RecordedBattle.TryFinish logs it as B.Finish
                 "S.TakeConsumable",                                              // #651: the Expedition's own call (Stow / SwapConsumable)

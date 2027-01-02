@@ -486,6 +486,8 @@ namespace Exploration
 
         public bool CanOfferLight => EventsAsk && Keeper.LanternLight >= LayerEvents.ShrineLightCost;
 
+        internal bool ChestHasScroll => EventsAsk && Keeper is ILandmarkKeeper k && k.LacksScroll(State.Profile.Layer);
+
         private void OfferLight(int nodeId)
         {
             Keeper.GiveLight(LayerEvents.ShrineLightCost);
@@ -564,6 +566,11 @@ namespace Exploration
                 {
                     lines.Add(ExplorationText.FoundTechnique(found.Technique));
                     record.Add(ExplorationText.FoundTechnique(found.Technique));
+                }
+                if (found.Scroll != null)
+                {
+                    lines.Add(found.Scroll);
+                    record.Add(found.Scroll);
                 }
                 if (found.Light > 0)
                 {
