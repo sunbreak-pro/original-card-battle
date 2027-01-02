@@ -69,10 +69,31 @@ public class WildMapTests
                 Assert.That(plan.CanJoin((a.CellX, a.CellY), (b.CellX, b.CellY)), Is.True, $"seed {seed}: rock between {a} and {b}");
             }
             Assert.That(wood.Places.Count(p => p.Mark == Wood.ShrineMark), Is.EqualTo(1));
-            Assert.That(wood.Place(wood.TracePlace), Has.Property("Mark").EqualTo(Wood.GraveMark).And.Property("DeadEnd").True);
+            Assert.That(wood.Place(wood.TracePlace), Has.Property("Mark").EqualTo(Wood.GraveMark).And.Property("DeadEnd").EqualTo(!plan.IsLine));
             if (plan.HasCarving) Assert.That(wood.Places.Count(p => p.Mark == Wood.CarvingMark), Is.EqualTo(1));
             if (plan.Water == 0) Assert.That(wood.Places.Any(p => p.Scene == EventKind.Spring || p.Drawn == EventKind.Spring), Is.False);
         }
+    }
+
+    [Test]
+    public void LayerSevenIsOneRoad_WithTheSameStopsInEveryLife([Values(Region.Dragon, Region.Parasite, Region.Ghost)] Region region)
+    {
+        LayerProfile layer = Lair.Of(Lair.KingLayer, region);
+        var pictures = new HashSet<int>();
+        for (ulong seed = 0; seed < 50; seed++)
+        {
+            LayerMap map = WildMap.Of(layer, seed);
+            Wood road = map.Wood!;
+            Assert.That(road.Paths, Is.EqualTo(Enumerable.Range(0, 5).Select(i => new WildPath(i, i + 1))));
+            Assert.That(road.Places.Select(p => p.Scene), Is.EqualTo(new EventKind?[] { null, EventKind.HeavyChest, null, EventKind.StrangeMeal, EventKind.Shrine, null }));
+            Assert.That(map.Nodes.Select(n => n.Kind), Is.EqualTo(new[] { NodeKind.Battle, NodeKind.Unknown, NodeKind.Unknown, NodeKind.Unknown, NodeKind.Unknown, NodeKind.Boss }));
+            Assert.That(road.Places.SelectMany(p => road.CutsFrom(p.Id)), Is.Empty);
+            for (int at = 0; at < 5; at++)
+                Assert.That(WildRules.DrawShut(map, at, Enumerable.Range(0, at + 1).ToList(), new SeededRng(seed)), Is.Null, "a shut road would lead nowhere");
+            pictures.UnionWith(road.Places.Select(p => p.Mark));
+        }
+        Assert.That(pictures, Has.Count.EqualTo(9), "three chests and two meals take turns");
+        Assert.That(WildMap.Of(layer, 3, trace: true).Node(2).Kind, Is.EqualTo(NodeKind.Trace));
     }
 
     [Test]

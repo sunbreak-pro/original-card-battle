@@ -270,13 +270,13 @@ namespace DungeonCore
         /// <summary>
         /// How a step toward <paramref name="toward"/> can go wrong (2026-12-30 Koudai-san). It never does out of the entry's
         /// gate, toward the boss or a place known from an earlier walk, right after a stray, or while 目印の紐 lasts; and only
-        /// where a place not entered yet lies half a turn to the side. The boss and the trace's place are never strayed into.
+        /// where a place not entered yet lies half a turn to the side. A road with no fork is never left. The boss and the trace's place are never strayed into.
         /// </summary>
         public static WildDrift Drift(ExplorationState state, int toward, bool justStrayed)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             LayerMap map = state.Map;
-            if (map.Wood == null || map.Record == null || state.HasResolved(toward) || state.CurrentNodeId == map.EntryId || toward == map.BossId
+            if (map.Wood == null || map.Record == null || map.Wood.Plan.IsLine || state.HasResolved(toward) || state.CurrentNodeId == map.EntryId || toward == map.BossId
                 || map.Record.KindAt(toward) != null || justStrayed || state.SureSteps > 0) return WildDrift.None;
             WildPlace here = map.Wood.Place(state.CurrentNodeId), goal = map.Wood.Place(toward);
             int dx = Math.Sign(goal.CellX - here.CellX), dy = Math.Sign(goal.CellY - here.CellY);

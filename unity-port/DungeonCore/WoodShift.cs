@@ -30,11 +30,13 @@ namespace DungeonCore
         /// <summary>
         /// This wood after a fall, or null when no change of it was found that keeps the rules of <see cref="Grow(WoodPlan,ulong)"/>.
         /// The entry, the scenes, every landmark an event can stand at, the carving and the places of <paramref name="rests"/>
-        /// keep their cells and marks; the rests give way when nothing else does.
+        /// keep their cells and marks; the rests give way when nothing else does. A road with no fork stays as it is, and only
+        /// what its events give turns (<see cref="EventForm"/>).
         /// </summary>
         public Wood? Shifted(IReadOnlyCollection<int> rests, ulong seed)
         {
             if (rests == null) throw new ArgumentNullException(nameof(rests));
+            if (Plan.IsLine) return Lay(Plan, Seed, Shifts + 1);
             var rng = new SeededRng(new SeededRng(seed).NextUInt64());
             for (int attempt = 0; attempt < ShiftTries; attempt++)
             {
@@ -144,6 +146,11 @@ namespace DungeonCore
             static Exception No(string why) => new ArgumentException("no wood: " + why);
             if (shifts < 1) throw No("it never changed");
             if (places.Count != plan.PlaceCount) throw No("the number of its places");
+            if (plan.IsLine)
+            {
+                Wood road = Lay(plan, seed, shifts);
+                return road.Places.Select(p => (p.CellX, p.CellY, p.OffX, p.OffY, p.Mark)).SequenceEqual(places) && road.Paths.SequenceEqual(paths) ? road : throw No("not its road");
+            }
             if (places.Any(p => !plan.HasCell(p.X, p.Y) || p.Mark < 0 || p.Mark >= MarkCount || !(Math.Abs(p.OffX) <= 1f) || !(Math.Abs(p.OffY) <= 1f))) throw No("a place off its land");
             List<(int X, int Y)> order = places.Select(p => (p.X, p.Y)).ToList();
             if (order.Distinct().Count() != order.Count) throw No("two places in one cell");
@@ -207,7 +214,7 @@ namespace DungeonCore
         {
             int Degree((int X, int Y) c) => Steps.Count(s => links.Has(c, (c.X + s.X, c.Y + s.Y)));
             var ends = order.Where(c => Degree(c) == 1 && rows[c] < plan.BossRow).ToList();
-            if (plan.IsTiny ? ends.Count == 0 : ends.Count(c => rows[c] >= 2) < MinDeadEnds) return null;
+            if (ends.Count(c => rows[c] >= 2) < MinDeadEnds) return null;
             return ends.Count > plan.MaxDeadEnds ? null : ends;
         }
 

@@ -449,6 +449,30 @@ namespace Exploration.Tests
         }
 
         [Test]
+        public void TheRoadOfLayerSevenIsShownWhole_AndTellsNothingOfWhatWaits([Values] bool dayAndNight)
+        {
+            for (ulong seed = 1; seed <= 8; seed++)
+            {
+                ExplorationSession s = Down(seed, Lair.KingLayer, Region.Ghost, dayAndNight: dayAndNight);
+                var ahead = new List<string>();
+                ToTheBoss(s, screen =>
+                {
+                    Assert.That(screen.Nodes.All(n => n.Seen && n.Way == null), Is.True);
+                    Assert.That(screen.Edges, Has.Count.EqualTo(5).And.All.Property("Shown").True);
+                    Assert.That(screen.Edges.Count(e => e.Lit), Is.EqualTo(s.State.CurrentNodeId == 0 ? 1 : 2), "the way on and the way back");
+                    Assert.That(screen.Signs.Select(x => x.Text), Is.EqualTo(dayAndNight ? new[] { "この空には、昼も夜も無い" } : new string[0]));
+                    NodePanel next = screen.Nodes.Single(n => n.Standing == NodeStanding.Reachable);
+                    ahead.Add(next.KindLabel + "　" + next.Note + "　" + string.Join("／", next.Lines));
+                    Assert.That(s.DriftTo(next.Id).Aside, Is.Empty);
+                });
+                Assert.That(s.Walk.Select(w => w.Kind), Is.EqualTo(new[] { NodeKind.Battle, NodeKind.Event, NodeKind.Battle, NodeKind.Event, NodeKind.Event, NodeKind.Boss }));
+                Assert.That(ahead.Take(4), Has.All.Contains(WildText.SceneWayNote));
+                Assert.That(ahead[1], Does.StartWith("北の墓標の星へ"));
+                Assert.That(ahead[4], Does.Contain(WildText.BossWayNote));
+            }
+        }
+
+        [Test]
         public void UnderTheTimeLimit_EveryLayerIsWalkedByItsOwnHours()
         {
             for (ulong seed = 1; seed <= 12; seed++)

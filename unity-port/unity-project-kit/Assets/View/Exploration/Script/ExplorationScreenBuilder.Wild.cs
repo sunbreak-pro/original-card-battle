@@ -17,6 +17,9 @@ namespace Exploration
             if (node.Id == session.DoorNode) return WildText.DoorNote;
             if (standing != NodeStanding.Far && standing != NodeStanding.Reachable) return null;
             if (!session.IsSeen(node.Id)) return node.Kind == NodeKind.Boss ? WildText.BossWayNote : WildText.WayNote;
+            if (session.State.Map.Wood.Plan.IsLine && !session.IsKnown(node.Id))
+                return node.Kind == NodeKind.Boss && standing == NodeStanding.Reachable ? WildText.BossWayNote
+                    : standing == NodeStanding.Reachable ? WildText.SceneWayNote : WildText.RoadAheadNote;
             if (session.IsScene(node.Id)) return standing != NodeStanding.Reachable ? WildText.SceneFarNote(session.State.Map.Wood)
                 : session.State.Map.Neighbours(session.State.CurrentNodeId).Contains(node.Id) ? WildText.SceneWayNote : WildText.SceneCutNote(session.State.Map.Wood);
             return !session.IsRemembered(node.Id) ? null

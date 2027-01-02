@@ -137,7 +137,7 @@ namespace Exploration
                 MapPoint? at = place == null ? (MapPoint?)null : WildLook.PlaceAt(map.Wood, place);
                 MapPoint? spot = way.HasValue ? WildLook.WayAt(map.Wood, map.Wood.Place(state.CurrentNodeId), way.Value) : at;
                 string label = way.HasValue ? WildText.WayName(way.Value) + "へ"
-                    : standing == NodeStanding.Reachable && session.IsScene(node.Id) ? $"{WildText.Toward(map.Wood, state.CurrentNodeId, node.Id)}の{PlaceName(state, node.Id)}へ"
+                    : standing == NodeStanding.Reachable && (session.IsScene(node.Id) || state.Map.IsWild && map.Wood.Plan.IsLine && node.Kind == NodeKind.Unknown) ? $"{WildText.Toward(map.Wood, state.CurrentNodeId, node.Id)}の{PlaceName(state, node.Id)}へ"
                     : node.Kind == NodeKind.Unknown ? PlaceName(state, node.Id) : ExplorationText.KindLabel(node.Kind);
                 nodes.Add(new NodePanel(node)
                 {
@@ -231,9 +231,10 @@ namespace Exploration
             return edges;
         }
 
-        /// <summary>A path is drawn between two known places, and from the one the player stands on to a scene next to it. In a wood a fall has changed, those of the life before are not drawn: some are others now.</summary>
+        /// <summary>A path is drawn between two known places, and from the one the player stands on to a scene next to it. In a wood a fall has changed, those of the life before are not drawn: some are others now. A road with no fork is drawn whole.</summary>
         private static bool EdgeShown(ExplorationSession session, int from, int to)
         {
+            if (session.State.Map.Wood?.Plan.IsLine == true) return true;
             int here = session.State.CurrentNodeId;
             bool Ends(int id) => session.IsKnown(id) || session.IsScene(id) && (from == here || to == here);
             if (session.State.Map.Record?.Changed != null && from != here && to != here && !(session.WalkedNow(from) && session.WalkedNow(to))) return false;

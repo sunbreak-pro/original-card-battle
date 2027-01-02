@@ -32,7 +32,7 @@ namespace Exploration
             return true;
         }
 
-        public bool CanSeeBossWay => AtCamp && !IsFirstCamp && !SawBossWay && State.Map.IsWild;
+        public bool CanSeeBossWay => AtCamp && !IsFirstCamp && !IsSeen(State.Map.BossId) && State.Map.IsWild;
 
         public bool SeeBossWay()
         {
