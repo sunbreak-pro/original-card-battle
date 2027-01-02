@@ -635,6 +635,7 @@ namespace Exploration.Bridge
             _reward = null;
             _keepsakes.Clear();
             _blessing = 0;
+            _foughtAgain = false;
             Battle = null;
             Mastery = MasteryBook.Begin();
             BeginLifeTrial(); // Trial extension: nothing pending, the pages the heir set out with, what is carried in

@@ -130,7 +130,7 @@ namespace Exploration
                 var options = entryWait ? EntryOptions(state, node) : shut ? new StepOption[0]
                     : jumps ?? (mapLive ? Options(session, node, standing, ArrivalEvent(session, node)) : new StepOption[0]);
                 bool entry = entryWait && node.Id == state.CurrentNodeId;
-                string note = entry ? EntryBattleNote : jumps != null && jumps.Count > 0 ? (state.Clock != null ? ClockText.JumpNote : ExplorationText.JumpNote) : WildNote(session, node, standing) ?? NoteOf(state, standing);
+                string note = entry ? EntryBattleNote : jumps != null && jumps.Count > 0 ? (state.Clock != null ? ClockText.JumpNote : ExplorationText.JumpNote) : WildNote(session, node, standing) ?? (ExplorationReducer.CanReturn(state, node.Id) ? ClockText.ReturnNote : NoteOf(state, standing));
                 WildPlace place = WildPlaceOf(state, node.Id);
                 bool seen = session.IsSeen(node.Id) || (session.IsAiming && session.CanLand(node.Id));
                 WildWay? way = !seen && standing == NodeStanding.Reachable ? map.Wood.WayTo(state.CurrentNodeId, node.Id) : (WildWay?)null;
@@ -461,7 +461,7 @@ namespace Exploration
         {
             ExplorationState state = session.State;
             if (standing == NodeStanding.Revisit)
-                return new[] { new StepOption("移る", RestChoice.Rest, state.Clock == null ? null : Forecast(state, node.Id, RestChoice.Rest)) };
+                return new[] { new StepOption(ExplorationReducer.CanReturn(state, node.Id) ? ClockText.ReturnLabel : "移る", RestChoice.Rest, state.Clock == null ? null : Forecast(state, node.Id, RestChoice.Rest)) };
             if (standing != NodeStanding.Reachable)
                 return new StepOption[0];
 
@@ -505,7 +505,7 @@ namespace Exploration
             // dungeon_exploration_v4.md §6.4: the one warning left is the calendar running out on this node.
             var warnings = new List<string>();
             if (after.Phase == RunPhase.Expired) warnings.Add(CalendarText.ExpiryWarning);
-            if (after.Clock is { IsOver: true } && !after.IsOver) warnings.Add(ClockText.BossWarning);
+            if (after.Clock is { IsOver: true } && !after.IsOver) warnings.Add(ClockText.BossWarning(after.Clock));
             return new StepForecast(before, after, lines, warnings);
         }
 

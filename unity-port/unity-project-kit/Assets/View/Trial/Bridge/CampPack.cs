@@ -14,9 +14,6 @@ namespace Trial.Bridge
     {
         public string Id = "", Name = "", Effect = "";
 
-        /// <summary>It waits for a 火種.</summary>
-        public bool Locked;
-
         /// <summary>How many of it are in the pack.</summary>
         public int Count;
     }
@@ -57,8 +54,7 @@ namespace Trial.Bridge
         // ---- the words -----------------------------------------------------------------------------------------------
 
         public const string Title = "荷づくり", Hint = "荷箱の品を押すと、リュックに入ります。", ToolsWord = "道具", ConsumablesWord = "消耗品";
-        public const string TakeWord = "この品を持つ", CloseWord = "閉じる", LockedLine = "火種で増やせる";
-        public const string LockedNote = "灰の夢で石板に火種を納め、「旅の拠点の品を増やす」を選ぶと、持っていけます。";
+        public const string TakeWord = "この品を持つ", CloseWord = "閉じる";
         public const string ReaderHint = "カーソルを置いた品の説明が、ここに出ます。入れた品は、枠を押すと戻せます。";
 
         /// <summary>An item's effect in a few words.</summary>
@@ -68,7 +64,7 @@ namespace Trial.Bridge
         public string ConsumablesCount => ConsumablesWord + "　" + _consumables.Count + "/" + ConsumableSlots;
 
         /// <summary>What the slip of paper says about the thing under the pointer: its name, then a line.</summary>
-        public static string NoteOf(CampPackItem item) => item.Locked ? LockedNote : ExplorationText.PlayerNote(item.Id);
+        public static string NoteOf(CampPackItem item) => ExplorationText.PlayerNote(item.Id);
 
         // ---- what is chosen ------------------------------------------------------------------------------------------
 
@@ -89,25 +85,17 @@ namespace Trial.Bridge
         public IReadOnlyList<string> Tools => _tools;
         public IReadOnlyList<string> Consumables => _consumables;
 
-        public IReadOnlyList<CampPackItem> ToolItems => ItemCatalogue.Tools.Select(t => Of(t, _tools, false)).ToList();
+        public IReadOnlyList<CampPackItem> ToolItems => ItemCatalogue.Tools.Select(t => Of(t, _tools)).ToList();
 
-        public IReadOnlyList<CampPackItem> ConsumableItems
-        {
-            get
-            {
-                IReadOnlyList<string> given = DreamRules.Supplies(_stay.Dream);
-                return ItemCatalogue.Consumables.Select(c => Of(c, _consumables, !given.Contains(c.Id))).OrderBy(c => c.Locked).ToList();
-            }
-        }
+        public IReadOnlyList<CampPackItem> ConsumableItems => ItemCatalogue.Consumables.Select(c => Of(c, _consumables)).ToList();
 
-        private static CampPackItem Of(ItemDef def, IEnumerable<string> held, bool locked) =>
-            new CampPackItem { Id = def.Id, Name = def.Name, Effect = locked ? LockedLine : def.EffectLine, Locked = locked, Count = held.Count(h => h == def.Id) };
+        private static CampPackItem Of(ItemDef def, IEnumerable<string> held) =>
+            new CampPackItem { Id = def.Id, Name = def.Name, Effect = def.EffectLine, Count = held.Count(h => h == def.Id) };
 
-        /// <summary>Puts one in; false where it is locked or no frame is empty.</summary>
+        /// <summary>Puts one in; false where no frame is empty.</summary>
         public bool Add(string id)
         {
             bool tool = ItemCatalogue.Tools.Any(t => t.Id == id);
-            if (!tool && ConsumableItems.Any(c => c.Id == id && c.Locked)) return false;
             List<string> into = tool ? _tools : _consumables;
             if (into.Count >= (tool ? ToolSlots : ConsumableSlots)) return false;
             into.Add(id);

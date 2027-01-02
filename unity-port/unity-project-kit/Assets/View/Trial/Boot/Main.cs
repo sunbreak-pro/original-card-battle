@@ -699,7 +699,7 @@ namespace Trial.Boot
             LiveLife live = Trial.Bridge.Life.BeginLife(start, log ?? new LifeLog(), memo ?? "", scribbles, Save?.Lineage, (tag, method) => PersistSoon());
             Live = live;
             Persist();
-            if (live.OpenSource != null) ResumeFight(live.OpenSource);
+            if (live.OpenSource != null || live.Raw.CanFightAgain) ResumeFight(live.OpenSource);
             else ToExplore();
         }
 
@@ -879,8 +879,19 @@ namespace Trial.Boot
             if (battle == null) return;
             _audio?.DuckAmbience(BattleDuck);
             _audio?.SetMusic(FightMusic(battle.HandIn.Kind, battle.HandIn.Encounter.EnemyIds), MusicOf.Fight);
-            while (!battle.Over)
+            bool asked = false;   // whether the lost fight is fought again was answered on its curtain
+            while (true)
             {
+                if (battle.Over)
+                {
+                    if (!ex.CanFightAgain || _autobattle) break;
+                    if (!asked && !await Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.FightAgain()))) break;
+                    if (Stale || Live == null || !ex.FightAgain()) return;
+                    asked = false;
+                    battle = ex.StartEncounter();
+                    Persist();
+                    _audio?.SetMusic(FightMusic(battle.HandIn.Kind, battle.HandIn.Encounter.EnemyIds), MusicOf.Fight);
+                }
                 // The fight is finished and saved the moment the core decides it, before the fall and the result
                 // card play (recorder.settleWhenDecided, tier1 R1-16): a reload there keeps the outcome. Every call
                 // before that is saved as it is made (persistSoon), so a reload mid-fight comes back to the fight.
@@ -897,11 +908,21 @@ namespace Trial.Boot
                 }
                 _screen = "battle";
                 var finished = new PromiseSource();
-                IScene shown = Show(host => BattleScene.MountBattleScene(host, BattleCtx(battle, fight, finished.Resolve)), "ocbg-battle");
+                BattleSceneCtx ctx = BattleCtx(battle, fight, finished.Resolve);
+                IScene shown = Show(host => BattleScene.MountBattleScene(host, ctx), "ocbg-battle");
                 if (shown is BattleSceneHandle handle && _guide.OpenAtFightStart(Save, fightStart)) OpenFightGuide(handle);
                 await finished.Promise;
                 _guide.Close();   // a fight that went away with the page still up (a scene change) holds nothing
                 fight.Finish();   // a no-op once the decision finished it
+                if (!ex.CanFightAgain) continue;
+                if (ctx.Fall is not { TookAgain: true }) break;
+                asked = true;
+            }
+            if (battle.Over && ex.CanFightAgain)
+            {
+                // the offer was turned down: the life ends here
+                ex.Return();
+                Persist();
             }
             _audio?.DuckAmbience(1);
         }

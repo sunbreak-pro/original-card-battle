@@ -38,25 +38,25 @@ namespace Trial.Bridge
 
     public static class CampTable
     {
-        private const string Down = "石段を降りる", CloseWord = "閉じる";
+        private const string Down = "石段を降りる", Tower = "見張り台", RimWord = "石段の縁", CloseWord = "閉じる";
 
         private static readonly PlaceArt Bag = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Pack)), Book = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Journal)),
             Map = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderButtonKind.Map)), Stairs = PlaceArt.Header(HeaderBand.Pictures.Of(HeaderPlaceArt.Layer));
 
-        // In drawing order: one over another takes the press, so the stairs come after the rim they lead down from.
+        // In drawing order: one over another takes the press, so a way out comes after the place it leads past.
         private static readonly CampPlace[] First =
         {
-            new CampPlace(CampSpot.Supplies, "荷箱", Bag, new TableBox(310f, 780f, 142f, 110f), 374f, 724f),
-            new CampPlace(CampSpot.Fire, "焚き火", Book, new TableBox(500f, 725f, 150f, 120f), 557f, 907f),
-            new CampPlace(CampSpot.Rim, "大穴の縁", Map, new TableBox(600f, 380f, 690f, 390f), 941f, 464f),
-            new CampPlace(CampSpot.Down, Down, Stairs, new TableBox(1180f, 440f, 290f, 320f), 1382f, 378f),
+            new CampPlace(CampSpot.Supplies, "荷箱", Bag, new TableBox(160f, 785f, 180f, 110f), 250f, 929f),
+            new CampPlace(CampSpot.Fire, "焚き火", Book, new TableBox(545f, 740f, 185f, 150f), 637f, 929f),
+            new CampPlace(CampSpot.Rim, Tower, Map, new TableBox(680f, 305f, 340f, 480f), 854f, 281f),
+            new CampPlace(CampSpot.Down, "森に入る", Stairs, new TableBox(1255f, 290f, 310f, 410f), 1382f, 562f),
         };
 
         private static readonly CampPlace[] Landing =
         {
             new CampPlace(CampSpot.Fire, "暖炉", Book, new TableBox(70f, 360f, 300f, 420f), 222f, 815f),
             new CampPlace(CampSpot.Supplies, "棚", Bag, new TableBox(404f, 390f, 165f, 310f), 486f, 352f),
-            new CampPlace(CampSpot.Rim, "大穴の縁", Map, new TableBox(480f, 680f, 910f, 210f), 800f, 925f),
+            new CampPlace(CampSpot.Rim, RimWord, Map, new TableBox(480f, 680f, 910f, 210f), 800f, 925f),
             new CampPlace(CampSpot.Down, Down, Stairs, new TableBox(860f, 540f, 420f, 290f), 1180f, 560f),
         };
 
@@ -66,7 +66,7 @@ namespace Trial.Bridge
         public static string Picture(CampStay stay) => stay.IsFirst ? "camp-rim" : "camp-landing-" + Math.Max(stay.Backdrop, 2);
 
         /// <summary>The flame's box: the picture's own fire stands still under it.</summary>
-        public static TableBox Flame(CampStay stay) => stay.IsFirst ? new TableBox(533f, 712f, 64f, 102f) : new TableBox(139f, 595f, 76f, 122f);
+        public static TableBox Flame(CampStay stay) => stay.IsFirst ? new TableBox(598f, 728f, 76f, 122f) : new TableBox(134f, 595f, 76f, 122f);
 
         /// <summary>How many things are still to be done at a place on this visit.</summary>
         public static int LeftAt(CampSpot spot, CampStay stay) => spot switch
@@ -119,7 +119,7 @@ namespace Trial.Bridge
             return new DreamCard
             {
                 Title = "棚", Lines = new[] { "空いた枠に、消耗品を" + stay.SuppliesLeft + "つまで補えます。" },
-                Items = DreamRules.Supplies(stay.Dream).Select(id => new DreamItem { Id = id, Name = ExplorationText.ItemName(id), Text = CampPack.EffectOf(id), Art = PlaceArt.Item(id) }).ToList(),
+                Items = DreamRules.Supplies.Select(id => new DreamItem { Id = id, Name = ExplorationText.ItemName(id), Text = CampPack.EffectOf(id), Art = PlaceArt.Item(id) }).ToList(),
                 Most = stay.SuppliesLeft,
                 Buttons = new[] { new DreamButton { Label = "持っていく", Least = 1, Act = ids => { foreach (string id in ids) stay.Stock(id); }, Main = true }, Close() },
             };
@@ -128,8 +128,8 @@ namespace Trial.Bridge
         private static DreamCard Fire(CampStay stay)
         {
             IReadOnlyList<string> readable = stay.ReadsLeft > 0 ? stay.Readable : Array.Empty<string>();
-            string line = stay.Dream.ReadsPerCamp == 0 ? "火のそばで、手記を読み返せます。火種で「旅の拠点の手記」を開くと、敵の技も読み解けます。"
-                : stay.ReadsLeft == 0 ? "ここでは、もう読み解けません。次の拠点で、また読み解けます。"
+            string line = stay.ReadsLeft == 0 ? "ここでは、もう読み解けません。次の拠点で、また読み解けます。"
+                : !stay.HasMet ? "まだ敵と会っていません。戦った敵の技を、あとでここで読み解けます。"
                 : readable.Count == 0 ? "会った敵の技は、もう全部見ています。"
                 : "会った敵の、まだ見ていない技を読み解けます。あと" + stay.ReadsLeft + "つです。";
             var buttons = new List<DreamButton>();
@@ -169,7 +169,7 @@ namespace Trial.Bridge
             if (stay.OverlookedEvent is DungeonCore.EventKind seen)
                 return new DreamCard
                 {
-                    Title = "大穴の縁",
+                    Title = Tower,
                     Found = new DreamFound
                     {
                         Art = PlaceArt.Scene(stay.PictureOf(stay.Overlooked)), Name = ExplorationText.EventName(seen),
@@ -178,10 +178,10 @@ namespace Trial.Bridge
                     Buttons = new[] { Close() },
                 };
             IReadOnlyList<int> scenes = stay.ScenesInSight;
-            if (scenes.Count == 0) return new DreamCard { Title = "大穴の縁", Lines = new[] { "調べられる場所は、もうありません。" }, Buttons = new[] { Close() } };
+            if (scenes.Count == 0) return new DreamCard { Title = Tower, Lines = new[] { "調べられる場所は、もうありません。" }, Buttons = new[] { Close() } };
             return new DreamCard
             {
-                Title = "大穴の縁", Lines = new[] { "場所を1つ選ぶと、そこで何が起きるかが分かります。選べるのは、1回の探索で1つです。" }, Most = 1, Portraits = true,
+                Title = Tower, Lines = new[] { "場所を1つ選ぶと、そこで何が起きるかが分かります。選べるのは、1回の探索で1つです。" }, Most = 1, Portraits = true,
                 Items = scenes.Select(id => new DreamItem
                 {
                     Id = id.ToString(System.Globalization.CultureInfo.InvariantCulture), Name = stay.NameOf(id), Text = stay.WayTo(id), Way = DegreesOf(stay.WayTo(id)),
@@ -202,10 +202,10 @@ namespace Trial.Bridge
 
         private static DreamCard Edge(CampStay stay)
         {
-            if (stay.SawBossWay) return new DreamCard { Title = "大穴の縁", Lines = new[] { "階層ボスは、入口から見て" + stay.BossWay + "にいます。地図に、その場所が出ています。" }, Buttons = new[] { Close() } };
+            if (stay.SawBossWay) return new DreamCard { Title = RimWord, Lines = new[] { "階層ボスは、入口から見て" + stay.BossWay + "にいます。地図に、その場所が出ています。" }, Buttons = new[] { Close() } };
             return new DreamCard
             {
-                Title = "大穴の縁", Lines = new[] { "次の層を見下ろすと、階層ボスのいる場所が分かります。分かった場所は、夜でも地図に残ります。" },
+                Title = RimWord, Lines = new[] { "次の層を見下ろすと、階層ボスのいる場所が分かります。分かった場所は、夜でも地図に残ります。" },
                 Buttons = new[] { new DreamButton { Label = "見下ろす", Go = DreamGo.Again, Act = _ => stay.SeeBossWay(), Main = true }, Close() },
             };
         }

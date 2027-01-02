@@ -42,12 +42,27 @@ namespace DungeonCore.Tests
         }
 
         [Test]
+        public void OnceADay_AWayBackToAnyPlaceReached_TakesNoStamina_AndTreadsNoPath()
+        {
+            ExplorationState state = Night(new Lantern(Returns: true)).With(clock: LayerClock.Start(false));
+            int entry = state.CurrentNodeId;
+            while (state.Reach().Contains(entry) || state.CurrentNodeId == entry)
+                state = ExplorationReducer.Step(state, state.ReachableUnresolved().First(id => state.Map.Node(id).Kind != NodeKind.Boss));
+            ExplorationState back = ExplorationReducer.Step(state, entry);
+            Assert.That((back.CurrentNodeId, back.Stamina, back.Clock.Moves, back.Map), Is.EqualTo((entry, state.Stamina, state.Clock.Moves + 1, state.Map)));
+            int far = state.CurrentNodeId;
+            Assert.That(ExplorationReducer.CanStep(back, far), Is.False, "once a day");
+            Assert.That(ExplorationReducer.CanStep(back.With(clock: new LayerClock(7)), far), Is.True, "the next day again");
+            Assert.That(ExplorationReducer.CanStep(state.With(lantern: new Lantern()), entry), Is.False, "only with the 火種");
+        }
+
+        [Test]
         public void ASwordPulled_LeavesTheBodyAndTheNightAsTheyAre()
         {
             ExplorationState asleep = Night(new Lantern()).With(dream: new DreamVisit(DreamCause.Night), stamina: 1);
             ExplorationState pulled = ExplorationReducer.PullSword(asleep, 1);
             Assert.That(ExplorationReducer.CanPullSword(pulled, 1), Is.False);
-            Assert.That(ExplorationReducer.CanPullSword(pulled, 2), Is.True, "the ring strengthened by a 火種");
+            Assert.That(ExplorationReducer.CanPullSword(pulled, 2), Is.True, "the limit is the caller's");
             Assert.That(ExplorationReducer.CanRestInDream(pulled), Is.False);
             ExplorationState awake = ExplorationReducer.Wake(pulled);
             Assert.That((awake.Hp, awake.Stamina, awake.Clock.IsNight, awake.Dream), Is.EqualTo((20, 1, true, (DreamVisit)null)));

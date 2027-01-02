@@ -92,7 +92,7 @@ namespace Trial.Meta
             void Leather(bool on)
             {
                 Ui.Clear(frame);
-                CardPictures.Frame(frame, 0f, 0f, CampPack.FrameSize, chosen || on, !item.Locked);
+                CardPictures.Frame(frame, 0f, 0f, CampPack.FrameSize, chosen || on, true);
                 CardPictures.Icon(frame, PlaceArt.Item(item.Id), inside, inside, CampPack.FramePicture);
             }
             Leather(false);
@@ -107,11 +107,10 @@ namespace Trial.Meta
             if (chosen) CardPictures.Tick(el, textX + nw + 5f, 4f, 20f, PackArt.PaperRust);
             if (item.Count > 1) Label.Make(el, "×" + item.Count.ToString(CultureInfo.InvariantCulture), StoneArt.Number(20f, PackArt.PaperRust).WithLineHeight(28f), textX + nw + 28f, 0f, null, null);
             Label.Make(el, item.Effect, effect, textX, name.LineHeight, w, 2f * effect.LineHeight);
-            if (item.Locked) UiNode.Of(el).Opacity = .5f;
             void Light(bool on)
             {
                 if (!el) return;
-                Leather(on && !item.Locked);
+                Leather(on);
                 Read(on ? item : null);
             }
             Hold("item " + item.Id, el, Light, () => Put(item.Id));

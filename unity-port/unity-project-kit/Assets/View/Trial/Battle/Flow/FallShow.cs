@@ -15,6 +15,12 @@ namespace Trial.Battle
 
         public string Button = "";
 
+        /// <summary>A second button's word, which leads back into the same fight; null for none. Read as the curtain comes, before <see cref="Lines"/>.</summary>
+        public Func<string> Again;
+
+        /// <summary>The second button was the one pressed.</summary>
+        public bool TookAgain;
+
         /// <summary>A fight that costs nothing: the same picture without the sounds of a death.</summary>
         public bool Light;
 
@@ -37,7 +43,7 @@ namespace Trial.Battle
         public const float WordY = 520f, WordSize = 124f, WordGap = 34f;
         public const float RuleY = 706f, RuleW = 620f;
         public const float LinesY = 736f, LineH = 44f;
-        public const float ButtonY = 912f, ButtonW = 380f, ButtonH = 84f;
+        public const float ButtonY = 912f, ButtonW = 380f, ButtonH = 84f, ButtonsGap = 40f;
         public const int MostLines = 3;
 
         // ---- the times (ms) ----

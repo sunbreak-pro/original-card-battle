@@ -16,8 +16,6 @@ namespace Trial.Bridge.Tests
     {
         private const string Herb = "yakuso", Hound = "shadow_hound";
 
-        private static DreamRecord Embers(params DreamFacility[] to) => new DreamRecord(embers: to.Select((f, i) => new PlacedEmber("boss" + i, f)));
-
         private static (LifeStartData Start, Expedition Raw, RecordedExpedition Ex) SetOut(DreamRecord dream, InheritanceCore.Journal journal = null, ulong seed = 7)
         {
             LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(seed, carryOver: true).WithCarryover(new Carryover(null, null, journal, null, new CommandRecord(dream: dream))));
@@ -39,7 +37,7 @@ namespace Trial.Bridge.Tests
                 catch (Beaten)
                 {
                     var rest = new RestStay(run.Ex);
-                    if (rest.EmbersWaiting.Count > 0) rest.Place(rest.EmbersWaiting[0], DreamFacility.Fire);
+                    if (rest.EmbersWaiting.Count > 0) rest.Place(rest.EmbersWaiting[0], EmberGift.Fire);
                     rest.Rest();
                     run.Ex.Wake();
                     if (run.Raw.Session.State.Profile.Layer == 2) return run;
@@ -73,15 +71,17 @@ namespace Trial.Bridge.Tests
             int free = run.Raw.Session.State.Clock.Moves;
             var pack = new CampPack(stay);
             foreach (string id in new[] { "hiyomi_no_suna", "ikitsugi_no_fue", "ryugo_no_fu", Herb, Herb }) Assert.That(pack.Add(id), Is.True, id);
-            Assert.That((pack.Add("maai_no_kutsu"), pack.Add("haidama")), Is.EqualTo((false, false)), "no frame is empty, and it waits for a 火種");
+            Assert.That(pack.Add("maai_no_kutsu"), Is.False, "no frame is empty");
             pack.TakeOut(true, 2);
             Assert.That((pack.ToolsCount, pack.ConsumableItems.Single(i => i.Id == Herb).Count, stay.Tools.Count), Is.EqualTo(("道具　2/3", 2, 0)), "nothing is carried until it is taken");
             pack.Take();
             Assert.That(run.Raw.Tools.StartStaminaBonus, Is.GreaterThan(0), "the battles read it");
             Assert.That(run.Raw.Session.State.Clock.Moves, Is.Not.EqualTo(free), "the layer's time has not begun, and starts with what the sand spares");
-            Assert.That(run.Ex.PackSupplies(new string[0], new[] { "haidama" }), Is.False, "it waits for a 火種");
             Assert.That(run.Ex.PackSupplies(new string[0], new[] { Herb, Herb, Herb, Herb }), Is.False);
             IsReplayed(run);
+            var bare = SetOut(DreamRecord.Empty);
+            Assert.That(bare.Ex.PackSupplies(new[] { "ikitsugi_no_fue" }, new string[0]), Is.True);
+            IsReplayed(bare);
 
             DreamRecord after = run.Raw.TechniqueRecord.AfterFall(0).Dream;
             DreamRecord read = DreamRecord.FromJson(Json.Parse(Json.Stringify(after.ToJson())));
@@ -95,7 +95,7 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void FromTheRim_OneSceneIsSeenInto_AndThereItIs()
+        public void FromTheTower_OneSceneIsSeenInto_AndThereItIs()
         {
             var run = SetOut(DreamRecord.Empty);
             var stay = new CampStay(run.Ex);
@@ -113,18 +113,18 @@ namespace Trial.Bridge.Tests
             Assert.That(found.Name, Is.EqualTo(name));
             Assert.That(found.Text.Contains(name), Is.False, "the name already stands above the text");
             NodePanel node = run.Raw.Session.Screen().Node(id);
-            Assert.That((node.Overlooked, node.Lines[0]), Is.EqualTo((true, CampText.SeenFromTheRim(seen))));
+            Assert.That((node.Overlooked, node.Lines[0]), Is.EqualTo((true, CampText.SeenFromTheCamp(seen))));
             IsReplayed(run);
         }
 
         [Test]
-        public void TheCampsFire_ReadsAMove_OnceAnEmberOpenedIt()
+        public void TheCampsFire_ReadsAMove_OnceALayer()
         {
             string first = Enemies.ById(Hound).Actions.Keys.First();
             var journal = new InheritanceCore.Journal(null, null, "", null, moves: new Dictionary<string, IReadOnlyList<string>> { [Hound] = new[] { first } });
-            Assert.That(CampTable.CardOf(CampSpot.Fire, new CampStay(SetOut(DreamRecord.Empty, journal).Ex)).Buttons.Select(b => b.Label), Is.EqualTo(new[] { "手記を開く", "閉じる" }));
+            Assert.That(CampTable.CardOf(CampSpot.Fire, new CampStay(SetOut(DreamRecord.Empty).Ex)).Buttons.Select(b => b.Label), Is.EqualTo(new[] { "手記を開く", "閉じる" }));
 
-            var run = SetOut(Embers(DreamFacility.Hall), journal);
+            var run = SetOut(DreamRecord.Empty, journal);
             var stay = new CampStay(run.Ex);
             DreamCard fire = CampTable.CardOf(CampSpot.Fire, stay);
             int all = Enemies.ById(Hound).Actions.Count;
@@ -160,11 +160,11 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheLandingBelow_GivesASupply_AndShowsWhereTheBossIs()
         {
-            var run = Below(Embers(DreamFacility.Hut, DreamFacility.Hut));
+            var run = Below(DreamRecord.Empty);
             var stay = new CampStay(run.Ex);
             Assert.That((run.Raw.AtCamp, stay.IsFirst, run.Ex.PackSupplies(new string[0], new string[0])), Is.EqualTo((true, false, false)));
             int room = RunLoadout.ConsumableSlots - run.Raw.Session.State.Loadout.Consumables.Count;
-            Assert.That(stay.SuppliesLeft, Is.EqualTo(Math.Min(2, room)));
+            Assert.That(stay.SuppliesLeft, Is.EqualTo(Math.Min(1, room)));
             if (stay.SuppliesLeft > 0)
             {
                 int left = stay.SuppliesLeft;
@@ -184,7 +184,7 @@ namespace Trial.Bridge.Tests
         {
             var stay = new CampStay(SetOut(DreamRecord.Empty).Ex);
             HeaderContent band = HeaderContent.ForCamp(stay);
-            Assert.That((band.PlaceName, band.Map.Pressable, band.Techniques.Pressable, band.OwnedCards.Shown), Is.EqualTo(("大穴の縁の野営地", true, true, false)));
+            Assert.That((band.PlaceName, band.Map.Pressable, band.Techniques.Pressable, band.OwnedCards.Shown), Is.EqualTo(("森の入り口の野営地", true, true, false)));
             Assert.That(HeaderContent.ForPrepAtCamp(stay).Techniques.Lit, Is.True);
             foreach (CampPlace p in CampTable.Places(stay))
             {
@@ -212,7 +212,7 @@ namespace Trial.Bridge.Tests
             for (int i = 0; i < boxes.Count; i++)
                 for (int j = i + 1; j < boxes.Count; j++)
                     Assert.That(boxes[i].Box.Right <= boxes[j].Box.X || boxes[j].Box.Right <= boxes[i].Box.X || boxes[i].Box.Bottom <= boxes[j].Box.Y || boxes[j].Box.Bottom <= boxes[i].Box.Y, Is.True, boxes[i].Name + " / " + boxes[j].Name);
-            Assert.That(pack.ConsumableItems.Count(i => i.Locked), Is.EqualTo(4));
+            Assert.That(pack.Add("haidama"), Is.True, "every item is given from the first");
         }
 
         [TestCase("東", 0f), TestCase("南", 90f), TestCase("北西", 225f)]

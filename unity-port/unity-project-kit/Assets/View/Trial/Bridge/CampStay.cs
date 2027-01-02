@@ -1,4 +1,4 @@
-// 旅の拠点 as its scene sees it (CAMP_FACILITIES_DESIGN.md §7.9): 最初の拠点 over the lair, and 石段の踊り場 at the head of each layer under it.
+// 旅の拠点 as its scene sees it (CAMP_FACILITIES_DESIGN.md §7.9): 最初の拠点 before the wood, and 石段の踊り場 at the head of each layer under it.
 // Nothing is ruled here; every refusal is Expedition's or the session's.
 using System;
 using System.Collections.Generic;
@@ -43,7 +43,9 @@ namespace Trial.Bridge
         /// <summary>The enemies of which a move can still be read, and how many moves are still read here.</summary>
         public IReadOnlyList<string> Readable => DreamRules.Readable(_run.Raw.Moves);
 
-        public int ReadsLeft => _run.CanReadMove ? Dream.ReadsPerCamp - Dream.Reads : 0;
+        public bool HasMet => _run.Raw.Moves.Count > 0;
+
+        public int ReadsLeft => _run.CanReadMove ? DreamRecord.ReadsPerCamp - Dream.Reads : 0;
         public void Read(string enemyId) => Did(_run.ReadMove(enemyId));
 
         /// <summary>How many of an enemy's moves the journal holds, of how many.</summary>

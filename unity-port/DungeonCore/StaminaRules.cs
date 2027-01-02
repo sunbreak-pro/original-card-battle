@@ -43,6 +43,9 @@ namespace DungeonCore
         /// </summary>
         public const int WinRecovery = 5;
 
+        /// <summary>The same with the 火種 that was chosen for it (CAMP_FACILITIES_DESIGN.md §7.2). Provisional.</summary>
+        public const int WinRecoveryRaised = 8;
+
         /// <summary>max = clamp(base + clamp(temp, −4..+10), 3..20); the base is 10 plus what the explorer's 証 gave.</summary>
         public static int MaxStamina(int tempModifierSum, int baseMax = BaseMaxStamina)
         {

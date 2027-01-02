@@ -14,11 +14,14 @@ namespace DungeonCore
     /// belongs to the boss, who comes to the player as it falls (2027-01-02). Every layer starts a clock of its own. A run without one (ExplorationState.Clock null) goes by the calendar.
     /// Every number here is provisional.
     /// </summary>
-    public sealed record LayerClock(int Moves)
+    /// <param name="Days">How many days the layer lasts: <see cref="UsualDays"/>, or one more with a 火種 (CAMP_FACILITIES_DESIGN.md §7.2).</param>
+    public sealed record LayerClock(int Moves, int Days = LayerClock.UsualDays)
     {
-        public const int DayMoves = 4, NightMoves = 3, Days = 3;
+        public const int DayMoves = 4, NightMoves = 3, UsualDays = 3;
 
-        private const int WholeDay = DayMoves + NightMoves, Limit = WholeDay * Days - NightMoves;
+        private const int WholeDay = DayMoves + NightMoves;
+
+        private int Limit => WholeDay * Days - NightMoves;
 
         /// <summary>日読みの砂 holds the sun: the first day of each layer is this many moves longer.</summary>
         public const int LongerFirstDay = 2;
@@ -38,7 +41,8 @@ namespace DungeonCore
         /// <summary>What each whole day gone by adds to the share of the maximum a 泉 gives back.</summary>
         private const int SpringPerDay = 10;
 
-        public static LayerClock Start(bool longerFirstDay) => new LayerClock(longerFirstDay ? -LongerFirstDay : 0);
+        public static LayerClock Start(bool longerFirstDay, bool longerStay = false) =>
+            new LayerClock(longerFirstDay ? -LongerFirstDay : 0, longerStay ? UsualDays + 1 : UsualDays);
 
         /// <summary>The last night has fallen: the move that brings it leads to the boss, wherever it was meant to go.</summary>
         public bool IsOver => Moves >= Limit;
@@ -54,14 +58,14 @@ namespace DungeonCore
         public bool IsLastDay => Day == Days;
 
         /// <summary>Whether the normal fights met now are the layer's strong ones (<see cref="LayerEncounterTable.Strong"/>).</summary>
-        public bool MeetsStrong => IsNight || IsLastDay;
+        public bool MeetsStrong => IsNight || Day >= UsualDays;
 
         /// <summary>Moves until the day turns to night or the night to day; 0 once the time is up.</summary>
         public int Left => IsOver ? 0 : (Day - 1) * WholeDay + (IsNight ? WholeDay : DayMoves) - Moves;
 
-        public LayerClock Tick() => IsOver ? this : new LayerClock(Moves + 1);
+        public LayerClock Tick() => IsOver ? this : this with { Moves = Moves + 1 };
 
-        public LayerClock ToMorning() => new LayerClock(Day * WholeDay);
+        public LayerClock ToMorning() => this with { Moves = Day * WholeDay };
 
         private int HalfDays => (Day - 1) * 2 + (IsNight ? 1 : 0);
 
