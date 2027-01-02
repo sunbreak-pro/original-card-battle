@@ -78,7 +78,7 @@ namespace Trial.Explore
 
             PlateClassSet.Clear();
             foreach (string c in (o.Cls ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) PlateClassSet.Add(c);
-            float x = o.X ?? ExplorePlateKit.JsRound(ExploreStyle.MapCenterX - o.W / 2f);
+            float x = o.X ?? ExplorePlateKit.JsRound((Screen != null && IsWood(Screen) ? ExploreStyle.WoodCenterX : ExploreStyle.MapCenterX) - o.W / 2f);
             float y = o.Y ?? ExplorePlateKit.JsRound(ExploreStyle.MapCenterY - (o.Ht ?? 0f) / 2f);
             RectTransform el = Ui.Div(CardLayer, ("ocbg-explore-plate " + (o.Cls ?? "")).Trim(), x, y, o.W, o.Ht ?? 0f);
             UiNode.Of(el).PointerEvents = PointerEvents.Auto;
@@ -90,6 +90,7 @@ namespace Trial.Explore
                 El = el,
                 Dim = dim,
                 Kind = o.Kind,
+                HidesCarried = o.HidesCarried,
                 Legend = o.Legend,
                 Pop = o.Keys != null ? KeysWithFocus(o.Keys) : null,
             };
@@ -119,7 +120,7 @@ namespace Trial.Explore
                 ht = ExplorePlateKit.MeasureHeight(el);
                 n.H = ht;
             }
-            n.Y = Math.Max(120f, ExplorePlateKit.JsRound(ExploreStyle.MapCenterY - ht / 2f));
+            n.Y = ExplorePlateKit.PlateTop(ht);
         }
 
         // js: scenes/explore/ExploreScene.js:908
@@ -308,6 +309,7 @@ namespace Trial.Explore
             if (l.StartsWith("最大スタミナ", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "pip", 18f, ExploreStyle.Amber, IcoOpts.OutlineOnly).rectTransform;
             if (l.StartsWith("スタミナ", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "pip", 18f, ExploreStyle.Amber).rectTransform;
             if (l.StartsWith("瘴気", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "miasma", 20f, ExploreStyle.Phosphor).rectTransform;
+            if (l.StartsWith("新しい技", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "Carving", 20f, ink).rectTransform;
             if (l.StartsWith("カード", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "seal", 20f, ink).rectTransform;
             if (l.StartsWith("希少な頁", StringComparison.Ordinal) || l.StartsWith("頁", StringComparison.Ordinal)) return ExploreIcons.Ico(parent, "page", 20f, ink).rectTransform;
             if (ExplorationText.FoundConsumableId(l) is string found && ItemPicture.Has(found))
@@ -329,6 +331,11 @@ namespace Trial.Explore
                          string.Join("|", card.Buttons.Select(b => b.Label + (b.Arg ?? "null")));
             if (Plate != null && Plate.Kind == ExploreStyle.PlateChoice && Plate.Key == key) return;
             void Act(CardButton b) => OnCardAction(b.Action, b.Arg).Forget();
+            if (card.Kind == CardKind.EventChoice && Session.EventsAsk)
+            {
+                DrawDeeds(card, key, Act);
+                return;
+            }
             CardButton leave = card.Buttons.FirstOrDefault(b => b.Action == ScreenAction.LeaveFound);
             List<CardButton> picks = card.Buttons.Where(b => !ReferenceEquals(b, leave)).ToList();
             var legend = new List<LegendEntry>();
@@ -565,6 +572,8 @@ namespace Trial.Explore
             ExplorePlateKit.Kbd(tile, (i + 1).ToString(CultureInfo.InvariantCulture), 2f + 20f, 2f + 22f);
             float cx = 2f + 64f, cy = 2f + 20f, cw = tileW - 4f - 64f - 24f;
             TextStyle strong = ExplorePlateKit.Style(ExplorePlateKit.ChoiceTileStrongCss, ExploreStyle.Ink);
+            // 「早駆けの丸薬を差し出す」 is wider than the tile at 32 px: a long label shrinks to its one line before it wraps
+            while (strong.Size > 24f && TextMeasure.Width(b.Label, strong) + ExplorePlateKit.Slack > cw) strong = strong.WithSize(strong.Size - 1f);
             ExplorePlateKit.TxtCap(tile, b.Label, strong, cx, cy, cw, out _, out float sh, "strong");
             // the note's span is there even without a note (an empty flex item: 0 tall, it still takes the gap)
             float y = cy + sh + 10f;
@@ -772,7 +781,7 @@ namespace Trial.Explore
                 ClosePlate();
                 if (action == ScreenAction.TakeFound) Sfx("consumableUse");
                 else if (action == ScreenAction.ChooseSurvey) Sfx("infoGained");
-                else if (action == ScreenAction.AcceptEvent) Sfx("eventResolve");
+                else if (action is ScreenAction.AcceptEvent or ScreenAction.OfferItem or ScreenAction.LookIntoWater or ScreenAction.OfferLight) Sfx("eventResolve");
                 else Sfx("uiCancel");
                 Render();
                 if (action == ScreenAction.ChooseSurvey) NoteBanner(ExploreText.SurveyKicker, ExplorationScreenBuilder.SurveyLine(Session.Raw), "Survey");
@@ -827,6 +836,11 @@ namespace Trial.Explore
             {
                 case ScreenAction.GoToInterlude:
                     Sfx("interlude");
+                    if (HandToDream()) break;
+                    Render();
+                    break;
+                case ScreenAction.ExchangeProof:
+                    Sfx("uiConfirm");
                     Render();
                     break;
                 case ScreenAction.ChooseRegion:
@@ -961,7 +975,7 @@ namespace Trial.Explore
             float top = enc ? 362f : note ? 412f : 392f;
             float h = enc ? 260f : note ? 160f : 200f;
             float gap = enc ? 6f : 4f;
-            UiNode.Of(Banner).Place(24f, top, BannerW, h);
+            UiNode.Of(Banner).Place(Screen != null && IsWood(Screen) ? ExploreStyle.WoodCenterX - BannerW / 2f : 24f, top, BannerW, h);
             // ::before / ::after: left 24%, right 24%, 2 px, top 10 / bottom 10
             float rx = BannerW * 0.24f, rw = BannerW * 0.52f;
             string ruleCss = ExplorePlateKit.BannerRuleCss + (enc ? ExplorePlateKit.BannerEncounterRuleCss : "");
@@ -1115,15 +1129,7 @@ namespace Trial.Explore
             MapNode node = Session.State.Map.Node(Session.PendingBattleNode);
             Encounter enc = Session.PendingEncounter;
             int seq = ++BannerSeq;
-            // A name shows from 開示度 1 (§6.3), the same rule the node detail follows; an enemy not yet met stays 「？」.
-            string NameOfEnemy(string id)
-            {
-                if (!(Expedition.DisclosureOf(id) >= 1)) return ExplorationText.UnknownEnemy;
-                try { return EnemyPages.NameOf(id); }
-                catch (Exception) { return ExplorationText.UnknownEnemy; }
-            }
-            // the map's marks (J-9, enemy_roster_v4 §9): 「 + 」 between the enemies of one fight, 「 → 」 between fights
-            string names = enc != null ? EnemyPages.EncounterName(enc.Fights.Select(fight => fight.EnemyIds.Select(NameOfEnemy))) : "";
+            string names = enc != null ? EnemyPages.EncounterName(enc, Expedition.DisclosureOf) : "";
             bool known = enc != null && enc.EnemyIds.Any(id => Expedition.DisclosureOf(id) >= 1);
             NodeKind kind = node != null ? node.Kind : NodeKind.Battle;
             BannerParts.Clear();
@@ -1222,6 +1228,7 @@ namespace Trial.Explore
                         await TrainingFlow();
                         continue;
                     }
+                    if (HandToDream()) return;
                     break;
                 }
             }
@@ -1336,7 +1343,7 @@ namespace Trial.Explore
                 new IconSpec("heart", ExploreStyle.Crimson),
                 new IconSpec("pip", ExploreStyle.Amber),
                 // the rest's third line is the calendar's (no day passes, §6.5)
-                new IconSpec("hourglass", washiInkIcon),
+                card.Buttons.Any(b => b.Action == ScreenAction.ExchangeProof) ? new IconSpec("seal", ExploreStyle.Amber) : new IconSpec("hourglass", washiInkIcon),
             };
             var restLines = new List<string>();
             var ahead = new List<string>();
@@ -1556,6 +1563,18 @@ namespace Trial.Explore
     {
         // ---- cards over the map (explore.css:218-255) ----
 
+        /// <summary>An auto-height card stays between the header band and the row of the keys.</summary>
+        private const float PlateHighest = Trial.Bridge.HeaderBand.H + 10f, PlateLowest = 990f;
+        public const float PlateRoom = PlateLowest - PlateHighest;
+
+        // js: scenes/explore/ExploreScene.js:886
+        /// <summary>Centred on the map and under 120 as the JS has it; a card that would then run off the screen goes up instead.</summary>
+        public static float PlateTop(float height)
+        {
+            float top = Math.Max(120f, JsRound(ExploreStyle.MapCenterY - height / 2f));
+            return top + height > PlateLowest ? Math.Max(PlateHighest, PlateLowest - height) : top;
+        }
+
         /// <summary>explore.css:219 .ocbg-explore-dim.</summary>
         public const string DimCss = "position: absolute; inset: 0; pointer-events: auto; background: color-mix(in srgb, var(--ground) 64%, transparent); animation: ocbg-explore-fade 260ms ease-out both;";
         public const string DimInAnim = "ocbg-explore-fade 260ms ease-out both";
@@ -1756,6 +1775,9 @@ namespace Trial.Explore
         /// <summary>Math.round (JS): halves round up.</summary>
         public static float JsRound(float v) => (float)Math.Floor(v + 0.5);
 
+        /// <summary>The slab is a picture (ExploreScene.Deeds), so the box draws nothing.</summary>
+        private const string StoneCss = "box-shadow: none;";
+
         /// <summary>
         /// The plate's box CSS for its classes, in cascade order (explore.css:223 .ocbg-explore-plate, :233 .is-washi, :241
         /// .is-solid / .is-end, :242 .is-end, :249 .is-survived / .is-completed, :251 .is-fallen).
@@ -1763,6 +1785,7 @@ namespace Trial.Explore
         public static string PlateBoxCss(ICollection<string> cls)
         {
             var sb = new System.Text.StringBuilder(PlateCss);
+            if (cls.Contains("is-stone")) sb.Append(StoneCss);
             if (cls.Contains("is-washi")) sb.Append(WashiCss);
             if (cls.Contains("is-solid") || cls.Contains("is-end")) sb.Append(SolidCss);
             if (cls.Contains("is-end")) sb.Append(EndCss);

@@ -58,6 +58,10 @@ namespace DungeonContent
                 case ItemEffect.OpeningStamina: return new BattleToolAmounts(0, amount, 0, 0);
                 case ItemEffect.OpeningGuard: return new BattleToolAmounts(0, 0, amount, 0);
                 case ItemEffect.BluntBossState: return new BattleToolAmounts(0, 0, 0, amount);
+                // Consumables: they act when used inside the battle (BattleCore.TurnLoop.UseItem), not as it starts.
+                case ItemEffect.Empower:
+                case ItemEffect.DauntAll:
+                case ItemEffect.Stride: return None;
             }
             if (effect.Side() == EffectSide.Exploration) return None;
             throw new ArgumentOutOfRangeException(nameof(effect), effect, "a battle-side effect with no mapping to the battle's start");

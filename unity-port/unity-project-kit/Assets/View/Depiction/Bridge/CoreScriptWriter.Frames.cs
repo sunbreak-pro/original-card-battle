@@ -38,7 +38,7 @@ namespace Depiction.Bridge
                 Corner = new CornerFrame { Turn = _turn, Floor = 1, ChainIndex = ChainIndex, ChainTotal = ChainTotal, MiasmaPercent = 0 },
             };
             int focus = FocusUnit;
-            frame.Player = UnitOf(_player, showStamina: true, gap: GapTo(focus));
+            frame.Player = UnitOf(_player, showStamina: true, gap: GapTo(focus), atTurnEnd: after.TicksAtTurnEnd);
             // #589: every enemy's share — its number panel, omen, cells and stripes. Frame.Enemy, Frame.Omen
             // and the floor's enemy cells are the focus enemy's share, the same objects (FloorOf).
             BattleState shown = null;
@@ -46,7 +46,7 @@ namespace Depiction.Bridge
             {
                 EnemyTrack track = _tracks[k];
                 // battle-visual-v1 §4.5 (#455): the enemy's stamina is on its number panel (a dot and the number).
-                UnitFrame unit = UnitOf(track.Model, showStamina: true, gap: null);
+                UnitFrame unit = UnitOf(track.Model, showStamina: true, gap: null, atTurnEnd: after.TicksAtTurnEnd);
                 // #288: the figure wears the art filed under the enemy's id; the View only looks it up.
                 unit.ArtId = track.Def.Id;
                 // §4.5 構えの盾: solid while the stamina it holds meets 構え's threshold (残り 3 以上), the
@@ -57,7 +57,7 @@ namespace Depiction.Bridge
                 var enemy = new EnemyFrame
                 {
                     Unit = unit,
-                    Omen = WithPlan(k, track.OmenVisible ? OmenFrameOf(after, k) : new OmenFrame { Visible = false }),
+                    Omen = WithPlan(after, k, track.OmenVisible ? OmenFrameOf(after, k) : new OmenFrame { Visible = false }),
                     // Where it stands and its own N.
                     Cell = track.Model.Cell,
                     Size = Math.Max(1, track.Model.Size),
@@ -65,6 +65,7 @@ namespace Depiction.Bridge
                     // battle_ui_ux_v2 §1.4: 45°, −45°, upright, and the swatch once there are two or more.
                     StripeDirection = EnemyFrame.DirectionOf(k),
                     Swatch = _tracks.Count >= 2,
+                    Unloaded = track.Unloaded,
                 };
                 if (track.OmenVisible && after.Enemies.Count > k)
                 {
@@ -91,7 +92,7 @@ namespace Depiction.Bridge
             {
                 OmenFrame omen = frame.Enemies[k].Omen;
                 if (omen.Visible) omen.Hit = HitMark(k, frame.Enemies[k].AimCells);
-                OmenDisclosure.Apply(omen, DisclosureOf(k));
+                OmenDisclosure.Apply(omen, DisclosureOf(k), Knows(_tracks[k], _tracks[k].Omen), Knows(_tracks[k], _tracks[k].Plan));
             }
             bool waiting = _playerActs && after.Result == GameResult.Ongoing;
             // battle-visual-v1 §4.9 (#455): the attributes the player has played this turn, as the core
@@ -207,8 +208,9 @@ namespace Depiction.Bridge
         /// </summary>
         private BattleState WithHosts(BattleState after)
         {
-            BattleState board = after;
-            for (int k = 0; k < after.Enemies.Count && k < _tracks.Count; k++)
+            // A parasite that is a further enemy has no track until it comes out.
+            BattleState board = after.Enemies.Count <= _tracks.Count ? after : after with { Enemies = after.Enemies.Take(_tracks.Count).ToList() };
+            for (int k = 0; k < board.Enemies.Count; k++)
             {
                 EnemyTrack track = _tracks[k];
                 EnemyUnit unit = after.Enemies[k];
@@ -255,7 +257,23 @@ namespace Depiction.Bridge
                 track.OmenPreview = TurnLoop.PreviewOmen(after, unit);
                 track.OmenPreviewFor = track.Omen;
             }
-            return CoreText.OmenOf(track.Omen, track.Def, Equals(track.OmenPreviewFor, track.Omen) ? track.OmenPreview : null);
+            OmenPreview preview = Equals(track.OmenPreviewFor, track.Omen) ? track.OmenPreview : null;
+            OmenFrame frame = CoreText.OmenOf(track.Omen, track.Def, preview);
+            if (track.Omen == null) return frame;
+            frame.ActionId = track.Omen.ActionId;
+            EnemyActionDef action = ActionNow(after, unit, track.Omen.ActionId);
+            frame.DetailTitle = action != null ? action.Name : frame.KindLabel;
+            frame.DetailLines = OmenText.Lines(action, preview, after.TicksAtTurnEnd);
+            return frame;
+        }
+
+        /// <summary>The action as the enemy holds it now, its switch's override first; null for a rest.</summary>
+        private EnemyActionDef ActionNow(BattleState after, int unit, string actionId)
+        {
+            EnemyDef def = _tracks[unit].Def;
+            if (!def.Actions.ContainsKey(actionId)) return null;
+            string active = after.Enemies.Count > unit ? after.Enemies[unit].ActiveSwitch : null;
+            return EnemyAi.ActionOf(def, actionId, EnemyAi.SwitchById(def, active));
         }
 
         /// <summary>
@@ -263,7 +281,7 @@ namespace Depiction.Bridge
         /// cells, and for attack and guard the face number (#349). The second action's predicted value
         /// comes after this (#242). It outlives the spent first omen. Per enemy.
         /// </summary>
-        private OmenFrame WithPlan(int unit, OmenFrame frame)
+        private OmenFrame WithPlan(BattleState after, int unit, OmenFrame frame)
         {
             EnemyTrack track = _tracks[unit];
             if (!track.PlanVisible || track.Plan == null) return frame;
@@ -275,6 +293,9 @@ namespace Depiction.Bridge
             frame.PlanKindLabel = CoreText.OmenKindWord(kind);
             frame.PlanValueText = CoreText.OmenValueOf(kind, planned, null);
             frame.PlanStatuses = CoreText.OmenStatusesOf(kind, planned);
+            EnemyActionDef now = ActionNow(after, unit, track.Plan.ActionId);
+            frame.PlanDetailTitle = now != null ? now.Name : frame.PlanKindLabel;
+            frame.PlanDetailLines = OmenText.Lines(now, null, after.TicksAtTurnEnd);
             frame.PlanSideGlyph = track.Plan.Label.Reach != null ? track.Plan.Label.Reach.ToText() : "";
             frame.PlanChanged = track.PlanChanged;
             return frame;
@@ -289,7 +310,7 @@ namespace Depiction.Bridge
         }
 
         // js: CoreScriptWriter.js:1256
-        private static UnitFrame UnitOf(UnitModel unit, bool showStamina, int? gap)
+        private static UnitFrame UnitOf(UnitModel unit, bool showStamina, int? gap, bool atTurnEnd)
         {
             var frame = new UnitFrame
             {
@@ -303,7 +324,7 @@ namespace Depiction.Bridge
             frame.Stances = StatusChipText.StanceRows(unit.Stances);
             foreach (KeyValuePair<StatusKind, int> pair in unit.Statuses)
             {
-                frame.Statuses.Add(StatusChipText.Chip(pair.Key, pair.Value));
+                frame.Statuses.Add(StatusChipText.Chip(pair.Key, pair.Value, atTurnEnd));
             }
             return frame;
         }

@@ -7,6 +7,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -17,7 +18,7 @@ namespace Depiction.Bridge.Tests
 
         private static readonly CardDef[] Hand =
         {
-            CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ReachThrust, CardCatalog.BackLeap,
+            CardCatalog.KesaCut, CardCatalog.Feint, CardCatalog.Brace, CardCatalog.ShadowLunge, CardCatalog.BackLeap,
         };
 
         /// <summary>Turn 1 begun against <paramref name="enemy"/> at <paramref name="gap"/>, and its last frame.</summary>
@@ -40,7 +41,7 @@ namespace Depiction.Bridge.Tests
         {
             // 錆槍の竜兵 on cell 5 shows 払い斬り (1〜2, 間合い 2 以上: 威力 +3): cells 2 and 3 are aimed
             // at, and cell 2 — gap 2, where the player stands — meets the boundary.
-            var (state, _, frame) = Begun(Enemies.PolearmWarped, 2);
+            var (state, _, frame) = Begun(RulePolearm.Def, 2);
             Assert.That(state.Omen.ActionId, Is.EqualTo("sweep"));
             Assert.That(frame.Floor.AimCells, Is.EqualTo(new[] { 2, 3 }));
             Assert.That(frame.Floor.DenseCells, Is.EqualTo(new[] { 2 }));
@@ -51,7 +52,7 @@ namespace Depiction.Bridge.Tests
         public void ThePolearmsSweep_AtGapOne_ThickensTheCellBehindThePlayer()
         {
             // On cell 4: aimed 1 and 2, gap 2 is cell 1 — a step back would take the +3.
-            var (_, _, frame) = Begun(Enemies.PolearmWarped, 1);
+            var (_, _, frame) = Begun(RulePolearm.Def, 1);
             Assert.That(frame.Floor.AimCells, Is.EqualTo(new[] { 1, 2 }));
             Assert.That(frame.Floor.DenseCells, Is.EqualTo(new[] { 1 }));
         }
@@ -60,7 +61,7 @@ namespace Depiction.Bridge.Tests
         public void AnOmenThatReadsNoGap_ThickensNothing()
         {
             // Gap 0: 柄尻の押し込み reads 無防備.
-            var (state, _, frame) = Begun(Enemies.PolearmWarped, 0);
+            var (state, _, frame) = Begun(RulePolearm.Def, 0);
             Assert.That(state.Omen.ActionId, Is.EqualTo("shove"));
             Assert.That(frame.Floor.AimCells, Is.EqualTo(new[] { 2 }));
             Assert.That(frame.Floor.DenseCells, Is.Empty);
@@ -82,23 +83,33 @@ namespace Depiction.Bridge.Tests
         public void ThePolearmsStep_FramesTheCellItStepsInto()
         {
             // Gap 3: on cell 6 it shows 踏み込み (前へ 1). It aims at nobody, so the frame is all there is.
-            var (state, _, frame) = Begun(Enemies.PolearmWarped, 3);
+            var (state, _, frame) = Begun(RulePolearm.Def, 3);
             Assert.That(state.Omen.ActionId, Is.EqualTo("step_forward"));
             Assert.That(frame.Floor.MoveCells, Is.EqualTo(new[] { 5 }));
             Assert.That(frame.Floor.AimCells, Is.Empty);
             Assert.That(frame.Floor.DenseCells, Is.Empty);
         }
 
+        /// <summary>瘴牙の走竜 whose lunge still reads the gap (roster v5.8): the aim, the thickened cell and the landing in one omen.</summary>
+        private static readonly EnemyDef ThresholdHound = Enemies.ShadowHound with
+        {
+            Actions = Enemies.ShadowHound.Actions.ToDictionary(a => a.Key, a => a.Key != "lunge_in" ? a.Value : a.Value with
+            {
+                Face = a.Value.Face with { Power = 6, Reach = new Reach(1, 2) },
+                Trait = new BattleCore.Trait(BattleCore.TraitCondition.GapAtLeast, BattleCore.TraitEffect.PowerBonus, 3, Threshold: 2),
+            }),
+        };
+
         [Test]
         public void TheHoundsLunge_AimsThickensAndFrames()
         {
-            // 瘴牙の走竜 on cell 5 shows 跳びかかり (1〜2, 間合い 2 以上: 威力 +3, then 前へ 2): it aims at
-            // 2 and 3, thickens 2, and lands on 3, next to the player.
-            var (state, _, frame) = Begun(Enemies.ShadowHound, 2);
+            // The hound on cells 5 and 6 shows 跳びかかり (1〜2, 間合い 2 以上: 威力 +3, then 前へ 2): it aims at
+            // 2 and 3, thickens 2, and lands on 3 and 4, next to the player.
+            var (state, _, frame) = Begun(ThresholdHound, 2);
             Assert.That(state.Omen.ActionId, Is.EqualTo("lunge_in"));
             Assert.That(frame.Floor.AimCells, Is.EqualTo(new[] { 2, 3 }));
             Assert.That(frame.Floor.DenseCells, Is.EqualTo(new[] { 2 }));
-            Assert.That(frame.Floor.MoveCells, Is.EqualTo(new[] { 3 }));
+            Assert.That(frame.Floor.MoveCells, Is.EqualTo(new[] { 3, 4 }));
         }
 
         [Test]
@@ -106,14 +117,14 @@ namespace Depiction.Bridge.Tests
         {
             // The turn end is written against the state the whole EndTurn left, after the hound has
             // lunged to cell 3 and chosen 噛みつき. Its own frame still shows 跳びかかり from cell 5.
-            var (state, writer, _) = Begun(Enemies.ShadowHound, 2);
+            var (state, writer, _) = Begun(ThresholdHound, 2);
             StepResult end = TurnLoop.EndTurn(state, NoShuffle);
             List<DepictionEvent> written = writer.Write(end.Events, end.State);
 
             DepictionFrame turnEnd = written.First(e => e.Kind == DepictionEventKind.TurnEnd).After;
             Assert.That(turnEnd.Floor.EnemyCell, Is.EqualTo(5));
             Assert.That(turnEnd.Floor.DenseCells, Is.EqualTo(new[] { 2 }));
-            Assert.That(turnEnd.Floor.MoveCells, Is.EqualTo(new[] { 3 }));
+            Assert.That(turnEnd.Floor.MoveCells, Is.EqualTo(new[] { 3, 4 }));
 
             DepictionFrame next = written.Last().After;
             Assert.That(end.State.Enemy.Cell, Is.EqualTo(3));
@@ -131,7 +142,7 @@ namespace Depiction.Bridge.Tests
             // off the starter card, so 温存 is played on a copy that keeps the one the card table lists.
             CardDef brace = CardCatalog.Brace with { Trait = CardCatalog.StarterTableTraits["brace"] };
             var deck = Cards.BuildDeck(new[] { brace, CardCatalog.BackLeap }, 3);
-            var (state, writer, frame) = Begun(Enemies.PolearmWarped, 3, deck);
+            var (state, writer, frame) = Begun(RulePolearm.Def, 3, deck);
             Assert.That(state.Player.Stamina, Is.EqualTo(10));
             Assert.That(frame.Player.NextRecovery, Is.EqualTo(0), "full: nothing comes back");
 
@@ -160,7 +171,7 @@ namespace Depiction.Bridge.Tests
         public void TheNextRecovery_LosesOneToFatigue()
         {
             var deck = Cards.BuildDeck(new[] { CardCatalog.Brace, CardCatalog.BackLeap }, 3);
-            var (state, writer, _) = Begun(Enemies.PolearmWarped, 3, deck);
+            var (state, writer, _) = Begun(RulePolearm.Def, 3, deck);
             state = state with { Player = state.Player with { Stamina = 4, Statuses = StatusSet.Of((StatusKind.Fatigue, 1)) } };
             // A guard of 4 → 2 that leaves 温存 unmet: 3 − 1 back.
             state = Play(ref writer, state, "brace", out DepictionFrame frame);

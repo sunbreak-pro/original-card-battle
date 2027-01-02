@@ -118,15 +118,16 @@ namespace Trial.Explore
         /// <summary>explore.css:287-289 .ocbg-explore-result-main, its h3, the cards row.</summary>
         private const string ResMainCss = "display: flex; flex-direction: column; gap: 18px;";
         private const string ResMainH3Css = "margin: 0; font: 700 26px/34px var(--font-display); letter-spacing: .06em;";
-        private const string ResCardsCss = "display: flex; justify-content: center; gap: 32px; padding: 18px 0 44px;";
+        private const string ResCardsCss = "display: flex; justify-content: center; gap: 32px; padding: 34px 0 44px;";
 
-        /// <summary>explore.css:290-297 a card of the pick: its deal, its frame, its key.</summary>
+        /// <summary>explore.css:290-297 a card of the pick: its deal, its growth, its key.</summary>
         private const string ResPickCss = "position: relative; width: 216px; height: 304px; animation: ocbg-explore-deal 460ms cubic-bezier(.22,.61,.36,1) both; transition: transform 120ms cubic-bezier(.4,0,.2,1);";
-        private const string ResPickChosenCss = "transform: translateY(-10px);";
-        private const string ResPickFrameCss = "position: absolute; left: -10px; top: -10px; opacity: 0; transition: opacity 140ms; pointer-events: none;";
-        private const string ResPickFrameChosenCss = "opacity: 1;";
+        /// <summary>Departs from the JS, which frames the chosen card in amber: the card itself grows, upwards from its lower edge, so its key stays clear.</summary>
+        private const string ResEitherNameCss = "margin: 0; font: 600 18px/24px var(--font-body);";
+        private const string ResEitherRuleCss = "background: color-mix(in srgb, var(--washi-ink) 30%, transparent);";
+        private const string ResPickCardCss = "transform: scale(1); transition: transform 140ms cubic-bezier(.22,.61,.36,1);";
+        private const string ResPickCardChosenCss = "transform: scale(1.15);";
         private const string ResPickKeyCss = "position: absolute; left: 50%; bottom: -38px; transform: translateX(-50%);";
-        private const string ResPickKeyChosenCss = "border-color: var(--amber);";
 
         /// <summary>explore.css:298 .ocbg-explore-cardstub.</summary>
         private const string ResCardStubCss = "width: 216px; height: 304px; display: flex; align-items: center; justify-content: center; background: var(--card); color: var(--ink); border-radius: var(--radius-panel); font: 700 22px/28px var(--font-display);";
@@ -198,8 +199,8 @@ namespace Trial.Explore
         /// <summary>The cards' widths (ExploreScene.js:1083, 1644, 1808, 1962, 2065).</summary>
         private const float ResWide = 1180f, ResCompact = 840f, ResEventCompact = 760f, ResTraceW = 1100f, ResTraceH = 760f, ResTrainW = 1060f, ResTrainH = 780f;
 
-        /// <summary>The design system's card (OCB.Card) and the pick's frame (TargetFrame 236 × 324, hook 24, width 3).</summary>
-        private const float ResCardW = 216f, ResCardH = 304f, ResFrameW = 236f, ResFrameH = 324f;
+        /// <summary>The design system's card (OCB.Card), and the cards row's padding over it.</summary>
+        private const float ResCardW = 216f, ResCardH = 304f, ResCardsTop = 34f;
 
         /// <summary>
         /// The double-click time a dblclick needs (Windows' GetDoubleClickTime default, which Chrome uses; the battle's
@@ -219,6 +220,7 @@ namespace Trial.Explore
                 src.Resolve();
                 return src.Promise;
             }
+            if (Session.EventsAsk) return DeedResult(outcome);
             var book = Expedition.Mastery;
             IReadOnlyList<string> pile = Expedition.Offer;
             List<string> offer = outcome.Cards.Count > 0 && pile.Count > 0 && outcome.Cards.All(id => pile.Contains(id))
@@ -349,18 +351,29 @@ namespace Trial.Explore
             var book = Expedition.Mastery;
             var offer = new List<string>(Expedition.Offer);
             IReadOnlyList<bool> fits = offer.Count > 0 ? Expedition.OfferFits ?? (IReadOnlyList<bool>)Array.Empty<bool>() : (IReadOnlyList<bool>)Array.Empty<bool>();
-            int? chosen = offer.Count > 0 ? -1 : (int?)null;
+            // the pick after a won fight: the cards that may go up a 段, then the new ones (one list for the keys and the numbers)
+            IReadOnlyList<BattleCore.RankUp> raises = Expedition.Raises;
+            int count = raises.Count + offer.Count;
+            List<TechniqueChoice> gifts = Expedition.Reward != null ? RewardChoices() : null;
+            bool both = Expedition.Reward is { Both: true };
+            if (gifts != null) count = gifts.Count;
+            int? chosen = both ? 0 : count > 0 ? -1 : (int?)null;
             bool closed = false;
             var picks = new List<ResultsPick>();
             OcbgButton learnBtn = null;
 
             void Finish(bool learn)
             {
-                if (closed) return;
+                if (closed || gifts != null && !(learn && chosen >= 0)) return; // one of the two is taken
                 closed = true;
-                if (learn && chosen != null && chosen >= 0)
+                if (gifts != null)
                 {
-                    if (Expedition.Learn(offer[chosen.Value])) Sfx("cardAdded");
+                    if (chosen == 0 ? Expedition.TakeShards() : Expedition.TakeItem()) Sfx("cardAdded");
+                }
+                else if (learn && chosen != null && chosen >= 0)
+                {
+                    int c = chosen.Value;
+                    if (c < raises.Count ? Expedition.Raise(raises[c].CardId) : Expedition.Learn(offer[c - raises.Count])) Sfx("cardAdded");
                 }
                 else Sfx("uiCancel");
                 Expedition.CloseResult();
@@ -373,27 +386,44 @@ namespace Trial.Explore
 
             void Select(int i)
             {
+                if (both) return;
                 chosen = i;
+                if (gifts != null)
+                {
+                    TechRestyle(gifts, i);
+                    learnBtn.Disabled = false;
+                    Sfx("rewardPick");
+                    return;
+                }
                 ResSetChosen(picks, i);
-                if (learnBtn != null) learnBtn.Disabled = chosen < 0;
+                if (learnBtn != null)
+                {
+                    learnBtn.Disabled = chosen < 0;
+                    learnBtn.Text = i < raises.Count ? ExploreText.RaiseButton : ExploreText.LearnButton;
+                }
                 Sfx("rewardPick");
             }
 
             bool Keys(KeyEvent e)
             {
+                if (gifts != null && TechStep(e) != 0)
+                {
+                    Select(TechNext(gifts, chosen ?? -1, TechStep(e)));
+                    return true;
+                }
                 if (e.Key == "ArrowLeft" || e.Key == "ArrowRight")
                 {
-                    if (offer.Count == 0) return true;
+                    if (count == 0) return true;
                     int d = e.Key == "ArrowLeft" ? -1 : 1;
                     int c = chosen ?? -1;
-                    Select(c < 0 ? (d > 0 ? 0 : offer.Count - 1) : (c + d + offer.Count) % offer.Count);
+                    Select(c < 0 ? (d > 0 ? 0 : count - 1) : (c + d + count) % count);
                     return true;
                 }
                 int n = ResKeyNumber(e);
-                if (offer.Count > 0 && n >= 1 && n <= offer.Count) { Select(n - 1); return true; }
+                if (count > 0 && n >= 1 && n <= count) { Select(n - 1); return true; }
                 if (e.Key == "Enter")
                 {
-                    if (offer.Count == 0) Finish(false);
+                    if (count == 0) Finish(false);
                     else if (chosen >= 0) Finish(true);
                     return true;
                 }
@@ -402,17 +432,21 @@ namespace Trial.Explore
             }
 
             IReadOnlyList<string> showCards = offer.Count > 0 ? offer : bk.Learned;
-            bool compact = showCards.Count == 0;
-            float w = compact ? ResCompact : ResWide;
+            bool either = raises.Count > 0;
+            bool compact = showCards.Count == 0 && !either;
+            float w = either ? ResEitherW(raises.Count, offer.Count, Expedition.OfferComesRaised) : compact ? ResCompact : ResWide;
             RectTransform el = OpenPlate(new PlateOpts
             {
                 Cls = "is-washi is-result" + (compact ? " is-compact" : ""),
                 W = w,
+                X = either ? (ExploreStyle.StageW - w) / 2f : (float?)null, // wider than the map's half: centred on the screen
                 Ht = null,
                 Kind = ExploreStyle.PlateResult,
+                HidesCarried = either,
                 Keys = Keys,
-                Legend = offer.Count > 0
-                    ? new[] { LegendEntry.Of("←→", ExploreText.KeySelect), LegendEntry.Of(ExploreText.KeyEnter, ExploreText.LearnButton), LegendEntry.Of("Esc", ExploreText.SkipButton) }
+                Legend = both ? new[] { LegendEntry.Of(ExploreText.KeyEnter, ExploreText.TakeButton) } : gifts != null ? new[] { LegendEntry.Of("↑↓", ExploreText.KeySelect), LegendEntry.Of(ExploreText.KeyEnter, ExploreText.TakeButton) }
+                    : count > 0
+                    ? new[] { LegendEntry.Of("←→", ExploreText.KeySelect), LegendEntry.Of(ExploreText.KeyEnter, either ? ExploreText.KeyTake : ExploreText.LearnButton), LegendEntry.Of("Esc", ExploreText.SkipButton) }
                     : new[] { LegendEntry.Of(ExploreText.KeyEnter, ExploreText.BackToMap) },
             });
             float innerW = ResInnerW(w);
@@ -428,7 +462,7 @@ namespace Trial.Explore
                 side.Add(new ResultsSideItem { Build = (parent, width) => ResSideGroup(parent, width, title, rows, ink) });
             }
             // learned cards are listed here unless they are the cards shown on the right
-            if (offer.Count > 0)
+            if (count > 0 && gifts == null)
             {
                 Section(ExploreText.Learned, bk.Learned.Select(id => (Func<RectTransform, float, RectTransform>)((parent, width) =>
                     ResIconRow(parent, width, "seal", 18f, ink, null, ExploreCardFace.CardName(id, book), false, pStyle))).ToList());
@@ -455,7 +489,29 @@ namespace Trial.Explore
                 string line = ExploreText.JournalLine(name, pair.Value, global::Journal.JournalPage.MaxDisclosure);
                 journalRows.Add((parent, width) => ResIconRow(parent, width, "journal", 18f, ink, null, line, true, pStyle));
             }
+            foreach (LearnedMoves learned in res != null ? res.Moves : Array.Empty<LearnedMoves>())
+            {
+                string line = ExploreText.JournalMoves(Expedition.EnemyName(learned.EnemyId), string.Join("・", learned.Names));
+                journalRows.Add((parent, width) => ResIconRow(parent, width, "journal", 18f, ink, null, line, true, pStyle));
+            }
             Section(ExploreText.Journal, journalRows);
+            if (res?.Proof != null)
+            {
+                string line = Expedition.Raw.Dreams ? ExploreText.EmberWon(InheritanceCore.BossProofs.EmberNameOf(res.Proof)) : ExploreText.ProofWon(InheritanceCore.BossProofs.NameOf(res.Proof));
+                Section(Expedition.Raw.Dreams ? ExploreText.Ember : ExploreText.Proof, new List<Func<RectTransform, float, RectTransform>>
+                {
+                    (parent, width) => ResIconRow(parent, width, "seal", 18f, ink, null, line, true, pStyle),
+                });
+            }
+            if (Expedition.Raw.Dreams && bk.Won)
+            {
+                int held = Expedition.Raw.TechniqueRecord.Dream.Light;
+                string line = Expedition.LightWon > 0 ? ExploreText.LightWon(Expedition.LightWon, held) : ExploreText.LightFull(held);
+                Section(ExploreText.Lantern, new List<Func<RectTransform, float, RectTransform>>
+                {
+                    (parent, width) => ResIconRow(parent, width, "seal", 18f, ink, null, line, true, pStyle),
+                });
+            }
             var foundRows = bk.Reward.Consumables.Select(id => (Func<RectTransform, float, RectTransform>)((parent, width) =>
                 ResIconRow(parent, width, id, 28f, ink, null, ExplorationText.ItemName(id), false, pStyle))).ToList();
             if (bk.Reward.Pages > 0)
@@ -467,15 +523,27 @@ namespace Trial.Explore
             }
             // trial: the card the reward wanted came as a consumable (§4.3 「すべての山が尽きたときは、札の代わりに消耗品」)
             if (res != null && res.PileSpent) foundRows.Add((parent, width) => ResNoteRow(parent, width, ExploreText.PileSpentBattle, false, noteStyle));
-            Section(ExploreText.Found, foundRows.Count > 0 ? foundRows : new List<Func<RectTransform, float, RectTransform>>
+            if (gifts == null || foundRows.Count > 0) Section(ExploreText.Found, foundRows.Count > 0 ? foundRows : new List<Func<RectTransform, float, RectTransform>>
             {
                 (parent, width) => ResQuietRow(parent, width, ExploreText.NothingFound, pStyle),
             });
 
             var blocks = new List<ResultsBlock> { ResHead(el, innerW, bk.Won ? ExploreText.BattleWon : ExploreText.BattleLost, true, ink) };
+            foreach (string taught in Expedition.TaughtByFight) blocks.Add(ResTextBlock(el, innerW, "lead", Trial.Script.MetaLines.TechFound(taught), ResFont(ResSidePCss, ink), false, true));
+            if (gifts != null) blocks.Add(TechReward(el, innerW, gifts, () => both ? -1 : chosen ?? -1, Select, ink));
             if (compact)
             {
                 blocks.Add(ResCompactSide(el, innerW, side, true));
+            }
+            else if (either)
+            {
+                blocks.Add(ResEither(el, innerW, raises, offer, book, picks, Select, () => Finish(true)));
+                if (fits.Any(f => !f))
+                {
+                    string text = ExploreText.OfferBenched(Expedition.DeckMax);
+                    side.Add(new ResultsSideItem { Full = true, Build = (parent, width) => ResNoteRow(parent, width, text, true, noteStyle) });
+                }
+                blocks.Add(ResEitherSide(el, innerW, side));
             }
             else
             {
@@ -486,7 +554,13 @@ namespace Trial.Explore
             }
             RectTransform row = Ui.Div(el, "ocbg-explore-plate-buttons");
             OcbgButton[] buttons;
-            if (offer.Count > 0)
+            if (gifts != null)
+            {
+                learnBtn = ResPlateButton(row, ExploreText.TakeButton, true, false, true, () => Finish(true));
+                learnBtn.Disabled = !both;
+                buttons = new[] { learnBtn };
+            }
+            else if (count > 0)
             {
                 OcbgButton skip = ResPlateButton(row, ExploreText.SkipButton, false, false, true, () => Finish(false));
                 learnBtn = ResPlateButton(row, ExploreText.LearnButton, true, false, true, () => Finish(true));
@@ -497,9 +571,10 @@ namespace Trial.Explore
             {
                 buttons = new[] { ResPlateButton(row, ExploreText.BackToMap, true, false, true, () => Finish(false)) };
             }
-            blocks.Add(ResLayButtons(row, innerW, 18f, null, 0f, buttons));
+            TMP_Text lead = either && offer.Count > 0 ? Label.Make(row, ExploreText.PickEither, pStyle, 0f, 0f, null, null, "lead") : null;
+            blocks.Add(ResLayButtons(row, innerW, 18f, lead ? lead.rectTransform : null, lead ? pStyle.LineHeightPx : 0f, buttons));
             ResLayAutoPlate(el, blocks);
-            if (showCards.Count > 0) Sfx("rewardReveal", 120);
+            if (count > 0 || showCards.Count > 0) Sfx("rewardReveal", 120);
             return src.Promise;
         }
 
@@ -953,12 +1028,13 @@ namespace Trial.Explore
         // js: scenes/explore/ExploreScene.js:1989
         /// <summary>
         /// trainingFlow({ descend }): spend a mark on a card (Expedition.Train). Resolves with 'trained', 'later' (「あとで」 /
-        /// 「やめる」) or 'descend' (「刻みを捨てて降りる」, only with descend). `descend` is the card 次の層へ降りる opens while
+        /// 「やめる」) or 'descend' (「訓練せずに降りる」, only with descend). `descend` is the card 次の層へ降りる opens while
         /// marks are left: a mark is earned on this layer and the next layer starts with none (ExplorationReducer.Enter), so
         /// the heir chooses before going down instead of losing a paid tick without a word (dungeon_exploration_v4 §2.1, §3.2).
         /// </summary>
         private Promise<string> TrainingFlow(bool descend = false)
         {
+            if (Expedition.FightsWithCommands) return LearnFlow(descend);
             var src = new PromiseSource<string>();
             if (!(Session.State.TrainingMarks > 0))
             {
@@ -982,7 +1058,7 @@ namespace Trial.Explore
             RectTransform listEl = null;
             OcbgButton trainBtn = null;
             bool lastMark = Session.State.TrainingMarks == 1;
-            // each card's 習熟 now (MasteryView): the rows' 刻み, the preview's lines, and the line after the training
+            // each card's 習熟 now (MasteryView): the rows' next 段, the preview's lines, and the line after the training
             List<MasteryProgressInfo> progress = ids.Select(id => MasteryView.MasteryProgress(book, id)).ToList();
             string holderName = !string.IsNullOrEmpty(book.TopRankHolder) ? MasteryView.NameAtRank(book, book.TopRankHolder, 3) : "";
             int shownFace = -1;
@@ -998,13 +1074,11 @@ namespace Trial.Explore
                 {
                     Sfx("uiConfirm");
                     result = "trained";
-                    // what the mark did, said once the card is gone (X-15): the 刻み toward the next 段, or the 段 it bought
+                    // what the mark did, said once the card is gone (X-15)
                     string id = ids[chosen];
                     MasteryProgressInfo was = progress[chosen];
                     MasteryProgressInfo now = MasteryView.MasteryProgress(Expedition.Mastery, id);
-                    said = now.Rank > was.Rank
-                        ? ExploreText.RankUp(now.Name, was.Rank, now.Rank, was.Name)
-                        : ExploreText.Trained(now.Name, now.Ticks, now.Need ?? 0);
+                    said = ExploreText.RankUp(now.Name, was.Rank, now.Rank, was.Name);
                 }
                 else
                 {
@@ -1032,13 +1106,13 @@ namespace Trial.Explore
                 RectTransform face = ResCardFace(preview, ids[i], book, out bool stub);
                 if (stub) Ui.Place(face, 1f, 1f);
                 else CssAnimator.Play(face, ResTrainPreviewCardAnim);
-                // under the card: the name it had, and what one more 刻み does (X-15)
+                // under the card: the name it had, and what the training does (X-15)
                 MasteryProgressInfo p = progress[i];
                 var lines = new List<string>();
                 if (p.Name != p.BaseName) lines.Add(ExploreText.TrainBaseName(p.BaseName));
                 if (p.Need.HasValue && p.Need.Value != 0)
                 {
-                    lines.Add(ExploreText.TrainNext(p.Ticks + 1, p.Need.Value, p.Rank + 1));
+                    lines.Add(ExploreText.TrainNext(p.Rank + 1));
                     if (!string.IsNullOrEmpty(p.NextName)) lines.Add(ExploreText.TrainNextName(p.NextName));
                 }
                 else if (p.Capped) lines.Add(ExploreText.TrainCappedNote(holderName));
@@ -1054,7 +1128,7 @@ namespace Trial.Explore
                     rows[k].Chosen = k == i;
                     ResRestyleTrainRow(rows[k]);
                 }
-                if (trainBtn != null) trainBtn.Disabled = chosen < 0;
+                if (trainBtn != null) trainBtn.Disabled = chosen < 0 || !progress[chosen].Need.HasValue;
                 ShowFace(i);
                 // the chosen row stays in sight (the keys move it; the preview alone must not be the only sign of it)
                 if (i >= 0 && i < rows.Count) KeepInView(listEl, rows[i].El);
@@ -1085,7 +1159,7 @@ namespace Trial.Explore
                         return true;
                     }
                     if (e.Key == "Enter" && descend && e.ShiftKey) { Done("descend"); return true; }
-                    if (e.Key == "Enter") { if (chosen >= 0) Done("train"); return true; }
+                    if (e.Key == "Enter") { if (chosen >= 0 && progress[chosen].Need.HasValue) Done("train"); return true; }
                     if (e.Key == "Escape") { Done("later"); return true; }
                     return false;
                 },
@@ -1128,7 +1202,7 @@ namespace Trial.Explore
                 MasteryProgressInfo p = progress[i];
                 int rank = p.Rank;
                 bool need = p.Need.HasValue && p.Need.Value != 0;
-                string ticks = need ? ExploreText.TrainTicks(p.Ticks, p.Need.Value) : p.Capped ? ExploreText.TrainTicksCapped : p.Top ? ExploreText.TrainTicksTop : ExploreText.TrainTicksFlat;
+                string ticks = need ? ExploreText.TrainSteps(p.Rank) : p.Capped ? ExploreText.TrainTicksCapped : p.Top ? ExploreText.TrainTicksTop : ExploreText.TrainTicksFlat;
                 var r = new ResultsTrainRow
                 {
                     Name = def != null ? def.Name : ExploreCardFace.CardName(id, book),
@@ -1190,7 +1264,7 @@ namespace Trial.Explore
         // js: scenes/explore/ExploreScene.js:2122
         /// <summary>
         /// 次の層へ降りる with marks left: the training card asks first, one mark at a time. True when the descent goes on
-        /// (every mark spent, or 「刻みを捨てて降りる」); false when the heir stays at the interlude (「やめる」).
+        /// (every mark spent, or 「訓練せずに降りる」); false when the heir stays at the interlude (「やめる」).
         /// </summary>
         private async Promise<bool> TrainBeforeDescend()
         {
@@ -1293,6 +1367,31 @@ namespace Trial.Explore
         {
             RectTransform side = Ui.Div(plate, "ocbg-explore-result-side");
             float h = 4f + ResLaySideItems(side, items, 0f, 4f, innerW, grid, 14f) + 6f;
+            UiNode.Of(side).Place(0f, 0f, innerW, h);
+            return new ResultsBlock { El = side, H = h };
+        }
+
+        /// <summary>
+        /// The side under the pick: each group goes under the shortest of the columns, three where the plate is wide enough.
+        /// The pick leaves about 170 px for it on the screen, less than the compact grid takes after a boss.
+        /// </summary>
+        private static ResultsBlock ResEitherSide(RectTransform plate, float innerW, List<ResultsSideItem> items)
+        {
+            const float colGap = 40f, gap = 14f, top = 4f;
+            RectTransform side = Ui.Div(plate, "ocbg-explore-result-side");
+            var ends = new float[innerW >= 1000f && items.Count(it => !it.Full) >= 3 ? 3 : 2];
+            float colW = (innerW - (ends.Length - 1) * colGap) / ends.Length;
+            foreach (ResultsSideItem it in items.OrderBy(i => i.Full))
+            {
+                int col = it.Full ? 0 : Array.IndexOf(ends, ends.Min());
+                float end = it.Full ? ends.Max() : ends[col];
+                float y = end > 0f ? end + gap : top;
+                UiNode n = UiNode.Of(it.Build(side, it.Full ? innerW : colW));
+                n.Place(col * (colW + colGap), y);
+                if (it.Full) for (int i = 0; i < ends.Length; i++) ends[i] = y + n.H;
+                else ends[col] = y + n.H;
+            }
+            float h = ends.Max() + 6f;
             UiNode.Of(side).Place(0f, 0f, innerW, h);
             return new ResultsBlock { El = side, H = h };
         }
@@ -1478,7 +1577,7 @@ namespace Trial.Explore
         }
 
         /// <summary>
-        /// .ocbg-explore-result-main: the h3, the cards row (padding 18 0 44, centred, gap 32) and the note a card that
+        /// .ocbg-explore-result-main: the h3, the cards row (padding 34 0 44, centred, gap 32: room for the chosen card's growth) and the note a card that
         /// would not fit the deck leaves (margin-top −10). Returns its height.
         /// </summary>
         private float ResMain(RectTransform main, float width, string h3, IReadOnlyList<string> ids, bool pickable, BattleCore.MasteryBook book,
@@ -1489,14 +1588,14 @@ namespace Trial.Explore
             TMP_Text t = Label.Make(main, h3 ?? "", h3s, 0f, 0f, width, null, "h3");
             float y = ResCssHeight(t, h3s, false) + 18f;
             RectTransform row = Ui.Div(main, "ocbg-explore-result-cards");
-            float rowH = 18f + ResCardH + 44f;
+            float rowH = ResCardsTop + ResCardH + 44f;
             UiNode.Of(row).Place(0f, y, width, rowH);
             int n = ids.Count;
             float total = n * ResCardW + Math.Max(0, n - 1) * 32f;
             float x = (width - total) / 2f;
             for (int i = 0; i < n; i++)
             {
-                picks.Add(ResPick(row, ids[i], i, pickable, book, x, 18f, select, learn));
+                picks.Add(ResPick(row, ids[i], i, pickable, book, x, ResCardsTop, select, learn));
                 x += ResCardW + 32f;
             }
             y += rowH;
@@ -1511,8 +1610,67 @@ namespace Trial.Explore
             return y;
         }
 
+        private const float ResEitherGap = 72f, ResEitherCardGap = 24f, ResEitherNameH = 48f;
+
+        /// <summary>The room over the cards of the two groups: the chosen one grows upward by 15 % of its height, under the 段 written above it.</summary>
+        private const float ResEitherCardsTop = 52f;
+
+        private static float ResCardsW(int cards) => cards * ResCardW + Math.Max(0, cards - 1) * ResEitherCardGap;
+
+        /// <summary>A group is as wide as its cards, or as its heading when that is wider: the heading stays on one line.</summary>
+        private static float ResGroupW(int cards, string heading) => Math.Max(ResCardsW(cards),
+            (float)Math.Ceiling(TextMeasure.Width(heading, ResFont(ResMainH3Css, ExploreStyle.WashiInk))) + 2f);
+
+        private static string ResOfferHeading(bool raised) => raised ? ExploreText.PickNewAtNight : ExploreText.PickNew;
+
+        /// <summary>The plate that holds both sides of the pick in one row; never narrower than the result without cards.</summary>
+        private static float ResEitherW(int raises, int offer, bool raised) => Math.Max(ResCompact,
+            ResGroupW(raises, ExploreText.PickRaise) + (offer > 0 ? ResEitherGap + ResGroupW(offer, ResOfferHeading(raised)) : 0f) + 2f * ResBorder + ResPadL + ResPadR);
+
         /// <summary>
-        /// A card of the pick (.ocbg-explore-pick): the card face, the TargetFrame (shown when chosen, 140 ms), the key under
+        /// 「勝ったあとの二択」 (battle-visual-v1 §5.8): the cards that may go up on the left, each at the face its next 段 gives
+        /// with its name now and the 段 above it, the new cards on the right, a rule between the two.
+        /// </summary>
+        private ResultsBlock ResEither(RectTransform plate, float innerW, IReadOnlyList<BattleCore.RankUp> raises, IReadOnlyList<string> offer,
+            BattleCore.MasteryBook book, List<ResultsPick> picks, Action<int> select, Action take)
+        {
+            Rgba ink = ExploreStyle.WashiInk;
+            RectTransform body = Ui.Div(plate, "ocbg-explore-result-either");
+            TextStyle h3 = ResFont(ResMainH3Css, ink);
+            TextStyle name = ResFont(ResEitherNameCss, ink);
+            name.Align = TextAlign.Center;
+            name.WhiteSpace = WhiteSpace.NoWrap;
+            const float y = 0f;
+            float cardsY = y + h3.LineHeightPx + 12f + ResEitherNameH + ResEitherCardsTop;
+            float h = cardsY + ResCardH + 44f;
+            string offerHeading = ResOfferHeading(Expedition.OfferComesRaised);
+            float leftW = ResGroupW(raises.Count, ExploreText.PickRaise), rightW = ResGroupW(offer.Count, offerHeading);
+            float x = (innerW - leftW - (offer.Count > 0 ? ResEitherGap + rightW : 0f)) / 2f;
+            Label.Make(body, ExploreText.PickRaise, h3, x, y, leftW, null, "h3");
+            for (int i = 0; i < raises.Count; i++)
+            {
+                BattleCore.RankUp up = raises[i];
+                float cx = x + (leftW - ResCardsW(raises.Count)) / 2f + i * (ResCardW + ResEitherCardGap);
+                string now = MasteryView.NameAtRank(book, up.CardId, up.From);
+                Label.Make(body, now, name, cx, y + h3.LineHeightPx + 12f, ResCardW, null, "now");
+                Label.Make(body, ExploreText.RankUpSteps(up.From, up.To), name, cx, y + h3.LineHeightPx + 12f + name.LineHeightPx, ResCardW, null, "steps");
+                picks.Add(ResPick(body, up.CardId, i, true, Expedition.MasteryAfterRaise(up.CardId), cx, cardsY, select, take));
+            }
+            if (offer.Count > 0)
+            {
+                float rx = x + leftW + ResEitherGap;
+                BoxGraphic.Make(body, ResEitherRuleCss, rx - ResEitherGap / 2f, y, 1f, h - y, "rule");
+                Label.Make(body, offerHeading, h3, rx, y, rightW, null, "h3");
+                float ox = rx + (rightW - ResCardsW(offer.Count)) / 2f;
+                for (int i = 0; i < offer.Count; i++)
+                    picks.Add(ResPick(body, offer[i], raises.Count + i, true, Expedition.MasteryOfOffer(offer[i]), ox + i * (ResCardW + ResEitherCardGap), cardsY, select, take));
+            }
+            UiNode.Of(body).Place(0f, 0f, innerW, h);
+            return new ResultsBlock { El = body, H = h };
+        }
+
+        /// <summary>
+        /// A card of the pick (.ocbg-explore-pick): the card face (it grows when chosen, 140 ms), the key under
         /// it, dealt in (ocbg-explore-deal 460 ms, delay dur(120 + i·110)). Click selects, double-click learns.
         /// The stylesheet lifts a hovered or chosen card (translateY(−10)), but the deal's `both` fill keeps `transform:
         /// none` over that rule (a CSS animation wins over the cascade), so the JS cards never lift (reference shots 702,
@@ -1522,18 +1680,16 @@ namespace Trial.Explore
         {
             RectTransform wrap = Ui.Div(row, "ocbg-explore-pick" + (pickable ? " is-pickable" : " is-learned"));
             UiNode.Of(wrap).Place(x, y, ResCardW, ResCardH);
-            ResCardFace(wrap, id, book);
-            RectTransform frameEl = Ui.Div(wrap, "ocbg-explore-pick-frame");
-            UiNode frameNode = UiNode.Of(frameEl);
-            frameNode.Place(-10f, -10f, ResFrameW, ResFrameH);
-            frameNode.PointerEvents = PointerEvents.None;
-            Ocb.TargetFrame(frameEl, ResFrameW, ResFrameH, new OcbFrameOpts { Hook = 24f, Width = 3f });
-            CssStates frame = CssStates.Of(frameEl).Base(ResPickFrameCss).State(".is-chosen", ResPickFrameChosenCss);
-            frame.Apply(instant: true);
-            BoxGraphic key = null;
+            // The deal's animation holds the wrap's transform, so the growth is on a box of its own inside it.
+            RectTransform cardEl = Ui.Div(wrap, "ocbg-explore-pick-card");
+            UiNode.Of(cardEl).Place(0f, 0f, ResCardW, ResCardH);
+            UiNode.Of(cardEl).SetOrigin(0.5f, 1f);
+            ResCardFace(cardEl, id, book);
+            CssStates card = CssStates.Of(cardEl).Base(ResPickCardCss).State(".is-chosen", ResPickCardChosenCss);
+            card.Apply(instant: true);
             if (pickable)
             {
-                key = ResPickKey(wrap, (i + 1).ToString(CultureInfo.InvariantCulture));
+                ResPickKey(wrap, (i + 1).ToString(CultureInfo.InvariantCulture));
                 ClickArea area = ClickArea.On(wrap);
                 // The browser's click count (UIEvent.detail): it grows while each click comes within the system's
                 // double-click time of the one before (uGUI's own clickCount allows only 0.3 s).
@@ -1554,27 +1710,27 @@ namespace Trial.Explore
                 };
             }
             CssAnimator.Play(wrap, ResDealAnim(Dur(120 + i * 110)));
-            return new ResultsPick { Wrap = wrap, Frame = frame, Key = key };
+            return new ResultsPick { Wrap = wrap, Card = card };
         }
 
         /// <summary>The deal's `animation` with its delay (ExploreScene.js:1116: wrap.style.animationDelay).</summary>
         private static string ResDealAnim(float delayMs) =>
             "ocbg-explore-deal 460ms " + delayMs.ToString("0.###", CultureInfo.InvariantCulture) + "ms cubic-bezier(.22,.61,.36,1) both";
 
-        /// <summary>The pick's chosen card: its frame shows and its key turns amber (the card's .is-chosen).</summary>
+        /// <summary>The pick's chosen card grows over its neighbours.</summary>
         private static void ResSetChosen(List<ResultsPick> picks, int i)
         {
             for (int k = 0; k < picks.Count; k++)
             {
                 ResultsPick p = picks[k];
                 bool on = k == i;
-                if (p.Frame) p.Frame.SetState(".is-chosen", on);
-                if (p.Key) p.Key.SetCss(ExploreStyle.KbdCss + (on ? ResPickKeyChosenCss : ""));
+                if (p.Card) p.Card.SetState(".is-chosen", on);
+                if (on) p.Wrap.SetAsLastSibling();
             }
         }
 
         /// <summary>The pick's kbd (explore.css:11, :295): centred 38 under the card. A click on it is a click on its card.</summary>
-        private static BoxGraphic ResPickKey(RectTransform wrap, string key)
+        private static void ResPickKey(RectTransform wrap, string key)
         {
             TextStyle s = TextStyle.FromCss(ExploreStyle.KbdCss);
             s.Align = TextAlign.Center;
@@ -1583,7 +1739,6 @@ namespace Trial.Explore
             BoxGraphic box = BoxGraphic.Make(wrap, ExploreStyle.KbdCss, (ResCardW - kw) / 2f, ResCardH + 38f - 24f, kw, 24f, "ocbg-explore-pick-key");
             Label.Make(box.rectTransform, key, s, 1f, 1f + (22f - s.LineHeightPx) / 2f, kw - 2f, s.LineHeightPx, "key");
             box.raycastTarget = true;
-            return box;
         }
 
         /// <summary>
@@ -1957,12 +2112,11 @@ namespace Trial.Explore
             public Func<RectTransform, float, RectTransform> Build;
         }
 
-        /// <summary>A card of the pick: its wrapper, its frame's states and its key.</summary>
+        /// <summary>A card of the pick: its wrapper and its card's states.</summary>
         private sealed class ResultsPick
         {
             public RectTransform Wrap;
-            public CssStates Frame;
-            public BoxGraphic Key;
+            public CssStates Card;
         }
 
         /// <summary>The plate's content width: its width less the 1px border and the padding 44 on each side.</summary>
@@ -1973,7 +2127,7 @@ namespace Trial.Explore
         /// margin-top; in a fixed-height plate a growing block takes the free height, else margin-top: auto does. An
         /// auto-height plate takes the height of what it holds.
         /// </summary>
-        private static void ResLayPlate(RectTransform el, List<ResultsBlock> blocks, float? fixedH)
+        private static void ResLayPlate(RectTransform el, List<ResultsBlock> blocks, float? fixedH, float tighten = 0f)
         {
             var live = blocks.Where(b => b != null && b.El).ToList();
             float used = 0f;
@@ -1984,7 +2138,7 @@ namespace Trial.Explore
             bool grows = live.Any(b => b.Grow);
             UiNode plate = UiNode.Of(el);
             float innerW = plate.W - 2f * ResBorder - ResPadL - ResPadR;
-            float y = ResBorder + ResPadT;
+            float y = ResBorder + ResPadT - tighten / 2f;
             for (int i = 0; i < live.Count; i++)
             {
                 ResultsBlock b = live[i];
@@ -1995,17 +2149,22 @@ namespace Trial.Explore
                 UiNode.Of(b.El).Place(ResBorder + ResPadL, y, innerW, b.H);
                 y += b.H;
             }
-            if (!fixedH.HasValue) plate.H = y + ResPadB + ResBorder;
+            if (!fixedH.HasValue) plate.H = y + ResPadB - tighten / 2f + ResBorder;
         }
 
         /// <summary>An auto-height card: laid out, then centred on the map (fitPlate: never under the band).</summary>
         private void ResLayAutoPlate(RectTransform el, List<ResultsBlock> blocks)
         {
             ResLayPlate(el, blocks, null);
-            UiNode plate = UiNode.Of(el);
-            // fitPlate's own rule (ExploreScene.js:886), set here too so the card stands right whatever FitPlate reads
-            plate.Y = Math.Max(120f, (float)Math.Floor(ExploreStyle.MapCenterY - plate.H / 2f + 0.5f));
+            float over = UiNode.Of(el).H - ExplorePlateKit.PlateRoom;
+            if (over > 0f) ResLayPlate(el, blocks, null, Math.Min(over, ResPadB));
             FitPlate(el);
+            // Three beaten enemies with a page and a find each can still be too tall: the whole card is drawn a little smaller.
+            UiNode plate = UiNode.Of(el);
+            if (plate.H <= ExplorePlateKit.PlateRoom) return;
+            float share = ExplorePlateKit.PlateRoom / plate.H;
+            plate.PropScale = share;
+            plate.Y = ExplorePlateKit.PlateTop(plate.H * share) - plate.H * (1f - share) / 2f;
         }
 
         /// <summary>A block of text the width of the plate (h2, the trace's lines, the training's lead).</summary>

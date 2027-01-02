@@ -29,6 +29,9 @@ namespace Trial.Bridge
             ["snap_guard"] = new[] { CardCatalog.IronBlock.Id, CardCatalog.LowGuard.Id, CardCatalog.Bulwark.Id }, // #59 咄嗟の受け
             ["leg_sweep"] = new[] { CardCatalog.BodyCheck.Id },                                              // #62 足払い
             ["mist_step"] = new[] { CardCatalog.WaterStance.Id, CardCatalog.PurgeFlash.Id, CardCatalog.RootStride.Id }, // #70 霞み足
+            // v4.19: the two こうだいさん took out on 2026-12-29.
+            ["reach_thrust"] = new[] { CardCatalog.KesaCut.Id, CardCatalog.ThrowBlade.Id },                  // #10 伸び突き
+            ["step_in_guard"] = new[] { CardCatalog.SlideStep.Id, CardCatalog.DashIn.Id },                   // #37 足捌き・前
         };
 
         /// <summary>The dropped ids, each with the kept cards it is read as (the first is its successor).</summary>
@@ -185,14 +188,14 @@ namespace Trial.Bridge
         // ------------------------------------------------------------------ the life's log
 
         /// <summary>
-        /// A logged call's arguments with its card ids read through the table: E.Learn and E.Train name a card, and
+        /// A logged call's arguments with its card ids read through the table: E.Learn, E.Raise and E.Train name a card, and
         /// E.Inherit carries the take's cards (TakenLegacy.ToJson), which Expedition.Inherit looks up in the catalog.
         /// Other calls name cards by instance id only, which <see cref="Deck"/> keeps.
         /// </summary>
         public static List<object> CallArgs(string tag, string method, List<object> args)
         {
             if (tag != "E" || args == null || args.Count == 0) return args;
-            if ((method == "Learn" || method == "Train") && args[0] is string id && IsDropped(id))
+            if ((method == "Learn" || method == "Raise" || method == "Train") && args[0] is string id && IsDropped(id))
             {
                 var copy = new List<object>(args);
                 copy[0] = SuccessorOf(id);

@@ -109,12 +109,14 @@ namespace Depiction
         /// never more than its cells' width on a line of <paramref name="cells"/> less 10 px. With no
         /// floor (<paramref name="cells"/> 0) the cell cap does not apply.
         /// </summary>
-        public static float EnemyPanelWidth(int cells, int size)
+        public static float EnemyPanelWidth(int cells, int size) => EnemyPanelWidthOn(cells <= 0 ? 0f : FloorSpec.CellWidth(cells), size);
+
+        /// <summary>The same on cells <paramref name="cellWidth"/> px wide (0 = no floor).</summary>
+        public static float EnemyPanelWidthOn(float cellWidth, int size)
         {
             int taken = Math.Max(1, size);
             float width = taken >= 2 ? LargeEnemyWidth : EnemyWidth;
-            if (cells <= 0) return width;
-            return Math.Min(width, taken * FloorSpec.CellWidth(cells) - CellMargin);
+            return cellWidth <= 0f ? width : Math.Min(width, taken * cellWidth - CellMargin);
         }
 
         /// <summary>The room a panel of <paramref name="width"/> leaves for its rows inside the padding.</summary>

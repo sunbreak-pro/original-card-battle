@@ -92,7 +92,7 @@ namespace BattleCore.Tests
         [Test]
         public void Focus_LiftsACostThreeCardIntoColumnFour_ButItStillCostsThree()
         {
-            // §5 集中: the column-3 face resolves with column 4's values (24 + the +9 step = 33), and
+            // §5 集中: the column-3 face resolves with column 4's values (24 + the +7 step = 31), and
             // the card's own column, and so its cost, does not move.
             var s = Opened(3, Heavy);
             s = s with { Player = s.Player with { Statuses = StatusSet.Of((StatusKind.Focus, 1)) } };
@@ -103,7 +103,7 @@ namespace BattleCore.Tests
 
             Assert.Multiple(() =>
             {
-                Assert.That(play.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(33));
+                Assert.That(play.Events.OfType<DamageDealt>().Single().Raw, Is.EqualTo(31));
                 Assert.That(play.Events.OfType<StaminaSpent>().Single().Amount, Is.EqualTo(3));
                 Assert.That(play.State.Player.Stamina, Is.EqualTo(0));
                 Assert.That(Heavy.Cost, Is.EqualTo(3));

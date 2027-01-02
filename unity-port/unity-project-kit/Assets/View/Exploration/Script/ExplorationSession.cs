@@ -24,6 +24,9 @@ namespace Exploration
 
         public int Stamina { get; set; } = StaminaRules.BaseMaxStamina;
 
+        /// <summary>The max stamina before the temporary changes (ExplorationState.BaseMaxStamina).</summary>
+        public int BaseMaxStamina { get; set; } = StaminaRules.BaseMaxStamina;
+
         /// <summary>
         /// The collapse calendar the life starts on, shared by every life (seven_layers_v4.md §2). Fresh (360 days) for
         /// the first life; the game hands in what the lives before left of it. Null reads as fresh.
@@ -37,6 +40,19 @@ namespace Exploration
         public Region? Region { get; set; }
 
         public RunLoadout Loadout { get; set; } = RunLoadout.Empty;
+
+        /// <summary>Every move on the map takes stamina, and it comes back with a win, not a new node (ExplorationState.MovesTire).</summary>
+        public bool MovesTire { get; set; }
+
+        /// <summary>
+        /// A won encounter grows the deck by one thing the player picks (battle_core_v4.md §3.2 「勝ったあとの二択」): a card
+        /// it was won with goes up one 段, or a new card is learned. No 段 comes of itself, and a 習熟訓練 gives a whole
+        /// 段. Read in trial mode only; false keeps the ticks.
+        /// </summary>
+        public bool PicksGrowth { get; set; }
+
+        /// <summary>Each layer has day and night and a time limit, and the calendar's days stand still (DungeonCore.LayerClock).</summary>
+        public bool DayAndNight { get; set; }
 
         /// <summary>The traces earlier lives left and nobody collected (#106). Empty for a first life; a save (#109) hands its own in.</summary>
         public TraceLedger Traces { get; set; } = TraceLedger.Empty;
@@ -73,6 +89,8 @@ namespace Exploration
                 ItemEffect.MaxStamina => ReliefItem.MaxStamina(item.Id, item.Amount),
                 ItemEffect.RefillStamina => ReliefItem.RefillStamina(item.Id),
                 ItemEffect.Teleport => ReliefItem.Teleport(item.Id),
+                ItemEffect.MarkTrail => new ReliefItem(item.Id, ReliefKind.Marker, item.Amount),
+                ItemEffect.Empower or ItemEffect.DauntAll or ItemEffect.Stride => new ReliefItem(item.Id, ReliefKind.Battle, item.Amount),
                 _ => throw new ArgumentOutOfRangeException(nameof(id), id, $"the exploration core has no slot effect for {item.Effect}"),
             };
         }
@@ -80,7 +98,7 @@ namespace Exploration
 
     public sealed partial class ExplorationSession
     {
-        private const int None = -1;
+        internal const int None = -1;
 
         private readonly RunStart _start;
 
@@ -88,6 +106,9 @@ namespace Exploration
         private readonly System.Collections.Generic.HashSet<int> _surveyedLayers = new System.Collections.Generic.HashSet<int>();
 
         /// <summary>An イベント node resolves on arrival: trial mode, or RunStart.ResolvesEvents (#718).</summary>
+        /// <summary>段 come only from a pick (<see cref="RunStart.PicksGrowth"/>).</summary>
+        public bool PicksGrowth => Trial && _start.PicksGrowth;
+
         internal bool ResolvesEvents => Trial || _start.ResolvesEvents;
 
         /// <summary>
@@ -221,7 +242,7 @@ namespace Exploration
         /// always none outside trial.)
         /// </summary>
         public bool IsIdle => !HasPendingBattle && !HasPendingStep && !ConfirmingEndLife && !ConfirmingDescend &&
-            !HasPendingEvent && !HasPendingFound && !HasPendingSurvey;
+            !HasPendingEvent && !HasPendingFound && !HasPendingSurvey && !InDream;
 
         /// <summary>
         /// The map takes steps: the layer is being explored, and neither a card nor a screen opened
@@ -234,7 +255,14 @@ namespace Exploration
 
         internal bool CoversMap => OpenOverlay == Overlay.Cards || OpenOverlay == Overlay.Settings;
 
-        public bool CanEndLife => !State.IsOver && IsIdle;
+        public bool CanEndLife => !State.IsOver && IsIdle && CanLeave;
+
+        /// <summary>
+        /// Whether the life may be closed alive where it stands. Under a layer's time limit nobody turns back
+        /// (2026-12-30 Koudai-san), so only where no layer lies below; a run by the calendar may at any time.
+        /// </summary>
+        internal bool CanLeave => State.Clock == null
+            || (State.Phase == RunPhase.LayerCleared || State.Phase == RunPhase.Interlude) && !NeedsRegion && NextLayer() == null;
 
         public bool CanUseConsumables => !State.IsOver && IsIdle;
 
@@ -257,6 +285,7 @@ namespace Exploration
             if (!MapIsLive) return false;
             if (IsAiming) return false; // Trial extension: a 標の石 being aimed takes Jump, not a step
             if (!ExplorationReducer.CanStep(State, nodeId)) return false;
+            if (DoorNode != None && nodeId != DoorNode) return false;
 
             bool fresh = !State.HasResolved(nodeId);
             if (fresh && ExplorationReducer.Step(State, nodeId, choice).Phase == RunPhase.Expired)
@@ -302,6 +331,7 @@ namespace Exploration
             }
 
             State = ExplorationReducer.UseConsumable(State, index);
+            KeepOpened();
             return true;
         }
 
@@ -364,6 +394,7 @@ namespace Exploration
                     if (!ExplorationReducer.CanInterlude(State)) return false;
                     int hpBefore = State.Hp;
                     State = ExplorationReducer.Interlude(State);
+                    if (InDream) Dreamt?.Invoke();
                     InterludeHealed = State.Hp - hpBefore;
                     if (Trial) InterludeState = State; // Trial extension: the rest's own result, for its card
                     return true;
@@ -405,7 +436,7 @@ namespace Exploration
                     int node = PendingStepNode;
                     PendingStepNode = None;
                     if (PendingJumpSlot != None) ApplyJump(PendingJumpSlot, node, PendingStepChoice);
-                    else Apply(node, PendingStepChoice);
+                    else Apply(node, PendingStepChoice, confirmed: true);
                     return true;
 
                 case ScreenAction.Cancel:
@@ -420,10 +451,16 @@ namespace Exploration
                 // ---- Trial extension (js: ExplorationSession.js:388-426) ----
                 case ScreenAction.AcceptEvent:
                 case ScreenAction.DeclineEvent:
+                case ScreenAction.OfferItem:
+                case ScreenAction.LookIntoWater:
+                case ScreenAction.OfferLight:
                 case ScreenAction.TakeFound:
                 case ScreenAction.LeaveFound:
                 case ScreenAction.ChooseSurvey:
                     return ActTrial(action, arg);
+
+                case ScreenAction.ExchangeProof:
+                    return ExchangeProof(arg);
 
                 case ScreenAction.ChooseRegion:
                     if (!IsIdle || !NeedsRegion || !RegionOf(arg, out DungeonCore.Region region)) return false;
@@ -442,7 +479,7 @@ namespace Exploration
                     else
                     {
                         // The hand-over to the next life takes its days from the shared calendar (seven_layers_v4.md §2.1).
-                        _calendar = State.Calendar.Handover(State.Phase, State.Loadout.ShortHandover);
+                        _calendar = State.Clock != null ? State.Calendar : State.Calendar.Handover(State.Phase, State.Loadout.ShortHandover);
                     }
                     Begin(RunSeed + 1UL);
                     return true;
@@ -457,6 +494,32 @@ namespace Exploration
         /// <c>Act(ScreenAction.ChooseRegion, (int)Region.Dragon)</c>.
         /// </summary>
         public bool Act(ScreenAction action, int arg) => Act(action, arg.ToString(CultureInfo.InvariantCulture));
+
+        /// <summary>The 証 waiting to be exchanged at the rest after its boss, or null.</summary>
+        public ProofOffer Proof { get; private set; }
+
+        /// <summary>The 証 exchanged in this life: the boss's id and the argument chosen (<see cref="ProofOffer"/>).</summary>
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> ProofsTaken => _proofsTaken;
+
+        private readonly System.Collections.Generic.Dictionary<string, string> _proofsTaken = new System.Collections.Generic.Dictionary<string, string>();
+
+        /// <summary>Under a layer's time limit nobody comes back alive, so a 証 is exchanged where it was won; by the calendar it waits for the base.</summary>
+        public void OfferProof(ProofOffer proof)
+        {
+            if (State.Clock != null) Proof = proof;
+        }
+
+        private bool ExchangeProof(string arg)
+        {
+            if (!IsIdle || Proof == null || State.Phase != RunPhase.Interlude) return false;
+            if (arg == ProofOffer.MaxHpArg) State = ExplorationReducer.Strengthen(State, Proof.MaxHp, 0);
+            else if (arg == ProofOffer.MaxStaminaArg) State = ExplorationReducer.Strengthen(State, 0, Proof.MaxStamina);
+            else return false;
+            _proofsTaken[Proof.BossId] = arg;
+            Proof = null;
+            InterludeState = State;
+            return true;
+        }
 
         /// <summary>
         /// ChooseRegion's argument: (int)Region as an invariant-culture integer, or the region's token (「dragon」).
@@ -478,13 +541,15 @@ namespace Exploration
 
         /// <summary>
         /// The battle on the pending node is over (#99): HP and current stamina come back through the
-        /// core's ReportBattle, and HP 0 is a fall. The stand-in card's two buttons come here as well.
+        /// core's ReportBattle, and HP 0 is a fall. The consumables the fights used leave their slots. The stand-in card's two buttons come here as well.
         /// False when no battle waits.
         /// </summary>
-        public bool ReportBattle(int hpAfter, int staminaAfter)
+        public bool ReportBattle(int hpAfter, int staminaAfter, System.Collections.Generic.IEnumerable<int> spentSlots = null)
         {
             if (!HasPendingBattle) return false;
+            if (spentSlots != null) State = ExplorationReducer.SpendInBattle(State, spentSlots);
             State = ExplorationReducer.ReportBattle(State, hpAfter, staminaAfter);
+            if (!State.IsOver && State.Map.Node(PendingBattleNode).Kind == NodeKind.Elite) ShutPath(PendingBattleNode, WildBlock.Log);
             PendingBattleNode = None;
             PendingEncounter = null;
             _entryHeld = false; // a battle reported without the press (an unattended fight) leaves no hold for a later node
@@ -496,10 +561,10 @@ namespace Exploration
         /// 所持カード and 設定・セーブ stay shut while the stand-in battle waits, which counts as being in
         /// battle (§6.2): a battle plays its deck only, and its state is not part of a save. The journal
         /// opens everywhere. The trial's entry battle that waits on the press (#1104) has not begun: the map is the
-        /// screen, and a save taken then comes back to the same wait, so both open.
+        /// screen, and a save taken then comes back to the same wait, so both open. An explorer who fights with commands has no cards to show.
         /// </summary>
         public bool CanOpen(Overlay overlay) =>
-            overlay == Overlay.Journal || (overlay != Overlay.None && (!HasPendingBattle || AwaitsEntryBattle));
+            overlay == Overlay.Journal || (!(overlay == Overlay.Cards && Keeper is { FightsWithCommands: true }) && overlay != Overlay.None && (!HasPendingBattle || AwaitsEntryBattle));
 
         /// <summary>
         /// A band button, J or C: opens that screen in place of whichever was open, or closes it when it
@@ -575,6 +640,11 @@ namespace Exploration
             CarvingTaken = CarvingKnownAt(seed); // Trial extension: false in the C# (and outside trial)
             Surveyed = false;
             _surveyedLayers.Clear();
+            ClearWalk();
+            _shutNow.Clear();
+            Woods = WoodRecords.None;
+            Proof = null;
+            _proofsTaken.Clear();
             PendingBattleNode = None;
             PendingEncounter = null;
             _entryHeld = false;
@@ -598,7 +668,11 @@ namespace Exploration
                 _start.Stamina,
                 _calendar,
                 0,
-                Trial);
+                Trial,
+                _start.MovesTire,
+                _start.BaseMaxStamina,
+                _start.DayAndNight,
+                _start.Lantern);
 
             // The entry node is resolved on arrival, and it is always a battle (dungeon_exploration_v4.md §4.1).
             Arrived(State.CurrentNodeId);
@@ -610,6 +684,7 @@ namespace Exploration
         {
             State = below;
             Surveyed = false;
+            ClearWalk();
             DescendedTrial(); // Trial extension: the survey's target, the aim and the training wait are per layer
             Arrived(State.CurrentNodeId);
             HoldEntryBattle();
@@ -620,13 +695,27 @@ namespace Exploration
         // press to give, so outside trial the battle starts at once, as it did.
         private void HoldEntryBattle() => _entryHeld = Trial && HasPendingBattle;
 
-        private void Apply(int nodeId, RestChoice choice)
+        private void Apply(int nodeId, RestChoice choice, bool confirmed = false)
         {
+            if (ExplorationReducer.BossComes(State, nodeId))
+            {
+                Strayed = null;
+                DoorNode = None;
+                State = ExplorationReducer.Step(State, nodeId, choice);
+                Arrived(State.CurrentNodeId);
+                return;
+            }
+            // a confirmed step is the calendar's last: there is no rest left to choose
+            if (DoorNode == None) nodeId = WhereItLeads(nodeId);
+            if (!confirmed && StopsAtDoor(nodeId)) return;
+            Reveal(nodeId);
+            DoorNode = None;
             bool fresh = !State.HasResolved(nodeId);
             int marks = State.TrainingMarks;
             State = ExplorationReducer.Step(State, nodeId, choice);
             if (Trial && State.TrainingMarks > marks) TrainingWaiting = true; // Trial extension: the training card opens
             if (fresh) Arrived(nodeId);
+            if (InDream) Dreamt?.Invoke();
             LeaveTraceIfDead();
         }
 
@@ -648,6 +737,8 @@ namespace Exploration
         private void Arrived(int nodeId)
         {
             var kind = State.Map.Node(nodeId).Kind;
+            _walk.Add(nodeId);
+            Remember(nodeId);
             if (kind == NodeKind.Carving) CarvingTaken = true;
             if (kind == NodeKind.Survey)
             {
@@ -660,8 +751,8 @@ namespace Exploration
             if (kind.IsCombat() && State.Phase != RunPhase.Expired)
             {
                 PendingBattleNode = nodeId;
-                int layer = State.Profile.Layer;
-                PendingEncounter = LayerEncounters.Pick(kind, layer, new SeededRng(EncounterSeed(RunSeed, layer, nodeId)));
+                PendingEncounter = EncounterOf(State.Map.Node(nodeId));
+                _met[nodeId] = PendingEncounter;
             }
             ArrivedTrial(nodeId, kind); // Trial extension: events, 写しの帳 and the layer's survey target
             // Trial extension (js: app/intel.js:67): an intel that wants every resolved node is told last.

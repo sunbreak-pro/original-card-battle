@@ -26,7 +26,9 @@ namespace DungeonCore
             if (!CanTeleport(state, nodeId))
                 throw new ExplorationRuleException($"no jump to node {nodeId}");
             var loadout = state.Loadout.Spend(index, out _);
-            return Resolve(state.With(loadout: loadout), nodeId, choice);
+            state = state.With(loadout: loadout);
+            if (BossComes(state, nodeId)) nodeId = state.Map.BossId;
+            return Resolve(AfterMove(state, nodeId), nodeId, choice);
         }
 
         /// <summary>
@@ -40,6 +42,7 @@ namespace DungeonCore
             if (state == null) throw new ArgumentNullException(nameof(state));
             return state.Trial
                 && state.Phase == RunPhase.Exploring
+                && state.Dream == null
                 && !state.Calendar.IsExpired
                 && state.Map.Nodes.Any(n => n.Id == nodeId)
                 && !state.HasResolved(nodeId);
@@ -66,28 +69,43 @@ namespace DungeonCore
         /// 特殊な食事 受ける: max stamina +1 as a temporary change; HP −10% of the maximum, never below 1
         /// (試作で決めたこと: §5 does not say a meal may kill).
         /// 受けない: nothing.
+        /// These are the plain forms; after a fall the place may hold another (<see cref="EventForm"/>).
+        /// <paramref name="offerSlot"/> (0 or more, on an accepted event with a choice) hands over the consumable in
+        /// that slot in place of the event's cost; a 石の祭壇 always asks for one (tools_and_consumables_v4.md §3.2).
         /// </summary>
-        public static ExplorationState ApplyEvent(ExplorationState state, EventKind kind, bool accept)
+        public static ExplorationState ApplyEvent(ExplorationState state, EventKind kind, bool accept, int offerSlot = -1)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             if (state.IsOver) throw new ExplorationRuleException("the run is over");
             if (!accept) return state;
+            bool offered = offerSlot >= 0;
+            if (kind == EventKind.Shrine && !offered) throw new ExplorationRuleException("a shrine takes an offer or nothing");
+            if (offered)
+            {
+                if (!LayerEvents.HasChoice(kind)) throw new ExplorationRuleException($"{kind} asks for nothing an offer could stand in for");
+                state = state.With(loadout: state.Loadout.Spend(offerSlot, out _));
+            }
+            EventForm form = EventForm.At(state.Map, state.CurrentNodeId);
             switch (kind)
             {
                 case EventKind.Spring:
-                    return state.With(hp: Math.Min(state.MaxHp, state.Hp + SpringHeal(state)));
+                    return state.With(hp: Math.Min(state.MaxHp, state.Hp + SpringHeal(state)), stamina: Math.Min(state.MaxStamina, state.Stamina + form.SpringStamina));
                 case EventKind.HeavyChest:
                 {
-                    int temp = Clamp(state.TempMaxStaminaMod - LayerEvents.ChestStaminaCost);
-                    int max = StaminaRules.MaxStamina(temp);
+                    if (offered) return state;
+                    int temp = Clamp(state.TempMaxStaminaMod - form.ChestCost);
+                    int max = StaminaRules.MaxStamina(temp, state.BaseMaxStamina);
                     return state.With(tempMaxStaminaMod: temp, stamina: Math.Min(state.Stamina, max));
                 }
                 case EventKind.StrangeMeal:
                 {
-                    int temp = Clamp(state.TempMaxStaminaMod + LayerEvents.MealStaminaGain);
-                    int hp = Math.Max(1, state.Hp - MealCost(state));
-                    return state.With(tempMaxStaminaMod: temp, hp: Math.Min(state.Hp, hp));
+                    int temp = Clamp(state.TempMaxStaminaMod + form.MealGain);
+                    int hp = offered ? state.Hp : Math.Max(1, state.Hp - MealCost(state));
+                    int max = StaminaRules.MaxStamina(temp, state.BaseMaxStamina);
+                    return state.With(tempMaxStaminaMod: temp, hp: Math.Min(state.Hp, hp), stamina: Math.Max(state.Stamina, Math.Min(max, state.Stamina + form.MealStamina)));
                 }
+                case EventKind.Shrine:
+                    return state;
                 default:
                     throw new ArgumentException($"no such event {kind}", nameof(kind));
             }
@@ -106,12 +124,23 @@ namespace DungeonCore
 
         /// <summary>Trial extension: HP a 泉 on this state's layer gives back, before the maximum clamps it.</summary>
         // js: core/dungeon/ExplorationReducer.js:202
-        public static int SpringHeal(ExplorationState state) =>
-            Share(state.MaxHp, LayerEvents.SpringPercent(state.Profile.Layer));
+        public static int SpringHeal(ExplorationState state, int? nodeId = null) =>
+            Share(state.MaxHp, SpringPercent(state, nodeId));
+
+        /// <summary>The share of the HP maximum a 泉 found now gives back: the layer's, more as days pass (LayerClock), and by the form of the one at the place, the player's own when none is named.</summary>
+        public static int SpringPercent(ExplorationState state, int? nodeId = null) =>
+            LayerEvents.SpringPercent(state.Profile.Layer) + (state.Clock?.SpringBonus ?? 0) + EventForm.At(state.Map, nodeId ?? state.CurrentNodeId).SpringPercent;
+
+        /// <summary>What a 重い宝箱 opened now holds.</summary>
+        public static ChestContents ChestContents(ExplorationState state, int? nodeId = null)
+        {
+            ChestContents held = EventForm.At(state.Map, nodeId ?? state.CurrentNodeId).Chest(LayerEvents.ChestContents(state.Profile.Layer));
+            return state.Clock?.Richer(held) ?? held;
+        }
 
         /// <summary>Trial extension: HP a 特殊な食事 takes, before the floor of 1.</summary>
         // js: core/dungeon/ExplorationReducer.js:205
-        public static int MealCost(ExplorationState state) => Share(state.MaxHp, LayerEvents.MealHpPercent);
+        public static int MealCost(ExplorationState state, int? nodeId = null) => Share(state.MaxHp, EventForm.At(state.Map, nodeId ?? state.CurrentNodeId).MealHpPercent);
 
         /// <summary>
         /// Trial extension: the share of the HP maximum 階層間の休憩 gives back on this state — 30%, and 45% with

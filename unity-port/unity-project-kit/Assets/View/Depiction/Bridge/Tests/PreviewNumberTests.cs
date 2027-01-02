@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -124,7 +125,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void APlayedTwoBlowCard_ShowsItsWholePower_TheNumberItWasHeldWith()
         {
-            var (begin, writer, frame) = Begin(Enemies.PolearmWarped);
+            var (begin, writer, frame) = Begin(RulePolearm.Def);
             string twin = InHand(begin.State, "twin_cut");
             Assert.That(frame.Hand.First(c => c.Id == twin).ValueText, Is.EqualTo("12"));
 
@@ -142,7 +143,7 @@ namespace Depiction.Bridge.Tests
             // battle-visual-v1 §5.2 / §8: the number goes with the power icon; the HP bar's hatching
             // shows what gets past the Guard. Turn 2: the polearm stands behind the Guard 3 its 構え left.
             var source = new CoreBattleSource(
-                new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: 0), seed: 1);
+                new BattleSetup(RulePolearm.Def, Cards.BuildDeck(Hand, 1), BattleSetup.SliceFieldCells, StartGap: 0), seed: 1);
             source.AdvanceAuto();
             source.EndTurn();
             while (!source.WaitingForPlayer) source.AdvanceAuto();

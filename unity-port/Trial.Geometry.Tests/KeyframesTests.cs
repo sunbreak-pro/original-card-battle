@@ -6,10 +6,10 @@ namespace Trial.Geometry.Tests
     public class KeyframesTests
     {
         [Test]
-        public void AllNineteenKeyframes_ParseIntoTracks()
+        public void EveryKeyframes_ParsesIntoTracks()
         {
             string[] names = CssKeyframes.Names.ToArray();
-            Assert.That(names.Length, Is.EqualTo(19));
+            Assert.That(names.Length, Is.EqualTo(21));
             // the port draws no dots along a lit map edge (#1103)
             Assert.That(CssKeyframes.Get("ocbg-explore-flow"), Is.Null);
             foreach (string n in names)

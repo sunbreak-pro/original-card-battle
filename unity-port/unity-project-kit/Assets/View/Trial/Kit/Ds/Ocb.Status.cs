@@ -63,7 +63,6 @@ namespace Trial.Kit
         public bool Reserve;
         public List<OcbChipData> Chips = new List<OcbChipData>();
         public bool Elite;
-        public float? SwatchAngle;
         /// <summary>d.badges(): extra chips built first in the chip row (the DS's FoeBadges), or null.</summary>
         public Action<RectTransform> Badges;
     }
@@ -207,7 +206,7 @@ namespace Trial.Kit
         // js: vendor/ds/bundle.js:361
         /// <summary>
         /// StatusPanel(d): .ocb-panel.ocb-stat (width d.width, else 210 foe / 300 self; padding 8 10 10; column, gap 8;
-        /// .is-elite: phosphor border): the HP row (swatch 16, heart 20 crimson, the number 700 24/28 mono at least 40
+        /// .is-elite: phosphor border): the HP row (heart 20 crimson, the number 700 24/28 mono at least 40
         /// wide and right-aligned, the bar: 14 tall, black .5, 1px rule, radius 3, the crimson fill, the wick loss
         /// stripes, a 2px tick every 10 HP), the guard row (shield 28, the guard 700 24/28 mono; a foe adds pip 16, its
         /// stamina, a reserve shield 24) and the chips (wrapping, gap 5; at most 4 for a foe, 6 for self, the last a 「+n」).
@@ -223,9 +222,8 @@ namespace Trial.Kit
             Insets bw = bs.BorderWidths, pad = bs.Padding;
             float innerW = el.W - bw.Horizontal - pad.Horizontal;
 
-            // the HP row: [swatch] heart, number, bar
+            // the HP row: heart, number, bar
             el.HpRow = Make<OcbElement>(el.Root, "ocb-hp", HpCss);
-            if (d.SwatchAngle.HasValue) Swatch(el.HpRow.Root, d.SwatchAngle.Value, 16f);
             Icon(el.HpRow.Root, "heart", 20f, DsTokens.Crimson);
             TextStyle hpStyle = TextOf(HpCss + MonoCss + HpBCss);
             el.HpNumber = Text(el.HpRow.Root, "", hpStyle, "b");

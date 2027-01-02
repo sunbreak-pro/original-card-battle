@@ -70,6 +70,12 @@ namespace Trial.Explore
             // ---- DOM (ExploreScene.js:249-323) ----
             BuildDom();
 
+            if (Reading)
+            {
+                StartReading();
+                return;
+            }
+
             // ---- input (ExploreScene.js:2269-2324) ----
             EndLifeBtn.Click += EndLifeClick;
             PopKeys = KeysWithFocus(OnSceneKey);
@@ -126,12 +132,13 @@ namespace Trial.Explore
             UiNode.Of(Carried).Z = ExploreStyle.ZCarried;
 
             // js: scenes/explore/ExploreScene.js:276
-            EndLifeBtn = OcbgButton.Make(Root, ExplorationText.EndLifeButton, false, false, "ocbg-explore-endlife");
+            EndLifeBtn = OcbgButton.Make(Root, Reading ? ExploreText.BackToBattle : ExplorationText.EndLifeButton, false, false, "ocbg-explore-endlife");
             EndLifeBtn.States.State(".ocbg-explore-endlife", ExploreStyle.EndLifeCss, true);
             EndLifeBtn.States.Apply(instant: true);
             EndLifeBtn.SetBox(ExploreStyle.EndLifeX, ExploreStyle.EndLifeY, ExploreStyle.EndLifeW, ExploreStyle.EndLifeH);
             EndLifeBtn.Node.Z = ExploreStyle.ZEndLife;
             AddFocus(EndLifeBtn);
+            BuildLantern();
 
             // js: scenes/explore/ExploreScene.js:277
             Hint = Ui.Div(Root, "ocbg-explore-hint", ExploreStyle.HintX, ExploreStyle.HintY, ExploreStyle.HintW, ExploreStyle.HintH);
@@ -285,13 +292,13 @@ namespace Trial.Explore
             }
             else if (focused != null)
             {
-                bool live = Screen != null && Screen.MapIsLive && !Busy && Plate == null;
+                bool live = Readable && !Busy && Plate == null;
                 if (live) Key(ExploreText.KeySelect, "←→↑↓");
                 if (live && Screen.Aiming) Key(ExploreText.StopAim, "Esc");
             }
             else
             {
-                bool live = Screen != null && Screen.MapIsLive && !Busy && Plate == null;
+                bool live = Readable && !Busy && Plate == null;
                 if (live) Key(ExploreText.KeySelect, "←→↑↓");
                 if (live && node != null)
                 {
@@ -304,11 +311,14 @@ namespace Trial.Explore
                 // Enter starts the entry's waiting battle from any node (#1104): name it when the node shown has no way in
                 StepOption entry = live && Screen.AwaitsEntryBattle ? Screen.Node(Screen.CurrentNodeId)?.Options.FirstOrDefault() : null;
                 if (entry != null && (node == null || node.Options.Count == 0)) Key(entry.Label, ExploreText.KeyEnter);
+                if (live && CampOpens) Key(CampText.MapName, "B");
                 if (live && Screen.Aiming) Key(ExploreText.StopAim, "Esc");
+                if (live && IsWood(Screen)) Key(Near ? WildText.SeeWhole : WildText.SeeNear, "Z");
                 if (Screen != null && Plate == null && !Busy && Session.State.Phase == RunPhase.Interlude && Screen.Card.Buttons.Count > 0 &&
                     Screen.Card.Buttons[0].Action != ScreenAction.ChooseRegion)
                     Key(Screen.Card.Buttons[0].Label, ExploreText.KeyEnter);
             }
+            if (Reading) Key(ExploreText.KeyBack, "M");
             if (Screen != null && Screen.Consumables.Any(c => c.CanUse) && (Plate == null || Plate.Kind == ExploreStyle.PlateScreen))
                 Key(ExploreText.KeyItems, "1–3");
 
@@ -443,10 +453,12 @@ namespace Trial.Explore
             if (Screen.Node(Pinned) == null) Pinned = Screen.CurrentNodeId;
 
             if (layer != LastLayer) Backdrop.Show(place, now);
-            bool mapChanged = !ReferenceEquals(state.Map, MapRef);
+            // a wood whose place was revealed is a new map object of the same map: UpdateMap makes that room again
+            bool mapChanged = MapRef == null || (!ReferenceEquals(state.Map, MapRef) &&
+                !(state.Map.IsWild && MapRef.IsWild && state.Map.Layer == MapRef.Layer && state.Map.Seed == MapRef.Seed));
+            MapRef = state.Map;
             if (mapChanged)
             {
-                MapRef = state.Map;
                 BuildMap(Screen, !FirstRender || enter);
                 if (WalkerAnim == null) PlaceWalkerOnCurrent();
             }
@@ -454,10 +466,16 @@ namespace Trial.Explore
 
             DrawHeader();
             UpdateMap(Screen);
+            DrawCamp(mapChanged);
             if (WalkerAnim == null && !mapChanged) PlaceWalkerOnCurrent();
             DrawCarried(); // first: it may take height from the detail panel (FitCarried)
             DrawDetail();
             DrawHint();
+            if (Reading)
+            {
+                FirstRender = false;
+                return;
+            }
             EndLifeBtn.Node.Visible = Screen.ShowsEndLife;
             SyncEndLife();
 
@@ -482,7 +500,7 @@ namespace Trial.Explore
         {
             NodePanel cur = Screen.Node(Screen.CurrentNodeId);
             if (cur == null) return;
-            Vector2 p = NodePos(cur);
+            Vector2 p = Screen.Camp != null && !Reading ? PosOf(Screen.Camp) : NodePos(cur);
             SetWalker(p.x, p.y);
         }
 
@@ -505,13 +523,28 @@ namespace Trial.Explore
             string k = e.Key.Length == 1 ? e.Key.ToLowerInvariant() : e.Key;
             // A held key repeats: only a fresh press opens an overlay (the app's overlays close on a fresh press only, so a
             // held J, C or Esc no longer opens and closes them over and over).
-            if (e.Repeat && (k == "j" || k == "c" || k == "Escape")) return true;
+            if (e.Repeat && (k == "j" || k == "c" || k == "t" || k == "b" || k == "i" || k == "Escape")) return true;
             if (k == "j")
             {
                 if (!Session.HasPendingBattle || !Busy) OpenOverlay(ExploreOverlayKind.Journal).Forget();
                 return true;
             }
             if (Busy) return false;
+            if (k == "t")
+            {
+                OpenTechniques();
+                return true;
+            }
+            if (k == "b" && CampOpens)
+            {
+                OpenCamp();
+                return true;
+            }
+            if (k == "i")
+            {
+                OpenOverlay(ExploreOverlayKind.Pack).Forget();
+                return true;
+            }
             if (k == "c")
             {
                 OpenOverlay(ExploreOverlayKind.Cards).Forget();
@@ -552,6 +585,16 @@ namespace Trial.Explore
                 return true;
             }
             if (!Screen.MapIsLive) return false;
+            if (k == "z" && IsWood(Screen))
+            {
+                if (!e.Repeat) SetNear(!Near);
+                return true;
+            }
+            if (k == "l" && LanternBtn != null)
+            {
+                if (!e.Repeat) LightLantern();
+                return true;
+            }
             switch (k)
             {
                 case "ArrowLeft": MoveSelection(-1, 0); return true;
@@ -575,6 +618,19 @@ namespace Trial.Explore
         }
 
         // ------------------------------------------------------------------ overlays (the app mounts them)
+
+        // The page takes the scene's place, so a card that waits for an answer holds it back: the answer would be lost.
+        private void OpenTechniques()
+        {
+            if (Screen == null || Ctx.OnTechniques == null || !Expedition.FightsWithCommands) return;
+            if (Busy || ConfirmOpen || Session.HasPendingBattle && !Session.AwaitsEntryBattle || Plate != null && Plate.Kind != ExploreStyle.PlateScreen)
+            {
+                Sfx("refusal");
+                return;
+            }
+            Sfx("uiClick");
+            Ctx.OnTechniques();
+        }
 
         // js: scenes/explore/ExploreScene.js:2194
         /// <summary>openOverlay(kind): 'journal' | 'cards' | 'settings' through ctx.onOverlay (the fallback without it).</summary>

@@ -38,6 +38,8 @@ namespace Trial.Battle.Flow.Tests
         internal const int PairCells = 7;
         /// <summary>A seed the greedy player wins the pair on.</summary>
         internal const int PairSeed = 1;
+        /// <summary>HP with which the greedy player sees a won battle through; how often it wins is the simulator's to measure.</summary>
+        internal const int SturdyHp = 200;
         /// <summary>A seed on which both enemies act in one enemy turn (the pause between them shows).</summary>
         internal const int PairPauseSeed = 3;
 
@@ -70,7 +72,7 @@ namespace Trial.Battle.Flow.Tests
         [Test]
         public void TwoEnemies_FightToAWin_WithNoPlanMismatch()
         {
-            CoreBattleSource source = Rig.Launch(Pair[0], PairSeed, PairCells, Pair.Skip(1).ToList());
+            CoreBattleSource source = Rig.Launch(Pair[0], PairSeed, PairCells, Pair.Skip(1).ToList(), playerMaxHp: SturdyHp);
             Rig rig = FightToTheEnd(source);
             Assert.That(rig.Source.Frame.Outcome, Is.EqualTo(BattleOutcome.Won), "the greedy player wins the pair on this seed");
             Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));
@@ -111,7 +113,7 @@ namespace Trial.Battle.Flow.Tests
         public void TheWholeRoster_AndTheTrio_PlayWithNoPlanMismatch_AndEveryEventItsLength()
         {
             var fights = Enemies.All.Select(d => (Id: d.Id, More: (List<string>)null, Cells: 6)).ToList();
-            fights.Add((Pair[0], new List<string> { Pair[1], "shadow_hound" }, 8));
+            fights.Add((Pair[0], new List<string> { Pair[1], "sprout_stag" }, 8));
             foreach (var (id, more, cells) in fights)
             {
                 Microtasks.Reset();
@@ -146,6 +148,7 @@ namespace Trial.Battle.Flow.Tests
             for (int i = 0; i < events.Count; i++)
             {
                 var (ev, call, at) = events[i];
+                bool several = multi || ev.After.Enemies.Count > 1; // 蔓冠の大鹿 lets two out in a one-enemy battle
                 bool auto = call == "AdvanceAuto";
                 float w = 0f;
                 if (auto)
@@ -155,7 +158,7 @@ namespace Trial.Battle.Flow.Tests
                     {
                         if (ev.Kind != DepictionEventKind.Defeat) lastEnemy = null;
                     }
-                    else if (ev.Unit >= 0 && multi)
+                    else if (ev.Unit >= 0 && several)
                     {
                         if (lastEnemy != null && ev.Unit != lastEnemy.Value)
                         {
@@ -167,7 +170,7 @@ namespace Trial.Battle.Flow.Tests
                 }
                 float b = EffectPlan.BlockingMs(ev, switches);
                 foreach (Cue c in ev.Cues)
-                    if (c.Kind == CueKind.Defeat && c.Target == UnitSide.Enemy && multi && ev.After.Enemies.Where((e, k) => !e.Unit.Down && k != c.Unit).Any())
+                    if (c.Kind == CueKind.Defeat && c.Target == UnitSide.Enemy && several && ev.After.Enemies.Where((e, k) => !e.Unit.Down && k != c.Unit).Any())
                         b += L.FallFootMs + L.FallGreyMs;
                 bool continues = prevHeld && auto && Continues(heldTitle, heldUnit, ev);
                 bool held = IsHeld(ev);
@@ -373,6 +376,84 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(rig.Player.FreeStepPending, Is.False, "asked once a turn");
             Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));
             Assert.That(rig.Player.LogLines(), Has.Some.EqualTo("自分: " + CoreBattleSource.FreeStepTitle));
+        }
+
+        // ---- the consumables (battle_core_v4 §9.2) ----------------------------------------------------------
+
+        [Test]
+        public void AnItem_IsUsedBetweenCards_AndPlaysThroughTheSource()
+        {
+            CoreBattleSource source = new BattleLaunch
+            {
+                StartHp = 20,
+                Items = new[]
+                {
+                    new BattleItem("herb", BattleItemKind.Heal, 20) { Name = "薬草" }, new BattleItem("stone", BattleItemKind.None, 0),
+                    new BattleItem("feather", BattleItemKind.Move, 1) { Name = "風切り羽" },
+                },
+            }.CreateSource();
+            var rig = new Rig(source);
+            rig.Start();
+            Assert.That(rig.Input(() => rig.Player.UseItem(0)), Is.False, "not while the turn opens");
+            Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Idle), Is.True);
+            Assert.That(rig.Hud.ItemSlotsNow.Select(s => (s.Id, s.Usable, s.Moves)), Is.EqualTo(new[] { ("herb", true, false), ("stone", false, false), ("feather", true, true) }));
+            Assert.That(rig.Hud.ItemSlotsNow[1].Why, Is.EqualTo(ItemSlots.OnTheMap));
+
+            Assert.That(rig.Input(() => rig.Player.UseItem(1)), Is.False);
+            Assert.That(rig.Audio.Plays.Last().Name, Is.EqualTo("refusal"));
+            Assert.That(rig.Input(() => rig.Player.UseItem(0)), Is.True);
+            Assert.That(rig.Source.Calls.Last(), Is.EqualTo("UseItem:0:1"));
+            Assert.That(rig.Hud.ItemSlotsNow.All(s => !s.Usable) || rig.Player.State != BattlePlayerState.Idle, Is.True);
+            Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Idle), Is.True);
+            Assert.That(rig.Hud.ItemSlotsNow.Select(s => s.Id), Is.EqualTo(new[] { "stone", "feather" }));
+
+            Assert.That(rig.Input(() => rig.Player.UseItem(1, -1)), Is.True, "a second one in the same turn");
+            Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Idle), Is.True);
+            Assert.That(rig.Source.State.Player.Cell, Is.EqualTo(Constants.PlayerStartCell - 1));
+            Assert.That(rig.Player.LogLines(), Has.Some.EqualTo("自分: 薬草").And.Some.EqualTo("自分: 風切り羽"));
+            Assert.That(rig.Player.PlanErrors, Is.EqualTo(0), string.Join("\n", rig.Log.Errors));
+        }
+
+        [Test]
+        public void TheItemRow_FillsTheHollowOverTheEndTurnPlate()
+        {
+            const int slots = 3;
+            float right = L.EndTurn.X + L.EndTurn.W;
+            Assert.That(ItemPlace.CardBattle.Left(0), Is.EqualTo(L.EndTurn.X));
+            Assert.That(ItemPlace.CardBattle.Left(slots - 1) + ItemPlace.CardBattle.Size, Is.EqualTo(right));
+            Assert.That(ItemPlace.CardBattle.Y + ItemPlace.CardBattle.Size, Is.LessThan(L.EndTurn.Y - 20f), "clear of the plate's own hollow");
+            Assert.That(ItemPlace.CardBattle.TipX + ItemPlace.TipW, Is.EqualTo(right));
+            for (int i = 0; i < slots; i++)
+            {
+                Assert.That(ItemPlace.CardBattle.ArrowLeft(i, -1), Is.GreaterThan(ItemPlace.FollowUpRight));
+                Assert.That(ItemPlace.CardBattle.ArrowLeft(i, 1) + ItemPlace.ArrowW, Is.LessThanOrEqualTo(right));
+            }
+        }
+
+        // ---- the pile list ------------------------------------------------------------------------------------
+
+        [TestCase(1)]
+        [TestCase(7)]
+        [TestCase(12)]
+        [TestCase(20)]
+        public void ThePileList_StandsInTheMiddle_AndNoCardLiesOnAnother(int cards)
+        {
+            var at = Enumerable.Range(0, cards).Select(i => PileListLayout.CardAt(i, cards)).ToList();
+            float left = at.Min(p => p.X), right = at.Max(p => p.X) + PileListLayout.CardW;
+            Assert.That((left + right) / 2f, Is.EqualTo(L.W / 2f).Within(0.01f));
+            Assert.That(left, Is.GreaterThan(PileListLayout.Pad));
+            for (int i = 0; i < cards; i++)
+                for (int k = i + 1; k < cards; k++)
+                    Assert.That(Math.Abs(at[i].X - at[k].X) >= PileListLayout.CardW + 2f * BattleFrameArt.CardOutset
+                        || Math.Abs(at[i].Y - at[k].Y) >= PileListLayout.CellH + BattleFrameArt.CardOutset, Is.True, i + " / " + k);
+            Assert.That(at.Max(p => p.Y) + PileListLayout.CellH + PileListLayout.Pad,
+                Is.LessThanOrEqualTo(Math.Max(PileListLayout.GridBottom - PileListLayout.GridTop, PileListLayout.ContentH(cards)) + 0.01f));
+        }
+
+        [Test]
+        public void ThePileList_ShowsTwoRowsWithoutScrolling()
+        {
+            Assert.That(PileListLayout.ContentH(2 * PileListLayout.Columns), Is.LessThanOrEqualTo(PileListLayout.GridBottom - PileListLayout.GridTop));
         }
 
         // ---- the chain's opening (§2.5 / §5.18) -------------------------------------------------------------

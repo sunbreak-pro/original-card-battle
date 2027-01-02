@@ -4,7 +4,7 @@
 // and marks is now said this way:
 //   the kind word        the icon alone
 //   the hit mark         an attack that will not reach is grey and struck through; one that will has no mark
-//   the corner swatch    with several enemies, a strip under the omen, striped as this enemy's cells on the floor
+//   the corner swatch    not said: with several enemies, the face on this enemy's cells on the floor says whose they are
 //   a fired trait's word not said
 //   the acting edge      the omen grows, over a violet light
 //   「予定」, 「予定変更」  not said: an elite's second action is not drawn until its first is done, then as the omen itself
@@ -12,7 +12,7 @@
 // What the journal has not read is already off the frame (OmenDisclosure): this draws what is there.
 //
 // The wrap holds the place, the scale and the z; under it the face (the omen itself with its light and
-// strip), which hud.flyOmenToStances copies. `visibility: hidden` and `display: none` are both SetActive(false).
+// mark), which hud.flyOmenToStances copies. `visibility: hidden` and `display: none` are both SetActive(false).
 using System;
 using System.Collections.Generic;
 using Depiction;
@@ -49,7 +49,7 @@ namespace Trial.Battle
         private readonly BattleViewEnv _env;
         private RectTransform _wrap;
         private UiNode _wrapNode;
-        /// <summary>The omen's face: its light, its row (icon, number, strike), its strip, the ▼.</summary>
+        /// <summary>The omen's face: its light, its row (mark, icon, number, strike), the ▼.</summary>
         private RectTransform _badge;
         private UiNode _badgeNode;
         private PathGraphic _tail;
@@ -65,10 +65,6 @@ namespace Trial.Battle
         private bool _acting;
         private float _blink = 1f;
         private int _moveDir;
-        private bool _swatches;
-        private bool _aimed;
-        /// <summary>The way this omen's strip turns: its enemy's EnemyFrame.StripeDirection (#589).</summary>
-        private int _stripe;
         private float? _tailAt;
         private float _drop;
         private bool _behind;
@@ -83,7 +79,7 @@ namespace Trial.Battle
         private HudOmenBadge(BattleViewEnv env)
         {
             _env = env;
-            RectTransform panels = env != null ? env.Layer.Panels : null;
+            RectTransform panels = env != null ? env.Layer.ByFigures : null;
             if (!panels) return;
             _wrap = Ui.Div(panels, "ocbg-battle-omenwrap");
             _wrapNode = UiNode.Of(_wrap);
@@ -118,25 +114,14 @@ namespace Trial.Battle
 
         private static float Lerp(float a, float b, float t) => a + (b - a) * t;
 
-        /// <summary>Whether the strip that ties this omen to its enemy's cells stands under it.</summary>
-        private bool Strip
-        {
-            get
-            {
-                OmenFrame o = _frame;
-                // An enemy read to 0 hatches no cells (battle_ui_ux_v2 §7), a move's and a rest's cells are no attack's (§2.3).
-                return o != null && _swatches && o.Disclosure >= 1 && o.Icon != OmenIcon.Rest && (_aimed || o.Hit != OmenHit.None);
-            }
-        }
-
         /// <summary>The omen's top for a head at `headTop`, raised by `lift` (OmenPlace).</summary>
-        public float TopOver(float headTop, float lift) => OmenPlace.Top(headTop, Strip, lift);
+        public float TopOver(float headTop, float lift) => OmenPlace.Top(headTop, lift);
 
-        public float LiftOver(float figureTop, float headTop) => OmenPlace.Lift(figureTop, headTop, Strip);
+        public float LiftOver(float figureTop, float headTop) => OmenPlace.Lift(figureTop, headTop);
 
         private void PlaceTail()
         {
-            if (_tail && _tailAt.HasValue) UiNode.Of(_tail.rectTransform).Place(Fixed(_tailAt.Value - TailW / 2f, 1), BadgeH + (Strip ? OmenPlace.StripRise : 0f) + 3f, TailW, TailH);
+            if (_tail && _tailAt.HasValue) UiNode.Of(_tail.rectTransform).Place(Fixed(_tailAt.Value - TailW / 2f, 1), BadgeH + 3f, TailW, TailH);
         }
 
         /// <summary>wrap shown = display (show) and visibility (drawAlpha).</summary>
@@ -240,11 +225,6 @@ namespace Trial.Battle
             d.Lit = _acting;
             OcbElement row = Ocb.Omen(body, d);
             row.Place((BadgeW - row.W) / 2f, 0f);
-            if (Strip)
-            {
-                OcbElement strip = Ocb.OmenStrip(_badge, BattleLayout.HatchAngle(_stripe));
-                strip.Place((BadgeW - strip.W) / 2f, BadgeH + OmenPlace.StripRise - strip.H);
-            }
             PlaceTail();
         }
 
@@ -260,6 +240,9 @@ namespace Trial.Battle
             Hit = OmenHit.None,
             Statuses = o.PlanStatuses ?? new List<OmenStatus>(),
             Disclosure = o.Disclosure,
+            ActionId = o.ActionId,
+            DetailTitle = o.PlanDetailTitle,
+            DetailLines = o.PlanDetailLines ?? new List<string>(),
             PlanVisible = false,
         };
 
@@ -290,7 +273,7 @@ namespace Trial.Battle
 
         /// <summary>
         /// The second action becomes the omen. The frame says neither whether it hits nor which cells it aims at (OmenFrame has
-        /// no PlanHit, the floor no plan cells), so it is neither struck nor striped until a frame has it as its omen.
+        /// no PlanHit, the floor no plan cells), so it is neither struck nor marked until a frame has it as its omen.
         /// </summary>
         private void Promote(OmenFrame o)
         {
@@ -316,20 +299,6 @@ namespace Trial.Battle
                 _comeIn = 1f;
                 DrawAlpha();
             });
-        }
-
-        /// <summary>
-        /// Several enemies (EnemyFrame.Swatch): the strip stands under the omen while `aimed` — this enemy's omen hatches cells on
-        /// the floor (EnemyFrame.AimCells). `stripe` is the enemy's EnemyFrame.StripeDirection, the way the strip turns.
-        /// </summary>
-        // js: scenes/battle/hud/omen.js:169
-        public void SetSwatchShown(bool on, bool aimed, int stripe = 0)
-        {
-            if (on == _swatches && aimed == _aimed && stripe == _stripe) return;
-            _swatches = on;
-            _aimed = aimed;
-            _stripe = stripe;
-            if (_frame != null) DrawBadge(_frame);
         }
 
         /// <summary>
@@ -546,7 +515,7 @@ namespace Trial.Battle
         }
 
         // js: scenes/battle/hud/omen.js:337
-        public StageBox Box() => new StageBox(_x, _y, BadgeW, BadgeH + (Strip ? OmenPlace.StripRise : 0f));
+        public StageBox Box() => new StageBox(_x, _y, BadgeW, BadgeH);
 
         /// <summary>show(on): the wrap shown or not (display).</summary>
         // js: scenes/battle/hud/omen.js:338
@@ -558,6 +527,9 @@ namespace Trial.Battle
 
         // js: scenes/battle/hud/omen.js:339
         public bool Visible => _badgeAlpha > 0.001f;
+
+        /// <summary>The frame of the omen on screen (an elite's second action as its own), or null while none shows.</summary>
+        public OmenFrame Showing => Visible && _display ? _frame : null;
 
         /// <summary>destroy().</summary>
         // js: scenes/battle/hud/omen.js:340

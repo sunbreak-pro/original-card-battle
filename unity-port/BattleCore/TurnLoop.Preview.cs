@@ -144,7 +144,7 @@ namespace BattleCore
             int damage = 0;
             if (directed && inReach)
             {
-                (raw, damage) = ResolvedOnCopy(state, card, read, context);
+                (raw, damage) = ResolvedOnCopy(state, card, read, read, context);
             }
             else if (attacks)
             {
@@ -157,15 +157,32 @@ namespace BattleCore
         }
 
         /// <summary>
+        /// The raw power that lands on enemy <paramref name="unit"/> if this card were played now, and what of it gets past
+        /// that enemy's Guard, wall damage included. <see cref="Preview"/> reads a card aimed at every enemy in reach on
+        /// the nearest alone; this reads it on each. 0 for an enemy out of reach or fallen, and for a card not in the hand.
+        /// </summary>
+        public static (int Raw, int Damage) PreviewLanding(BattleState state, string instanceId, int unit)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            var card = FindInHand(state, instanceId);
+            if (card == null || !IsStanding(state, unit)) return (0, 0);
+            var def = card.Def;
+            if (!EnemyAi.IsOpponentDirected(def.Attributes, def.Face, def.Targets)) return (0, 0);
+            if (!def.Face.ReachOrDefault.Contains(state.GapTo(unit))) return (0, 0);
+            int read = ReadableUnit(state, def, unit);
+            return ResolvedOnCopy(state, card, read, unit, PlayerContext(state, def, read));
+        }
+
+        /// <summary>
         /// <see cref="PlayCard"/>'s own steps on a copy: the card leaves the hand and resolves. What
-        /// lands on enemy <paramref name="read"/> is summed — its blows (<see cref="DamageDealt"/>)
+        /// lands on enemy <paramref name="counted"/> is summed — its blows (<see cref="DamageDealt"/>)
         /// and the wall it is pushed into (<see cref="WallHit"/>). <paramref name="context"/> is read
         /// from the real board, so a trait that reads stamina is judged on what the player holds.
         /// </summary>
-        private static (int Raw, int Damage) ResolvedOnCopy(BattleState state, CardInstance card, int read, TraitContext context)
+        private static (int Raw, int Damage) ResolvedOnCopy(BattleState state, CardInstance card, int read, int counted, TraitContext context)
         {
             var def = card.Def;
-            var copy = KeepStanding(state, Actor.Enemy, read);
+            var copy = KeepStanding(state, Actor.Enemy, counted);
             copy = copy with { Player = copy.Player with { Stamina = Math.Max(copy.Player.Stamina, def.Cost) } };
             IReadOnlyList<int> foes = def.Targets == TargetKind.All
                 ? Reached(copy, def.Face.ReachOrDefault)
@@ -177,7 +194,7 @@ namespace BattleCore
 
             var events = new List<BattleEvent>();
             Resolve(copy, new Play(Actor.Player, read, foes, CardSource(def, def.Cost), context), new SeededRng(0), events);
-            return Landed(events, Actor.Player, Actor.Enemy, read);
+            return Landed(events, Actor.Player, Actor.Enemy, counted);
         }
 
         /// <summary>
@@ -199,6 +216,7 @@ namespace BattleCore
                 outcome.PowerBonus + StanceAttackBonus(state, Actor.Player, 0, Actor.Enemy, read) + boostPower,
                 self.FollowUp, conversion, mult, PowerTimes(state, Actor.Player, 0));
             raw = Combat.TakenRaw(raw, TakenTimes(state, Actor.Enemy, read));
+            if (Statuses.MistHides(foe.Statuses, state.GapTo(read))) raw = Half(raw);
             return (raw, Combat.ApplyGuard(raw, foe.Guard).Damage);
         }
 
@@ -242,13 +260,13 @@ namespace BattleCore
 
             var action = EnemyAi.ActionToExecute(
                 enemy.Def, enemy.Omen, copy.Enemies[unit].Body.Stamina, EnemyAi.SwitchById(enemy.Def, enemy.ActiveSwitch));
-            if (action == null) return new OmenPreview(0, 0, Lands: false, Rests: true);
+            if (action == null || enemy.Body.Stalled) return new OmenPreview(0, 0, Lands: false, Rests: true);
             if (!EnemyAi.IsOpponentDirected(action.Attributes, action.Face, action.Targets))
             {
                 return new OmenPreview(0, 0, Lands: false, Rests: false);
             }
 
-            var reach = action.Face.ReachOrDefault;
+            var reach = enemy.Body.ReachNow(action.Face.ReachOrDefault);
             bool lands = reach.Contains(copy.GapTo(unit));
             if (!lands)
             {

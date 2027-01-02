@@ -1,5 +1,6 @@
-// The trial's eight faces as dynamic SDF TextMeshPro font assets (kit.md §4.9, §4.13):
+// The trial's nine faces as dynamic SDF TextMeshPro font assets (kit.md §4.9, §4.13):
 //   Display 400 / 700 / 800  = Shippori Mincho Regular / Bold / ExtraBold
+//   Carved  800              = Kaisei Tokumin ExtraBold (the command battle; not in the JS trial)
 //   Body    400 / 700        = Zen Kaku Gothic New Regular / Bold
 //   Mono    400 / 600 / 700  = IBM Plex Mono Regular / SemiBold / Bold
 // Each is made on first use from Resources/Fonts/<file>.ttf with CreateFontAsset(font, 64, 16, SDFAA, 2048, 2048,
@@ -43,12 +44,14 @@ namespace Trial.Kit
             switch (family)
             {
                 case Family.Display: return DisplayWeights;
+                case Family.Carved: return CarvedWeights;
                 case Family.Mono: return MonoWeights;
                 default: return BodyWeights;
             }
         }
 
         private static readonly int[] DisplayWeights = { 400, 700, 800 };
+        private static readonly int[] CarvedWeights = { 800 };
         private static readonly int[] BodyWeights = { 400, 700 };
         private static readonly int[] MonoWeights = { 400, 600, 700 };
 
@@ -58,6 +61,7 @@ namespace Trial.Kit
             switch (family)
             {
                 case Family.Display: return weight >= 800 ? "ShipporiMincho-ExtraBold" : weight >= 700 ? "ShipporiMincho-Bold" : "ShipporiMincho-Regular";
+                case Family.Carved: return "KaiseiTokumin-ExtraBold";
                 case Family.Mono: return weight >= 700 ? "IBMPlexMono-Bold" : weight >= 600 ? "IBMPlexMono-SemiBold" : "IBMPlexMono-Regular";
                 default: return weight >= 700 ? "ZenKakuGothicNew-Bold" : "ZenKakuGothicNew-Regular";
             }
@@ -137,7 +141,7 @@ namespace Trial.Kit
             return a;
         }
 
-        /// <summary>Creates all eight faces now (the boot may call it while the screen is still dark).</summary>
+        /// <summary>Creates all the faces now (the boot may call it while the screen is still dark).</summary>
         public static void LoadAll()
         {
             foreach (Family f in Families)
@@ -145,7 +149,7 @@ namespace Trial.Kit
             BuildFallbacks();
         }
 
-        private static readonly Family[] Families = { Family.Display, Family.Body, Family.Mono };
+        private static readonly Family[] Families = { Family.Display, Family.Body, Family.Mono, Family.Carved };
 
         // The fallback faces of a face, in order (kit.md §4.9).
         private static IEnumerable<(Family Family, int Weight)> ChainOf(Family f, int w)
@@ -158,6 +162,10 @@ namespace Trial.Kit
                     break;
                 case Family.Display:
                     yield return (Family.Body, ResolveWeight(Family.Body, w));
+                    break;
+                case Family.Carved:
+                    yield return (Family.Display, 800);
+                    yield return (Family.Body, 700);
                     break;
                 default:
                     yield return (Family.Display, 700);

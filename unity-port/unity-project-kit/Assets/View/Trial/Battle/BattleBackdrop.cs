@@ -103,9 +103,15 @@ namespace Trial.Battle
         private RectTransform _root;
         private readonly List<HazeEl> _hazes = new List<HazeEl>();
         private readonly List<SpeckSet> _specks = new List<SpeckSet>();
+        private RawImage _art;
+        private BoxGraphic _dark;
+        private Rect _wholeArt;
         private float _hazeShare = 1f;
         private bool _drawnStill;
         private Action _off;
+
+        /// <summary>A 精鋭 is fought in a darker, violet air (battle-visual-v1.md §4.15).</summary>
+        private const string EliteShadeCss = "background: rgba(12,7,26,.34);";
 
         private BattleBackdrop(BattleViewEnv env, int layerNo)
         {
@@ -144,7 +150,9 @@ namespace Trial.Battle
             // ---- the layer's art, or while it has none the far view (Unity additions of 2026-11-03, こうだいさん's
             // requests: a far view drawn in code, and a slot for the painted art, #858; the JS has neither) ----
             // A group that fails is logged like a spec that fails, and the backdrop draws on without the rest of the far view.
-            bool hasArt = LayArt(_root, spec, _env != null && _env.NodeKind == BattleNodeKind.Boss);
+            _art = LayArt(_root, spec, _env != null && _env.NodeKind == BattleNodeKind.Boss);
+            bool hasArt = _art;
+            if (hasArt) _wholeArt = _art.uvRect;
             if (BackdropArt.DrawsFarView(hasArt))
             {
                 try
@@ -184,20 +192,43 @@ namespace Trial.Battle
 
             // ---- the horizon (layout.md: y 556) ----
             BoxGraphic.Make(_root, HorizonCss, 0f, HorizonTop, W, 1f, "ocbg-battle-horizon");
+            if (_env != null && _env.NodeKind == BattleNodeKind.Elite) BoxGraphic.Make(_root, EliteShadeCss, 0f, 0f, W, H, "ocbg-battle-elite-shade");
         }
 
         /// <summary>
         /// The layer's painted art (Resources/Backdrops/layer-n, the path the old battle screen reads too) over the whole
-        /// stage, cropped to fill it, or in a boss fight the layer's boss art where there is one; false while the layer has none. The earth, the hazes and the specks go on top of it.
+        /// stage, cropped to fill it, or in a boss fight the layer's boss art where there is one; null while the layer has none. The earth, the hazes and the specks go on top of it.
         /// </summary>
-        private static bool LayArt(RectTransform root, LayerBackdrop spec, bool boss)
+        private static RawImage LayArt(RectTransform root, LayerBackdrop spec, bool boss)
         {
             Sprite art = boss ? ArtImage.Load(BackdropArt.BossResourcePath(spec.Layer)) : null;
             if (!art) art = ArtImage.Load(BackdropArt.ResourcePath(spec.Layer));
-            if (!art) return false;
+            if (!art) return null;
             ArtCrop c = BackdropArt.Cover(art.rect.width, art.rect.height, W, H);
-            return ArtImage.Lay(root, art, 0f, 0f, W, H, c.X, c.Y, c.W, c.H, "ocbg-battle-art") != null;
+            return ArtImage.Lay(root, art, 0f, 0f, W, H, c.X, c.Y, c.W, c.H, "ocbg-battle-art");
         }
+
+        /// <summary>
+        /// Lays the art as a camera `near` times nearer sees it (BattleCamera). The sky, the hazes and the specks drawn in code
+        /// stay: they are light and air, with nothing in them to measure a distance by.
+        /// </summary>
+        public void SetNear(float near)
+        {
+            if (!_art) return;
+            ArtCrop c = BackdropArt.Nearer(new ArtCrop(_wholeArt.x, _wholeArt.y, _wholeArt.width, _wholeArt.height), near, L.FeetY / L.H);
+            _art.uvRect = new Rect(c.X, c.Y, c.W, c.H);
+        }
+
+        /// <summary>The backdrop alone as the shot of a 派生技 has it: darkened under the figures.</summary>
+        public void Darken(float alpha)
+        {
+            if (!_root) return;
+            if (alpha > 0f && !_dark) _dark = BoxGraphic.Make(_root, "background: #04070a", 0f, 0f, W, H, "ocbg-battle-dark");
+            if (_dark) _dark.Opacity = alpha;
+        }
+
+        /// <summary>The whole backdrop, for the one who moves it.</summary>
+        public UiNode Node => _root ? UiNode.Of(_root) : null;
 
         /// <summary>A full-width fill: no anti-aliased fringe (CSS draws a pixel-aligned box edge hard).</summary>
         private static void NoFringe(GradientGraphic g)

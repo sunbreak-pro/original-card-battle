@@ -26,7 +26,18 @@ namespace Trial.Battle
 {
     /// <summary>createStaminaTag(env) → { el, setStamina, setDivider, setNextRecovery, showCost, glowReserve, lightPip, popNumber, destroy }.</summary>
     // js: scenes/battle/hud/stamina.js:18
-    public sealed class HudStaminaTag : IHudStamina
+    /// <summary>What the hud asks of the stamina's place: the pips beside the hand, or the command battle's slats.</summary>
+    public interface IHudStaminaTag : IHudStamina
+    {
+        void SetStamina(int stamina, int max);
+        void SetDivider(int after);
+        void SetNextRecovery(int next);
+        Promise LightPip(int index);
+        Promise PopNumber(float ms);
+        void Destroy();
+    }
+
+    public sealed class HudStaminaTag : IHudStaminaTag
     {
         // StaminaTagView: At (32, 846), Size (236, 84). (layout.js L.STAMINA holds the same box.)
         /// <summary>StaminaTagView: the amber dot before the number, 18×18.</summary>

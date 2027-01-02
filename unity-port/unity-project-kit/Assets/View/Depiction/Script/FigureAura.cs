@@ -89,6 +89,8 @@ namespace Depiction
         /// <summary>Picture px per px of the 1920 × 1080 sample the flights were written on.</summary>
         public float Scale;
         public AuraColor Color, Rare, Bud;
+        /// <summary>The size of the flying ones against the sample's.</summary>
+        public float Bright = 1f;
     }
 
     public sealed class AuraSpec
@@ -100,8 +102,8 @@ namespace Depiction
 
     public static class FigureAura
     {
-        /// <summary>The number of wisp shapes, the shape numbers of a point of light and a round fade after them, and how many there are.</summary>
-        public const int Wisps = 4, Light = 4, Glow = 5, Shapes = 6;
+        /// <summary>The number of wisp shapes, the shape numbers of a point of light and a round fade after them, and how many there are with ActFxKind's.</summary>
+        public const int Wisps = 4, Light = 4, Glow = 5, Shapes = 16;
 
         /// <summary>A light's picture is this many times as wide as its bright core's radius.</summary>
         public const float LightSpan = 16f;
@@ -246,6 +248,105 @@ namespace Depiction
                     },
                 },
             },
+            // 捕り花: pollen that spills from the flower, and the sweet haze under it that draws things in
+            ["snare_bloom"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(740f, 960f), Rides = false, Behind = true, Radius = 430f, Flat = 0.15f, Alpha = 0.6f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(740f, 950f), Rides = false, Behind = true, Radius = 220f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(420f, 1035f), Rides = false, Behind = true, Radius = 170f, Flat = 0.15f, Alpha = 0.4f, Color = Shade },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(600f, 250f), Lit = true, Count = 18, Drift = new SwayPoint(-90f, 240f), Rise = 60f, Sway = 50f, Spread = 300f, Tall = 60f,
+                        SizeFrom = 24f, SizeTo = 34f, Alpha = 0.8f, Colors = new[] { new AuraColor(214, 150, 226), new AuraColor(176, 200, 190) },
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(520f, 420f), Count = 7, Drift = new SwayPoint(-120f, 120f), Rise = 20f, Sway = 40f, Spread = 320f,
+                        SizeFrom = 60f, SizeTo = 150f, Alpha = 0.22f, Colors = new[] { new AuraColor(120, 60, 124), new AuraColor(70, 80, 110) },
+                    },
+                },
+            },
+            // 大きな蛾: the scales its wings shed, the haze of them behind it, the gleam of its eye. Its shadow lies on the floor, far under it
+            ["great_moth"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(560f, 1225f), Rides = false, Behind = true, Radius = 330f, Flat = 0.15f, Alpha = 0.55f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(560f, 1222f), Rides = false, Behind = true, Radius = 160f, Flat = 0.15f, Alpha = 0.4f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(394f, 680f), Radius = 34f, Alpha = 0.3f, Depth = 0.6f, Turns = 2, Color = new AuraColor(70, 190, 190) },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(640f, 640f), Lit = true, Count = 26, Turns = 2, Drift = new SwayPoint(60f, 330f), Rise = 80f, Sway = 50f, Spread = 820f, Tall = 160f,
+                        SizeFrom = 22f, SizeTo = 32f, Alpha = 0.8f, Colors = new[] { new AuraColor(110, 214, 206), new AuraColor(130, 160, 210) },
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(660f, 700f), Behind = true, Count = 8, Drift = new SwayPoint(80f, 150f), Rise = 20f, Sway = 40f, Spread = 560f,
+                        SizeFrom = 70f, SizeTo = 170f, Alpha = 0.26f, Colors = new[] { new AuraColor(40, 92, 104), new AuraColor(52, 58, 98) },
+                    },
+                },
+            },
+            // 枝の小鬼: only shadows. Nothing gleams inside the hood (Koudai-san, 2026-12-30)
+            ["twig_imp"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(270f, 1040f), Rides = false, Behind = true, Radius = 300f, Flat = 0.15f, Alpha = 0.6f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(270f, 1035f), Rides = false, Behind = true, Radius = 150f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(600f, 1020f), Rides = false, Behind = true, Radius = 170f, Flat = 0.15f, Alpha = 0.4f, Color = Shade },
+                },
+            },
+            ["twig_imp_b"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(430f, 1070f), Rides = false, Behind = true, Radius = 230f, Flat = 0.15f, Alpha = 0.6f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(430f, 1068f), Rides = false, Behind = true, Radius = 110f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                },
+            },
+            // はじけ種: the light in its cleft and the motes that spill from it. Its shadow lies on the floor, under it
+            ["forest_pelter"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(410f, 1235f), Rides = false, Behind = true, Radius = 300f, Flat = 0.15f, Alpha = 0.55f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(410f, 1232f), Rides = false, Behind = true, Radius = 150f, Flat = 0.15f, Alpha = 0.4f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(215f, 405f), Radius = 150f, Alpha = 0.34f, Depth = 0.7f, Turns = 2, Color = new AuraColor(70, 200, 170) },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(200f, 465f), Lit = true, Count = 10, Drift = new SwayPoint(-70f, 150f), Rise = 20f, Sway = 40f, Spread = 180f, Tall = 160f,
+                        SizeFrom = 30f, SizeTo = 44f, Alpha = 0.75f, Colors = new[] { new AuraColor(120, 214, 180), new AuraColor(150, 150, 210) },
+                    },
+                },
+            },
+            // 柳の巫: lit leaves that drift forward, to where its friends stand
+            ["forest_piper"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(749f, 1073f), Rides = false, Behind = true, Radius = 250f, Flat = 0.15f, Alpha = 0.6f, Color = Shade },
+                    new AuraGlow { At = new SwayPoint(749f, 1068f), Rides = false, Behind = true, Radius = 130f, Flat = 0.15f, Alpha = 0.5f, Color = Shade },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(349f, 528f), Lit = true, Count = 16, Drift = new SwayPoint(-150f, -60f), Rise = 60f, Sway = 60f, Spread = 620f, Tall = 420f,
+                        SizeFrom = 24f, SizeTo = 36f, Alpha = 0.75f, Colors = new[] { new AuraColor(168, 220, 140), new AuraColor(120, 210, 180) },
+                    },
+                },
+            },
             // 蔓冠の大鹿: mist off the antlers and low over the hooves, lit buds, fireflies (「多め」, no butterflies: Koudai-san, 2026-12-29).
             // The sample drew the mist in a shader; these wisps stand in for it.
             ["vine_crown_stag"] = new AuraSpec
@@ -267,11 +368,40 @@ namespace Depiction
                 {
                     Buds = new[]
                     {
-                        new SwayPoint(612f, 697f), new SwayPoint(776f, 739f), new SwayPoint(1134f, 822f), new SwayPoint(1089f, 854f),
-                        new SwayPoint(1202f, 1013f), new SwayPoint(1281f, 1135f), new SwayPoint(1115f, 1153f), new SwayPoint(1393f, 1217f),
+                        new SwayPoint(614f, 698f), new SwayPoint(766f, 737f), new SwayPoint(940f, 774f), new SwayPoint(1098f, 949f), new SwayPoint(1282f, 1142f),
+                        new SwayPoint(508f, 667f), new SwayPoint(466f, 632f), new SwayPoint(528f, 599f), new SwayPoint(505f, 524f), new SwayPoint(743f, 802f),
                     },
-                    Count = 64, Left = -63f, Top = 259f, Right = 1625f, Bottom = 1428f, Scale = 2.1645f,
+                    // Nearly twice the sample's fireflies and larger (Koudai-san, 2026-12-31)
+                    Count = 120, Bright = 1.3f, Left = -63f, Top = 259f, Right = 1625f, Bottom = 1428f, Scale = 2.1645f,
                     Color = new AuraColor(200, 245, 120), Rare = new AuraColor(140, 240, 212), Bud = new AuraColor(176, 230, 128),
+                },
+            },
+            // 大黒蛇: the light in the crystals along its neck, the miasma that hangs about them, and what leaks from its mouth
+            ["miasma_priest"] = new AuraSpec
+            {
+                Glows = new[]
+                {
+                    new AuraGlow { At = new SwayPoint(600f, 90f), Radius = 62f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(570f, 175f), Radius = 59f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(545f, 270f), Radius = 56f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(530f, 362f), Radius = 53f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(512f, 428f), Radius = 50f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(484f, 482f), Radius = 47f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(452f, 534f), Radius = 44f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                    new AuraGlow { At = new SwayPoint(386f, 575f), Radius = 41f, Flat = 1.15f, Alpha = 0.34f, Depth = 0.55f, Turns = 3, Color = new AuraColor(160, 96, 255) },
+                },
+                Haze = new[]
+                {
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(545f, 270f), Count = 12, Turns = 2, Drift = new SwayPoint(-120f, -40f), Rise = 190f, Sway = 30f, Spread = 130f, Tall = 360f,
+                        SizeFrom = 60f, SizeTo = 210f, Alpha = 0.3f, Colors = new[] { new AuraColor(74, 44, 120), new AuraColor(51, 32, 79), new AuraColor(107, 70, 160) },
+                    },
+                    new AuraHaze
+                    {
+                        At = new SwayPoint(150f, 815f), Count = 7, Turns = 3, Drift = new SwayPoint(-90f, 0f), Rise = 70f, Sway = 16f, Spread = 20f, Tall = 0f,
+                        SizeFrom = 20f, SizeTo = 100f, Alpha = 0.34f, Colors = new[] { new AuraColor(74, 44, 120), new AuraColor(51, 32, 79), new AuraColor(107, 70, 160) },
+                    },
                 },
             },
         };
@@ -284,13 +414,14 @@ namespace Depiction
 
         /// <summary>
         /// The dots of a moment, `turn` 0..1 through the loop. `moved` says where a painted point lies now. `behind` takes what
-        /// lies or flies behind the body, `front` everything else; both are cleared first.
+        /// lies or flies behind the body, `front` everything else; both are cleared first. `ground` says where a point of the floor
+        /// lies in the picture while the whole body is off it: a shadow does not jump with what throws it.
         /// </summary>
-        public static void Fill(AuraSpec spec, float turn, Func<SwayPoint, SwayPoint> moved, List<AuraDot> behind, List<AuraDot> front)
+        public static void Fill(AuraSpec spec, float turn, Func<SwayPoint, SwayPoint> moved, List<AuraDot> behind, List<AuraDot> front, Func<SwayPoint, SwayPoint> ground = null)
         {
             behind.Clear();
             front.Clear();
-            foreach (AuraGlow glow in spec.Glows) Shine(glow, turn, glow.Rides ? moved(glow.At) : glow.At, glow.Behind ? behind : front);
+            foreach (AuraGlow glow in spec.Glows) Shine(glow, turn, glow.Rides ? moved(glow.At) : ground != null ? ground(glow.At) : glow.At, glow.Behind ? behind : front);
             foreach (AuraHaze haze in spec.Haze) Drift(haze, turn, haze.Rides ? moved(haze.At) : haze.At, haze.Behind ? behind : front);
             if (spec.Lights != null) Fly(spec.Lights, turn, moved, behind, front);
         }
@@ -349,13 +480,13 @@ namespace Depiction
                 }
                 a *= 0.28 + 0.72 * Math.Pow(0.5 + 0.5 * Math.Sin(w * (3 + i % 3) + R(4) * whole), 1.4);
                 bool far = i % 4 == 1;
-                float size = (float)((2.1 + 2.2 * R(3) * R(3) + (far ? -0.4 : 0.0)) * LightSpan * k);
+                float size = (float)((2.1 + 2.2 * R(3) * R(3) + (far ? -0.4 : 0.0)) * LightSpan * k) * z.Bright;
                 (far ? behind : front).Add(new AuraDot((float)x, (float)y, size, size, 0f, (float)a, i % 5 == 0 ? z.Rare : z.Color, Light));
             }
         }
 
         /// <summary>A fraction 0..1 that is the same for the same n.</summary>
-        private static double Pick(int n)
+        internal static double Pick(int n)
         {
             double x = Math.Sin(n * 127.1 + 3.7) * 43758.5453;
             return x - Math.Floor(x);
@@ -374,6 +505,7 @@ namespace Depiction
                 double l = 1.0 - FigureSway.Smooth(0.1f, 1f, (float)r) + Math.Exp(-r * r / 3.2) * 0.40 + Math.Exp(-r * r / 16.0) * 0.17;
                 return (float)Math.Min(1.0, l * (1.0 - FigureSway.Smooth(5f, 8f, (float)r)));
             }
+            if (shape > Glow) return ActFxShape.Density((ActFxKind)shape, u, v);
             if (shape == Glow) return d >= 1.0 ? 0f : (float)(d < 0.4 ? 1.0 - 1.45 * d : 0.42 * (1.0 - d) / 0.6);
             double i = (u + 1.0) * 48.0, j = (v + 1.0) * 48.0;
             double noise = Noise(i / 22.0 + 3.0, j / 30.0, shape) * 0.7 + Noise(i / 11.0, j / 17.0 + 7.0, shape) * 0.3;

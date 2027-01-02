@@ -36,8 +36,15 @@ namespace Exploration.Bridge
             IReadOnlyList<CardInstance> deck,
             Departure tools,
             int seed,
-            DeckLimits limits = null)
+            DeckLimits limits = null,
+            IReadOnlyList<BattleItem> items = null,
+            IReadOnlyDictionary<string, IReadOnlyList<string>> moves = null,
+            EnemyStrength strength = null,
+            CommandKit commands = null,
+            int grownStamina = 0)
         {
+            Commands = commands;
+            GrownStamina = grownStamina;
             Encounter = encounter ?? throw new ArgumentNullException(nameof(encounter));
             FieldCells = fieldCells ?? throw new ArgumentNullException(nameof(fieldCells));
             Disclosure = disclosure ?? throw new ArgumentNullException(nameof(disclosure));
@@ -56,7 +63,16 @@ namespace Exploration.Bridge
             MaxStamina = maxStamina;
             Seed = seed;
             Limits = limits;
+            Items = items ?? Array.Empty<BattleItem>();
+            Moves = moves;
+            Strength = strength ?? EnemyStrength.Plain;
         }
+
+        /// <summary>What a command battle is fought with (command_battle_v1); null for a battle of cards.</summary>
+        public CommandKit Commands { get; }
+
+        /// <summary>What the time spent on the layer made of every enemy (LayerClock).</summary>
+        public EnemyStrength Strength { get; }
 
         /// <summary>The floor: 1〜7.</summary>
         public int Layer { get; }
@@ -78,6 +94,9 @@ namespace Exploration.Bridge
         /// <summary>The exploration's max stamina (DungeonCore.ExplorationState.MaxStamina): the base and the temporary changes.</summary>
         public int MaxStamina { get; }
 
+        /// <summary>How much of <see cref="MaxStamina"/> was grown between runs, over the map's base.</summary>
+        public int GrownStamina { get; }
+
         /// <summary>The journal's 開示度 by enemy id, for every enemy of the encounter (−1〜2).</summary>
         public IReadOnlyDictionary<string, int> Disclosure { get; }
 
@@ -95,6 +114,12 @@ namespace Exploration.Bridge
         /// §8's constants. <see cref="EncounterBattle.NextLaunch"/> hands them to the BattleLaunch (as Limits).
         /// </summary>
         public DeckLimits Limits { get; }
+
+        /// <summary>The consumables carried in, one per slot (battle_core_v4.md §9.2, <see cref="BattleItems"/>).</summary>
+        public IReadOnlyList<BattleItem> Items { get; }
+
+        /// <summary>Trial extension: the enemies' actions the journal holds, by enemy id; null outside the trial, whose journal keeps levels only.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> Moves { get; }
     }
 
     /// <summary>
@@ -215,6 +240,7 @@ namespace Exploration.Bridge
         private readonly List<FoughtBattle> _fought = new List<FoughtBattle>();
         private int? _hp;
         private int? _stamina;
+        private IReadOnlyList<BattleItem> _items;
         private bool _fighting;
 
         public EncounterBattle(BattleHandIn handIn)
@@ -255,6 +281,9 @@ namespace Exploration.Bridge
             {
                 EnemyId = fight.EnemyIds[0],
                 MoreEnemyIds = fight.EnemyIds.Skip(1).ToList(),
+                EnemyHpPercent = fight.HpPercent,
+                EnemyStrengthPercent = HandIn.Strength.HpPercent,
+                EnemyAttackBonus = HandIn.Strength.Attack,
                 Seed = unchecked(HandIn.Seed + (Index * FightSeedStep)),
                 FieldCells = HandIn.FieldCells[Index],
                 PlayerStartCell = tools.PlayerStartCell,
@@ -264,17 +293,48 @@ namespace Exploration.Bridge
                 Deck = new List<CardInstance>(HandIn.Deck),
                 PlayerMaxHp = HandIn.MaxHp,
                 MaxStamina = HandIn.MaxStamina,
+                GrownStamina = HandIn.GrownStamina,
                 StartHp = _hp ?? HandIn.Hp,
                 StartStamina = _stamina ?? HandIn.Stamina,
                 StartStaminaBonus = tools.StartStaminaBonus,
                 FirstHitGuard = tools.FirstHitGuard,
                 BossWordWard = tools.BossWordWard,
+                Items = _items ?? HandIn.Items,
                 ChainIndex = Index + 1,
                 ChainTotal = Count,
                 // Trial extension (js: bridge/exploration/EncounterBattle.js:211): a life's deck limits (a survivor's
                 // 45-card deck) ride to the launch, which holds the deck to them (BattleLaunch.BuildDeck). Null: §8's.
                 Limits = HandIn.Limits,
+                Moves = MovesAfter(_fought.Count),
+                Commands = CommandsAfter,
             };
+        }
+
+        /// <summary>The techniques handed in, with the chains the fights so far set off found; null for a battle of cards.</summary>
+        public CommandKit CommandsAfter => HandIn.Commands?.After(_fought.SelectMany(f => f.History));
+
+        /// <summary>
+        /// Trial extension: the enemies' actions known once <paramref name="fights"/> fights of the encounter were fought,
+        /// so the second fight already reads what the first one showed. Null when the journal keeps levels only.
+        /// </summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> MovesAfter(int fights)
+        {
+            IReadOnlyDictionary<string, IReadOnlyList<string>> known = HandIn.Moves;
+            if (known == null) return null;
+            foreach (FoughtBattle fought in _fought.Take(fights))
+                known = new MoveSight(fought.Fight.EnemyIds, known).Read(fought.History).Known;
+            return known;
+        }
+
+        /// <summary>
+        /// Trial extension: <see cref="MovesAfter"/> with what the fight under way has shown so far, for the journal opened
+        /// in the middle of it.
+        /// </summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> MovesDuring(IReadOnlyList<BattleEvent> history)
+        {
+            IReadOnlyDictionary<string, IReadOnlyList<string>> known = MovesAfter(_fought.Count);
+            return known == null || !_fighting ? known
+                : new MoveSight(HandIn.Encounter.Fights[Index].EnemyIds, known).Read(history).Known;
         }
 
         /// <summary>
@@ -323,7 +383,9 @@ namespace Exploration.Bridge
             _fought.Add(new FoughtBattle(HandIn.Encounter.Fights[Index], finished, history.ToList()));
             var carried = BattleCore.Chain.Carry(finished);
             _hp = carried.Hp;
-            _stamina = carried.Stamina;
+            // What the map left only sets how a command battle opens (command_battle_v1 §3); spending there leaves the map's as it was.
+            if (HandIn.Commands == null) _stamina = carried.Stamina;
+            _items = finished.Items;
         }
 
         /// <summary>HP after the last fight (0 when it was lost), or the HP handed in before any fight.</summary>

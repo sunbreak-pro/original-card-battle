@@ -1,6 +1,6 @@
-// The field's effects (DepictionFx, docs/BATTLE_SCENE.md §6b, battle-views §2.4): the blows (斬 arc, 突 line + impact, 払
-// band + motes, 打 ripple), the grammar marks (盾 ring, 型 crest + light, 気 sigil), the trait accent, the burst, the floating
-// numbers and words (dressed as the DS FloatNum, placed under the badges and the floats on screen, on runPaced), the
+// The field's effects (DepictionFx, docs/BATTLE_SCENE.md §6b, battle-views §2.4): the blows (their shapes are StrikeCut's, not
+// the JS's), the grammar marks (盾 ring, 型 crest + light, 気 sigil), the trait accent, the burst, the floating
+// numbers and words (placed under the badges and the floats on screen, on runPaced), the
 // shield block (whole or breaking) and the ghosts (a card to its pile, the discard sheet onto the draw pile). Layers fx and
 // float. Port of scenes/battle/field/fx.js.
 //
@@ -8,21 +8,14 @@
 // FlyGhostTo / SlideDiscardOntoDraw) on the scene's clock. Strength comes in as the 1..4 tier the script decided; the shape
 // as the system the script wrote. Every length is the nominal ms (EffectCatalog at ×1.25), run by env.clock, so the battle
 // speed, 演出短縮 and fast-forward stretch it. Looks: the shapes are Unity's (ProceduralArt sprites as CSS); the floating
-// numbers wear the design system's FloatNum (battle-visual-v1 §5.5: a black 80% tag, an icon with every number, HP in the
-// HP ink, Guard in the Guard colour) at the size DepictionFx.NumberFont gives the tier.
+// numbers and words are bare, with a dark edge (battle-visual-v1 §5.5), at the size DepictionFx.NumberFont gives the tier.
 //
 // How the DOM becomes uGUI here:
 // - piece(): a div with a UiNode (its box in stage px, its CSS transform, its opacity); its CSS background, the SVGs inside
 //   it and its filter are kit graphics laid over its box as children, so the node's transform and opacity carry them.
-// - svg(): the SVG elements (ringSvg, the slash arc, the shield) are PathGraphic layers with the same paths, strokes,
-//   gradients and dashes; `pathLength` 1000 becomes the arc's measured length.
-// - filter: drop-shadow() (no general form in the kit): on the SVGs, the kit's stroke / fill shadow of each painted layer,
-//   weighted by that layer's share of the content's alpha; on the gradient bands (突, 払), a graphic under the band whose
-//   alpha is the band's alpha blurred with the Gaussian of σ = the blur (Blur.SigmaOfDropShadow) — exact for the bands'
-//   separable alpha (DropShadowOf below).
-// - mask-image (払's band, which the kit parses but does not draw): the band's paint times the mask's alpha (MaskedPaint);
-//   CSS masks after the filter and only inside the border box, so the band's drop-shadow is masked too and cut at its box.
-// - The float tags are the DS FloatNum rules (Ocb.Float*Css) cascaded with field.css's float rules in specificity order.
+// - svg(): the SVG elements (ringSvg, the shield) are PathGraphic layers with the same paths, strokes and gradients.
+// - filter: drop-shadow() (no general form in the kit): the kit's stroke / fill shadow of each painted layer, weighted by that
+//   layer's share of the content's alpha.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -55,7 +48,7 @@ namespace Trial.Battle
     // js: scenes/battle/field/fx.js:327
     public sealed class FxStrikeArgs
     {
-        /// <summary>colorName: the token ('ink' for the player's blow, 'violet' for an enemy's).</summary>
+        /// <summary>colorName: the token of the light's colour ('amber' for the player's blow, 'violet' for an enemy's; the wall's is 'ink').</summary>
         public string ColorName = "ink";
         /// <summary>tier: Cue.Intensity (clamped 1..4, default 2).</summary>
         public int Tier = 2;
@@ -63,6 +56,10 @@ namespace Trial.Battle
         public bool TowardLeft;
         public StrikeSystem System;
         public float Ms;
+        /// <summary>It lands at once and only its light plays (a figure pushed into a wall).</summary>
+        public bool Landed;
+        /// <summary>The blade comes from below (TechniqueMotions.Upward).</summary>
+        public bool Upward;
         /// <summary>room: field.js blowRoom (null: no limit).</summary>
         public BlowRoom? Room;
         /// <summary>half: the struck body's half width (0 = 50).</summary>
@@ -150,9 +147,8 @@ namespace Trial.Battle
         // js: scenes/battle/field/fx.js:55
         private const string ShieldCrack = "M33 3 L29 17 L36 29 L30 43 L35 56 L32 69";
         // js: scenes/battle/field/fx.js:56
-        private const float ShieldPartDx = 16f;
-        private const float ShieldPartDy = 12f;
-        private const float ShieldPartDeg = 14f;
+        private const float ShieldPartDx = 52f, ShieldPartDy = 46f, ShieldPartDeg = 34f, ShieldCarry = 22f;
+        private const float ShieldCrackMs = 40f, ShieldPartMs = 320f;
 
         /// <summary>The played card's ghost (o.card): the card is 216 wide (battle-visual-v1 §6), shrunk to the ghost; it starts at 90 %.</summary>
         // js: scenes/battle/field/fx.js:59
@@ -160,9 +156,6 @@ namespace Trial.Battle
         // js: scenes/battle/field/fx.js:60
         private const float GhostCardAlpha = 0.9f;
 
-        /// <summary>The 打 ring's line as a share of its size (scene choice, review 17; Unity's sprite gave a tenth).</summary>
-        // js: scenes/battle/field/fx.js:88
-        private const float RippleLine = 0.04f;
         /// <summary>Review 17: the lines of the rings that read as light, not as prototype sprites (px at tier 2, MARK_SCALE 1).</summary>
         // js: scenes/battle/field/fx.js:90
         private const float RingLineStand = 4f;
@@ -172,31 +165,19 @@ namespace Trial.Battle
 
         // ---- the CSS of the floats (field.css:99-110; the DS rules are Ocb.Float*Css, bundle.css:159-163) ----------------
 
-        /// <summary>field.css:99 <c>.ocbg-battle .ocbg-battle-float.is-word, .ocbg-battle .ocbg-battle-float.is-miss</c></summary>
-        private const string FloatWordCss = "padding: 0 10px;";
-        /// <summary>field.css:105 <c>.ocbg-battle .ocbg-battle-float</c></summary>
-        private const string FloatSceneCss = "position: absolute; z-index: 1; will-change: transform, opacity;";
-        /// <summary>field.css:106 <c>.ocbg-battle .ocbg-battle-float b</c></summary>
-        private const string FloatSceneBCss = "font-family: var(--font-mono); font-weight: 700; white-space: nowrap;";
-        /// <summary>field.css:107 <c>.ocbg-battle .ocbg-battle-float b.is-word</c></summary>
-        private const string FloatSceneBWordCss = "font-family: var(--font-body);";
-        /// <summary>field.css:108 <c>.ocbg-battle .ocbg-battle-float.is-miss b</c></summary>
-        private const string FloatSceneMissBCss = "font-family: var(--font-body); color: var(--ink); text-decoration: line-through 3px var(--miss);";
-        /// <summary>field.css:109 <c>.ocbg-battle .ocbg-battle-float small</c></summary>
-        private const string FloatSceneSmallCss = "white-space: nowrap;";
-        /// <summary>field.css:113 <c>.ocbg-battle .ocbg-battle-float .ocbg-battle-float-side</c></summary>
-        private const string FloatSideCss = "font: 400 16px/1 var(--font-body); color: var(--ink); margin-left: 6px; white-space: nowrap;";
-        /// <summary>field.css:113: the side label's margin-left (a flex item margin).</summary>
-        private const float FloatSideMarginLeft = 6f;
+        /// <summary>field.css:105 <c>.ocbg-battle .ocbg-battle-float</c>, with the DS tag's row and none of its panel (battle-visual-v1 §5.5).</summary>
+        private const string FloatSceneCss = "position: absolute; z-index: 1; will-change: transform, opacity; display: flex; align-items: center; gap: 6px;";
+        /// <summary>field.css:108: a miss is struck through in this.</summary>
+        private const string MissToken = "miss";
+        private const float FloatEdge = 3f;
+        /// <summary>HP that comes back: its own green, since a red number is HP lost (battle-visual-v1 §2.1).</summary>
+        private static readonly Rgba HealInk = Rgba.Hex(0x9fe08a);
 
         /// <summary>field.css:91 <c>.ocbg-battle .ocbg-battle-ghost</c></summary>
         private const string GhostCss = "border-radius: var(--radius-panel); background: color-mix(in srgb, var(--ink) 55%, transparent);";
         /// <summary>field.css:94 <c>.ocbg-battle .ocbg-battle-sheet</c></summary>
         private const string SheetCss = "box-sizing: border-box; border-radius: var(--radius-plate); background: var(--card); border: var(--stroke-rule) solid var(--steel);";
 
-        /// <summary>fx.js dress: a cause and its number ("出血 −3", "Guard −2"); JS `\d` is ASCII.</summary>
-        // js: scenes/battle/field/fx.js:508
-        private static readonly Regex CauseAndNumber = new Regex(@"^(.*\S)\s+([+\-−]?[0-9]+)\z", RegexOptions.CultureInvariant);
         /// <summary>fx.js dress: a number alone.</summary>
         // js: scenes/battle/field/fx.js:509
         private static readonly Regex NumberOnly = new Regex(@"^[+\-−]?[0-9]+\z", RegexOptions.CultureInvariant);
@@ -215,7 +196,6 @@ namespace Trial.Battle
         private readonly HashSet<UiNode> _live = new HashSet<UiNode>();
         /// <summary>The floats on screen, oldest first: where each stands and where it is going (FLOAT_STACK_GAP).</summary>
         private readonly List<FloatRec> _floats = new List<FloatRec>();
-        private int _arcSeq;
         private int _shieldSeq;
 
         private FieldFx(BattleViewEnv env)
@@ -316,12 +296,11 @@ namespace Trial.Battle
 
         // ---- blows (DepictionFx.Strike) ------------------------------------------------------------
 
-        /// <summary>A blow's reach: `near` px toward the striker, `far` px past the chest, and (斬) its natural length.</summary>
+        /// <summary>A blow's reach: `near` px toward the striker, `far` px past the chest.</summary>
         private struct Reach
         {
             public float Near;
             public float Far;
-            public float Natural;
         }
 
         /// <summary>
@@ -342,282 +321,64 @@ namespace Trial.Battle
             };
         }
 
-        /// <summary>
-        /// 突 (§5.3 「一直線の閃きと点の衝撃」): one straight line of light arriving from the striker's side — a bright core in a
-        /// soft glow, tapered at its tail — drawn out to `far` past the chest over the first part of `ms` (linear), and a point
-        /// of impact flaring where it meets the body (the chest's edge toward the striker) as the line lands.
-        /// </summary>
-        // js: scenes/battle/field/fx.js:151
-        private Promise Thrust(StagePoint at, string colorName, bool towardLeft, Reach reach, float thickness, float ms)
-        {
-            int dir = towardLeft ? -1 : 1;
-            float x0 = at.X - dir * reach.Near;
-            float x1 = at.X + dir * reach.Far;
-            float len = Math.Abs(x1 - x0);
-            float h3 = thickness * 3f;
-            UiNode el = Piece(LayerFx, "ocbg-battle-streak is-thrust", new StagePoint((x0 + x1) / 2f, at.Y), len, h3);
-            string tail = towardLeft ? "90deg" : "270deg";
-            // filter: drop-shadow(0 0 6px tok(c, .8)) of the two bands below (under them).
-            float[] fs = { 0f, 0.6f, 0.7f, 1f };   // the stops of both bands (between them the alpha is smooth: the blur keeps it)
-            var glowX = new List<(float, float)>();
-            var coreX = new List<(float, float)>();
-            foreach (float f in fs)
-            {
-                float ag = Ramp1(f, (0f, 0.35f), (0.6f, 0.2f), (1f, 0f));
-                float ac = Ramp1(f, (0f, 1f), (0.7f, 0.95f), (1f, 0f));
-                float x = towardLeft ? f * len : (1f - f) * len;   // the gradient line runs from the head (0 %) to the tail
-                glowX.Add((x, ag));
-                coreX.Add((x, 1f - (1f - ac) * (1f - ag) - ag));   // what the core adds over the glow in its rows
-            }
-            glowX.Sort((a, b) => a.Item1.CompareTo(b.Item1));
-            coreX.Sort((a, b) => a.Item1.CompareTo(b.Item1));
-            DropShadowOf(el.Rect, len, h3, 6f, Col(colorName, 0.8f), null,
-                (glowX, new List<(float, float)> { (0f, 1f), (h3, 1f) }),
-                (coreX, new List<(float, float)> { (thickness, 1f), (thickness * 2f, 1f) }));
-            // background: <core> center / 100% th no-repeat, <glow> center / 100% 3th no-repeat (the first layer on top)
-            GradientGraphic.Css(el.Rect, "linear-gradient(" + tail + ", " + FieldArt.Tok(colorName, 0.35f) + " 0%, " + FieldArt.Tok(colorName, 0.2f) + " 60%, transparent 100%)",
-                0f, 0f, len, h3, false, "background glow");
-            GradientGraphic.Css(el.Rect, "linear-gradient(" + tail + ", " + FieldArt.Tok(colorName, 1f) + " 0%, " + FieldArt.Tok(colorName, 0.95f) + " 70%, transparent 100%)",
-                0f, (h3 - thickness) / 2f, len, thickness, false, "background core");
-            el.SetOrigin(towardLeft ? 1f : 0f, 0.5f);
-            el.SetTransform(0f, 0f, 0f, 1f, 0f);   // scaleX(0)
-            float lineMs = Math.Max(1f, ms * 0.6f);
-            var hit = new StagePoint(at.X - dir * ImpactIn, at.Y);
-            return Clock.Run(lineMs, Ease.Linear, t => { if (el) el.SetTransform(0f, 0f, Fix(t, 3), 1f, 0f); }).Then(() =>
-            {
-                Impact(hit, colorName, 70f, Math.Max(1f, ms - lineMs) + 80f).Forget();
-                FadeAndDrop(el, 180f).Forget();
-            });
-        }
-
-        /// <summary>The point of impact: a small hard flash that grows and fades (beside the flow).</summary>
-        // js: scenes/battle/field/fx.js:172
-        private Promise Impact(StagePoint at, string colorName, float size, float ms)
-        {
-            UiNode el = Piece(LayerFx, "ocbg-battle-impact", at, size, size);
-            GradientGraphic.Css(el.Rect, "radial-gradient(closest-side, " + FieldArt.Tok("ink", 1f) + " 0%, " + FieldArt.Tok(colorName, 0.9f) + " 35%, " + FieldArt.Tok(colorName, 0f) + " 100%)",
-                0f, 0f, size, size, false, "background");
-            el.Scale = 0.4f;
-            return Clock.Run(ms, Ease.Out, t =>
-            {
-                if (!el) return;
-                el.SetTransform(0f, 0f, Fix(Lerp(0.4f, 1.2f, t), 3), Fix(Lerp(0.4f, 1.2f, t), 3), 0f);
-                el.Opacity = Fix(1f - t * t, 3);
-            }).Then(() => Drop(el));
-        }
-
-        /// <summary>
-        /// 斬 (§5.3 「弧を描く刃の光。相手の胸を横切る」; review 19): an arc of blade light swept across the chest from high on the
-        /// striker's side to low past it — a soft glow under a bright core, revealed along the arc over `ms` (out), its ends
-        /// thin. The arc's span keeps to the blow's reach.
-        /// </summary>
-        // js: scenes/battle/field/fx.js:188
-        private Promise Slash(StagePoint at, string colorName, bool towardLeft, Reach reach, float thickness, float ms)
-        {
-            int dir = towardLeft ? -1 : 1;
-            float R = Math.Max(60f, Math.Min(reach.Natural * 0.42f, Math.Min(reach.Near / 0.85f, reach.Far / 0.85f)));
-            float w = R * 2f + thickness * 4f;
-            float ht = R * 1.6f + thickness * 4f;
-            UiNode el = Piece(LayerFx, "ocbg-battle-arc", at, w, ht);
-            float cx = w / 2f;
-            float cy = ht / 2f;
-            // From upper-near to lower-far, the chord through the chest, bowing a little up and away from the striker (the
-            // swing's path): a radius of 1.8 × the half chord keeps the bow to about a sixth of it.
-            float sx = cx - dir * R * 0.85f;
-            float sy = cy - R * 0.38f;
-            float ex = cx + dir * R * 0.85f;
-            float ey = cy + R * 0.62f;
-            int sweep = dir > 0 ? 1 : 0;
-            float rr = (float)Math.Sqrt((ex - sx) * (ex - sx) + (ey - sy) * (ey - sy)) * 0.9f;
-            string d = "M" + F1(sx) + " " + F1(sy) + " A" + F1(rr) + " " + F1(rr) + " 0 0 " + sweep + " " + F1(ex) + " " + F1(ey);
-            string id = "ocbgArc" + (++_arcSeq);
-            PathGraphic s2 = PathGraphic.Make(el.Rect, 0f, 0f, w, ht, "ocbg-battle-fx-svg " + id);
-            PathData pd = PathData.Parse(d);
-            // <linearGradient gradientUnits="userSpaceOnUse" x1 y1 x2 y2> along the chord
-            // x1 / y1 / x2 / y2 are set from the numbers themselves (setAttribute(String(sx))), not toFixed(1) as the path is.
-            LinearGradient grad = LinearGradient.Points(new Vec2(sx, sy), new Vec2(ex, ey),
-                GradientStop.At(Col(colorName, 0f), 0f),
-                GradientStop.At(Col(colorName, 0.95f), 0.35f),
-                GradientStop.At(Col(colorName, 1f), 0.8f),
-                GradientStop.At(Col(colorName, 0.2f), 1f));
-            // pathLength 1000 / stroke-dasharray "1000 1000" / stroke-dashoffset 1000: in user units, the arc's own length.
-            float total = 0f;
-            foreach (Polyline line in Flatten.Run(pd, Affine.Identity)) total += line.Length;
-            if (!(total > 0f)) total = 1f;
-            float[] dash = { total, total };
-            float glowW = thickness * 2.6f;
-            float coreW = Math.Max(3f, thickness * 0.9f);
-            // filter: drop-shadow(0 0 8px tok(c, .7)) of the svg, under all three strokes: the glow's band (.35 of the alpha)
-            // and the core's (the rest of it, where the core and the edge lie).
-            Rgba shadow = Col(colorName, 0.7f);
-            s2.Add(ShadowOnlyStroke(pd, glowW, dash, total, shadow.MulAlpha(0.35f)));
-            s2.Add(ShadowOnlyStroke(pd, coreW, dash, total, shadow.MulAlpha(0.65f)));
-            var glow = new PathLayer { Stroke = new SolidPaint(Col(colorName, 0.35f)), StrokeStyle = new StrokeStyle(glowW, Cap.Round, Join.Miter, dash, total) };
-            glow.Paths.Add(pd);
-            var core = new PathLayer { Stroke = grad, StrokeStyle = new StrokeStyle(coreW, Cap.Round, Join.Miter, dash, total) };
-            core.Paths.Add(pd);
-            var edge = new PathLayer { Stroke = new SolidPaint(Col("ink", 0.9f)), StrokeStyle = new StrokeStyle(Math.Max(1.5f, thickness * 0.3f), Cap.Round, Join.Miter, dash, total) };
-            edge.Paths.Add(pd);
-            s2.Add(glow);
-            s2.Add(core);
-            s2.Add(edge);
-            s2.DashOffset = total;
-            return Clock.Run(ms, Ease.Out, t =>
-            {
-                if (s2) s2.DashOffset = Fix(total * (1f - t), 1);
-            }).Then(() => { FadeAndDrop(el, 200f).Forget(); });
-        }
-
-        /// <summary>
-        /// 払 (§5.3 「横に広い帯が薙ぐ」, 飾りの変数「粒子の量」; review 19): a wide band of light swept across the chest from the
-        /// striker's side — soft edges, a bright core line, a lit leading edge — that stops a little past the body, throwing a
-        /// few motes behind its front as it goes.
-        /// </summary>
-        // js: scenes/battle/field/fx.js:237
-        private Promise Sweep(StagePoint at, string colorName, string coreName, bool towardLeft, Reach reach, float thickness, float ms)
-        {
-            int dir = towardLeft ? -1 : 1;
-            float x0 = at.X - dir * reach.Near;
-            float x1 = at.X + dir * reach.Far;
-            float len = Math.Abs(x1 - x0);
-            float tilt = towardLeft ? 6f : -6f;
-            UiNode el = Piece(LayerFx, "ocbg-battle-band", new StagePoint((x0 + x1) / 2f, at.Y), len, thickness);
-            string background = "linear-gradient(180deg, transparent 0%, " + FieldArt.Tok(colorName, 0.55f) + " 30%, " + FieldArt.Tok(coreName, 0.95f) + " 47%, "
-                                + FieldArt.Tok("ink", 0.95f) + " 50%, " + FieldArt.Tok(coreName, 0.95f) + " 53%, " + FieldArt.Tok(colorName, 0.55f) + " 70%, transparent 100%)";
-            string mask = "linear-gradient(" + (towardLeft ? "270deg" : "90deg") + ", transparent 0%, #000 22%, #000 100%)";
-            // filter: drop-shadow(0 0 8px tok(c, .75)) of the band (its gradient's alpha down, the whole box across), blurred,
-            // under it; the mask then takes the band and its light alike, and nothing shows past the band's box (CSS paints
-            // filter, then mask; mask-clip border-box). Left to the browser's order, the light reads as a soft fill of the
-            // band's clear top and bottom rows, cut at its edges, not as a halo round it.
-            var bandY = new List<(float, float)>
-            {
-                (0f, 0f), (0.3f * thickness, 0.55f), (0.47f * thickness, 0.95f), (0.5f * thickness, 0.95f), (0.53f * thickness, 0.95f),
-                (0.7f * thickness, 0.55f), (thickness, 0f),
-            };
-            List<(float, float)> maskX = towardLeft
-                ? new List<(float, float)> { (0f, 1f), (0.78f * len, 1f), (len, 0f) }
-                : new List<(float, float)> { (0f, 0f), (0.22f * len, 1f), (len, 1f) };
-            DropShadowOf(el.Rect, len, thickness, 8f, Col(colorName, 0.75f), maskX, (new List<(float, float)> { (0f, 1f), (len, 1f) }, bandY));
-            Paint bandPaint(RectF box) => new MaskedPaint(
-                global::Trial.Geometry.Css.Image(background).Resolve(box),
-                global::Trial.Geometry.Css.Image(mask).Resolve(box));
-            GradientGraphic.Make(el.Rect, 0f, 0f, len, thickness, "background").SetPaint(bandPaint);
-            el.SetOrigin(towardLeft ? 1f : 0f, 0.5f);
-            UiNode front = Piece(LayerFx, "ocbg-battle-band-front", new StagePoint(x0, at.Y), 14f, thickness * 1.6f);
-            GradientGraphic.Css(front.Rect, "radial-gradient(closest-side, " + FieldArt.Tok("ink", 1f) + ", " + FieldArt.Tok(coreName, 0.8f) + " 45%, " + FieldArt.Tok(colorName, 0f) + ")",
-                0f, 0f, 14f, thickness * 1.6f, false, "background");
-            var motes = new List<UiNode>();
-            const int Motes = 7;
-            el.SetTransform(0f, 0f, 0f, 1f, tilt);   // rotate(tilt) scaleX(0)
-            return Clock.Run(ms, Ease.Out, t =>
-            {
-                if (el) el.SetTransform(0f, 0f, Fix(t, 3), 1f, tilt);
-                float fx0 = x0 + (x1 - x0) * t;
-                if (front)
-                {
-                    front.X = Fix(fx0 - 7f, 1);
-                    front.Y = Fix(at.Y + (float)Math.Tan(tilt * Math.PI / 180.0) * (fx0 - (x0 + x1) / 2f) * -1f - thickness * 0.8f, 1);
-                }
-                while (motes.Count < (int)Math.Floor(t * Motes))
-                {
-                    int k = motes.Count;
-                    UiNode m = Piece(LayerFx, "ocbg-battle-mote", new StagePoint(fx0, at.Y + ((k % 3) - 1) * thickness * 0.35f), 5f, 5f);
-                    BoxGraphic.Make(m.Rect, "background: " + FieldArt.Tok(k % 2 != 0 ? coreName : "ink", 0.95f) + "; border-radius: 50%;", 0f, 0f, 5f, 5f, "background");
-                    motes.Add(m);
-                    float mx = fx0;
-                    float my = at.Y + ((k % 3) - 1) * thickness * 0.35f;
-                    float vx = -dir * (18f + 6f * (k % 3));
-                    float vy = -10f - 4f * (k % 2);
-                    Clock.Run(320f, Ease.Out, q =>
-                    {
-                        if (!m) return;
-                        m.X = Fix(mx + vx * q - 2.5f, 1);
-                        m.Y = Fix(my + vy * q - 2.5f, 1);
-                        m.Opacity = Fix(1f - q, 3);
-                    }).Then(() => Drop(m)).Forget();
-                }
-            }).Then(() =>
-            {
-                FadeAndDrop(front, 120f).Forget();
-                FadeAndDrop(el, 200f).Forget();
-            });
-        }
-
-        /// <summary>
-        /// Ripple (打). Review fix (a look call): the blow lands where it meets the body — the chest's edge toward the striker,
-        /// IMPACT_IN px in — as a thin ring snapping open there (0.3 → 1, its inside clear) and five short spikes thrown out the
-        /// way the blow travels (±50°), so it reads as a weight arriving from one side. The sizes stay Unity's (the ring is
-        /// half the disc, the spikes a third of it).
-        /// </summary>
+        /// <summary>The point of a blow lies this far in front of the chest.</summary>
         // js: scenes/battle/field/fx.js:288
         private const float ImpactIn = 36f;
-        // js: scenes/battle/field/fx.js:289
-        private static readonly float[] Spikes = { -50f, -25f, 0f, 25f, 50f };
 
-        // js: scenes/battle/field/fx.js:290
-        private Promise Ripple(StagePoint at, string colorName, float size, float ms, bool towardLeft)
-        {
-            int dir = towardLeft ? -1 : 1;
-            var hit = new StagePoint(at.X - dir * ImpactIn, at.Y);
-            float ringSize = size * 0.5f;
-            UiNode ring = Piece(LayerFx, "ocbg-battle-ripple", hit, ringSize, ringSize);
-            // §6b 「a thin ring」 (review 17: at Unity's sprite line it was 13 px, flat): an even line with a soft light.
-            RingSvg(ring.Rect, ringSize, ringSize, Math.Max(3f, ringSize * RippleLine), Col(colorName, 0.9f), 6f);
-            ring.Scale = 0.3f;
-            float len = size / 3f;
-            var spikes = new List<(UiNode El, float A)>();
-            foreach (float deg in Spikes)
-            {
-                float a = towardLeft ? 180f - deg : deg;
-                UiNode el = Piece(LayerFx, "ocbg-battle-spike", hit, len, 5f);
-                el.Place(hit.X, hit.Y - 2.5f);
-                BoxGraphic.Make(el.Rect, "background: linear-gradient(90deg, " + FieldArt.Tok(colorName, 0.95f) + ", transparent); border-radius: 3px;",
-                    0f, 0f, len, 5f, "background").NodeScaleHint = 1f;   // meshed at scaleX(0): feather of the settled bar
-                el.SetOrigin(0f, 0.5f);
-                RotateTranslateScaleX(el, a, Fix(ringSize * 0.15f, 1), 0f);
-                spikes.Add((el, a));
-            }
-            return Clock.Run(ms, Ease.Out, t =>
-            {
-                float k = Fix(Lerp(0.3f, 1f, t), 3);
-                if (ring) ring.SetTransform(0f, 0f, k, k, 0f);
-                foreach ((UiNode El, float A) sp in spikes)
-                    if (sp.El) RotateTranslateScaleX(sp.El, sp.A, Fix(ringSize * (0.15f + 0.3f * t), 1), Fix(t, 3));
-            }).Then(() =>
-            {
-                FadeAndDrop(ring, 180f).Forget();
-                foreach ((UiNode El, float A) sp in spikes) FadeAndDrop(sp.El, 140f).Forget();
-            });
-        }
+        /// <summary>The piece around a blow, only so large that it is never culled while its light shows: the light may leave it.</summary>
+        private const float CutBox = 400f;
 
-        /// <summary>DepictionFx.Strike: the blow's shape by system at the chest `at`, drawn in `a.Ms`.</summary>
+        /// <summary>
+        /// The blow's shape by system at the chest `at`: 斬 a crescent, 突 a needle, 払 a wide low crescent, 打 a front of air, each
+        /// with a flash and sparks where it lands (StrikeCut). The promise ends as it lands, `a.Ms` in; the light runs out beside the flow.
+        /// </summary>
         /// <remarks>
-        /// 斬 an arc, 突 one straight line and its point of impact, 払 a wide band, 打 a ripple where it lands. `towardLeft` when
-        /// the blow travels right to left (the enemy's). `room` / `half` (review 19): how far it may reach beside the struck
+        /// `TowardLeft` when the blow travels right to left (the enemy's). `Room` / `Half`: how far it may reach beside the struck
         /// figure (field.js blowRoom) and that body's half width, so it reads as a hit on that figure alone.
         /// </remarks>
         // js: scenes/battle/field/fx.js:327
         public Promise Strike(StagePoint at, FxStrikeArgs a)
         {
             if (a == null) a = new FxStrikeArgs();
-            string colorName = a.ColorName ?? "ink";
             float length = SlashLength[Idx(a.Tier)];
-            float thickness = SlashThickness[Idx(a.Tier)];
-            switch (a.System)
-            {
-                case StrikeSystem.Thrust:
-                    return Thrust(at, colorName, a.TowardLeft, ReachOf(a.TowardLeft, length * 0.85f, a.Room, a.Half), Math.Max(4f, thickness * 0.45f), a.Ms);
-                case StrikeSystem.Sweep:
-                    return Sweep(at, colorName, colorName == "violet" ? "phosphor" : colorName, a.TowardLeft, ReachOf(a.TowardLeft, length * 0.7f, a.Room, a.Half), thickness * 2.4f, a.Ms);
-                case StrikeSystem.Strike:
-                    return Ripple(at, colorName, length * 0.7f, a.Ms, a.TowardLeft);
-                default:
-                {
-                    Reach r = ReachOf(a.TowardLeft, length, a.Room, a.Half);
-                    r.Natural = length;
-                    return Slash(at, colorName, a.TowardLeft, r, thickness, a.Ms);
-                }
-            }
+            Reach r = ReachOf(a.TowardLeft, length * (a.System == StrikeSystem.Thrust ? 0.85f : a.System == StrikeSystem.Sweep ? 0.7f : 1f), a.Room, a.Half);
+            UiNode el = Piece(LayerFx, "ocbg-battle-strike", at, CutBox, CutBox);
+            var cut = new StrikeCut(a.System, new StagePoint(CutBox / 2f, CutBox / 2f), a.TowardLeft, r.Near, r.Far, length, SlashThickness[Idx(a.Tier)], a.Landed ? 0f : a.Ms, a.Upward);
+            Play(el, Col(a.ColorName ?? "ink"), a.ColorName == "violet" ? CutWhiteCold : CutWhiteWarm, cut.Build, cut.TotalMs).Forget();
+            return Clock.Wait(a.Ms);
+        }
+
+        /// <summary>Water thrown up from the floor at `feet`; the promise ends in `ms`, and the drops fall beside the flow.</summary>
+        public Promise Splash(StagePoint feet, float ms)
+        {
+            const float w = StrikeCut.SplashW, h = StrikeCut.SplashH;
+            UiNode el = Piece(LayerFx, "ocbg-battle-splash", new StagePoint(feet.X, feet.Y - h / 2f), w, h);
+            StrikeCutView view = StrikeCutView.Make(el.Rect, w, h, Water, Rgba.Hex(0xffffff), (t, mesh) => StrikeCut.BuildSplash(new StagePoint(w / 2f, h), t, mesh));
+            Clock.Run(StrikeCut.SplashMs, Ease.Linear, t => { if (view) view.Show(t * StrikeCut.SplashMs); }).Then(() => Drop(el)).Forget();
+            return Clock.Wait(ms);
+        }
+
+        /// <summary>The drops' colour in the prototype (command-battle/game/water.js, spray).</summary>
+        private static readonly Rgba Water = Rgba.Hex(0x93dcd8);
+
+        /// <summary>A blade of the player's flies from his hand to the enemy.</summary>
+        public Promise Dart(StagePoint from, StagePoint to, float ms)
+        {
+            var mid = new StagePoint((from.X + to.X) / 2f, (from.Y + to.Y) / 2f);
+            float w = Math.Abs(to.X - from.X) + CutBox, h = Math.Abs(to.Y - from.Y) + CutBox;
+            StagePoint In(StagePoint p) => new StagePoint(p.X - mid.X + w / 2f, p.Y - mid.Y + h / 2f);
+            UiNode el = Piece(LayerFx, "ocbg-battle-dart", mid, w, h);
+            StrikeCutView view = StrikeCutView.Make(el.Rect, w, h, Col("amber"), CutWhiteWarm, (t, mesh) => StrikeCut.BuildDart(In(from), In(to), t, mesh));
+            return Clock.Run(ms, Ease.Linear, t => { if (view) view.Show(t); }).Then(() => Drop(el));
+        }
+
+        /// <summary>The white a blow's light rises to: warm on the player's side (as the light behind his blade), cold on the enemy's, icy off a Guard.</summary>
+        private static readonly Rgba CutWhiteWarm = Rgba.Bytes(255, 251, 242), CutWhiteCold = Rgba.Bytes(245, 237, 255), CutWhiteGuard = Rgba.Bytes(237, 250, 255);
+
+        private Promise Play(UiNode el, Rgba tone, Rgba white, Action<float, CutMesh> build, float ms)
+        {
+            StrikeCutView view = StrikeCutView.Make(el.Rect, CutBox, CutBox, tone, white, build);
+            return Clock.Run(ms, Ease.Linear, t => { if (view) view.Show(t * ms); }).Then(() => Drop(el));
         }
 
         // ---- the shapes of the other systems (DepictionFx.Mark, §5.3) ------------------------------
@@ -821,85 +582,37 @@ namespace Trial.Battle
         // ---- floating text (DepictionFx.FloatText, dressed as the DS FloatNum) ------------------------
 
         /// <summary>
-        /// What a float says and how it is dressed. A number alone, or a cause and a number ("出血 -3", "Guard −2"), wears an icon
-        /// by its role; anything else is a word on the tag. `plain` keeps the text whole as a word, with no icon: a fired trait's
-        /// line ("間合い2以上 +3") is a cue, not an HP or Guard number. Built in layer.float (appended last).
+        /// A float is its number or its word, with a dark edge and no panel or label (battle-visual-v1 §5.5, 2026-12-31
+        /// Koudai-san; the JS wears the DS FloatNum tag); the Guard gained has its shield in the sign's place. Red is HP lost, on either side. Built in layer.float (appended last).
         /// </summary>
         // js: scenes/battle/field/fx.js:507
-        private UiNode DressFloat(string text, FxRole role, float fontSize, bool struck, bool plain, string side)
+        private UiNode DressFloat(string text, FxRole role, float fontSize, bool struck, bool plain, string icon)
         {
-            Match m = plain ? null : CauseAndNumber.Match(text);
-            if (m != null && !m.Success) m = null;
-            bool numberOnly = !plain && NumberOnly.IsMatch(text);
-            bool isNumber = numberOnly || m != null;
-            string main = numberOnly ? text : m != null ? m.Groups[2].Value : text;
-            string label = !numberOnly && m != null ? m.Groups[1].Value : "";
-            string kind = "word";
-            string ink = "ink";
-            string iconName = null;
-            if (struck || role == FxRole.Whiff)
+            bool number = !plain && !struck && NumberOnly.IsMatch(text);
+            Rgba ink;
+            switch (role)
             {
-                kind = "miss";
+                case FxRole.Guard: ink = Col("guard"); break;
+                case FxRole.Heal: ink = HealInk; break;
+                case FxRole.Warm: ink = Col("amber"); break;
+                case FxRole.Ink2:
+                case FxRole.Whiff: ink = Col("ink-muted"); break;
+                case FxRole.Omen: ink = number ? DsTokens.ReachRed : Col("phosphor"); break;
+                default: ink = Col("ink"); break;
             }
-            else if (isNumber && (role == FxRole.Ink || role == FxRole.Omen || role == FxRole.White))
+            RectTransform rt = Ocb.El(LayerFloat, "ocbg-battle-float" + (number ? "" : " is-word"), FloatSceneCss);
+            if (icon != null) Ocb.EdgedIcon(rt, icon, fontSize, ink, FloatEdge);
+            TextStyle style = number ? Ocb.EdgedNumber(fontSize, FloatEdge, ink) : Ocb.EdgedWord(fontSize, ink);
+            if (struck)
             {
-                kind = "hp"; ink = "hp-text"; iconName = "heart";
+                style.Decoration = DecorationLine.LineThrough;
+                style.DecorationColor = Col(MissToken);
+                style.DecorationThickness = 3f;
             }
-            else if (isNumber && role == FxRole.Heal)
-            {
-                kind = "hp"; ink = "hp-text"; iconName = "heal";
-            }
-            else if (role == FxRole.Guard)
-            {
-                kind = "guard"; ink = "guard"; iconName = isNumber ? "shield" : null;
-            }
-            else if (role == FxRole.Warm)
-            {
-                ink = "amber";
-            }
-            else if (role == FxRole.Ink2)
-            {
-                ink = "ink-muted";
-            }
-            else if (role == FxRole.Omen)
-            {
-                ink = "phosphor";
-            }
-            // h('div', { class: 'ocb-float ocbg-battle-float is-' + kind })
-            string boxCss = Ocb.FloatCss + (kind == "word" || kind == "miss" ? FloatWordCss : "") + FloatSceneCss;
-            RectTransform rt = Ocb.El(LayerFloat, "ocb-float ocbg-battle-float is-" + kind, boxCss);
-            UiNode el = UiNode.Of(rt);
-            if (iconName != null)
-            {
-                float k = JsRound(fontSize * 0.62f);
-                // opts = iconName === 'shield' ? { fill: 'var(--guard)', fillOpacity: 0.2 } : undefined
-                if (iconName == "shield") Ocb.Icon(rt, iconName, k, Col(ink), Col("guard"), 0.2f);
-                else Ocb.Icon(rt, iconName, k, Col(ink));
-            }
-            bool wordClass = !isNumber && !struck;   // b.classList.add('is-word')
-            // The cascade of the b (specificity, then source order): the DS b, the scene's b, the DS .is-guard / .is-miss b,
-            // the scene's b.is-word and .is-miss b, then the inline font-size / line-height / color.
-            string bCss = Ocb.FloatCss + Ocb.FloatBCss + FloatSceneBCss
-                          + (kind == "guard" ? Ocb.FloatGuardBCss : "")
-                          + (kind == "miss" ? Ocb.FloatMissBCss : "")
-                          + (wordClass ? FloatSceneBWordCss : "")
-                          + (kind == "miss" ? FloatSceneMissBCss : "")
-                          + "font-size: " + Ocb.Num(fontSize) + "px; line-height: " + Ocb.Num(JsRound(fontSize * 1.1f)) + "px; color: " + FieldArt.Tok(ink) + ";";
-            // The text's own order (review fix: "Guard −3" read "−3 Guard"): a cause written before its number stays before it,
-            // as a small word between the icon and the number.
-            if (label.Length > 0)
-                Ocb.Text(rt, label, Ocb.TextOf(Ocb.FloatCss + Ocb.FloatSmallCss + FloatSceneSmallCss), "small ocbg-battle-float-cause");
-            TextMeshProUGUI b = Ocb.Text(rt, main, Ocb.TextOf(bCss), "b" + (wordClass ? " is-word" : ""));
-            // §5.0 「主数字 + 脇ラベル」 (review 19): a side label after the number in 16 px body ink — a fired trait's 「+5 間合い」,
-            // the wall's 「壁」.
-            if (!string.IsNullOrEmpty(side))
-            {
-                TextMeshProUGUI small = Ocb.Text(rt, side, Ocb.TextOf(Ocb.FloatCss + Ocb.FloatSmallCss + FloatSceneSmallCss + FloatSideCss), "small ocbg-battle-float-side");
-                FlexBox.Attrs(small.rectTransform).MarginL = FloatSideMarginLeft;
-            }
-            Ocb.Flow(rt, boxCss);
-            if (kind == "miss") TextDecor.FromStyle(b);   // text-decoration: line-through 3px var(--miss)
-            return el;
+            TextMeshProUGUI b = Ocb.Text(rt, text, style, "b");
+            Ocb.Flow(rt, FloatSceneCss);
+            if (struck) TextDecor.FromStyle(b);
+            return UiNode.Of(rt);
         }
 
         /// <summary>One float on screen: its span across, how far it has run, its pop and alpha, and the box it covers from now on.</summary>
@@ -923,42 +636,22 @@ namespace Trial.Battle
         public Promise FloatText(StagePoint at, string text, FxRole role, float fontSize, FloatOpts o = null)
         {
             if (o == null) o = new FloatOpts();
-            UiNode el = DressFloat(text ?? "", role, fontSize, o.Struck, o.Plain, o.Side ?? "");
-            // o.anchor (scene addition): 'left' / 'right' puts that edge of the tag on at.x (it grows away from it), so a tag
-            // can stand beside something without reaching over it; the middle otherwise.
-            float ax = o.Anchor == FloatAnchor.Left ? 0f : o.Anchor == FloatAnchor.Right ? -1f : -0.5f;
-            if (o.Anchor == FloatAnchor.Left || o.Anchor == FloatAnchor.Right) el.SetOrigin(o.Anchor == FloatAnchor.Left ? 0f : 1f, 0.5f);
+            UiNode el = DressFloat(text ?? "", role, fontSize, o.Struck, o.Plain, o.Icon);
             el.Place(at.X, at.Y);
-            el.SetTransform(0f, 0f, PopScale, PopScale, 0f, ax, -0.5f);   // translate(ax, -50%) scale(1.35)
+            el.SetTransform(0f, 0f, PopScale, PopScale, 0f, -0.5f, -0.5f);   // translate(-50%, -50%) scale(1.35)
             el.Z = 1;   // .ocbg-battle-float { z-index: 1 } (appended last: the newest of the raised)
             _live.Add(el);
             Placed pl = PlaceFloat(el, at, fontSize, o);
             float rise = pl.Rise;
             el.Place(pl.X, pl.Y0);
-            // o.followY (scene addition, review 16): a function giving the middle y of the float it stands beside; it rides at
-            // that height (its own rise is then 0), so a pair that started apart in time still reads side by side.
-            Func<float> followY = o.FollowY;
             var me = new FloatRec { X0 = pl.Sx0, X1 = pl.Sx1, T = 0f, Pop = PopScale, Alpha = 1f };
             me.Swept = () =>
             {
                 float hNow = pl.HalfS * me.Pop;
-                if (followY != null)
-                {
-                    // It rides with the float beside it: from where it is now up to that float's end (its rise at most).
-                    float c = followY();
-                    return (c - hNow - o.FollowRise * (1f - me.T), c + hNow);
-                }
                 float cNow = pl.Y0 - rise * me.T;
                 float cEnd = pl.Y0 - rise;
                 return (Math.Min(cNow - hNow, cEnd - pl.HalfS), Math.Max(cNow + hNow, cEnd + pl.HalfS));
             };
-            // o.onPlaced (scene addition): where it stands, settled — { x0, x1 } its span, y its start, yNow() its middle now
-            // (the HP number lines up beside a "Guard −n" tag and rides with it).
-            if (o.OnPlaced != null)
-            {
-                try { o.OnPlaced(new FloatSpan { X0 = pl.Sx0, X1 = pl.Sx1, Y = pl.Y0, Rise = pl.Rise, YNow = () => pl.Y0 - rise * me.T }); }
-                catch (Exception) { /* geometry only */ }
-            }
             _floats.Add(me);
             void ForgetFloat() => _floats.Remove(me);   // js: forget()
             // o.track (scene addition, review fix): a function giving the x of the figure the float is about; the float rides
@@ -986,9 +679,9 @@ namespace Trial.Battle
                         if (el) el.X = Fix(pl.X + dx, 1);
                     }
                 }
-                float up = followY != null ? pl.Y0 - followY() : rise * t;
+                float up = rise * t;
                 if (!el) return;
-                el.SetTransform(0f, -Fix(up, 1), Fix(pop, 3), Fix(pop, 3), 0f, ax, -0.5f);   // translate(ax, calc(-50% - up px)) scale(pop)
+                el.SetTransform(0f, -Fix(up, 1), Fix(pop, 3), Fix(pop, 3), 0f, -0.5f, -0.5f);   // translate(-50%, calc(-50% - up px)) scale(pop)
                 el.Opacity = alpha;
             }).Then(() => { ForgetFloat(); Drop(el); });
         }
@@ -1028,8 +721,7 @@ namespace Trial.Battle
             float wS = ow > 0f ? ow : fontSize;
             float halfS = (oh > 0f ? oh : fontSize * 1.2f) / 2f;
             float halfP = halfS * PopScale;
-            (float, float) SpanAt(float x, float w) =>
-                o.Anchor == FloatAnchor.Left ? (x, x + w) : o.Anchor == FloatAnchor.Right ? (x - w, x) : (x - w / 2f, x + w / 2f);
+            (float, float) SpanAt(float x, float w) => (x - w / 2f, x + w / 2f);
             IReadOnlyList<StageBox> badges = rise0 > 0f && o.Avoid != null ? (o.Avoid() ?? Array.Empty<StageBox>()) : Array.Empty<StageBox>();
             float? lowest = o.Lowest;
             (float Top, float Bottom) PathOf(Placed pl) => (
@@ -1159,11 +851,11 @@ namespace Trial.Battle
         /// <remarks>
         /// A shield snaps up in front of the target as Guard takes the blow — pop 240 (1.2 → 0.8 → 1), 80 more, then it fades over
         /// 220 beside the flow. Review 17: a shield of light — a Guard-coloured rim with a soft glow over a faint see-through face,
-        /// so the figure shows through it — with no number of its own (the "Guard −n" tag beside it says how much). `broken`: the
+        /// so the figure shows through it — with no number (battle-visual-v1 §5.5). `broken`: the
         /// blow took the Guard to 0 — a crack runs down it and its halves part as it fades (battle_ui_ux_v2 §5.6 順 1 割れる).
         /// </remarks>
         // js: scenes/battle/field/fx.js:732
-        public Promise ShieldBlock(StagePoint at, string amountText, float ms, bool broken = false, bool towardLeft = false)
+        public Promise ShieldBlock(StagePoint at, float ms, bool broken = false, bool towardLeft = false)
         {
             if (!(ms > 0f)) return Promise.Resolved();
             UiNode el = Piece(LayerFx, "ocbg-battle-shield", at, ShieldW, ShieldH);
@@ -1196,9 +888,9 @@ namespace Trial.Battle
                     Stroke = new SolidPaint(Col("ink", 0.9f)),
                     StrokeStyle = new StrokeStyle(2f, Cap.Butt, Join.Round) { NonScaling = true },
                 });
-                crack.Opacity = 0f;
             }
             Burst(at, "guard", 220f).Forget();
+            if (broken) return Shatter(el, halves, crack, at, ms, towardLeft);
             // Unity (2026-11-02, BattlePacing): the pop keeps 3/4 of the beat (240 of the JS 320), so a slower beat slows the pop too.
             float pop = ms * 0.75f;
             float rest = Math.Max(0f, ms - pop);
@@ -1206,24 +898,31 @@ namespace Trial.Battle
             {
                 float k = t < 0.5f ? Lerp(1.2f, 0.8f, t * 2f) : Lerp(0.8f, 1f, (t - 0.5f) * 2f);
                 if (el) el.SetTransform(0f, 0f, Fix(k, 3), Fix(k, 3), 0f);
-                if (crack) crack.Opacity = t < 0.5f ? 0f : Fix((t - 0.5f) * 2f, 3);
-            }).Then((Func<Promise>)(() => Clock.Wait(rest))).Then(() =>
+            }).Then((Func<Promise>)(() => Clock.Wait(rest))).Then(() => { FadeAndDrop(el, 220f).Forget(); });
+        }
+
+        /// <summary>The broken shield cracks as the blow lands and is thrown apart at once, so it plays beside the HP that drops with it.</summary>
+        private Promise Shatter(UiNode el, List<UiNode> halves, PathGraphic crack, StagePoint at, float ms, bool struckFromLeft)
+        {
+            int on = struckFromLeft ? 1 : -1;
+            Clock.Run(ShieldCrackMs, Ease.Out, t => { if (el) { float k = Fix(Lerp(1.25f, 1f, t), 3); el.SetTransform(0f, 0f, k, k, 0f); } }).Then(() =>
             {
-                if (!broken) { FadeAndDrop(el, 220f).Forget(); return; }
-                // The halves part: each turns and drifts out from the crack and down as the whole fades.
-                Clock.Run(220f, Ease.In, t =>
+                UiNode shards = Piece(LayerFx, "ocbg-battle-shards", at, CutBox, CutBox);
+                Play(shards, Col("guard"), CutWhiteGuard, (now, mesh) => StrikeCut.BuildShards(new StagePoint(CutBox / 2f, CutBox / 2f), on < 0, now, mesh), StrikeCut.ShardMs).Forget();
+                Clock.Run(ShieldPartMs, Ease.Linear, t =>
                 {
+                    float far = 1f - (1f - t) * (1f - t) * (1f - t);
                     for (int i = 0; i < halves.Count; i++)
                     {
-                        UiNode half = halves[i];
-                        if (!half) continue;
+                        if (!halves[i]) continue;
                         float d = i == 0 ? -1f : 1f;
-                        // translate(dx, dy) rotate(deg)
-                        half.SetTransform(Fix(d * ShieldPartDx * t, 1), Fix(ShieldPartDy * t, 1), 1f, 1f, Fix(d * ShieldPartDeg * t, 1));
+                        halves[i].SetTransform(Fix((d * ShieldPartDx + on * ShieldCarry) * far, 1), Fix(ShieldPartDy * t * t, 1), 1f, 1f, Fix(d * ShieldPartDeg * far, 1));
                     }
-                    if (el) el.Opacity = 1f - t;
+                    if (crack) crack.Opacity = 1f - far;
+                    if (el) el.Opacity = 1f - t * t;
                 }).Then(() => Drop(el)).Forget();
-            });
+            }).Forget();
+            return Clock.Wait(ms);
         }
 
         // ---- cards in flight (FlyGhostTo / SlideDiscardOntoDraw) ---------------------------------------
@@ -1309,32 +1008,6 @@ namespace Trial.Battle
         /// <summary>Math.round (half up).</summary>
         private static float JsRound(float v) => (float)Math.Floor(v + 0.5f);
 
-        /// <summary>A piecewise-linear ramp's value at f (stops sorted; clamped at the ends).</summary>
-        private static float Ramp1(float f, params (float At, float A)[] stops)
-        {
-            if (f <= stops[0].At) return stops[0].A;
-            for (int i = 1; i < stops.Length; i++)
-                if (f <= stops[i].At)
-                {
-                    float span = stops[i].At - stops[i - 1].At;
-                    return span > 0f ? Lerp(stops[i - 1].A, stops[i].A, (f - stops[i - 1].At) / span) : stops[i].A;
-                }
-            return stops[stops.Length - 1].A;
-        }
-
-        /// <summary>A stroke that draws only its drop-shadow (the stroke itself transparent): a filter's light under the layers after it.</summary>
-        private static PathLayer ShadowOnlyStroke(PathData pd, float width, float[] dash, float dashOffset, Rgba shadow)
-        {
-            var l = new PathLayer
-            {
-                Stroke = new SolidPaint(Rgba.Transparent),
-                StrokeStyle = new StrokeStyle(width, Cap.Round, Join.Miter, dash, dashOffset),
-                Shadow = new DropShadow(0f, 0f, 8f, shadow),
-            };
-            l.Paths.Add(pd);
-            return l;
-        }
-
         /// <summary>
         /// The card view IHand.GhostCard handed over (o.card): a CardFaceView, a DS element, or any uGUI object; null when there
         /// is none (or it is gone).
@@ -1367,204 +1040,6 @@ namespace Trial.Battle
                 UiNode n = c.GetComponent<UiNode>();
                 if (n && n.Z > 0) { rt.SetSiblingIndex(i); return; }
             }
-        }
-
-        /// <summary>
-        /// filter: drop-shadow(0 0 blur color) of a w × h box whose alpha is Σ X_k(x)·Y_k(y) (each a piecewise-linear ramp in
-        /// box px, 0 outside its first and last stop): a graphic under the content (added first), reaching 3σ past it, whose
-        /// alpha is that field blurred by the Gaussian of σ = blur — per axis, exactly, the field being a sum of separable terms.
-        /// `maskX` (null = none): the element's mask-image, an alpha ramp across the box. CSS paints the filter first and the
-        /// mask over its result, and the mask's painting area is the border box (mask-clip): the shadow is then multiplied by
-        /// the mask and cut at the box, so the graphic covers the box alone.
-        /// </summary>
-        private static VectorGraphic DropShadowOf(RectTransform parent, float w, float h, float blur, Rgba color,
-            List<(float, float)> maskX, params (List<(float, float)> X, List<(float, float)> Y)[] terms)
-        {
-            float sigma = Blur.SigmaOfDropShadow(blur);
-            float m = maskX != null ? 0f : 3f * sigma;
-            var blurred = new List<(Ramp X, Ramp Y)>();
-            foreach ((List<(float, float)> X, List<(float, float)> Y) t in terms)
-            {
-                Ramp x = BlurRamp(t.X, sigma, m);
-                if (maskX != null) x = Masked(x, maskX);
-                blurred.Add((x, BlurRamp(t.Y, sigma, m)));
-            }
-            var paint = new ShadowPaint(color, blurred);
-            VectorGraphic g = VectorGraphic.Draw(parent, -m, -m, w + 2f * m, h + 2f * m, (mb, box, feather) =>
-            {
-                var outline = new Polyline(new List<Vec2> { box.TopLeft, box.TopRight, box.BottomRight, box.BottomLeft }, true);
-                Shapes.FillConvex(outline, paint, mb);
-            }, "drop-shadow");
-            return g;
-        }
-
-        /// <summary>
-        /// The Gaussian blur (σ) of a piecewise-linear alpha ramp (0 outside its first and last stop), sampled every 0.75 σ
-        /// within 3 σ of each stop, positions shifted by `shift`: per segment, (a + b(x − u0))·[Φ(z1) − Φ(z0)] + bσ·[φ(z0) − φ(z1)]
-        /// with z = (u − x)/σ.
-        /// </summary>
-        private static Ramp BlurRamp(List<(float, float)> src, float sigma, float shift)
-        {
-            var xs = new List<float>();
-            float step = sigma * 0.75f;
-            foreach ((float, float) s in src)
-                for (int k = -4; k <= 4; k++) xs.Add(s.Item1 + k * step);
-            xs.Sort();
-            var pos = new List<float>();
-            foreach (float x in xs)
-                if (pos.Count == 0 || x - pos[pos.Count - 1] >= 1f) pos.Add(x);
-            var a = new float[pos.Count];
-            var p2 = new float[pos.Count];
-            const double InvSqrt2Pi = 0.3989422804014327;
-            for (int i = 0; i < pos.Count; i++)
-            {
-                float x = pos[i];
-                double g = 0;
-                if (!(sigma > 0f))
-                {
-                    g = src.Count > 0 && x >= src[0].Item1 && x <= src[src.Count - 1].Item1 ? Ramp1Of(src, x) : 0f;
-                }
-                else
-                {
-                    for (int s = 0; s + 1 < src.Count; s++)
-                    {
-                        float u0 = src[s].Item1, u1 = src[s + 1].Item1;
-                        if (!(u1 > u0)) continue;
-                        double av = src[s].Item2;
-                        double bv = (src[s + 1].Item2 - src[s].Item2) / (u1 - u0);
-                        double z0 = (u0 - x) / sigma, z1 = (u1 - x) / sigma;
-                        double phi0 = InvSqrt2Pi * Math.Exp(-z0 * z0 / 2), phi1 = InvSqrt2Pi * Math.Exp(-z1 * z1 / 2);
-                        g += (av + bv * (x - u0)) * (Blur.Phi((float)z1) - Blur.Phi((float)z0)) + bv * sigma * (phi0 - phi1);
-                    }
-                }
-                a[i] = (float)Math.Max(0, Math.Min(1, g));
-                p2[i] = x + shift;
-            }
-            return new Ramp(p2, a);
-        }
-
-        /// <summary>A ramp times a mask ramp (box px, clamped at its ends), sampled at the stops of both.</summary>
-        private static Ramp Masked(Ramp r, List<(float, float)> mask)
-        {
-            var xs = new List<float>(r.P);
-            foreach ((float, float) s in mask) xs.Add(s.Item1);
-            xs.Sort();
-            var pos = new List<float>();
-            foreach (float x in xs)
-                if (pos.Count == 0 || x - pos[pos.Count - 1] >= 0.5f) pos.Add(x);
-            var a = new float[pos.Count];
-            for (int i = 0; i < pos.Count; i++) a[i] = r.At(pos[i]) * Ramp1Of(mask, pos[i]);
-            return new Ramp(pos.ToArray(), a);
-        }
-
-        private static float Ramp1Of(List<(float, float)> src, float x)
-        {
-            var stops = new (float At, float A)[src.Count];
-            for (int i = 0; i < src.Count; i++) stops[i] = (src[i].Item1, src[i].Item2);
-            return Ramp1(x, stops);
-        }
-
-        /// <summary>A sampled alpha ramp along one axis (positions ascending; clamped at the ends).</summary>
-        private sealed class Ramp
-        {
-            public readonly float[] P;
-            public readonly float[] A;
-
-            public Ramp(float[] p, float[] a)
-            {
-                P = p;
-                A = a;
-            }
-
-            public float At(float v)
-            {
-                int n = P.Length;
-                if (n == 0) return 0f;
-                if (v <= P[0]) return A[0];
-                if (v >= P[n - 1]) return A[n - 1];
-                int lo = 0, hi = n - 1;
-                while (hi - lo > 1)
-                {
-                    int mid = (lo + hi) >> 1;
-                    if (P[mid] <= v) lo = mid; else hi = mid;
-                }
-                float span = P[hi] - P[lo];
-                return span > 0f ? A[lo] + (A[hi] - A[lo]) * (v - P[lo]) / span : A[hi];
-            }
-        }
-
-        /// <summary>A colour whose alpha is Σ X_k(x)·Y_k(y) (capped at 1): split along every sample line of every ramp.</summary>
-        private sealed class ShadowPaint : Paint
-        {
-            private readonly Rgba _color;
-            private readonly List<(Ramp X, Ramp Y)> _terms;
-            private readonly float[] _xs;
-            private readonly float[] _ys;
-
-            public ShadowPaint(Rgba color, List<(Ramp X, Ramp Y)> terms)
-            {
-                _color = color;
-                _terms = terms;
-                _xs = Merge(terms, true);
-                _ys = Merge(terms, false);
-            }
-
-            private static float[] Merge(List<(Ramp X, Ramp Y)> terms, bool x)
-            {
-                var all = new List<float>();
-                foreach ((Ramp X, Ramp Y) t in terms) all.AddRange(x ? t.X.P : t.Y.P);
-                all.Sort();
-                var o = new List<float>();
-                foreach (float v in all)
-                    if (o.Count == 0 || v - o[o.Count - 1] >= 0.5f) o.Add(v);
-                return o.ToArray();
-            }
-
-            public override Rgba At(Vec2 p)
-            {
-                float a = 0f;
-                foreach ((Ramp X, Ramp Y) t in _terms) a += t.X.At(p.X) * t.Y.At(p.Y);
-                return _color.MulAlpha(Math.Min(1f, a));
-            }
-
-            public override IEnumerable<IsoLine> Bands(RectF bounds)
-            {
-                var o = new List<IsoLine>(_xs.Length + _ys.Length);
-                foreach (float x in _xs) if (x > bounds.X && x < bounds.Right) o.Add(new IsoLine(new Vec2(1f, 0f), x));
-                foreach (float y in _ys) if (y > bounds.Y && y < bounds.Bottom) o.Add(new IsoLine(new Vec2(0f, 1f), y));
-                return o;
-            }
-        }
-
-        /// <summary>mask-image: a paint's colour times another paint's alpha (both in box px).</summary>
-        private sealed class MaskedPaint : Paint
-        {
-            private readonly Paint _base;
-            private readonly Paint _mask;
-
-            public MaskedPaint(Paint basePaint, Paint mask)
-            {
-                _base = basePaint;
-                _mask = mask;
-            }
-
-            public override Rgba At(Vec2 p)
-            {
-                Rgba c = _base != null ? _base.At(p) : Rgba.Transparent;
-                return _mask != null ? c.MulAlpha(_mask.At(p).A) : c;
-            }
-
-            public override IEnumerable<IsoLine> Bands(RectF bounds)
-            {
-                var o = new List<IsoLine>();
-                IEnumerable<IsoLine> a = _base?.Bands(bounds);
-                IEnumerable<IsoLine> b = _mask?.Bands(bounds);
-                if (a != null) o.AddRange(a);
-                if (b != null) o.AddRange(b);
-                return o;
-            }
-
-            public override bool NeedsRefine => (_base != null && _base.NeedsRefine) || (_mask != null && _mask.NeedsRefine);
         }
     }
 }

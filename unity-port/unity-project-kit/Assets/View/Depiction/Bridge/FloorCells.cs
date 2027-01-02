@@ -22,7 +22,12 @@ namespace Depiction.Bridge
             if (def == null) throw new ArgumentNullException(nameof(def));
             var cells = new List<int>();
             if (!EnemyAi.IsOpponentDirected(def.Attributes, def.Face, def.Targets)) return cells;
-            Reach reach = def.Face.ReachOrDefault;
+            return ReachOf(def.Face.ReachOrDefault, playerCell, playerSize, fieldCells);
+        }
+
+        internal static List<int> ReachOf(Reach reach, int playerCell, int playerSize, int fieldCells)
+        {
+            var cells = new List<int>();
             int front = Field.FrontCell(playerCell, Math.Max(1, playerSize));
             for (int gap = reach.Min; gap <= reach.Max; gap++)
             {

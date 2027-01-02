@@ -73,12 +73,21 @@ namespace Trial.Battle.Flow.Tests
         [TestCase("sprout_stag_bud", 166f, 3f, 486f, 290f)]
         [TestCase("vine_crown_stag_sprout", 48f, 3f, 711f, 610f)]
         [TestCase("polearm_warped", 200f, 433f, 405f, 620f)]
+        [TestCase("snare_bloom", 415f, 2f, 925f, 458f)]
+        [TestCase("twig_imp", 40f, 5f, 530f, 435f)]
+        [TestCase("twig_imp_b", 50f, 4f, 500f, 375f)]
+        [TestCase("forest_pelter", 5f, 5f, 795f, 780f)]
+        [TestCase("forest_piper", 334f, 5f, 700f, 310f)]
+        // the moth's head and feelers, then each of its wings
+        [TestCase("great_moth", 11f, 430f, 585f, 850f)]
+        [TestCase("great_moth", 50f, 95f, 330f, 560f)]
+        [TestCase("great_moth", 760f, 5f, 1107f, 600f)]
         public void AnOmen_StandsClearOfTheFaceAndTheHorns(string id, float left, float top, float right, float bottom)
         {
             float height = Depiction.FigureHeights.Of(id);
             StagePoint omen = ArtStand.FromFeet(id, height, ArtStand.BodyOf(id).Omen.Value);
             StagePoint a = ArtStand.FromFeet(id, height, new StagePoint(left, top)), b = ArtStand.FromFeet(id, height, new StagePoint(right, bottom));
-            float headTop = L.FeetY - omen.Y, y1 = OmenPlace.Top(headTop, true) + L.Omen.H + OmenPlace.StripRise, y0 = OmenPlace.Top(headTop, false);
+            float headTop = L.FeetY - omen.Y, y0 = OmenPlace.Top(headTop), y1 = y0 + L.Omen.H;
             Assert.That(y1, Is.LessThanOrEqualTo(headTop - L.Omen.OverHead + 0.01f), "the header does not push it down");
             bool beside = omen.X - L.Omen.W / 2f >= b.X || omen.X + L.Omen.W / 2f <= a.X, over = y1 <= L.FeetY - a.Y;
             Assert.That(beside || over, Is.True, "omen at x " + omen.X + ", y " + y0 + "-" + y1);
@@ -87,14 +96,21 @@ namespace Trial.Battle.Flow.Tests
         [Test]
         public void APictureTheHeightOfTheSample_StandsAsItDid()
         {
-            // 1920 x 1080 sample: 0.462 screen px per picture px for the stag, 0.375 for the hound
+            // 1920 x 1080 sample: 0.462 screen px per picture px for the stag; the hound and the risen sprout at the sizes Koudai-san set
             Assert.That(ArtStand.ScaleOf("vine_crown_stag", Depiction.FigureHeights.Of("vine_crown_stag")), Is.EqualTo(0.462f).Within(0.001f));
-            Assert.That(ArtStand.ScaleOf("shadow_hound", Depiction.FigureHeights.Of("shadow_hound")), Is.EqualTo(0.375f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("shadow_hound", Depiction.FigureHeights.Of("shadow_hound")), Is.EqualTo(0.352f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("sprout_stag", Depiction.FigureHeights.Of("sprout_stag")), Is.EqualTo(0.305f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("mushroom_folk", Depiction.FigureHeights.Of("mushroom_folk")), Is.EqualTo(0.293f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("forest_slime", Depiction.FigureHeights.Of("forest_slime")), Is.EqualTo(0.285f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("sprout_stag_bud", Depiction.FigureHeights.Of("sprout_stag_bud")), Is.EqualTo(0.315f).Within(0.001f));
-            Assert.That(ArtStand.ScaleOf("vine_crown_stag_sprout", Depiction.FigureHeights.Of("vine_crown_stag_sprout")), Is.EqualTo(0.41f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("vine_crown_stag_sprout", Depiction.FigureHeights.Of("vine_crown_stag_sprout")), Is.EqualTo(0.2585f).Within(0.001f));
+            // chosen beside a hero of 272 px at 0.325, 0.33 and 0.187; the fight's hero is 240 px
+            Assert.That(ArtStand.ScaleOf("snare_bloom", Depiction.FigureHeights.Of("snare_bloom")), Is.EqualTo(0.325f * 240f / 272f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("great_moth", Depiction.FigureHeights.Of("great_moth")), Is.EqualTo(0.33f * 240f / 272f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("twig_imp", Depiction.FigureHeights.Of("twig_imp")), Is.EqualTo(0.187f * 240f / 272f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("twig_imp_b", Depiction.FigureHeights.Of("twig_imp_b")), Is.EqualTo(0.187f * 240f / 272f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("forest_pelter", Depiction.FigureHeights.Of("forest_pelter")), Is.EqualTo(0.157f * 240f / 272f).Within(0.001f));
+            Assert.That(ArtStand.ScaleOf("forest_piper", Depiction.FigureHeights.Of("forest_piper")), Is.EqualTo(0.242f * 240f / 272f).Within(0.001f));
             Assert.That(ArtStand.ScaleOf("no_such_enemy", 226f), Is.EqualTo(0f));
             Assert.That(ArtStand.BodyOf(null), Is.Null);
         }

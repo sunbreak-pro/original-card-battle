@@ -104,6 +104,67 @@ namespace Trial.Meta
         /// base shows the default pack and every way down opens the table (OnDepart).
         /// </summary>
         public Func<LifeStart, DepartureCtx> Departure;
+
+        /// <summary>
+        /// A 証 was exchanged (its boss's id, for what): the router writes the lineage (Inheritance.ExchangeProof) and shows
+        /// the base again. Null: the 証 are shown, not exchanged.
+        /// </summary>
+        public Action<string, ProofUse> OnExchangeProof;
+
+        /// <summary>The name of the 流派 last chosen for the command battle; null in the card battle. The carry-over's base shows it in the deck's place.</summary>
+        public string School;
+    }
+
+    /// <summary>灰の夢 (DreamScene).</summary>
+    public sealed class DreamCtx : MetaCtx
+    {
+        public DreamStay Stay;
+
+        /// <summary>The explorer wakes. In a run the scene has not called Expedition.Wake.</summary>
+        public Action OnWake;
+
+        public Action OnTechniques, OnJournal, OnSettings;
+
+        /// <summary>A practice fight with the enemy of this id.</summary>
+        public Action<string> OnPractice;
+
+        /// <summary>An enemy's standing picture by its id, which the shade of the one fought last is cut from.</summary>
+        public Func<string, UnityEngine.Sprite> EnemyPicture;
+    }
+
+    /// <summary>旅の拠点 (CampScene).</summary>
+    public sealed class CampCtx : MetaCtx
+    {
+        public CampStay Stay;
+
+        /// <summary>Something was done here that the run keeps.</summary>
+        public Action OnChange;
+
+        /// <summary>Down the stairs, onto the map.</summary>
+        public Action OnDown;
+
+        public Action OnTable, OnTechniques, OnJournal, OnSettings;
+    }
+
+    /// <summary>「技一覧」 (PrepScene): what is chosen goes back through <see cref="OnChange"/> as it changes.</summary>
+    public sealed class PrepCtx : MetaCtx
+    {
+        public global::Depiction.Bridge.TechniquePrep Prep;
+        public PrepGoal Goal;
+        public int MaxHp;
+
+        /// <summary>The lantern's light in the base's band; null on the road, whose <see cref="Band"/> carries it.</summary>
+        public HeaderFigure? Light;
+
+        /// <summary>The band of the page on the road, where there is no goal to choose; null for the base's.</summary>
+        public HeaderContent Band;
+
+        /// <summary>The word of the button that leaves the page; null for the base's.</summary>
+        public string GoWord;
+
+        public Action OnChange;
+        public Action<PrepGoal> OnGo;
+        public Action OnBack, OnSettings, OnJournal;
     }
 
     // js: app/main.js:277 (toDeparture), scenes/meta/departure.js:92
@@ -136,6 +197,16 @@ namespace Trial.Meta
         /// deckSave; DepartureChoice.Of(departure, DepartureCarry.Carry(departure, limits), deck.Save())).
         /// </summary>
         public Action<DepartureChoice> OnSetOut;
+
+        /// <summary>The explorer fights with commands: the table shows the supplies alone.</summary>
+        public bool Commands;
+
+        /// <summary>In the middle of a run, at 最初の拠点 and without a <see cref="LifeStart"/>: the lantern's record, whose pack the table opens with.</summary>
+        public InheritanceCore.DreamRecord Dream;
+
+        /// <summary>The band and the word of the button that takes the pack, there; null for the base's.</summary>
+        public HeaderContent Band;
+        public string GoWord;
 
         /// <summary>The header band's 「拠点へ戻る」 chip (#1074), and Esc while there is no <see cref="OnSettings"/>.</summary>
         public Action OnBack;
@@ -263,16 +334,28 @@ namespace Trial.Meta
         /// <summary>js: EnemyPages.Page(id, 開示度) (Trial.Bridge.EnemyPages.Page).</summary>
         public Func<string, int, global::Journal.JournalPage> EnemyPage;
 
+        /// <summary>An enemy's standing picture by its id, for the left page; null, or no picture: the page goes without.</summary>
+        public Func<string, UnityEngine.Sprite> EnemyPicture;
+
         /// <summary>The page to open on (book.Find); null: the first that opens here.</summary>
         public string PageId;
 
         /// <summary>The player's own memo text (null: no memo; "" an empty one).</summary>
         public string Memo;
 
+        /// <summary>How much is new on each page, by the page's id (JournalNews): those pages' bookmarks carry a red seal. Null: none does.</summary>
+        public IReadOnlyDictionary<string, int> News;
+
         /// <summary>The 走り書き handed down ({ Generation, Name, Text }).</summary>
         public IReadOnlyList<Scribble> Scribbles;
 
         /// <summary>Makes the メモ page a sheet the player writes on.</summary>
+        /// <summary>The explorer fights with commands.</summary>
+        public bool Commands;
+
+        /// <summary>The 流派 in use, by its id.</summary>
+        public string School;
+
         public Action<string> OnMemo;
 
         public Action OnClose;
@@ -285,6 +368,8 @@ namespace Trial.Meta
             Pages = Pages,
             Expedition = Expedition,
             Lineage = Lineage,
+            Commands = Commands,
+            School = School,
             Enemies = Enemies,
             EnemyIds = EnemyIds,
             DisclosureOf = DisclosureOf,

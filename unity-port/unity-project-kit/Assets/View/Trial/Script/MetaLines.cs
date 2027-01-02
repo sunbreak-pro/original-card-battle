@@ -10,6 +10,17 @@ namespace Trial.Script
 {
     public static class MetaLines
     {
+        // the ダンジョン tab's events met, kept by themselves (2026-12-29 Koudai-san)
+        public const string EventsTitle = "出会った出来事";
+        public const string EventDeclined = "見送ったこともある";
+        public static string EventLabel(int layer, string name) => "第 " + layer + " 層　" + name;
+        public static string EventTimes(int n) => n + " 回出会った";
+        public static string EventTaken(string text) => "前に受けたとき　" + text;
+
+        /// <summary>An event in a past life's row.</summary>
+        public static string EventMet(InheritanceCore.EventNote e) =>
+            EventLabel(e.Layer, e.Name) + "　" + (e.Accepted ? e.Text : "見送った");
+
         /// <summary>
         /// A past life's trace line on its card. HallView says 「痕跡：第 n 代 …が受け取った」 once a trace is
         /// collected, but visiting collects a trace even with 「何も受け取らない」 (INHERITANCE.md R-10, 試作で決めたこと
@@ -28,6 +39,11 @@ namespace Trial.Script
                 ? MetaText.TraceCollected(gen.Value, name)
                 : life.TraceLine;
         }
+
+        public static string TechFound(string name) => "戦いの中で、新しい技「" + name + "」を見つけた";
+
+        public static EndingView WithTaught(EndingView view, IReadOnlyList<string> techniques) => techniques.Count == 0 ? view
+            : new EndingView(view.Ending, view.Title, view.Sentence, view.HeirLine, view.Lines.Concat(techniques.Select(TechFound)), view.NextLine, view.Button);
 
         /// <summary>
         /// A layer shows one trace, the oldest untaken one (INHERITANCE.md 試作で決めたこと 4, NodeKind.Trace),

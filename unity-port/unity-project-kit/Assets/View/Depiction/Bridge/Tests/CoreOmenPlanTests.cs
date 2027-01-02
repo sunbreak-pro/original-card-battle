@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -95,7 +96,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void ANormalEnemy_ShowsNoPlan()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Deck(), BattleSetup.SliceFieldCells, StartGap: 3);
+            var setup = new BattleSetup(RulePolearm.Def, Deck(), BattleSetup.SliceFieldCells, StartGap: 3);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             var writer = new CoreScriptWriter(setup.Enemy);
             writer.Opening(state);

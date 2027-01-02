@@ -25,6 +25,9 @@ namespace Trial.Script.Tests
             ["StanceTermText"] = "置くと戦闘のあいだ効き続ける札の属性（水の構え・鉄壁の構え など）。上の「構え」の規則とは別",
         };
 
+        // Texts the JS has no place for: the command battle's settings (command_battle_v1), which the trial never had.
+        private static readonly string[] UnityAdded = { "Lineage", "LineageCards", "LineageNote", "LineWaits", "LineWaitsOn", "LineWaitsOff" };
+
         // The JS lists the C# leaves out on purpose (TRIAL-PORT.md, same section). JsMetaText is generated from the JS, so
         // the list stays there. #1089: the title no longer writes the vertical tagline, so nothing would read it.
         private static readonly HashSet<string> UnityDroppedLists = new HashSet<string> { "TaglineLines" };
@@ -39,7 +42,7 @@ namespace Trial.Script.Tests
                 if (UnityDepartures.ContainsKey(pair.Key)) continue;
                 Assert.That(field.GetValue(null), Is.EqualTo(pair.Value), pair.Key);
             }
-            Assert.That(CSharpStrings(), Is.EquivalentTo(JsMetaText.Strings.Keys), "no string the JS lacks");
+            Assert.That(CSharpStrings(), Is.EquivalentTo(JsMetaText.Strings.Keys.Concat(UnityAdded)), "no string the JS lacks but the listed ones");
         }
 
         [Test]

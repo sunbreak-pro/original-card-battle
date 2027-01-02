@@ -19,14 +19,14 @@ namespace Exploration.Tests
         public void EveryEnemyTheLayersCanPutOnANode_HasAPage()
         {
             var ids = LayerEncounters.All
-                .SelectMany(t => t.Normal.Concat(t.Elite).Concat(t.Boss))
+                .SelectMany(t => t.Normal.Concat(t.Groups).Concat(t.Elite).Concat(t.Boss))
                 .SelectMany(e => e.EnemyIds)
                 .Distinct()
                 .ToList();
 
             foreach (string id in ids) Assert.That(EnemyJournal.Find(id), Is.Not.Null, id);
             Assert.That(EnemyJournal.All.Select(e => e.Id), Is.Unique);
-            Assert.That(EnemyJournal.All.Count, Is.EqualTo(18), "the roster's sixteen of §2〜§6, 蔓冠の大鹿 of §17.1 and 竜王 of §12");
+            Assert.That(EnemyJournal.All.Count, Is.EqualTo(23), "the roster's twenty-one of §2〜§6, 蔓冠の大鹿 of §17.1 and 竜王 of §12");
         }
 
         [Test]
@@ -51,9 +51,9 @@ namespace Exploration.Tests
             JournalPage page = EnemyJournal.Page("shadow_hound", 2);
 
             Assert.That(page.Rows.Select(r => r.Label), Is.EqualTo(new[] { "間合い 0", "間合い 1〜2", "間合い 3 以上", "得意な間合い", "弱点" }));
-            Assert.That(page.TextOf(page.Rows[0]), Is.EqualTo("噛みつき。出血が 2 スタック残る"));
+            Assert.That(page.TextOf(page.Rows[0]), Is.EqualTo("噛みつき。1 マス下がっても届き、出血が 1 スタック残る"));
             Assert.That(page.TextOf(page.Rows[3]), Is.EqualTo("0"));
-            Assert.That(page.TextOf(page.Rows[4]), Does.StartWith("HP 80 で、通常の敵では低め。"));
+            Assert.That(page.TextOf(page.Rows[4]), Does.StartWith("離れても 1 ターンで詰められる。"));
         }
 
         [Test]
@@ -92,9 +92,9 @@ namespace Exploration.Tests
         [Test]
         public void TheEvents_SitOnTheLayersTheTablePutsThemOn()
         {
-            Assert.That(DungeonJournal.OfLayer(1).Select(e => e.Name), Is.EqualTo(new[] { "泉", "重い宝箱", "特殊な食事" }));
-            Assert.That(DungeonJournal.OfLayer(3).Select(e => e.Name), Is.EqualTo(new[] { "泉", "重い宝箱", "特殊な食事" }));
-            Assert.That(DungeonJournal.OfLayer(7).Select(e => e.Name), Is.EqualTo(new[] { "重い宝箱", "特殊な食事" }), "no 泉 on layer 7");
+            Assert.That(DungeonJournal.OfLayer(1).Select(e => e.Name), Is.EqualTo(new[] { "泉", "重い宝箱", "特殊な食事", "石の祭壇" }));
+            Assert.That(DungeonJournal.OfLayer(3).Select(e => e.Name), Is.EqualTo(new[] { "泉", "重い宝箱", "特殊な食事", "石の祭壇" }));
+            Assert.That(DungeonJournal.OfLayer(7).Select(e => e.Name), Is.EqualTo(new[] { "重い宝箱", "特殊な食事", "石の祭壇" }), "no 泉 on layer 7");
             foreach (int layer in new[] { 4, 5, 6 }) Assert.That(DungeonJournal.OfLayer(layer), Is.Empty, $"layer {layer} holds no event");
             Assert.That(DungeonJournal.All.Select(e => e.Id), Is.Unique);
             Assert.That(DungeonJournal.All.Where(e => e.Kind != DungeonEntryKind.Event), Is.Empty, "近道 and 条件出現 wait for content (§2.2)");
@@ -111,8 +111,8 @@ namespace Exploration.Tests
             Assert.That(DungeonJournal.Text(spring, 2), Does.EndWith("1 つ目が泉になる見込みは 50%。2 つ目は 1 つ目と違う種類になる"));
 
             var rows = DungeonJournal.Rows(1, id => id == spring.Id ? 1 : 0);
-            Assert.That(rows.Select(r => r.Label), Is.EqualTo(new[] { "【イベント】", "泉", "重い宝箱", "特殊な食事" }));
-            Assert.That(rows.Select(r => r.Text), Is.EqualTo(new[] { "", "HP が最大の 20% 戻る", JournalRow.Hidden, JournalRow.Hidden }));
+            Assert.That(rows.Select(r => r.Label), Is.EqualTo(new[] { "【イベント】", "泉", "重い宝箱", "特殊な食事", "石の祭壇" }));
+            Assert.That(rows.Select(r => r.Text), Is.EqualTo(new[] { "", "HP が最大の 20% 戻る", JournalRow.Hidden, JournalRow.Hidden, JournalRow.Hidden }));
             Assert.That(DungeonJournal.Rows(5, _ => 2), Is.Empty);
         }
 
@@ -291,14 +291,14 @@ namespace Exploration.Tests
         {
             var levels = new Dictionary<string, int> { ["polearm_warped"] = 1 };
             var journal = new LifeJournal(id => levels.TryGetValue(id, out int l) ? l : 0);
-            var session = new ExplorationSession(new RunStart { Seed = 3 }, journal);
+            var session = new ExplorationSession(new RunStart { Seed = 15 }, journal);
             journal.Follow(session);
             MapNode elite = session.State.Map.Nodes.First(n => n.Kind == NodeKind.Elite);
 
-            // Layer 1's elite slot is the one chain 錆槍 → 森のスライム (encounters_and_rewards_v4.md §2).
-            NodeIntel chain = journal.ForNode(elite, 1, false);
-            Assert.That(chain.EnemyName, Is.EqualTo("錆槍の竜兵 → ？"));
-            Assert.That(chain.Disclosure, Is.Zero);
+            // Layer 1's elite slot is one of six groups (encounters_and_rewards_v4.md §2.1); this node draws 錆槍 first.
+            NodeIntel first = journal.ForNode(elite, 1, false);
+            Assert.That(first.EnemyName, Is.EqualTo("錆槍の竜兵 + ？"));
+            Assert.That(first.Disclosure, Is.Zero);
 
             // Layer 2's elite slot is the one pair 錆槍 + 灰弩, so any elite node draws it.
             levels["crossbow_hunter"] = 2;
@@ -387,7 +387,7 @@ namespace Exploration.Tests
             var journal = new LifeJournal();
             var rng = new SeededRng(11);
             var told = new List<string>();
-            for (int i = 0; i < 3; i++) told.Add(journal.DrawRarePage(1, rng));
+            for (int i = 0; i < 4; i++) told.Add(journal.DrawRarePage(1, rng));
 
             Assert.That(told, Is.Unique);
             Assert.That(told.Select(id => journal.EntryLevel(id)).Distinct(), Is.EqualTo(new[] { 2 }));

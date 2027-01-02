@@ -37,8 +37,17 @@ namespace Trial.Bridge
                 disclosure,
                 memo ?? "",
                 (scribbles ?? Array.Empty<Scribble>()).ToList(),
-                expedition.Session.CarvingTaken);
+                expedition.Session.CarvingTaken,
+                expedition.Session.Woods,
+                expedition.Moves,
+                EventNotes(expedition));
         }
+
+        /// <summary>The events the running life met, as the journal keeps them (generation 0: the life's end stamps it).</summary>
+        public static IReadOnlyList<EventNote> EventNotes(Expedition expedition) =>
+            expedition.Session.Events
+                .Select(e => new EventNote(0, e.Layer, e.Name, e.Accepted, e.Accepted ? e.Summary : ""))
+                .ToList();
 
         /// <summary>
         /// <see cref="LifeJournal(Expedition, string, IEnumerable{Scribble})"/> with the router's live life: its memo and
@@ -106,6 +115,11 @@ namespace Trial.Bridge
                 CardName = (id, rank) => CardName(id, rank),
                 EnemyName = EnemyName,
                 Owned = expedition?.Owned.Where(id => !initial.Contains(id)).OrderBy(id => id, StringComparer.Ordinal).ToList(),
+                Proofs = expedition?.ProofsWon.ToList(),
+                ProofUses = expedition?.ProofUses,
+                Commands = expedition?.TechniqueRecord,
+                TechniquesKept = expedition != null && expedition.Dreams ? expedition.TechniqueRecord.Dream.Powers.Keeps : 0,
+                WoodsChange = state?.Clock != null,
             };
             if (state != null && state.Phase == RunPhase.Completed) opts.RootCards = RootCards();
             return opts;

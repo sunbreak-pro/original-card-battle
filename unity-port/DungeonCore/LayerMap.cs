@@ -22,7 +22,9 @@ namespace DungeonCore
             int layer,
             ulong seed,
             IReadOnlyList<MapNode> nodes,
-            IReadOnlyDictionary<int, IReadOnlyList<int>> edges)
+            IReadOnlyDictionary<int, IReadOnlyList<int>> edges,
+            Wood? wood = null,
+            WoodRecord? record = null)
         {
             if (nodes == null) throw new ArgumentNullException(nameof(nodes));
             if (edges == null) throw new ArgumentNullException(nameof(edges));
@@ -30,6 +32,8 @@ namespace DungeonCore
 
             Layer = layer;
             Seed = seed;
+            Wood = wood;
+            Record = record;
             Nodes = nodes;
             _edges = edges;
             _byId = nodes.ToDictionary(n => n.Id);
@@ -52,6 +56,54 @@ namespace DungeonCore
 
         /// <summary>The seed this map was generated from. Same seed and spec, same map.</summary>
         public ulong Seed { get; }
+
+        /// <summary>A map whose places are drawn as they are entered (<see cref="WildMap"/>).</summary>
+        public bool IsWild => Wood != null;
+
+        /// <summary>The places and paths of a wild map, or null.</summary>
+        public Wood? Wood { get; }
+
+        /// <summary>What is known of the wood, this walk's finds included, or null on a generated map.</summary>
+        public WoodRecord? Record { get; }
+
+        /// <summary>This map with the place the player entered written on the wood's record.</summary>
+        public LayerMap Remember(int nodeId) =>
+            Record == null ? this : new LayerMap(Layer, Seed, Nodes, _edges, Wood, Record.With(new WildSeen(nodeId, Node(nodeId).Kind)));
+
+        /// <summary>This map with one path of the wood shut for as long as the wood stands.</summary>
+        public LayerMap Shut(WildShut shut)
+        {
+            if (Wood == null || Record == null) throw new InvalidOperationException("only a wood's path can be shut");
+            if (!Wood.Paths.Contains(shut.Path)) throw new ArgumentException($"no path joins {shut.Path.From} and {shut.Path.To}", nameof(shut));
+            WoodRecord record = Record.With(shut);
+            return new LayerMap(Layer, Seed, Nodes, WildMap.EdgesOf(Wood, record), Wood, record);
+        }
+
+        /// <summary>This map with one shut path of the wood walkable again.</summary>
+        public LayerMap Open(WildPath path)
+        {
+            if (Wood == null || Record == null || !Record.IsShut(path)) throw new ArgumentException($"no shut path joins {path.From} and {path.To}", nameof(path));
+            WoodRecord record = Record.Without(path);
+            return new LayerMap(Layer, Seed, Nodes, WildMap.EdgesOf(Wood, record), Wood, record);
+        }
+
+        /// <summary>This map with a way of the life's own between two places no open path joins; the same map where one does.</summary>
+        public LayerMap Tread(int from, int to)
+        {
+            if (Wood == null || Record == null || Neighbours(from).Contains(to)) return this;
+            WoodRecord record = Record.With(Wood.PathOf(from, to));
+            return new LayerMap(Layer, Seed, Nodes, WildMap.EdgesOf(Wood, record), Wood, record);
+        }
+
+        /// <summary>This map with what one unknown place turned out to hold.</summary>
+        public LayerMap Reveal(int nodeId, NodeKind kind)
+        {
+            if (Node(nodeId).Kind != NodeKind.Unknown)
+                throw new InvalidOperationException($"node {nodeId} is known already");
+            if (kind == NodeKind.Unknown || kind == NodeKind.Boss)
+                throw new ArgumentException($"a place cannot turn out to hold {kind}", nameof(kind));
+            return new LayerMap(Layer, Seed, Nodes.Select(n => n.Id == nodeId ? n with { Kind = kind } : n).ToList(), _edges, Wood, Record);
+        }
 
         public IReadOnlyList<MapNode> Nodes { get; }
 
@@ -86,6 +138,10 @@ namespace DungeonCore
         /// </summary>
         public IReadOnlyList<int> Neighbours(int id) =>
             Successors(id).Concat(Predecessors(id)).Distinct().OrderBy(x => x).ToList();
+
+        /// <summary>Everywhere one step leads: the neighbours, and in a wood the scenes near enough to cut across to (Wood.CutsFrom).</summary>
+        public IReadOnlyList<int> Reach(int id) =>
+            Wood == null ? Neighbours(id) : Neighbours(id).Concat(Wood.CutsFrom(id)).Distinct().OrderBy(x => x).ToList();
 
         public IReadOnlyList<MapNode> Row(int row) =>
             Nodes.Where(n => n.Row == row).OrderBy(n => n.Column).ToList();

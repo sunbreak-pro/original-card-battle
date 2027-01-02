@@ -191,19 +191,16 @@ namespace Trial.Bridge.Tests
             Assert.That(AppText.NewLineage.Title + AppText.NewLineage.Body + AppText.NewLineage.Ok + AppText.NewLineage.Cancel,
                 Is.EqualTo("新しい系譜を始めるこれまでの生と痕跡の記録は消えます。はじめからやめる"));
             Assert.That(AppText.NewLineage.Danger, Is.True);
-            Assert.That(AppText.BattleFailed(new Exception("z")).Body, Is.EqualTo("この戦闘をはじめからやり直します。（z）"));
+            Assert.That(AppText.BattleFailed().Body, Is.EqualTo("この戦闘をはじめからやり直します。"));
             Assert.That(AppText.StaleText, Is.EqualTo("別のタブでこの記録が先に進みました。最新の記録を読み込み直しました。"));
             Assert.That(AppText.SaveFailedText, Is.EqualTo("保存できませんでした。ページを閉じると、ここまでの記録は失われます。"));
-            Assert.That(TrialSettings.Keys, Is.EqualTo(new[] { "speed", "shortFx", "master", "effects", "ambience", "muted" }));
+            Assert.That(TrialSettings.Keys, Is.EqualTo(new[] { "speed", "shortFx", "master", "effects", "ambience", "muted", "lineage", "traceWaits", "seats", "seatSets", "music" }));
             Assert.That(TrialSettings.Keys, Is.Not.InstanceOf<string[]>(), "the stored keys cannot be changed through a cast");
-            Assert.That(AppText.ReasonOf(new SaveFormatException("bad save: no lineage")), Is.EqualTo("（bad save: no lineage）"));
-            Assert.That(AppText.MessageOf(new Exception(new string('あ', 100))), Has.Length.EqualTo(80));
-            Assert.That(AppText.MessageOf(null), Is.EqualTo("null"));
-            ConfirmText c = AppText.CannotResume(true, new Exception("x"));
-            Assert.That(c.Body, Is.EqualTo("保存された生を読み込めませんでした。記録は消さずに控えとして残しています。あきらめると、この生は無かったことになり、出立の前から出直します。（x）"));
+            ConfirmText c = AppText.CannotResume(true);
+            Assert.That(c.Body, Is.EqualTo("保存された生を読み込めませんでした。記録は消さずに控えとして残しています。あきらめると、この生は無かったことになり、出立の前から出直します。"));
             Assert.That((c.Ok, c.Cancel, c.Danger), Is.EqualTo(("あきらめる", "タイトルへ", true)));
-            Assert.That(AppText.NewOverUnreadable(false, new Exception("y")).Body, Is.EqualTo("読み込めなかった記録に、新しい系譜を上書きします。控えを残せなかったため、記録は失われます。（y）"));
-            Assert.That(AppText.BattleFailed(new Exception("z")).Danger, Is.False);
+            Assert.That(AppText.NewOverUnreadable(false).Body, Is.EqualTo("読み込めなかった記録に、新しい系譜を上書きします。控えを残せなかったため、記録は失われます。"));
+            Assert.That(AppText.BattleFailed().Danger, Is.False);
         }
 
         // ---- the life ----
@@ -328,7 +325,7 @@ namespace Trial.Bridge.Tests
                 Assert.That(d.Muted, Is.False);
                 Assert.That(d.Reverb, Is.EqualTo(0.18));
             });
-            Assert.That(Json.Stringify(d.ToJson()), Is.EqualTo("{\"speed\":1.25,\"shortFx\":false,\"master\":0.8,\"effects\":0.9,\"ambience\":0.6,\"muted\":false}"));
+            Assert.That(Json.Stringify(d.ToJson()), Is.EqualTo("{\"speed\":1.25,\"shortFx\":false,\"master\":0.8,\"effects\":0.9,\"ambience\":0.6,\"muted\":false,\"lineage\":\"shadow\",\"traceWaits\":true,\"seats\":{},\"seatSets\":{},\"music\":0.25}"));
         }
 
         [Test]
@@ -342,7 +339,7 @@ namespace Trial.Bridge.Tests
             s.Muted = true;
             s.Reverb = 0.5;
             Assert.That(Save.WriteSettings(st, s), Is.True);
-            Assert.That(st.Read(Save.SettingsKey), Is.EqualTo("{\"speed\":1.5,\"shortFx\":false,\"master\":0.35,\"effects\":0.9,\"ambience\":0.6,\"muted\":true}"),
+            Assert.That(st.Read(Save.SettingsKey), Is.EqualTo("{\"speed\":1.5,\"shortFx\":false,\"master\":0.35,\"effects\":0.9,\"ambience\":0.6,\"muted\":true,\"lineage\":\"shadow\",\"traceWaits\":true,\"seats\":{},\"seatSets\":{},\"music\":0.25}"),
                 "reverb is never stored");
             TrialSettings back = TrialSettings.Load(st);
             Assert.That(back.SpeedStep, Is.EqualTo(BattleSpeedStep.Fast));

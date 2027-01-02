@@ -19,7 +19,7 @@ namespace BattleCore.Tests
     /// - for an elite or a boss, the 予定 (<see cref="EnemyAi.DecidePlan"/>) and the tree read again
     ///   after the first action (<see cref="EnemyAi.ChooseAction"/> with the first skipped and its
     ///   cost paid, the player's word read with nothing in between), both at the same gap;
-    /// - at every gap 0..8, every set of spent stances, the player holding or not each word an
+    /// - at every gap 0..8, every set of spent stances, each side holding or not each word an
     ///   action waits out (<see cref="EnemyAi.Barred"/>), and the base tree and every switch.
     ///
     /// An action no scene chooses fails the test unless <see cref="NeverChosen"/> lists it with the
@@ -140,18 +140,23 @@ namespace BattleCore.Tests
             foreach (var active in switches)
             foreach (var spent in SpentStanceSets(def))
             foreach (var foe in FoeWords(def))
+            foreach (var self in SelfWords(def))
             for (int gap = 0; gap <= GapMax; gap++)
             foreach (int stamina in StaminasAtAction(def))
+            foreach (var ranBefore in RanBeforeSets(def))
+            foreach (bool alone in new[] { false, true })
             {
-                string scene = $"switch {active?.Id ?? "base"}, gap {gap}, stamina {stamina}, spent [{string.Join(",", spent)}], foe [{string.Join(",", foe.Kinds)}]";
+                string scene = $"ran before [{string.Join(",", ranBefore)}], switch {active?.Id ?? "base"}, gap {gap}, stamina {stamina}, spent [{string.Join(",", spent)}], foe [{string.Join(",", foe.Kinds)}], self [{string.Join(",", self.Kinds)}]";
 
                 // §9 step 12: the omen, decided as DecideNextOmen decides it.
                 var skip = new List<string>(spent);
-                skip.AddRange(EnemyAi.Barred(def, foe, beforeFoeTurn: true, active: active));
+                skip.AddRange(EnemyAi.Barred(def, foe, beforeFoeTurn: true, active: active, self: self, alone: alone));
+                skip.AddRange(EnemyAi.RanBefore(def, ranBefore, active));
                 var omen = EnemyAi.DecideOmen(def, gap, stamina, skip, active);
                 if (omen.ActionId == EnemyAi.RestActionId) continue;
                 var first = EnemyAi.ActionOf(def, omen.ActionId, active);
                 Saw(first, scene + ", first");
+                Saw(EnemyAi.Following(def, new[] { first.Id }, active), scene + ", bound");
                 if (def.ActionsPerPhase < 2) continue;
 
                 // §17.6 F11: the 予定 shown beside the omen.
@@ -160,10 +165,18 @@ namespace BattleCore.Tests
 
                 // roster §1.3: the tree read again after the first action, as step 10 reads it.
                 var again = new List<string>(spent) { first.Id };
-                again.AddRange(EnemyAi.Barred(def, foe, beforeFoeTurn: false, active: active));
+                again.AddRange(EnemyAi.Barred(def, foe, beforeFoeTurn: false, active: active, self: self));
                 Saw(EnemyAi.ChooseAction(def, gap, stamina - first.Cost, again, active), scene + ", second");
             }
             return chosen;
+        }
+
+        /// <summary>The phase before: nothing barred, or one of the actions that never come twice running.</summary>
+        private static IReadOnlyList<IReadOnlyList<string>> RanBeforeSets(EnemyDef def)
+        {
+            var sets = new List<IReadOnlyList<string>> { Array.Empty<string>() };
+            sets.AddRange(def.Actions.Values.Where(a => a.NotTwiceRunning).Select(a => (IReadOnlyList<string>)new[] { a.Id }));
+            return sets;
         }
 
         /// <summary>
@@ -215,6 +228,14 @@ namespace BattleCore.Tests
                 yield return StatusSet.Of((word, 1));
                 yield return StatusSet.Of((word, 2));
             }
+        }
+
+        /// <summary>The enemy holding none, or 2 stacks of each word of its own an action waits out (<see cref="EnemyActionDef.NotWhileSelfHas"/>).</summary>
+        private static IEnumerable<StatusSet> SelfWords(EnemyDef def)
+        {
+            yield return StatusSet.Empty;
+            foreach (var word in def.Actions.Values.Where(a => a.NotWhileSelfHas.HasValue).Select(a => a.NotWhileSelfHas!.Value).Distinct())
+                yield return StatusSet.Of((word, 2));
         }
     }
 }

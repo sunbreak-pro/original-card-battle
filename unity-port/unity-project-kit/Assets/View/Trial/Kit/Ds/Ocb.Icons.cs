@@ -1,4 +1,4 @@
-// The DS icons, hatch and swatch (vendor/ds/bundle.js:63-148). The icon paths, labels and the FILLED set live in
+// The DS icons (vendor/ds/bundle.js:63-148) and the enemies' round faces. The icon paths, labels and the FILLED set live in
 // Trial.Geometry's DsIcons (engine-free, parsed by the dotnet tests); the drawing is the kit's PathGraphic (icon) and
 // HatchGraphic (hatch). Every icon here is `.ocb-icon`: flex: none in a flex row (NoShrink).
 using System.Collections.Generic;
@@ -7,6 +7,14 @@ using UnityEngine;
 
 namespace Trial.Kit
 {
+    /// <summary>What an enemy's icon shows: its name, its picture (null: none on the shelf) and the square of it, in fractions from the top left.</summary>
+    public sealed class OcbFace
+    {
+        public string Name = "";
+        public Sprite Art;
+        public RectF Crop = new RectF(0f, 0f, 1f, 1f);
+    }
+
     public static partial class Ocb
     {
         /// <summary>OCB.ICONS (bundle.js:64): name → 24×24 path.</summary>
@@ -37,38 +45,38 @@ namespace Trial.Kit
             return g;
         }
 
-        // js: vendor/ds/bundle.js:132
-        /// <summary>
-        /// hatch(w, h, angle = 45, gap = 11, color = --reach-red, width = 3): an svg of w × h at (x, y) of parent filled
-        /// with a pattern of `width` px bars every `gap` px rotated by `angle` (0, as `angle || 45`, means 45), phase 0 at
-        /// its top-left.
-        /// </summary>
-        public static HatchGraphic Hatch(RectTransform parent, float x, float y, float w, float h, float angle = 45f, float gap = 11f, Rgba? color = null, float width = 3f) =>
-            HatchGraphic.Bars(parent, x, y, w, h, angle, gap, color ?? DsTokens.ReachRed, width, "hatch");
+        /// <summary>The paint is made for a figure 200 px tall: at an icon's size it needs this much light to read.</summary>
+        private const float FaceLight = 1.45f;
 
-        /// <summary>The inline style of the swatch span (bundle.js:143), at a size.</summary>
-        public static string SwatchCss(float size) =>
-            "display: inline-block; width: " + Num(size) + "px; height: " + Num(size) + "px; border: 2px solid var(--reach-red); border-radius: 3px; overflow: hidden; flex: none;";
-
-        // js: vendor/ds/bundle.js:141
         /// <summary>
-        /// swatch(angle, size = 22): a size × size span with a 2px --reach-red border (radius 3, overflow hidden) holding
-        /// hatch(size, size, angle, 6, --reach-red, 2) at its padding box, clipped to the padding box ((size − 4)², inner
-        /// radius 1). At (0, 0) of parent; flex: none.
+        /// An enemy's face, cut round, in a red rim with a dark one round it (battle-visual-v1 §4.2). At (0, 0) of parent, size ×
+        /// size without the rims; flex: none. With no picture, the first letter of its name stands in it.
         /// </summary>
-        public static OcbElement Swatch(RectTransform parent, float angle, float size = 22f)
+        public static RectTransform Face(RectTransform parent, OcbFace face, float size, float rim, float edge)
         {
-            if (!(size > 0f || size < 0f)) size = 22f;   // `size || 22`
-            var el = Make<OcbElement>(parent, "ocb-swatch", SwatchCss(size));
-            BoxStyle s = el.Box.Style;
-            Insets bw = s.BorderWidths;
-            // the svg (display: block) starts at the padding box and keeps its own size; overflow: hidden clips it there
-            HatchGraphic hatch = Hatch(el.Root, bw.Left, bw.Top, size, size, angle, 6f, null, 2f);
-            hatch.ClipRect = new RectF(0f, 0f, size - bw.Horizontal, size - bw.Vertical);
-            hatch.ClipRadius = 1f;   // 3px radius − 2px border
-            el.SetPart("hatch", hatch);
-            NoShrink(el.Root);
+            RectTransform el = Ui.Div(parent, "ocb-face", 0f, 0f, size, size);
+            Fixed(el);
+            BoxGraphic.Make(el, "border-radius: " + Num(size / 2f) + "px; background: " + FaceGround + ";", 0f, 0f, size, size, "ground");
+            if (face != null && face.Art)
+            {
+                RectTransform lit = Ui.Div(el, "lit", 0f, 0f, size, size);
+                UiNode.Of(lit).Filter = new ColorFilter(FaceLight);
+                ArtFilter.On(ArtDisc.Make(lit, face.Art, 0f, 0f, size, face.Crop));
+            }
+            else if (face != null && !string.IsNullOrEmpty(face.Name))
+            {
+                TextStyle s = EdgedWord(Mathf.Round(size * 0.5f), DsTokens.Ink);
+                RectTransform mid = El(el, "initial", InitialCss);
+                Text(mid, face.Name.Substring(0, 1), s, "span");
+                Flow(mid, InitialCss, null, size, size);
+            }
+            float w = size + 2f * rim;
+            BoxGraphic.Make(el, "box-sizing: border-box; border-radius: " + Num(w / 2f) + "px; border: " + Num(rim) + "px solid " + CssColor.ToCss(DsTokens.ReachRed)
+                + "; box-shadow: 0 0 0 " + Num(edge) + "px var(--ground);", -rim, -rim, w, w, "rim");
             return el;
         }
+
+        private const string FaceGround = "#6a4147";
+        private const string InitialCss = "display: flex; align-items: center; justify-content: center;";
     }
 }

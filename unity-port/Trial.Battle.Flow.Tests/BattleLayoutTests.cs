@@ -143,38 +143,6 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(BattleLayout.NumberFont(EffectStrength.Uniform), Is.EqualTo(48f));
         }
 
-        [TestCase(0, 45)]
-        [TestCase(1, -45)]
-        [TestCase(2, 180)]
-        [TestCase(-1, 45)]
-        [TestCase(3, 45)]
-        public void HatchAngle_HandsTheThirdEnemysUprightStripesAs180(int hatch, int angle)
-        {
-            Assert.That(BattleLayout.HatchAngle(hatch), Is.EqualTo(angle));
-        }
-
-        [TestCase(0, "／")]
-        [TestCase(1, "＼")]
-        [TestCase(2, "｜")]
-        [TestCase(-1, "／")]
-        [TestCase(7, "／")]
-        public void HatchGlyph_IsTheLegendsGlyph(int hatch, string glyph)
-        {
-            Assert.That(BattleLayout.HatchGlyph(hatch), Is.EqualTo(glyph));
-        }
-
-        [Test]
-        public void HatchAngleAndGlyph_ReadTheOneEnemyHatchOfDepictionScript()
-        {
-            // layout.js imports EnemyHatch from DepictionTypes.js: one source for the angles (#589's EnemyFrame here).
-            for (int h = -3; h <= BattleCore.Constants.EnemiesMax + 2; h++)
-            {
-                int a = EnemyFrame.AngleOf(h);
-                Assert.That(BattleLayout.HatchAngle(h), Is.EqualTo(a == 90 ? 180 : a), h.ToString());
-                Assert.That(BattleLayout.HatchGlyph(h), Is.EqualTo(a == 90 ? "｜" : a < 0 ? "＼" : "／"), h.ToString());
-            }
-        }
-
         [Test]
         public void EnemyNameOf_IsTheRostersName()
         {

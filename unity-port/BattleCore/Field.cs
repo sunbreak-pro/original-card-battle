@@ -92,7 +92,7 @@ namespace BattleCore
         private static bool LeavesRoomForParasites(BattleState state, int frontCell)
         {
             int needed = 0;
-            foreach (var enemy in state.Enemies) if (enemy.EmergePending) needed += enemy.Def.Parasite!.Size;
+            foreach (var enemy in state.Enemies) if (enemy.EmergePending) needed += enemy.Def.Parasite!.Size * enemy.Def.ParasiteCount;
             if (needed == 0) return true;
             int free = 0;
             for (int cell = frontCell + 1; cell <= state.FieldCells; cell++) if (IsFree(state, -1, cell, 1)) free++;
@@ -173,7 +173,7 @@ namespace BattleCore
             Math.Max(0, blockedCells) * Constants.WallDamage;
 
         /// <summary>
-        /// Refuses a setup the line cannot hold: the width outside 5〜8, a side off the line, the
+        /// Refuses a setup the line cannot hold: the width outside 5〜10, a side off the line, the
         /// player not to the left of the enemy, or an enemy wider than `ENEMY_SIZE_MAX`.
         /// </summary>
         public static void Validate(int fieldCells, int playerCell, int playerSize, int enemyCell, int enemySize)

@@ -1,5 +1,6 @@
 // ExploreScene — the right side and the cards of a map drawn as the rock's cross-section (#1085, battle-visual-v1 §2.5).
-// The panel on the right lists what each kind of room is (KindRow), in place of the node detail; what one room holds, and
+// The panel on the right lists what each kind of room is (KindRow), in place of the node detail, off a wood; a wood has the whole page, and
+// its signs and its walk are read in the journal (Koudai-san, 2027-01-02). What one room holds, and
 // what going there changes, opens in a small card beside it while the pointer is on it or it is chosen. The card has
 // buttons only where there is a choice to make (rest or train) or the fight waits on a press; elsewhere a press on the
 // room, or Enter, goes. A layer of the depth column opens a card of the same look with its name. The sizes and places are
@@ -19,12 +20,16 @@ namespace Trial.Explore
         private const string SheetNameCss = "font: 700 20px/26px var(--font-body); color: var(--ink); white-space: nowrap;";
         private const string SheetNoteCss = "font: 400 16px/22px var(--font-body); color: var(--ink);";
 
-        private const string CardCss = "background: var(--panel-solid); border: 1px solid var(--rule); border-radius: var(--radius-panel); box-shadow: var(--shadow-card);";
+        /// <summary>The ink of a card that only tells: it is a slip of paper. One with buttons is a slab of stone, whose words are light (Koudai-san, 2027-01-02).</summary>
+        private const string CardPaperCss = " color: #2a1d10;";
         private const string CardNoteCss = "font: 400 16px/22px var(--font-body); color: var(--ink);";
         private const string CardLineCss = "font: 400 17px/24px var(--font-body); color: var(--ink);";
 
         /// <summary>The card beside a room or a layer (null: none is open).</summary>
         private RectTransform RoomCard;
+
+        /// <summary>The card open now has buttons.</summary>
+        private bool CardPressed;
 
         /// <summary>The layer of the depth column under the pointer (0: none).</summary>
         private int DepthHovered;
@@ -42,7 +47,7 @@ namespace Trial.Explore
         /// </summary>
         private void DrawSheetAndCard(NodePanel node, bool hovering)
         {
-            bool open = Plate == null && !Busy && Screen.MapIsLive;
+            bool open = Plate == null && !Busy && Readable;
             DepthCell cell = null;
             if (open && DepthHovered > 0)
                 foreach (DepthCell c in Screen.Depths)
@@ -57,7 +62,11 @@ namespace Trial.Explore
             ClearCard();
             DrawSheet();
             if (cell != null) DrawLayerCard(cell);
-            else if (room) DrawRoomCard(node, hovering);
+            else if (room)
+            {
+                DrawRoomCard(node, hovering);
+                DrawBranches(node);
+            }
         }
 
         /// <summary>The card goes (its buttons went with ClearDetail's focus list).</summary>
@@ -65,12 +74,26 @@ namespace Trial.Explore
         {
             if (RoomCard) Ui.Remove(RoomCard);
             RoomCard = null;
+            if (BranchLines) Ui.Remove(BranchLines);
+            BranchLines = null;
         }
 
-        /// <summary>The sheet: a row for each kind on the map (its drawing, its icon, its name and what waits there).</summary>
+        /// <summary>The branches a step toward the place could stray along, while its card is up (the painted map only).</summary>
+        private PathGraphic BranchLines;
+
+        private void DrawBranches(NodePanel node)
+        {
+            if (Pictures == null || node.Branches.Count == 0) return;
+            BranchLines = PathGraphic.Make(EdgesLayer, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-branches");
+            foreach (Tunnel t in node.Branches) BranchLines.Add(ExploreEdgeView.LineLayer(ExploreEdgeView.Curve(t, false), Pictures.Inks.BranchUnder));
+            foreach (Tunnel t in node.Branches) BranchLines.Add(ExploreEdgeView.LineLayer(ExploreEdgeView.Curve(t, false), Pictures.Inks.Branch));
+        }
+
+        /// <summary>The sheet: a row for each kind on the map (its icon, its name and what waits there).</summary>
         private void DrawSheet()
         {
             RectTransform body = DetailBody;
+            if (IsWood(Screen)) return;
             float w = ExploreStyle.DetailW - 2f * MapSheet.Pad;
             float x = MapSheet.Pad, y = MapSheet.Pad;
             Label.Make(body, ExplorationText.KindSheetHeading, PanelText(SheetHeadingCss), x, y, w, MapSheet.HeadingLine, "sheet-heading");
@@ -81,13 +104,6 @@ namespace Trial.Explore
             {
                 RectTransform line = Ui.Div(body, "ocbg-explore-kind", x, y, w, rowH);
                 float tx = 0f;
-                Sprite picture = Pictures?.Room(row.Kind);
-                if (picture)
-                {
-                    float side = Math.Min(MapSheet.PictureW, rowH - 4f);
-                    MapPicture.Room(line, picture, (MapSheet.PictureW - side) / 2f, (rowH - side) / 2f, side);
-                    tx = MapSheet.PictureW + MapSheet.PictureGap;
-                }
                 PathGraphic icon = ExploreIcons.Ico(line, row.Kind, MapSheet.Icon, KindColor(row.Kind));
                 Ui.Place(icon.rectTransform, tx, (rowH - MapSheet.Icon) / 2f);
                 tx += MapSheet.Icon + MapSheet.IconGap;
@@ -107,7 +123,7 @@ namespace Trial.Explore
         {
             const float w = MapSheet.CardW, pad = MapSheet.CardPad;
             const float cw = w - 2f * pad;
-            bool buttons = !hovering && (node.Options.Count > 1 || (node.Options.Count == 1 && (node.Options[0].StartsBattle || node.Options[0].NeedsConfirm)));
+            bool buttons = CardPressed = !hovering && (node.Options.Count > 1 || (node.Options.Count == 1 && (node.Options[0].StartsBattle || node.Options[0].NeedsConfirm)));
             RoomCard = Ui.Div(Root, "ocbg-explore-room-card", 0f, 0f, w, 0f);
             float y = pad;
             y += CardText(node.KindLabel, SheetNameCss, pad, y, cw);
@@ -130,14 +146,16 @@ namespace Trial.Explore
                 foreach (string line in opt.Forecast.Lines) y += CardText(line, CardLineCss, pad, y, cw);
                 foreach (string warning in opt.Forecast.Warnings) y += CardText("！ " + warning, CardLineCss, pad, y, cw);
             }
-            Vector2 p = NodePos(node);
-            FinishCard(y + pad, p.x, p.y, FaceWOf(node), 2f * HalfHOf(node), node.Id, buttons);
+            Vector2 p = SpotPos(node);
+            MapPoint at = View.ToStage(p.x, p.y);
+            FinishCard(y + pad, at.X, at.Y, FaceWOf(node) * View.Scale, 2f * HalfHOf(node) * View.Scale, node.Id, buttons);
         }
 
         /// <summary>The card of a layer of the depth column: its name and what is known of it, or that nobody reached it.</summary>
         private void DrawLayerCard(DepthCell cell)
         {
             const float w = MapSheet.CardW, pad = MapSheet.CardPad;
+            CardPressed = false;
             RoomCard = Ui.Div(Root, "ocbg-explore-layer-card", 0f, 0f, w, 0f);
             float y = pad;
             if (cell.Title.Length > 0) y += CardText(cell.Title, SheetNameCss + " white-space: normal;", pad, y, w - 2f * pad);
@@ -149,7 +167,7 @@ namespace Trial.Explore
         private float CardText(string text, string css, float x, float y, float w)
         {
             if (string.IsNullOrEmpty(text)) return 0f;
-            TextStyle s = PanelText(css, true);
+            TextStyle s = PanelText(css + (CardPressed ? "" : CardPaperCss), true);
             string rich = Rich(text, s);
             float h = PanelRichBlock(rich, s, w, HasDigits(text), out TextStyle draw, out float shift);
             Label.Make(RoomCard, rich, draw, x, y + shift, w, h, "line");
@@ -163,11 +181,16 @@ namespace Trial.Explore
         /// </summary>
         private void FinishCard(float h, float x, float y, float boxW, float boxH, int own, bool buttons)
         {
-            BoxGraphic box = BoxGraphic.Make(RoomCard, CardCss, 0f, 0f, MapSheet.CardW, h, "box");
-            box.transform.SetAsFirstSibling();
-            box.raycastTarget = buttons;
+            RectTransform ground = Ui.Div(RoomCard, "ground", 0f, 0f, MapSheet.CardW, h);
+            if (buttons)
+            {
+                PackArt.LayStone(ground, MapSheet.CardW, h);
+                Hit.Area(ground);
+            }
+            else PackArt.LayPaper(ground, MapSheet.CardW, h);
+            ground.SetAsFirstSibling();
             UiNode panel = UiNode.Of(Detail);
-            MapPoint at = MapSheet.CardAt(x, y, boxW, boxH, MapSheet.CardW, h, MapSheet.Obstacles(Screen, own, panel.Y + panel.H));
+            MapPoint at = MapSheet.CardAt(x, y, boxW, boxH, MapSheet.CardW, h, MapSheet.Obstacles(Screen, own, panel.Y + panel.H, View));
             Ui.Place(RoomCard, at.X, at.Y, MapSheet.CardW, h);
             UiNode node = UiNode.Of(RoomCard);
             node.Z = ExploreStyle.ZCarried;

@@ -38,6 +38,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public readonly List<(GhostKind Kind, float At)> Ghosts = new List<(GhostKind, float)>();
         public readonly List<(UnitSide Side, int Dir)> WallHits = new List<(UnitSide, int)>();
         public int EnemyMotions;
+        public readonly List<EnemyDeed> Deeds = new List<EnemyDeed>();
         public bool ShadeOn;
         public bool ReachOn;
         public bool LineOn;
@@ -100,6 +101,25 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public void SetEnemyTurnShade(bool on) => ShadeOn = on;
         public void SetPose(UnitSide side, FigurePose pose, int unit = -1) { }
 
+        public readonly List<(string Motion, bool Now)> Motions = new List<(string, bool)>();
+        public void SetMotion(string motion, bool now = false, bool chain = false, bool cuts = false) => Motions.Add((motion, now));
+
+        public readonly List<(int Unit, int Cut)> Thrown = new List<(int, int)>();
+        public readonly List<int> Splashed = new List<int>();
+        public Promise Splash(int unit, float ms)
+        {
+            Splashed.Add(unit);
+            return Wait(ms);
+        }
+        public StagePoint Seen(StagePoint at) => at;
+        public Promise Throw(int unit, int cut, float ms)
+        {
+            Thrown.Add((unit, cut));
+            return Wait(ms);
+        }
+
+        public readonly List<StrikeOpts> Strikes = new List<StrikeOpts>();
+
         public void SetDown(UnitSide side, bool down, int unit = -1)
         {
             if (down) _down.Add((side, Key(side, unit)));
@@ -158,15 +178,22 @@ namespace Trial.Battle.Flow.Tests.Fakes
             return n;
         }
 
-        public Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1)
+        public Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1, EnemyDeed deed = EnemyDeed.Blow)
         {
             EnemyMotions++;
+            Deeds.Add(deed);
             Motion((UnitSide.Enemy, Key(UnitSide.Enemy, unit)));
             _away.Add((UnitSide.Enemy, Key(UnitSide.Enemy, unit)));
             return Wait(ms);
         }
 
-        public Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1) => Wait(ms);
+        public readonly List<(string What, UnitSide Side, float At)> Blows = new List<(string, UnitSide, float)>();
+        public void Freeze(UnitSide side, float ms, int unit = -1) => Blows.Add(("freeze", side, _env.Clock.Now));
+        public Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1)
+        {
+            Blows.Add(("recoil", side, _env.Clock.Now));
+            return Wait(ms);
+        }
         public Promise Flash(UnitSide side, FxRole role, float ms, int unit = -1) => Wait(ms);
         public Promise Heave(UnitSide side, float ms, int unit = -1) => Wait(ms);
 
@@ -223,7 +250,11 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public int? FreeStepFocus { get; private set; }
         public IReadOnlyList<int> FreeStepDirs() => _freeDirs.ToList();
         public StagePoint? FreeStepCentre(int dir) => _freeDirs.Contains(dir) ? new StagePoint(560 + 160 * dir, 540) : (StagePoint?)null;
-        public Promise Strike(UnitSide side, StrikeOpts o) => Wait(o.Ms);
+        public Promise Strike(UnitSide side, StrikeOpts o)
+        {
+            if (o.ByPlayer) Strikes.Add(o);
+            return Wait(o.Ms);
+        }
 
         public Promise WallHit(UnitSide side, int dir, float ms, int unit = -1)
         {
@@ -238,11 +269,14 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public Promise FloatText(StagePoint at, string text, FxRole role, float fontSize, FloatOpts o = null)
         {
             Floats.Add((text, role, fontSize, o));
-            o?.OnPlaced?.Invoke(new FloatSpan { X0 = at.X - 40, X1 = at.X + 40, Y = at.Y, Rise = o.Rise ?? 43, YNow = () => at.Y });
             return Wait(600);
         }
 
-        public Promise ShieldBlock(UnitSide side, string amountText, float ms, int unit = -1, bool broken = false) => Wait(ms);
+        public Promise ShieldBlock(UnitSide side, float ms, int unit = -1, bool broken = false)
+        {
+            Blows.Add((broken ? "break" : "block", side, _env.Clock.Now));
+            return Wait(ms);
+        }
         public StagePoint ShieldAt(UnitSide side, int unit = -1) => FigureOf(side, unit).Chest;
         public Promise Ghost(StagePoint from, StagePoint to, GhostOpts o)
         {

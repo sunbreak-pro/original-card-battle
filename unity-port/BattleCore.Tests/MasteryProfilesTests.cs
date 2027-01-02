@@ -8,7 +8,7 @@ using BattleCore;
 namespace BattleCore.Tests
 {
     /// <summary>
-    /// #504: the forty-seven mastery profiles against swordsman_cards_v4.md's 習熟の段 table (§4.7 in
+    /// #504: the fifty mastery profiles against swordsman_cards_v4.md's 習熟の段 table (§4.7 in
     /// v4.11, #830, which #898 brought the catalog to) — each card's
     /// kind, its names at steps 1-3, and for 型替え the condition at each step along battle_core_v4
     /// §19.3 S7 as #504 reads it — and 伸び on the five movement-centred cards (§3.2).
@@ -20,18 +20,18 @@ namespace BattleCore.Tests
     {
         private const string CanonPath = ".claude/docs/card_document/swordsman_cards_v4.md";
 
-        // ---- The forty-seven, without the table ----
+        // ---- The fifty, without the table ----
 
         [Test]
-        public void TheProfiles_AreFortySevenCardsOfTheCatalog_InCanonOrder()
+        public void TheProfiles_AreFiftyCardsOfTheCatalog_InCanonOrder()
         {
             var ids = MasteryProfiles.All.Select(p => p.CardId).ToList();
             var order = ids.Select(id => IndexOf(id)).ToList();
 
             Assert.Multiple(() =>
             {
-                Assert.That(ids.Count, Is.EqualTo(47));
-                Assert.That(ids.Distinct().Count(), Is.EqualTo(47));
+                Assert.That(ids.Count, Is.EqualTo(50));
+                Assert.That(ids.Distinct().Count(), Is.EqualTo(50));
                 Assert.That(order, Is.All.GreaterThanOrEqualTo(0), "every profile is a catalog card");
                 Assert.That(order, Is.Ordered, "canon order");
                 Assert.That(MasteryProfiles.Find("observe"), Is.SameAs(MasteryProfiles.Observe));
@@ -39,7 +39,7 @@ namespace BattleCore.Tests
         }
 
         /// <summary>§4.7's tally: the kinds by column (軽さ never on column 1, §19.3 S5).</summary>
-        [TestCase(MasteryKind.Extend, 9, 10, 5)]
+        [TestCase(MasteryKind.Extend, 10, 12, 5)]
         [TestCase(MasteryKind.Lighten, 0, 2, 7)]
         [TestCase(MasteryKind.Reform, 6, 6, 2)]
         public void TheKinds_ByColumn_MatchTheCanonTally(MasteryKind kind, int one, int two, int three)
@@ -125,7 +125,7 @@ namespace BattleCore.Tests
             if (path == null) Assert.Ignore("swordsman_cards_v4.md is not beside this copy of the tests (Unity).");
 
             var rows = ReadTable(path!);
-            Assert.That(rows.Count, Is.EqualTo(47), "the table has forty-seven rows");
+            Assert.That(rows.Count, Is.EqualTo(50), "the table has fifty rows");
             Assert.Multiple(() =>
             {
                 foreach (var row in rows)
@@ -167,30 +167,31 @@ namespace BattleCore.Tests
             AssertGrowth(id, c => c.Face.Guard, new[] { 4, 6, 9, 9 });
         }
 
-        [TestCase("footwork")]
-        [TestCase("leap_back")]
-        public void Extend_OnAMovementCardWithADraw_DrawsOneMoreFromStep2(string id)
+        [TestCase("footwork", 3)]
+        [TestCase("leap_back", 1)]
+        public void Extend_OnACardWithADraw_DrawsOneMoreFromStep2(string id, int draw)
         {
-            AssertGrowth(id, c => c.Face.Draw, new[] { 1, 1, 2, 2 });
+            AssertGrowth(id, c => c.Face.Draw, new[] { draw, draw, draw + 1, draw + 1 });
         }
 
         [Test]
-        public void Extend_OnTheDash_GivesOneMoreStaminaFromStep2()
+        public void Extend_OnTheBareDash_GivesASmallGuard_AndNoStamina()
         {
-            AssertGrowth("dash_in", c => c.Face.StaminaGain, new[] { 1, 1, 2, 2 });
+            AssertGrowth("dash_in", c => c.Face.Guard, new[] { 0, 2, 4, 4 });
+            Assert.That(Mastery.Master(CardCatalog.DashIn, 3, MasteryProfiles.Find("dash_in")!).Face.StaminaGain, Is.EqualTo(0));
         }
 
         [Test]
-        public void TheFiveMovementCards_AreTheExtendOnesOfTheSix()
+        public void FourOfTheFiveMovementCards_AreExtendOnes()
         {
-            // §2.1: six movement-centred cards; 間合い切り (#28) is 型替え, the other five are 伸び.
+            // §2.1: five movement-centred cards; 間合い切り (#28) is 型替え, the other four are 伸び.
             var movement = CardCatalog.All.Where(c => AttributeRule.IsMovementCard(c.Attributes, c.Face)).ToList();
 
             Assert.Multiple(() =>
             {
-                Assert.That(movement.Count, Is.EqualTo(6));
+                Assert.That(movement.Count, Is.EqualTo(5));
                 Assert.That(movement.Where(c => MasteryProfiles.Find(c.Id)!.Kind == MasteryKind.Extend).Select(c => c.Id),
-                    Is.EqualTo(new[] { "footwork", "back_leap", "slide_step", "leap_back", "dash_in" }));
+                    Is.EqualTo(new[] { "back_leap", "slide_step", "leap_back", "dash_in" }));
                 Assert.That(MasteryProfiles.Find("break_off")!.Kind, Is.EqualTo(MasteryKind.Reform));
             });
         }

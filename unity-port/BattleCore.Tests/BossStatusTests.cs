@@ -133,13 +133,13 @@ namespace BattleCore.Tests
         public void Binding_StopsTheHoldersOwnMove_AndKeepsTheMovementCardsOutOfPlay()
         {
             // roster §4.1: 「付いている間、自分の移動の効果が働かない。移動が中心の札は使えない」.
-            var s = WithPlayer(Opened(Idle, 3, CardCatalog.Footwork, CardCatalog.StepInGuard), (StatusKind.Binding, 1));
-            var step = TurnLoop.PlayCard(s, InHand(s, "step_in_guard"), NoShuffle);
+            var s = WithPlayer(Opened(Idle, 3, CardCatalog.DashIn, CardCatalog.StepOutGuard), (StatusKind.Binding, 1));
+            var step = TurnLoop.PlayCard(s, InHand(s, "step_out_guard"), NoShuffle);
 
             Assert.Multiple(() =>
             {
-                Assert.That(TurnLoop.CanPlay(s, InHand(s, "footwork")), Is.EqualTo(PlayRefusal.Bound), "足運び moves and does nothing else");
-                Assert.That(TurnLoop.CanPlay(s, InHand(s, "step_in_guard")), Is.EqualTo(PlayRefusal.None), "a guard card with a step can be played");
+                Assert.That(TurnLoop.CanPlay(s, InHand(s, "dash_in")), Is.EqualTo(PlayRefusal.Bound), "駆け込み moves and does nothing else");
+                Assert.That(TurnLoop.CanPlay(s, InHand(s, "step_out_guard")), Is.EqualTo(PlayRefusal.None), "a guard card with a step can be played");
                 Assert.That(step.State.Player.Cell, Is.EqualTo(s.Player.Cell), "but the step does not resolve");
                 Assert.That(step.Events.OfType<MoveBlocked>().Single(), Is.EqualTo(new MoveBlocked(Actor.Player, StatusKind.Binding)));
                 Assert.That(step.Events.OfType<CellsMoved>(), Is.Empty);
@@ -148,13 +148,13 @@ namespace BattleCore.Tests
         }
 
         [Test]
-        public void Binding_KeepsOutExactlyTheSixMovementCards_OfBattleCoreSection3()
+        public void Binding_KeepsOutExactlyTheFiveMovementCards_OfBattleCoreSection3()
         {
-            // battle_core_v4 §3 「移動が中心の札 6 種」: the catalog's cards that declare nothing and move.
+            // battle_core_v4 §3 「移動が中心の札 5 種」: the catalog's cards that declare nothing and move.
             var movement = CardCatalog.All
                 .Where(c => AttributeRule.IsMovementCard(c.Attributes, c.Face))
                 .Select(c => c.Id);
-            Assert.That(movement, Is.EquivalentTo(new[] { "footwork", "back_leap", "slide_step", "break_off", "leap_back", "dash_in" }));
+            Assert.That(movement, Is.EquivalentTo(new[] { "back_leap", "slide_step", "break_off", "leap_back", "dash_in" }));
         }
 
         [Test]
@@ -182,7 +182,7 @@ namespace BattleCore.Tests
             // 呪縛 stops the holder's own moves only; a push still throws a bound player two cells back.
             // セルク's 払いのけ comes only under pusher since roster v4.15 (#396, #446), so the 錆槍's
             // 柄尻の押し込み (the same 2-cell push at gap 0) opens the phase here.
-            var s = Opened(Enemies.PolearmWarped, 0);
+            var s = Opened(RulePolearm.Def, 0);
             Assert.That(s.Omen!.ActionId, Is.EqualTo("shove"));
             s = WithPlayer(s, (StatusKind.Binding, 2));
             var end = TurnLoop.EndTurn(s, NoShuffle);
@@ -195,9 +195,9 @@ namespace BattleCore.Tests
         public void Hook_CatchesAMoveBack_SpendingAStack_AndLetsAMoveForwardThrough()
         {
             // roster §5.1: 「後ろへ動く手を止める（後ろへ n の面が 0 マスになる）。止めるたびに 1 減る。前へ動く手は通る」.
-            var s = WithPlayer(Opened(Idle, 3, CardCatalog.BackLeap, CardCatalog.BackLeap, CardCatalog.Footwork), (StatusKind.Hook, 1));
+            var s = WithPlayer(Opened(Idle, 3, CardCatalog.BackLeap, CardCatalog.BackLeap, CardCatalog.SlideStep), (StatusKind.Hook, 1));
             s = s with { Player = s.Player with { Cell = 3 } };
-            var forward = TurnLoop.PlayCard(s, InHand(s, "footwork"), NoShuffle);
+            var forward = TurnLoop.PlayCard(s, InHand(s, "slide_step"), NoShuffle);
             var caught = TurnLoop.PlayCard(forward.State, InHand(forward.State, "back_leap"), NoShuffle);
             var free = TurnLoop.PlayCard(caught.State, InHand(caught.State, "back_leap"), NoShuffle);
 
@@ -360,13 +360,13 @@ namespace BattleCore.Tests
         {
             // roster §6.2: 「同じマスで 2 ターン続けてターンを終えると、ターン開始に HP −4。2 スタックで −8」.
             // The first hand is six fillers; the second holds the two steps.
-            var s = WithPlayer(Opened(Idle, 3, Filler, Filler, Filler, Filler, Filler, Filler, CardCatalog.Footwork, CardCatalog.BreakOff), (StatusKind.Rooting, stacks));
+            var s = WithPlayer(Opened(Idle, 3, Filler, Filler, Filler, Filler, Filler, Filler, CardCatalog.SlideStep, CardCatalog.BreakOff), (StatusKind.Rooting, stacks));
             s = TurnLoop.EndTurn(s, NoShuffle).State;
             s = TurnLoop.BeginPlayerTurn(s, NoShuffle).State;
             if (moveInTheSecondTurn)
             {
                 // A step forward and a step back: the same cell again, but it moved (数え直し).
-                s = TurnLoop.PlayCard(s, InHand(s, "footwork"), NoShuffle).State;
+                s = TurnLoop.PlayCard(s, InHand(s, "slide_step"), NoShuffle).State;
                 s = TurnLoop.PlayCard(s, InHand(s, "break_off"), NoShuffle).State;
             }
             s = TurnLoop.EndTurn(s, NoShuffle).State;

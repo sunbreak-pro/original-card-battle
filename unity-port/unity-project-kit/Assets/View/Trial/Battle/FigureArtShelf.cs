@@ -24,8 +24,10 @@ namespace Trial.Battle
             public Sprite act;
             public Sprite hit;
             public Sprite down;
-            [Tooltip("The standing picture cut into Depiction.FigureRig's parts, in its order; empty for a figure that is not cut.")]
+            [Tooltip("The standing picture cut into parts (Depiction.FigureRig's, or FoeActs.PartNames), in their order; empty for a figure that is not cut.")]
             public Sprite[] parts = Array.Empty<Sprite>();
+            [Tooltip("The leaves that circle it, side by side (Depiction.FoeActs.LeavesPart); empty for a figure without them.")]
+            public Sprite leaves;
         }
 
         public Entry[] entries = Array.Empty<Entry>();
@@ -80,12 +82,20 @@ namespace Trial.Battle
             return s ? s : null;
         }
 
-        /// <summary>The parts of `id`'s standing picture in FigureRig's order; null unless every one is there.</summary>
-        public static Sprite[] PartsOf(string id)
+        /// <summary>The leaves that circle `id`; null when there is no picture of them.</summary>
+        public static Sprite LeavesOf(string id)
+        {
+            FigureArtShelf shelf = Loaded;
+            Sprite s = shelf ? shelf.Find(id)?.leaves : null;
+            return s ? s : null;
+        }
+
+        /// <summary>The `count` parts of `id`'s standing picture in their order; null unless every one is there.</summary>
+        public static Sprite[] PartsOf(string id, int count)
         {
             FigureArtShelf shelf = Loaded;
             Sprite[] parts = shelf ? shelf.Find(id)?.parts : null;
-            if (parts == null || parts.Length != FigureRig.Parts.Count) return null;
+            if (parts == null || parts.Length != count) return null;
             foreach (Sprite s in parts)
                 if (!s) return null;
             return parts;

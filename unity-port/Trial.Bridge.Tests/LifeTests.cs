@@ -22,10 +22,10 @@ namespace Trial.Bridge.Tests
         // ================================================================== life.test.mjs
 
         // js: test/app/life.test.mjs:89
-        [Test]
-        public void LivesDie_LaterLivesFindTheTraces_TakeThem_AndEveryLifeReplaysExactly()
+        [TestCase(106UL)]
+        public void LivesDie_LaterLivesFindTheTraces_TakeThem_AndEveryLifeReplaysExactly(ulong lineageSeed)
         {
-            Lineage lineage = Inheritance.NewLineage(7);
+            Lineage lineage = Inheritance.NewLineage(lineageSeed);
             int taken = 0;
             for (int g = 1; g <= 12 && taken < 2; g++)
             {
@@ -256,7 +256,8 @@ namespace Trial.Bridge.Tests
             LifeStartData plain = Clone(Life.MakeStart(ls, Plain(ls)));
             ExplorationSession p = Life.LifeSetup(plain).Expedition.Session;
             Assert.That(p.State.Map.CountOf(NodeKind.Trace), Is.EqualTo(0));
-            Assert.That(p.MapOf(two, 1).CountOf(NodeKind.Carving), Is.EqualTo(two.MapSpec.Quotas.TryGetValue(NodeKind.Carving, out int q) ? q : 0));
+            Assert.That(p.CarvingTaken, Is.False);
+            Assert.That(p.MapOf(two, 1).Wood.Places.Count(w => w.Mark == Wood.CarvingMark), Is.EqualTo(1), "the carving waits in the ruins");
         }
 
         // ================================================================== the collapse calendar (#888)
@@ -270,9 +271,9 @@ namespace Trial.Bridge.Tests
         public void TheEndOfALife_MovesTheLineagesCalendar_ASurvivalThreeDays_OneWithTheThread_ADeathTen()
         {
             LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(13));
-            Expedition raw = Life.LifeSetup(Life.MakeStart(ls, Departure(ls, 2))).Expedition;
+            Expedition raw = Life.LifeSetup(ByTheCalendar(Life.MakeStart(ls, Departure(ls, 2)))).Expedition;
             ExplorationState plain = raw.Session.State;
-            ExplorationState thread = Life.LifeSetup(Life.MakeStart(ls, Departure(ls, 1))).Expedition.Session.State;
+            ExplorationState thread = Life.LifeSetup(ByTheCalendar(Life.MakeStart(ls, Departure(ls, 1)))).Expedition.Session.State;
             Assert.That(plain.Loadout.ShortHandover, Is.False);
             Assert.That(thread.Loadout.ShortHandover, Is.True, "帰り道の糸 is carried");
 
@@ -301,7 +302,7 @@ namespace Trial.Bridge.Tests
 
             LifeStart next = Inheritance.StartLife(died.Next);
             Assert.That(next.Lineage.Calendar.DaysLeft, Is.EqualTo(died.Next.Calendar.DaysLeft), "setting out moves no day");
-            LifeStartData nextStart = Life.MakeStart(next, Departure(next, 2));
+            LifeStartData nextStart = ByTheCalendar(Life.MakeStart(next, Departure(next, 2)));
             int onFresh = Life.LifeSetup(Clone(nextStart)).Expedition.Session.State.DaysLeft;
             LiveLife live = Life.BeginLife(Clone(nextStart), new LifeLog(), "", null, next.Lineage);
             Assert.That(died.Next.Calendar.DaysLeft - live.Raw.Session.State.DaysLeft, Is.EqualTo(Calendar.TotalDays - onFresh),
@@ -312,7 +313,7 @@ namespace Trial.Bridge.Tests
         public void WhileAKingIsDown_TheHandOverLowersTheKingsCounter_NotTheDays()
         {
             LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(13));
-            ExplorationState st = Life.LifeSetup(Life.MakeStart(ls, Departure(ls, 2))).Expedition.Session.State;
+            ExplorationState st = Life.LifeSetup(ByTheCalendar(Life.MakeStart(ls, Departure(ls, 2)))).Expedition.Session.State;
             var frozen = new CalendarState(80, new Dictionary<Region, int> { [Region.Dragon] = 41 });
             LifeClose close = Life.CloseLife(ls.Lineage, st.With(phase: RunPhase.Survived, calendar: frozen), NoNewLineage);
             Assert.That(close.Next.Calendar.DaysLeft, Is.EqualTo(80));
@@ -371,8 +372,8 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheExpiredEndCard_OffersTheButtonThatEndsTheLife_AndTheLifeEndStartsANewLineageOnTheFirstDay()
         {
-            LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(13));
-            Expedition raw = Life.LifeSetup(Life.MakeStart(ls, Plain(ls)), new CalendarState(3)).Expedition;
+            LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(3));
+            Expedition raw = Life.LifeSetup(ByTheCalendar(Life.MakeStart(ls, Plain(ls))), new CalendarState(3)).Expedition;
             ExplorationState end = Walk(Recorder.RecordExpedition(raw), (open, st) => open[0]);
             Assert.That(end.Phase, Is.EqualTo(RunPhase.Expired), "three days run out on layer one");
 
@@ -682,6 +683,33 @@ namespace Trial.Bridge.Tests
             Assert.That(fromLive.Memo, Is.EqualTo("x"));
             Assert.That(Show(fromLive.Scribbles), Is.EqualTo(Show(new[] { Old })));
             Assert.That(Names.LifeJournal(ex).Memo, Is.EqualTo(""));
+        }
+
+        [TestCase(RunPhase.Survived)]
+        [TestCase(RunPhase.Fallen)]
+        public void TheNextLifeWalksTheSameWood_ALittleChangedWhenTheOneBeforeFell(RunPhase end)
+        {
+            int well = Wood.Grow(9).Places.First(p => p.Scene == null && p.Drawn != null).Id;
+            var wood = new WoodRecord(9, new[] { new WildSeen(9, NodeKind.Rest), new WildSeen(well, NodeKind.Event) });
+            Lineage lineage = Inheritance.StartLife(Inheritance.NewLineage(7UL)).Lineage;
+            LifeStart first = Inheritance.StartLife(Inheritance.NewLineage(7UL));
+            Expedition before = Life.LifeSetup(Clone(Life.MakeStart(first, Departure(first))), null, deepestBefore: 1).Expedition;
+            EndOptions options = Names.EndOptions(before, before.Session.State);
+            Assert.That(options.WoodsChange, Is.True, "the game's own rules");
+            lineage = Inheritance.RecordEnd(lineage, null, new LifePlace(1, 9, NodeKind.Battle, end), null, new LifeJournalData(woods: WoodRecords.None.With(1, wood)), options);
+            LifeStart ls = Inheritance.StartLife(lineage);
+            LifeStartData start = Clone(Life.MakeStart(ls, Departure(ls)));
+            Expedition ex = Life.LifeSetup(start, null, deepestBefore: 3).Expedition;
+            LayerMap map = ex.Session.State.Map;
+            WildPlace At(WildPlace old) => map.Wood.Places.Single(p => (p.CellX, p.CellY) == (old.CellX, old.CellY));
+            Wood grown = Wood.Grow(9);
+            Assert.That(map.Record.KindAt(At(grown.Place(9)).Id), Is.EqualTo(NodeKind.Rest));
+            Assert.That(map.Record.KindAt(At(grown.Place(well)).Id), Is.EqualTo(NodeKind.Event));
+            Assert.That(map.Wood.Shifts, Is.EqualTo(end == RunPhase.Survived ? 0 : 1));
+            Assert.That(map.Wood.Places.SequenceEqual(grown.Places), Is.EqualTo(end == RunPhase.Survived));
+            ExplorationScreen screen = ex.Session.Screen();
+            Assert.That(screen.Node(map.Wood.TracePlace).Seen, Is.EqualTo(end == RunPhase.Fallen), "the trace shows from the start");
+            Assert.That(screen.Depths.Count(d => d.Reached), Is.EqualTo(3), "the depth column knows the lives before");
         }
     }
 }

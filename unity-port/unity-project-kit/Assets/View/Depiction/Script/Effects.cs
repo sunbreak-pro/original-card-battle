@@ -215,6 +215,9 @@ namespace Depiction
 
         /// <summary>実行の後: the stripes of the cells the spent omen aimed at fade away.</summary>
         StripeFade,
+
+        /// <summary>A technique's second cut to its last, within its one motion (Depiction.CutRun): held for CutRun.WholeMs.</summary>
+        CutRun,
     }
 
     /// <summary>
@@ -308,6 +311,7 @@ namespace Depiction
                 new EffectSpec(EffectId.HpTrail, 500f, 0f, blocking: false, "battle_ui_ux_v2 §5.5 順 7 灰の残像"),
                 new EffectSpec(EffectId.ScreenShake, 180f, 0f, blocking: false, "#76 画面の揺れ（強だけ）"),
                 new EffectSpec(EffectId.AttackReturn, 120f, 0f, blocking: true, "#76 戻り（§5.5 順 8 は 220。予算に合わせて 120）"),
+                new EffectSpec(EffectId.CutRun, 1200f, 0f, blocking: true, "command_battle_v1 §5.2.4 多段の技（長さは技ごとの刃の時刻。ここは上限）"),
                 new EffectSpec(EffectId.EnemyMotion, 220f, 0f, blocking: true, "#76 敵の動き（系統ごとに形を変え、長さは同じ）"),
                 new EffectSpec(EffectId.OmenSpend, 200f, 0f, blocking: true, "#76 予兆の消え方"),
                 new EffectSpec(EffectId.EnemyReturn, 140f, 0f, blocking: true, "#76 敵の戻り"),
@@ -450,12 +454,24 @@ namespace Depiction
             TurnStartEndToEnd = endToEnd;
             return this;
         }
+
+        /// <summary>
+        /// Opt-in: a blow that breaks through Guard takes the HP while the shield breaks, not after it (§5.6). A caller that
+        /// never sets it plays the shield first.
+        /// </summary>
+        public bool GuardBesideHp { get; private set; }
+
+        public EffectSwitches SetGuardBesideHp(bool beside)
+        {
+            GuardBesideHp = beside;
+            return this;
+        }
     }
 
     /// <summary>One effect an event waits for, with how many items it plays.</summary>
     public sealed class EffectStep
     {
-        public EffectStep(EffectId id, int count, float? leadMs = null, bool joinsLeads = false, bool turnStartRow = false)
+        public EffectStep(EffectId id, int count, float? leadMs = null, bool joinsLeads = false, bool turnStartRow = false, bool guardBesideHp = false)
         {
             if (leadMs < 0f) throw new ArgumentOutOfRangeException(nameof(leadMs));
             // A step that plays on beside the flow cannot also hold the flow until the others have played out.
@@ -465,6 +481,7 @@ namespace Depiction
             LeadMs = leadMs;
             JoinsLeads = joinsLeads;
             TurnStartRow = turnStartRow;
+            GuardBesideHp = guardBesideHp;
         }
 
         public EffectId Id { get; }
@@ -489,6 +506,12 @@ namespace Depiction
         /// <see cref="EffectSwitches.TurnStartEndToEnd"/> can lay end to end again.
         /// </summary>
         public bool TurnStartRow { get; }
+
+        /// <summary>
+        /// §5.6: the lead is the Guard's beat with the HP loss of the same blow right after it. It counts only with
+        /// <see cref="EffectSwitches.GuardBesideHp"/>.
+        /// </summary>
+        public bool GuardBesideHp { get; }
     }
 
     /// <summary>§5.10: which of the four chip beats a StatusChange cue is, read off its change and what is left.</summary>
@@ -608,6 +631,18 @@ namespace Depiction
             return next.Kind == CueKind.RangeSwitch && !next.Pushed;
         }
 
+        /// <summary>
+        /// roster §17.1 宿り種: the HP an enemy's attack gives it back is the last cue of its action. The bar
+        /// rises beside the flow, so the action stays inside the 2.0 s (§5.0).
+        /// </summary>
+        private static bool RisesBeside(DepictionEvent ev, Cue cue)
+        {
+            if (ev == null) throw new ArgumentNullException(nameof(ev));
+            if (cue == null) throw new ArgumentNullException(nameof(cue));
+            return ev.Kind == DepictionEventKind.EnemyAction && cue.Kind == CueKind.HpChange && cue.Target == UnitSide.Enemy && cue.Amount > 0
+                && ev.Cues.Count > 1 && ReferenceEquals(ev.Cues[ev.Cues.Count - 1], cue);
+        }
+
         /// <summary>How long the flow is held at one step with these switches: the one wait both the screen and the tests use.</summary>
         public static float WaitMs(EffectStep step, EffectSwitches switches)
         {
@@ -622,7 +657,7 @@ namespace Depiction
         {
             if (step == null) throw new ArgumentNullException(nameof(step));
             if (switches == null) throw new ArgumentNullException(nameof(switches));
-            return step.LeadMs.HasValue && !(step.TurnStartRow && switches.TurnStartEndToEnd);
+            return step.LeadMs.HasValue && !(step.TurnStartRow && switches.TurnStartEndToEnd) && (!step.GuardBesideHp || switches.GuardBesideHp);
         }
 
         /// <summary>Whether the flow, after this step's wait, stays until the steps with a lead before it have played out (EffectStep.JoinsLeads).</summary>
@@ -690,6 +725,10 @@ namespace Depiction
             return switches.WaitMs(EffectId.StripeDraw, cells);
         }
 
+        /// <summary>No enemy is left to act when the turn's end itself decided the battle (the last one bled out).</summary>
+        public static bool HandsTheTurnOver(DepictionEvent ev) =>
+            ev.Kind == DepictionEventKind.TurnEnd && (ev.After == null || ev.After.Outcome == BattleOutcome.Ongoing);
+
         /// <summary>§5.8 実行 (#766): from the end of the enemy's action until its stripes are gone.</summary>
         public static float StripeFadeMs(EffectSwitches switches)
         {
@@ -703,18 +742,20 @@ namespace Depiction
             var steps = new List<EffectStep>();
             // The cue each step was planned for (null for the banners), so the turn start can find its rows.
             var owners = new List<Cue>();
-            if (ev.Kind == DepictionEventKind.PlayCard) steps.Add(new EffectStep(EffectId.CardRelease, 1));
+            if (ev.Kind == DepictionEventKind.PlayCard && !ev.Technique) steps.Add(new EffectStep(EffectId.CardRelease, 1));
             if (ev.Kind == DepictionEventKind.TurnStart) steps.Add(new EffectStep(EffectId.TurnBanner, 1));
             while (owners.Count < steps.Count) owners.Add(null);
+            CutRun run = CutRun.Of(ev);
             foreach (Cue cue in ev.Cues)
             {
-                AddSteps(steps, ev, cue);
+                if (run == null || !run.Has(cue)) AddSteps(steps, ev, cue);
+                else if (cue == run.Swings[0]) AddRun(steps, ev, run);
                 while (owners.Count < steps.Count) owners.Add(cue);
             }
-            if (ev.Kind == DepictionEventKind.TurnEnd) steps.Add(new EffectStep(EffectId.EnemyTurnBanner, 1));
+            if (HandsTheTurnOver(ev)) steps.Add(new EffectStep(EffectId.EnemyTurnBanner, 1));
             // §5.4 順 0 / §5.9 順 1 (#499): a trait that fires before the first face is shown as the card
             // is released, beside the card's flight, so the release holds nothing of its own.
-            if (ev.Kind == DepictionEventKind.PlayCard && steps.Count > 1 && steps[1].Id == EffectId.TraitFire)
+            if (ev.Kind == DepictionEventKind.PlayCard && !ev.Technique && steps.Count > 1 && steps[1].Id == EffectId.TraitFire)
             {
                 steps[0] = new EffectStep(EffectId.CardRelease, 1, leadMs: 0f);
             }
@@ -775,6 +816,18 @@ namespace Depiction
 
         private static EffectStep Joining(EffectStep step) => new EffectStep(step.Id, step.Count, joinsLeads: true, turnStartRow: true);
 
+        /// <summary>The blows of a technique that cuts several times or reaches several enemies: one step in, the cuts, one drain and one step back.</summary>
+        private static void AddRun(List<EffectStep> steps, DepictionEvent ev, CutRun run)
+        {
+            steps.Add(new EffectStep(EffectId.AttackLunge, 1));
+            steps.Add(new EffectStep(EffectId.StrikeShape, 1));
+            steps.Add(new EffectStep(EffectStrength.IsStrong(run.Swings[0].Intensity) ? EffectId.HitStopStrong : EffectId.HitStop, 1));
+            if (run.Several) steps.Add(new EffectStep(EffectId.CutRun, 1, run.WholeMs));
+            bool movesOn = MoveFollows(ev, run.Last);
+            steps.Add(new EffectStep(EffectId.HpDrain, 1, movesOn ? NextFaceLeadMs : (float?)null));
+            if (!movesOn) steps.Add(new EffectStep(EffectId.AttackReturn, 1));
+        }
+
         private static void AddSteps(List<EffectStep> steps, DepictionEvent ev, Cue cue)
         {
             switch (cue.Kind)
@@ -805,6 +858,12 @@ namespace Depiction
                 {
                     // A slash with no settled HP is the swing alone: the GuardBlock / Hit cues carry the rest.
                     bool byPlayer = AttackerOf(cue) == UnitSide.Player;
+                    if (cue.Burst)
+                    {
+                        steps.Add(new EffectStep(EffectId.StrikeShape, 1));
+                        steps.Add(new EffectStep(EffectId.HpDrain, 1));
+                        break;
+                    }
                     steps.Add(new EffectStep(byPlayer ? EffectId.AttackLunge : EffectId.EnemyLunge, 1));
                     steps.Add(new EffectStep(EffectId.StrikeShape, 1));
                     steps.Add(new EffectStep(EffectStrength.IsStrong(cue.Intensity) ? EffectId.HitStopStrong : EffectId.HitStop, 1));
@@ -840,8 +899,11 @@ namespace Depiction
                     steps.Add(new EffectStep(EffectId.SideBonusMiss, 1));
                     break;
                 case CueKind.GuardBlock:
-                    steps.Add(new EffectStep(EffectId.GuardBlock, 1));
+                {
+                    bool hpNext = FloatNumberSpec.GuardPairsWithHp(ev.Cues, ev.Cues.IndexOf(cue));
+                    steps.Add(new EffectStep(EffectId.GuardBlock, 1, hpNext ? 0f : (float?)null, guardBesideHp: hpNext));
                     break;
+                }
                 case CueKind.Hit:
                 {
                     // The player's blow Guard took part of: a move right after it starts on the number too.
@@ -863,7 +925,7 @@ namespace Depiction
                     break;
                 case CueKind.HpChange:
                     // The number rises beside it; the bar is what is waited for (#188).
-                    steps.Add(new EffectStep(EffectId.HpDrain, 1));
+                    steps.Add(new EffectStep(EffectId.HpDrain, 1, RisesBeside(ev, cue) ? 0f : (float?)null));
                     break;
                 case CueKind.Defeat:
                     steps.Add(new EffectStep(EffectId.Defeat, 1));

@@ -9,6 +9,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using BattleCore;
+using Depiction.Bridge;
 using DungeonCore;
 using InheritanceCore;
 
@@ -70,12 +71,12 @@ namespace Exploration.Bridge
 
         /// <summary>
         /// A 重い宝箱 was taken (encounters_and_rewards_v4.md §5): its card is the card pile's (3 laid out, pick one with
-        /// Learn — §4.3), a card the piles can no longer deal becomes a consumable (§4.3), its consumables are drawn by
+        /// Learn — §4.3), or one technique the explorer lacks in a command battle (command_battle_v1 §7.3), a card or technique there is none left of becomes a consumable (§4.3), its consumables are drawn by
         /// the layer's weights (§4.3) and its pages counted. Seeded from the node (RewardSeed), so a life replays it.
         /// The session puts the consumables into the slots.
         /// </summary>
         // js: bridge/exploration/Expedition.js:344
-        public ChestFind TakeChest(int layer, int nodeId, ChestContents contents)
+        public ChestFind TakeChest(int layer, int nodeId, ChestContents contents, bool forLight = false)
         {
             if (contents == null) throw new ArgumentNullException(nameof(contents));
             SyncLife();
@@ -83,20 +84,25 @@ namespace Exploration.Bridge
             IReadOnlyList<string> cards = Array.Empty<string>();
             var consumables = new List<string>();
             bool spent = false;
+            string technique = null;
             if (contents.Cards > 0)
             {
-                cards = CardPile.DealChest(layer, _owned, rng);
-                if (cards.Count == 0)
+                if (FightsWithCommands) technique = FindTechnique(layer, rng);
+                else cards = CardPile.DealChest(layer, _owned, rng);
+                if (cards.Count == 0 && technique == null)
                 {
-                    spent = true;
+                    spent = !FightsWithCommands;
                     consumables.Add(BattleRewards.DrawConsumable(layer, rng));
                 }
             }
             for (int i = 0; i < contents.Consumables; i++) consumables.Add(BattleRewards.DrawConsumable(layer, rng));
+            OfferComesRaised = false;
             if (cards.Count > 0) _offer = cards.ToList();
             if (Trial) _pages += contents.Pages;
             else KeepChestOutsideTrial(layer, consumables, contents.Pages, rng);
-            return new ChestFind(cards, consumables, contents.Pages, spent);
+            // 灯 stands at the altar for whoever offers something; that passing by leaves it there is provisional (dungeon_exploration_v4.md §3.6).
+            int light = Dreams && !forLight && Session.EventAt(nodeId) == EventKind.Shrine ? GainLight(_record.Dream.Powers.ShrineLight) : 0;
+            return new ChestFind(cards, consumables, contents.Pages, spent, technique) { Light = light };
         }
 
         /// <summary>
@@ -160,7 +166,99 @@ namespace Exploration.Bridge
             _result = null;
             _eventsClosed = Session.Events.Count;
             _offer.Clear();
+            _raises.Clear();
+            _reward = null;
             return true;
+        }
+
+        private readonly IReadOnlyList<string> _startProofs;
+        private readonly List<string> _proofsWon = new List<string>();
+
+        /// <summary>The bosses whose 証 this life won (BossProofs): those it beat that the explorer held none of. Empty outside trial.</summary>
+        public IReadOnlyList<string> ProofsWon
+        {
+            get
+            {
+                SyncLife();
+                return _proofsWon;
+            }
+        }
+
+        private string WinProof(EncounterBattle battle)
+        {
+            if (!Trial || !battle.Won) return null;
+            string boss = battle.Fought.SelectMany(f => f.Fight.EnemyIds)
+                .FirstOrDefault(id => BossProofs.Leaves(id) && !_startProofs.Contains(id) && !_proofsWon.Contains(id));
+            if (boss == null) return null;
+            _proofsWon.Add(boss);
+            if (!Dreams) Session.OfferProof(new ProofOffer(boss, BossProofs.NameOf(boss), BossProofs.MaxHpGain, BossProofs.MaxStaminaGain));
+            return boss;
+        }
+
+        /// <summary>What this life exchanged its 証 for on the way, by the boss's id.</summary>
+        public IReadOnlyDictionary<string, ProofUse> ProofUses => Session.ProofsTaken.ToDictionary(
+            p => p.Key, p => p.Value == ProofOffer.MaxHpArg ? ProofUse.MaxHp : ProofUse.MaxStamina);
+
+        /// <summary>A won encounter's growth is picked (RunStart.PicksGrowth).</summary>
+        public bool PicksGrowth => Session.PicksGrowth;
+
+        /// <summary>How many of the cards a fight was won with may be picked to go up.</summary>
+        public const int RaiseChoices = 3;
+
+        private readonly List<string> _raises = new List<string>();
+
+        /// <summary>
+        /// The 段 a pick may give after a won encounter instead of a card of <see cref="Offer"/>: the cards that met the
+        /// most 習熟の文脈 in it, the best first. Empty when no pick waits, and always without PicksGrowth.
+        /// </summary>
+        public IReadOnlyList<RankUp> Raises
+        {
+            get
+            {
+                SyncLife();
+                return _raises.Select(id => new RankUp(id, Mastery.RankOf(id), Mastery.RankOf(id) + 1)).ToList();
+            }
+        }
+
+        /// <summary>The mastery book as <see cref="Raise"/> of this card would leave it, for the card's face at its next 段.</summary>
+        public MasteryBook MasteryAfterRaise(string cardId) => Mastery.CanRaise(cardId) ? Mastery.Raise(cardId).Book : Mastery;
+
+        /// <summary>The mastery book a card on offer is shown by: one 段 up when it was won by night.</summary>
+        public MasteryBook MasteryOfOffer(string cardId) => OfferComesRaised ? MasteryAfterRaise(cardId) : Mastery;
+
+        /// <summary>
+        /// Picks a card of <see cref="Raises"/>: it goes up one 段, and the new cards on offer are given up. False when it
+        /// is not among them.
+        /// </summary>
+        public bool Raise(string cardId)
+        {
+            SyncLife();
+            if (cardId == null || !_raises.Contains(cardId)) return false;
+            Mastery = Mastery.Raise(cardId).Book;
+            _raises.Clear();
+            _offer.Clear();
+            LearnedOnResult();
+            return true;
+        }
+
+        private const ulong GrowthSalt = 0x2545F4914F6CDD1DUL;
+
+        /// <summary>The cards on offer were won by night, so the one learned comes one 段 up (dungeon_exploration_v4.md §3.5).</summary>
+        public bool OfferComesRaised { get; private set; }
+
+        /// <summary>Lays out a won encounter's pick: the cards that may go up, and new cards when its reward dealt none.</summary>
+        private void LayGrowth(BattleHandIn handIn, IReadOnlyList<MasteryPlay> plays)
+        {
+            _raises.Clear();
+            _raises.AddRange(plays
+                .GroupBy(p => p.CardId, StringComparer.Ordinal)
+                .Where(g => Mastery.CanRaise(g.Key) && _deck.Any(c => c.Def.Id == g.Key))
+                .OrderByDescending(g => g.Sum(p => p.Ticks)).ThenByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+                .Take(RaiseChoices)
+                .Select(g => g.Key));
+            if (_offer.Count > 0) return;
+            ulong seed = RewardSeed(Session.RunSeed, handIn.Layer, Session.PendingBattleNode) ^ GrowthSalt;
+            _offer = CardPile.Deal(handIn.Layer, _owned, new DungeonCore.SeededRng(seed)).ToList();
         }
 
         /// <summary>
@@ -324,6 +422,7 @@ namespace Exploration.Bridge
             MaxHp = start.MaxHp,
             Hp = start.Hp,
             Stamina = start.Stamina,
+            BaseMaxStamina = start.BaseMaxStamina,
             Calendar = start.Calendar,
             Region = start.Region,
             ResolvesEvents = start.ResolvesEvents,
@@ -332,6 +431,11 @@ namespace Exploration.Bridge
             Trial = start.Trial,
             CarvingKnown = start.CarvingKnown,
             MapFor = start.MapFor,
+            DeepestBefore = start.DeepestBefore,
+            MovesTire = start.MovesTire,
+            PicksGrowth = start.PicksGrowth,
+            DayAndNight = start.DayAndNight,
+            Lantern = start.Lantern,
         };
 
         /// <summary>The enemies of the fights fought, each once, in the order the journal is written (js: the 開示度 Map's order).</summary>
@@ -345,6 +449,48 @@ namespace Exploration.Bridge
                     if (seen.Add(id)) yield return id;
                 }
             }
+        }
+
+        private IReadOnlyDictionary<string, IReadOnlyList<string>> _startMoves;
+        private IReadOnlyDictionary<string, IReadOnlyList<string>> _moves = NoMoves;
+        private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> NoMoves = new Dictionary<string, IReadOnlyList<string>>();
+
+        /// <summary>
+        /// The enemies' actions the journal holds, by enemy id, in the order they were seen (2026-12-29 Koudai-san: one by
+        /// one, as they are seen). An enemy whose every action is here reads at 開示度 2, as one a 情報収集 named does.
+        /// </summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> Moves
+        {
+            get
+            {
+                SyncLife();
+                return _moves;
+            }
+        }
+
+        private bool KnowsAllMoves(string enemyId) =>
+            _moves.TryGetValue(enemyId, out IReadOnlyList<string> seen) && MoveSight.KnowsAll(enemyId, seen);
+
+        /// <summary>
+        /// Every enemy with an action written down has its page open: a parasite that came out of its host is in no
+        /// encounter's list, so the levels the encounter raises leave it out.
+        /// </summary>
+        private void OpenPagesOfMoves()
+        {
+            foreach (string id in _moves.Keys)
+                _journal[id] = Math.Max(DisclosureOf(id), KnowsAllMoves(id) ? ObservedDisclosure : FoughtDisclosure);
+        }
+
+        /// <summary>The encounter's actions go into the journal, won or lost; returns what was not there yet.</summary>
+        private IReadOnlyList<LearnedMoves> WriteMoves(EncounterBattle battle)
+        {
+            IReadOnlyDictionary<string, IReadOnlyList<string>> was = _moves;
+            _moves = battle.MovesAfter(battle.Fought.Count);
+            return _moves
+                .Select(p => new LearnedMoves(p.Key, p.Value.Skip(was.TryGetValue(p.Key, out IReadOnlyList<string> had) ? had.Count : 0)
+                    .Select(id => Enemies.ById(p.Key).Actions[id].Name)))
+                .Where(m => m.Names.Count > 0)
+                .ToList();
         }
 
         /// <summary>The journal's 開示度 of every enemy fought, before the encounter's result is written. js: Expedition.js:207.</summary>
@@ -368,7 +514,8 @@ namespace Exploration.Bridge
         /// <summary>Return's result card (js: Expedition.js:258): kept until CloseResult, none when the life ended there.</summary>
         // js: bridge/exploration/Expedition.js:258
         private void KeepResult(EncounterBattle battle, BattleReturn back, IReadOnlyDictionary<string, int> disclosure,
-            IReadOnlyDictionary<string, int> was, bool pileSpent, IReadOnlyList<string> benched)
+            IReadOnlyDictionary<string, int> was, bool pileSpent, IReadOnlyList<string> benched, IReadOnlyList<LearnedMoves> written,
+            string proof)
         {
             _eventsClosed = Session.Events.Count;
             if (back.Died)
@@ -380,7 +527,7 @@ namespace Exploration.Bridge
                 .Where(id => disclosure[id] > (was.TryGetValue(id, out int before) ? before : 0))
                 .Select(id => new KeyValuePair<string, int>(id, disclosure[id]))
                 .ToList();
-            _result = ResultCard.ForBattle(back, raised, pileSpent, benched, DeckMax, Session.State);
+            _result = ResultCard.ForBattle(back, raised, pileSpent, benched, DeckMax, Session.State, written, proof);
         }
 
         /// <summary>Learn's trial part (js: Expedition.js:300): the pick is made on the result card, so the card is done with.</summary>
@@ -397,6 +544,8 @@ namespace Exploration.Bridge
         /// </summary>
         private void BeginLifeTrial()
         {
+            _proofsWon.Clear();
+            _moves = _startMoves ?? NoMoves;
             _result = null;
             _eventsClosed = 0;
             _taken = null;
@@ -431,7 +580,8 @@ namespace Exploration.Bridge
             new ReadOnlyCollection<KeyValuePair<string, int>>(new KeyValuePair<string, int>[0]);
 
         private ResultCard(ResultCardKind kind, BattleReturn back, IReadOnlyList<KeyValuePair<string, int>> raised, bool pileSpent,
-            IReadOnlyList<string> benched, int deckMax, ExplorationState state, EventOutcome outcome)
+            IReadOnlyList<string> benched, int deckMax, ExplorationState state, EventOutcome outcome, IReadOnlyList<LearnedMoves> moves = null,
+            string proof = null)
         {
             Kind = kind;
             Back = back;
@@ -441,13 +591,16 @@ namespace Exploration.Bridge
             DeckMax = deckMax;
             State = state;
             Outcome = outcome;
+            Moves = moves ?? Array.Empty<LearnedMoves>();
+            Proof = proof;
         }
 
         public static ResultCard ForBattle(BattleReturn back, IEnumerable<KeyValuePair<string, int>> raised, bool pileSpent,
-            IEnumerable<string> benched, int deckMax, ExplorationState state) =>
+            IEnumerable<string> benched, int deckMax, ExplorationState state, IReadOnlyList<LearnedMoves> moves = null,
+            string proof = null) =>
             new ResultCard(ResultCardKind.Battle, back,
                 new ReadOnlyCollection<KeyValuePair<string, int>>((raised ?? NoLevels).ToArray()), pileSpent,
-                new ReadOnlyCollection<string>((benched ?? Array.Empty<string>()).ToArray()), deckMax, state, null);
+                new ReadOnlyCollection<string>((benched ?? Array.Empty<string>()).ToArray()), deckMax, state, null, moves, proof);
 
         public static ResultCard ForEvent(EventOutcome outcome) =>
             new ResultCard(ResultCardKind.Event, null, null, false, null, 0, null, outcome);
@@ -459,6 +612,12 @@ namespace Exploration.Bridge
 
         /// <summary>The enemies whose 開示度 rose in this battle, with the level after it, in the journal's order (Battle only).</summary>
         public IReadOnlyList<KeyValuePair<string, int>> Raised { get; }
+
+        /// <summary>The enemies' actions this battle wrote into the journal for the first time (Battle only).</summary>
+        public IReadOnlyList<LearnedMoves> Moves { get; }
+
+        /// <summary>The boss whose 証 this win left, or null (Battle only).</summary>
+        public string Proof { get; }
 
         /// <summary>The reward wanted a card and every pile was spent: a consumable came instead (§4.3; Battle only).</summary>
         public bool PileSpent { get; }
@@ -474,6 +633,20 @@ namespace Exploration.Bridge
 
         /// <summary>The event (Event only).</summary>
         public EventOutcome Outcome { get; }
+    }
+
+    /// <summary>One enemy's actions a battle showed for the first time, by name.</summary>
+    public sealed class LearnedMoves
+    {
+        public LearnedMoves(string enemyId, IEnumerable<string> names)
+        {
+            EnemyId = enemyId;
+            Names = names.ToList();
+        }
+
+        public string EnemyId { get; }
+
+        public IReadOnlyList<string> Names { get; }
     }
 
     /// <summary>One card a take gave (js: app/life.js:128 / bridge/exploration/TraceGain.js:42 rows).</summary>

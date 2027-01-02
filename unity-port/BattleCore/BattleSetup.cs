@@ -6,7 +6,7 @@ namespace BattleCore
 {
     /// <summary>
     /// What a battle starts from. FieldCells has no default (2026-09-23, #169): the layer and the
-    /// battle hand it in (5〜8, the dungeon side picks it in #168). The rest are §7.3's: the player
+    /// battle hand it in (5〜10, the dungeon side picks it in #168). The rest are §7.3's: the player
     /// on cell 2, the enemy START_GAP (3) cells further (<see cref="Field.EnemyStartCell"/> for a
     /// line too short), both with full stamina and Guard 0.
     ///
@@ -33,6 +33,15 @@ namespace BattleCore
         int FirstHitGuard = 0,
         int BossWordWard = 0)
     {
+        /// <summary>§9.2: the consumables the player may use in this battle, in slot order.</summary>
+        public IReadOnlyList<BattleItem> Items { get; init; } = Array.Empty<BattleItem>();
+
+        /// <summary>How much of PlayerMaxStamina was grown between runs. Only a command battle reads it (command_battle_v1 §3).</summary>
+        public int GrownStamina { get; init; }
+
+        /// <summary><see cref="BattleState.TicksAtTurnEnd"/> of the battle this opens.</summary>
+        public bool TicksAtTurnEnd { get; init; }
+
         /// <summary>
         /// §12 連戦 (#191): the HP and the current stamina the player carries in from the battle
         /// before; null is full. HP above max is kept to max and stamina to 0..max. A carried HP of 0

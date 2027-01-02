@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Fetch the battle screen's three typefaces (battle-visual-v1 §3.1, #92) into the Unity kit.
+// Fetch the battle screen's four typefaces (battle-visual-v1 §3.1, #92) into the Unity kit.
 //
 // The fonts are SIL OFL 1.1, so they may ship with the game, but they weigh about 13 MB, so the repo
 // keeps only this list: each file is pinned to one commit of github.com/google/fonts and checked
@@ -28,16 +28,18 @@ const FONT_FILES = [
   ["shipporimincho", "ShipporiMincho-Regular.ttf", "769b5269f0f9bc6534b352c0e6bd856a566e03ff788f107191c2d835863570b2"],
   ["shipporimincho", "ShipporiMincho-ExtraBold.ttf", "bdb787644b4b347e9a7efdd576f0d16ee4528cc9b5c86d23e06fa1a14ae0444c"],
   ["ibmplexmono", "IBMPlexMono-Regular.ttf", "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46"],
+  ["kaiseitokumin", "KaiseiTokumin-ExtraBold.ttf", "bf44bb3e23cc703bfb19111833f78e651998d0a2b1863eff9e88cecb38a8bc53"],
   ["zenkakugothicnew", "ZenKakuGothicNew-Regular.ttf", "b840cd07a67d89cacca44249ae49aa99ee7640eb5ce623be8d8983d6aabac801"],
   ["zenkakugothicnew", "ZenKakuGothicNew-Bold.ttf", "0081cedabc4921982fcd061f845a005664ac7fb642af2dd34b4007bc63ccd235"],
   ["ibmplexmono", "IBMPlexMono-SemiBold.ttf", "d3c38e55c78f5b0f28009fddba4834ec503278936a5986032424c9bd2d23aa46"],
   ["ibmplexmono", "IBMPlexMono-Bold.ttf", "ac27abd6450a64dd94467580a02fe6235156d5b92f2926ebbc8e7489df64e0be"],
   ["shipporimincho", "OFL.txt", null],
+  ["kaiseitokumin", "OFL.txt", null],
   ["zenkakugothicnew", "OFL.txt", null],
   ["ibmplexmono", "OFL.txt", null],
 ];
 
-/** Where a fetched file lands: licence texts are renamed per family so the three do not collide. */
+/** Where a fetched file lands: licence texts are renamed per family so they do not collide. */
 const localName = (family, file) => (file === "OFL.txt" ? `OFL-${family}.txt` : file);
 
 const force = process.argv.includes("--force");

@@ -14,24 +14,6 @@ using UnityEngine;
 
 namespace Trial.Battle
 {
-    /// <summary>KIND_LOOK's rows: a card attribute's icon, ink and frame colour (CSS as the JS writes them, and resolved).</summary>
-    public readonly struct HudKindLook
-    {
-        public readonly string Icon;
-        public readonly string Ink;
-        public readonly string Frame;
-
-        public HudKindLook(string icon, string ink, string frame)
-        {
-            Icon = icon;
-            Ink = ink;
-            Frame = frame;
-        }
-
-        public Rgba InkRgba => CssColor.Parse(Ink);
-        public Rgba FrameRgba => CssColor.Parse(Frame);
-    }
-
     /// <summary>statusIconOf's answer: { id, self } — the DS STATUS row of a status word.</summary>
     public readonly struct HudStatusIcon
     {
@@ -151,16 +133,6 @@ namespace Trial.Battle
             [StatusGlyph.Fatigue] = "fatigue",
         };
 
-        // js: scenes/battle/hud/util.js:75
-        /// <summary>KIND_LOOK — VisualArt.KindIcon / BattleTheme.KindInk / KindFrame: a card attribute's icon, ink and frame colour.</summary>
-        public static readonly IReadOnlyDictionary<CardKind, HudKindLook> KindLook = new Dictionary<CardKind, HudKindLook>
-        {
-            [CardKind.Attack] = new HudKindLook("sword", Tok("phosphor"), Tok("violet")),
-            [CardKind.Guard] = new HudKindLook("shield", Tok("guard"), Tok("guard")),
-            [CardKind.Skill] = new HudKindLook("star", Tok("amber"), Tok("amber")),
-            [CardKind.Stance] = new HudKindLook("flag", Tok("hp-text"), Tok("crimson")),
-        };
-
         // js: scenes/battle/hud/util.js:83
         /// <summary>PILE_ICON — PilesView.IconOf.</summary>
         public static readonly IReadOnlyDictionary<PileKind, string> PileIcon = new Dictionary<PileKind, string>
@@ -196,8 +168,8 @@ namespace Trial.Battle
                 _statusIds[BrokenLabel] = new HudStatusIcon("broken", false);
             }
             if (label != null && _statusIds.TryGetValue(label, out HudStatusIcon hit)) return hit;
-            // A boss's word has a picture and no line icon to fall back on.
-            string boss = BattleIcons.BossWordId(label);
+            // A boss's word, or the command battle's, has a picture and no line icon to fall back on.
+            string boss = BattleIcons.BossWordId(label) ?? BattleIcons.CommandWordId(label);
             return boss != null && ArtImage.Load(BattleIcons.PathOf(boss)) ? new HudStatusIcon(boss, false) : (HudStatusIcon?)null;
         }
 

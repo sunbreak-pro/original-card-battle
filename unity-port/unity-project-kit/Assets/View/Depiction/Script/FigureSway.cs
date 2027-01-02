@@ -207,6 +207,16 @@ namespace Depiction
         /// <summary>The whole body rises and sinks by this many px (a thing that floats).</summary>
         public float Hover;
         public int HoverTurns = 1;
+        /// <summary>How far behind the loop it rises (radians): a body lifted by wings follows their beat.</summary>
+        public float HoverLag;
+
+        /// <summary>
+        /// The whole body, whatever it holds with it, leans to and fro (radians) and draws itself up (a share of its height) about
+        /// the row Ground, once and BreathTurns times a loop. Every cell takes the same slant and stretch, so none folds however
+        /// far the body goes; a Rigid part only tilts. 0 = no Ground: a floating body has Hover, and one whose head has no Rigid
+        /// part must not be slanted.
+        /// </summary>
+        public float Ground, Lean = 0.036f, Rise = 0.022f;
 
         /// <summary>The breath: what stands above BreathTop rises by BreathLift px, fading to nothing at Waist.</summary>
         public float BreathLift, BreathTop, Waist;
@@ -235,8 +245,11 @@ namespace Depiction
         /// <summary>One loop of every part, unless the spec names its own.</summary>
         public const float LoopSeconds = 7.2f;
 
-        /// <summary>How strong every sway is. The sample page's steps: 控えめ 0.6, 標準 1, 大きめ 1.6.</summary>
-        public const float Strength = 1f;
+        /// <summary>
+        /// How strong every sway is. The sample page's steps: 控えめ 0.6, 標準 1, 大きめ 1.6. Koudai-san asked for larger moves
+        /// (2026-12-31). Past this the grid's cells begin to fold beside the narrow parts; Lean and Rise carry the rest.
+        /// </summary>
+        public const float Strength = 1.6f;
 
         /// <summary>Two enemies of the same kind breathe this far apart, so they do not move as one.</summary>
         public const float UnitOffsetSeconds = 1.7f;
@@ -256,9 +269,11 @@ namespace Depiction
             // 錆槍の竜兵: the spear and the hand on it stand still, the free arm hangs from the shoulder
             ["polearm_warped"] = new SwaySpec
             {
-                BreathLift = 9f, BreathTop = 679f, Waist = 969f,
+                BreathLift = 5.6f, BreathTop = 679f, Waist = 969f,
+                // Held back beside the other enemies (Koudai-san, 2026-12-31): what it does at rest is the spear's, in EnemyActs
+                Ground = 1440f, Lean = 0.0108f, Rise = 0.0077f,
                 Chest = new SwayPoint(330f, 739f), ChestReach = 110f, ChestSwell = 0.02f,
-                Neck = new SwayPoint(340f, 679f), HeadTop = 559f, HeadBase = 689f, HeadAngle = 0.03f, HeadLag = 0.9f,
+                Neck = new SwayPoint(340f, 679f), HeadTop = 559f, HeadBase = 689f, HeadAngle = 0.0186f, HeadLag = 0.9f,
                 Still = new[]
                 {
                     new SwayZone(60f, 103f, new SwayPoint(95f, 200f), new SwayPoint(95f, 660f)),
@@ -271,29 +286,29 @@ namespace Depiction
                     {
                         Zone = new SwayZone(42f, 85f, new SwayPoint(455f, 1129f), new SwayPoint(480f, 1229f), new SwayPoint(520f, 1309f),
                             new SwayPoint(575f, 1354f), new SwayPoint(618f, 1314f), new SwayPoint(618f, 1259f), new SwayPoint(578f, 1231f)),
-                        Angle = 0.13f, Whip = 2f, Power = 1.2f,
+                        Angle = 0.071f, Whip = 2f, Power = 1.2f,
                     },
                     // free arm
                     new SwayLimb
                     {
                         Zone = new SwayZone(48f, 80f, new SwayPoint(445f, 719f), new SwayPoint(500f, 879f), new SwayPoint(470f, 1069f)),
-                        Angle = 0.022f, Lag = 0.5f, RidesBreath = true,
+                        Angle = 0.0136f, Lag = 0.5f, RidesBreath = true,
                     },
                     // the long strip of cloth, then the hems left and right of it
                     new SwayLimb
                     {
                         Zone = new SwayZone(42f, 64f, new SwayPoint(270f, 969f), new SwayPoint(270f, 1199f)),
-                        Angle = 0.056f, Turns = 3, Whip = 2.2f, Power = 0.4f,
+                        Angle = 0.035f, Turns = 3, Whip = 2.2f, Power = 0.4f,
                     },
                     new SwayLimb
                     {
                         Zone = new SwayZone(15f, 37f, new SwayPoint(197f, 989f), new SwayPoint(197f, 1114f)),
-                        Angle = 0.045f, Turns = 3, Lag = 1f,
+                        Angle = 0.028f, Turns = 3, Lag = 1f,
                     },
                     new SwayLimb
                     {
                         Zone = new SwayZone(28f, 50f, new SwayPoint(378f, 939f), new SwayPoint(378f, 1079f)),
-                        Angle = 0.04f, Turns = 3, Lag = 1f,
+                        Angle = 0.025f, Turns = 3, Lag = 1f,
                     },
                 },
                 // the head from the snout to the horn tips; the neck bends for it
@@ -311,6 +326,7 @@ namespace Depiction
             ["shadow_hound"] = new SwaySpec
             {
                 ArtWidth = 1308f, ArtHeight = 630f, MaxCells = 96,
+                Ground = 590f,
                 BreathLift = 7f, BreathTop = 250f, Waist = 400f,
                 Chest = new SwayPoint(700f, 200f), ChestReach = 150f, ChestSwell = 0.006f,
                 // the near hind leg: the tail curls right beside its foot
@@ -326,7 +342,7 @@ namespace Depiction
                         Zone = new SwayZone(46f, 78f, new SwayPoint(975f, 300f), new SwayPoint(1090f, 380f), new SwayPoint(1200f, 470f),
                             new SwayPoint(1275f, 535f), new SwayPoint(1282f, 585f), new SwayPoint(1240f, 606f), new SwayPoint(1190f, 603f),
                             new SwayPoint(1164f, 575f), new SwayPoint(1195f, 545f)),
-                        Angle = 0.055f, Whip = 2.4f, Power = 1.5f, HeldByStill = true,
+                        Angle = 0.044f, Whip = 2.4f, Power = 1.5f, HeldByStill = true,
                     },
                 },
                 // the head with its horns
@@ -346,6 +362,7 @@ namespace Depiction
             ["sprout_stag"] = new SwaySpec
             {
                 ArtWidth = 719f, ArtHeight = 907f, MaxCells = 80, LoopSeconds = 7.6f,
+                Ground = 855f,
                 BreathLift = 6f, BreathTop = 360f, Waist = 560f,
                 Chest = new SwayPoint(360f, 360f), ChestReach = 200f, ChestSwell = 0.006f,
                 // the near hind leg: the tail hangs right beside its hock
@@ -375,7 +392,7 @@ namespace Depiction
                     new SwayLimb
                     {
                         Zone = new SwayZone(30f, 90f, new SwayPoint(530f, 397f), new SwayPoint(564f, 477f), new SwayPoint(589f, 577f), new SwayPoint(620f, 663f)),
-                        Angle = 0.05f, Whip = 1.6f, Power = 1.4f, HeldByStill = true,
+                        Angle = 0.041f, Whip = 1.6f, Power = 1.4f, HeldByStill = true,
                     },
                     // the raised foreleg, from the knee
                     new SwayLimb
@@ -401,6 +418,7 @@ namespace Depiction
             ["sprout_stag_bud"] = new SwaySpec
             {
                 ArtWidth = 640f, ArtHeight = 834f, MaxCells = 80, LoopSeconds = 7f,
+                Ground = 700f,
                 BreathLift = 4f, BreathTop = 260f, Waist = 640f,
                 Limbs = new[]
                 {
@@ -424,7 +442,7 @@ namespace Depiction
             ["vine_crown_stag_sprout"] = new SwaySpec
             {
                 ArtWidth = 714f, ArtHeight = 790f, MaxCells = 80, LoopSeconds = 8f,
-                Hover = 13f,
+                Hover = 20f,
                 Limbs = new[]
                 {
                     new SwayLimb
@@ -454,6 +472,7 @@ namespace Depiction
             ["mushroom_folk"] = new SwaySpec
             {
                 ArtWidth = 930f, ArtHeight = 890f, MaxCells = 80, LoopSeconds = 7.4f,
+                Ground = 775f,
                 BreathLift = 6f, BreathTop = 420f, Waist = 740f,
                 Limbs = new[]
                 {
@@ -490,6 +509,7 @@ namespace Depiction
             ["forest_slime"] = new SwaySpec
             {
                 ArtWidth = 882f, ArtHeight = 850f, MaxCells = 80, LoopSeconds = 8.4f,
+                Ground = 745f,
                 BreathLift = 11f, BreathTop = 381f, Waist = 706f, BreathOut = -0.028f, BreathMiddle = 454f,
                 Still = new[] { new SwayZone(50f, 160f, new SwayPoint(0f, 790f), new SwayPoint(882f, 790f)) },
                 Limbs = new[]
@@ -517,6 +537,269 @@ namespace Depiction
                     CrownTip(14f, 56f, 0.09f, 2, 4.6f, new SwayPoint(686f, 406f), new SwayPoint(706f, 351f), new SwayPoint(688f, 298f)),
                 },
             },
+            // 捕り花: the stem bends about its root and the flower keeps its shape; the vine it catches with feels its way forward. Values:
+            // the enemy's motion.json
+            ["snare_bloom"] = new SwaySpec
+            {
+                ArtWidth = 1106f, ArtHeight = 1075f, MaxCells = 80, LoopSeconds = 7.6f,
+                Ground = 900f,
+                BreathLift = 5f, BreathTop = 450f, Waist = 860f, BreathOut = 0.006f, BreathMiddle = 720f,
+                Limbs = new[]
+                {
+                    // the stem with the flower, slowly and then a little faster over it
+                    new SwayLimb { Zone = BloomStem(), Angle = 0.045f, Turns = 1, Lag = 0.2f, Whip = 0.8f, Power = 1.3f },
+                    new SwayLimb { Zone = BloomStem(), Angle = 0.012f, Turns = 3, Lag = 1.4f, Whip = 0.8f, Power = 1.3f },
+                    // the vine it catches with
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(70f, 260f, new SwayPoint(692f, 856f), new SwayPoint(532f, 726f), new SwayPoint(392f, 716f), new SwayPoint(302f, 576f), new SwayPoint(202f, 531f), new SwayPoint(22f, 636f)),
+                        Angle = 0.06f, Lag = 0.6f, Whip = 1.5f, Power = 1.3f,
+                    },
+                    // the vine on the ground
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(36f, 100f, new SwayPoint(722f, 886f), new SwayPoint(652f, 986f), new SwayPoint(512f, 1006f), new SwayPoint(412f, 1016f), new SwayPoint(297f, 1036f)),
+                        Angle = 0.018f, Lag = 1.8f, Whip = 1.2f, Power = 1.4f,
+                    },
+                    // the tendril behind
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(36f, 130f, new SwayPoint(942f, 796f), new SwayPoint(1017f, 656f), new SwayPoint(972f, 516f), new SwayPoint(1012f, 476f), new SwayPoint(1072f, 461f)),
+                        Angle = 0.045f, Lag = 2.4f, Whip = 0.9f, Power = 1.3f,
+                    },
+                },
+                Rigid = new[]
+                {
+                    new SwayRigid
+                    {
+                        Zone = SwayZone.Inside(110f, new SwayPoint(415f, 260f), new SwayPoint(455f, 195f), new SwayPoint(530f, 95f),
+                            new SwayPoint(640f, 20f), new SwayPoint(720f, 2f), new SwayPoint(830f, 2f), new SwayPoint(925f, 100f),
+                            new SwayPoint(850f, 262f), new SwayPoint(700f, 300f), new SwayPoint(580f, 458f), new SwayPoint(430f, 395f)),
+                        Joint = new SwayPoint(620f, 190f), Bone = new SwayPoint(760f, 330f), Tilt = 0.9f,
+                    },
+                },
+            },
+            // 大きな蛾: it hangs in the air by five wing beats a loop, the body answering each beat a little later; the head and the
+            // chest keep their shape. Values: the enemy's motion.json
+            ["great_moth"] = new SwaySpec
+            {
+                ArtWidth = 1112f, ArtHeight = 1060f, MaxCells = 80, LoopSeconds = 6f,
+                Hover = 17f, HoverTurns = 5, HoverLag = 1.5f,
+                Limbs = new[]
+                {
+                    // the near wings, the far one the other way round
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(250f, 420f, new SwayPoint(572f, 625f), new SwayPoint(800f, 380f), new SwayPoint(1075f, 60f)),
+                        Angle = 0.085f, Turns = 5, Whip = 0.35f, Power = 0.9f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(130f, 250f, new SwayPoint(590f, 700f), new SwayPoint(800f, 800f), new SwayPoint(1045f, 935f)),
+                        Angle = 0.05f, Turns = 5, Lag = 0.4f, Whip = 0.35f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(170f, 330f, new SwayPoint(470f, 560f), new SwayPoint(280f, 350f), new SwayPoint(80f, 120f)),
+                        Angle = -0.085f, Turns = 5, Whip = 0.35f, Power = 0.9f,
+                    },
+                    // the feelers
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(36f, 110f, new SwayPoint(331f, 630f), new SwayPoint(200f, 560f), new SwayPoint(11f, 530f)),
+                        Angle = 0.05f, Turns = 3, Lag = 1f, Whip = 0.8f, Power = 1.2f,
+                    },
+                    // the legs
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(100f, 200f, new SwayPoint(495f, 820f), new SwayPoint(500f, 910f), new SwayPoint(550f, 1050f)),
+                        Angle = 0.06f, Lag = 0.5f, Whip = 0.6f, Power = 1.2f,
+                    },
+                },
+                Rigid = new[]
+                {
+                    new SwayRigid
+                    {
+                        Zone = SwayZone.Inside(70f, new SwayPoint(316f, 700f), new SwayPoint(330f, 600f), new SwayPoint(400f, 545f),
+                            new SwayPoint(480f, 530f), new SwayPoint(560f, 620f), new SwayPoint(585f, 740f), new SwayPoint(540f, 830f),
+                            new SwayPoint(430f, 850f), new SwayPoint(350f, 790f)),
+                        Joint = new SwayPoint(430f, 660f), Bone = new SwayPoint(520f, 760f), Tilt = 0.4f,
+                    },
+                },
+            },
+            // 灰弩の竜兵 breathes by its joints (CrossbowFigure), not by the grid
+            ["crossbow_hunter"] = new SwaySpec { ArtWidth = 1560f, ArtHeight = 1560f, MaxCells = 4, LoopSeconds = 12f, Ground = 1480f },
+            // 枝の小鬼, crouching: the body leans about its feet, the hood keeps its shape. Values: the enemy's motion.json, the
+            // young leaf fading over more px so that no cell beside it folds over
+            ["twig_imp"] = new SwaySpec
+            {
+                ArtWidth = 777f, ArtHeight = 1084f, MaxCells = 80, LoopSeconds = 5.2f,
+                Ground = 1000f,
+                BreathLift = 9f, BreathTop = 560f, Waist = 1000f, BreathOut = 0.012f, BreathMiddle = 250f,
+                Limbs = new[]
+                {
+                    // the body, slowly and then a little faster over it
+                    new SwayLimb { Zone = ImpBody(), Angle = 0.05f, Turns = 1, Lag = 0.3f, Whip = 0.6f, Power = 1.5f },
+                    new SwayLimb { Zone = ImpBody(), Angle = 0.016f, Turns = 3, Lag = 1.2f, Whip = 0.6f, Power = 1.5f },
+                    // the front arm
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(40f, 100f, new SwayPoint(133f, 584f), new SwayPoint(78f, 644f), new SwayPoint(28f, 744f)),
+                        Angle = 0.12f, Lag = 0.8f, Whip = 0.5f,
+                    },
+                    // the tail
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(70f, 170f, new SwayPoint(398f, 834f), new SwayPoint(508f, 934f), new SwayPoint(768f, 964f)),
+                        Angle = 0.022f, Lag = 1.6f, Whip = 0.8f, Power = 1.4f,
+                    },
+                    // the young leaf
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(36f, 96f, new SwayPoint(408f, 640f), new SwayPoint(448f, 554f), new SwayPoint(498f, 504f)),
+                        Angle = 0.13f, Lag = 0.2f, Whip = 0.6f,
+                    },
+                },
+                Rigid = new[]
+                {
+                    new SwayRigid
+                    {
+                        Zone = SwayZone.Inside(70f, new SwayPoint(40f, 110f), new SwayPoint(260f, 5f), new SwayPoint(530f, 40f),
+                            new SwayPoint(470f, 220f), new SwayPoint(400f, 330f), new SwayPoint(330f, 400f), new SwayPoint(150f, 435f),
+                            new SwayPoint(75f, 350f)),
+                        Joint = new SwayPoint(220f, 230f), Bone = new SwayPoint(220f, 440f),
+                    },
+                },
+            },
+            // 枝の小鬼, hopping on one foot: the picture every other one wears (Trial.Battle.FigureTwin). Values: the enemy's
+            // motion_b.json, the front arm swinging less and the back arm and the lifted foot fading over more px, for the same reason
+            ["twig_imp_b"] = new SwaySpec
+            {
+                ArtWidth = 619f, ArtHeight = 1080f, MaxCells = 80, LoopSeconds = 4.4f,
+                Ground = 1030f,
+                BreathLift = 12f, BreathTop = 640f, Waist = 1040f, BreathOut = 0.01f, BreathMiddle = 380f,
+                Limbs = new[]
+                {
+                    // the body, slowly and then a little faster over it
+                    new SwayLimb { Zone = HoppingImpBody(), Angle = 0.055f, Turns = 1, Lag = 1.3f, Whip = 0.6f, Power = 1.4f },
+                    new SwayLimb { Zone = HoppingImpBody(), Angle = 0.016f, Turns = 3, Lag = 0.2f, Whip = 0.6f, Power = 1.4f },
+                    // the front arm
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(44f, 110f, new SwayPoint(150f, 492f), new SwayPoint(50f, 582f), new SwayPoint(30f, 682f)),
+                        Angle = 0.11f, Whip = 0.5f,
+                    },
+                    // the back arm
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(44f, 120f, new SwayPoint(450f, 472f), new SwayPoint(500f, 622f), new SwayPoint(530f, 732f)),
+                        Angle = 0.09f, Lag = 2.2f, Whip = 0.5f,
+                    },
+                    // the lifted foot
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(56f, 150f, new SwayPoint(110f, 762f), new SwayPoint(230f, 832f), new SwayPoint(200f, 962f)),
+                        Angle = 0.07f, Lag = 1f, Whip = 0.6f, Power = 1.2f,
+                    },
+                    // the tail
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(50f, 120f, new SwayPoint(460f, 812f), new SwayPoint(530f, 892f), new SwayPoint(600f, 932f)),
+                        Angle = 0.09f, Lag = 1.6f, Whip = 0.6f, Power = 1.1f,
+                    },
+                },
+                Rigid = new[]
+                {
+                    new SwayRigid
+                    {
+                        Zone = SwayZone.Inside(70f, new SwayPoint(50f, 130f), new SwayPoint(110f, 60f), new SwayPoint(270f, 2f),
+                            new SwayPoint(500f, 50f), new SwayPoint(420f, 180f), new SwayPoint(390f, 300f), new SwayPoint(250f, 360f),
+                            new SwayPoint(190f, 375f), new SwayPoint(90f, 300f)),
+                        Joint = new SwayPoint(230f, 190f), Bone = new SwayPoint(270f, 390f),
+                    },
+                },
+            },
+            // はじけ種: it hangs in the air, its roots and stem trailing; the hull keeps its shape. Values: the enemy's
+            // motion.json, the middle root swinging less so that no cell beside its tip folds over
+            ["forest_pelter"] = new SwaySpec
+            {
+                ArtWidth = 800f, ArtHeight = 1082f, MaxCells = 80, LoopSeconds = 4.8f,
+                Hover = 26f, HoverTurns = 2, HoverLag = 0.4f,
+                Limbs = new[]
+                {
+                    // the middle root, the left and the right one
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(60f, 130f, new SwayPoint(432f, 755f), new SwayPoint(450f, 855f), new SwayPoint(495f, 935f), new SwayPoint(460f, 1080f)),
+                        Angle = 0.075f, Lag = 0.4f, Whip = 1f, Power = 1.2f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(45f, 100f, new SwayPoint(265f, 735f), new SwayPoint(290f, 825f), new SwayPoint(305f, 865f), new SwayPoint(320f, 940f)),
+                        Angle = 0.09f, Lag = 1.5f, Whip = 0.9f, Power = 1.2f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(50f, 100f, new SwayPoint(560f, 745f), new SwayPoint(580f, 805f), new SwayPoint(610f, 835f), new SwayPoint(632f, 880f)),
+                        Angle = 0.09f, Lag = 2.3f, Whip = 0.9f, Power = 1.2f,
+                    },
+                    // the stem
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(60f, 120f, new SwayPoint(500f, 175f), new SwayPoint(540f, 75f), new SwayPoint(600f, 35f), new SwayPoint(660f, 55f)),
+                        Angle = 0.05f, Lag = 0.8f, Whip = 0.6f, Power = 1.2f,
+                    },
+                },
+            },
+            // 柳の巫: the body leans about its root, the willow strands swing one after another, the hood keeps its shape. Values: the
+            // enemy's motion.json, and the spread roots held where they are, under the end of the last strand
+            ["forest_piper"] = new SwaySpec
+            {
+                ArtWidth = 926f, ArtHeight = 1086f, MaxCells = 80, LoopSeconds = 7.2f,
+                Ground = 985f,
+                BreathLift = 6f, BreathTop = 420f, Waist = 980f, BreathOut = 0.006f, BreathMiddle = 880f,
+                Still = new[] { new SwayZone(75f, 200f, new SwayPoint(640f, 1060f), new SwayPoint(926f, 1060f)) },
+                Limbs = new[]
+                {
+                    // the body
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(330f, 560f, new SwayPoint(734f, 908f), new SwayPoint(699f, 608f), new SwayPoint(649f, 338f), new SwayPoint(469f, 88f)),
+                        Angle = 0.03f, Turns = 1, Lag = 0.3f, Whip = 0.7f, Power = 1.5f,
+                    },
+                    // the willow strands from the front to the back
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(80f, 230f, new SwayPoint(254f, 208f), new SwayPoint(244f, 408f), new SwayPoint(244f, 658f), new SwayPoint(257f, 958f)),
+                        Angle = 0.055f, Lag = 0.2f, Whip = 1.2f, Power = 1.2f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(55f, 170f, new SwayPoint(394f, 168f), new SwayPoint(394f, 328f), new SwayPoint(399f, 468f), new SwayPoint(394f, 608f)),
+                        Angle = 0.035f, Lag = 1.1f, Whip = 1.2f, Power = 1.2f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(55f, 170f, new SwayPoint(504f, 138f), new SwayPoint(504f, 328f), new SwayPoint(509f, 528f), new SwayPoint(499f, 768f)),
+                        Angle = 0.042f, Lag = 1.9f, Whip = 1.2f, Power = 1.2f,
+                    },
+                    new SwayLimb
+                    {
+                        Zone = new SwayZone(60f, 190f, new SwayPoint(814f, 288f), new SwayPoint(814f, 508f), new SwayPoint(819f, 708f), new SwayPoint(799f, 908f)),
+                        Angle = 0.034f, Lag = 2.8f, Whip = 1.2f, Power = 1.2f, HeldByStill = true,
+                    },
+                },
+                Rigid = new[]
+                {
+                    new SwayRigid
+                    {
+                        Zone = SwayZone.Inside(110f, new SwayPoint(334f, 78f), new SwayPoint(389f, -2f), new SwayPoint(479f, 23f),
+                            new SwayPoint(569f, 18f), new SwayPoint(629f, 108f), new SwayPoint(569f, 188f), new SwayPoint(529f, 308f),
+                            new SwayPoint(459f, 218f)),
+                        Joint = new SwayPoint(399f, 58f), Bone = new SwayPoint(529f, 238f), Tilt = 0.9f,
+                    },
+                },
+            },
             // 蔓冠の大鹿: the head with its antlers moves as one piece, the leaves behind it stream, the legs stand still.
             // Values: the shader of the approved sample (deer.html), whose points lie 60 px in from the picture's edge
             ["vine_crown_stag"] = new SwaySpec
@@ -525,8 +808,8 @@ namespace Depiction
                 BreathLift = 4f, BreathTop = 840f, Waist = 1310f, BreathTurns = 3,
                 Waves = new[]
                 {
-                    new SwayWave { Ramp = SwayRamp.Above(560f, 860f), Dx = 5f, Lag = -0.6f },
-                    new SwayWave { Ramp = SwayRamp.Above(560f, 860f), Dy = -7f },
+                    new SwayWave { Ramp = SwayRamp.Above(560f, 860f), Dx = 10f, Lag = -0.6f },
+                    new SwayWave { Ramp = SwayRamp.Above(560f, 860f), Dy = -14f },
                     new SwayWave { Ramp = SwayRamp.Above(560f, 860f), Dy = -2f, Turns = 2 },
                     new SwayWave { Ramp = StagLeaves(), Dx = 10f, Turns = 2, Lag = -0.36f, LagY = 0.006f },
                     new SwayWave { Ramp = StagLeaves(), Dx = 4f, Turns = 5, Lag = -0.72f, LagX = 0.012f },
@@ -534,6 +817,8 @@ namespace Depiction
                     new SwayWave { Ramp = StagLeaves(), Dy = 7f, Turns = 5, Lag = -0.3f, LagX = 0.011f, LagY = -0.006f },
                 },
             },
+            // 大黒蛇: nothing of the whole body moves; its neck is EnemyActs'
+            ["miasma_priest"] = new SwaySpec { ArtWidth = 1944f, ArtHeight = 1024f, LoopSeconds = 12f, MaxCells = 136, Lean = 0f, Rise = 0f },
         };
 
         private static SwayZone HoundNeck() => new SwayZone(100f, 170f, new SwayPoint(500f, 290f), new SwayPoint(400f, 290f),
@@ -547,6 +832,15 @@ namespace Depiction
 
         private static SwayZone FolkBody() => new SwayZone(170f, 330f, new SwayPoint(472f, 760f), new SwayPoint(455f, 600f),
             new SwayPoint(480f, 400f), new SwayPoint(470f, 40f));
+
+        private static SwayZone BloomStem() => new SwayZone(130f, 300f, new SwayPoint(722f, 881f), new SwayPoint(712f, 696f),
+            new SwayPoint(832f, 476f), new SwayPoint(812f, 316f), new SwayPoint(632f, 156f));
+
+        private static SwayZone ImpBody() => new SwayZone(280f, 480f, new SwayPoint(248f, 980f), new SwayPoint(250f, 700f),
+            new SwayPoint(240f, 450f), new SwayPoint(240f, 60f));
+
+        private static SwayZone HoppingImpBody() => new SwayZone(280f, 470f, new SwayPoint(435f, 1072f), new SwayPoint(360f, 752f),
+            new SwayPoint(290f, 462f), new SwayPoint(230f, 202f), new SwayPoint(230f, 20f));
 
         private static SwayLimb CrownTip(float inner, float outer, float angle, int turns, float lag, params SwayPoint[] line) =>
             new SwayLimb { Zone = new SwayZone(inner, outer, line), Angle = angle, Turns = turns, Lag = lag, Whip = 1.1f, Power = 1.3f };
@@ -562,6 +856,8 @@ namespace Depiction
             };
         }
 
+        // Ten tips round the whirl, each a tenth of a swing after the one before it. A long leaf swings by a smaller angle than
+        // the motion.json's 0.1, so that no tip goes further than 14 px and no cell beside it folds over.
         private static SwayRamp StagLeaves() => SwayRamp.Outward(990f, 1165f, 960f, 1160f, 480f);
 
         /// <summary>Every art id that sways, and its spec.</summary>
@@ -695,7 +991,10 @@ namespace Depiction
         private void Fill(SwaySpec spec, int point, float x, float y)
         {
             Add(spec, point, spec.SquashOut * (x - spec.ArtWidth / 2f), spec.SquashDown * (spec.ArtHeight - y), spec.SquashTurns, 0f);
-            Add(spec, point, 0f, -spec.Hover, spec.HoverTurns, 0f);
+            Add(spec, point, 0f, -spec.Hover, spec.HoverTurns, spec.HoverLag);
+            float above = Math.Max(0f, spec.Ground - y);
+            Add(spec, point, -spec.Lean * above, 0f, 1, 0f);
+            Add(spec, point, 0f, -spec.Rise * above, spec.BreathTurns, 0f);
 
             float free = Free(spec, x, y);
 

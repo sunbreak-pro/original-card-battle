@@ -25,8 +25,11 @@ namespace Exploration
                 case ItemEffect.MaxStamina: return ReliefKind.MaxStamina;
                 case ItemEffect.RefillStamina: return ReliefKind.RefillStamina;
                 case ItemEffect.Teleport: return ReliefKind.Teleport;
+                case ItemEffect.SteadyPace: return ReliefKind.Compass;
+                case ItemEffect.MarkTrail: return ReliefKind.Marker;
                 // 間合いの履 / 息継ぎの笛 / 竜鱗の欠片 / 竜語の符 act in battle (Expedition's battleToolIds); the
-                // exploration carries them for the slot count and the list of tools only.
+                // exploration carries them for the slot count and the list of tools only. 竜脂 / 灰玉 / 風切り羽 are used
+                // inside a battle (BattleItems) and only fill a slot here.
                 default: return ReliefKind.Battle;
             }
         }

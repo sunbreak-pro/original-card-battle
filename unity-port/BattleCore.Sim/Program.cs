@@ -9,11 +9,12 @@ namespace BattleCore.Sim;
 /// Prints the §13 table to stdout; the run time goes to stderr so that stdout and the JSON depend on
 /// the seed alone. --layers [--layer-hp P] prints #457's layer measurement as JSON instead, and
 /// --first-layer [--layer-hp P] the starter deck's fights on layer 1 as a table.
+/// --items [--layer-hp P] prints what three consumables do to layer 1's chain (battle_core_v4 §9.2).
 /// </summary>
 public static class Program
 {
     public const string Usage =
-        "usage: BattleCore.Sim [--seed N] [--runs N] [--json <path>] [--only first3] [--threads N] [--max-plays N] [--trace deck:enemy[:policy]] [--layers [--layer-hp P]] [--first-layer [--layer-hp P]] [-h]";
+        "usage: BattleCore.Sim [--seed N] [--runs N] [--json <path>] [--only first3] [--threads N] [--max-plays N] [--trace deck:enemy[:policy]] [--layers [--layer-hp P]] [--first-layer [--layer-hp P]] [--items [--layer-hp P]] [-h]";
 
     public static int Main(string[] args)
     {
@@ -41,6 +42,11 @@ public static class Program
             return 2;
         }
 
+        if (options.Items != null)
+        {
+            Console.Write(ItemBench.Markdown(options.Items));
+            return 0;
+        }
         if (options.FirstLayer != null)
         {
             Console.Write(FirstLayerBench.Markdown(options.FirstLayer, FirstLayerBench.Run(options.FirstLayer)));
@@ -198,7 +204,7 @@ public static class Program
     {
         int seed = BenchOptions.DefaultSeed, runs = BenchOptions.DefaultRuns, threads = 0, maxPlays = 0;
         int? layerHp = null;
-        bool onlyFirstThree = false, layers = false, firstLayer = false;
+        bool onlyFirstThree = false, layers = false, firstLayer = false, items = false;
         jsonPath = null;
         trace = null;
         help = false;
@@ -241,6 +247,9 @@ public static class Program
                 case "--first-layer":
                     firstLayer = true;
                     break;
+                case "--items":
+                    items = true;
+                    break;
                 case "--layer-hp":
                     if (!int.TryParse(Next(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int hp) || hp < 1 || hp > 100) { error = "--layer-hp needs a percentage 1〜100"; return false; }
                     layerHp = hp;
@@ -254,14 +263,16 @@ public static class Program
                     return false;
             }
         }
-        if (layerHp.HasValue && !layers && !firstLayer) { error = "--layer-hp goes with --layers or --first-layer"; return false; }
+        if (layerHp.HasValue && !layers && !firstLayer && !items) { error = "--layer-hp goes with --layers, --first-layer or --items"; return false; }
         if (layers && (onlyFirstThree || trace != null)) { error = "--layers does not go with --only or --trace"; return false; }
         if (firstLayer && (layers || onlyFirstThree || trace != null || jsonPath != null)) { error = "--first-layer does not go with --layers, --only, --trace or --json"; return false; }
+        if (items && (layers || firstLayer || onlyFirstThree || trace != null || jsonPath != null)) { error = "--items does not go with --layers, --first-layer, --only, --trace or --json"; return false; }
         var layerOptions = new LayerOptions(seed, runs, layerHp ?? LayerOptions.DefaultStartHpPercent, threads, maxPlays);
         options = new BenchOptions(seed, runs, onlyFirstThree, threads, maxPlays)
         {
             Layers = layers ? layerOptions : null,
             FirstLayer = firstLayer ? layerOptions : null,
+            Items = items ? layerOptions : null,
         };
         return true;
     }

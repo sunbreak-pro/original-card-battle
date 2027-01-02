@@ -64,6 +64,7 @@ namespace Exploration
             EventKind.Spring => "spring",
             EventKind.HeavyChest => "heavy_chest",
             EventKind.StrangeMeal => "strange_meal",
+            EventKind.Shrine => "old_shrine",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -300,6 +301,7 @@ namespace Exploration
             if (_session == null || node == null || !node.Kind.IsCombat()) return null;
             if (_session.HasPendingBattle && _session.PendingBattleNode == node.Id && _session.PendingEncounter != null)
                 return _session.PendingEncounter;
+            if (_session.State.Map.IsWild && layer == _session.State.Profile.Layer) return _session.EncounterOf(node);
             return LayerEncounters.Pick(node.Kind, layer, new SeededRng(ExplorationSession.EncounterSeed(_session.RunSeed, layer, node.Id)));
         }
 

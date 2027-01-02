@@ -71,6 +71,8 @@ namespace Trial.Meta
 
             DrawWayDown();
             List<RectTransform> left = DrawRecord();
+            RectTransform proof = ProofExchangePanel.Draw(_root, DepartGate.Proof, _lineage, _ctx.OnExchangeProof == null ? null : (Action<string, ProofUse>)Exchange, _sound);
+            if (proof != null) left.Add(proof);
             List<RectTransform> layers = DrawLayers();
             List<RectTransform> foot = DrawFoot();
             DrawHeader();
@@ -146,7 +148,7 @@ namespace Trial.Meta
         /// </summary>
         private void DrawHeader()
         {
-            HeaderBar header = HeaderBar.Create(_root, DepartGate.BandOf(_lineage.Calendar, _pack.Deck.Total), new HeaderActions
+            HeaderBar header = HeaderBar.Create(_root, DepartGate.BandOf(_pack.Deck.Total, _lineage, _ctx.School != null), new HeaderActions
             {
                 OnOwnedCards = OpenTable,
                 OnJournal = OpenJournal,
@@ -255,7 +257,7 @@ namespace Trial.Meta
         {
             var parts = new List<RectTransform>
             {
-                DeckBox(DepartGate.Box(0)),
+                _ctx.School != null ? SchoolBox(DepartGate.Box(0), _ctx.School) : DeckBox(DepartGate.Box(0)),
                 SlotsBox(DepartGate.Box(1), "tools", DepartGate.ToolIcon, DepartTable.ToolsHeading(_pack.Supplies.Tools.Count, _pack.Limits.ToolSlots),
                     _pack.Supplies.Tools, _pack.Supplies.ToolOptions, _pack.Limits.ToolSlots),
                 SlotsBox(DepartGate.Box(2), "consumables", DepartGate.ConsumableIcon, DepartGate.ConsumablesHeading(_pack.Supplies.Consumables.Count, _pack.Limits.ConsumableSlots),
@@ -295,10 +297,32 @@ namespace Trial.Meta
             x += TextMeasure.Width("枚", unitS) + 14f;
             Label.Make(btn.Root, DepartTable.RuleLine(_pack.Limits), ruleS, x, baseline - TextMath.CssBaselineFromTop(ruleS.Spec), null, null, "rule");
 
+            GoChip(btn.Root, DepartGate.Reassemble, ix, inner.Bottom - b.Y - DepartGate.GoH);
+            return btn.Root;
+        }
+
+        private static void GoChip(RectTransform box, string word, float x, float y)
+        {
             TextStyle goS = MetaStyle.Text(GateCss.Go);
-            float goW = TextMeasure.Width(DepartGate.Reassemble, goS) + 2f * DepartGate.GoPadX + 2f;
-            RectTransform go = BoxGraphic.Make(btn.Root, GateCss.Go, ix, inner.Bottom - b.Y - DepartGate.GoH, goW, DepartGate.GoH, "go").rectTransform;
-            Label.Make(go, DepartGate.Reassemble, goS, DepartGate.GoPadX + 1f, (DepartGate.GoH - goS.LineHeightPx) / 2f, null, null, "text");
+            float goW = TextMeasure.Width(word, goS) + 2f * DepartGate.GoPadX + 2f;
+            RectTransform go = BoxGraphic.Make(box, GateCss.Go, x, y, goW, DepartGate.GoH, "go").rectTransform;
+            Label.Make(go, word, goS, DepartGate.GoPadX + 1f, (DepartGate.GoH - goS.LineHeightPx) / 2f, null, null, "text");
+        }
+
+        /// <summary>The command battle's: the 流派 last chosen. Pressed, it goes on to the preparation as 「降りる」 does, where nothing has set out yet.</summary>
+        private RectTransform SchoolBox(TableBox b, string school)
+        {
+            DepartureScene.DepButton btn = TableBoxButton(b, "school", DepartGate.SchoolIcon, DepartGate.SchoolLabel);
+            btn.OnClick = () =>
+            {
+                if (CanDescend) Descend().Forget();
+                else _sound.Play("refusal");
+            };
+            TableBox inner = DepartGate.Inner(b);
+            float ix = inner.X - b.X, top = inner.Y - b.Y + DepartGate.LabelH + DepartGate.BoxGap;
+            Label.Make(btn.Root, school, MetaStyle.Text(GateCss.School), ix, top, null, null, "school");
+            Label.Make(btn.Root, DepartGate.SchoolLine, MetaStyle.Text(GateCss.DeckRule), ix, top + DepartGate.CountLine + 8f, null, null, "line");
+            GoChip(btn.Root, DepartGate.ChooseSchool, ix, inner.Bottom - b.Y - DepartGate.GoH);
             return btn.Root;
         }
 
@@ -438,6 +462,16 @@ namespace Trial.Meta
             _holding = false;
             _sound.Play("uiClick");
             Leave(() => _ctx.OnDepart?.Invoke(_start)).Forget();
+        }
+
+        /// <summary>The 証 is exchanged: the router writes the lineage and mounts the base again on it.</summary>
+        private void Exchange(string bossId, ProofUse use)
+        {
+            if (_busy) return;
+            _busy = true;
+            _holding = false;
+            _sound.Play("uiConfirm");
+            Leave(() => _ctx.OnExchangeProof(bossId, use)).Forget();
         }
 
         private async Promise Leave(Action then)

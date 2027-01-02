@@ -37,8 +37,10 @@ worktree ごとに設計書のコピーを持つので、main を取り込んで
 | 主題 | 元になる文書 | 持ち主 | 状態 | 読む担当 |
 | --- | --- | --- | --- | --- |
 | 戦闘のルールと数値 | `.claude/docs/battle_document/battle_core_v4.md` | battle | 現行。§19.4 の位置と特性の噛み合い（S9〜S11）未反映 | cards, design |
+| コマンド式の戦闘（技・派生技・流派とスタンス） | `.claude/docs/battle_document/command_battle_v1.md` | battle | DRAFT。間合い・予兆・状態は `battle_core_v4.md` が持つ | cards, design, dungeon |
 | 戦闘の画面と操作 | `.claude/docs/battle_document/battle_ui_ux_v2.md` | battle | 現行。本文が正で、§10 / §11 / §13 は記録。狙うマスの色は `battle-visual-v1.md` を指す（#356） | design |
 | 戦闘コアの実装 | `unity-port/BattleCore/` | battle | C# が正 | cards |
+| コマンド式の戦闘の実装 | `unity-port/CommandCore/` | battle | C# が正 | cards |
 | 戦闘描写の台本と View | `unity-port/unity-project-kit/Assets/View/Depiction/` | battle | C# はこのリポが正 | design |
 
 `battle_core_v4.md` は §19（2026-09-21 の決定）のうち、§19.4 の S9〜S11 が本文に入っていません（§21.5 の表）。間合いと属性の規則が他の元になる文書と食い違ったら、`battle_core_v4.md` が勝ちます。
@@ -67,8 +69,9 @@ worktree ごとに設計書のコピーを持つので、main を取り込んで
 
 | 主題 | 元になる文書 | 持ち主 | 状態 | 読む担当 |
 | --- | --- | --- | --- | --- |
-| 継承の間の画面と導線 | `.claude/docs/camp_document/CAMP_FACILITIES_DESIGN.md` | design | 現行 | dungeon |
+| 拠点（継承の間・出立・これからの「灰の夢」）の画面と導線 | `.claude/docs/camp_document/CAMP_FACILITIES_DESIGN.md` | design | 現行 | dungeon |
 | 戦闘画面とカードの見た目（色・部品・数字の置き場・意味の伝え方） | `.claude/docs/art_document/battle-visual-v1.md` | design | 確定 | battle, cards |
+| 画面のデザインの基準（石彫りの材質・ボタン・アイテムの枠・設定・手記） | `.claude/docs/art_document/ui-design-base-v1.md` | design | 確定 | battle |
 | カードの絵の方針 | `.claude/docs/art_document/card-art-policy.md` | design | DRAFT | cards |
 | 絵柄の規約（原本の大きさ・指示文・仕上げ） | `.claude/docs/art_document/style-guide.md` | design | DRAFT | — |
 | 素材の取り込み規約（置き場・命名・Unity の設定） | `.claude/docs/art_document/asset-intake.md` | design | DRAFT | battle |
@@ -76,7 +79,7 @@ worktree ごとに設計書のコピーを持つので、main を取り込んで
 | 札ごとの絵の違いの表（まず 17 種） | `.claude/docs/art_document/prompts/comfyui/cards/table.md` | design | DRAFT | cards |
 | アートの道具と前提 | `.claude/skills/visual-production-pipeline/references/tools-and-prerequisites.md` | design | 現行 | — |
 
-見た目の値（色・部品・配置）は `battle-visual-v1.md` が持ち、`battle_ui_ux_v2.md` はそこを指します。
+見た目の値（色・部品・配置）は `battle-visual-v1.md` が持ち、`battle_ui_ux_v2.md` はそこを指します。コマンド式の画面のボタン・設定・手記・アイコンの材質は、`ui-design-base-v1.md` が勝ちます。
 
 ### こうだいさんと各チャットが書くもの
 

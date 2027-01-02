@@ -76,6 +76,9 @@ namespace Depiction.Bridge
             /// <summary>The core said this enemy fell in the move being written; its fall is written as a beat of its own (#288).</summary>
             public bool FallPending;
 
+            /// <summary>EnemyFrame.Unloaded: its last action has to be followed by another (EnemyActionDef.Then).</summary>
+            public bool Unloaded;
+
             public EnemyTrack(EnemyDef def)
             {
                 Def = def;
@@ -90,6 +93,7 @@ namespace Depiction.Bridge
                 Def = parasite;
                 Model.CopyFrom(body, parasite);
                 Omen = null;
+                Unloaded = false;
                 OmenVisible = false;
                 OmenPreview = null;
                 OmenPreviewFor = null;

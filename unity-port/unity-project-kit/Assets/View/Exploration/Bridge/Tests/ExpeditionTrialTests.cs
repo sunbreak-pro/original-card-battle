@@ -4,6 +4,7 @@
 // (TrialSessionTests, TrialResultsTests). Where the JS replays a recorded log (app/recorder.js, Trial.Bridge's), the
 // replay here is the same calls made again on a fresh expedition. Runs under `dotnet test` (Exploration.Bridge.Tests)
 // and in Unity's EditMode runner.
+using Depiction.Bridge;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -170,8 +171,8 @@ namespace Exploration.Bridge.Tests
             WalkTo(full, n => n.Kind == NodeKind.Boss);
             Win(full);
             Assert.That(full.PendingResult.PileSpent, Is.False);
-            // Layer 1's pile (#58 / #60 since v4.11, #898) less #60 跳び退り, a starter card since #1038.
-            Assert.That(full.Offer.Count, Is.EqualTo(1));
+            // Layer 1's pile (#58 / #60 / #86〜#89) less #60 跳び退り, a starter card since #1038.
+            Assert.That(full.Offer.Count, Is.EqualTo(3));
         }
 
         [Test]
@@ -184,7 +185,7 @@ namespace Exploration.Bridge.Tests
             WalkTo(ex, n => n.Kind == NodeKind.Boss);
             Win(ex);
             Assert.That(ex.DeckMax, Is.EqualTo(20));
-            Assert.That(ex.OfferFits, Is.EqualTo(new[] { false }), "layer 1's pile (#58 / #60) less #60 跳び退り, a starter card since #1038");
+            Assert.That(ex.OfferFits, Is.EqualTo(new[] { false, false, false }), "layer 1's pile (#58 / #60 / #86〜#89) less #60 跳び退り, a starter card since #1038");
             Assert.That(ex.Learn(ex.Offer[0]), Is.True);
             Assert.That(ex.Deck.Count, Is.EqualTo(20));
 
@@ -458,6 +459,51 @@ namespace Exploration.Bridge.Tests
             Assert.That(ex.Consumables, Is.EqualTo(back.Reward.Consumables), "the C# record of finds is kept");
         }
 
+        /// <summary>battle_core_v4 §9.2: the slots go into the battle, and what the fights used leaves them before the reward comes in.</summary>
+        [Test]
+        public void ItemsUsedInBattle_LeaveTheirSlots_BeforeTheRewardIsReceived()
+        {
+            ulong seed = SeedWithConsumableReward();
+            Expedition ex = Trial(seed, consumables: new[] { "shirube_no_ishi", "haidama", "ryushi" });
+            EncounterBattle battle = ex.StartEncounter();
+            Assert.That(battle.HandIn.Items.Select(i => (i.Id, i.Kind)), Is.EqualTo(new[]
+            {
+                ("shirube_no_ishi", BattleItemKind.None), ("haidama", BattleItemKind.Daunt), ("ryushi", BattleItemKind.Empower),
+            }));
+            CoreBattleSource source = battle.StartNext();
+            while (!source.WaitingForPlayer) source.AdvanceAuto();
+            Assert.That(source.CanUseItem(0), Is.False, "an item of the map");
+            Assert.That(source.UseItem(1).Title, Is.EqualTo("灰玉"));
+            Assert.That(source.UseItem(1).Title, Is.EqualTo("竜脂"), "the slots close up, and a second item goes in the same turn");
+            BattleState won = source.State with { Result = GameResult.Won };
+            battle.Finish(won, source.History);
+            while (!battle.Over)
+            {
+                BattleLaunch next = battle.NextLaunch();
+                Assert.That(next.Items.Select(i => i.Id), Is.EqualTo(new[] { "shirube_no_ishi" }), "the next fight of the node gets what is left");
+                CoreBattleSource more = battle.StartNext();
+                battle.Finish(more.State with { Result = GameResult.Won }, more.History);
+            }
+            BattleReturn back = ex.Return();
+            Assert.That(ex.Session.State.Loadout.Consumables.Select(c => c.Id), Is.EqualTo(new[] { "shirube_no_ishi" }.Concat(back.Reward.Consumables)));
+        }
+
+        [Test]
+        public void EveryConsumableOfABattle_IsRefusedOnTheMap_AndNamesItsEffectInBattle()
+        {
+            foreach (ItemDef def in ItemCatalogue.Consumables)
+            {
+                BattleItem item = BattleItems.Of(def.Id);
+                Assert.That(item.Kind == BattleItemKind.None, Is.EqualTo(def.BattleLine == null), def.Id);
+                Assert.That((item.Name, item.Line), Is.EqualTo((def.Name, def.BattleLine ?? def.EffectLine)));
+                if (def.Side != EffectSide.Battle) continue;
+                Expedition ex = Trial(1, consumables: new[] { def.Id });
+                Assert.That(ex.Session.CanUseSlot(0), Is.False, def.Id);
+                Assert.That(ExplorationReducer.CanUseConsumable(ex.Session.State, 0), Is.False, def.Id);
+                Assert.Throws<ExplorationRuleException>(() => ExplorationReducer.UseConsumable(ex.Session.State, 0), def.Id);
+            }
+        }
+
         [Test]
         public void WithTheSlotsFull_TheFindWaitsOnASwapOrOnGivingUp()
         {
@@ -540,9 +586,9 @@ namespace Exploration.Bridge.Tests
             Assert.That(ex.FoundPages, Is.EqualTo(ex.Pages), "a chest's page is found, not inherited");
             EventOutcome last = s.Events[s.Events.Count - 1];
             Assert.That(last.Consumables, Is.Empty);
-            // Layer 2's pile is #61 / #63 since v4.11 dropped #62 (#898), #63 a starter card, so the deal fills from layer 1's chest cards.
-            Assert.That(last.Cards[0], Is.EqualTo(CardCatalog.RisingCut.Id));
-            Assert.That(last.Cards.Skip(1).All(CardPile.OfChest(1).Contains), Is.True);
+            // Layer 2's pile is #61 / #63 / #90, #63 a starter card, so the deal fills from layer 1's chest cards.
+            Assert.That(last.Cards.Take(2), Is.EquivalentTo(new[] { CardCatalog.RisingCut.Id, CardCatalog.KickAway.Id }));
+            Assert.That(last.Cards.Skip(2).All(CardPile.OfChest(1).Contains), Is.True);
             Assert.That(last.Record[0], Does.Match("^最大スタミナ \\d+ → \\d+$"));
             Assert.That(last.Record.Skip(1), Is.EqualTo(new[] { "カード 1 枚", "希少な頁 1 枚" }));
         }

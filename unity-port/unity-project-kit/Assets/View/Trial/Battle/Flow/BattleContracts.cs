@@ -56,14 +56,6 @@ namespace Trial.Battle
         Sheet,
     }
 
-    /// <summary>floatText's o.anchor: 'left' / 'right' puts that edge of the tag on at.x (it grows away from it); none = the middle.</summary>
-    public enum FloatAnchor
-    {
-        None,
-        Left,
-        Right,
-    }
-
     /// <summary>
     /// A pointer event the scene routes to a module (the JS modules listen on window / the root; Unity polls the Input
     /// System once a frame and calls them in the browser's order, battle-flow §3.1). What the DOM's `e.target` told is
@@ -128,7 +120,7 @@ namespace Trial.Battle
 
     /// <summary>
     /// Unity (#820): a held blow's power before the enemy's Guard (the source's PreviewFor) and that Guard (the frame's). The tag
-    /// shows only what gets past (battle_ui_ux_v2 §3.2), so without these a fired 重撃 that the Guard swallows reads as the printed
+    /// shows only what gets past (battle_ui_ux_v2 §3.2), so without these a fired 「威力 +6」 that the Guard swallows reads as the printed
     /// value going through untouched.
     /// </summary>
     public sealed class GuardSplit
@@ -159,7 +151,7 @@ namespace Trial.Battle
     public sealed class ReleaseOpts
     {
         /// <summary>o.traitWord: a trait the card fires — its lamp swells 1.4× and this condition word leaves with the card ('' for none).</summary>
-        public string TraitWord = "";
+        public string FiredText = "";
     }
 
     /// <summary>hand.release's answer: { done, vanishedAt, face, keep }.</summary>
@@ -314,6 +306,12 @@ namespace Trial.Battle
         // js: scenes/battle/hand.js:995
         ReleaseResult Release(string cardId, DepictionEvent ev, StagePoint? to, ReleaseOpts o);
 
+        /// <summary>The command battle: a chain goes off — its name over the field, and the first time the notice of a chain found. The cards' hand has none.</summary>
+        Promise ShowChain(DepictionEvent ev);
+
+        /// <summary>The command battle: techniques of a traced line still wait to go off, so the flow does not rest between them.</summary>
+        bool MoreToCome { get; }
+
         /// <summary>ghostCard(face) (addition): a fresh card view of `face` for the played card's ghost (GhostOpts.Card), or null.</summary>
         // js: scenes/battle/hand.js:1032
         object GhostCard(CardFace face);
@@ -433,6 +431,8 @@ namespace Trial.Battle
         public int Layer;
         /// <summary>opts.nodeKind.</summary>
         public BattleNodeKind NodeKind;
+        /// <summary>The command battle's floor.</summary>
+        public bool Commands;
         /// <summary>opts.onFreeStepPick(dir): a click on one of 俊敏's marks (−1 / 0 / +1).</summary>
         public Action<int> OnFreeStepPick;
         /// <summary>opts.onFreeStepFocus(dir): the pointer over a mark.</summary>
@@ -472,6 +472,10 @@ namespace Trial.Battle
         public int Unit = -1;
         /// <summary>source: the striking enemy's unit (−1: the player, or the enemy acting now).</summary>
         public int Source = -1;
+        /// <summary>Which of a technique's several cuts it is (CutRun): each lands a little beside the one before.</summary>
+        public int Cut;
+        /// <summary>The blade comes from below (TechniqueMotions.Upward).</summary>
+        public bool Upward;
     }
 
     /// <summary>field.mark's o: { fx, intensity, ms, crestLight, unit }.</summary>
@@ -489,20 +493,6 @@ namespace Trial.Battle
         public int Unit = -1;
     }
 
-    /// <summary>Where a float stands once placed (floatText's o.onPlaced(span)).</summary>
-    public sealed class FloatSpan
-    {
-        /// <summary>x0, x1: its span across.</summary>
-        public float X0;
-        public float X1;
-        /// <summary>y: its start (middle).</summary>
-        public float Y;
-        /// <summary>rise: how far it rises.</summary>
-        public float Rise;
-        /// <summary>yNow(): its middle y now (the HP number beside a "Guard −n" tag rides with it).</summary>
-        public Func<float> YNow;
-    }
-
     /// <summary>field.floatText's o (fx.js floatText / placeFloat).</summary>
     public sealed class FloatOpts
     {
@@ -510,10 +500,8 @@ namespace Trial.Battle
         public float? Rise;
         /// <summary>struck: drawn struck through (空振り).</summary>
         public bool Struck;
-        /// <summary>plain: text only, no icon (a word, never read as a number).</summary>
+        /// <summary>plain: a word, never read as a number.</summary>
         public bool Plain;
-        /// <summary>side: a 16 px label after the number (「+5 間合い」, 「壁」, 「×1.5 脆化」); '' none.</summary>
-        public string Side = "";
         /// <summary>track(): the x of the figure it rides with now (null: stays).</summary>
         public Func<float?> Track;
         /// <summary>avoid(): boxes its path stops under (the omen badges), AvoidGap px under them.</summary>
@@ -522,14 +510,8 @@ namespace Trial.Battle
         public float AvoidGap;
         /// <summary>lowest: the floor line its path stays over (null: none).</summary>
         public float? Lowest;
-        /// <summary>anchor: which edge stands on at.x.</summary>
-        public FloatAnchor Anchor;
-        /// <summary>followY(): the middle y of the float it stands beside; it rides at that height (its own rise is then 0).</summary>
-        public Func<float> FollowY;
-        /// <summary>followRise: that float's rise (for the swept box).</summary>
-        public float FollowRise;
-        /// <summary>onPlaced(span): where it stands, settled.</summary>
-        public Action<FloatSpan> OnPlaced;
+        /// <summary>The picture before the number, as tall as it: what a number that is not HP counts (battle-visual-v1 §5.5).</summary>
+        public string Icon;
     }
 
     /// <summary>field.ghost's o: { kind, ms, ease, card }.</summary>
@@ -547,6 +529,12 @@ namespace Trial.Battle
         /// <summary>card: the played card's own view (IHand.GhostCard), shrunk to 76 wide and fading late; null = the plain ghost.</summary>
         public object Card;
     }
+
+    /// <summary>
+    /// What an enemy's windup leads to: a blow, something else it does to the hero (Hex), what helps or guards itself or a friend
+    /// (Cast), laying the next bolt (Load), a walk, the turn it swells (DepictionEvent.Fuse), or its own end (SelfDestruct).
+    /// </summary>
+    public enum EnemyDeed { Blow, Hex, Cast, Load, Walk, Fuse, Burst }
 
     /// <summary>
     /// field.js (docs/BATTLE_SCENE.md §6b): the arena — backdrop, floor, figures, fx (strikes, numbers, ghosts), the
@@ -635,6 +623,12 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:645
         void SetPose(UnitSide side, FigurePose pose, int unit = -1);
 
+        /// <summary>
+        /// The player's next blows are made in this motion (TechniqueMotions.NameOf), null for the one cut of the cards. `now`: no
+        /// blow follows, so it plays at once. `chain`: a 派生技, which is seen from nearer (ChainShot).
+        /// </summary>
+        void SetMotion(string motion, bool now = false, bool chain = false, bool cuts = false);
+
         /// <summary>setDown(side, down, unit) = FigureView.SetDown: gone or standing, at rest either way.</summary>
         // js: scenes/battle/field.js:653
         void SetDown(UnitSide side, bool down, int unit = -1);
@@ -665,7 +659,7 @@ namespace Trial.Battle
 
         // ---- beats ----
 
-        /// <summary>lunge(side, px, ms, unit) = Lunge: Act pose, px toward the other side (out); an enemy's stops 8 px short of an ally in its way.</summary>
+        /// <summary>lunge(side, px, ms, unit) = Lunge: Act pose, px toward the other side (out); an enemy's goes EnemyBody.LungePx and stops 8 px short of an ally in its way.</summary>
         // js: scenes/battle/field.js:706
         Promise Lunge(UnitSide side, float px, float ms, int unit = -1);
 
@@ -673,11 +667,29 @@ namespace Trial.Battle
         // js: scenes/battle/field.js:717
         Promise ReturnHome(UnitSide side, float ms, int unit = -1);
 
-        /// <summary>enemyMotion(system, ms, unit) = EnemyMotion: reach by EnemyMotionShape.Reach, stretch FigureFacing.During, Sweep / Strike lean, Shield rise 16; it stays there until it returns.</summary>
+        /// <summary>
+        /// enemyMotion(system, ms, unit) = EnemyMotion: EnemyBody.Motion, back and then in by EnemyBody.Reach; it stays there until it
+        /// returns. An enemy with an attack of its own (EnemyActs) plays that, and holds the flow until its wind-up is over.
+        /// </summary>
         // js: scenes/battle/field.js:733
-        Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1);
+        Promise EnemyMotion(StrikeSystem system, float ms, int unit = -1, EnemyDeed deed = EnemyDeed.Blow);
 
-        /// <summary>recoil(side, strong, ms, unit) = Recoil: Hit pose, leans away 7° (12° strong), shakes 10 px (20) ×3.</summary>
+        /// <summary>
+        /// The striker's own motion stands still for `ms` as its blow lands; a figure whose picture does not move has none. Not
+        /// in the JS (BattlePacing.HitFreezeMs).
+        /// </summary>
+        void Freeze(UnitSide side, float ms, int unit = -1);
+
+        /// <summary>The player's `cut`-th thrown blade flies to the enemy in `ms` (TechniqueMotions.Throws).</summary>
+        Promise Throw(int unit, int cut, float ms);
+
+        /// <summary>Water bursts out of an enemy from its feet; the promise ends in `ms`, and the drops fall beside the flow.</summary>
+        Promise Splash(int unit, float ms);
+
+        /// <summary>Where a point by the figures is seen now: ChainShot moves the scene, not the numbers over it.</summary>
+        StagePoint Seen(StagePoint at);
+
+        /// <summary>recoil(side, strong, ms, unit) = Recoil: Hit pose, leans away 7° (12° strong), shakes 10 px (20) ×3; an enemy goes by EnemyBody.Struck.</summary>
         // js: scenes/battle/field.js:763
         Promise Recoil(UnitSide side, bool strong, float ms, int unit = -1);
 
@@ -692,7 +704,7 @@ namespace Trial.Battle
         /// <summary>
         /// fall(side, ms, unit, { keepFoot }) = FigureView.Fall (DefeatShape): tilt about the feet, sink 40, darken to 0.35, fade
         /// from 60 %, then down. keepFoot (an enemy falling while others stand): the foot light stays and the figure is not put
-        /// down (FadeFoot does that).
+        /// down (FadeFoot does that). An enemy's tilt and sink are EnemyBody.Fall's.
         /// </summary>
         // js: scenes/battle/field.js:793
         Promise Fall(UnitSide side, float ms, int unit = -1, bool keepFoot = false);
@@ -779,14 +791,14 @@ namespace Trial.Battle
 
         /// <summary>
         /// floatText(at, text, role, fontSize, o) = DepictionFx.FloatText: rises o.Rise px over 600 ms (Unity 1000), fading in
-        /// its last 40 %, on runPaced; numbers keep the DS FloatNum tag with its icon, words (o.Plain) a black 80 % tag.
+        /// its last 40 %, on runPaced; the number or the word alone, with a dark edge (battle-visual-v1 §5.5).
         /// </summary>
         // js: scenes/battle/field.js:977
         Promise FloatText(StagePoint at, string text, FxRole role, float fontSize, FloatOpts o = null);
 
-        /// <summary>shieldBlock(side, amountText, ms, unit, { broken }) = DepictionFx.ShieldBlock: a 100×114 rim of light 40 px toward the blow; broken: a crack and its halves part.</summary>
+        /// <summary>shieldBlock(side, ms, unit, { broken }) = DepictionFx.ShieldBlock: a 100×114 rim of light 40 px toward the blow; broken: a crack and its halves part.</summary>
         // js: scenes/battle/field.js:982
-        Promise ShieldBlock(UnitSide side, string amountText, float ms, int unit = -1, bool broken = false);
+        Promise ShieldBlock(UnitSide side, float ms, int unit = -1, bool broken = false);
 
         /// <summary>shieldAt(side, unit): where the shield of a blocked blow stands.</summary>
         // js: scenes/battle/field.js:987
@@ -815,10 +827,14 @@ namespace Trial.Battle
         public BattleNodeKind NodeKind;
         /// <summary>onEndTurn(): the plate was clicked (the player decides whether it counts).</summary>
         public Action OnEndTurn;
-        /// <summary>onSpeed(): the speed button was clicked.</summary>
-        public Action OnSpeed;
         /// <summary>onJournal(): the 手記 button.</summary>
         public Action OnJournal;
+        /// <summary>The 地図 button; null: the battle has no map and the button does not stand.</summary>
+        public Action OnMap;
+        /// <summary>The 所持カード button; null: it does not stand.</summary>
+        public Action OnCards;
+        /// <summary>The pack's page.</summary>
+        public Action OnPack;
         /// <summary>onSettings(): the gear's click — only with SettingsInBattle (Esc is the scene's).</summary>
         public Action OnSettings;
         /// <summary>settingsInBattle: the gear only when the app opts in.</summary>
@@ -827,6 +843,12 @@ namespace Trial.Battle
         public Action<bool> OnDrawer;
         /// <summary>onOmenHover(unit): the pointer over enemy `unit`'s badge (several enemies); −1 when it leaves.</summary>
         public Action<int> OnOmenHover;
+        /// <summary>The enemy whose face on an aimed cell is under a stage point, with that face's box; null for none.</summary>
+        public Func<float, float, (int Unit, StageBox Box)?> AimIconAt;
+        /// <summary>A consumable's slot was clicked (or an arrow over a move's): the slot, and the way (+1 forward, −1 back).</summary>
+        public Action<int, int> OnItem;
+        /// <summary>The battle is fought with techniques: no piles, and the stamina, the items and the end-turn plate stand where CommandLayout puts them.</summary>
+        public bool Commands;
     }
 
     /// <summary>One enemy figure the panels and badges follow (hud.follow's o.units row).</summary>
@@ -993,13 +1015,6 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:154
         void Bind(OmenFrame o);
 
-        /// <summary>
-        /// setSwatchShown(on, aimed) (several enemies): the hatched strip stands under the omen while `aimed`, turned the way of
-        /// `stripe` (its enemy's EnemyFrame.StripeDirection, #589; the JS read it off the omen as OmenFrame.Hatch).
-        /// </summary>
-        // js: scenes/battle/hud/omen.js:169
-        void SetSwatchShown(bool on, bool aimed, int stripe = 0);
-
         /// <summary>setTail(dx): its enemy's head stands dx px from its left edge, or null for none; the ▼ is drawn there when that is far off its middle.</summary>
         // js: scenes/battle/hud/omen.js:181
         void SetTail(float? dx);
@@ -1060,7 +1075,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud/omen.js:326
         void StrikeSideNow();
 
-        /// <summary>box(): the omen's nominal box (L.Omen, and its strip) as it stands.</summary>
+        /// <summary>box(): the omen's nominal box (L.Omen) as it stands.</summary>
         // js: scenes/battle/hud/omen.js:337
         StageBox Box();
 
@@ -1138,9 +1153,9 @@ namespace Trial.Battle
     /// hud.js (docs/BATTLE_SCENE.md §6c): panels and chrome — status panels, omen badges, stance lists, stamina tag, corner,
     /// speed, piles + list, played, reserve hint, journal / end-turn buttons, banners, result card. Unity: StatusBarView,
     /// OmenBadgeView, StanceListView, StaminaTagView, PilesView, PileListView, BottomRightViews, the end-turn plate, Banner,
-    /// ShowResult. The trial draws the corner, the speed and the journal button in the shared header band instead
+    /// ShowResult. The trial draws the corner and the journal button in the shared header band instead
     /// (Trial.Header's HeaderBar, #1074), where the old screen has CornerInfoView and BattleSpeedButton. Fills env.Geom.PileMiddle / OmenBox / OmenShown / OmenBoxes /
-    /// EndTurnBox / StatusBox / StatusBoxes / StanceBox / StanceSlot / CoversPointer / DrawerRight. Plays 'uiClick' for its buttons.
+    /// EndTurnBox / StatusBox / StatusBoxes / StanceBox / StanceSlot / CoversPointer. Plays 'uiClick' for its buttons.
     /// </summary>
     public interface IHud
     {
@@ -1164,7 +1179,7 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:555
         IOmenFacade Omen { get; }
 
-        /// <summary>syncOmenLook(frame, unit): an omen shown mid-event — enemy `unit`'s badge takes its swatch and move arrow from `frame`.</summary>
+        /// <summary>syncOmenLook(frame, unit): an omen shown mid-event — enemy `unit`'s badge takes its mark and move arrow from `frame`.</summary>
         // js: scenes/battle/hud.js:560
         void SyncOmenLook(DepictionFrame frame, int unit);
 
@@ -1179,6 +1194,9 @@ namespace Trial.Battle
         /// <summary>stamina: { showCost, glowReserve }.</summary>
         // js: scenes/battle/hud.js:575
         IHudStamina Stamina { get; }
+
+        /// <summary>Unity addition (battle_core_v4 §9.2): the consumables' slots.</summary>
+        IHudItems Items { get; }
 
         /// <summary>setEnemyTurn(on): ShowEnemyTurn's plate half — the end-turn plate at EnemyTurnShadeLayout.EndTurnAlpha (0.4).</summary>
         // js: scenes/battle/hud.js:580
@@ -1203,6 +1221,9 @@ namespace Trial.Battle
         /// <summary>chainBanner(title, name, scale, onOut) (§2.5 / §5.18 順 6): the dark board, 「n 戦目」 and the enemy's name (300 in, 700 hold, 400 out, × scale; 0 at once); onOut() as the board comes up.</summary>
         // js: scenes/battle/hud.js:590
         Promise ChainBanner(string title, string name, float scale, Action onOut);
+
+        /// <summary>A 精鋭 fight is announced: the company's name in a violet-ruled band, as long as EliteFight says.</summary>
+        Promise EliteBanner(string kicker, string name);
 
         /// <summary>lossWordOut(ms) (review 21): 「力尽きた」 fades as the result screen rises over it.</summary>
         // js: scenes/battle/hud.js:592
@@ -1240,16 +1261,18 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:641
         Promise LossInk(string word, float inkMs, float wordMs);
 
-        /// <summary>
-        /// speed(label, chevrons): the speed now (BattleSpeed.Label / Chevrons of the settings' step). The trial shows it as
-        /// the header band's speed word (HeaderBand.SpeedLabel) with a fixed icon and the tip BattleSpeed.Tooltip.
-        /// </summary>
-        // js: scenes/battle/hud.js:642
-        void Speed(string label, int chevrons);
+        /// <summary>The end of a life of techniques (FallShow): resolved once its button stands; onWord() as the word rises.</summary>
+        Promise FallCurtain(FallTold told, bool atOnce, Action onWord, Action onButton);
 
-        /// <summary>setSpeedVisible(on): the speed switch (and the gear) shown or not — gone once the battle is over.</summary>
+        /// <summary>A press before the button stands: the rest of the curtain runs by.</summary>
+        void HurryFall();
+
+        /// <summary>The flame swells and everything sinks into the dark.</summary>
+        Promise FallLeave(bool atOnce);
+
+        /// <summary>setSpeedVisible(on): the header's owned cards, map and settings take a press or not. The JS's speed switch is gone: the settings change it (Koudai-san, 2026-12-31).</summary>
         // js: scenes/battle/hud.js:644
-        void SetSpeedVisible(bool on);
+        void SetSwitches(bool on);
 
         /// <summary>closePinned() (review 21): Esc closes a chip's / stance's detail pinned by a right click; whether one was open.</summary>
         // js: scenes/battle/hud.js:646

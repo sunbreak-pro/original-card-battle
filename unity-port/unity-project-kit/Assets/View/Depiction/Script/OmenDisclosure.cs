@@ -3,6 +3,7 @@
 // is handed and judges nothing. The level reaches the writer once, as the battle starts (#500:
 // BattleLaunch, DemoSession); a battle nobody hands a level to is written at Full (2).
 using System;
+using System.Collections.Generic;
 
 namespace Depiction
 {
@@ -16,6 +17,9 @@ namespace Depiction
 
         /// <summary>開示度 2: everything the badge has. The default until the journal hands a level in.</summary>
         public const int Full = 2;
+
+        /// <summary>What an omen's hover says of an action the journal has not read (Koudai-san's word, 2026-12-29).</summary>
+        public const string UnknownLine = "不明";
 
         /// <summary>
         /// battle-visual-v1 §4.4: the numbers (attack and guard, on the omen and on the plan) show for an
@@ -40,22 +44,45 @@ namespace Depiction
         /// <summary>
         /// <paramref name="omen"/> as an enemy read to <paramref name="level"/> shows it: the level is
         /// kept on the frame, and what it may not show is taken off — below 2 the numbers and the
-        /// statuses a 状態付与 omen puts on (§4.4: 数字と状態のアイコンは開示度 2 の敵にだけ), at 0 the
-        /// plan as well. The kind, its icon and the hit mark are left as they are. Returns the same frame.
+        /// statuses a 状態付与 omen puts on (§4.4: 数字と状態のアイコンは開示度 2 の敵にだけ), with the
+        /// hover's text down to <see cref="UnknownLine"/>, at 0 the plan as well. The kind, its icon and the hit mark are left as they are. Returns the same frame.
         /// </summary>
         public static OmenFrame Apply(OmenFrame omen, int level)
         {
+            return Apply(omen, level, false, false);
+        }
+
+        /// <summary>
+        /// <see cref="Apply(OmenFrame, int)"/> where the journal writes the enemy's actions one by one: an action already
+        /// written down (<paramref name="knowsOmen"/>, <paramref name="knowsPlan"/>) shows whole whatever the level.
+        /// </summary>
+        public static OmenFrame Apply(OmenFrame omen, int level, bool knowsOmen, bool knowsPlan)
+        {
             if (omen == null) throw new ArgumentNullException(nameof(omen));
-            omen.Disclosure = Clamp(level);
-            if (!ShowsNumbers(level))
+            omen.Disclosure = knowsOmen ? Full : Clamp(level);
+            if (!ShowsNumbers(level) && !knowsOmen)
             {
                 omen.ValueText = "";
-                omen.PlanValueText = "";
                 omen.Statuses.Clear();
+                omen.DetailTitle = omen.KindLabel;
+                Hide(omen.DetailLines);
+            }
+            if (!ShowsNumbers(level) && !knowsPlan)
+            {
+                omen.PlanValueText = "";
                 omen.PlanStatuses.Clear();
+                omen.PlanDetailTitle = omen.PlanKindLabel;
+                Hide(omen.PlanDetailLines);
             }
             if (!ShowsPlan(level)) omen.PlanVisible = false;
             return omen;
+        }
+
+        private static void Hide(List<string> lines)
+        {
+            if (lines.Count == 0) return;
+            lines.Clear();
+            lines.Add(UnknownLine);
         }
 
         /// <summary>

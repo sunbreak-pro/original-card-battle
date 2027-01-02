@@ -48,7 +48,14 @@ namespace DungeonCore
         /// <summary>灯芯の欠片: 階層間の休憩 heals Amount more points of the maximum (§2).</summary>
         Interlude,
 
-        /// <summary>間合いの履 / 息継ぎの笛 / 竜鱗の欠片 / 竜語の符: acts in battle only; carried for the slot count.</summary>
+        /// <summary>竜骨の羅針 (tool): straying in a wood becomes less likely by Amount percent (dungeon_exploration_v4.md §3.4).</summary>
+        Compass,
+
+        /// <summary>目印の紐 (consumable): the next Amount new places of a wood are entered without straying.</summary>
+        Marker,
+
+        /// <summary>間合いの履 / 息継ぎの笛 / 竜鱗の欠片 / 竜語の符: acts in battle only; carried for the slot count.
+        /// Also the consumables used inside a battle only (竜脂 / 灰玉 / 風切り羽, battle_core_v4.md §9.2).</summary>
         Battle,
     }
 
@@ -88,7 +95,7 @@ namespace DungeonCore
 
         /// <summary>The tool kinds a trial RunLoadout may hold (ReliefKind's trial extension).</summary>
         private static readonly ReliefKind[] TrialToolKinds =
-            { ReliefKind.EntryDay, ReliefKind.Return, ReliefKind.Survey, ReliefKind.Interlude, ReliefKind.Battle };
+            { ReliefKind.EntryDay, ReliefKind.Return, ReliefKind.Survey, ReliefKind.Interlude, ReliefKind.Compass, ReliefKind.Battle };
 
         private readonly List<ReliefItem> _consumables;
 
@@ -114,7 +121,7 @@ namespace DungeonCore
             if (!trial && toolList.Any(t => Array.IndexOf(CalendarToolKinds, t.Kind) < 0))
                 throw new ArgumentException("outside trial mode a tool is one the calendar reads (日読みの砂 / 帰り道の糸)", nameof(tools));
             if (trial && toolList.Any(t => Array.IndexOf(TrialToolKinds, t.Kind) < 0))
-                throw new ArgumentException("a trial tool is one of the eight tools of tools_and_consumables_v4.md §2", nameof(tools));
+                throw new ArgumentException("a trial tool is one of the tools of tools_and_consumables_v4.md §2", nameof(tools));
 
             Tools = toolList;
             ToolSlotCount = toolSlots;
@@ -146,6 +153,9 @@ namespace DungeonCore
         /// <summary>写しの帳 is carried: the player picks the 情報収集 target (§2.2). False outside trial.</summary>
         // js: core/dungeon/RunLoadout.js:105
         public bool ChoosesSurvey => Trial && Tools.Any(t => t.Kind == ReliefKind.Survey);
+
+        /// <summary>竜骨の羅針: by how many percent straying becomes less likely. A second one adds nothing.</summary>
+        public int StrayCut => Trial ? Tools.Where(t => t.Kind == ReliefKind.Compass).Select(t => t.Amount).DefaultIfEmpty(0).Max() : 0;
 
         /// <summary>The tools of one kind summed. (Trial extension.)</summary>
         // js: core/dungeon/RunLoadout.js:108

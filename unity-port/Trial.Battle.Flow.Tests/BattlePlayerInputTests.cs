@@ -196,10 +196,10 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(rig.Hand.Returns.Last(), Is.EqualTo((face.Id, false)));
         }
 
-        // ---- the drawer / journal refusals (review 16 / 17 / 21) -----------------------------------------
+        // ---- the journal's refusal (review 16 / 17 / 21) -----------------------------------------
 
         [Test]
-        public void ThePileListAndTheJournal_SayWhyACardIsNotTaken_AndTheLineGoesWithThem()
+        public void TheJournal_SaysWhyACardIsNotTaken_AndTheLineGoesWithIt()
         {
             Rig rig = ToFirstWait();
             bool drawer = true;
@@ -208,20 +208,16 @@ namespace Trial.Battle.Flow.Tests
             rig.Player.SetJournalCheck(() => journal);
             rig.Player.RefreshPlayable();
             Assert.That(rig.Hand.Guide, Is.EqualTo(""), "the guide is quiet while the list is open (review 21)");
-            rig.Input(() => rig.Player.RefuseWhileDrawer());
-            Assert.That(rig.Hand.Refusals.Last(), Is.EqualTo(BattlePlayer.DrawerGuide));
-            Assert.That(rig.Audio.Plays.Last().Name, Is.EqualTo("refusal"));
             drawer = false;
-            rig.Player.OverlaysChanged(drawer, journal);
-            Assert.That(rig.Hand.RefusalsHidden, Is.EqualTo(1), "the line that asked to close the list goes with it");
             journal = true;
             rig.Player.RefreshPlayable();
             Assert.That(rig.Hand.Guide, Is.EqualTo(BattlePlayer.JournalGuide));
             rig.Input(() => rig.Player.RefuseWhileJournal());
             Assert.That(rig.Hand.Refusals.Last(), Is.EqualTo(BattlePlayer.JournalGuide));
+            Assert.That(rig.Audio.Plays.Last().Name, Is.EqualTo("refusal"));
             journal = false;
-            rig.Player.OverlaysChanged(drawer, journal);
-            Assert.That(rig.Hand.RefusalsHidden, Is.EqualTo(2));
+            rig.Player.OverlaysChanged(journal);
+            Assert.That(rig.Hand.RefusalsHidden, Is.EqualTo(1), "the line that asked to close the journal goes with it");
             rig.Player.RefreshPlayable();
             Assert.That(rig.Hand.Guide, Is.EqualTo(rig.Source.GuideText));
         }
@@ -367,9 +363,27 @@ namespace Trial.Battle.Flow.Tests
 
         // ---- the result (player.js:2010-2081, 2293) ---------------------------------------------------------
 
+        [TestCase(BattleNodeKind.Battle, 1, false, false)]
+        [TestCase(BattleNodeKind.Elite, 1, false, false)]
+        [TestCase(BattleNodeKind.Boss, 1, false, true)]
+        [TestCase(BattleNodeKind.Boss, 2, false, false, Description = "a chain's music still has a fight to play")]
+        [TestCase(BattleNodeKind.Boss, 1, true, false, Description = "practice beats only a shade")]
+        public void OnlyTheLayersBoss_HasAWinSound_WithTheMusicStopped(BattleNodeKind kind, int fights, bool practice, bool sounds)
+        {
+            var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed, playerMaxHp: BattlePlayerFlowTests.SturdyHp), GreedyAuto.Make(),
+                new BattleChain(1, fights), kind: kind);
+            int hushed = 0;
+            rig.Ctx.HushMusic = () => hushed++;
+            if (practice) rig.Ctx.Fall = new FallTold { Light = true };
+            rig.Start();
+            Assert.That(rig.RunUntil(() => rig.Hud.ResultUpAt >= 0), Is.True);
+            Assert.That(rig.Hud.ResultOutcome, Is.EqualTo(BattleOutcome.Won));
+            Assert.That((rig.Audio.Plays.Count(p => p.Name == "sfx_win"), hushed), Is.EqualTo(sounds ? (1, 1) : (0, 0)));
+        }
+
         private static Rig ToResult()
         {
-            var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed), GreedyAuto.Make());
+            var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed, playerMaxHp: BattlePlayerFlowTests.SturdyHp), GreedyAuto.Make());
             rig.Start();
             Assert.That(rig.RunUntil(() => rig.Hud.ResultUpAt >= 0), Is.True, "the result card rose");
             Assert.That(rig.Hud.ResultOutcome, Is.EqualTo(BattleOutcome.Won));
@@ -381,7 +395,7 @@ namespace Trial.Battle.Flow.Tests
         {
             Rig rig = ToResult();
             Assert.That(rig.Player.State, Is.EqualTo(BattlePlayerState.Over));
-            Assert.That(rig.Hud.SpeedVisible, Is.False);
+            Assert.That(rig.Hud.SwitchesOn, Is.False);
             Assert.That(rig.Hud.Result.Lines[0], Is.EqualTo(BattleLayout.EnemyNameOf(Enemies.PolearmWarpedId) + "を倒した。"));
             Assert.That(rig.Hud.Result.Lines[1], Does.Match("^ターン [0-9]+ ・ 残りの HP [0-9]+ / [0-9]+$"));
             Assert.That(rig.Hud.Result.Title, Is.Null);
@@ -457,7 +471,7 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(info.Bars.Select(b => b.Label), Is.EqualTo(new[] { "攻撃", "防御", "スキル", "スタンス" }));
             Assert.That(info.Bars.Select(b => b.Color), Is.EqualTo(new[] { "var(--violet)", "var(--guard)", "var(--amber)", "var(--crimson)" }));
             Assert.That(info.Bars.Sum(b => b.Value), Is.EqualTo(0), "no card was played");
-            Assert.That(info.Stats, Is.EqualTo(new[] { "特性の発動 0 回", rig.Source.Frame.Corner.Turn + " ターン戦った" }));
+            Assert.That(info.Stats, Is.EqualTo(new[] { "条件の効果 0 回", rig.Source.Frame.Corner.Turn + " ターン戦った" }));
             Assert.That(info.Button, Is.EqualTo("手記へ"));
             rig.Run(20_000);
             Assert.That(rig.Finished, Is.EqualTo(0), "a loss waits for 「手記へ」");
@@ -517,27 +531,40 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(rig.Player.RestingUnit, Is.EqualTo(-1), "the turn's end gives the N back to the nearest enemy");
         }
 
+        [Test]
+        public void ACardThatHitsEveryEnemy_LightsItsReach_AndTagsEachEnemyWithItsOwnLoss()
+        {
+            var kinds = new[] { CardCatalog.MowDown, CardCatalog.BloodGale, CardCatalog.WashBack, CardCatalog.KesaCut,
+                CardCatalog.ShieldPush, CardCatalog.Brace, CardCatalog.Feint };
+            var rig = new Rig(Rig.Launch(Enemies.PolearmWarped.Id, 1, 7, new[] { Enemies.PolearmWarped.Id }, deck: Cards.BuildDeck(kinds, 3).ToList(), startGap: 0));
+            rig.Start();
+            Assert.That(rig.RunUntil(() => rig.Player.State == BattlePlayerState.Idle), Is.True);
+            CardFace sweep = rig.Source.Frame.Hand.First(f => f.Aim == CardAim.Self && f.Affects == UnitSide.Enemy);
+
+            rig.Input(() => rig.Player.HandCallbacks.OnHover(sweep));
+            Assert.That((rig.Field.LineOn, rig.Field.ReachOn), Is.EqualTo((true, true)), "it lights the cells it reaches, as an enemy-aimed card does");
+            for (int unit = 0; unit < 2; unit++)
+            {
+                Assert.That(sweep.HpLossFor(unit), Is.GreaterThan(0));
+                Assert.That(rig.Player.HandCallbacks.Preview(sweep.Id, unit), Is.EqualTo(sweep.HpLossFor(unit).ToString()), "enemy " + unit);
+            }
+
+            rig.Input(() => rig.Player.HandCallbacks.OnRelease(sweep.Id, DropZone.AboveThrowLine, -1));
+            Assert.That(rig.Player.AcceptedPlays, Is.EqualTo(1));
+        }
+
         // ---- speed, halt ----------------------------------------------------------------------------------
 
         [Test]
-        public void TheSpeedSwitch_CyclesTheSettings_AndTellsTheApp()
+        public void TheSpeedChangedInTheSettings_IsTheFightsAtOnce()
         {
             var settings = new BattleSettings { Speed = 1.25 };
             var rig = new Rig(Rig.Launch(Enemies.PolearmWarpedId, BattleLaunch.DefaultSeed), null, null, settings);
-            var told = new List<double>();
-            rig.Ctx.OnSettingsChange = s => told.Add(s.Speed);
             rig.Start();
-            Assert.That(rig.Hud.SpeedLabel, Is.EqualTo(BattleSpeed.Label(BattleSpeedStep.Normal)));
-            rig.Input(() => rig.Player.CycleSpeed());
-            Assert.That(settings.Speed, Is.EqualTo(1.5));
-            Assert.That(rig.Hud.SpeedLabel, Is.EqualTo(BattleSpeed.Label(BattleSpeedStep.Fast)));
-            Assert.That(rig.Hud.SpeedChevrons, Is.EqualTo(BattleSpeed.Chevrons(BattleSpeedStep.Fast)));
-            rig.Input(() => rig.Player.CycleSpeed());
-            rig.Input(() => rig.Player.CycleSpeed());
-            Assert.That(told, Is.EqualTo(new[] { 1.5, 1.0, 1.25 }));
-            Assert.That(rig.Audio.Plays.Count(p => p.Name == "uiClick"), Is.EqualTo(3));
+            Assert.That(rig.Env.Clock.Scale, Is.EqualTo(1f));
+            settings.Speed = 1.5;
             rig.Env.Clock.Step(10f);
-            Assert.That(rig.Env.Clock.Scale, Is.EqualTo(1f), "the clock reads the speed live");
+            Assert.That(rig.Env.Clock.Scale, Is.EqualTo(BattleSpeed.TweenSpeed(BattleSpeedStep.Fast)));
         }
 
         [Test]

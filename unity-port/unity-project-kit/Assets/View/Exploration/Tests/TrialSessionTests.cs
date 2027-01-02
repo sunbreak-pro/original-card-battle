@@ -222,7 +222,7 @@ namespace Exploration.Tests
             var s = Trial(1, new[] { Flute, Thread });
             var tools = s.Screen().ToolCards;
             Assert.That(tools.Select(t => (t.Name, t.Side, t.Effect)),
-                Is.EqualTo(new[] { ("息継ぎの笛", "戦闘", "開始のスタミナ +3"), ("帰り道の糸", "探索", ExplorationText.ReturnEffect) }));
+                Is.EqualTo(new[] { ("息継ぎの笛", "戦闘", "開始のスタミナが 3 多い"), ("帰り道の糸", "探索", ExplorationText.ReturnEffect) }));
             Assert.That(s.Screen().ToolsLabel, Is.EqualTo("ツール: 息継ぎの笛・帰り道の糸（2 / 3）"));
         }
 
@@ -855,6 +855,33 @@ namespace Exploration.Tests
         }
 
         [Test]
+        public void 重い宝箱_TakesACarriedConsumableInPlaceOfItsCost()
+        {
+            var (seed, node) = SeedWithEvent(EventKind.HeavyChest);
+            var s = Trial(seed);
+            Win(s, 50, 9);
+            ClearChoices(s);
+            WalkTo(s, n => n.Id == node);
+            while (s.State.Loadout.Consumables.Count < 2) s.TakeConsumable(TrialItems.Consumable("ryushi"));
+            var carried = s.State.Loadout.Consumables;
+            int slot = carried.ToList().FindIndex(c => c.Id == "ryushi");
+            var before = s.State;
+
+            var offers = s.Screen().Card.Buttons.Where(b => b.Action == ScreenAction.OfferItem).ToList();
+            Assert.That(offers.Select(b => b.Label), Is.EqualTo(carried.Select(c => c.Id).Distinct().Select(id => ExplorationText.ItemName(id) + "を差し出す")));
+            Assert.That(offers.Single(b => b.Label == "竜脂を差し出す").Note, Is.EqualTo("最大スタミナは減らない"));
+            Assert.That(s.Act(ScreenAction.OfferItem, "3"), Is.False, "no such slot");
+            Assert.That(s.Act(ScreenAction.OfferItem, slot.ToString()), Is.True);
+
+            Assert.That((s.State.MaxStamina, s.State.Stamina), Is.EqualTo((before.MaxStamina, before.Stamina)));
+            Assert.That(s.State.Loadout.Consumables.Count(c => c.Id == "ryushi"), Is.EqualTo(carried.Count(c => c.Id == "ryushi") - 1));
+            var last = s.Events[s.Events.Count - 1];
+            Assert.That(last.Accepted, Is.True);
+            Assert.That(last.Cards.Count, Is.EqualTo(3), "the chest opens as when its cost is paid");
+            Assert.That(last.Record[0], Is.EqualTo("竜脂を差し出した"));
+        }
+
+        [Test]
         public void 重い宝箱_WithoutAKeeper_GivesItsCostOnly()
         {
             var (seed, node) = SeedWithEvent(EventKind.HeavyChest);
@@ -1210,9 +1237,26 @@ namespace Exploration.Tests
 
         public int? InheritedLayer { get; set; }
 
-        public ChestFind TakeChest(int layer, int nodeId, ChestContents contents)
+        public bool FightsWithCommands { get; set; }
+
+        public int LanternLight { get; set; }
+
+        public void GiveLight(int light) => LanternLight -= light;
+
+        public bool CanGlimpse(int layer) => Glimpsed.Count == 0;
+
+        public List<int> Glimpsed { get; } = new List<int>();
+
+        public string Glimpse(int layer)
+        {
+            Glimpsed.Add(layer);
+            return "手記";
+        }
+
+        public ChestFind TakeChest(int layer, int nodeId, ChestContents contents, bool forLight = false)
         {
             Chests.Add((layer, nodeId, contents));
+            if (FightsWithCommands) return new ChestFind(null, null, contents.Pages, false, contents.Cards > 0 ? "影牙" : null);
             var cards = contents.Cards > 0 ? new[] { "card-a", "card-b", "card-c" } : new string[0];
             var consumables = Enumerable.Repeat("koi_hoshiniku", contents.Consumables).ToList();
             return new ChestFind(cards, consumables, contents.Pages, false);

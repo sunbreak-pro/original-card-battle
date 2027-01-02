@@ -37,13 +37,16 @@ namespace DungeonContent
         /// <summary>The effect in a few words with its number, read from <see cref="Amount"/> (tools_and_consumables_v4.md §2, §3).</summary>
         public string EffectLine => Effect.ToLine(Amount);
 
+        /// <summary>What it does when used inside a battle, or null for an item of the map (<see cref="ItemEffects.ToBattleLine"/>).</summary>
+        public string? BattleLine => Effect.ToBattleLine(Amount);
+
         public EffectSide Side => Effect.Side();
 
         public override string ToString() => $"{Id}({Effect.ToToken()}:{Amount})";
     }
 
     /// <summary>
-    /// The first pass at what an explorer can carry (Issue #100). Eight tools and five
+    /// The first pass at what an explorer can carry (Issue #100). Nine tools and nine
     /// consumables, chosen so that every effect is one the 80% build can already honour.
     ///
     /// The slots are shared between exploration and battle on purpose (concept-v3.md §14):
@@ -56,17 +59,17 @@ namespace DungeonContent
     public static class ItemCatalogue
     {
         /// <summary>
-        /// ツール. Kept for the whole life. Four lean on exploration, four on battle.
+        /// ツール. Kept for the whole life. Five lean on exploration, four on battle.
         /// </summary>
         public static IReadOnlyList<ItemDef> Tools { get; } = new[]
         {
             new ItemDef("kaerimichi_no_ito", "帰り道の糸", "かえりみちのいと",
                 ItemEffect.ShortHandover, 1,
-                "生還したとき、次の代の出立までが 3 日から 1 日になる。死亡と奥へ降りたときは効かない"),
+                "踏んだ場所へ戻る移動では時間がたたない。スタミナはいつもどおり減る"),
 
             new ItemDef("hiyomi_no_suna", "日読みの砂", "ひよみのすな",
                 ItemEffect.EntryDayFree, 1,
-                "層の入口のノードで日が進まない。地上から王の前までの日数が 7 日減る"),
+                "どの層でも、1 日目の昼が 2 回分長くなる"),
 
             new ItemDef("utsushi_no_tobari", "写しの帳", "うつしのとばり",
                 ItemEffect.ChooseSurveyTarget, 1,
@@ -91,6 +94,10 @@ namespace DungeonContent
             new ItemDef("ryugo_no_fu", "竜語の符", "りゅうごのふ",
                 ItemEffect.BluntBossState, 1,
                 "ボス専用の状態が 1 スタック低く乗る"),
+
+            new ItemDef("ryukotsu_no_rashin", "竜骨の羅針", "りゅうこつのらしん",
+                ItemEffect.SteadyPace, 50,
+                "針が竜の骨の眠る方を指し続ける。手探りの森で、選んだ方角から道をそれにくくなる"),
         };
 
         /// <summary>
@@ -101,11 +108,11 @@ namespace DungeonContent
         {
             new ItemDef("hayagake_no_gan", "早駆けの丸薬", "はやがけのがん",
                 ItemEffect.NextStepFree, 1,
-                "次に踏む新しいノード 1 つで日が進まない。通り直しのノードは元から 0 日"),
+                "次に踏む新しい場所 1 つで時間がたたない"),
 
             new ItemDef("yakuso", "薬草", "やくそう",
                 ItemEffect.HealHp, 20,
-                "HP が最大の 20% 戻る。使えるのは探索の間だけ"),
+                "HP が最大の 20% 戻る。戦闘中にも使える"),
 
             new ItemDef("koi_hoshiniku", "濃い干し肉", "こいほしにく",
                 ItemEffect.MaxStamina, 1,
@@ -113,11 +120,27 @@ namespace DungeonContent
 
             new ItemDef("wasuremizu", "忘れ水", "わすれみず",
                 ItemEffect.RefillStamina, 1,
-                "いまのスタミナが全回復する。戦闘の直前に効く"),
+                "いまのスタミナが全回復する。戦闘中に使うと 3 戻る"),
 
             new ItemDef("shirube_no_ishi", "標の石", "しるべのいし",
                 ItemEffect.Teleport, 1,
-                "同じ層の未踏のノードへ 1 度だけ跳ぶ。跳んだ先では普通に 1 日進む"),
+                "同じ層のまだ踏んでいない場所へ 1 度だけ跳ぶ。1 回動いたのと同じだけ時間がたつ"),
+
+            new ItemDef("ryushi", "竜脂", "りゅうし",
+                ItemEffect.Empower, 2,
+                "刃に塗る竜の脂。戦闘中に使うと、次の攻撃 2 回の威力が 1.5 倍になる。地図では、道をふさぐ倒木を燃やせる"),
+
+            new ItemDef("haidama", "灰玉", "はいだま",
+                ItemEffect.DauntAll, 2,
+                "投げると灰が広がる。戦闘中だけ使え、敵全員の攻撃の威力を 3 下げる"),
+
+            new ItemDef("kazakiribane", "風切り羽", "かざきりばね",
+                ItemEffect.Stride, 2,
+                "戦闘中だけ使え、前か後ろへ 2 マス動く。スタミナは減らない"),
+
+            new ItemDef("mejirushi_no_himo", "目印の紐", "めじるしのひも",
+                ItemEffect.MarkTrail, 3,
+                "枝に結びながら進む紐。手探りの森で、次の 3 回は道をそれない"),
         };
 
         public static IEnumerable<ItemDef> All => Tools.Concat(Consumables);

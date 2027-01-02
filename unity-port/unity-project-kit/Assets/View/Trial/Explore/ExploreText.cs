@@ -46,7 +46,22 @@ namespace Trial.Explore
         // js: scenes/explore/text.js:20
         public static string JournalLine(string name, int level, int max) => name + "　開示度 " + N(level) + " / " + N(max);
 
+        /// <summary>The actions a battle wrote into the journal for the first time.</summary>
+        public static string JournalMoves(string name, string moves) => name + "の技　" + moves;
+
         public const string Found = "拾った物";
+
+        /// <summary>The section of a boss's 証 on the result card, and its line.</summary>
+        public const string Proof = "証", Ember = "火種";
+
+        public static string EmberWon(string name) => name + "を手に入れた。このあとの灰の夢で、灯の石板に納める";
+        public const string Lantern = "ランタンの灯";
+        public static string LightWon(int won, int held) => "灯が " + won + " つたまった（いま " + held + " つ）";
+        public static string LightFull(int held) => "ランタンがいっぱいで、灯はたまらなかった（いま " + held + " つ）";
+        public static string LightButton(int held) => "灯をともす（残り " + held + "）";
+        public static string LightBurns(int moves) => moves > 1 ? "灯は、あと " + moves + " 回もつ" : "灯がともっている";
+        public static string LightHeld(int held) => Lantern + " " + held;
+        public static string ProofWon(string name) => name + "を手に入れた。このあとの休憩で、最大HPか最大スタミナと替えられる";
 
         // js: scenes/explore/text.js:22
         public static string Pages(int n) => "希少な頁 " + N(n) + " 枚";
@@ -58,7 +73,14 @@ namespace Trial.Explore
         public const string Inherited = "受け継いだ物";
         public const string InheritedNote = "前の生から受け継いだ頁。手記に入っている";
         public const string PickOne = "1 枚を選んで覚える";
-        public const string LearnButton = "この札を覚える";
+        public const string LearnButton = "この札を覚える", LearnTechnique = "この技を覚える";
+
+        // the pick after a won fight (battle_core_v4 §3.2 「勝ったあとの二択」)
+        public const string PickRaise = "使った札を 1 段上げる";
+        public const string PickNew = "新しい札をもらう";
+        public const string PickNewAtNight = "新しい札をもらう（夜: 1 段上）";
+        public const string PickEither = "どちらか 1 枚だけを選ぶ";
+        public const string RaiseButton = "この札を上げる";
         public const string SkipButton = "受け取らない";
         public const string BackToMap = "地図へ戻る";
         public const string NothingFound = "拾った物はない";
@@ -95,23 +117,22 @@ namespace Trial.Explore
 
         // 習熟訓練 (Expedition.Train)
         public const string TrainTitle = "訓練する札を選ぶ";
-        public const string TrainLead = "選んだ札に、習熟の刻みが 1 入る。「あとで」にした刻みは、この層を出るまで使える。";
+        public const string TrainLead = "選んだ札の習熟が 1 段上がる。「あとで」にした訓練は、この層を出るまで使える。";
         public const string TrainButton = "訓練する";
         public const string TrainLater = "あとで";
 
         /// <summary>次の層へ降りる with marks left: the marks are this layer's (the next layer starts with none).</summary>
         public const string TrainBeforeDescend = "降りる前に訓練する";
-        public const string TrainLeadDescend = "訓練の刻みは、次の層へ降りると失われる。降りる前に、刻みを入れる札を選べる。";
+        public const string TrainLeadDescend = "残した訓練は、次の層へ降りると失われる。降りる前に、段を上げる札を選べる。";
         public const string TrainAndDescend = "訓練して降りる";
-        public const string TrainDiscard = "刻みを捨てて降りる";
+        public const string TrainDiscard = "訓練せずに降りる";
         public const string TrainStay = "やめる";
 
         // js: scenes/explore/text.js:63
         public static string Rank(int n) => N(n) + " 段目";
 
-        /// <summary>The training card's rows and preview (X-15): the 刻み toward the next 段, from MasteryView.MasteryProgress.</summary>
-        // js: scenes/explore/text.js:65
-        public static string TrainTicks(int ticks, int need) => "刻み " + N(ticks) + " / " + N(need);
+        /// <summary>The training card's rows and preview (X-15): a training gives a whole 段 (battle_core_v4 §3.2), where the JS gave a 刻み.</summary>
+        public static string TrainSteps(int rank) => RankUpSteps(rank, rank + 1);
 
         public const string TrainTicksTop = "最上の段";
         public const string TrainTicksCapped = "2 段で止まる";
@@ -120,9 +141,7 @@ namespace Trial.Explore
         // js: scenes/explore/text.js:69
         public static string TrainBaseName(string name) => "元の名：" + name;
 
-        // js: scenes/explore/text.js:70
-        public static string TrainNext(int ticks, int need, int rank) =>
-            "訓練すると 刻み " + N(ticks) + " / " + N(need) + (ticks >= need ? "・" + N(rank) + " 段目へ" : "");
+        public static string TrainNext(int rank) => "訓練すると " + N(rank) + " 段目へ";
 
         // js: scenes/explore/text.js:71
         public static string TrainNextName(string name) => "次の名：" + name;
@@ -133,10 +152,13 @@ namespace Trial.Explore
         // what the training did, said on the map once the card closes (X-15)
         public const string TrainedKicker = "訓練した";
 
-        /// <summary>need 0 (JS falsy) leaves the 刻み out.</summary>
-        // js: scenes/explore/text.js:75
-        public static string Trained(string name, int ticks, int need) =>
-            need != 0 ? name + "に習熟の刻み 1　刻み " + N(ticks) + " / " + N(need) : name + "に習熟の刻み 1";
+        // what a fight with techniques gives, and what a rest teaches (command_battle_v1 §6, §6.1)
+        public const string TechPickOne = "もらうものを1つ選ぶ", TechTakeBoth = "手ごわい敵の報酬（両方もらえる）", TakeButton = "もらう", ItemSwaps = "（枠がいっぱいなので、持っている品と入れ替え）";
+        public static string Shards(int count) => "石板のかけら ×" + N(count);
+        public static string ShardsNote(int held) => "灰の夢にある石板を育てる素材です。倒れても残ります。いま " + N(held) + " 個";
+        public const string LearnTitle = "派生技を覚える", LearnLead = "覚えると、スタミナ1で最後の一撃だけを出せる技になります。アタックの枠を1つ使います。";
+        public const string LearnDiscard = "覚えずに降りる", LearntKicker = "覚えた";
+        public static string Learnt(string name) => "「" + name + "」を基本技にした";
 
         // the inventory
         public const string Use = "使う";
@@ -155,6 +177,8 @@ namespace Trial.Explore
         public const string EventKicker = "イベント";
         public const string SurveyKicker = "情報収集";
 
+        public const string StrayKicker = "道をそれた";
+
         // js: scenes/explore/text.js:94
         public static string ToolNote(string name, string side, string note) => name + "（" + side + "）: " + note;
 
@@ -166,9 +190,15 @@ namespace Trial.Explore
         public const string KeyEnter = "Enter";
         public const string KeyShift = "Shift";
         public const string KeySelect = "選ぶ";
+        public const string KeyTake = "決める";
         public const string KeyToggle = "付ける・外す";
         public const string KeyScroll = "一覧を見る";
         public const string KeyItems = "消耗品";
+        public const string KeyBack = "戻る";
+
+        // the map read during a battle
+        public const string BackToBattle = "戦闘に戻る";
+        public const string ReadingHint = "戦闘の途中です。地図は見るだけで、進めません。";
 
         private static string N(int n) => n.ToString(CultureInfo.InvariantCulture);
     }

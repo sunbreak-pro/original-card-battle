@@ -1,6 +1,7 @@
 // A stand-in for the hud module (hud.js, IHud) for the player's flow tests: number panels that keep the HP the player
 // animates and the frames apply, one omen badge per enemy, the end-turn plate, banners and the result card. Every beat
 // resolves after the ms the player hands it on env.Clock. It fills env.Geom's hud slots and records what the tests read.
+using Depiction.Bridge;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -89,7 +90,6 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public int Promotes;
 
         public void Bind(OmenFrame o) { if (o != null) Bound = o; }
-        public void SetSwatchShown(bool on, bool aimed, int stripe = 0) { }
         public void SetTail(float? dx) { }
         public void SetBehind(bool on) { }
         public void SetMoveDir(int dir) { }
@@ -136,7 +136,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public bool Visible => Bound != null && Bound.Visible;
     }
 
-    public sealed class FakeHud : IHud, IOmenFacade, IHudStamina, IHudEndTurn
+    public sealed class FakeHud : IHud, IOmenFacade, IHudStamina, IHudEndTurn, IHudItems
     {
         private readonly BattleEnv _env;
         private readonly FakeStatus _player;
@@ -167,9 +167,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public readonly List<(string Title, string Name, float Scale)> ChainBanners = new List<(string, string, float)>();
         public readonly List<string> LossWords = new List<string>();
         public IReadOnlyList<string> Log = Array.Empty<string>();
-        public string SpeedLabel;
-        public int SpeedChevrons;
-        public bool SpeedVisible = true;
+        public bool SwitchesOn = true;
         public bool Drawer;
         public int KeptOmen = -2;
 
@@ -219,6 +217,9 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public IOmenBadge OmenOf(int unit = -1) => BadgeOf(unit);
         public IReadOnlyList<int> EnemyUnits() => _enemies.Keys.ToList();
         public IHudStamina Stamina => this;
+        public IHudItems Items => this;
+        public IReadOnlyList<ItemSlot> ItemSlotsNow = System.Array.Empty<ItemSlot>();
+        public void SetItems(IReadOnlyList<ItemSlot> items) => ItemSlotsNow = items;
         public void SetEnemyTurn(bool on) => EnemyTurnOn = on;
         public IHudEndTurn EndTurn => this;
 
@@ -244,6 +245,14 @@ namespace Trial.Battle.Flow.Tests.Fakes
             ResultUpAt = _env.Real.Now;
         }
 
+        public readonly List<string> EliteBanners = new List<string>();
+
+        public Promise EliteBanner(string kicker, string name)
+        {
+            EliteBanners.Add(name);
+            return Promise.Resolved();
+        }
+
         public Promise ChainBanner(string title, string name, float scale, Action onOut)
         {
             ChainBanners.Add((title, name, scale));
@@ -267,13 +276,26 @@ namespace Trial.Battle.Flow.Tests.Fakes
             return _env.Clock.Wait(inkMs + wordMs);
         }
 
-        public void Speed(string label, int chevrons)
+        public FallTold Fell;
+        public Action FallButton;
+        public IReadOnlyList<string> FellLines;
+        public int Hurried, LeftAt = -1;
+        private FallShow _fall;
+
+        public Promise FallCurtain(FallTold told, bool atOnce, Action onWord, Action onButton)
         {
-            SpeedLabel = label;
-            SpeedChevrons = chevrons;
+            Fell = told;
+            FallButton = onButton;
+            FellLines = told.Lines?.Invoke() ?? new string[0];
+            _fall = new FallShow(told.Word.Length, FellLines.Count);
+            _env.Real.Wait(atOnce ? 0f : _fall.WordAt).Then(() => onWord()).Forget();
+            return _env.Real.Wait(atOnce ? 0f : _fall.ReadyAt);
         }
 
-        public void SetSpeedVisible(bool on) => SpeedVisible = on;
+        public void HurryFall() => Hurried++;
+        public Promise FallLeave(bool atOnce) => _env.Real.Wait(atOnce ? 0f : FallShow.LeaveMs).Then(() => LeftAt = (int)_env.Real.Now);
+
+        public void SetSwitches(bool on) => SwitchesOn = on;
         public bool ClosePinned() => false;
         public bool DrawerOpen() => Drawer;
         public void CloseDrawer() => Drawer = false;

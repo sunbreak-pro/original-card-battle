@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -204,13 +205,13 @@ namespace Depiction.Bridge.Tests
                 Assert.That(CardFaceText.ConditionText(CardCatalog.SideSweep), Is.EqualTo(""));
                 Assert.That(CoreText.Describe(CardCatalog.Focus.Face, CardCatalog.Focus.Attributes),
                     Is.EqualTo("自分に集中を 2 付与する。自分に強化を 2 付与する。カードを 1 枚引く。"));
-                Assert.That(CoreText.Describe(CardCatalog.FlatStrike.Face, CardCatalog.FlatStrike.Attributes), Is.EqualTo("敵に 7 ダメージ。崩し 1。"));
+                Assert.That(CoreText.Describe(CardCatalog.FlatStrike.Face, CardCatalog.FlatStrike.Attributes), Is.EqualTo("敵に 4 ダメージ。崩し 1。"));
                 Assert.That(CoreText.Describe(CardCatalog.FirstAid.Face, CardCatalog.FirstAid.Attributes), Is.EqualTo("HP を 15 回復する。"));
                 Assert.That(CoreText.Describe(new Face(Stance: new StanceDef(StanceHook.TurnStart, Guard: 3)), BattleAttribute.Stance), Is.EqualTo("構え: ターン開始 Guard +3。"));
-                Assert.That(CoreText.StanceText(CardCatalog.WaterStance.Face.Stance), Is.EqualTo("間合い 2 以上で始まるターンに回復 +2"));
+                Assert.That(CoreText.StanceText(CardCatalog.WaterStance.Face.Stance), Is.EqualTo("間合い 2 以上で始まるターンにスタミナ回復 +2"));
                 // 霞み足's stance, kept as a bare stance since v4.11 dropped #70 (#898): the one TurnEnd stance with both gains.
                 Assert.That(CoreText.StanceText(new StanceDef(StanceHook.TurnEnd, StanceWhen.GapAtLeast, Threshold: 2, Guard: 3, NextRecovery: 2)),
-                    Is.EqualTo("間合い 2 以上で終えたターンに Guard +3、次の回復 +2"));
+                    Is.EqualTo("間合い 2 以上で終えたターンに Guard +3、次のスタミナ回復 +2"));
                 Assert.That(CoreText.StanceText(CardCatalog.PriestPrayer.Face.Stance), Is.EqualTo("被弾のたび（ターン 1 回）スタミナ +1、Guard +3"));
                 Assert.That(CoreText.StanceText(CardCatalog.IronWall.Face.Stance), Is.EqualTo("毎ターン 1 回、防御のカードのコスト −1"), "#333: 鉄壁の構え");
                 Assert.That(CoreText.Describe(CardCatalog.IronWall.Face, CardCatalog.IronWall.Attributes), Is.EqualTo("構え: 毎ターン 1 回、防御のカードのコスト −1。"));
@@ -226,7 +227,7 @@ namespace Depiction.Bridge.Tests
 
         // #769: the face column of swordsman_cards_v4 §3, copied word for word, so the table and the
         // card read the same. #83 竜鱗の構え and v4.10's #84 / #85 are in the table but not in the catalog yet.
-        [TestCase("water_stance", "間合い 2 以上で始まるターンに回復 +2")]
+        [TestCase("water_stance", "間合い 2 以上で始まるターンにスタミナ回復 +2")]
         [TestCase("iron_wall", "毎ターン 1 回、防御のカードのコスト −1")]
         [TestCase("priest_prayer", "被弾のたび（ターン 1 回）スタミナ +1、Guard +3")]
         [TestCase("purge_flash", "間合い 2 以上で始まるターンに Guard +3")]
@@ -260,8 +261,13 @@ namespace Depiction.Bridge.Tests
             }));
         }
 
+        private static readonly string[] TraitTerms =
+        {
+            "間合い", "無防備", "温存", "連動", "移動後", "予兆", "死力", "初手", "締め", "崩し後", "連打", "手薄", "重撃", "転換", "追撃", "特性",
+        };
+
         [Test]
-        public void EveryCard_HasTextForEveryFace_AndATraitLine()
+        public void EveryCard_HasTextForEveryFace_AndWordsForItsFiredEffect()
         {
             foreach (CardDef def in CardCatalog.All)
             {
@@ -270,9 +276,12 @@ namespace Depiction.Bridge.Tests
                 if (def.Face.Stance != null) Assert.That(text, Does.Contain("構え: "), def.Id);
                 foreach (Trait trait in def.AllTraits)
                 {
-                    string line = CoreText.TraitLine(trait);
-                    Assert.That(line, Is.Not.Empty, def.Id);
-                    Assert.That(line.Split(' ').Length, Is.LessThanOrEqualTo(2), def.Id + ": 「条件 効果」");
+                    FiredEffect fired = CoreText.FiredEffectOf(trait);
+                    string line = CoreText.FiredText(trait) + " / " + fired.Side;
+                    Assert.That(CoreText.FiredText(trait), Is.Not.Empty, def.Id);
+                    Assert.That(fired.Side.Length > 0, Is.EqualTo(fired.Number != FiredNumber.None), def.Id + ": " + line);
+                    // #1040: neither the names of the conditions nor those of the effects are said in a battle.
+                    foreach (string term in TraitTerms) Assert.That(line, Does.Not.Contain(term), def.Id);
                 }
             }
         }
@@ -284,16 +293,16 @@ namespace Depiction.Bridge.Tests
             CardDef moved = Listed(CardCatalog.WaterStance);
             var deck = new List<CardInstance>
             {
-                new CardInstance("footwork-0", CardCatalog.Footwork),
+                new CardInstance("dash_in-0", CardCatalog.DashIn),
                 new CardInstance("water_stance-0", moved),
             };
             for (int i = 0; i < 18; i++) deck.Add(new CardInstance("filler-" + i, CardCatalog.Brace));
-            BattleState state = TurnLoop.Start(new BattleSetup(Enemies.PolearmWarped, deck, BattleSetup.SliceFieldCells), NoShuffle).State;
+            BattleState state = TurnLoop.Start(new BattleSetup(RulePolearm.Def, deck, BattleSetup.SliceFieldCells), NoShuffle).State;
             state = TurnLoop.BeginPlayerTurn(state, NoShuffle).State;
             CardInstance water = state.Hand.First(c => c.Def == moved);
 
             Assert.That(CoreText.Face(water, TurnLoop.Preview(state, water.InstanceId)).Cost, Is.EqualTo(2));
-            state = TurnLoop.PlayCard(state, "footwork-0", NoShuffle).State;
+            state = TurnLoop.PlayCard(state, "dash_in-0", NoShuffle).State;
             Assert.That(CoreText.Face(water, TurnLoop.Preview(state, water.InstanceId)).Cost, Is.EqualTo(1));
         }
 
@@ -305,7 +314,7 @@ namespace Depiction.Bridge.Tests
             for (int seed = 1; seed <= 20; seed++)
             {
                 var deck = RandomDeck(new SeededRng(seed * 7919), 20 + (seed % 21));
-                var source = new CoreBattleSource(new BattleSetup(Enemies.PolearmWarped, deck, BattleSetup.SliceFieldCells), seed, suggestCards: true);
+                var source = new CoreBattleSource(new BattleSetup(RulePolearm.Def, deck, BattleSetup.SliceFieldCells), seed, suggestCards: true);
                 int guard = 0;
                 while (!source.Finished && guard++ < 2000)
                 {

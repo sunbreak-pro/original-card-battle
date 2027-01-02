@@ -21,6 +21,7 @@ namespace Exploration
             NodeKind.Event => "事",
             NodeKind.Trace => "痕",
             NodeKind.Carving => "彫",
+            NodeKind.Unknown => "？",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -34,6 +35,7 @@ namespace Exploration
             NodeKind.Event => "イベント",
             NodeKind.Trace => "死亡地点の痕跡",
             NodeKind.Carving => "秘跡の彫り",
+            NodeKind.Unknown => "まだ見ぬ場所",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -54,6 +56,9 @@ namespace Exploration
 
         public const string JournalButton = "手記（J）";
 
+        /// <summary>The battle band's button for reading the map.</summary>
+        public const string MapButton = "地図（M）";
+
         public const string CardsButton = "所持カード（C）";
 
         /// <summary>The gear of 設定・セーブ, in words until the design lane draws the icon.</summary>
@@ -61,7 +66,7 @@ namespace Exploration
 
         public const string EndLifeButton = "この生を終える";
 
-        public const string FarNode = "遠いノードは種別しか分かりません";
+        public const string FarNode = "遠い場所は種別しか分かりません";
 
         /// <summary>The depth column's heading and the word under the layer the player is on (#1050).</summary>
         public const string DepthHeading = "深さ";
@@ -87,11 +92,12 @@ namespace Exploration
             NodeKind.Battle => "敵と戦う",
             NodeKind.Elite => "手ごわい敵と戦う。避けて通れる",
             NodeKind.Boss => "層の主と戦う。倒すと先へ進める",
-            NodeKind.Rest => "体を休めるか、カードを鍛える",
+            NodeKind.Rest => "体を休めるか、技を鍛える",
             NodeKind.Survey => "この層の敵 1 種を、手記に詳しく書く",
             NodeKind.Event => "泉・宝箱・食事のどれかに出会う",
             NodeKind.Trace => "前の生の遺産を受け取る",
             NodeKind.Carving => "岩に彫られた、層の名を読む",
+            NodeKind.Unknown => "入るまで、何があるか分からない",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 

@@ -80,6 +80,43 @@ namespace Exploration
         /// (int)Region.Dragon / Parasite / Ghost as an invariant-culture integer. Appended last so the values before it stay.
         /// </summary>
         ChooseRegion,
+
+        /// <summary>
+        /// The consumable in the slot named by the argument (0〜2) stands in for the cost of a 重い宝箱 or 特殊な食事
+        /// (tools_and_consumables_v4.md §3.2). Appended last so the values before it stay.
+        /// </summary>
+        OfferItem,
+
+        /// <summary>
+        /// The 証 just won is exchanged at the rest after its boss (dungeon_exploration_v4.md §7.10): the argument is
+        /// <see cref="ProofOffer.MaxHpArg"/> or <see cref="ProofOffer.MaxStaminaArg"/>. Appended last so the values before it stay.
+        /// </summary>
+        ExchangeProof,
+
+        /// <summary>Looks into a 泉 in place of drinking from it (encounters_and_rewards_v4.md §5). Appended last so the values before it stay.</summary>
+        LookIntoWater,
+
+        /// <summary>灯 offered at a 石の祭壇 in place of a consumable (encounters_and_rewards_v4.md §5). Appended last so the values before it stay.</summary>
+        OfferLight,
+    }
+
+    /// <summary>A boss's 証 waiting to be exchanged on the way: its name and what either choice adds.</summary>
+    public sealed class ProofOffer
+    {
+        public const string MaxHpArg = "maxHp", MaxStaminaArg = "maxStamina";
+
+        public ProofOffer(string bossId, string name, int maxHp, int maxStamina)
+        {
+            BossId = bossId;
+            Name = name;
+            MaxHp = maxHp;
+            MaxStamina = maxStamina;
+        }
+
+        public string BossId { get; }
+        public string Name { get; }
+        public int MaxHp { get; }
+        public int MaxStamina { get; }
     }
 
     /// <summary>Which card sits over the map, if any.</summary>
@@ -233,6 +270,35 @@ namespace Exploration
         /// <summary>0 = bottom of the map area, 1 = top. The entry sits on top, the boss at the bottom.</summary>
         public float Y { get; init; }
 
+        /// <summary>
+        /// The map shows the place. False only in a wood, for a place not entered yet: the view draws nothing of it but,
+        /// when the player can go there now, its <see cref="Way"/>.
+        /// </summary>
+        public bool Seen { get; init; } = true;
+
+        /// <summary>The way toward a place not seen yet, from where the player stands; null for every other place.</summary>
+        public WildWay? Way { get; init; }
+
+        /// <summary>Where the arrow of <see cref="Way"/> stands, in the fractions of X and Y; the place's own X and Y elsewhere.</summary>
+        public float SpotX { get; init; }
+
+        public float SpotY { get; init; }
+
+        /// <summary>Where a step toward the place could stray to (WildLook.Branch), drawn while its card is up; empty when it cannot.</summary>
+        public IReadOnlyList<Tunnel> Branches { get; init; } = new Tunnel[0];
+
+        /// <summary>An earlier walk entered the place, and this one has not.</summary>
+        public bool Remembered { get; init; }
+
+        /// <summary>What is hidden in the scene was seen from 最初の拠点 (ExplorationSession.Overlooked).</summary>
+        public bool Overlooked { get; init; }
+
+        /// <summary>The landmark on the place (WildPlace.Mark); -1 outside a wood.</summary>
+        public int Mark { get; init; } = -1;
+
+        /// <summary>Whether the view can keep what it drew for <paramref name="o"/>, but for the standing.</summary>
+        public bool DrawnAs(NodePanel o) => o != null && Kind == o.Kind && Seen == o.Seen && Way == o.Way && SpotX == o.SpotX && SpotY == o.SpotY && Remembered == o.Remembered;
+
         /// <summary>The one-character stand-in for the node's icon (戦・精・主・休・調・事・痕・彫).</summary>
         public string Glyph { get; init; }
 
@@ -268,8 +334,10 @@ namespace Exploration
     /// <summary>A link between two nodes. Lit when it leads from where the player stands to somewhere they can go.</summary>
     public sealed class EdgeLine
     {
-        public EdgeLine(int from, int to, bool lit)
+        public EdgeLine(int from, int to, bool lit, Tunnel path = null, bool shown = true)
         {
+            Shown = shown;
+            Path = path;
             From = from;
             To = to;
             Lit = lit;
@@ -278,6 +346,12 @@ namespace Exploration
         public int From { get; }
         public int To { get; }
         public bool Lit { get; }
+
+        /// <summary>Both ends are on the map. A wood's other paths are not drawn.</summary>
+        public bool Shown { get; }
+
+        /// <summary>The painted path of a wood (WildLook), or null: the view draws its own line between the nodes.</summary>
+        public Tunnel Path { get; }
     }
 
     /// <summary>One consumable slot. A panel, not a card, for the same reason as NodePanel (#598).</summary>
@@ -427,8 +501,11 @@ namespace Exploration
         /// <summary>「泉」 and the like.</summary>
         public string Name { get; }
 
-        /// <summary>The player took it (a 泉 always does).</summary>
+        /// <summary>The player took it (a 泉 that asks nothing always counts).</summary>
         public bool Accepted { get; }
+
+        /// <summary>A 重い宝箱 opened with an item, without a sound (WildStep.Quiet).</summary>
+        public bool Quiet { get; init; }
 
         /// <summary>What changed, line by line (「HP 30 → 40」).</summary>
         public IReadOnlyList<string> Lines { get; }
@@ -496,6 +573,12 @@ namespace Exploration
         /// <summary>Days left on the collapse calendar (seven_layers_v4.md §2).</summary>
         public int DaysLeft { get; init; }
 
+        /// <summary>The time spent on the layer, which the band shows in place of the days (dungeon_exploration_v4.md §3.5); null in a run by the calendar.</summary>
+        public LayerClock Clock { get; init; }
+
+        /// <summary>The layer's boss is down, so its time no longer runs towards anything.</summary>
+        public bool TimeStands { get; init; }
+
         /// <summary>「残り 312 日」.</summary>
         public string DaysLabel { get; init; }
 
@@ -544,6 +627,18 @@ namespace Exploration
 
         /// <summary>What the sheet on a strata map's right says of each kind of room (#1085); empty on a plain map.</summary>
         public IReadOnlyList<KindRow> Kinds { get => _kinds; init => _kinds = value ?? new KindRow[0]; }
+
+        /// <summary>The depth column is drawn. A wood fills the column's room, so its map has none.</summary>
+        public bool ShowsDepths => Look == MapLook.Strata && Walk == null;
+
+        /// <summary>What lies on the shut paths of a wood; empty elsewhere.</summary>
+        public IReadOnlyList<BlockPanel> Blocks { get; init; } = new BlockPanel[0];
+
+        /// <summary>「この先の様子」 of a wood (WildText); null on a generated map, whose panel lists the kinds.</summary>
+        public IReadOnlyList<SignRow> Signs { get; init; }
+
+        /// <summary>「ここまでの道」 of a wood, the oldest place first; null on a generated one.</summary>
+        public IReadOnlyList<WalkRow> Walk { get; init; }
 
         /// <summary>The pictures of a strata map, or null for a layer drawn without them.</summary>
         public MapArt Art { get; init; }
@@ -613,6 +708,9 @@ namespace Exploration
         /// one way in (StepOption.StartsBattle) and Enter start the battle, and no other node can be walked to yet.
         /// </summary>
         public bool AwaitsEntryBattle { get; init; }
+
+        /// <summary>旅の拠点's mark beside the entry, on which the explorer stands until the entry's battle begins; null where there is none.</summary>
+        public CampMark Camp { get; init; }
 
         /// <summary>
         /// The map takes input only while no card covers it. The carried items, the band and

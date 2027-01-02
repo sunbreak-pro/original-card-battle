@@ -53,15 +53,16 @@ namespace Trial.Bridge.Tests
         public void TheBand_IsTheBasesWithTheTablesTag_AndTheChipBack()
         {
             Assert.That(DepartTable.Band, Is.EqualTo(HeaderBand.Band));
-            HeaderContent c = DepartTable.BandOf(new DungeonCore.CalendarState(87), 20);
+            HeaderContent c = DepartTable.BandOf(20);
             Assert.That(c.Screen, Is.EqualTo(HeaderScreen.Table));
             Assert.That(c.Tags, Is.EqualTo(new[] { HeaderBand.TableTag }));
             Assert.That(c.BackChip, Is.True, "the chip back to the base stands in the band");
             Assert.That(c.OwnedCards, Is.EqualTo(HeaderButtonState.On), "the owned cards stay lit: this is their screen");
             Assert.That((c.Hp, c.MaxHp, c.Stamina, c.MaxStamina), Is.EqualTo((50, 50, 10, 10)));
-            Assert.That((c.Calendar.DaysLeft, c.DeckCount), Is.EqualTo((87, 20)));
-            HeaderContent gate = DepartGate.BandOf(new DungeonCore.CalendarState(87), 20);
-            Assert.That((c.Calendar.DaysLeft, c.MaxHp, c.MaxStamina), Is.EqualTo((gate.Calendar.DaysLeft, gate.MaxHp, gate.MaxStamina)), "the base's values");
+            Assert.That(c.Calendar, Is.Null);
+            Assert.That(c.DeckCount, Is.EqualTo(20));
+            HeaderContent gate = DepartGate.BandOf(20);
+            Assert.That((c.MaxHp, c.MaxStamina), Is.EqualTo((gate.MaxHp, gate.MaxStamina)), "the base's values");
         }
 
         [Test]
@@ -104,7 +105,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheShelf_HoldsEveryToolAndConsumable_InOneRow_Apart()
         {
-            Assert.That((Tools, Consumables), Is.EqualTo((8, 5)));
+            Assert.That((Tools, Consumables), Is.EqualTo((9, 9)));
             var boxes = new List<(string, TableBox)>();
             for (int i = 0; i < Tools + Consumables; i++) boxes.Add(("item " + i, DepartTable.ShelfItem(i, Tools, Consumables)));
             boxes.Add(("divider", DepartTable.ShelfDivider(Tools, Consumables)));
@@ -198,15 +199,6 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void TheSmallCardsPicture_StandsBehindItsName_AndClearOfItsSteps()
-        {
-            TableBox art = DepartTable.CardPicture;
-            Assert.That(art.W / art.H, Is.EqualTo(CardArt.ArtW / CardArt.ArtH).Within(1e-3f));
-            Assert.That(art.Bottom, Is.GreaterThan(DepartTable.CardName.Bottom).And.LessThan(DepartTable.CardFoot.Y));
-            Assert.That(art.Right, Is.LessThan(DepartTable.CellW));
-        }
-
-        [Test]
         public void TheSmallCard_PrintsTheFacesCostReachNameAndFirstValue()
         {
             foreach (CardDef def in CardCatalog.All)
@@ -268,7 +260,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void TheTablesWords_ComeFromTheCatalogueAndTheLimits()
         {
-            Assert.That(DepartTable.ShelfLead, Is.EqualTo("左の 8 つが道具（探索の 4 つ、戦闘の 4 つ）、右の 5 つが消耗品です。押すと荷に入ります。"));
+            Assert.That(DepartTable.ShelfLead, Is.EqualTo("左の 9 つが道具（探索の 5 つ、戦闘の 4 つ）、右の 9 つが消耗品です。押すと荷に入ります。"));
             Assert.That(DepartTable.RuleLine(null), Is.EqualTo("20〜40 枚、1 種 3 枚まで"));
             Assert.That(DepartTable.RuleLine(new DeckLimits(deckMax: 45, toolSlots: 4)), Is.EqualTo("20〜45 枚、1 種 3 枚まで"));
             Assert.That(DepartTable.ToolsHeading(2, 3), Is.EqualTo("道具 2 / 3"));

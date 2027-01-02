@@ -59,7 +59,7 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
-        public void TrialBattleSettings_ReadsTheAppsSettingsLive_AndTheSpeedWritesThrough()
+        public void TrialBattleSettings_ReadsTheAppsSettingsLive()
         {
             var app = new Trial.Bridge.TrialSettings { Speed = 1.0, ShortFx = false };
             var env = new BattleEnv(new TrialBattleSettings(app));
@@ -68,9 +68,10 @@ namespace Trial.Battle.Flow.Tests
             app.ShortFx = true; // the settings overlay changed 演出短縮 mid-battle
             env.Clock.Step(10f);
             Assert.That(env.Clock.Scale, Is.EqualTo(0.8f * L.ShortScale).Within(1e-2));
-            env.Settings.Speed = BattleClock.SpeedOfStep(BattleSpeedStep.Fast); // player.js cycleSpeed
-            Assert.That(app.Speed, Is.EqualTo(1.5));
-            Assert.That(app.SpeedStep, Is.EqualTo(BattleSpeedStep.Fast));
+            app.ShortFx = false;
+            app.Speed = BattleClock.SpeedOfStep(BattleSpeedStep.Fast);
+            env.Clock.Step(10f);
+            Assert.That(env.Clock.Scale, Is.EqualTo(BattleSpeed.TweenSpeed(BattleSpeedStep.Fast)).Within(1e-6));
         }
 
         [Test]
@@ -116,7 +117,7 @@ namespace Trial.Battle.Flow.Tests
             var env = new BattleEnv();
             Assert.That(env.Geom.Figure?.Invoke(UnitSide.Player, -1), Is.Null);
             Assert.That(env.Geom.OmenBoxes?.Invoke() ?? Array.Empty<StageBox>(), Is.Empty, "JS `geom.omenBoxes ? … : []`");
-            Assert.That(env.Geom.JournalEdge?.Invoke(), Is.Null);
+            Assert.That(env.Geom.JournalOpen, Is.Null);
             env.Geom.PileMiddle = kind => new StagePoint(kind == PileKind.Draw ? 64f : 150f, 990f);
             Assert.That(env.Geom.PileMiddle(PileKind.Draw).X, Is.EqualTo(64f));
             env.Geom.Figure = (side, unit) => new FigureGeom { X = side == UnitSide.Player ? 400f : 1200f, Unit = unit };
@@ -309,12 +310,11 @@ namespace Trial.Battle.Flow.Tests
             Assert.That(new StrikeOpts().Unit, Is.EqualTo(-1));
             Assert.That(new StrikeOpts().Source, Is.EqualTo(-1));
             Assert.That(new FloatOpts().Rise, Is.Null, "the fx's own 43");
-            Assert.That(new FloatOpts().Side, Is.EqualTo(""));
             Assert.That(new HudOpts().ChainIndex, Is.EqualTo(1));
             Assert.That(new HudOpts().ChainTotal, Is.EqualTo(1));
             Assert.That(new FollowArgs().Units, Is.Empty);
             Assert.That(new ResultInfo().Lines, Is.Empty);
-            Assert.That(new ReleaseOpts().TraitWord, Is.EqualTo(""));
+            Assert.That(new ReleaseOpts().FiredText, Is.EqualTo(""));
             Assert.That(new FigureGeom().Unit, Is.EqualTo(-1));
             Assert.That(new BattlePointer().IsMouse, Is.True);
         }

@@ -41,7 +41,8 @@ public sealed record LayerSpec(
     int M1Target,
     int M3Target,
     (int Min, int Max) M2NormalTarget,
-    (int Min, int Max) M2BossTarget)
+    (int Min, int Max) M2BossTarget,
+    int EliteHpPercent = 100)
 {
     public int CellsFor(NodeFight kind) => kind switch
     {
@@ -50,8 +51,12 @@ public sealed record LayerSpec(
         _ => BossCells,
     };
 
-    public LayerFight Fight(NodeFight kind, IReadOnlyList<string> enemyIds) =>
-        new LayerFight(kind, enemyIds.Select(Enemies.ById).ToList(), CellsFor(kind));
+    /// <summary>The line is the node's, or as many cells as the enemies need (seven_layers_v4 §6): 走竜 alone needs 7.</summary>
+    public LayerFight Fight(NodeFight kind, IReadOnlyList<string> enemyIds)
+    {
+        var enemies = enemyIds.Select(id => Enemies.ById(id).WithHpPercent(kind == NodeFight.Elite ? EliteHpPercent : 100)).ToList();
+        return new LayerFight(kind, enemies, Math.Max(CellsFor(kind), Runner.FieldCellsFor(enemies)));
+    }
 
     /// <summary>M1's fights: each normal of the layer alone.</summary>
     public IReadOnlyList<LayerFight> NormalFights => NormalIds.Select(id => Fight(NodeFight.Normal, new[] { id })).ToList();
@@ -123,13 +128,10 @@ public static class LayerBench
 
     private static readonly NodeFight[] Three = { NodeFight.Normal, NodeFight.Elite, NodeFight.Boss };
 
-    /// <summary>Layers 1 and 4: the elite is two fights back to back, so the chain is four (§3).</summary>
-    private static readonly NodeFight[] Four = { NodeFight.Normal, NodeFight.Elite, NodeFight.Elite, NodeFight.Boss };
-
     public static IReadOnlyList<LayerSpec> Layers { get; } = new[]
     {
-        new LayerSpec(1, new[] { "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime" }, "vine_crown_stag",
-            "polearm_warped@1,polearm_warped@1,forest_slime@1,vine_crown_stag@1", Four,
+        new LayerSpec(1, new[] { "polearm_warped", "shadow_hound", "sprout_stag", "mushroom_folk", "forest_slime", "snare_bloom", "great_moth" }, "vine_crown_stag",
+            "polearm_warped@1,twig_imp+forest_slime@1,vine_crown_stag@1", Three,
             6, 7, 8, 90, 75, NormalTurns, NormalTurns),
         new LayerSpec(2, new[] { "polearm_warped", "shadow_hound", "rusted_revenant", "crossbow_hunter" }, "rusted_revenant",
             "polearm_warped@2,polearm_warped+crossbow_hunter@2,rusted_revenant@2", Three,
@@ -138,8 +140,8 @@ public static class LayerBench
             "rusted_revenant@3,polearm_warped+crossbow_hunter@3,miasma_priest@3", Three,
             6, 7, 8, 80, 65, NormalTurns, RealBossTurns),
         new LayerSpec(4, new[] { "rusted_revenant", "mist_archer", "twin_blade_warped", "polearm_crystal" }, "armored_warden",
-            "rusted_revenant@4,twin_blade_warped@4,polearm_crystal@4,armored_warden@4", Four,
-            7, 8, 8, 75, 55, NormalTurns, EliteStandInBossTurns),
+            "rusted_revenant@4,twin_blade_warped+polearm_crystal@4,armored_warden@4", Three,
+            7, 8, 8, 75, 55, NormalTurns, EliteStandInBossTurns, EliteHpPercent: 50),
         new LayerSpec(5, new[] { "mist_archer", "twin_blade_warped" }, "polearm_unyielding",
             "mist_archer@5,pack_alpha@5,polearm_unyielding@5", Three,
             7, 8, 8, 65, 55, NormalTurns, EliteStandInBossTurns),

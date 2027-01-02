@@ -18,33 +18,46 @@ namespace BattleCore
         /// parasite out, in definition order. The parasite stands on the host's near edge — or, if the
         /// player has since stepped onto it, on the first cell to the player's right it fits — at full
         /// HP and stamina, with none of the host's words, Guard or stances. It shows its omen at once
-        /// (a ghost its two) and acts from the next enemy phase. Called once the card or the step of
+        /// (a ghost its two) and acts from the next enemy phase. A host with several (<see cref="EnemyDef.ParasiteCount"/>)
+        /// puts the next one on the first cell right of the last, as a new enemy; all are out before any shows its omen. Called once the card or the step of
         /// the phase that felled the host is done, so the rest of that card never lands on it.
         /// </summary>
         private static BattleState EmergeParasites(BattleState state, List<BattleEvent> events)
         {
-            for (int unit = 0; unit < state.Enemies.Count; unit++)
+            int before = state.Enemies.Count;
+            for (int unit = 0; unit < before; unit++)
             {
                 var host = state.Enemies[unit];
                 if (!host.EmergePending) continue;
                 var parasite = host.Def.Parasite!;
-                int cell = EmergeCell(state, unit, parasite.Size);
-                var body = new CombatantState(
-                    parasite.MaxHp, parasite.MaxHp, parasite.MaxStamina, parasite.MaxStamina,
-                    Guard: 0, Cell: cell, Size: parasite.Size, StatusSet.Empty);
-                state = state.WithUnit(unit, new EnemyUnit(parasite, body, Omen: null, Host: host.Def));
-                events.Add(new ParasiteEmerged(Actor.Enemy, host.Def.Id, parasite.Id, cell, body.Hp, body.MaxHp) { Unit = unit });
+                var risenUnits = new List<int>();
+                int wanted = host.Body.Cell;
+                for (int n = 0; n < host.Def.ParasiteCount; n++)
+                {
+                    int at = n == 0 ? unit : state.Enemies.Count;
+                    int cell = EmergeCell(state, at, wanted, parasite.Size);
+                    var body = new CombatantState(
+                        parasite.MaxHp, parasite.MaxHp, parasite.MaxStamina, parasite.MaxStamina,
+                        Guard: 0, Cell: cell, Size: parasite.Size, StatusSet.Empty);
+                    var risen = new EnemyUnit(parasite, body, Omen: null, Host: host.Def);
+                    state = n == 0 ? state.WithUnit(at, risen) : state.WithOneMore(risen);
+                    events.Add(new ParasiteEmerged(Actor.Enemy, host.Def.Id, parasite.Id, cell, body.Hp, body.MaxHp) { Unit = at });
+                    risenUnits.Add(at);
+                    wanted = cell + parasite.Size;
+                }
 
-                state = DecideNextOmen(state, unit, events);
-                if (parasite.DelaysOmen) state = DecideLaterOmen(state, unit, events);
+                foreach (int at in risenUnits)
+                {
+                    state = DecideNextOmen(state, at, events);
+                    if (parasite.DelaysOmen) state = DecideLaterOmen(state, at, events);
+                }
             }
             return state;
         }
 
-        /// <summary>The cell the parasite of host <paramref name="unit"/> comes out on (see <see cref="EmergeParasites"/>).</summary>
-        private static int EmergeCell(BattleState state, int unit, int size)
+        /// <summary>The cell parasite <paramref name="unit"/> comes out on: <paramref name="near"/> if it can (see <see cref="EmergeParasites"/>).</summary>
+        private static int EmergeCell(BattleState state, int unit, int near, int size)
         {
-            int near = state.Enemies[unit].Body.Cell;
             if (Field.CanStand(state, unit, near, size)) return near;
             for (int cell = state.Player.FarCell + 1; cell <= state.FieldCells; cell++)
             {
@@ -96,6 +109,21 @@ namespace BattleCore
             int hpAfter = Math.Max(0, player.Hp - Statuses.SproutingHpPerCard);
             events.Add(new StatusHpChanged(Actor.Player, StatusKind.Sprouting, hpAfter - player.Hp, hpAfter));
             return state with { Player = player with { Hp = hpAfter } };
+        }
+
+        /// <summary>
+        /// roster §17.1 宿り種: an enemy whose attack has just taken HP off its holder gets
+        /// <see cref="Statuses.LodgedSeedHeal"/> HP back, up to its max, once the action is over (after its move,
+        /// so the screen does not cut a charge in two). An attack Guard took whole feeds nothing.
+        /// </summary>
+        private static BattleState FeedOnSeed(BattleState state, int unit, List<BattleEvent> events)
+        {
+            if (!state.Player.Statuses.Has(StatusKind.LodgedSeed)) return state;
+            var body = state.Enemies[unit].Body;
+            int hpAfter = Math.Min(body.MaxHp, body.Hp + Statuses.LodgedSeedHeal);
+            if (Combat.IsDefeated(body.Hp) || hpAfter == body.Hp) return state;
+            events.Add(new StatusHpChanged(Actor.Enemy, StatusKind.LodgedSeed, hpAfter - body.Hp, hpAfter) { Unit = unit });
+            return Set(state, Actor.Enemy, unit, body with { Hp = hpAfter });
         }
 
         // ---- 亡霊: 跳ぶ ----

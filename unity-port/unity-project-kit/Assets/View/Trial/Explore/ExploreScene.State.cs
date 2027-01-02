@@ -394,8 +394,8 @@ namespace Trial.Explore
         internal static IconSpec ForecastIcon(string line)
         {
             string l = line ?? "";
-            // 暦 is the collapse calendar's line (dungeon_exploration_v4.md §6.4); the hourglass the 刻限 had stays its icon
-            if (l.StartsWith("暦", StringComparison.Ordinal)) return new IconSpec("hourglass", ExploreStyle.Ink);
+            // 時間 is the layer's (ClockText). 暦 is the collapse calendar's line (dungeon_exploration_v4.md §6.4); the hourglass the 刻限 had stays its icon
+            if (l.StartsWith("暦", StringComparison.Ordinal) || l.StartsWith("時間", StringComparison.Ordinal)) return new IconSpec("hourglass", ExploreStyle.Ink);
             if (l.StartsWith("最大スタミナ", StringComparison.Ordinal)) return new IconSpec("pip", ExploreStyle.Amber, outline: true);
             if (l.StartsWith("スタミナ", StringComparison.Ordinal)) return new IconSpec("pip", ExploreStyle.Amber);
             if (l.StartsWith("HP", StringComparison.Ordinal)) return new IconSpec("heart", ExploreStyle.Crimson);
@@ -570,6 +570,8 @@ namespace Trial.Explore
         public Func<KeyEvent, bool> Keys;
         /// <summary>ExploreStyle.PlateScreen / PlateChoice / PlateResult / PlateTrace / PlateTrain.</summary>
         public string Kind;
+        /// <summary>Wide enough to reach the carried items, which are drawn above the cards: they go away while it is up.</summary>
+        public bool HidesCarried;
         public float? X;
         public float? Y;
         /// <summary>The card's keys in the key legend, or null.</summary>
@@ -582,6 +584,7 @@ namespace Trial.Explore
         public RectTransform El;
         public RectTransform Dim;
         public string Kind;
+        public bool HidesCarried;
         public IReadOnlyList<LegendEntry> Legend;
         /// <summary>Pops the plate's keys (null when it has none).</summary>
         public Action Pop;

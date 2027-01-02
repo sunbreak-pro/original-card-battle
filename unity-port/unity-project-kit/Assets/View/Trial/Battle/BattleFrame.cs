@@ -1,6 +1,6 @@
 // The battle's painted frame on the screen (BattleFrameArt holds the paths and the places). BattleViewEnv.Frame is null
 // while a picture is missing, and every part then keeps the look it draws in code; with it, the parts set into the stone
-// (the stamina, the piles, the attributes, the header) drop their own boxes, and the free ones (the stances, the
+// (the stamina, the piles, the item slots, the header) drop their own boxes, and the free ones (the stances, the
 // cards, the end-turn plate) take the frame's iron. The omens and the units' numbers have no box to frame.
 using System.Collections.Generic;
 using Trial.Kit;
@@ -15,8 +15,10 @@ namespace Trial.Battle
         /// <summary>The same for a part that keeps its ground.</summary>
         public const string NoEdgeCss = "border-color: transparent;";
 
-        /// <summary>Under the panels, which stand on the altar; over the field and its effects.</summary>
-        private const int GateZ = -10;
+        /// <summary>The lintel: under the panels, over the field and its effects.</summary>
+        private const int LintelZ = -10;
+        /// <summary>The altar: over the backdrop, under the field. A long line's end cells and the feet on them lie over its corners.</summary>
+        private const int AltarZ = 10;
 
         private readonly int _layer;
         private readonly Dictionary<string, Sprite> _art = new Dictionary<string, Sprite>();
@@ -55,16 +57,17 @@ namespace Trial.Battle
 
         public Sprite PlateArt(FramePlate plate) => _art[BattleFrameArt.PlatePath(plate)];
 
-        /// <summary>The altar and the lintel, at the bottom of the panels' layer.</summary>
-        public void LayGate(RectTransform panels)
+        public void LayGate(RectTransform backdrop, RectTransform panels)
         {
-            if (!panels) return;
-            RectTransform gate = Ui.Div(panels, "ocbg-battle-gate", 0f, 0f, L.W, L.H);
-            UiNode.Of(gate).Z = GateZ;
-            Lay(gate, BattleFrameArt.AltarLeftPath(_layer), BattleFrameArt.AltarLeft, false, "altar-left");
-            Lay(gate, BattleFrameArt.AltarRightPath(_layer), BattleFrameArt.AltarRight, false, "altar-right");
-            Lay(gate, BattleFrameArt.LintelPath(_layer), BattleFrameArt.LintelLeft, false, "lintel-left");
-            Lay(gate, BattleFrameArt.LintelPath(_layer), BattleFrameArt.LintelRight, true, "lintel-right");
+            if (!backdrop || !panels) return;
+            RectTransform altar = Ui.Div(backdrop, "ocbg-battle-altar", 0f, 0f, L.W, L.H);
+            UiNode.Of(altar).Z = AltarZ;
+            Lay(altar, BattleFrameArt.AltarLeftPath(_layer), BattleFrameArt.AltarLeft, false, "altar-left");
+            Lay(altar, BattleFrameArt.AltarRightPath(_layer), BattleFrameArt.AltarRight, false, "altar-right");
+            RectTransform lintel = Ui.Div(panels, "ocbg-battle-lintel", 0f, 0f, L.W, L.H);
+            UiNode.Of(lintel).Z = LintelZ;
+            Lay(lintel, BattleFrameArt.LintelPath(_layer), BattleFrameArt.LintelLeft, false, "lintel-left");
+            Lay(lintel, BattleFrameArt.LintelPath(_layer), BattleFrameArt.LintelRight, true, "lintel-right");
         }
 
         private void Lay(RectTransform gate, string path, StageBox b, bool mirror, string name) =>

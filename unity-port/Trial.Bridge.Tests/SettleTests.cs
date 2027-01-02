@@ -175,9 +175,9 @@ namespace Trial.Bridge.Tests
         }
 
         /// <summary>A whole life walked like the app does it: every fight through SettleWhenDecided, then drained to its end (js: settle.test.mjs:170).</summary>
-        private static (ExplorationState End, int Chains) WalkSettled(RecordedExpedition ex, List<LifeLog> saves)
+        private static (ExplorationState End, int Groups) WalkSettled(RecordedExpedition ex, List<LifeLog> saves)
         {
-            int chains = 0;
+            int groups = 0;
             for (int guard = 0; guard < 600; guard++)
             {
                 RecordedSession s = ex.Session;
@@ -185,7 +185,7 @@ namespace Trial.Bridge.Tests
                 if (s.HasPendingBattle)
                 {
                     RecordedBattle battle = ex.Battle ?? ex.StartEncounter();
-                    if (battle.Count > 1) chains++;
+                    if (s.PendingEncounter.Fights.Any(f => f.EnemyIds.Count > 1)) groups++;
                     while (!battle.Over)
                     {
                         SettlingFight fight = Recorder.SettleWhenDecided(battle, battle.StartNext(true), () => saves.Add(Saved(ex.Log)));
@@ -194,15 +194,15 @@ namespace Trial.Bridge.Tests
                         fight.Finish();
                     }
                     ex.Return();
-                    if (ex.Offer.Count > 0) ex.Learn(ex.Offer[0]);
+                    Grow(ex);
                     continue;
                 }
                 if (s.HasPendingStep) { s.Act(ScreenAction.ConfirmStep); continue; }
-                if (s.HasPendingEvent) { s.Act(ScreenAction.AcceptEvent); continue; }
+                if (s.HasPendingEvent) { if (!s.Act(ScreenAction.AcceptEvent) && !s.Act(ScreenAction.OfferItem, "0")) s.Act(ScreenAction.DeclineEvent); continue; }
                 if (s.HasPendingFound) { if (!s.Act(ScreenAction.TakeFound, "0")) s.Act(ScreenAction.LeaveFound); continue; }
                 if (s.HasPendingSurvey) { s.Act(ScreenAction.ChooseSurvey, s.SurveyChoices[0]); continue; }
                 if (s.ConfirmingDescend) { s.Act(ScreenAction.ConfirmDescend); continue; }
-                if (st.IsOver) return (st, chains);
+                if (st.IsOver) return (st, groups);
                 if (NeedsRegion(s)) { s.Act(ScreenAction.ChooseRegion, RegionArg(Region.Dragon)); continue; }
                 if (st.Phase == RunPhase.Interlude) { s.Act(ScreenAction.Descend); continue; }
                 if (ExplorationReducer.CanInterlude(st)) { s.Act(ScreenAction.GoToInterlude); continue; }
@@ -213,6 +213,8 @@ namespace Trial.Bridge.Tests
                     s.Act(ScreenAction.ConfirmEndLife);
                     continue;
                 }
+                // the place just reached turned out to be a 休息, which waits at its door for the choice
+                if (s.DoorNode >= 0) { Assert.That(s.Step(s.DoorNode), Is.True); continue; }
                 List<MapNode> open = st.Map.Nodes.Where(n => ExplorationReducer.CanStep(st, n.Id)).ToList();
                 List<MapNode> fresh = open.Where(n => !st.HasResolved(n.Id)).ToList();
                 // nothing new next to it: back over resolved nodes toward the nearest new one, or it paces between two nodes
@@ -225,17 +227,17 @@ namespace Trial.Bridge.Tests
 
         // js: test/app/settle.test.mjs:207
         [Test]
-        public void WholeLivesSettledFightByFight_ChainsIncluded_ReplayFromEverySaveToTheSameFights()
+        public void WholeLivesSettledFightByFight_SeveralEnemiesIncluded_ReplayFromEverySaveToTheSameFights()
         {
-            // Lives 5, 12 and 27 end in the walker below. Most lives outlast it: once every neighbour is resolved it
+            // Lives 19 and 37 end in the walker below. Most lives outlast it: once every neighbour is resolved it
             // keeps stepping between the same nodes, so a change of the cards or of layer 1's enemies moves this list.
-            int chains = 0;
-            foreach (int seed in new[] { 5, 12, 27 })
+            int groups = 0;
+            foreach (int seed in new[] { 19, 37 })
             {
                 NewLifeResult life = NewLife(seed);
                 var saves = new List<LifeLog>();
                 (ExplorationState end, int c) = WalkSettled(life.Ex, saves);
-                chains += c;
+                groups += c;
                 Assert.That(end.IsOver, Is.True);
                 // the last save of the life replays to the same state once its encounter is brought back
                 Expedition again = Life.LifeSetup(Clone(life.Start)).Expedition;
@@ -249,7 +251,7 @@ namespace Trial.Bridge.Tests
                     Assert.That(e.Battle != null && e.Battle.Fought.Count >= 1, Is.True, "the decided fight is in the save");
                 }
             }
-            Assert.That(chains, Is.GreaterThanOrEqualTo(1), "some encounter held several fights");
+            Assert.That(groups, Is.GreaterThanOrEqualTo(1), "some fight held several enemies");
         }
     }
 }

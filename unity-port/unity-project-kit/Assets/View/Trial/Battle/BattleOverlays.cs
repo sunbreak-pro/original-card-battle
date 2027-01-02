@@ -1,5 +1,5 @@
 // The overlays over the battle (scenes/battle/BattleScene.js:185-270): the journal (J / 手記), mounted by the app into the
-// scene's own over layer, and the app's settings (the gear / Esc's last step, ctx.onSettings). While either is up the scene
+// scene's own over layer, and the app's settings (the gear / Esc's last step, ctx.onSettings), owned cards (C / 所持カード, ctx.OnCards) and map (M / 地図, ctx.OnMap). While one is up the scene
 // holds still — the scene clock stops, the flow waits with it, and the result's hold counts only the time no overlay
 // covered it (review fix: the enemy's turn and the result played on unseen behind them). The pile list is no overlay of
 // the turn: it blocks the cards (they lift on hover) but holds neither the clock nor the turn.
@@ -24,7 +24,7 @@ namespace Trial.Battle
 
         private readonly BattleSceneHandle _s;
         private OpenJournal _journal;
-        /// <summary>The app's settings overlay is up (ctx.onSettings was called and the scene has had no input since).</summary>
+        /// <summary>The app's settings, owned cards or map is up (ctx.onSettings, ctx.OnCards or ctx.OnMap was called and the scene has had no input since).</summary>
         private bool _settingsOpen;
 
         internal BattleOverlays(BattleSceneHandle scene)
@@ -50,12 +50,8 @@ namespace Trial.Battle
         {
             BattleViewEnv env = _s.Env;
             // js: scenes/battle/BattleScene.js:210
-            env.Geom.JournalCovers = p => _journal != null && p.X >= L.W * (1f - BattleScene.JournalShare);
-            // js: scenes/battle/BattleScene.js:212
-            env.Geom.JournalEdge = () => _journal != null ? L.W * (1f - BattleScene.JournalShare) : (float?)null;
-            // The pile list does not hold the turn: as in Unity (DepictionPlayer.UpdateEndTurn never looks at it), the plate
-            // and X end the turn with the list open, and the list stays open and follows the new piles. Only the cards wait
-            // for it to close (§3.5, syncPause).
+            env.Geom.JournalCovers = p => _journal != null && global::Trial.Script.JournalBookOf.BookCovers(p.X, p.Y);
+            env.Geom.JournalOpen = () => _journal != null;
             // js: scenes/battle/BattleScene.js:268
             _s.PlayerCore.SetOverlayCheck(OverlayUp);
             _s.PlayerCore.SetDrawerCheck(() => _s.HudView.DrawerOpen());
@@ -63,40 +59,29 @@ namespace Trial.Battle
         }
 
         // js: scenes/battle/BattleScene.js:192
-        internal bool OverlayUp() => _journal != null || _settingsOpen;
+        internal bool OverlayUp() => _journal != null || _settingsOpen || _s.HudView != null && _s.HudView.DrawerOpen();
 
         /// <summary>pause(on)'s half: settingsOpen = on.</summary>
         // js: scenes/battle/BattleScene.js:527
         internal void SetSettingsOpen(bool on) => _settingsOpen = on;
 
         /// <summary>
-        /// syncPause(): the scene clock holds while an overlay is up; behind the journal or the pile list the cards can still be
-        /// hovered (not taken), the settings' modal holds all. A card pressed or picked by its digit with the pile list or the
-        /// journal open says why nothing happens (onTry → the refusal line); a refusal line that asked to close one goes with it.
+        /// syncPause(): the scene clock holds while an overlay is up; behind the journal the cards can still be hovered (not
+        /// taken), the settings' modal and the pile list hold all. In the JS the pile list is a drawer that leaves the battle
+        /// running; here it lies over the whole screen. A card pressed or picked by its digit with the journal open says why
+        /// nothing happens (onTry → the refusal line); a refusal line that asked to close it goes with it.
         /// </summary>
         // js: scenes/battle/BattleScene.js:193
         internal void SyncPause()
         {
             BattleSceneHandle s = _s;
-            s.Env.Clock.SetPaused(OverlayUp());
-            bool drawer = s.HudView.DrawerOpen();
-            Action onTry = _journal != null && !_settingsOpen ? (Action)(() => s.PlayerCore.RefuseWhileJournal())
-                : drawer && !OverlayUp() ? (Action)(() => s.PlayerCore.RefuseWhileDrawer()) : null;
-            s.HandView.SetBlocked(OverlayUp() || drawer, !_settingsOpen && (_journal != null || drawer), onTry);
-            s.PlayerCore.OverlaysChanged(drawer, _journal != null);
+            bool up = OverlayUp();
+            s.Env.Clock.SetPaused(up);
+            bool journalOnly = _journal != null && !_settingsOpen && !s.HudView.DrawerOpen();
+            s.HandView.SetBlocked(up, journalOnly, journalOnly ? (Action)(() => s.PlayerCore.RefuseWhileJournal()) : null);
+            s.PlayerCore.OverlaysChanged(_journal != null);
             s.PlayerCore.RefreshPlayable();
             s.Input?.UpdateFF();
-        }
-
-        /// <summary>
-        /// updateShift(): battle_ui_ux_v2 §2.3 / §2.4 — the figures slide 15 % left while the journal drawer (right) is open,
-        /// 15 % right while the pile list (left) is open, and stay when both are.
-        /// </summary>
-        // js: scenes/battle/BattleScene.js:217
-        internal void UpdateShift()
-        {
-            if (_s.Destroyed) return;
-            _s.FieldModule.SetShift((_s.HudView.DrawerOpen() ? 1 : 0) - (_journal != null ? 1 : 0));
         }
 
         /// <summary>
@@ -113,7 +98,6 @@ namespace Trial.Battle
             catch (Exception err) { _s.Env.Log.Error(null, err); }
             if (j.Host) Ui.Remove(j.Host);
             SyncPause();
-            UpdateShift();
         }
 
         /// <summary>
@@ -146,7 +130,6 @@ namespace Trial.Battle
             }
             _journal = new OpenJournal { Opened = opened, Host = jhost };
             SyncPause();
-            UpdateShift();
         }
 
         /// <summary>
@@ -157,13 +140,41 @@ namespace Trial.Battle
         internal void OpenSettings()
         {
             if (!SettingsInBattle()) return;
+            OpenAppOverlay(_s.Ctx.OnSettings);
+        }
+
+        /// <summary>The layer's map over the battle, to read: held like the settings.</summary>
+        internal void OpenMap()
+        {
+            if (_s.Ctx.OnMap == null || !MayRead()) return;
+            Hud hud = _s.HudView;
+            OpenAppOverlay(() => _s.Ctx.OnMap(hud.Header, hud.HeaderButtonsInset));
+        }
+
+        /// <summary>The owned cards over the battle, to read: held like the settings.</summary>
+        internal void OpenCards()
+        {
+            if (_s.Ctx.OnCards == null || !MayRead()) return;
+            OpenAppOverlay(_s.Ctx.OnCards);
+        }
+
+        internal void OpenPack()
+        {
+            if (_s.Ctx.OnPack == null || !MayRead()) return;
+            OpenAppOverlay(_s.Ctx.OnPack);
+        }
+
+        private bool MayRead() => !OverlayUp() && _s.PlayerCore.State != BattlePlayerState.Over;
+
+        private void OpenAppOverlay(Action open)
+        {
             _s.HandView.LetGo();
-            _s.Ctx.OnSettings();
             // The app's overlay is modal: it holds the scene until it closes. Review fix: a modal passes on the keys it has no
             // use for (Shift, Ctrl, Alt, F-keys …), so a key that reaches the scene proves nothing. Only one of the scene's own
             // keys (sceneKey) or a click on the scene means no overlay is up.
             _settingsOpen = true;
             SyncPause();
+            open();
         }
 
         // js: scenes/battle/BattleScene.js:260

@@ -3,10 +3,10 @@
 // ExplorationSession, the EncounterBattle and each CoreBattleSource in a Proxy that logs every call but the read-only
 // ones; C# has no Proxy, so each gets a facade with one method per state-changing call the game makes:
 //
-//   E  StartEncounter / Return / Abandon / Learn / Train / CloseResult / ShowTaken / CloseTaken / Inherit
+//   E  StartEncounter / Return / Abandon / Learn / Raise / Train / CloseResult / ShowTaken / CloseTaken / Inherit, and 灰の夢's own
 //   S  Step / Jump / UseConsumable / Act / Escape / Toggle / OpenTraining / PutOffTraining
 //   B  StartNext / Finish
-//   C  AdvanceAuto / EndTurn / TryPlay / TakeFreeStep
+//   C  AdvanceAuto / EndTurn / TryPlay / TakeFreeStep / UseItem
 //
 // The session's StartEntryBattle (#1104) goes through unlogged: the press on the entry is the screen's, so a reload waits
 // on it again.
@@ -68,16 +68,18 @@ namespace Trial.Bridge
         {
             "Screen", "CanOpen", "DisclosureOf", "HandIn", "PreviewFor", "Inspect", "RefusalText", "HasPlayableCard",
             "toJSON", "equals", "constructor", "NextLaunch", "TryDescend", "MapOf", "SyncLife", "CanUseSlot", "EventAt", "CanTeleport", "TargetFor",
-            "CanTakeFreeStep", "ShownGapGlyph",
+            "CanTakeFreeStep", "CanUseItem", "ShownGapGlyph", "MovesAfter", "MovesDuring", "MasteryAfterRaise", "MasteryOfOffer", "TechniquesDuring", "PrepareNext",
         });
 
         /// <summary>The calls the facades log, as "Tag.Method" (app.md §2.4; rules.md §7.2).</summary>
         public static readonly IReadOnlyList<string> Logged = Array.AsReadOnly(new[]
         {
-            "E.StartEncounter", "E.Return", "E.Abandon", "E.Learn", "E.Train", "E.CloseResult", "E.ShowTaken", "E.CloseTaken", "E.Inherit",
+            "E.StartEncounter", "E.Return", "E.Abandon", "E.Learn", "E.Raise", "E.Train", "E.CloseResult", "E.ShowTaken", "E.CloseTaken", "E.Inherit",
+            "E.TakeShards", "E.TakeItem", "E.LearnChain", "E.ChooseCommands",
+            "E.LightLantern", "E.RestAtFire", "E.PullSword", "E.Wake", "E.PourLight", "E.LightMark", "E.PlaceEmber", "E.StockSupply", "E.ReadMove", "E.PackSupplies", "E.Overlook", "E.SeeBossWay",
             "S.Step", "S.Jump", "S.UseConsumable", "S.Act", "S.Escape", "S.Toggle", "S.OpenTraining", "S.PutOffTraining",
             "B.StartNext", "B.Finish",
-            "C.AdvanceAuto", "C.EndTurn", "C.TryPlay", "C.TakeFreeStep",
+            "C.AdvanceAuto", "C.EndTurn", "C.TryPlay", "C.TakeFreeStep", "C.UseItem",
         });
 
         /// <summary>
@@ -127,6 +129,23 @@ namespace Trial.Bridge
         {
             if (table == null) throw new ArgumentNullException(nameof(table));
             table.Add("E", "Inherit", (c, a) => c.Expedition.Inherit(TakenOf(a)));
+            table.Add("E", "Raise", (c, a) => c.Expedition.Raise(a.String(0)));
+            table.Add("E", "TakeShards", (c, a) => c.Expedition.TakeShards());
+            table.Add("E", "TakeItem", (c, a) => c.Expedition.TakeItem());
+            table.Add("E", "LearnChain", (c, a) => c.Expedition.LearnChain(a.String(0)));
+            table.Add("E", "ChooseCommands", (c, a) => c.Expedition.ChooseCommands(IdsOf(a.String(0)), IdsOf(a.String(1)), a.Has(2) ? SeatsOf(a.String(2)) : null));
+            table.Add("E", "LightLantern", (c, a) => c.Expedition.LightLantern());
+            table.Add("E", "RestAtFire", (c, a) => c.Expedition.RestAtFire());
+            table.Add("E", "PullSword", (c, a) => c.Expedition.PullSword(a.String(0)));
+            table.Add("E", "Wake", (c, a) => c.Expedition.Wake());
+            table.Add("E", "PourLight", (c, a) => c.Expedition.PourLight());
+            table.Add("E", "LightMark", (c, a) => c.Expedition.LightMark(a.Enum<StoneColumn>(0)));
+            table.Add("E", "PlaceEmber", (c, a) => c.Expedition.PlaceEmber(a.String(0), a.Enum<DreamFacility>(1)));
+            table.Add("E", "StockSupply", (c, a) => c.Expedition.StockSupply(a.String(0)));
+            table.Add("E", "ReadMove", (c, a) => c.Expedition.ReadMove(a.String(0)));
+            table.Add("E", "PackSupplies", (c, a) => c.Expedition.PackSupplies(IdsOf(a.String(0)), IdsOf(a.String(1))));
+            table.Add("E", "Overlook", (c, a) => c.Expedition.Overlook(a.Int(0)));
+            table.Add("E", "SeeBossWay", (c, a) => c.Expedition.SeeBossWay());
             table.Add("E", "CloseResult", (c, a) => c.Expedition.CloseResult());
             table.Add("E", "ShowTaken", (c, a) => c.Expedition.ShowTaken(ReceiptOf(a)));
             table.Add("E", "CloseTaken", (c, a) => c.Expedition.CloseTaken());
@@ -163,6 +182,12 @@ namespace Trial.Bridge
             if (source == null) throw new ArgumentNullException(nameof(source));
             return new SettlingFight(source, () => battle.Finish(source), onSettled);
         }
+
+        // The ids are words, so a list is logged as one text with commas between them.
+        private static IReadOnlyList<string> IdsOf(string text) => text.Split(',');
+
+        // An empty place is an empty word between its commas.
+        private static IReadOnlyList<string> SeatsOf(string text) => text?.Split(',').Select(id => id.Length == 0 ? null : id).ToArray();
 
         private static TakenLegacy TakenOf(ReplayArgs a)
         {
@@ -260,12 +285,74 @@ namespace Trial.Bridge
             return r;
         }
 
+        public bool Raise(string cardId)
+        {
+            bool r = Raw.Raise(cardId);
+            _rec.Logged("E", "Raise", cardId);
+            return r;
+        }
+
         public bool Train(string cardId)
         {
             bool r = Raw.Train(cardId);
             _rec.Logged("E", "Train", cardId);
             return r;
         }
+
+        public bool TakeShards()
+        {
+            bool r = Raw.TakeShards();
+            _rec.Logged("E", "TakeShards");
+            return r;
+        }
+
+        public bool TakeItem()
+        {
+            bool r = Raw.TakeItem();
+            _rec.Logged("E", "TakeItem");
+            return r;
+        }
+
+        public bool LearnChain(string chainId)
+        {
+            bool r = Raw.LearnChain(chainId);
+            _rec.Logged("E", "LearnChain", chainId);
+            return r;
+        }
+
+        public TechniquePrep PrepareNext(IReadOnlyDictionary<string, IReadOnlyList<string>> seats = null, IReadOnlyDictionary<string, int> sets = null) =>
+            Raw.PrepareNext(seats, sets);
+
+        /// <summary>Expedition.ChooseCommands. A refused choice changes nothing, so it is not logged.</summary>
+        public bool ChooseCommands(IReadOnlyList<string> lineages, IReadOnlyList<string> commands, IReadOnlyList<string> seats = null)
+        {
+            bool r = Raw.ChooseCommands(lineages, commands, seats);
+            if (r && seats == null) _rec.Logged("E", "ChooseCommands", string.Join(",", lineages), string.Join(",", commands));
+            else if (r) _rec.Logged("E", "ChooseCommands", string.Join(",", lineages), string.Join(",", commands), string.Join(",", seats));
+            return r;
+        }
+
+        // ---- 灰の夢 and 旅の拠点 (Expedition.Dream.cs, Expedition.Camp.cs): a refused call changes nothing, so it is not logged ----
+
+        private bool Dreamt(bool done, string method, params object[] args)
+        {
+            if (done) _rec.Logged("E", method, args);
+            return done;
+        }
+
+        public bool LightLantern() => Dreamt(Raw.LightLantern(), "LightLantern");
+        public bool RestAtFire() => Dreamt(Raw.RestAtFire(), "RestAtFire");
+        public bool PullSword(string chainId) => Dreamt(Raw.PullSword(chainId), "PullSword", chainId);
+        public bool Wake() => Dreamt(Raw.Wake(), "Wake");
+        public bool PourLight() => Dreamt(Raw.PourLight(), "PourLight");
+        public bool LightMark(StoneColumn column) => Dreamt(Raw.LightMark(column), "LightMark", column);
+        public bool PlaceEmber(string bossId, DreamFacility facility) => Dreamt(Raw.PlaceEmber(bossId, facility), "PlaceEmber", bossId, facility);
+        public bool StockSupply(string itemId) => Dreamt(Raw.StockSupply(itemId), "StockSupply", itemId);
+        public bool ReadMove(string enemyId) => Dreamt(Raw.ReadMove(enemyId), "ReadMove", enemyId);
+        public bool PackSupplies(IReadOnlyList<string> tools, IReadOnlyList<string> consumables) =>
+            Dreamt(Raw.PackSupplies(tools, consumables), "PackSupplies", string.Join(",", tools), string.Join(",", consumables));
+        public bool Overlook(int nodeId) => Dreamt(Raw.Overlook(nodeId), "Overlook", nodeId);
+        public bool SeeBossWay() => Dreamt(Raw.SeeBossWay(), "SeeBossWay");
 
         public bool CloseResult()
         {
@@ -302,12 +389,35 @@ namespace Trial.Bridge
 
         // ---- reads (not logged) ----
 
+        public bool AtCamp => Raw.AtCamp;
         public IReadOnlyList<CardInstance> Deck => Raw.Deck;
         public IReadOnlyCollection<string> Owned => Raw.Owned;
+        public CommandKit Commands => Raw.Commands;
         public MasteryBook Mastery => Raw.Mastery;
         public Departure Tools => Raw.Tools;
         public IReadOnlyList<string> Offer => Raw.Offer;
         public IReadOnlyList<bool> OfferFits => Raw.OfferFits;
+        public IReadOnlyList<string> ProofsWon => Raw.ProofsWon;
+        public CommandRecord TechniqueRecord => Raw.TechniqueRecord;
+        public CommandReward Reward => Raw.Reward;
+        public IReadOnlyList<string> TaughtByFight => Raw.TaughtByFight;
+        public bool FightsWithCommands => Raw.FightsWithCommands;
+        public bool Dreams => Raw.Dreams;
+        public int LightWon => Raw.LightWon;
+        public bool CanLightLantern => Raw.CanLightLantern;
+        public int SwordsLeft => Raw.SwordsLeft;
+        public IReadOnlyList<string> EmbersWaiting => Raw.EmbersWaiting;
+        public int SuppliesLeft => Raw.SuppliesLeft;
+        public bool CanReadMove => Raw.CanReadMove;
+        public bool CanTakeItem => Raw.CanTakeItem;
+        public int LanternLight => Raw.LanternLight;
+        public IReadOnlyDictionary<string, ProofUse> ProofUses => Raw.ProofUses;
+        public bool PicksGrowth => Raw.PicksGrowth;
+
+        public bool OfferComesRaised => Raw.OfferComesRaised;
+        public IReadOnlyList<RankUp> Raises => Raw.Raises;
+        public MasteryBook MasteryAfterRaise(string cardId) => Raw.MasteryAfterRaise(cardId);
+        public MasteryBook MasteryOfOffer(string cardId) => Raw.MasteryOfOffer(cardId);
         public IReadOnlyList<string> Consumables => Raw.Consumables;
         public IReadOnlyList<string> WaitingConsumables => Raw.WaitingConsumables;
         public int Pages => Raw.Pages;
@@ -322,10 +432,12 @@ namespace Trial.Bridge
         public IReadOnlyList<EventOutcome> Events => Raw.Events;
         public IReadOnlyDictionary<string, int> JournalLevels => Raw.JournalLevels;
         public LifeJournal Journal => Raw.Journal;
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> Moves => Raw.Moves;
         public ExpeditionLegacy Legacy => Raw.Legacy;
         public IReadOnlyList<LegacyPage> InheritedLegacyPages => Raw.InheritedLegacyPages;
         public int DisclosureOf(string enemyId) => Raw.DisclosureOf(enemyId);
         public BattleHandIn HandIn() => Raw.HandIn();
+        public CommandRecord TechniquesDuring(IReadOnlyList<BattleEvent> history) => Raw.TechniquesDuring(history);
 
         /// <summary>A read (the JS logs it when called through its Proxy, so its screens read it on the raw Expedition).</summary>
         public string EnemyName(string enemyId) => Raw.EnemyName(enemyId);
@@ -420,11 +532,21 @@ namespace Trial.Bridge
 
         // ---- reads (not logged) ----
 
+        public bool HasDreams => Raw.HasDreams;
+        public bool EventsAsk => Raw.EventsAsk;
+        public bool CanGlimpse => Raw.CanGlimpse;
+        public bool CanOfferLight => Raw.CanOfferLight;
+        public bool CanLightLantern => Raw.CanLightLantern;
+        public Action Dreamt => Raw.Dreamt;
+
         // Every public read of ExplorationSession goes through (the JS Proxy hands every getter of the raw session on;
         // the explore scene reads PendingEvent, PendingFound, PendingEncounter, PendingBattleNode, CanUseConsumables …
         // through the recorded session). The Keeper is read only here: it is the Expedition's to set.
         public ExplorationState State => Raw.State;
         public bool Trial => Raw.Trial;
+        public bool PicksGrowth => Raw.PicksGrowth;
+        public ProofOffer Proof => Raw.Proof;
+        public IReadOnlyDictionary<string, string> ProofsTaken => Raw.ProofsTaken;
         public int Life => Raw.Life;
         public ulong RunSeed => Raw.RunSeed;
         public IEnemyIntel Intel => Raw.Intel;
@@ -444,6 +566,17 @@ namespace Trial.Bridge
         public bool NeedsRegion => Raw.NeedsRegion;
 
         public bool Surveyed => Raw.Surveyed;
+        public int DoorNode => Raw.DoorNode;
+        public Stray Strayed => Raw.Strayed;
+        public WildDrift DriftTo(int nodeId) => Raw.DriftTo(nodeId);
+        public WoodRecords Woods => Raw.Woods;
+        public IReadOnlyList<PathShut> ShutNow => Raw.ShutNow;
+        public bool IsSeen(int nodeId) => Raw.IsSeen(nodeId);
+        public bool IsKnown(int nodeId) => Raw.IsKnown(nodeId);
+        public bool IsScene(int nodeId) => Raw.IsScene(nodeId);
+        public bool CanLand(int nodeId) => Raw.CanLand(nodeId);
+        public bool IsRemembered(int nodeId) => Raw.IsRemembered(nodeId);
+        public IReadOnlyList<WildStep> Walk => Raw.Walk;
         public int PendingBattleNode => Raw.PendingBattleNode;
         public Encounter PendingEncounter => Raw.PendingEncounter;
         public int PendingStepNode => Raw.PendingStepNode;
@@ -465,6 +598,14 @@ namespace Trial.Bridge
         public int AimingSlot => Raw.AimingSlot;
         public int PendingJumpSlot => Raw.PendingJumpSlot;
         public bool TrainingWaiting => Raw.TrainingWaiting;
+        public bool InDream => Raw.InDream;
+        public bool AtCamp => Raw.AtCamp;
+        public bool IsFirstCamp => Raw.IsFirstCamp;
+        public int Overlooked => Raw.Overlooked;
+        public bool SawBossWay => Raw.SawBossWay;
+        public IReadOnlyList<int> ScenesInSight => Raw.ScenesInSight;
+        public bool CanSeeBossWay => Raw.CanSeeBossWay;
+        public Func<int> TechniquesToLearn => Raw.TechniquesToLearn;
         public Overlay OpenOverlay => Raw.OpenOverlay;
         public PendingEventInfo PendingEvent => Raw.PendingEvent;
         public IReadOnlyList<string> PendingFound => Raw.PendingFound;
@@ -479,6 +620,7 @@ namespace Trial.Bridge
         public bool CanUseSlot(int index) => Raw.CanUseSlot(index);
         public bool CanUseConsumable(int index) => Raw.CanUseConsumable(index);
         public bool HasSurveyed(int layer) => Raw.HasSurveyed(layer);
+        public Encounter EncounterOf(MapNode node) => Raw.EncounterOf(node);
         public ExplorationState TryDescend() => Raw.TryDescend();
         public LayerProfile NextLayer() => Raw.NextLayer();
         public EventKind? EventAt(int nodeId) => Raw.EventAt(nodeId);
@@ -542,11 +684,14 @@ namespace Trial.Bridge
         public int HpAfter => Raw.HpAfter;
         public int StaminaAfter => Raw.StaminaAfter;
         public BattleLaunch NextLaunch() => Raw.NextLaunch();
+        public CommandKit CommandsAfter => Raw.CommandsAfter;
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> MovesAfter(int fights) => Raw.MovesAfter(fights);
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> MovesDuring(IReadOnlyList<BattleEvent> history) => Raw.MovesDuring(history);
     }
 
     /// <summary>
-    /// A CoreBattleSource, recorded (tag C): the battle scene's source (ITrialSource). AdvanceAuto, EndTurn, TryPlay and
-    /// TakeFreeStep are logged; every other member reads through to <see cref="Raw"/>.
+    /// A CoreBattleSource, recorded (tag C): the battle scene's source (ITrialSource). AdvanceAuto, EndTurn, TryPlay,
+    /// TakeFreeStep and UseItem are logged; every other member reads through to <see cref="Raw"/>.
     /// </summary>
     public sealed class RecordedSource : ITrialSource
     {
@@ -599,6 +744,13 @@ namespace Trial.Bridge
             return r;
         }
 
+        public DepictionEvent UseItem(int index, int dir = 1)
+        {
+            DepictionEvent r = Raw.UseItem(index, dir);
+            _rec.Logged("C", "UseItem", index, dir);
+            return r;
+        }
+
         // ---- reads (not logged) ----
 
         public DepictionFrame Frame => Raw.Frame;
@@ -610,6 +762,7 @@ namespace Trial.Bridge
         public BattleState State => Raw.State;
         public IReadOnlyList<BattleEvent> History => Raw.History;
         public string AutoCardId => Raw.AutoCardId;
+        public ICommandDesk Commands => Raw.Commands;
         public int TargetFor(string cardId) => Raw.TargetFor(cardId);
         public PlayVerdict Inspect(string cardId) => Raw.Inspect(cardId);
         public PlayVerdict Inspect(string cardId, int target) => Raw.Inspect(cardId, target);
@@ -618,6 +771,7 @@ namespace Trial.Bridge
         public string RefusalText(string cardId, PlayVerdict verdict) => Raw.RefusalText(cardId, verdict);
         public string RefusalText(string cardId, PlayVerdict verdict, int target) => Raw.RefusalText(cardId, verdict, target);
         public bool CanTakeFreeStep(int? dir = null) => Raw.CanTakeFreeStep(dir);
+        public bool CanUseItem(int index, int dir = 1) => Raw.CanUseItem(index, dir);
     }
 
     /// <summary>
@@ -696,6 +850,7 @@ namespace Trial.Bridge
             public BattleState State => Inner.State;
             public IReadOnlyList<BattleEvent> History => Inner.History;
             public string AutoCardId => Inner.AutoCardId;
+            public ICommandDesk Commands => Inner.Commands;
 
             public DepictionEvent AdvanceAuto() => Then(Inner.AdvanceAuto());
             public DepictionEvent EndTurn() => Then(Inner.EndTurn());
@@ -723,6 +878,8 @@ namespace Trial.Bridge
             public int TargetFor(string cardId) => Then(Inner.TargetFor(cardId));
             public bool CanTakeFreeStep(int? dir = null) => Then(Inner.CanTakeFreeStep(dir));
             public DepictionEvent TakeFreeStep(int dir) => Then(Inner.TakeFreeStep(dir));
+            public bool CanUseItem(int index, int dir = 1) => Then(Inner.CanUseItem(index, dir));
+            public DepictionEvent UseItem(int index, int dir = 1) => Then(Inner.UseItem(index, dir));
         }
     }
 }

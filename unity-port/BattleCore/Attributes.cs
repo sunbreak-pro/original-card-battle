@@ -38,7 +38,7 @@ namespace BattleCore
         }
 
         /// <summary>
-        /// battle_core_v4 §3 「移動が中心の札 6 種」: a card that declares no attack, guard, skill or
+        /// battle_core_v4 §3 「移動が中心の札 5 種」: a card that declares no attack, guard, skill or
         /// stance face and moves (前へ / 後ろへ, with a small extra). 呪縛 keeps these out of play (#51).
         /// </summary>
         public static bool IsMovementCard(BattleAttribute declared, Face face)

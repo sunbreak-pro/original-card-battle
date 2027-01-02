@@ -45,13 +45,26 @@ namespace Journal
         };
 
         /// <summary>The page itself: the terms on top, the statuses below, every row readable from the first life.</summary>
-        public static JournalPage Page() =>
+        /// <param name="commands">A battle of commands, whose statuses run down at the end of a turn (command_battle_v1 §3.2).</param>
+        public static JournalPage Page(bool commands = false) =>
             new JournalPage(PageId, JournalTab.Terms, Title,
                 new[] { new JournalRow(TermsHeading, "") }
                     .Concat(Terms)
                     .Concat(new[] { new JournalRow(StatusesHeading, "") })
-                    .Concat(Statuses)
+                    .Concat(commands ? CommandStatuses : Statuses)
                     .ToList());
+
+        private const string AtTurnEnd = "付いた側のターンの終わりに 1 減る";
+
+        /// <summary>No technique gives the words a card puts on oneself, except 強化 from an item.</summary>
+        private static readonly IReadOnlyList<JournalRow> CommandStatuses = new[]
+        {
+            Status("出血", ToFoe, "プレイヤーのターンの終わりに、HP がスタックの 2 倍減る", AtTurnEnd),
+            Status("脆化", ToFoe, "次に受ける攻撃の威力が 1.5 倍（Guard で引く前の値）", "効くと 1 減る"),
+            Status("鈍足", ToFoe, "自分が動くマスと、自分が押す / 引くマスが 1 減る", AtTurnEnd),
+            Status("疲労", ToFoe, "ターン開始のスタミナ回復が 1 減る", AtTurnEnd),
+            Status("強化", ToSelf, "次の攻撃の威力が 1.5 倍", "効くと 1 減る"),
+        };
 
         private const string ToFoe = "相手に付ける";
 

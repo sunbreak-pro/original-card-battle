@@ -1,5 +1,5 @@
 // The battle scene's input (scenes/battle/BattleScene.js:272-487; docs/BATTLE_SCENE.md §4.5; battle-flow §3): the keys
-// (1–9, Enter and its pair, Tab, I, J, X, Esc's chain and its release, Space's one-press and held fast-forward, ← / → for
+// (1–9, Enter and its pair, Tab, I, J, M, X, Esc's chain and its release, Space's one-press and held fast-forward, ← / → for
 // 俊敏's choice), the pointer's fast-forward (a press on the arena, held while held, not within L.DoubleClickMs of a click
 // that played a card), a click / key moving the result on, and the blur. Keys come through the kit's KeyStack (the JS
 // pushKeys and window keyup / blur); the pointer is polled once a frame (Input System) and routed to the hud, the scene and
@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Depiction;
+using Depiction.Bridge;
 using Trial.Kit;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -57,7 +58,7 @@ namespace Trial.Battle
         private static readonly HashSet<string> FfKeys = new HashSet<string>(StringComparer.Ordinal) { " " };
 
         private static readonly Regex Digit = new Regex("^[1-9]$", RegexOptions.CultureInvariant);
-        private static readonly Regex Letter = new Regex("^[jJiIxX]$", RegexOptions.CultureInvariant);
+        private static readonly Regex Letter = new Regex("^[jJcCmMiIxX]$", RegexOptions.CultureInvariant);
 
         /// <summary>autoSelect: { index, turn, plays, confirm } — the card at the confirmed card's place is selected next.</summary>
         private sealed class AutoSelect
@@ -108,7 +109,7 @@ namespace Trial.Battle
         }
 
         private BattlePlayer Player => _s.PlayerCore;
-        private Hand HandView => _s.HandView;
+        private IHand HandView => _s.HandView;
         private Hud HudView => _s.HudView;
         private BattleClock Clock => _s.Env.Clock;
         private BattleRealClock Real => _s.Env.Real;
@@ -221,6 +222,7 @@ namespace Trial.Battle
             {
                 // The pile list (finish() closes it; a list opened since) closes before Esc moves past the result.
                 if (k == "Escape" && HudView.DrawerOpen()) { HudView.CloseDrawer(); return true; }
+                if (HudView.DrawerOpen()) return true;
                 // Only a fresh press moves the result on: a key held to fast-forward the last blow repeats (review fix).
                 bool mine = k == "Enter" || k == " " || k == "Escape";
                 if (mine && !e.Repeat) Player.SkipResult();
@@ -241,11 +243,20 @@ namespace Trial.Battle
                 _escToSettings = true;
                 return true;
             }
+            if (HudView.DrawerOpen()) return true; // the pile list lies over all the other keys work on
             if (k == "j" || k == "J") { if (!e.Repeat) _s.Overlays.ToggleJournal(); return true; }
+            if ((k == "c" || k == "C") && _s.Overlays.Journal == null) { if (!e.Repeat) _s.Overlays.OpenCards(); return true; }
+            if ((k == "i" || k == "I") && _s.Overlays.Journal == null) { if (!e.Repeat) _s.Overlays.OpenPack(); return true; }
+            if ((k == "m" || k == "M") && _s.Overlays.Journal == null) { if (!e.Repeat) _s.Overlays.OpenMap(); return true; }
             if (_s.Overlays.Journal != null) return false; // the journal has the keys while it is open
             // battle_ui_ux_v2 §3.8: while 俊敏's choice waits, ← / → move its focus and Enter chooses (a held arrow repeats).
             if (Player.FreeStepPending && (k == "ArrowLeft" || k == "ArrowRight")) { Player.MoveFreeStepFocus(k == "ArrowLeft" ? -1 : 1); return true; }
             if (Player.FreeStepPending && k == "Enter") { if (!e.Repeat) Player.ConfirmFreeStep(); return true; }
+            if (_s.Ctx.Source is ITrialSource { Commands: { } } && k == " " && Player.State == BattlePlayerState.Idle)
+            {
+                if (!e.Repeat) Player.RequestEndTurn(queue: true, press: true);
+                return true;
+            }
             if (FfKeys.Contains(k))
             {
                 if (!e.Repeat) ArmFF();

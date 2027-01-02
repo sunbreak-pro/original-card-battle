@@ -18,6 +18,8 @@ namespace Trial.Geometry
             { "Event", "M12 3l9 9-9 9-9-9zM10 9.6a2 2 0 113 1.7c-.7.5-1 1-1 1.9M12 16.2h.01" },
             { "Trace", "M6 21V11a6 6 0 0112 0v10M3.5 21h17M12 10c1.3 1.5 2 2.6 2 3.8a2 2 0 01-4 0c0-1.2.7-2.3 2-3.8z" },
             { "Carving", "M6 3h12v18H6zM9 8c2-1.6 4 1.6 6 0M9 12.5c2-1.6 4 1.6 6 0M9 17h6" },
+            // a place of a wood not entered yet (ours: the JS has none)
+            { "Unknown", "M8.5 8.8a3.6 3.6 0 117 .9c0 2.4-3.5 2.8-3.5 5.3M12 18.6h.01" },
             // band and tools
             { "gear", "M12 8.6a3.4 3.4 0 110 6.8a3.4 3.4 0 010-6.8zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" },
             { "cards", "M8 3h9v14H8zM5 7v14h9" },
@@ -47,6 +49,13 @@ namespace Trial.Geometry
         {
             // 早駆けの丸薬 (#888 replaced 浄化の香): a slanted capsule with its seam and three trailing speed lines
             { "hayagake_no_gan", "M7.9 11.9L13.9 5.9A3 3 0 0118.1 10.1L12.1 16.1A3 3 0 017.9 11.9zM10.9 8.9l4.2 4.2M6 18l-3 3M5 14.5l-2 2M9.5 19l-2 2" },
+            // the consumables of a battle (battle_core_v4.md §9.2)
+            { "ryushi", "M6 11h12l-1.5 9h-9zM5 8h14v3H5zM12 2c1.6 2 1.6 3.4 0 4.4c-1.6-1-1.6-2.4 0-4.4z" },
+            { "haidama", "M18 14a6 6 0 11-12 0a6 6 0 0112 0zM12 8V5l3-2M8 14h3M13 17h2" },
+            { "kazakiribane", "M4 20L9 15M9 15c-1-6 3-11 11-12c0 8-5 13-11 12zM9 15l7-8" },
+            // against straying in a wood (dungeon_exploration_v4.md §3.4)
+            { "ryukotsu_no_rashin", "M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0zM15.5 8.5 13 13l-4.500 2.500L11 11zM12 4V2" },
+            { "mejirushi_no_himo", "M17 8a5 3 0 1 1-10 0a5 3 0 1 1 10 0zM7 8v7c0 1.700 2.200 3 5 3s5-1.300 5-3V8M7 11.500c0 1.700 2.200 3 5 3s5-1.300 5-3M16 17l3 4M14 18l1 4" },
         };
 
         // js: scenes/explore/icons.js:41 FILLED

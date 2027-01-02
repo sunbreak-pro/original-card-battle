@@ -1,0 +1,82 @@
+using System.Linq;
+using NUnit.Framework;
+
+namespace InheritanceCore.Tests
+{
+    /// <summary>灰の夢 and 灯の石板 (CAMP_FACILITIES_DESIGN.md §7, dungeon_exploration_v4.md §3.6).</summary>
+    public class DreamRecordTests
+    {
+        private const string Stag = "vine_crown_stag";
+
+        private static CommandRecord Rich(int light = 50, int shards = 50, DreamRecord? dream = null) =>
+            new CommandRecord(shards: shards, dream: new DreamRecord(poured: light, lit: dream?.Lit, embers: dream?.Embers));
+
+        private static DreamRecord Lit(int vessel = 0, int bright = 0, int vital = 0, int spirit = 0) => new DreamRecord(lit: new[] { vessel, bright, vital, spirit });
+
+        [Test]
+        public void TheLantern_HoldsThree_AndLosesWhatItHasNoRoomFor()
+        {
+            DreamRecord dream = DreamRecord.Empty.Gain(2).Gain(3);
+            Assert.That(dream.Light, Is.EqualTo(3));
+            Assert.That(Lit(vessel: 3).Gain(9).Light, Is.EqualTo(6));
+            Assert.That(Lit(vessel: 14).Gain(900).Light, Is.EqualTo(900), "the last mark takes the cap away");
+            dream = dream.Pour();
+            Assert.That((dream.Light, dream.Poured), Is.EqualTo((0, 3)));
+            Assert.Throws<InheritanceRuleException>(() => dream.SpendLight());
+        }
+
+        [Test]
+        public void AMark_TakesTheStonesLightFirst_ThenTheLanterns_AndItsShards()
+        {
+            CommandRecord r = new CommandRecord(shards: 1, dream: new DreamRecord(light: 3, poured: 2)).LightMark(StoneColumn.Vitality);
+            Assert.That((r.Dream.Light, r.Dream.Poured, r.Shards, r.Dream.Lit[2], r.Dream.Powers.MaxHp), Is.EqualTo((3, 0, 1, 1, 5)));
+            r = r.LightMark(StoneColumn.Vitality);
+            Assert.That((r.Dream.Light, r.Shards, r.Dream.Powers.MaxHp), Is.EqualTo((0, 0, 10)));
+            Assert.That(r.Dream.WhyNot(StoneColumn.Vitality, 9), Is.EqualTo(MarkRefusal.NotEnoughLight));
+            Assert.Throws<InheritanceRuleException>(() => r.LightMark(StoneColumn.Vitality));
+            Assert.That(new DreamRecord(poured: 9, lit: new[] { 1, 0, 0, 0 }).WhyNot(StoneColumn.Vessel, 0), Is.EqualTo(MarkRefusal.NotEnoughShards));
+        }
+
+        [Test]
+        public void TheFirstBossesEmber_OpensTheSecondBand_AndOneFacility()
+        {
+            CommandRecord r = Rich();
+            for (int i = 0; i < 3; i++) r = r.LightMark(StoneColumn.Spirit);
+            Assert.That(r.Dream.WhyNot(StoneColumn.Spirit, r.Shards), Is.EqualTo(MarkRefusal.BandShut));
+            r = r.WithDream(r.Dream.Place(Stag, DreamFacility.Fire));
+            Assert.That((r.Dream.RestPercent, r.Dream.SwordsPerRest, r.Dream.MoreSupplies, r.Dream.CanChoose(DreamFacility.Fire)), Is.EqualTo((40, 1, false, false)));
+            for (int i = 0; i < 3; i++) r = r.LightMark(StoneColumn.Spirit);
+            Assert.That(r.Dream.WhyNot(StoneColumn.Spirit, r.Shards), Is.EqualTo(MarkRefusal.BandShut), "the third band waits on the second boss");
+            StonePowers p = r.Dream.Powers;
+            Assert.That((p.StartGuard, p.WinHeal, p.FirstBlow, p.StartStamina), Is.EqualTo((10, 4, 5, 1)));
+            Assert.Throws<InheritanceRuleException>(() => r.Dream.Place(Stag, DreamFacility.Hut), "one 火種 a boss");
+        }
+
+        [Test]
+        public void TheWholeStone_GivesAHundredHpInTheEnd_AndTenStaminaMoreThanItsStart()
+        {
+            StonePowers all = Lit(14, 14, 14, 14).Powers;
+            Assert.That((all.MaxHp, all.MaxStamina, all.Keeps, all.Sight), Is.EqualTo((50, 4, 2, int.MaxValue)));
+            Assert.That(Enumerable.Range(0, LanternStone.Depth).Select(LanternStone.BandOf), Is.EqualTo(new[] { 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3 }));
+        }
+
+        [Test]
+        public void TheRecord_ComesBackFromTheSave_AndASaveWithoutADreamIsAnEmptyOne()
+        {
+            var dream = new DreamRecord(2, 5, new[] { 3, 1, 4, 0 }, new[] { new PlacedEmber(Stag, DreamFacility.Hall) }, 1, 0, "shadow_hound");
+            DreamRecord back = DreamRecord.FromJson(Json.Parse(Json.Stringify(dream.ToJson())));
+            Assert.That(Json.Stringify(back.ToJson()), Is.EqualTo(Json.Stringify(dream.ToJson())));
+            Assert.That((back.Foe, back.LevelOf(DreamFacility.Hall), back.Reads), Is.EqualTo(("shadow_hound", 1, 1)));
+            Assert.That(DreamRecord.FromJson(null), Is.SameAs(DreamRecord.Empty));
+            Assert.That(Json.Stringify(new CommandRecord(shards: 1).ToJson()), Does.Not.Contain("Dream"), "an older save reads as before");
+            Assert.Throws<InheritanceRuleException>(() => new DreamRecord(lit: new[] { 15, 0, 0, 0 }));
+        }
+
+        [Test]
+        public void AFall_KeepsTheStoneAndTheLight_AndAllowsAVisitsThingsAgain()
+        {
+            CommandRecord fallen = new CommandRecord(shards: 2, dream: new DreamRecord(2, 5, new[] { 3, 0, 0, 0 }, new[] { new PlacedEmber(Stag, DreamFacility.Hall) }, reads: 1)).AfterFall(0);
+            Assert.That((fallen.Shards, fallen.Dream.Light, fallen.Dream.Poured, fallen.Dream.Lit[0], fallen.Dream.Reads), Is.EqualTo((2, 2, 5, 3, 0)));
+        }
+    }
+}

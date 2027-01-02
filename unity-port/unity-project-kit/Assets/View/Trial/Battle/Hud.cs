@@ -6,18 +6,19 @@
 //
 // The shared header band (#1074, Trial.Header's HeaderBar) takes the place of the JS's corner tag, speed switch, journal
 // button and gear: the layer and the turn (and the fight of a run of fights) on the left, then the calendar, the hero's HP
-// and stamina; the speed, the journal and the settings on the right (no owned cards in battle). What it shows comes from
+// and stamina; the owned cards, the map, the journal and the settings on the right (the speed is changed in the settings:
+// Koudai-san, 2026-12-31). What it shows comes from
 // the frame, the panels' own calls and the app (HudHeader); its words and boxes are Trial.Bridge's HeaderContent /
 // HeaderBand.
 //
 // Parts: HeaderBar (Trial.Header), HudStatusPanel (Status.cs), HudOmenBadge (Omen.cs), HudStanceLists (Stances.cs),
-// HudStaminaTag (Stamina.cs), HudPiles (Piles.cs), HudPlayed / HudEndTurn (Bottom.cs), HudResultCard / HudChainBanner /
+// HudStaminaTag (Stamina.cs), HudPiles (Piles.cs), HudFollowUp / HudEndTurn (Bottom.cs), HudResultCard / HudChainBanner /
 // HudLossInk / HudChrome.PlayBanner (Chrome.cs), HudUtil / HudTip.
 // Fills env.Geom.PileMiddle / OmenBox / OmenShown / OmenBoxes / EndTurnBox / StatusBox / StatusBoxes / StanceBox /
-// StanceSlot / CoversPointer / DrawerRight. Plays 'uiClick' for its buttons.
+// StanceSlot / CoversPointer. Plays 'uiClick' for its buttons.
 //
 // It computes no rule. Every number and word comes from the frame and the cues the player hands over and from the ported
-// texts; every box from the ported layout scripts (StatusPanelLayout, StanceList, FloorSpec, FigureFrame, HeaderBand) or
+// texts; every box from the ported layout scripts (StatusPanelLayout, StanceList, BattleCamera, HeaderBand) or
 // L. Every length runs on env.Clock with the nominal ms handed in.
 //
 // Several enemies (scene addition; Unity draws Enemies[0] only): when the frame carries more than one enemy
@@ -55,6 +56,11 @@ namespace Trial.Battle
         /// calendar out rather than read 「残り 0 日」, which would say the collapse has come.
         /// </summary>
         public HeaderCalendar Calendar;
+
+        public int DeckCount;
+
+        /// <summary>The lantern's light, which a fight does not change; null: none to show.</summary>
+        public HeaderFigure? Light;
     }
 
     // js: scenes/battle/hud.js:105 (createHud)
@@ -77,11 +83,6 @@ namespace Trial.Battle
         /// </summary>
         private const float BadgeSlideMax = 75f; // js: scenes/battle/hud.js:51
         private const float BadgeSlideMs = 200f; // js: scenes/battle/hud.js:52
-        /// <summary>
-        /// DRAWER_CLEAR — review fix (the pile list's drawer covered the left 36 px of the hero's panel): while the drawer is
-        /// open, the panels keep this far right of its edge (DS README 余白 24).
-        /// </summary>
-        private const float DrawerClear = 24f; // js: scenes/battle/hud.js:57
         /// <summary>FALLEN_GAP / FALLEN_SLIDE — a fallen enemy's grey panel keeps this far off its neighbours, sliding at most this far.</summary>
         private const float FallenGap = 4f; // js: scenes/battle/hud.js:90
         private const float FallenSlide = 24f; // js: scenes/battle/hud.js:91
@@ -96,12 +97,15 @@ namespace Trial.Battle
             public int Unit;
             public HudStatusPanel Status;
             public HudOmenBadge Omen;
+            public string Name = "";
             public UnitFrame Frame;
             /// <summary>Its EnemyFrame (#589: its cells); null for the one enemy of a frame that carries no list.</summary>
             public EnemyFrame Share;
             public bool Shown = true;
             /// <summary>v.disclosure: the 開示度 its badge last showed (null before the first omen).</summary>
             public int? Disclosure;
+            /// <summary>The action its badge last showed: only the same omen, read further, plays the reveal.</summary>
+            public string OmenId;
             /// <summary>v.lift.y: the badge's lift for a prediction tag now.</summary>
             public float Lift;
             /// <summary>v.tagged: its frame shows the held card's prediction tag (liftOmen).</summary>
@@ -215,18 +219,20 @@ namespace Trial.Battle
         private readonly HudOpts _opts;
         private readonly HudTip _tip;
         private readonly HudStanceLists _stances;
-        private readonly HudStaminaTag _stamina;
+        private readonly IHudStaminaTag _stamina;
+        private readonly HudItemRow _items;
         private readonly HudStatusPanel _player;
         /// <summary>unit → its views (the JS Map); <see cref="_order"/> keeps the Map's insertion order for every walk.</summary>
         private readonly Dictionary<int, EnemyView> _enemies = new Dictionary<int, EnemyView>();
         private readonly List<EnemyView> _order = new List<EnemyView>();
         private readonly HudPiles _piles;
-        private readonly HudPlayed _played;
+        private readonly HudFollowUp _followUp;
         private readonly HudEndTurn _endTurn;
         private readonly HeaderBar _header;
         private readonly HudPlayerPanel _playerFacade;
         private readonly HudResultCard _result;
         private readonly HudLossInk _lossInk;
+        private readonly HudFallCurtain _fall;
         private readonly HudChainBanner _chainBanner;
         private readonly OmenForwarder _omen;
         private readonly Action _offFrame;
@@ -239,11 +245,11 @@ namespace Trial.Battle
 
         /// <summary>The header's turn and fight tags as last shown (they change once a turn).</summary>
         private string _tagKey;
-        /// <summary>The journal's button is lit: the journal is open (JournalEdge stands).</summary>
+        /// <summary>The journal's button is lit: the journal is open.</summary>
         private bool _journalLit;
         /// <summary>The battle is over: the journal's button stays off, as the end-turn plate does.</summary>
         private bool _ended;
-        /// <summary>The speed and the settings take a press (SetSpeedVisible): off once the battle is over.</summary>
+        /// <summary>The header's buttons but the journal take a press (SetSwitches): off once the battle is over.</summary>
         private bool _switchesOn = true;
         private int _primary;
         private bool _multi;
@@ -269,6 +275,14 @@ namespace Trial.Battle
         private readonly List<float> _tLefts = new List<float>();
         /// <summary>hoverUnit: the enemy whose badge the pointer is over (−1 = JS null).</summary>
         private int _hoverUnit = -1;
+        private EnemyView _hoverOmen;
+        /// <summary>The frame the omen's 説明パネル was written from; null while it is away.</summary>
+        private OmenFrame _omenTipOf;
+        private readonly object _omenTipOwner = new object();
+        /// <summary>The pointer over the scene (stage px); null off it.</summary>
+        private StagePoint? _pointer;
+        private (int Unit, float X)? _aimTipOf;
+        private readonly object _aimTipOwner = new object();
 
         // js: scenes/battle/hud.js:105
         private Hud(BattleViewEnv env, HudOpts opts, HudHeader header)
@@ -282,11 +296,13 @@ namespace Trial.Battle
             // Its empty parts let the pointer through to what stands under them (#1074); its bubbles open over the battle.
             _header = HeaderBar.Create(env.Layer.Hud,
                 HeaderContent.ForBattle(string.IsNullOrEmpty(h.LayerTitle) ? HudChrome.LayerWord(env.LayerNo) : h.LayerTitle,
-                    0, _opts.ChainIndex, _opts.ChainTotal, h.Calendar, 0, 0, 0, 0, SpeedStepNow(),
-                    canOpenSettings: _opts.SettingsInBattle),
+                    0, _opts.ChainIndex, _opts.ChainTotal, h.Calendar, 0, 0, 0, 0,
+                    canOpenSettings: _opts.SettingsInBattle, hasMap: _opts.OnMap != null, deckCount: _opts.OnCards != null ? h.DeckCount : (int?)null, commands: _opts.Commands).WithLight(h.Light),
                 new HeaderActions
                 {
-                    OnSpeed = () => _opts.OnSpeed?.Invoke(),
+                    OnOwnedCards = () => _opts.OnCards?.Invoke(),
+                    OnPack = () => _opts.OnPack?.Invoke(),
+                    OnMap = () => _opts.OnMap?.Invoke(),
                     OnJournal = () => _opts.OnJournal?.Invoke(),
                     OnSettings = () =>
                     {
@@ -294,14 +310,15 @@ namespace Trial.Battle
                         _opts.OnSettings?.Invoke();
                     },
                 },
-                tipLayer: env.Layer.Over, blockPointer: false, onFrame: env.Frame != null);
+                tipLayer: env.Layer.Over, blockPointer: false, onFrame: env.Frame != null, buttonsInset: HeaderButtonsInset);
             foreach (RectTransform rt in _header.PointerTargets) BattleHitTag.Mark(rt);
 
             // ---- the parts, bottom → top inside their layers ----
             // Review 21: the stance lists' high place (stances.js keepClear) — under the header band.
             // js: scenes/battle/hud.js:113
             _stances = HudStanceLists.Create(env, _tip);
-            _stamina = HudStaminaTag.Create(env);
+            _stamina = opts.Commands ? new CommandStamina(env) : (IHudStaminaTag)HudStaminaTag.Create(env);
+            _items = new HudItemRow(env, _tip, (slot, dir) => _opts.OnItem?.Invoke(slot, dir), opts.Commands);
             _player = HudStatusPanel.Create(env, UnitSide.Player, new StatusPanelDeps
             {
                 Tip = _tip,
@@ -312,7 +329,9 @@ namespace Trial.Battle
                 },
                 OnPip = (index, ms) => _stamina.LightPip(index),
                 OnStaminaPop = ms => _stamina.PopNumber(ms),
+                Commands = opts.Commands,
             });
+            if (opts.Commands) _player.SetName("灯の旅人");
             _playerFacade = new HudPlayerPanel(_player, _header);
             EnemyViewOf(0);
 
@@ -325,13 +344,13 @@ namespace Trial.Battle
                     _env.Audio.Play("uiClick");
                     _piles.Toggle(kind);
                 },
-                // The list opened or closed (battle_ui_ux_v2 §2.4: the figures slide right while it is open).
                 OnDrawer = open => _opts.OnDrawer?.Invoke(open),
             });
-            _played = HudPlayed.Create(env);
-            _endTurn = HudEndTurn.Create(env, () => _opts.OnEndTurn?.Invoke());
+            _followUp = new HudFollowUp(env);
+            _endTurn = HudEndTurn.Create(env, () => _opts.OnEndTurn?.Invoke(), opts.Commands);
             _result = HudResultCard.Create(env);
             _lossInk = HudLossInk.Create(env);
+            _fall = new HudFallCurtain(env);
             _chainBanner = HudChainBanner.Create(env);
 
             // ---- follow the figures: the frame's real time ----
@@ -342,6 +361,9 @@ namespace Trial.Battle
             {
                 _dtReal = real > 0f ? real : 16f;
                 SyncJournalButton();
+                SyncOmenTip();
+                SyncAimTip();
+                SyncWho();
             });
 
             // ---- the end of the battle: the field settles under the result card (review fix) ----
@@ -358,7 +380,10 @@ namespace Trial.Battle
 
         // ---- the header band ---------------------------------------------------------------------------------------
 
-        private BattleSpeedStep SpeedStepNow() => BattleClock.StepOfSpeed(_env.Settings.Speed);
+        /// <summary>What the band shows now (the map over the battle carries it on).</summary>
+        internal HeaderContent Header => _header.Content;
+
+        internal float HeaderButtonsInset => _env.Frame != null ? HeaderBand.FrameButtonsInset : 0f;
 
         /// <summary>The turn (the frame's) and the fight of a run of fights: the app's, else the frame's, as the JS corner read them.</summary>
         private void ShowTurn(CornerFrame corner)
@@ -371,11 +396,12 @@ namespace Trial.Battle
             if (key == _tagKey) return;
             _tagKey = key;
             _header.SetTags(HeaderBand.BattleTags(c.Turn, index, total));
+            HeaderShelf.Refresh();   // what the last turn taught stands in the journal
         }
 
         private void SyncJournalButton()
         {
-            bool open = _env.Geom.JournalEdge?.Invoke() != null;
+            bool open = _env.Geom.JournalOpen?.Invoke() ?? false;
             if (open == _journalLit) return;
             _journalLit = open;
             ShowJournalButton();
@@ -386,12 +412,13 @@ namespace Trial.Battle
                 _journalLit ? HeaderButtonState.On : _ended ? HeaderButtonState.Off : HeaderButtonState.Ready);
 
         /// <summary>
-        /// The speed and the settings as the battle allows them, off once it is over. They stay standing, dimmed, so the
+        /// The owned cards, the map and the settings as the battle allows them, off once it is over. They stay standing, dimmed, so the
         /// buttons beside them keep their places under the result card.
         /// </summary>
         private void ShowSwitches()
         {
-            _header.SetButton(HeaderButtonKind.Speed, _switchesOn ? HeaderButtonState.Ready : HeaderButtonState.Off);
+            if (_opts.OnCards != null) _header.SetButton(HeaderButtonKind.OwnedCards, HeaderContent.OwnedCardsState(HeaderScreen.Battle, _switchesOn));
+            if (_opts.OnMap != null) _header.SetButton(HeaderButtonKind.Map, _switchesOn ? HeaderButtonState.Ready : HeaderButtonState.Off);
             _header.SetButton(HeaderButtonKind.Settings,
                 _switchesOn && _opts.SettingsInBattle ? HeaderButtonState.Ready : HeaderButtonState.Off);
         }
@@ -491,7 +518,7 @@ namespace Trial.Battle
             v = new EnemyView
             {
                 Unit = unit,
-                Status = HudStatusPanel.Create(_env, UnitSide.Enemy, new StatusPanelDeps { Tip = _tip }),
+                Status = HudStatusPanel.Create(_env, UnitSide.Enemy, new StatusPanelDeps { Tip = _tip, Commands = _opts.Commands }),
                 Omen = HudOmenBadge.Create(_env),
             };
             // (the JS marks both elements with data-unit for its tests; nothing reads it on screen)
@@ -522,12 +549,6 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// battle-visual-v1 §4.4〜§4.6: the battle has two or more enemies, so each one's HP row, omen plate and stance frame
-        /// carry its stripe direction's swatch (#589's EnemyFrame.Swatch, the same on every enemy of the battle).
-        /// </summary>
-        private static bool SwatchesOf(DepictionFrame f) => f != null && f.Enemies != null && f.Enemies.Count > 0 && f.Enemies[0] != null && f.Enemies[0].Swatch;
-
-        /// <summary>
         /// The way enemy `e`'s move omen goes on screen (battle-visual-v1 §4.4): its destination cells as the frame's floor
         /// gives them (FloorFrame.MoveCells, the violet dashed cells) against the cell it stands on. 0 when the frame shows none.
         /// </summary>
@@ -542,19 +563,6 @@ namespace Trial.Battle
             int min = int.MaxValue;
             foreach (int c in cells) if (c < min) min = c;
             return min < cell ? -1 : 1;
-        }
-
-        /// <summary>Whether enemy `e`'s shown omen hatches cells on the frame's floor (EnemyFrame.AimCells / FloorFrame.AimCells).</summary>
-        // js: scenes/battle/hud.js:205
-        private static bool AimsOf(DepictionFrame f, EnemyEntry e)
-        {
-            FloorFrame fl = f.Floor;
-            if (fl == null) return false;
-            if (e.Share != null)
-            {
-                return !(e.UnitFrame != null && e.UnitFrame.Down) && e.Share.AimCells != null && e.Share.AimCells.Count > 0;
-            }
-            return fl.AimCells != null && fl.AimCells.Count > 0;
         }
 
         // js: scenes/battle/hud.js:215
@@ -573,7 +581,9 @@ namespace Trial.Battle
             _multi = list.Count > 1;
             int focus = f.Enemies != null && f.Enemy != null ? f.Enemies.FindIndex(x => x != null && x.Unit == f.Enemy) : -1;
             _primary = focus >= 0 ? focus : list.Count > 0 ? list[0].Unit : 0;
-            bool swatches = SwatchesOf(f);
+            var ids = new List<string>();
+            foreach (EnemyEntry e in list) ids.Add(e.UnitFrame?.ArtId);
+            string[] names = EnemyNames.Of(ids);
             var listed = new HashSet<int>();
             foreach (EnemyEntry e in list)
             {
@@ -583,8 +593,6 @@ namespace Trial.Battle
                 v.Share = e.Share;
                 if (e.UnitFrame != null) v.Status.Bind(e.UnitFrame);
                 v.Omen.SetMoveDir(MoveDirOf(f, e));
-                // §4.4 (several enemies): the badge's swatch ties it to its enemy's red cells on the floor, while it has some.
-                v.Omen.SetSwatchShown(swatches, AimsOf(f, e), e.Share != null ? e.Share.StripeDirection : 0);
                 // Review 21: the badge of an action held across its events keeps what it shows (player.applyFrame's keepOmen).
                 bool keep = keepOmen >= 0 && keepOmen == e.Unit && v.Omen.Visible;
                 if (e.OmenFrame != null && !keep)
@@ -592,13 +600,15 @@ namespace Trial.Battle
                     v.Omen.Bind(e.OmenFrame);
                     // scene addition: a 開示度 that rose mid-battle shows itself once (the writer re-blanks the frame)
                     int d = e.OmenFrame.Disclosure;
-                    if (!first && v.Disclosure != null && d > v.Disclosure.Value) v.Omen.Reveal(_env.Fx.Ms(EffectId.OmenShow)).Forget();
+                    if (!first && v.Disclosure != null && d > v.Disclosure.Value && v.OmenId == e.OmenFrame.ActionId) v.Omen.Reveal(_env.Fx.Ms(EffectId.OmenShow)).Forget();
                     v.Disclosure = d;
+                    v.OmenId = e.OmenFrame.ActionId;
                 }
                 // battle_ui_ux_v2 §2.2.6: a fallen enemy's panel stays under its emptied cell, grey.
                 v.Shown = true;
                 v.Status.SetDown(e.UnitFrame != null && e.UnitFrame.Down);
-                v.Status.SetSwatch(swatches && e.Share != null ? BattleLayout.HatchAngle(e.Share.StripeDirection) : (float?)null);
+                v.Name = names[list.IndexOf(e)];
+                v.Status.SetName(v.Name);
             }
             foreach (EnemyView v in _order)
             {
@@ -606,15 +616,22 @@ namespace Trial.Battle
                 v.Status.Show(v.Shown);
                 v.Omen.Show(v.Shown);
             }
-            _stances.Bind(f, first);
+            _stances.Bind(_opts.Commands ? null : f, first);
             _lastFrame = f;
             _piles.Bind(f);
-            _played.Bind(f.Played, !first);
+            _followUp.Bind(f.Played, !first);
             _endTurn.SetEnemyTurn(f.EnemyTurn);
             if (first) _snapNext = true;
         }
 
         // ---- follow the figures (FollowFigures / FollowPanels / KeepX / KeepBottom) ------------------------------------
+
+        private float CameraCell => _env.Geom.Camera != null ? _env.Geom.Camera.CellWidth : 0f;
+
+        private float PlayerW => _opts.Commands ? CommandRows.Width(CameraCell) : StatusPanelLayout.PlayerWidth;
+
+        private float PanelWidth(int cells, int size) => _opts.Commands ? CommandRows.Width(CameraCell) :
+            StatusPanelLayout.EnemyPanelWidthOn(cells > 0 && _env.Geom.Camera != null ? _env.Geom.Camera.CellWidth : 0f, size);
 
         // js: scenes/battle/hud.js:273
         public void Follow(FollowArgs o)
@@ -643,17 +660,17 @@ namespace Trial.Battle
                     row.Top = fig.Top;
                     row.OmenX = fig.OmenX;
                     row.OmenTop = fig.OmenTop;
-                    row.W = StatusPanelLayout.EnemyPanelWidth(cells, Math.Max(1, fig.Size));
+                    row.W = PanelWidth(cells, Math.Max(1, fig.Size));
                     row.Walking = fig.Walking;
                 }
                 else
                 {
                     int size = isPrimary ? Math.Max(1, o.EnemySize) : Math.Max(1, v.Share != null ? v.Share.Size : 0);
-                    row.X = isPrimary || cells <= 0 || v.Share == null ? o.EnemyX : FloorSpec.FeetX(cells, v.Share.Cell, size);
-                    row.Top = isPrimary ? o.EnemyTop : L.FeetY - FigureFrame.HeightOf(v.Frame != null ? v.Frame.ArtId : null, size);
+                    row.X = isPrimary || cells <= 0 || v.Share == null || _env.Geom.Camera == null ? o.EnemyX : _env.Geom.Camera.FeetX(v.Share.Cell, size);
+                    row.Top = o.EnemyTop;
                     row.OmenX = row.X;
                     row.OmenTop = row.Top;
-                    row.W = StatusPanelLayout.EnemyPanelWidth(cells, size);
+                    row.W = PanelWidth(cells, size);
                     row.Walking = false;
                 }
                 rows.Add(row);
@@ -675,6 +692,12 @@ namespace Trial.Battle
                     if (r.Down) fallen.Add(r);
                     else standing.Add(r);
                 }
+                // The command battle's bar of a fallen enemy goes away with it (battle-visual-v1 §4.5).
+                if (_opts.Commands)
+                {
+                    foreach (FollowRow r in rows) r.V.Status.SetYielded(r.Down);
+                    fallen.Clear();
+                }
             }
 
             // A new line (other widths) puts the panels straight on their places, as a battle's first frame does.
@@ -687,16 +710,12 @@ namespace Trial.Battle
             foreach (FollowRow r in rows) _lastWidths.Add((r.V.Unit, r.W));
             _snapNext = false;
             foreach (FollowRow r in rows) r.V.Status.SetWidth(r.W);
-            _player.SetWidth(StatusPanelLayout.PlayerWidth);
+            _player.SetWidth(PlayerW);
 
-            // The pile list's drawer (left) covers its share of the screen: the row keeps DRAWER_CLEAR right of it. Review 19: the
-            // journal's (right) the same — the row and the badges keep DRAWER_CLEAR left of its edge (with the trio on 8 cells
-            // the third enemy's panel and badge stood under it).
-            float? journalEdge = _env.Geom.JournalEdge?.Invoke();
-            float lo = Math.Max(StatusPanelLayout.EdgeInset, _piles.Open ? _piles.DrawerRight() + DrawerClear : 0f);
-            float hi = journalEdge != null ? Math.Min(L.W - StatusPanelLayout.EdgeInset, journalEdge.Value - DrawerClear) : L.W - StatusPanelLayout.EdgeInset;
-            float badgeLo = Math.Max(Edge, _piles.Open ? _piles.DrawerRight() + DrawerClear : 0f);
-            float badgeHi = journalEdge != null ? Math.Min(L.W - Edge, journalEdge.Value - DrawerClear) : L.W - Edge;
+            float lo = StatusPanelLayout.EdgeInset;
+            float hi = L.W - StatusPanelLayout.EdgeInset;
+            float badgeLo = Edge;
+            float badgeHi = L.W - Edge;
 
             // StatusPanelLayout.Place for one enemy; the same rule spread over the row for several.
             _tPanels.Clear();
@@ -705,15 +724,15 @@ namespace Trial.Battle
             List<float> lefts = _fLefts;
             if (standing.Count == 1)
             {
-                StatusPanelLayout.Place(o.PlayerX, StatusPanelLayout.PlayerWidth, standing[0].X, standing[0].W, out float pPlayerLeft, out float pEnemyLeft);
+                StatusPanelLayout.Place(o.PlayerX, PlayerW, standing[0].X, standing[0].W, out float pPlayerLeft, out float pEnemyLeft);
                 float playerLeft = Math.Max(pPlayerLeft, lo);
                 SetTarget(_player, playerLeft);
-                SetTarget(standing[0].V.Status, playerLeft == pPlayerLeft ? pEnemyLeft : Math.Max(pEnemyLeft, playerLeft + StatusPanelLayout.PlayerWidth + MinGap));
+                SetTarget(standing[0].V.Status, playerLeft == pPlayerLeft ? pEnemyLeft : Math.Max(pEnemyLeft, playerLeft + PlayerW + MinGap));
             }
             else if (standing.Count > 1)
             {
                 items.Clear();
-                items.Add(new RowItem { X = o.PlayerX, W = StatusPanelLayout.PlayerWidth, Panel = _player });
+                items.Add(new RowItem { X = o.PlayerX, W = PlayerW, Panel = _player });
                 foreach (FollowRow r in standing) items.Add(new RowItem { X = r.X, W = r.W, Panel = r.V.Status });
                 StableSort(items, (a, b) => a.X.CompareTo(b.X));
                 SpreadRow(items, lo, hi, lefts);
@@ -721,7 +740,7 @@ namespace Trial.Battle
             }
             else
             {
-                SetTarget(_player, HudUtil.Clamp(o.PlayerX - StatusPanelLayout.PlayerWidth / 2f, lo, hi - StatusPanelLayout.PlayerWidth));
+                SetTarget(_player, HudUtil.Clamp(o.PlayerX - PlayerW / 2f, lo, hi - PlayerW));
             }
             // Review 17 (one enemy fell while another stood: the hero's 300 px panel slid back under the hero, into the fallen
             // hound's place, and the grey panel gave its place up for the rest of the fight though nobody stood on its cell): the
@@ -732,7 +751,7 @@ namespace Trial.Battle
             if (fallen.Count > 0 && standing.Count > 0)
             {
                 items.Clear();
-                items.Add(new RowItem { X = o.PlayerX, W = StatusPanelLayout.PlayerWidth, Panel = _player, Keep = true });
+                items.Add(new RowItem { X = o.PlayerX, W = PlayerW, Panel = _player, Keep = true });
                 foreach (FollowRow r in standing) items.Add(new RowItem { X = r.X, W = r.W, Panel = r.V.Status, Keep = true });
                 foreach (FollowRow r in fallen) items.Add(new RowItem { X = r.X, W = r.W, Panel = r.V.Status, Keep = false });
                 StableSort(items, (a, b) => a.X.CompareTo(b.X));
@@ -820,9 +839,6 @@ namespace Trial.Battle
                     spread.Add(HudUtil.Clamp(r.OmenX - HudOmenBadge.BadgeW / 2f, badgeLo, badgeHi - HudOmenBadge.BadgeW));
             }
             float slideShare = (float)(1.0 - Math.Exp(-3.0 * speed * _dtReal / BadgeSlideMs));
-            // Review 19: with a drawer open the row has less room (the trio beside the journal); its badges may slide twice as far
-            // apart, so none covers its neighbour.
-            float slideMax = journalEdge != null || _piles.Open ? BadgeSlideMax * 2f : BadgeSlideMax;
             float liftShare = (float)(1.0 - Math.Exp(-3.0 * speed * _dtReal / OmenLiftMs));
             for (int i = 0; i < badgeRows.Count; i++)
             {
@@ -831,7 +847,7 @@ namespace Trial.Battle
                 // KeepX's own shift at the screen's (or an open drawer's) edge, and the row's slide apart (at most 75 px) from there.
                 float edgeFree = HudUtil.Clamp(home, badgeLo, badgeHi - HudOmenBadge.BadgeW) - home;
                 float baseLeft = home + edgeFree;
-                float off = (_multi ? HudUtil.Clamp(spread[i], baseLeft - slideMax, baseLeft + slideMax) : spread[i]) - baseLeft;
+                float off = (_multi ? HudUtil.Clamp(spread[i], baseLeft - BadgeSlideMax, baseLeft + BadgeSlideMax) : spread[i]) - baseLeft;
                 EnemyView v = r.V;
                 v.BadgeOff = snap || v.BadgeOff == null || Math.Abs(off - v.BadgeOff.Value) < 0.25f
                     ? off
@@ -1057,7 +1073,7 @@ namespace Trial.Battle
         public IOmenFacade Omen => _omen;
 
         /// <summary>
-        /// An omen shown mid-event (OmenShow, before the event's frame is applied): enemy `unit`'s badge takes its swatch and its
+        /// An omen shown mid-event (OmenShow, before the event's frame is applied): enemy `unit`'s badge takes its
         /// move arrow from `frame` (the event's After), so the badge pops in as that frame will leave it.
         /// </summary>
         // js: scenes/battle/hud.js:560
@@ -1071,7 +1087,6 @@ namespace Trial.Battle
             EnemyEntry e = list[at];
             if (!_enemies.TryGetValue(e.Unit, out EnemyView v)) return;
             v.Omen.SetMoveDir(MoveDirOf(frame, e));
-            v.Omen.SetSwatchShown(SwatchesOf(frame), AimsOf(frame, e), e.Share != null ? e.Share.StripeDirection : 0);
         }
 
         /// <summary>The badge of enemy `unit` (Cue.Unit, the index in DepictionFrame.Enemies); the leader's when unknown.</summary>
@@ -1090,6 +1105,7 @@ namespace Trial.Battle
 
         // js: scenes/battle/hud.js:575
         public IHudStamina Stamina => _stamina;
+        public IHudItems Items => _items;
 
         // js: scenes/battle/hud.js:580
         public void SetEnemyTurn(bool on) => _endTurn.SetEnemyTurn(on);
@@ -1112,6 +1128,8 @@ namespace Trial.Battle
 
         /// <summary>§2.5 / §5.18 順 6 (review 21): a chain's next fight opens with 「n 戦目」 and its enemy's name over the dark board.</summary>
         // js: scenes/battle/hud.js:590
+        public Promise EliteBanner(string kicker, string name) => HudChrome.PlayEliteBanner(_env, kicker, name);
+
         public Promise ChainBanner(string title, string name, float scale, Action onOut) =>
             _chainBanner.Play(title, name, scale, onOut == null ? (Action<float>)null : _ => onOut());
 
@@ -1213,15 +1231,15 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:641
         public Promise LossInk(string word, float inkMs, float wordMs) => _lossInk.Show(word, inkMs, wordMs);
 
-        /// <summary>The speed the settings hold now, in the band's speed button (its word is HeaderBand.SpeedLabel's).</summary>
-        // js: scenes/battle/hud.js:642
-        // label is BattleSpeed.Label alone (「×1.25」) and the band's word is 「速さ ×1.25」, so the step is read from the same
-        // settings the player read it from and HeaderBand composes the word; chevrons have no place on the band's fixed icon.
-        public void Speed(string label, int chevrons) => _header.SetSpeed(HeaderBand.SpeedLabel(SpeedStepNow()));
+        public Promise FallCurtain(FallTold told, bool atOnce, Action onWord, Action onButton) => _fall.Fall(told, atOnce, onWord, onButton);
 
-        /// <summary>The battle's own switches (the speed, the settings) take a press or not: off once it is over.</summary>
+        public void HurryFall() => _fall.Hurry();
+
+        public Promise FallLeave(bool atOnce) => _fall.Leave(atOnce);
+
+        /// <summary>The owned cards, the map and the settings take a press or not: off once the battle is over.</summary>
         // js: scenes/battle/hud.js:644
-        public void SetSpeedVisible(bool on)
+        public void SetSwitches(bool on)
         {
             _switchesOn = on;
             ShowSwitches();
@@ -1255,13 +1273,16 @@ namespace Trial.Battle
             if (!_env.ContextPinned && _tip.Pinned) _tip.Unpin();
         }
 
-        /// <summary>Hovering an omen badge keeps only that enemy's aimed cells (battle_ui_ux_v2 §2.2.2): opts.OnOmenHover(unit / −1).</summary>
+        /// <summary>
+        /// The omen under the pointer opens its 説明パネル (<see cref="SyncOmenTip"/>), and with several enemies keeps only that
+        /// enemy's aimed cells (battle_ui_ux_v2 §2.2.2): opts.OnOmenHover(unit / −1).
+        /// </summary>
         // js: scenes/battle/hud.js:440
         public void OnPointerMove(BattlePointer p)
         {
-            int found = -1;
+            EnemyView over = null;
             // e.target && env.root.contains(e.target): the pointer is over the scene, not an app overlay.
-            if (p != null && _multi && !p.Outside)
+            if (p != null && !p.Outside)
             {
                 float x = p.X, y = p.Y;
                 foreach (EnemyView v in _order)
@@ -1270,15 +1291,103 @@ namespace Trial.Battle
                     StageBox b = v.Omen.Box();
                     if (x >= b.X && x <= b.X + b.W && y >= b.Y && y <= b.Y + b.H)
                     {
-                        found = v.Unit;
+                        over = v;
                         break;
                     }
                 }
             }
+            _hoverOmen = over;
+            _pointer = p != null && !p.Outside ? new StagePoint(p.X, p.Y) : (StagePoint?)null;
+            SyncOmenTip();
+            SyncAimTip();
+            int found = _multi && over != null ? over.Unit : -1;
             if (found == _hoverUnit) return;
             _hoverUnit = found;
             _opts.OnOmenHover?.Invoke(found);
         }
+
+        /// <summary>
+        /// The hovered omen's 説明パネル, held to what the omen shows now: a new frame writes it again, an omen gone, a held card or
+        /// a pinned detail takes it away.
+        /// </summary>
+        private void SyncOmenTip()
+        {
+            OmenFrame o = _hoverOmen != null && _hoverOmen.Shown && !_env.Grabbing && !_tip.Pinned ? _hoverOmen.Omen.Showing : null;
+            if (o != null && (o.DetailLines == null || o.DetailLines.Count == 0)) o = null;
+            if (ReferenceEquals(o, _omenTipOf)) return;
+            _omenTipOf = o;
+            _tip.Hide(_omenTipOwner);
+            if (o == null) return;
+            var tip = new HudDetailTip(_env.Layer.Over, OmenPlace.DetailW, "ocbg-battle-omentip");
+            tip.Title(o.DetailTitle);
+            if (o.DetailTitle != o.KindLabel) tip.Aside(o.KindLabel);
+            var rows = new List<string>();
+            foreach (string line in o.DetailLines) rows.Add(HudDetailTip.Esc(line));
+            StageBox at = _hoverOmen.Omen.Box();
+            FigureGeom hero = _env.Geom.Figure?.Invoke(UnitSide.Player, -1);
+            _tip.Show(tip.Finish(rows), n =>
+            {
+                UiNode node = UiNode.Of(n);
+                float top = hero != null
+                    ? OmenPlace.DetailTop(at, node.H, hero.ArtX0, hero.ArtX1, hero.Top)
+                    : OmenPlace.DetailTop(at, node.H, 0f, 0f, 0f);
+                node.Place(OmenPlace.DetailLeft(at), top);
+            }, _omenTipOwner);
+        }
+
+        /// <summary>
+        /// The name of the enemy whose face on a cell is under the pointer, over that face. Asked every frame: the cells change
+        /// under a pointer that rests.
+        /// </summary>
+        private void SyncAimTip()
+        {
+            (int Unit, StageBox Box)? at = _pointer.HasValue && _hoverOmen == null && !_env.Grabbing && !_tip.Pinned
+                ? _opts.AimIconAt?.Invoke(_pointer.Value.X, _pointer.Value.Y) : null;
+            string name = at.HasValue && _enemies.TryGetValue(at.Value.Unit, out EnemyView v) ? v.Name : "";
+            (int, float)? of = name.Length > 0 ? (at.Value.Unit, at.Value.Box.X) : ((int, float)?)null;
+            if (Nullable.Equals(of, _aimTipOf)) return;
+            _aimTipOf = of;
+            _tip.Hide(_aimTipOwner);
+            if (of == null) return;
+            StageBox b = at.Value.Box;
+            _tip.Show(HudUtil.LineTip(name, _env.Layer.Over), n =>
+            {
+                UiNode node = UiNode.Of(n);
+                float left = HudUtil.Clamp(b.X + b.W / 2f - node.W / 2f, OmenPlace.DetailEdge, L.W - OmenPlace.DetailEdge - node.W);
+                node.Place(left, b.Y - AimTipGap - node.H);
+            }, _aimTipOwner);
+        }
+
+        private const float AimTipGap = 10f;
+
+        /// <summary>The command battle names the one body under the pointer, the nearest where two stand over each other.</summary>
+        private void SyncWho()
+        {
+            if (!_opts.Commands) return;
+            HudStatusPanel who = null;
+            float nearest = float.MaxValue;
+            void Ask(HudStatusPanel panel, UnitSide side, int unit)
+            {
+                FigureGeom g = panel.Shown ? _env.Geom.Figure?.Invoke(side, unit) : null;
+                if (g == null) return;
+                float x = panel.Left + panel.Width / 2f, off = Math.Abs(_pointer.Value.X - x), y = _pointer.Value.Y;
+                bool onBar = y > CommandRows.Top - 6f && y < CommandRows.Top + CommandRows.BarH + 4f && off < CameraCell / 2f;
+                bool onBody = y <= CommandRows.Top - 6f && y > L.FeetY - g.Height && off < Math.Max(CameraCell, g.Height * .6f) / 2f;
+                if (off >= nearest || !(onBar || onBody)) return;
+                (who, nearest) = (panel, off);
+            }
+            if (_pointer.HasValue && !_env.Grabbing && _hoverOmen == null)
+            {
+                Ask(_player, UnitSide.Player, -1);
+                foreach (EnemyView v in _order) if (v.Frame == null || !v.Frame.Down) Ask(v.Status, UnitSide.Enemy, v.Unit);
+            }
+            if (who == _named) return;
+            _named?.ShowWho(false);
+            _named = who;
+            _named?.ShowWho(true);
+        }
+
+        private HudStatusPanel _named;
 
         // js: scenes/battle/hud.js:649
         public void Destroy()
@@ -1292,12 +1401,14 @@ namespace Trial.Battle
             _piles.Destroy();
             _stances.Destroy();
             _stamina.Destroy();
+            _items.Destroy();
             _player.Destroy();
-            _played.Destroy();
+            _followUp.Destroy();
             _endTurn.Destroy();
             _header.Destroy();
             _result.Destroy();
             _lossInk.Destroy();
+            _fall.Destroy();
             _chainBanner.Destroy();
             foreach (RectTransform el in _flights) if (el) Ui.Remove(el);
             _flights.Clear();
@@ -1351,8 +1462,6 @@ namespace Trial.Battle
             // The slot at the end of `side`'s stance list (y 470, where a stance just put down goes; §5.11 順 1), or null when hidden.
             g.StanceSlot = side => StanceSlotBox(side);
             g.CoversPointer = pt => _piles.Covers(pt);
-            // The pile list drawer's right edge (stage px) as it slides in; 0 while closed (the guide line keeps right of it).
-            g.DrawerRight = () => _piles.DrawerRight();
         }
 
         // ---- the omen flight's copy of the badge (face.cloneNode(true)) ----------------------------------------------------

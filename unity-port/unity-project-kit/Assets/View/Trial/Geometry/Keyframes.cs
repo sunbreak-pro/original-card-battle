@@ -80,6 +80,9 @@ namespace Trial.Geometry
             ["ocbg-explore-ripple"] = "@keyframes ocbg-explore-ripple { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.55); } }",
             // explore.css:109
             ["ocbg-explore-breathe"] = "@keyframes ocbg-explore-breathe { 0%, 100% { opacity: .75; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.06); } }",
+            // the header band's lit button: the light behind its picture, and the picture
+            ["ocbg-header-glow"] = "@keyframes ocbg-header-glow { 0%, 100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.1); } }",
+            ["ocbg-header-lift"] = "@keyframes ocbg-header-lift { 0%, 100% { transform: none; } 50% { transform: translateY(-2px) scale(1.05); } }",
             // explore.css:112
             ["ocbg-explore-land"] = "@keyframes ocbg-explore-land { 0% { transform: scale(1.18, .84); } 60% { transform: scale(.96, 1.05); } 100% { transform: none; } }",
             // explore.css:225

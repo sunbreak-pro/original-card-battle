@@ -4,7 +4,7 @@
 // Positions come from the modules (env.Geom); how long an event holds the flow is EffectPlan's (HoldBeat waits each
 // step the plan lists, #495).
 //
-// Every state-changing call goes to ctx.Source itself (AdvanceAuto, EndTurn, TryPlay, TakeFreeStep), never to a kept
+// Every state-changing call goes to ctx.Source itself (AdvanceAuto, EndTurn, TryPlay, TakeFreeStep, UseItem), never to a kept
 // reference, so the save recorder that wraps the source sees it. The modules (hand / field / hud, docs/BATTLE_SCENE.md
 // §6, BattleContracts.cs) draw; this file decides what plays when.
 //
@@ -99,7 +99,7 @@ namespace Trial.Battle
     /// <summary>
     /// The scene's ctx (main.js hands it to mountBattleScene, BattleScene.js passes it to createPlayer): the source, the
     /// app's settings and sound, where the fight is, the chain, the journal, and the app's callbacks. The player reads
-    /// Source (live, at every call), Chain, Auto, OnFinished, OnError and OnSettingsChange; the rest is the scene's.
+    /// Source (live, at every call), Chain, Auto, OnFinished and OnError; the rest is the scene's.
     /// </summary>
     public sealed class BattleCtx
     {
@@ -127,8 +127,6 @@ namespace Trial.Battle
         public bool SettingsInBattle;
         /// <summary>ctx.onSettings().</summary>
         public Action OnSettings;
-        /// <summary>ctx.onSettingsChange(settings): the speed switch changed settings.Speed in place.</summary>
-        public Action<IBattleSettings> OnSettingsChange;
         /// <summary>ctx.onError(err): the source threw; the battle stopped (halted).</summary>
         public Action<Exception> OnError;
         /// <summary>ctx.onFinished(): the result has been read; called exactly once.</summary>
@@ -140,6 +138,10 @@ namespace Trial.Battle
         /// as the win result card is built; null or empty for none.
         /// </summary>
         public Func<IReadOnlyList<Trial.Bridge.RaisedCard>> RaisedOnWin;
+        /// <summary>A loss ends under the falling dark with these words (FallShow); null: the JS's ink and result paper.</summary>
+        public FallTold Fall;
+        /// <summary>Stops the fight's music, so that the boss's win sound is heard alone; null: it plays on.</summary>
+        public Action HushMusic;
     }
 
     /// <summary>scenes/battle/player.js createPlayer(env, view, ctx).</summary>
@@ -159,19 +161,11 @@ namespace Trial.Battle
         /// </summary>
         private const float FloatOverFeet = 16f; // js: scenes/battle/player.js:43
 
-        /// <summary>
-        /// A blow Guard took part of (battle_ui_ux_v2 §5.6 順 2〜3): the "Guard −n" tag and the HP number rise side by side,
-        /// this far apart, the pair centred on the chest — the tag on the side the blow came from, the HP number on the
-        /// figure's back (review 17).
-        /// </summary>
-        private const float HpBesideGuardGap = 24f; // js: scenes/battle/player.js:52
-
-        private const float StageEdge = 16f; // js: scenes/battle/player.js:53
 
         /// <summary>
-        /// The core's numbers player.js reads off BattleCore's Constants (FragileMult, EmpowerMult, HeavyBlowPower) for its
+        /// The core's numbers player.js reads off BattleCore's Constants (FragileMult, EmpowerMult) for its
         /// scene texts. The View rules boundary keeps BattleCore's rule classes out of every View file outside a Bridge
-        /// folder, and no bridge hands these three out yet, so they are copied here; the flow tests pin them to the core's
+        /// folder, and no bridge hands these two out yet, so they are copied here; the flow tests pin them to the core's
         /// (a bridge accessor is asked for in the hand-over, after which these read it).
         /// </summary>
         public static class CoreNumbers
@@ -180,8 +174,6 @@ namespace Trial.Battle
             public const double FragileMult = 1.5;
             /// <summary>Constants.EmpowerMult (§5.1).</summary>
             public const double EmpowerMult = 1.5;
-            /// <summary>Constants.HeavyBlowPower (重撃's +6).</summary>
-            public const int HeavyBlowPower = 6;
         }
 
         /// <summary>
@@ -202,9 +194,6 @@ namespace Trial.Battle
         /// <summary>scene text (§5.7 順 9): the grey word for a step that moved no cell with no line of its own.</summary>
         public const string FreeStepStuck = "動けず"; // js: scenes/battle/player.js:67
 
-        /// <summary>scene text (§3.5, review 16): the refusal line for a card pressed while the pile list is open.</summary>
-        public const string DrawerGuide = "一覧を閉じるとプレイできます（Esc）"; // js: scenes/battle/player.js:73
-
         /// <summary>scene text (§2.4 / §3.5, review 17): the guide and the refusal line while the journal is open.</summary>
         public const string JournalGuide = "手記を閉じるとプレイできます（Esc）"; // js: scenes/battle/player.js:79
 
@@ -215,9 +204,6 @@ namespace Trial.Battle
         /// <summary>§5.7 順 7 (review 19): the event CoreScriptWriter.OpenIfBoundary opens for a player shoved into the end of the line.</summary>
         public const string WallTitle = "壁に当たる"; // js: scenes/battle/player.js:90
 
-        /// <summary>scene text (§5.0 「−3 壁」): the side label of a wall's number.</summary>
-        public const string WallSide = "壁"; // js: scenes/battle/player.js:92
-
         /// <summary>§5.7 順 7: the edge the pushed figure hit lights for this long (nominal ms).</summary>
         private const float WallEdgeMs = 80f; // js: scenes/battle/player.js:94
 
@@ -225,58 +211,12 @@ namespace Trial.Battle
         private const string StanceLine = "構え"; // js: scenes/battle/player.js:99
         private const string StanceSetPrefix = "構え・"; // js: scenes/battle/player.js:100
 
-        /// <summary>
-        /// battle_ui_ux_v2 §5.9 順 1 / 順 12 (review 21): a fired trait's condition is named by one word. The lamp word's head
-        /// → the condition's name. `\d` is JS's ASCII digit; JS's `.` stops at every line terminator and its `$` (no m flag)
-        /// is the end of the input only (.NET's `$` also matches before a final \n), so `(.+)$` is written out.
-        /// </summary>
-        // js: scenes/battle/player.js:106
-        private static readonly (Regex Re, Func<Match, string> Name)[] ConditionNames =
-        {
-            (new Regex("^間合い", RegexOptions.CultureInvariant), m => "間合い"),
-            (new Regex("^残[0-9]", RegexOptions.CultureInvariant), m => "温存"),
-            (new Regex("^連動", RegexOptions.CultureInvariant), m => "連動"),
-            (new Regex("^予兆", RegexOptions.CultureInvariant), m => "予兆"),
-            (new Regex(@"^相手([^\n\r\u2028\u2029]+)\z", RegexOptions.CultureInvariant), m => m.Groups[1].Value + "中"),
-            (new Regex(@"^自分([^\n\r\u2028\u2029]+)\z", RegexOptions.CultureInvariant), m => m.Groups[1].Value + "中"),
-        };
-
-        /// <summary>conditionName(word): the lamp word's head → the condition's one-word name (「間合い0」→「間合い」, 「残4」→「温存」).</summary>
-        // js: scenes/battle/player.js:114
-        public static string ConditionName(string word)
-        {
-            foreach (var (re, name) in ConditionNames)
-            {
-                Match m = re.Match(word);
-                if (m.Success) return name(m);
-            }
-            return word;
-        }
-
-        /// <summary>§5.0 / §5.9 順 9 「主数字に「+6 重撃」」: the trait effects named rather than counted carry their own word.</summary>
-        // js: scenes/battle/player.js:125
-        private static readonly Dictionary<string, Func<string>> NamedEffects = new Dictionary<string, Func<string>>(StringComparer.Ordinal)
-        {
-            ["重撃"] = () => "+" + Str(CoreNumbers.HeavyBlowPower) + " 重撃",
-            ["転換"] = () => "転換",
-            ["追撃"] = () => "追撃",
-        };
-
-        /// <summary>§5.0 「−12 ×1.5 脆化」, §5.10 強化 (review 21): the multiplier a blow carried; the factors are the core's.</summary>
-        private static readonly string FragileWord = BattleCore.EnumTokens.ToLabel(BattleCore.StatusKind.Fragile); // js: scenes/battle/player.js:131
         private static readonly string EmpowerWord = BattleCore.EnumTokens.ToLabel(BattleCore.StatusKind.Empower); // js: scenes/battle/player.js:132
-
-        // js: scenes/battle/player.js:133
-        private static readonly Dictionary<string, string> MultLabel = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [FragileWord] = "×" + CoreNumbers.FragileMult.ToString(CultureInfo.InvariantCulture) + " " + FragileWord,
-            [EmpowerWord] = "×" + CoreNumbers.EmpowerMult.ToString(CultureInfo.InvariantCulture) + " " + EmpowerWord,
-        };
 
         /// <summary>scene text (§5.7 順 6 「押し出し」「引き寄せ」): the muted word over a figure pulled toward the other side.</summary>
         public const string PulledWord = "引き寄せ"; // js: scenes/battle/player.js:138
 
-        /// <summary>§5.0: the floating HP loss carries its sign, the typographic minus (「−18」).</summary>
+        /// <summary>The typographic minus of the log's lines (「HP −18」).</summary>
         public const string Minus = "−"; // js: scenes/battle/player.js:140
 
         /// <summary>§5.12 順 5 (review 21): a held action's second blow follows this long after the first one's beats.</summary>
@@ -290,7 +230,7 @@ namespace Trial.Battle
             public const string EnemyTurn = "— 敵の番 —";
             public static string Mine(string title) => "自分: " + title;
             public static string Foe(string who, string title) => who + ": " + title;
-            public static string Trait(string text) => "　特性: " + text;
+            public static string Fired(string text) => "　条件の効果: " + text;
             public static string Status(string who, string text, int stacks) =>
                 "　" + (!string.IsNullOrEmpty(who) ? who + " " : "") + "状態: " + text + (stacks > 0 ? " " + Str(stacks) : " 消えた");
             public static string Stance(string name, int count) => "　スタンス: " + name + (count > 1 ? "（" + Str(count) + " つ目）" : "");
@@ -353,8 +293,8 @@ namespace Trial.Battle
             public static string FellAt(BattleChain chain, int layer) =>
                 chain != null && chain.Total > 1 ? Str(chain.Index) + " 戦目で倒れた" : "第 " + Str(layer) + " 層で倒れた";
             public static string HpLeft(int hp, int max) => "残 HP " + Str(hp) + " / " + Str(max);
-            public const string PlayedHead = "出した札";
-            public static string Traits(int n) => "特性の発動 " + Str(n) + " 回";
+            public const string PlayedHead = "出した札", UsedHead = "使った技";
+            public static string Fired(int n) => "条件の効果 " + Str(n) + " 回";
             public static string Turns(int n) => Str(n) + " ターン戦った";
             public const string ToJournal = "手記へ";
             public static string Beat(string names) => !string.IsNullOrEmpty(names) ? names + "を倒した。" : "敵を倒した。";
@@ -397,6 +337,22 @@ namespace Trial.Battle
 
         /// <summary>sound.md: the hit sound of a blow by its system (打 for pushes and pulls).</summary>
         // js: scenes/battle/player.js:204
+        /// <summary>What the enemy's action is for the body that does it: its cues say whom it reaches when it is no attack.</summary>
+        private static EnemyDeed DeedOf(DepictionEvent ev, StrikeSystem system)
+        {
+            if (ev.SelfDestruct) return EnemyDeed.Burst;
+            if (ev.Fuse) return EnemyDeed.Fuse;
+            if (ev.ActionId == "load") return EnemyDeed.Load;
+            if (system != StrikeSystem.Shield && system != StrikeSystem.Step) return EnemyDeed.Blow;
+            var deed = EnemyDeed.Cast;
+            foreach (Cue c in ev.Cues)
+            {
+                if (c.Kind == CueKind.StatusChange && c.Target == UnitSide.Player) return EnemyDeed.Hex;
+                if (c.Kind == CueKind.RangeSwitch) deed = EnemyDeed.Walk;
+            }
+            return deed;
+        }
+
         private static string HitSound(StrikeSystem system)
         {
             switch (system)
@@ -414,30 +370,11 @@ namespace Trial.Battle
 
         // ---- private records ------------------------------------------------------------------------
 
-        /// <summary>pendingSide: the side label waiting for this event's next number, and the TraitFire it came from.</summary>
-        private sealed class PendingSide
-        {
-            public string Text = "";
-            public string Kind = "none";
-            public UnitSide Side;
-            public int Unit = -1;
-        }
-
-        /// <summary>heldEnd / carried: an enemy action held across its events — { unit, title, side }.</summary>
+        /// <summary>heldEnd / carried: an enemy action held across its events — { unit, title }.</summary>
         private sealed class HeldAction
         {
             public int Unit = -1;
             public string Title = "";
-            public PendingSide Side;
-        }
-
-        /// <summary>guardTag: the last "Guard −n" tag raised — { side, unit, away, span }.</summary>
-        private sealed class GuardTag
-        {
-            public UnitSide Side;
-            public int Unit = -1;
-            public int Away;
-            public FloatSpan Span;
         }
 
         /// <summary>wallOf's answer: { dir }.</summary>
@@ -445,26 +382,6 @@ namespace Trial.Battle
         {
             public readonly int Dir;
             public Wall(int dir) { Dir = dir; }
-        }
-
-        /// <summary>traitOf's answer: { condition, effect, side, kind }.</summary>
-        private sealed class TraitInfo
-        {
-            public string Condition = "";
-            public string Effect = "";
-            public string Side = "";
-            public string Kind = "none";
-        }
-
-        /// <summary>One blow of multLabelsOf.</summary>
-        private sealed class BlowGroup
-        {
-            public int At;
-            public int End;
-            public Cue Slash;
-            public Cue Number;
-            public bool Fragile;
-            public bool Empower;
         }
 
         /// <summary>freeStep: { ways } while 俊敏's choice waits.</summary>
@@ -575,13 +492,9 @@ namespace Trial.Battle
         private int _acceptedPlays;
         /// <summary>The enemy whose phase played last in this enemy turn (several enemies: the 600 ms pause, §3.11).</summary>
         private int? _lastEnemyUnit;
-        /// <summary>The last "Guard −n" tag raised (the HP number lines up with it).</summary>
-        private GuardTag _guardTag;
         private readonly ListenerSet<Action> _eventEndListeners = new ListenerSet<Action>();
         private int _eventEnds;
         private bool _afterWaiting;
-        /// <summary>§5.0 / §5.9 (review 19): the side label the next number of this event carries.</summary>
-        private PendingSide _pendingSide;
         /// <summary>§5.12 (review 21): an enemy action's last beats held until the next event shows whether it goes on.</summary>
         private HeldAction _heldEnd;
         /// <summary>The held action the event playing now goes on with (its step in is not taken again), or null.</summary>
@@ -592,15 +505,14 @@ namespace Trial.Battle
         private readonly List<string> _log = new List<string>();
         /// <summary>What the battle played, for the result screen (§2.5): cards by CardKind, traits fired.</summary>
         private readonly Dictionary<CardKind, int> _tallyPlayed = new Dictionary<CardKind, int>();
-        private int _tallyTraits;
+        private int _tallyFired;
         /// <summary>The end-turn mash window (real ms, review fixes 16 / 17 / 21).</summary>
         private float _mashUntil;
         private float _lastPressAt = float.NegativeInfinity;
         private float _turnOpenedAt = float.NegativeInfinity;
         private float _askedAt = float.NegativeInfinity;
+        private int _playerCell;
         private bool _turnStarted;
-        /// <summary>The multiplier label of each blow of the event playing, by the cue whose number shows it.</summary>
-        private Dictionary<Cue, string> _multLabels = new Dictionary<Cue, string>();
         private bool _snapPanels = true;
         private string _nothingKey = "";
         private string _refusalCause;
@@ -673,6 +585,10 @@ namespace Trial.Battle
             };
         }
 
+        private bool WithCommands => (_ctx.Source as ITrialSource)?.Commands != null;
+
+        /// <summary>The technique or the chain whose event is being played, or null.</summary>
+        private TechniqueVoice _voice;
         private IDepictionSource Src => _ctx.Source; // js: scenes/battle/player.js:271
         private DepictionFrame FrameNow => Src.Frame; // js: scenes/battle/player.js:272
         private float Ms(EffectId id) => _switches.Ms(id); // js: scenes/battle/player.js:220
@@ -785,6 +701,14 @@ namespace Trial.Battle
         }
 
         /// <summary>
+        /// Only a layer's boss has a win sound (battle-visual-v1 §4.15). A chain's music starts once for all its fights, so the
+        /// sound waits for the last one; a practice fight (Fall.Light) beats only a shade.
+        /// </summary>
+        private bool BossBeaten => _ctx.NodeKind == BattleNodeKind.Boss && (_ctx.Chain == null || _ctx.Chain.Index >= _ctx.Chain.Total) && !(_ctx.Fall != null && _ctx.Fall.Light);
+
+        private void Sfx(RecordedSound sound) => Sfx(sound.Name, 0f, sound.Gain);
+
+        /// <summary>
         /// A result sound inside the event's two-sound budget. `essential`: the blow's system hit, the body's hit, the Guard's
         /// block or break; anything else plays only on a slot those do not need.
         /// </summary>
@@ -795,7 +719,9 @@ namespace Trial.Battle
             if (essential) _essentialLeft = Math.Max(0, _essentialLeft - 1);
             else if (_budget - _essentialLeft <= 0) return;
             _budget -= 1;
-            Sfx(name);
+            RecordedSound recorded = WithCommands ? TechniqueSounds.InsteadOf(name) : default;
+            if (recorded.Name != null) Sfx(recorded);
+            else Sfx(name);
         }
 
         /// <summary>How many essential sounds `ev`'s cues will ask for (the same choices PlayCue makes).</summary>
@@ -856,7 +782,7 @@ namespace Trial.Battle
         private void FloatEffect(EffectId id, StagePoint at, string text, FxRole role, float size, FloatOpts o)
         {
             if (!_switches.IsOn(id)) return;
-            Safe(() => _field.FloatText(at, text, role, size, o)).Forget();
+            Safe(() => _field.FloatText(_field.Seen(at), text, role, size, o)).Forget();
         }
 
         /// <summary>Scene addition (review): a float stops 8 px under every omen badge standing over its path.</summary>
@@ -889,8 +815,8 @@ namespace Trial.Battle
             if (o == null) return new FloatOpts();
             return new FloatOpts
             {
-                Rise = o.Rise, Struck = o.Struck, Plain = o.Plain, Side = o.Side, Track = o.Track, Avoid = o.Avoid, AvoidGap = o.AvoidGap,
-                Lowest = o.Lowest, Anchor = o.Anchor, FollowY = o.FollowY, FollowRise = o.FollowRise, OnPlaced = o.OnPlaced,
+                Rise = o.Rise, Struck = o.Struck, Plain = o.Plain, Track = o.Track, Avoid = o.Avoid, AvoidGap = o.AvoidGap,
+                Lowest = o.Lowest, Icon = o.Icon,
             };
         }
 
@@ -901,7 +827,7 @@ namespace Trial.Battle
             return () =>
             {
                 FigureGeom g = Figure(side, unit);
-                return g != null ? g.X : (float?)null;
+                return g != null ? _field.Seen(new StagePoint(g.X, g.Chest.Y)).X : (float?)null;
             };
         }
 
@@ -910,14 +836,15 @@ namespace Trial.Battle
         private StagePoint PileMiddle(PileKind kind) => _env.Geom.PileMiddle != null ? _env.Geom.PileMiddle(kind) : default;
 
         // js: scenes/battle/player.js:443
+        private CutRun _run;
+
         private void BeginPlan(DepictionEvent ev)
         {
             _planned = new List<EffectStep>(EffectPlan.StepsOf(ev));
+            _run = CutRun.Of(ev);
             _plannedEvent = ev;
             _budget = 2;
             _essentialLeft = Math.Min(_budget, EssentialSoundsOf(ev));
-            _pendingSide = null;
-            _multLabels = MultLabelsOf(ev);
             LogEvent(ev);
         }
 
@@ -936,7 +863,7 @@ namespace Trial.Battle
             // Review 21: the writer's turn-start beat of an enemy is titled 敵の番 — no action of its own, so no heading.
             else if (ev.Kind == DepictionEventKind.EnemyAction && !string.IsNullOrEmpty(ev.Title) && ev.Title != DepictionText.EnemyTurn)
                 lines.Add(LogText.Foe(LogWho(UnitSide.Enemy, UnitOf(ev), ev.After), ev.Title));
-            else if ((ev.Kind == DepictionEventKind.PlayCard || ev.Kind == DepictionEventKind.FreeStep) && !string.IsNullOrEmpty(ev.Title))
+            else if ((ev.Kind == DepictionEventKind.PlayCard || ev.Kind == DepictionEventKind.Chain || ev.Kind == DepictionEventKind.FreeStep || ev.Kind == DepictionEventKind.ItemUse) && !string.IsNullOrEmpty(ev.Title))
                 lines.Add(LogText.Mine(ev.Title));
             // Unity: the JS has no parasites (battle_core_v4 §7.5). The beat has no cue, so its title is the whole line.
             else if (ev.Kind == DepictionEventKind.Emerge) lines.Add(ev.Title);
@@ -971,12 +898,7 @@ namespace Trial.Battle
                             lines.Add(LogText.Stance(name, StanceCount(ev.After, c, name)));
                         }
                         else if (MoveBlockedLines.Contains(text) || text.StartsWith(StanceLine, StringComparison.Ordinal)) lines.Add("　" + text);
-                        else
-                        {
-                            // §5.9 (review 21): the condition by its name, as the floats say it (「特性: 温存 Guard+3」, not 「残4」).
-                            TraitInfo tr = TraitOf(ev, c);
-                            lines.Add(LogText.Trait(tr != null && tr.Condition.Length > 0 ? tr.Condition + " " + tr.Effect : text));
-                        }
+                        else lines.Add(LogText.Fired(text));
                         break;
                     case CueKind.StatusChange:
                         lines.Add(LogText.Status(c.Target == UnitSide.Enemy ? who : "", text, c.StacksAfter));
@@ -1010,8 +932,8 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// Review 21: who a log line is about — 自分, or with one enemy 敵; with two or three each enemy by its roster name,
-        /// with its hatch glyph (／＼｜) when another enemy of the fight bears the same name.
+        /// Review 21: who a log line is about — 自分, or with one enemy 敵; with two or three each enemy by its name
+        /// in the battle (EnemyNames).
         /// </summary>
         // js: scenes/battle/player.js:515
         private string LogWho(UnitSide side, int unit, DepictionFrame frame)
@@ -1019,13 +941,8 @@ namespace Trial.Battle
             if (side != UnitSide.Enemy) return LogWhoOf(side);
             IReadOnlyList<EnemyFrame> list = EnemyShares(frame ?? FrameNow);
             if (list.Count < 2) return LogWhoOf(UnitSide.Enemy);
-            EnemyFrame uf = unit >= 0 && unit < list.Count ? list[unit] : null;
-            string name = uf != null ? BattleLayout.EnemyNameOf(uf.Unit.ArtId) : "";
-            if (string.IsNullOrEmpty(name)) return LogWhoOf(UnitSide.Enemy);
-            bool twin = false;
-            for (int k = 0; k < list.Count; k++)
-                if (k != unit && BattleLayout.EnemyNameOf(list[k].Unit.ArtId) == name) { twin = true; break; }
-            return twin ? name + BattleLayout.HatchGlyph(uf.StripeDirection) : name;
+            string name = unit >= 0 && unit < list.Count ? EnemyNames.Of(list.Select(e => e.Unit.ArtId).ToList())[unit] : "";
+            return string.IsNullOrEmpty(name) ? LogWhoOf(UnitSide.Enemy) : name;
         }
 
         /// <summary>How many of stance `name` the unit a cue is about holds in `frame` (its StanceRow.Count; 1 when unknown).</summary>
@@ -1056,7 +973,7 @@ namespace Trial.Battle
         {
             if (ev == null || (cue.Kind != CueKind.Hit && cue.Kind != CueKind.GuardBlock)) return null;
             if (ev.Kind == DepictionEventKind.EnemyAction && ev.Title == WallTitle && cue.Target == UnitSide.Player) return new Wall(-1);
-            if (ev.Kind != DepictionEventKind.PlayCard || cue.Target != UnitSide.Enemy) return null;
+            if ((ev.Kind != DepictionEventKind.PlayCard && ev.Kind != DepictionEventKind.Chain) || cue.Target != UnitSide.Enemy) return null;
             int i = ev.Cues.IndexOf(cue);
             Cue push = null;
             for (int j = 0; j < i; j++)
@@ -1067,93 +984,6 @@ namespace Trial.Battle
             if (push == null) return null;
             bool pulls = _eventFace != null && _eventFace.Values != null && _eventFace.Values.Any(v => v.Kind == CardValueKind.Pull);
             return new Wall(pulls ? -1 : 1);
-        }
-
-        /// <summary>
-        /// The side label waiting for this event's next number, taken by the float that shows it (§5.0 主数字 + 脇ラベル), and
-        /// after it the multiplier the blow `cue` carried (「−18 +5 間合い ×1.5 強化」).
-        /// </summary>
-        // js: scenes/battle/player.js:554
-        private string TakeSide(string kind, Cue cue = null)
-        {
-            string text = "";
-            if (_pendingSide != null && (_pendingSide.Kind == kind || _pendingSide.Kind == "any"))
-            {
-                text = _pendingSide.Text;
-                _pendingSide = null;
-            }
-            string mult = cue != null && _multLabels.TryGetValue(cue, out string m) ? m : "";
-            return !string.IsNullOrEmpty(mult) ? (!string.IsNullOrEmpty(text) ? text + " " + mult : mult) : text;
-        }
-
-        /// <summary>
-        /// §5.0 / §5.6 順 7 / §5.10 (review 21): which blows of `ev` carried a status multiplier, from the event's own cues;
-        /// keyed by the cue whose number the blow shows (its Hit, else its GuardBlock, else its Slash with a settled HP).
-        /// </summary>
-        // js: scenes/battle/player.js:572
-        private static Dictionary<Cue, string> MultLabelsOf(DepictionEvent ev)
-        {
-            var map = new Dictionary<Cue, string>();
-            if (ev == null || ev.Cues == null) return map;
-            var groups = new List<BlowGroup>();
-            for (int i = 0; i < ev.Cues.Count; i++)
-            {
-                Cue c = ev.Cues[i];
-                if (c.Kind == CueKind.Slash)
-                {
-                    groups.Add(new BlowGroup { At = i, End = i, Slash = c, Number = c.HpAfter != Unchanged ? c : null });
-                }
-                else if ((c.Kind == CueKind.GuardBlock || c.Kind == CueKind.Hit) && groups.Count > 0)
-                {
-                    BlowGroup g = groups[groups.Count - 1];
-                    if (g.End == i - 1 && g.Slash.Target == c.Target && UnitOf(g.Slash) == UnitOf(c))
-                    {
-                        g.End = i;
-                        g.Number = c;
-                    }
-                }
-            }
-            if (groups.Count == 0) return map;
-            bool SameUnit(UnitSide side, Cue a, Cue b) => side == UnitSide.Player || UnitOf(a) == UnitOf(b);
-            for (int i = 0; i < ev.Cues.Count; i++)
-            {
-                Cue c = ev.Cues[i];
-                if (c.Kind != CueKind.StatusChange || !(c.Amount < 0)) continue;
-                string word = c.Text ?? "";
-                bool fragile = word == FragileWord;
-                if (!fragile && word != EmpowerWord) continue;
-                List<BlowGroup> fits = groups.Where(g => (fragile ? g.Slash.Target : EffectPlan.AttackerOf(g.Slash)) == c.Target && SameUnit(c.Target, g.Slash, c)).ToList();
-                List<BlowGroup> before = fits.Where(g => g.At < i).ToList();
-                int at = i;
-                BlowGroup hit = before.Count > 0 ? before[before.Count - 1] : fits.FirstOrDefault(x => x.At > at);
-                if (hit == null) continue;
-                if (fragile) hit.Fragile = true;
-                else hit.Empower = true;
-            }
-            foreach (BlowGroup g in groups)
-            {
-                if (g.Number == null || (!g.Fragile && !g.Empower)) continue;
-                map[g.Number] = MultLabel[g.Fragile ? FragileWord : EmpowerWord];
-            }
-            return map;
-        }
-
-        /// <summary>
-        /// The event is over and its fired trait's label found no number to stand beside: it rises alone, a word on the
-        /// chest's path, as 「動けず」 does (§5.0's examples).
-        /// </summary>
-        // js: scenes/battle/player.js:607
-        private void FlushSide()
-        {
-            PendingSide p = _pendingSide;
-            _pendingSide = null;
-            if (p == null) return;
-            // A blow that found nobody (空振り, §5.8) added nothing: its bonus is struck off with it, and no label rises.
-            if (_plannedEvent != null && _plannedEvent.Cues.Any(c => c.Kind == CueKind.SideBonusMiss)) return;
-            FigureGeom g = Figure(p.Side, p.Unit);
-            if (g == null) return;
-            Unawaited(_field.FloatText(new StagePoint(g.Chest.X, g.Chest.Y), p.Text, p.Side == UnitSide.Player ? FxRole.Warm : FxRole.Ink, 32,
-                UnderBadges(new FloatOpts { Plain = true, Rise = Math.Max(0f, g.Chest.Y - g.Head.Y), Track = TrackOf(p.Side, p.Unit) })));
         }
 
         // js: scenes/battle/player.js:619
@@ -1231,6 +1061,7 @@ namespace Trial.Battle
         private void ApplyFrame(DepictionFrame frame, bool first = false)
         {
             if (frame == null) return;
+            _playerCell = frame.Floor != null ? frame.Floor.PlayerCell : 0;
             // Review 21 (§5.12): while an action is held across its events, its badge keeps the omen it acts on.
             HeldAction held = _heldEnd ?? _carried;
             _hud.ApplyFrame(frame, first, held != null ? held.Unit : -1);
@@ -1359,7 +1190,7 @@ namespace Trial.Battle
                 _lineShown = face != null;
                 _field.ShowLine(_lineShown);
             }
-            if (face == null || face.Aim != CardAim.Single) face = null;
+            if (!LandsOnEnemy(face)) face = null;
             if (face == _reachFor) return;
             _reachFor = face;
             if (face != null) _field.ShowReach((IReadOnlyList<int>)face.ReachCells ?? Array.Empty<int>());
@@ -1554,7 +1385,7 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// The held action ends (review 21): its side label rises if no number took it, its badge is spent and it steps back
+        /// The held action ends (review 21): its badge is spent and it steps back
         /// home — the OmenSpend and EnemyReturn beats its blow's event left out (Hit), as long as they would have held there.
         /// </summary>
         // js: scenes/battle/player.js:937
@@ -1564,11 +1395,6 @@ namespace Trial.Battle
             _heldEnd = null;
             _carried = null;
             if (h == null) return;
-            if (h.Side != null)
-            {
-                _pendingSide = h.Side;
-                FlushSide();
-            }
             IOmenBadge badge = _hud.OmenOf(h.Unit);
             await Effect(EffectId.OmenSpend, () => badge.FadeOut(Ms(EffectId.OmenSpend)), () => badge.HideNow());
             if (!_alive) return;
@@ -1581,12 +1407,6 @@ namespace Trial.Battle
         private async Promise PlayEvent(DepictionEvent ev)
         {
             BeginPlan(ev);
-            // The held action goes on (review 21): the label its first event's trait left waits for this event's number.
-            if (_carried != null && _carried.Side != null)
-            {
-                _pendingSide = _carried.Side;
-                _carried.Side = null;
-            }
             if (ev.Kind == DepictionEventKind.TurnStart) _enemyPhase = false;
             else if (ev.Kind == DepictionEventKind.TurnEnd) _enemyPhase = true;
             else if (ev.After != null && !ev.After.EnemyTurn && ev.After.Outcome == BattleOutcome.Ongoing) _enemyPhase = false;
@@ -1598,6 +1418,8 @@ namespace Trial.Battle
             }
             // §5.5: the screen comes back up as the event that ends the enemy's turn starts.
             if (ev.After != null && !EnemyTurnOf(ev.After)) ShowEnemyTurn(false);
+            if (ev.Kind == DepictionEventKind.Chain) await Safe(() => _hand.ShowChain(ev));
+            MoveAs(ev);
             if (ev.Kind == DepictionEventKind.TurnStart)
             {
                 _playedThisTurn = 0;
@@ -1626,8 +1448,9 @@ namespace Trial.Battle
             {
                 Sfx("foeTurn");
                 // battle-visual-v1 §4.9 / §5.5 (review 19): the enemy's turn begins with its banner.
-                if (ev.After == null || ev.After.Outcome == BattleOutcome.Ongoing) ShowEnemyTurn(true);
-                await HoldBeat(EffectId.EnemyTurnBanner, () => _hud.Banner(DepictionText.EnemyTurn, BannerSide.Enemy, Ms(EffectId.EnemyTurnBanner)), null);
+                if (EffectPlan.HandsTheTurnOver(ev)) ShowEnemyTurn(true);
+                // Departs from the JS, whose banner comes up on a decided battle too.
+                if (EffectPlan.HandsTheTurnOver(ev)) await HoldBeat(EffectId.EnemyTurnBanner, () => _hud.Banner(DepictionText.EnemyTurn, BannerSide.Enemy, Ms(EffectId.EnemyTurnBanner)), null);
             }
             // §4.2: with a floor, home is each enemy's cell after the event, so the step back carries it there.
             bool floorShown = ev.After != null && ev.After.Floor != null && ev.After.Floor.Cells > 0;
@@ -1651,13 +1474,6 @@ namespace Trial.Battle
                 else _field.SetPose(UnitSide.Enemy, FigurePose.Idle, u);
             }
             _field.SetPose(UnitSide.Player, FigurePose.Idle);
-            // A label still waiting goes with the held action (退き撃ち's 「+3 温存」 belongs to the Guard of its step back).
-            if (_heldEnd != null && _pendingSide != null)
-            {
-                _heldEnd.Side = _pendingSide;
-                _pendingSide = null;
-            }
-            FlushSide();
             EndPlan();
             ApplyFrame(ev.After);
             // The event went on with a held action and did not hold it again: the action ends here.
@@ -1695,6 +1511,11 @@ namespace Trial.Battle
         // js: scenes/battle/player.js:1038
         private async Promise PlayCue(DepictionEvent ev, Cue cue)
         {
+            if (_run != null && _run.Has(cue))
+            {
+                if (cue == _run.Swings[0]) await Cuts(ev, _run);
+                return;
+            }
             UnitSide T = cue.Target;
             // The enemy of the exchange (Cue.Unit); the target's unit when the target is an enemy.
             int foe = UnitOf(cue);
@@ -1722,6 +1543,8 @@ namespace Trial.Battle
             // §5.3 (#57): a beat of a play draws its system's shape beside it.
             switch (EffectGrammar.MarkOf(cue))
             {
+                case FxMark.Shape when WithCommands && T == UnitSide.Player:
+                    break;   // a technique has its motion and its 流派's element instead (command_battle_v1 §5.2.4)
                 case FxMark.Shape:
                 {
                     bool crestLight = StanceGlow.CrestCarriesLight(_field.StanceGlowShown(T, tu));
@@ -1741,9 +1564,15 @@ namespace Trial.Battle
                     break;
 
                 case CueKind.StaminaChange:
-                    if (cue.Amount > 0)
+                    if (T == UnitSide.Enemy)
                     {
-                        if (T == UnitSide.Player) for (int k = 0; k < cue.Amount; k++) Sfx("pip", k * Ms(EffectId.StaminaRecover));
+                        // An enemy's stamina is not drawn (battle-visual-v1 §4.5): its beat would hold the flow for nothing.
+                        if (cue.Amount > 0) TakePlanned(EffectId.StaminaRecover, cue.Amount);
+                        S.SetStamina(cue.StaminaAfter, cue.StaminaMax);
+                    }
+                    else if (cue.Amount > 0)
+                    {
+                        for (int k = 0; k < cue.Amount; k++) Sfx("pip", k * Ms(EffectId.StaminaRecover));
                         await HoldBeat(EffectId.StaminaRecover,
                             () => S.LightPips(cue.StaminaAfter, cue.StaminaMax, Ms(EffectId.StaminaRecover)),
                             () => S.SetStamina(cue.StaminaAfter, cue.StaminaMax), cue.Amount);
@@ -1794,12 +1623,10 @@ namespace Trial.Battle
                         }, null);
                         break;
                     }
-                    TraitInfo trait = TraitOf(ev, cue);
-                    if (trait != null)
+                    if (FiredOf(ev, cue) != null)
                     {
-                        // §5.9 順 1: the player's card trait left with the card (hand.Release). An enemy's is not named over
-                        // its omen (#1081); the number it adds to carries the label.
-                        _pendingSide = new PendingSide { Text = trait.Side, Kind = trait.Kind, Side = T, Unit = tu };
+                        // §5.9 順 1: the player's effect left with the card (hand.Release). An enemy's is not named over
+                        // its omen (#1081), nor beside the number it adds to (battle-visual-v1 §5.5): the log says it.
                         await HoldBeat(EffectId.TraitFire, () => _clock.Wait(Ms(EffectId.TraitFire)), null);
                         break;
                     }
@@ -1812,13 +1639,11 @@ namespace Trial.Battle
                     break;
 
                 case CueKind.GuardGain:
-                    SfxBudget("guardUp");
+                    if (_voice == null || !_voice.Tells) SfxBudget("guardUp");
                     await HoldBeat(EffectId.GuardGain, () =>
                     {
                         _field.Burst(chest, FxRole.Guard, 220 + 40 * cue.Intensity);
-                        FloatOpts o = Copy(under);
-                        o.Side = TakeSide("guard");
-                        _field.FloatText(numberAt, "+" + Str(cue.Amount), FxRole.Guard, BattleLayout.NumberFont(cue.Intensity), o);
+                        _field.FloatText(numberAt, Str(cue.Amount), FxRole.Guard, BattleLayout.NumberFont(cue.Intensity), GuardFloat(under));
                         return S.PopGuard(cue.GuardAfter, Ms(EffectId.GuardGain));
                     }, () => S.SetGuard(cue.GuardAfter));
                     break;
@@ -1856,7 +1681,7 @@ namespace Trial.Battle
                     {
                         await _hud.EndTurn.Pop(BattlePacing.StanceCuePopMs);
                         _field.Burst(chest, FxRole.Guard, 300);
-                        Unawaited(_field.FloatText(numberAt, cue.Text, FxRole.Guard, 48, under));
+                        Unawaited(_field.FloatText(numberAt, Str(cue.Amount), FxRole.Guard, 48, GuardFloat(under)));
                         // Unity (2026-11-02, BattlePacing): the badge's pop takes what the slower beat leaves after the button's (JS 260).
                         await S.PopGuard(cue.GuardAfter, Math.Max(260f, Ms(EffectId.StanceCue) - BattlePacing.StanceCuePopMs));
                     }, () => S.SetGuard(cue.GuardAfter));
@@ -1876,8 +1701,9 @@ namespace Trial.Battle
                     // §3.10 (review fix): an elite's or a boss's second action — it becomes the omen, if no frame made it so yet.
                     Safe(() => badge.PromotePlan(_switches.IsOn(EffectId.OmenShow) ? PlanDropMs : 0)).Forget();
                     badge.SetActing(true);
+                    if (WithCommands) Sfx(EffectStrength.IsStrong(cue.Intensity) ? "foe_big" : "foe");
                     Effect(EffectId.OmenExecute, () => badge.Flare(Ms(EffectId.OmenExecute))).Forget();
-                    await HoldBeat(EffectId.EnemyMotion, () => _field.EnemyMotion(cue.System, Ms(EffectId.EnemyMotion), foe), () => _field.SetPose(UnitSide.Enemy, FigurePose.Act, foe));
+                    await HoldBeat(EffectId.EnemyMotion, () => _field.EnemyMotion(cue.System, Ms(EffectId.EnemyMotion), foe, DeedOf(ev, cue.System)), () => _field.SetPose(UnitSide.Enemy, FigurePose.Act, foe));
                     break;
                 }
 
@@ -1925,7 +1751,7 @@ namespace Trial.Battle
 
                 case CueKind.GuardBlock:
                 {
-                    // The Guard's number is its own colour, and a light stands in for the sound (#76).
+                    // No number for the Guard lost (battle-visual-v1 §5.5): the shield and the panel's own count show it.
                     S.SetGuard(cue.GuardAfter);
                     int at = ev.Cues.IndexOf(cue);
                     Cue next = at + 1 < ev.Cues.Count ? ev.Cues[at + 1] : null;
@@ -1933,31 +1759,16 @@ namespace Trial.Battle
                     if (!bodyFollows) SfxBudget(cue.GuardAfter == 0 ? "guardBreak" : "hitGuard", true);
                     if (cue.GuardAfter == 0) Effect(EffectId.GuardBreak, () => S.CrackGuard(Ms(EffectId.GuardBreak))).Forget();
                     else Safe(() => S.PopGuard(cue.GuardAfter, 260)).Forget();
-                    // §5.6 順 2〜3: "Guard −n" on the side the blow came from, the HP number that follows beside it on the
-                    // figure's back, the pair centred on the chest; alone (Guard took it all), centred.
-                    int blowSide = T == UnitSide.Player ? 1 : -1;
-                    float half = HpBesideGuardGap / 2;
-                    StagePoint tagAt = bodyFollows ? new StagePoint(numberAt.X + blowSide * half, numberAt.Y) : numberAt;
-                    FloatAnchor anchor = bodyFollows ? (blowSide > 0 ? FloatAnchor.Left : FloatAnchor.Right) : FloatAnchor.None;
-                    _guardTag = new GuardTag { Side = T, Unit = foe, Away = -blowSide, Span = null };
-                    GuardTag mark = _guardTag;
                     if (wall != null) WallBeat(T, wall, tu);
-                    // Guard took it all: the tag carries the label (the trait's, or 壁) — else the HP number beside it does.
-                    string tagSide = bodyFollows ? "" : wall != null ? WallSide : TakeSide("hp", cue);
-                    FloatOpts o = Copy(under);
-                    o.Anchor = anchor;
-                    o.Side = tagSide;
-                    o.OnPlaced = span => { mark.Span = span; };
-                    FloatEffect(EffectId.GuardNumber, tagAt, "Guard −" + Str(cue.Amount) /* scene text (DepictionPlayer) */, FxRole.Guard, L.GuardNumberSize, o);
-                    await HoldBeat(EffectId.GuardBlock, () => _field.ShieldBlock(T, Str(cue.Amount), Ms(EffectId.GuardBlock), tu, cue.GuardAfter == 0), null);
+                    await HoldBeat(EffectId.GuardBlock, () => _field.ShieldBlock(T, Ms(EffectId.GuardBlock), tu, cue.GuardAfter == 0), null);
                     break;
                 }
 
                 case CueKind.HpChange:
                 {
-                    // 出血 / 再生 / a heal / a 見切り return (#188): the cause and the number (the typographic minus), then the bar.
-                    string signed = cue.Amount > 0 ? "+" + Str(cue.Amount) : cue.Amount < 0 ? Minus + Str(-cue.Amount) : Str(cue.Amount);
-                    FloatEffect(EffectId.DamageNumber, numberAt, cue.Text + " " + signed, cue.Amount > 0 ? FxRole.Heal : FxRole.Omen, 40, Copy(under));
+                    // 出血 / 再生 / a heal / a 見切り return (#188): the number, then the bar.
+                    string number = cue.Amount > 0 ? "+" + Str(cue.Amount) : Str(-cue.Amount);
+                    FloatEffect(EffectId.DamageNumber, numberAt, number, cue.Amount > 0 ? FxRole.Heal : FxRole.Omen, 40, Copy(under));
                     await DrainHp(T, cue.HpAfter, tu);
                     break;
                 }
@@ -1966,7 +1777,6 @@ namespace Trial.Battle
                 {
                     bool strong = EffectStrength.IsStrong(cue.Intensity);
                     if (T == UnitSide.Player) SfxBudget(wall != null ? "hitBlunt" : "hitBody", true);
-                    // After a Guard block on the same figure the number stands beside its "Guard −n" tag, on the figure's back.
                     int idx = ev.Cues.IndexOf(cue);
                     bool blocked = false;
                     for (int j = 0; j < idx; j++)
@@ -1974,34 +1784,11 @@ namespace Trial.Battle
                         Cue c = ev.Cues[j];
                         if (c.Kind == CueKind.GuardBlock && c.Target == T && UnitOf(c) == foe) { blocked = true; break; }
                     }
-                    GuardTag tag = blocked && _guardTag != null && _guardTag.Side == T && _guardTag.Unit == foe ? _guardTag : null;
                     if (wall != null && !blocked) WallBeat(T, wall, tu);
-                    // §5.0 (review 19): the number is the HP the blow took, with the trait's or the wall's side label.
-                    string shown = Minus + Str(HpLostOf(S, cue));
-                    string side = wall != null ? WallSide : TakeSide("hp", cue);
-                    // §5.6 順 3 「順 2 と横に 24 px 並ぶ」: beside the "Guard −n" tag wherever it rose.
-                    BesideTag besideTag = tag != null && tag.Span != null ? HpBesideTag(tag, shown, BattleLayout.NumberFont(cue.Intensity), side) : null;
-                    if (besideTag != null)
-                    {
-                        // The pair reads side by side: the HP number rides at the tag's height as the tag rises.
-                        Func<float> followY = tag.Span.YNow;
-                        FloatOpts o = Copy(under);
-                        o.Side = side;
-                        o.Anchor = besideTag.Anchor;
-                        o.Rise = followY != null ? 0 : tag.Span.Rise;
-                        o.FollowY = followY;
-                        o.FollowRise = tag.Span.Rise;
-                        FloatEffect(EffectId.DamageNumber, new StagePoint(besideTag.At.X, followY != null ? followY() : besideTag.At.Y), shown, FxRole.Omen, BattleLayout.NumberFont(cue.Intensity), o);
-                    }
-                    else
-                    {
-                        FloatOpts o = Copy(under);
-                        o.Side = side;
-                        FloatEffect(EffectId.DamageNumber, numberAt, shown, FxRole.Omen, BattleLayout.NumberFont(cue.Intensity), o);
-                    }
+                    FloatEffect(EffectId.DamageNumber, numberAt, Str(HpLostOf(S, cue)), FxRole.Omen, BattleLayout.NumberFont(cue.Intensity), Copy(under));
                     // §5.5 順 3 「相手が白く光る」 (review 19): every hit flashes white.
                     Effect(EffectId.HitFlash, () => _field.Flash(T, FxRole.White, Ms(EffectId.HitFlash), tu)).Forget();
-                    Effect(EffectId.TargetRecoil, () => _field.Recoil(T, strong, Ms(EffectId.TargetRecoil), tu)).Forget();
+                    Reel(T, strong, tu);
                     if (strong) Effect(EffectId.ScreenShake, () => _field.ShakeArena(Ms(EffectId.ScreenShake))).Forget();
                     await DrainHp(T, cue.HpAfter, tu);
                     // The player's blow Guard took part of, with a move right after it (#499): as in Attack.
@@ -2018,7 +1805,6 @@ namespace Trial.Battle
                             {
                                 Unit = foe,
                                 Title = _carried != null && _carried.Unit == foe && !string.IsNullOrEmpty(_carried.Title) ? _carried.Title : ev.Title ?? "",
-                                Side = null,
                             };
                             _carried = null;
                         }
@@ -2035,30 +1821,6 @@ namespace Trial.Battle
                     break;
                 }
             }
-        }
-
-        /// <summary>hpBesideTag's answer: { at, anchor }.</summary>
-        private sealed class BesideTag
-        {
-            public StagePoint At;
-            public FloatAnchor Anchor;
-        }
-
-        /// <summary>
-        /// Where the HP number of a blow stands beside its "Guard −n" tag (§5.6 順 3): 24 px further out on the tag's row, on
-        /// the figure's back, or — with no room there on the stage — on the tag's other side. `font` sizes the estimate of its
-        /// width (the heart icon at 0.62 of it, the digits at 0.6 each, the tag's padding).
-        /// </summary>
-        // js: scenes/battle/player.js:1337
-        private static BesideTag HpBesideTag(GuardTag tag, string text, float font, string side)
-        {
-            double w = font * 0.62 + 6 + text.Length * font * 0.6 + 20 + (!string.IsNullOrEmpty(side) ? 6 + side.Length * 16 : 0);
-            var right = new BesideTag { At = new StagePoint(tag.Span.X1 + HpBesideGuardGap, tag.Span.Y), Anchor = FloatAnchor.Left };
-            var left = new BesideTag { At = new StagePoint(tag.Span.X0 - HpBesideGuardGap, tag.Span.Y), Anchor = FloatAnchor.Right };
-            bool fitsRight = right.At.X + w <= L.W - StageEdge;
-            bool fitsLeft = left.At.X - w >= StageEdge;
-            if (tag.Away > 0) return fitsRight || !fitsLeft ? right : left;
-            return fitsLeft || !fitsRight ? left : right;
         }
 
         /// <summary>
@@ -2090,6 +1852,14 @@ namespace Trial.Battle
             return Math.Abs(to - by.HomeX) < Math.Abs(moved.HomeX - by.HomeX) ? PulledWord : DepictionText.Pushed;
         }
 
+        /// <summary>The Guard gained floats as a shield and its number, without the JS's 「+」 (2027-01-01 Koudai-san).</summary>
+        private static FloatOpts GuardFloat(FloatOpts under)
+        {
+            FloatOpts o = Copy(under);
+            o.Icon = "shield";
+            return o;
+        }
+
         // js: scenes/battle/player.js:1386
         private async Promise FireTrait(UnitSide side, StagePoint labelAt, string text, int trackUnit, float? rise)
         {
@@ -2105,32 +1875,16 @@ namespace Trial.Battle
         }
 
         /// <summary>
-        /// A TraitFire cue that is a fired trait of the card played or of the enemy's action (not a stance line, not a stopped
-        /// move): its condition word and the side label its number carries — 「+5 間合い」 — and which number takes it.
+        /// The conditional effect a cue says fired for the card played or the enemy's action; null for the other lines of
+        /// that kind and for one that fires outside a play. Departs from the JS, which read the words back (#1040).
         /// </summary>
         // js: scenes/battle/player.js:1404
-        private static TraitInfo TraitOf(DepictionEvent ev, Cue cue)
+        private static FiredEffect FiredOf(DepictionEvent ev, Cue cue)
         {
-            string text = cue.Text ?? "";
-            if (text.Length == 0 || MoveBlockedLines.Contains(text) || text.StartsWith(StanceLine, StringComparison.Ordinal)) return null;
-            bool own = cue.Target == UnitSide.Player ? ev.Kind == DepictionEventKind.PlayCard : ev.Kind == DepictionEventKind.EnemyAction;
-            if (!own) return null;
-            int at = text.LastIndexOf(' ');
-            string conditionWord = at > 0 ? text.Substring(0, at) : "";
-            string effectWord = at > 0 ? text.Substring(at + 1) : text;
-            // §5.9 順 1 (review 21): the condition by its one-word name.
-            string condition = conditionWord.Length > 0 ? ConditionName(conditionWord) : "";
-            string kind = GuardEffect.IsMatch(effectWord) ? "guard" : HpEffect.IsMatch(effectWord) ? "hp" : "none";
-            // On a Guard number the effect's own word is the number's kind already: 「+3 温存」, not 「Guard+3 温存」.
-            string shownEffect = kind == "guard" ? GuardEffect.Replace(effectWord, "", 1) : effectWord;
-            // §5.0 「−19 +6 重撃」: a named effect is its own label.
-            string side = NamedEffects.TryGetValue(effectWord, out Func<string> named) ? named() : condition.Length > 0 ? shownEffect + " " + condition : shownEffect;
-            return new TraitInfo { Condition = condition, Effect = effectWord, Side = side, Kind = kind };
+            if (cue.Kind != CueKind.TraitFire || cue.Fired == null) return null;
+            bool own = cue.Target == UnitSide.Player ? ev.Kind == DepictionEventKind.PlayCard || ev.Kind == DepictionEventKind.Chain : ev.Kind == DepictionEventKind.EnemyAction;
+            return own ? cue.Fired : null;
         }
-
-        // js: scenes/battle/player.js:1414 (/^Guard\+/ and /^\+\d|^重撃|^転換|^追撃|^崩し/; the replace drops /^Guard/)
-        private static readonly Regex GuardEffect = new Regex("^Guard(?=\\+)", RegexOptions.CultureInvariant);
-        private static readonly Regex HpEffect = new Regex("^\\+[0-9]|^重撃|^転換|^追撃|^崩し", RegexOptions.CultureInvariant);
 
         /// <summary>§5.0 (review 19): the HP a blow took: its Amount, but never more than the HP its target's panel held.</summary>
         // js: scenes/battle/player.js:1424
@@ -2155,6 +1909,11 @@ namespace Trial.Battle
         private async Promise Attack(DepictionEvent ev, Cue cue, StagePoint chest, StagePoint numberAt, FloatOpts under)
         {
             if (!cue.Source.HasValue) _env.Log.Error("[battle] event " + Str(ev.Order) + ": Slash cue has no Source");
+            if (cue.Burst)
+            {
+                await Burst(cue, numberAt, under);
+                return;
+            }
             UnitSide source = EffectPlan.AttackerOf(cue);
             bool byPlayer = source == UnitSide.Player;
             bool strong = EffectStrength.IsStrong(cue.Intensity);
@@ -2175,27 +1934,23 @@ namespace Trial.Battle
             // §5.9 J2 (#57): a fired trait lays its short cue over the blow.
             if (cue.TraitAccent) Effect(EffectId.TraitAccent, () => _field.TraitAccent(T, Ms(EffectId.TraitAccent), tu)).Forget();
             // The action sound of an enemy blow is its system's hit; a player's card already sounded on release.
-            if (!byPlayer) SfxBudget(HitSound(cue.System), true);
-            await HoldBeat(EffectId.StrikeShape, () => _field.Strike(T, new StrikeOpts { ByPlayer = byPlayer, System = cue.System, Intensity = cue.Intensity, Ms = Ms(EffectId.StrikeShape), Unit = tu, Source = su }), null);
+            if (!byPlayer && !WithCommands) SfxBudget(HitSound(cue.System), true);   // the command battle sounded the enemy at its windup
+            await HoldBeat(EffectId.StrikeShape, () => _field.Strike(T, new StrikeOpts { ByPlayer = byPlayer, System = cue.System, Intensity = cue.Intensity, Ms = Ms(EffectId.StrikeShape), Unit = tu, Source = su, Upward = byPlayer && TechniqueMotions.Upward(_motion, 0) }), null);
             EffectId stop = strong ? EffectId.HitStopStrong : EffectId.HitStop;
+            _field.Freeze(source, BattlePacing.FreezeMs(strong, _switches), su);
             await HoldBeat(stop, () => _clock.Wait(Ms(stop)), null);
             if (strong) Effect(EffectId.ScreenShake, () => _field.ShakeArena(Ms(EffectId.ScreenShake))).Forget();
 
             // A slash with no settled HP is the swing alone: the GuardBlock / Hit cues that follow carry the numbers.
             if (cue.HpAfter == Unchanged)
             {
-                if (byPlayer) SfxBudget(HitSound(cue.System), true);
+                if (byPlayer) Land(cue, strong);
                 return;
             }
-            if (byPlayer) SfxBudget(HitSound(cue.System), true);
-            _field.Burst(chest, FxRole.Omen, 200 + 60 * cue.Intensity);
-            // §5.0 (review 19): the HP the blow took, with a fired trait's side label 「+5 間合い」.
-            string shown = Minus + Str(HpLostOf(_hud.Status(T, tu), cue));
-            FloatOpts o = Copy(under);
-            o.Side = TakeSide("hp", cue);
-            FloatEffect(EffectId.DamageNumber, numberAt, shown, FxRole.Ink, BattleLayout.NumberFont(cue.Intensity), o);
+            if (byPlayer) Land(cue, strong);
+            FloatEffect(EffectId.DamageNumber, numberAt, Str(HpLostOf(_hud.Status(T, tu), cue)), FxRole.Omen, BattleLayout.NumberFont(cue.Intensity), Copy(under));
             Effect(EffectId.HitFlash, () => _field.Flash(T, FxRole.White, Ms(EffectId.HitFlash), tu)).Forget();
-            Effect(EffectId.TargetRecoil, () => _field.Recoil(T, strong, Ms(EffectId.TargetRecoil), tu)).Forget();
+            Reel(T, strong, tu);
             await DrainHp(T, cue.HpAfter, tu);
             // §5.4 順 2 / §5.5 順 8 (#499): a move right after the blow carries the player on from the lunge.
             if (byPlayer && !EffectPlan.MoveFollows(ev, cue))
@@ -2203,6 +1958,156 @@ namespace Trial.Battle
                 await HoldBeat(EffectId.AttackReturn, () => _field.ReturnHome(source, Ms(EffectId.AttackReturn)), () => _field.SnapHome(source));
             }
             else if (byPlayer) _field.SetPose(source, FigurePose.Idle);
+        }
+
+        /// <summary>The drops on an enemy burst: a push of water out of it and its number, the player standing as he is.</summary>
+        private async Promise Burst(Cue cue, StagePoint numberAt, FloatOpts under)
+        {
+            int unit = UnitOf(cue);
+            await HoldBeat(EffectId.StrikeShape, () => _field.Splash(unit, Ms(EffectId.StrikeShape)), null);
+            Sfx(TechniqueSounds.Common(StrikeSystem.Strike, false));
+            FloatEffect(EffectId.DamageNumber, new StagePoint(numberAt.X + 60f, numberAt.Y - 60f), Str(HpLostOf(_hud.Status(UnitSide.Enemy, unit), cue)), FxRole.Omen, BattleLayout.NumberFont(cue.Intensity), Copy(under));
+            Effect(EffectId.HitFlash, () => _field.Flash(UnitSide.Enemy, FxRole.White, Ms(EffectId.HitFlash), unit)).Forget();
+            Reel(UnitSide.Enemy, false, unit);
+            await DrainHp(UnitSide.Enemy, cue.HpAfter, unit);
+        }
+
+        /// <summary>Where the numbers of the cuts before the last one rise from, beside and over the chest (the prototype's game.js, strikes).</summary>
+        private static readonly StagePoint[] CutNumbers = { new StagePoint(-90f, -30f), new StagePoint(40f, -90f), new StagePoint(-40f, -150f), new StagePoint(100f, 10f) };
+
+        /// <summary>A thrown blade is this long on its way.</summary>
+        private const float DartMs = 110f;
+
+        /// <summary>
+        /// The blows of a technique within its one motion (CutRun): he steps in once, each cut lands as the blade comes round, on
+        /// every enemy it reaches at once and with its own number, and he steps back after the last.
+        /// </summary>
+        private async Promise Cuts(DepictionEvent ev, CutRun run)
+        {
+            Cue first = run.Swings[0];
+            bool strong = EffectStrength.IsStrong(first.Intensity);
+            float shape = Ms(EffectId.StrikeShape);
+            await HoldBeat(EffectId.AttackLunge, () => _field.Lunge(UnitSide.Player, L.LungePx, Ms(EffectId.AttackLunge), -1), () => _field.SetPose(UnitSide.Player, FigurePose.Act));
+            await HoldBeat(EffectId.StrikeShape, () =>
+            {
+                if (run.Throws) Fly(ev, run, 0, shape);   // his arm is still back before the blow's own beat
+                return Shapes(ev, run, 0, shape);
+            }, null);
+            _field.Freeze(UnitSide.Player, run.Several ? CutRun.PauseMs : BattlePacing.FreezeMs(strong, _switches));
+            await HoldBeat(strong ? EffectId.HitStopStrong : EffectId.HitStop, () => _clock.Wait(Ms(strong ? EffectId.HitStopStrong : EffectId.HitStop)), null);
+            if (run.Several)
+            {
+                Land(ev, run, 0, strong);
+                // Every cut is timed from the first, or each wait's last frame would push the next one back; and the last number
+                // waits for its light, whichever of the two a slow frame holds up.
+                var lastCut = new PromiseSource();
+                bool plays = false;
+                float began = _clock.Now, due = 0f;
+                await HoldBeat(EffectId.CutRun, async () =>
+                {
+                    plays = true;
+                    for (int k = 1; k < run.Count; k++)
+                    {
+                        float gap = run.GapMs(k);
+                        due += gap;
+                        if (run.Throws) Fly(ev, run, k, Math.Min(DartMs, gap));
+                        await _clock.Wait(Math.Max(0f, due - shape - (_clock.Now - began)));
+                        if (!_alive) return;
+                        await Shapes(ev, run, k, Math.Min(shape, gap));
+                        if (!_alive) return;
+                        if (k == run.Count - 1)
+                        {
+                            lastCut.TryResolve();
+                            return;
+                        }
+                        _field.Freeze(UnitSide.Player, CutRun.PauseMs);
+                        Land(ev, run, k, strong);
+                    }
+                }, () => { for (int k = 1; k < run.Count - 1; k++) Land(ev, run, k, strong); });
+                if (!_alive) return;
+                if (plays) await lastCut.Promise;
+                if (!_alive) return;
+                _field.Freeze(UnitSide.Player, BattlePacing.FreezeMs(strong, _switches));
+            }
+            Land(ev, run, run.Count - 1, strong);
+            if (strong) Effect(EffectId.ScreenShake, () => _field.ShakeArena(Ms(EffectId.ScreenShake))).Forget();
+            List<IStatusPanel> panels = run.Swings.Select(s => _hud.Status(UnitSide.Enemy, UnitOf(s))).ToList();
+            await HoldBeat(EffectId.HpDrain, () => _clock.Wait(Ms(EffectId.HpDrain)), null, 1,
+                () => { foreach (IStatusPanel s in panels) Effect(EffectId.HpTrail, () => s.AnimateTrail(Ms(EffectId.HpTrail)), () => s.SnapTrail()).Forget(); });
+            if (EffectPlan.MoveFollows(ev, run.Last)) _field.SetPose(UnitSide.Player, FigurePose.Idle);
+            else await HoldBeat(EffectId.AttackReturn, () => _field.ReturnHome(UnitSide.Player, Ms(EffectId.AttackReturn)), () => _field.SnapHome(UnitSide.Player));
+        }
+
+        /// <summary>The light of the `cut`-th cut on every enemy it lands on; ends as it lands.</summary>
+        private Promise Shapes(DepictionEvent ev, CutRun run, int cut, float ms)
+        {
+            foreach (Cue swing in run.Swings)
+            {
+                if (CutRun.LandingOf(ev, swing, cut) == null) continue;
+                _field.Strike(UnitSide.Enemy, new StrikeOpts
+                {
+                    ByPlayer = true, System = swing.System, Intensity = swing.Intensity, Ms = ms, Unit = UnitOf(swing), Cut = cut, Upward = TechniqueMotions.Upward(run.Motion, cut),
+                }).Forget();
+            }
+            return _clock.Wait(ms);
+        }
+
+        private void Fly(DepictionEvent ev, CutRun run, int cut, float ms)
+        {
+            if (!_alive) return;
+            foreach (Cue swing in run.Swings)
+                if (CutRun.LandingOf(ev, swing, cut) != null) _field.Throw(UnitOf(swing), cut, ms).Forget();
+        }
+
+        /// <summary>The `cut`-th cut lands: its sound once, and on each enemy its Guard, its number and its HP.</summary>
+        private void Land(DepictionEvent ev, CutRun run, int cut, bool strong)
+        {
+            bool last = cut == run.Count - 1;
+            if (_voice != null) Sfx(_voice.Cut(last, run.Swings[0].System, last && strong));
+            foreach (Cue swing in run.Swings)
+            {
+                if (!(CutRun.LandingOf(ev, swing, cut) is CutLanding landed)) continue;
+                int unit = UnitOf(swing);
+                IStatusPanel S = _hud.Status(UnitSide.Enemy, unit);
+                if (landed.Blocked)
+                {
+                    S.SetGuard(landed.GuardAfter);
+                    if (landed.GuardAfter == 0) Effect(EffectId.GuardBreak, () => S.CrackGuard(Ms(EffectId.GuardBreak))).Forget();
+                    else Safe(() => S.PopGuard(landed.GuardAfter, 260)).Forget();
+                    if (landed.Damage <= 0) Sfx(landed.GuardAfter == 0 ? "guardBreak" : "hitGuard");
+                    if (last || landed.GuardAfter == 0) Effect(EffectId.GuardBlock, () => _field.ShieldBlock(UnitSide.Enemy, Ms(EffectId.GuardBlock), unit, landed.GuardAfter == 0)).Forget();
+                }
+                if (landed.Damage <= 0) continue;
+                FigureGeom fig = Figure(UnitSide.Enemy, unit) ?? new FigureGeom { Chest = new StagePoint(960, 423), Head = new StagePoint(960, 380) };
+                FloatOpts under = UnderBadges(new FloatOpts { Track = TrackOf(UnitSide.Enemy, unit), Rise = Math.Max(0f, fig.Chest.Y - fig.Head.Y) });
+                StagePoint beside = last ? new StagePoint(run.Several ? 30f : 0f, 0f) : CutNumbers[cut % CutNumbers.Length];
+                int lost = Math.Min(landed.Damage, Math.Max(0, S.Hp - landed.HpAfter));
+                FloatEffect(EffectId.DamageNumber, new StagePoint(fig.Chest.X + beside.X, fig.Chest.Y + beside.Y), Str(lost > 0 ? lost : landed.Damage), FxRole.Omen, BattleLayout.NumberFont(swing.Intensity), under);
+                Effect(EffectId.HitFlash, () => _field.Flash(UnitSide.Enemy, FxRole.White, Ms(EffectId.HitFlash), unit)).Forget();
+                Reel(UnitSide.Enemy, last && strong, unit);
+                float ms = last ? Ms(EffectId.HpDrain) : Math.Min(Ms(EffectId.HpDrain), run.GapMs(cut + 1));
+                if (_switches.IsOn(EffectId.HpDrain)) Safe(() => S.AnimateHp(landed.HpAfter, ms)).Forget();
+                else S.SetHpKeepingTrail(landed.HpAfter);
+            }
+        }
+
+        /// <summary>The sound of the player's blow as it lands: its technique's own, or its weapon's.</summary>
+        private void Land(Cue cue, bool strong)
+        {
+            if (_voice != null) Sfx(_voice.NextBlow(cue.System, strong));
+            else SfxBudget(HitSound(cue.System), true);
+        }
+
+        /// <summary>
+        /// The struck body gives way once the blow's freeze is over. Departs from the JS, whose body moved with the flash
+        /// (BattlePacing.HitFreezeMs).
+        /// </summary>
+        private void Reel(UnitSide side, bool strong, int unit)
+        {
+            _clock.Wait(BattlePacing.FreezeMs(strong, _switches)).Then(() =>
+            {
+                if (_alive) Effect(EffectId.TargetRecoil, () => _field.Recoil(side, strong, Ms(EffectId.TargetRecoil), unit)).Forget();
+            }).Forget();
         }
 
         /// <summary>The bar drops (blocking), then the grey band follows it down beside the flow.</summary>
@@ -2343,6 +2248,22 @@ namespace Trial.Battle
             return neg ? -n : n;
         }
 
+        /// <summary>A technique or a chain is made in its own motion, not the one cut every card shares.</summary>
+        private string _motion;
+
+        private void MoveAs(DepictionEvent ev)
+        {
+            (string motion, bool now) = TechniqueMotions.For(ev, _playerCell);
+            _field.SetMotion(motion, now, ev.Kind == DepictionEventKind.Chain, _run != null && _run.Several);
+            _motion = motion;
+            _voice = TechniqueVoice.Of(ev);
+            if (_voice == null) return;
+            Sfx(_voice.Start());
+            if (!now || !_voice.Tells) return;
+            RecordedSound settled = _voice.Settled();
+            _clock.Wait(TechniqueMotions.BlowAt(motion) * 1000f).Then(() => { if (_alive) Sfx(settled); }).Forget();
+        }
+
         // js: scenes/battle/player.js:1584
         private async Promise PlayAccepted(string cardId, DepictionEvent ev, CardFace face)
         {
@@ -2353,20 +2274,21 @@ namespace Trial.Battle
             _eventFace = face;
             // The result screen's count (review 21, §2.5): the cards played by attribute and the traits they fired.
             if (face != null) _tallyPlayed[face.Kind] = (_tallyPlayed.TryGetValue(face.Kind, out int n) ? n : 0) + 1;
-            _tallyTraits += ev.Cues.Count(c => c.Kind == CueKind.TraitFire && c.Target == UnitSide.Player && TraitOf(ev, c) != null);
+            _tallyFired += ev.Cues.Count(c => c.Target == UnitSide.Player && FiredOf(ev, c) != null);
             BeginPlan(ev);
             _budget = 1; // the release sound (the hand's) is the action
             _essentialLeft = Math.Min(_budget, _essentialLeft);
             StagePoint? to = ev.Aim == CardAim.Single ? ReceiverCentre(UnitOf(ev)) : (StagePoint?)null;
-            // §5.9 順 1 (review 19): a trait the card fires swells its lamp and its condition word leaves with the card.
-            Cue traitCue = ev.Cues.FirstOrDefault(c => c.Kind == CueKind.TraitFire && c.Target == UnitSide.Player && TraitOf(ev, c) != null);
-            TraitInfo trait = traitCue != null ? TraitOf(ev, traitCue) : null;
+            // §5.9 順 1 (review 19): what the card's condition did (「威力 +5」) leaves with the card.
+            Cue firedCue = ev.Cues.FirstOrDefault(c => c.Target == UnitSide.Player && FiredOf(ev, c) != null);
             ReleaseResult rel = null;
-            await HoldBeat(EffectId.CardRelease, () =>
+            if (ev.Technique) _hand.Release(cardId, ev, to, new ReleaseOpts());
+            else await HoldBeat(EffectId.CardRelease, () =>
             {
-                rel = _hand.Release(cardId, ev, to, new ReleaseOpts { TraitWord = trait != null ? (trait.Condition.Length > 0 ? trait.Condition : trait.Effect) : "" });
+                rel = _hand.Release(cardId, ev, to, new ReleaseOpts { FiredText = firedCue != null ? firedCue.Text : "" });
                 return rel?.Done;
             }, null, 1, () => Released(cardId, ev, rel));
+            MoveAs(ev);
             // The move that went nowhere leans its 40 ms where the move would have played: after the stamina is paid.
             int stuck = StuckMoveOf(face, ev);
             void Lean()
@@ -2391,11 +2313,11 @@ namespace Trial.Battle
             if (!_alive) return;
             if (stuck != 0) Lean();
             _field.SetPose(UnitSide.Player, FigurePose.Idle);
-            FlushSide();
             _eventFace = null;
             EndPlan();
             ApplyFrame(ev.After);
-            await AfterWait(EffectFlow.AfterPlayerEventMs);
+            // A technique runs on into the chain it set off, and into the next one of its line.
+            if (!ev.Technique || (!_hand.MoreToCome && Src.WaitingForPlayer)) await AfterWait(EffectFlow.AfterPlayerEventMs);
             if (!_alive) return;
             EventEnded();
             await RunAutomaticEvents();
@@ -2516,6 +2438,7 @@ namespace Trial.Battle
                 PlayVerdict verdict = s.Inspect(id);
                 return verdict != PlayVerdict.Accepted && verdict != PlayVerdict.OutOfRange;
             }, guide ?? "");
+            _hud.Items?.SetItems(ItemSlots.Of(s as ITrialSource, asked));
             FlashIfNothingPlayable(asked);
         }
 
@@ -2623,13 +2546,46 @@ namespace Trial.Battle
                 SourceFailed(err);
                 return false;
             }
-            PlayFreeStep(ev).Forget();
+            PlayOwnEvent(ev).Forget();
             return true;
         }
 
-        /// <summary>The step's event: the walk of one cell and the recount (§5.7 順 10 → 順 1〜2), or what stopped it (順 9 / 11).</summary>
+        /// <summary>
+        /// Unity addition (battle_core_v4 §9.2): uses the consumable in slot <paramref name="index"/>, a move going <paramref name="dir"/>.
+        /// Between cards only, and after 俊敏's choice. Returns whether it was used.
+        /// </summary>
+        public bool UseItem(int index, int dir = 1)
+        {
+            if (!_alive || _halted || _state != BattlePlayerState.Idle || _busy || _overlayOpen() || _hand.IsHolding()) return false;
+            if (_freeStep != null)
+            {
+                RefuseWhileChoosing();
+                return false;
+            }
+            if (!(_ctx.Source is ITrialSource trial)) return false;
+            DepictionEvent ev;
+            try
+            {
+                if (!trial.CanUseItem(index, dir))
+                {
+                    Sfx("refusal");
+                    return false;
+                }
+                Sfx("uiClick");
+                ev = trial.UseItem(index, dir);
+            }
+            catch (Exception err)
+            {
+                SourceFailed(err);
+                return false;
+            }
+            PlayOwnEvent(ev).Forget();
+            return true;
+        }
+
+        /// <summary>The event of a free step (or of an item used, which always has a cue): the walk of one cell and the recount (§5.7 順 10 → 順 1〜2), or what stopped it (順 9 / 11).</summary>
         // js: scenes/battle/player.js:1821
-        private async Promise PlayFreeStep(DepictionEvent ev)
+        private async Promise PlayOwnEvent(DepictionEvent ev)
         {
             _busy = true;
             SetState(BattlePlayerState.Resolving);
@@ -2649,7 +2605,6 @@ namespace Trial.Battle
                     FloatEffect(EffectId.PushMark, new StagePoint(g.Chest.X, g.Chest.Y), FreeStepStuck, FxRole.Ink2, 36, UnderBadges(new FloatOpts { Rise = Math.Max(0f, g.Chest.Y - g.Head.Y) }));
             }
             _field.SetPose(UnitSide.Player, FigurePose.Idle);
-            FlushSide();
             EndPlan();
             ApplyFrame(ev.After);
             await AfterWait(EffectFlow.AfterPlayerEventMs);
@@ -2836,9 +2791,9 @@ namespace Trial.Battle
             {
                 Title = ResultText.FellAt(chain, _env.LayerNo),
                 Lines = new[] { ResultText.HpLeft(Math.Max(0, p.Hp), p.HpMax) },
-                BarsLabel = ResultText.PlayedHead,
-                Bars = ResultBars.Select(b => new ResultBar(b.Label, b.Color, b.Kinds.Sum(k => _tallyPlayed.TryGetValue(k, out int n) ? n : 0))).ToList(),
-                Stats = new[] { ResultText.Traits(_tallyTraits), ResultText.Turns(turns) },
+                BarsLabel = WithCommands ? ResultText.UsedHead : ResultText.PlayedHead,
+                Bars = ResultBars.Where(b => !WithCommands || b.Kinds[0] != CardKind.Stance).Select(b => new ResultBar(b.Label, b.Color, b.Kinds.Sum(k => _tallyPlayed.TryGetValue(k, out int n) ? n : 0))).ToList(),
+                Stats = new[] { ResultText.Fired(_tallyFired), ResultText.Turns(turns) },
                 Button = ResultText.ToJournal,
             };
         }
@@ -2887,6 +2842,15 @@ namespace Trial.Battle
             if (!on) Unawaited(_field.AppearEnemies(0, 1));
         }
 
+        /// <summary>battle-visual-v1.md §4.15: a 精鋭 is announced before the first turn.</summary>
+        private async Promise EliteOpening()
+        {
+            if (_ctx.NodeKind != BattleNodeKind.Elite) return;
+            Sfx("sfx_elite_in");
+            if (_switches.IsOn(EffectId.TurnBanner))
+                await Safe(() => _hud.EliteBanner(EliteFight.Kicker, EliteFight.NameOf(EnemyFrames(FrameNow).Select(f => f.ArtId))));
+        }
+
         // js: scenes/battle/player.js:2010
         private async Promise Finish()
         {
@@ -2894,7 +2858,7 @@ namespace Trial.Battle
             SetState(BattlePlayerState.Over);
             SetHandInteractable(false);
             RefreshPlayable(); // the guide goes quiet; the outcome is the result card's
-            _hud.SetSpeedVisible(false);
+            _hud.SetSwitches(false);
             // Review fix: the pile list closes (it sat bright over the scrim, and its Esc moved past the result).
             if (_hud.DrawerOpen()) _hud.CloseDrawer();
             BattleOutcome outcome = FrameNow.Outcome;
@@ -2904,7 +2868,18 @@ namespace Trial.Battle
                 Effect(EffectId.OmenSpend, () => _hud.RetireOmens(Ms(EffectId.OmenSpend)), () => Unawaited(_hud.RetireOmens(0))).Forget();
                 Effect(EffectId.OmenSpend, () => _field.RetireAim(Ms(EffectId.OmenSpend)), () => Unawaited(_field.RetireAim(0))).Forget();
             }
+            if (outcome == BattleOutcome.Lost) Sfx(_ctx.Fall != null && !_ctx.Fall.Light ? FallShow.ComeSound : "sfx_fall");
+            else if (outcome == BattleOutcome.Won && BossBeaten)
+            {
+                _ctx.HushMusic?.Invoke();
+                Sfx("sfx_win");
+            }
             // Review fix: a lost battle is the player's fall (the script never marks the player Down).
+            if (outcome == BattleOutcome.Lost && _ctx.Fall != null)
+            {
+                await FinishFall(_ctx.Fall);
+                return;
+            }
             if (outcome == BattleOutcome.Lost && !(FrameNow.Player != null && FrameNow.Player.Down))
             {
                 await Effect(EffectId.Defeat, () => _field.Fall(UnitSide.Player, Ms(EffectId.Defeat)), () => _field.SetDown(UnitSide.Player, true));
@@ -2972,6 +2947,39 @@ namespace Trial.Battle
             catch (Exception err) { LogError(err); }
         }
 
+        /// <summary>The loss of who fights with techniques: the dark closes over the falling body, and one press leaves for the dream (FallShow).</summary>
+        private async Promise FinishFall(FallTold told)
+        {
+            bool atOnce = !_switches.IsOn(EffectId.Defeat) || _env.Settings.ShortFx;
+            told.Hush?.Invoke();
+            if (!(FrameNow.Player != null && FrameNow.Player.Down))
+                Effect(EffectId.Defeat, () => _field.Fall(UnitSide.Player, Ms(EffectId.Defeat)), () => _field.SetDown(UnitSide.Player, true)).Forget();
+            Unawaited(_field.DimFeet(atOnce ? 0 : Loss.FeetMs));
+            void Press() => SkipResult();
+            _resultUpAt = _real.Now;
+            _resultLastPress = float.NegativeInfinity;
+            _resultSkip = _hud.HurryFall;
+            await _hud.FallCurtain(told, atOnce, () =>
+            {
+                if (!told.Light) Sfx(FallShow.OverSound);
+            }, Press);
+            if (!_alive) return;
+            told.Mourn?.Invoke();
+            _resultUpAt = _real.Now;
+            var pressed = new PromiseSource();
+            _resultSkip = () => pressed.TryResolve();
+            await Promise.Race(_ctx.Auto == null ? Promise.Never() : HoldUnpaused(L.ResultHoldMs), pressed.Promise);
+            _resultSkip = null;
+            if (!_alive) return;
+            told.Hush?.Invoke();
+            if (!told.Light) Sfx(FallShow.LeaveSound);
+            await _hud.FallLeave(atOnce);
+            if (!_alive || _finishedCalled) return;
+            _finishedCalled = true;
+            try { _ctx.OnFinished?.Invoke(); }
+            catch (Exception err) { LogError(err); }
+        }
+
         // ---- auto play (dev / tests): the suggested drag through the hand's own path (AutoDrag) ---------
 
         // js: scenes/battle/player.js:2085
@@ -3031,27 +3039,6 @@ namespace Trial.Battle
             await Safe(() => _hand.AutoDrag(id, DepictionText.RequiredZone(face.Aim), unit));
         }
 
-        // ---- speed (#348) -----------------------------------------------------------------------------
-
-        // js: scenes/battle/player.js:2113
-        public void ShowSpeed()
-        {
-            BattleSpeedStep step = BattleClock.StepOfSpeed(_env.Settings.Speed);
-            _hud.Speed(BattleSpeed.Label(step), BattleSpeed.Chevrons(step));
-        }
-
-        /// <summary>CycleSpeed: ×1.0 → ×1.25 → ×1.5 → ×1.0. Takes effect at once (the clock reads settings every frame).</summary>
-        // js: scenes/battle/player.js:2119
-        public void CycleSpeed()
-        {
-            BattleSpeedStep next = BattleSpeed.Next(BattleClock.StepOfSpeed(_env.Settings.Speed));
-            _env.Settings.Speed = BattleClock.SpeedOfStep(next);
-            Sfx("uiClick");
-            ShowSpeed();
-            try { _ctx.OnSettingsChange?.Invoke(_env.Settings); }
-            catch (Exception err) { LogError(err); }
-        }
-
         // ---- the hand's callbacks ---------------------------------------------------------------------
 
         /// <summary>
@@ -3088,9 +3075,13 @@ namespace Trial.Battle
             return guard > 0 ? new GuardSplit { Raw = raw, Guard = guard } : null;
         }
 
-        /// <summary>A card aimed at one enemy with a power value and an HP loss: its predicted value is the HP it takes, not its power.</summary>
+        /// <summary>The card lands on an enemy: aimed at one, or thrown at every enemy in reach (CardFace.Affects).</summary>
+        private static bool LandsOnEnemy(CardFace face) =>
+            face != null && (face.Aim == CardAim.Single || face.Affects == UnitSide.Enemy);
+
+        /// <summary>A card that lands on an enemy with a power value and an HP loss: its predicted value is the HP it takes, not its power.</summary>
         private static bool IsBlow(CardFace face) =>
-            face != null && face.Aim == CardAim.Single && face.HpLossOn != null && face.HpLossOn.Count > 0
+            LandsOnEnemy(face) && face.HpLossOn != null && face.HpLossOn.Count > 0
             && face.Values != null && face.Values.Any(v => v.Kind == CardValueKind.Power);
 
         /// <summary>The enemy a blow's numbers are read on: the one named, else the card's own target, else the first.</summary>
@@ -3144,8 +3135,7 @@ namespace Trial.Battle
             ApplyFrame(frame, true);
             IReadOnlyList<UnitFrame> enemies = EnemyFrames(frame);
             for (int k = 0; k < enemies.Count; k++) _field.SnapHome(UnitSide.Enemy, enemies.Count > 1 ? k : -1);
-            ShowSpeed();
-            return ChainOpening().Then((Func<Promise>)(() => _alive ? RunAutomaticEvents() : null)).Catch(LogError);
+            return ChainOpening().Then((Func<Promise>)(() => _alive ? EliteOpening() : null)).Then((Func<Promise>)(() => _alive ? RunAutomaticEvents() : null)).Catch(LogError);
         }
 
         /// <summary>A refused card is sliding home (the end turn waits for it).</summary>
@@ -3240,20 +3230,6 @@ namespace Trial.Battle
         // js: scenes/battle/player.js:2264
         public void SetJournalCheck(Func<bool> fn) => _journalOpen = fn ?? (() => false);
 
-        /// <summary>A card was pressed while the pile list is open: the reason on the refusal line (俊敏's choice's while that waits).</summary>
-        // js: scenes/battle/player.js:2269
-        public void RefuseWhileDrawer()
-        {
-            if (!_alive || _state != BattlePlayerState.Idle) return;
-            if (_freeStep != null)
-            {
-                RefuseWhileChoosing();
-                return;
-            }
-            Sfx("refusal");
-            ShowCauseRefusal("drawer", DrawerGuide);
-        }
-
         /// <summary>A card was pressed while the journal is open (review 17): the reason on the refusal line.</summary>
         // js: scenes/battle/player.js:2276
         public void RefuseWhileJournal()
@@ -3263,11 +3239,10 @@ namespace Trial.Battle
             ShowCauseRefusal("journal", JournalGuide);
         }
 
-        /// <summary>The scene's overlays changed (review 21): a refusal line that asked to close one goes as soon as it is closed.</summary>
+        /// <summary>The scene's overlays changed (review 21): a refusal line that asked to close the journal goes as soon as it is closed.</summary>
         // js: scenes/battle/player.js:2285
-        public void OverlaysChanged(bool drawer, bool journal)
+        public void OverlaysChanged(bool journal)
         {
-            if (!drawer) ClearRefusal("drawer");
             if (!journal) ClearRefusal("journal");
         }
 

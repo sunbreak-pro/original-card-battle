@@ -17,7 +17,7 @@ public class EncounterTableTests
     private static readonly Dictionary<string, int> RosterSizes = new()
     {
         ["polearm_warped"] = 1,
-        ["shadow_hound"] = 1,
+        ["shadow_hound"] = 2,
         ["rusted_revenant"] = 1,
         ["crossbow_hunter"] = 1,
         ["mist_archer"] = 1,
@@ -26,6 +26,11 @@ public class EncounterTableTests
         ["sprout_stag"] = 1,
         ["mushroom_folk"] = 1,
         ["forest_slime"] = 1,
+        ["snare_bloom"] = 1,
+        ["great_moth"] = 1,
+        ["twig_imp"] = 1,
+        ["forest_pelter"] = 1,
+        ["forest_piper"] = 1,
         ["armored_warden"] = 2,
         ["pack_alpha"] = 1,
         ["polearm_unyielding"] = 1,
@@ -46,6 +51,7 @@ public class EncounterTableTests
             var pools = new (string Name, IReadOnlyList<Encounter> Pool)[]
             {
                 ("normal", table.Normal),
+                ("group", table.Groups),
                 ("elite", table.Elite),
                 ("boss", table.Boss),
             };

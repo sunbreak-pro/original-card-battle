@@ -277,28 +277,37 @@ namespace Trial.Bridge
         // ---- what the header band shows at the base and the table ---------------------------------------------------
 
         /// <summary>
-        /// The HP a descent sets out with: RunStart's maximum, which no tool and no carry-over raises before the descent
-        /// (a heal or a consumable moves it only on the way down).
+        /// The HP a descent sets out with before any 証: RunStart's maximum, which no tool raises before the descent (a heal
+        /// or a consumable moves it only on the way down).
         /// </summary>
         public const int StartMaxHp = global::Exploration.RunStart.DefaultMaxHp;
 
         /// <summary>The stamina a descent sets out with: the base maximum (only a consumable on the way down moves it).</summary>
         public const int StartMaxStamina = StaminaRules.BaseMaxStamina;
 
-        /// <summary>
-        /// The lineage's calendar as the band shows it: the days left, and while a king is down the exploration's note
-        /// (CalendarText.Note: 「竜王が戻るまで 41 日。暦は止まっている」), so the base, the table and the map say the same
-        /// and tell how long the calendar stands still (#1074).
-        /// </summary>
-        public static HeaderCalendar BandCalendar(CalendarState calendar)
+        /// <summary>The max HP and stamina this explorer sets out with (Life.Body): <paramref name="dreams"/> for a life of techniques, which 灯の石板 raises.</summary>
+        public static int MaxHpOf(Lineage lineage, bool dreams = false) => BodyOf(lineage, dreams).Hp;
+
+        public static int MaxStaminaOf(Lineage lineage, bool dreams = false) => BodyOf(lineage, dreams).Stamina;
+
+        private static (int Hp, int Stamina) BodyOf(Lineage lineage, bool dreams) => Life.Body(dreams, lineage?.Carryover?.Commands ?? CommandRecord.Empty, lineage?.Carryover?.Proofs);
+
+        /// <summary>The light an explorer who fights with techniques carries at the base.</summary>
+        public static HeaderFigure LightOf(Lineage lineage) => HeaderBand.LightOf((lineage?.Carryover?.Commands ?? CommandRecord.Empty).Dream);
+
+        /// <summary>The base's band: no time runs here, so HP and stamina at full, the deck's count on the owned cards.</summary>
+        /// <param name="commands">It fights with techniques, so there are no owned cards to show.</param>
+        public static HeaderContent BandOf(int deckCount, Lineage lineage = null, bool commands = false)
         {
-            CalendarState cal = calendar ?? CalendarState.Fresh;
-            return HeaderCalendar.Of(cal.DaysLeft, cal.IsFrozen, global::Exploration.CalendarText.Note(cal));
+            HeaderContent c = HeaderContent.ForBase(null, MaxHpOf(lineage, commands), MaxStaminaOf(lineage, commands), deckCount);
+            if (commands) c.WithLight(LightOf(lineage)).OwnedCards = HeaderButtonState.Hidden;
+            return c;
         }
 
-        /// <summary>The base's band: the calendar, HP and stamina at full, the deck's count on the owned cards.</summary>
-        public static HeaderContent BandOf(CalendarState calendar, int deckCount) =>
-            HeaderContent.ForBase(BandCalendar(calendar), StartMaxHp, StartMaxStamina, deckCount);
+        // ---- the 証's exchange: here until the base has a place of its own for it (ProofExchange holds the rest) ------
+
+        /// <summary>Under the record, over the foot.</summary>
+        public static readonly TableBox Proof = new TableBox(LeftX, 654f, LeftW, ProofExchange.H);
 
         // ---- the words the base adds (the canvas's; the rest are InheritanceCore's and the table's) ------------------
 
@@ -319,6 +328,12 @@ namespace Trial.Bridge
 
         public const string DeckLabel = "束";
         public const string Reassemble = "組み直す";
+
+        /// <summary>The command battle's first box, in the deck's place: the 流派 last chosen, and where it and the techniques are chosen.</summary>
+        public const string SchoolLabel = "流派";
+        public const string SchoolLine = "流派と技は、降りる前に選べます。";
+        public const string ChooseSchool = "選ぶ";
+
         public const string EmptySlot = "空き";
         public const string Descend = "降りる";
         public const string HoldKey = "Enter";
@@ -343,6 +358,9 @@ namespace Trial.Bridge
 
         /// <summary>The deck: two sheets, one behind the other.</summary>
         public const string DeckIcon = "M8.6 4h8.8a.6.6 0 0 1 .6.6v13.8a.6.6 0 0 1-.6.6H8.6a.6.6 0 0 1-.6-.6V4.6a.6.6 0 0 1 .6-.6zM5 8v11a1.6 1.6 0 0 0 1.6 1.6H14";
+
+        /// <summary>The 流派: a sword.</summary>
+        public const string SchoolIcon = "M20 4 9.5 14.5M20 4h-4.5L7 12.5l4.5 4.5L20 8.5zM6 12l6 6M8.5 15.5 4 20";
 
         /// <summary>The tools: a spanner.</summary>
         public const string ToolIcon = "M14 6a4 4 0 0 0 4.6 5.4L21 9l-2-.6-.6-2 2.4-2.4A4 4 0 0 0 14 6zM14.6 9.4 4 20";
@@ -375,6 +393,7 @@ namespace Trial.Bridge
             public const string BoxHover = "border-color: var(--ink); background: var(--panel-solid);";
             public const string BoxLabel = "font: 700 16px/24px var(--font-body); white-space: nowrap;";
             public const string DeckCount = "font: 700 44px/46px var(--font-mono); color: var(--amber); white-space: nowrap;";
+            public const string School = "font: 800 40px/46px var(--font-display); color: var(--amber); white-space: nowrap;";
             public const string DeckUnit = "font: 700 24px/1.2 var(--font-body); color: var(--amber); white-space: nowrap;";
             public const string DeckRule = "font: 400 16px/1.2 var(--font-body); white-space: nowrap;";
             public const string Go = "padding: 4px 12px; border: 1px solid var(--steel); border-radius: 4px; font: 700 16px/20px var(--font-body); white-space: nowrap;";
