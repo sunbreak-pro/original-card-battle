@@ -142,7 +142,7 @@ namespace Depiction.Bridge
 
         /// <summary>What to do in a fight to find the common techniques still lacking (command_battle_v1 §7.3). The screen never says which one it gives.</summary>
         public static IReadOnlyList<string> FeatsLeft(IReadOnlyCollection<string> found) =>
-            LineageCatalog.Common.Where(id => !found.Contains(id)).Select(id => Feats[id]).ToList();
+            LineageCatalog.Common.Except(LineageCatalog.Start).Where(id => !found.Contains(id)).Select(id => Feats[id]).ToList();
 
         /// <summary>What to do in a fight to have a technique back after a fall (command_battle_v1 §7.4), with its name beside it.</summary>
         public static string ConditionOf(string commandId) => Feats[commandId];

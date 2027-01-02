@@ -204,8 +204,8 @@ namespace CommandCore
             new LineageDef(
                 "shadow", "月影流", CommandStance.Shifting,
                 new[] { "c_shadow", "c_swallow", "c_whirl", "c_arc", "c_moon", "g_storm", "g_eclipse", "g_sakuya", "g_fall" },
-                new[] { "rise", "sweep", "shadow", "remain", "sew", "veil", "duck", "flurry", "fang", "haze" },
-                new[] { "rise", "sweep", "flurry", "shadow", "remain", "veil", "duck" }),
+                new[] { "rise", "shadow", "remain", "sew", "veil", "duck", "flurry", "fang", "haze" },
+                new[] { "rise", "flurry", "shadow", "remain", "veil", "duck" }),
             new LineageDef(
                 "iron", "鋼鉄流", CommandStance.IronWall,
                 new[] { "c_after", "c_hilt", "c_toss", "c_pierce", "g_crag", "g_fudo", "g_kongo" },
@@ -223,7 +223,10 @@ namespace CommandCore
                 new[] { "over", "trip", "spark", "step", "kindle", "close", "press" }),
         };
 
-        public static readonly IReadOnlyList<string> Common = new[] { "kesa", "thrust", "focus", "breath", "yield", "knot" };
+        public static readonly IReadOnlyList<string> Common = new[] { "sweep", "kesa", "thrust", "focus", "breath", "yield", "knot" };
+
+        /// <summary>command_battle_v1 §7.3: the common ones every life begins with, next to <see cref="LineageDef.First"/>. No fall takes them away.</summary>
+        public static readonly IReadOnlyList<string> Start = new[] { "sweep", "kesa", "focus", "yield" };
 
         /// <summary>The chains that join two 流派: both hold them, and they come only in a fight with both.</summary>
         public static readonly IReadOnlyList<string> Joint = new[] { "g_fall" };
@@ -244,9 +247,9 @@ namespace CommandCore
             return chain != null ? MaySetOff(lineages, chain) : Common.Contains(commandId) || lineages.Any(l => Get(l).Commands.Contains(commandId));
         }
 
-        /// <summary>command_battle_v1 §7.3: whether a basic technique is in hand: one a 流派 of these starts with, or one found on the road.</summary>
+        /// <summary>command_battle_v1 §7.3: whether a basic technique is in hand: one a life with these 流派 begins with, or one found on the road.</summary>
         public static bool IsHeld(IReadOnlyList<string> lineages, string commandId, IReadOnlyCollection<string> found) =>
-            MayTake(lineages, commandId) && (found.Contains(commandId) || lineages.Any(l => Get(l).First.Contains(commandId)));
+            MayTake(lineages, commandId) && (found.Contains(commandId) || Start.Contains(commandId) || lineages.Any(l => Get(l).First.Contains(commandId)));
 
         /// <summary>The basic techniques these 流派 may use and do not hold yet: what an event may give.</summary>
         public static IReadOnlyList<string> Lacking(IReadOnlyList<string> lineages, IReadOnlyCollection<string> found) =>

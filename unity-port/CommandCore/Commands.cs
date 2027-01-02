@@ -179,7 +179,7 @@ namespace CommandCore
     /// <summary>
     /// command_battle_v1 §7: a 流派. In its stance the derived techniques it holds gain <see cref="CommandRules.LineagePower"/>.
     /// Commands are the basic techniques only it may use; the others are in <see cref="LineageCatalog.Common"/>.
-    /// First are the seven of its own it starts with; the rest, and every common one, are found on the road.
+    /// First are those of its own it starts with, next to <see cref="LineageCatalog.Start"/>; the rest is found on the road.
     /// </summary>
     public sealed record LineageDef(
         string Id, string Name, CommandStance Stance, IReadOnlyList<string> Chains, IReadOnlyList<string> Commands, IReadOnlyList<string> First);

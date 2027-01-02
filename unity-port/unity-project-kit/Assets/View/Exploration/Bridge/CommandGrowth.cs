@@ -47,8 +47,8 @@ namespace Exploration.Bridge
         {
             record = record.WithUses(ChainsIn(fight)).WithPractice(fight.OfType<CommandUsed>().Select(e => e.Command.Id));
             List<string> lineages = LineagesOf(record, layer);
-            return CommandFeats.Earned(fight).Where(id => record.Lapsed.Contains(id) ? LineageCatalog.MayTake(lineages, id)
-                : LineageCatalog.Common.Contains(id) && !record.Techniques.Contains(id)).ToList().Aggregate(record, (r, id) => WithFound(r, id, layer));
+            return CommandFeats.Earned(fight).Where(id => !LineageCatalog.IsHeld(lineages, id, record.Techniques)
+                && (record.Lapsed.Contains(id) ? LineageCatalog.MayTake(lineages, id) : LineageCatalog.Common.Contains(id))).ToList().Aggregate(record, (r, id) => WithFound(r, id, layer));
         }
 
         /// <summary>The 派生技 that came out often enough to be learned and are not learned yet, in the order found.</summary>

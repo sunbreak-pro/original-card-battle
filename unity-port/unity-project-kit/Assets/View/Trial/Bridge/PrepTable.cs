@@ -4,6 +4,7 @@
 // What is chosen is Depiction.Bridge's TechniquePrep; Trial.Meta's PrepScene draws it.
 using System.Collections.Generic;
 using System.Linq;
+using CommandCore;
 using Depiction;
 using Depiction.Bridge;
 
@@ -51,7 +52,7 @@ namespace Trial.Bridge
         {
             var lines = new List<string>
             {
-                "はじめに持っている技は、流派の専用の技7つです。探索の宝箱や祭壇で、新しい技が1つずつ見つかります。",
+                "はじめに持っている技は、流派の専用の技と、どの流派でも使える技" + LineageCatalog.Start.Count + "つです。この技は倒れても使えます。探索の宝箱や祭壇で、新しい技が1つずつ見つかります。",
                 "倒れると、見つけた技は使えなくなります。名前と条件は残り、戦いの中で条件を満たすと、次の戦いからまた使えます。",
                 "どの流派でも使える技は、いま " + common + "/" + allCommon + " です。",
             };
