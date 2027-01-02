@@ -12,6 +12,8 @@ namespace Trial.Geometry.Tests
         [TestCase("5. 敵が動く", "[5.] [敵が]|[動く]")]
         [TestCase("入れると、縮みます。", "[入れると、]|[縮みます。]")]
         [TestCase("調べた場所を、もう一度確かめられます。", "[調べた]|[場所を、]|[もう一度確かめられます。]")]
+        [TestCase("持っていける技が7個になる", "[持っていける]|[技が]|[7個になる]")]
+        [TestCase("3 回（合計 12）", "[3 回]|[（合計 12）]")]
         [TestCase("一つ\n二つ", "[一つ]\n[二つ]")]
         public void EveryJointBetweenTwoPhrases_CanEndALine(string text, string marked) =>
             Assert.That(Shown(Phrases.Mark(text)), Is.EqualTo(marked));

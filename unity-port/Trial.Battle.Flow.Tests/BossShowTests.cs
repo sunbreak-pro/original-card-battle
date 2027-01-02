@@ -17,6 +17,13 @@ namespace Trial.Battle.Flow.Tests
         }
 
         [Test]
+        public void AWinNamesTheBoss_NotWhatRoseFromIt()
+        {
+            Assert.That(BossShow.Beaten("vine_crown_stag_sprout"), Is.EqualTo(BossShow.BossId));
+            Assert.That(BossShow.Beaten("shadow_hound"), Is.EqualTo("shadow_hound"));
+        }
+
+        [Test]
         public void TheStagOfTheBossRoom_ComesOutOfTheMist_WithItsName()
         {
             Rig rig = Stag();

@@ -38,7 +38,7 @@ namespace Exploration.Tests
             Assert.That(ClockText.SleepLine(15, 30, "", 2, new LayerClock(3, 5)), Does.EndWith("次の日になる"));
             Assert.That(ClockText.Signs(new LayerClock(3, 5), "森").Concat(ClockText.Signs(new LayerClock(13, 5), "森")).Select(s => s.Text + s.Cause).Where(t => t.Contains("朝になる") || t.Contains("夜になる")), Is.Empty);
             Assert.That(new[] { 4, 5, 6, 7 }.Select(ClockText.DescendNote).Distinct().Count(), Is.EqualTo(3));
-            Assert.That(ClockText.Signs(new LayerClock(0, 7), "森"), Has.Count.EqualTo(1));
+            Assert.That(ClockText.Signs(new LayerClock(0, 7), "森").Count(), Is.EqualTo(1));
         }
 
         [Test]

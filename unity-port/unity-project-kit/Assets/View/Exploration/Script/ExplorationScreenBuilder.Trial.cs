@@ -76,7 +76,7 @@ namespace Exploration
             var done = session.Events.FirstOrDefault(e => e.Layer == layer && e.NodeId == node.Id);
             var lines = new List<string>();
             EventForm form = EventForm.At(state.Map, node.Id);
-            if (form.Turn > 0) lines.Add(ExplorationText.FormLine(kind.Value, form.Turn));
+            if (form.Turn > 0 && !LandmarkEvents.IsOne(kind.Value)) lines.Add(ExplorationText.FormLine(kind.Value, form.Turn));
             switch (kind.Value)
             {
                 case EventKind.Spring:

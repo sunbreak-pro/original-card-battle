@@ -163,6 +163,8 @@ namespace Trial.Bridge.Tests
             DreamCard summary = LayerSummary.Of(raw);
             Assert.That((summary.Title, summary.Lines.Count), Is.EqualTo(("1層を突破した", 3)));
             Assert.That(summary.Lines[0], Is.EqualTo("かかった日数：" + won.Clock.Day + "日（" + ClockText.Label(won.Clock) + "にボスを倒した）"));
+            string first = raw.TechniqueRecord.Techniques[0];
+            Assert.That((raw.FoundThisRun[0], summary.Lines[1].Contains(CommandCore.CommandCatalog.Get(first).Name)), Is.EqualTo((first, true)));
             Assert.That(summary.Lines[2], Does.Contain(raw.Events[0].Name));
             Assert.That((raw.LeavesEmber(Stag), FallWords.EmberTaken(raw, new[] { Stag })), Is.EqualTo((true, "大鹿の火種を手に入れた")));
             Opened(DreamTable.CardOf(DreamSpot.Stone, stay)).Act(new[] { "LongerStay" });

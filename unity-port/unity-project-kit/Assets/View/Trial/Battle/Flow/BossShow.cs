@@ -27,6 +27,9 @@ namespace Trial.Battle
         /// <summary>What rises from it: by the end it has taken the boss's place in the row.</summary>
         private const string RisenId = "vine_crown_stag_sprout";
 
+        /// <summary>Whom a win says was beaten: the boss, not what rose from it.</summary>
+        public static string Beaten(string enemyId) => enemyId == RisenId ? BossId : enemyId;
+
         /// <summary>The name comes with the sound of a 精鋭's, the 火種 with the one of a flame that comes near.</summary>
         public const string NameSound = "sfx_elite_in", EmberSound = FallShow.ComeSound;
 
