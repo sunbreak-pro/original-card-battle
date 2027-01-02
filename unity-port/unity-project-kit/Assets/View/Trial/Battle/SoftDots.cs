@@ -1,5 +1,6 @@
 // Soft dots over a laid picture (#772): torn wisps of haze, points of light and round glows, each a quad with its own colour, size and turn.
-// The shapes are painted once into one small texture from Depiction.FigureAura.Density, so there is no picture to import.
+// The shapes are painted once into one small texture from Depiction.FigureAura.Density, so there is no picture to import; or they
+// are the drawings of a picture that holds several side by side (MakeOf).
 using System;
 using System.Collections.Generic;
 using Depiction;
@@ -21,6 +22,9 @@ namespace Trial.Battle
         /// <summary>The dots, in px of a space `_w` × `_h` laid over the rect, y down. After changing them, call Changed.</summary>
         public readonly List<AuraDot> Dots = new List<AuraDot>();
         private float _w = 1f, _h = 1f;
+        private Texture _picture;
+        private Rect _uv = new Rect(0f, 0f, 1f, 1f);
+        private int _count = Shapes;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -38,9 +42,19 @@ namespace Trial.Battle
             return dots;
         }
 
+        /// <summary>As Make, with the `count` drawings side by side in `picture` for the shapes.</summary>
+        public static SoftDots MakeOf(Sprite picture, int count, RectTransform parent, float x, float y, float w, float h, float spaceW, float spaceH, string name)
+        {
+            SoftDots dots = Make(parent, x, y, w, h, spaceW, spaceH, name);
+            dots._picture = ArtImage.TextureOf(picture);
+            dots._uv = ArtImage.UvOf(picture);
+            dots._count = count;
+            return dots;
+        }
+
         public void Changed() => SetVerticesDirty();
 
-        public override Texture mainTexture => _shapes ? _shapes : _shapes = Paint();
+        public override Texture mainTexture => _picture ? _picture : _shapes ? _shapes : _shapes = Paint();
 
         private static Texture2D Paint()
         {
@@ -80,7 +94,7 @@ namespace Trial.Battle
                 {
                     float sx = i == 0 || i == 1 ? -1f : 1f, sy = i == 1 || i == 2 ? 1f : -1f;
                     v.position = new Vector3(x + sx * hw * cos + sy * hh * sin, y - sx * hw * sin + sy * hh * cos, 0f);
-                    v.uv0 = new Vector4((d.Shape + (sx + 1f) / 2f) / Shapes, (sy + 1f) / 2f, 0f, 0f);
+                    v.uv0 = new Vector4(_uv.x + _uv.width * (d.Shape + (sx + 1f) / 2f) / _count, _uv.y + _uv.height * (sy + 1f) / 2f, 0f, 0f);
                     vh.AddVert(v);
                 }
                 vh.AddTriangle(first, first + 1, first + 2);

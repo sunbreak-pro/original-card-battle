@@ -259,6 +259,13 @@ namespace BattleCore
     /// </summary>
     public sealed record EnemyDefeated(Actor Actor) : BattleEvent(Actor);
 
+    /// <summary>
+    /// roster §2.14: the enemy (Unit) took its own last HP with a <see cref="EnemyActionDef.SelfDestruct"/> action. Its fall
+    /// follows as any other's: <see cref="EnemyDefeated"/>, or <see cref="BattleEnded"/> for the last one. Not emitted when the
+    /// action felled the player, whose loss ends the battle first.
+    /// </summary>
+    public sealed record SelfDestructed(Actor Actor, string ActionId) : BattleEvent(Actor);
+
     /// <summary>§9 steps 6 and 11. Actor is the side that just acted.</summary>
     public sealed record DefeatChecked(Actor Actor, GameResult Result) : BattleEvent(Actor);
 
@@ -296,7 +303,8 @@ namespace BattleCore
 
     /// <summary>
     /// The parasite came out of the fallen host on Cell, at full HP, with no status, Guard or stance of
-    /// the host's. It shows its omen at once and acts from the next enemy phase. Unit stays the host's.
+    /// the host's. It shows its omen at once and acts from the next enemy phase. Unit stays the host's; of a host
+    /// that lets out several (<see cref="EnemyDef.ParasiteCount"/>), each one more is a new enemy after the last.
     /// </summary>
     public sealed record ParasiteEmerged(Actor Actor, string HostId, string ParasiteId, int Cell, int HpAfter, int MaxHp) : BattleEvent(Actor);
 
@@ -305,6 +313,15 @@ namespace BattleCore
     /// them) and the recovery lost Lost (1, or 0 when it was already at the floor of 1).
     /// </summary>
     public sealed record RootCrawled(Actor Actor, int Lost) : BattleEvent(Actor);
+
+    /// <summary>§9.2: the player used the consumable in slot Index. What it did follows as its own events.</summary>
+    public sealed record ItemUsed(Actor Actor, BattleItem Item, int Index) : BattleEvent(Actor);
+
+    /// <summary>command_battle_v1 §3: the declared action was stopped by <see cref="CombatantState.Stalled"/>. Nothing is paid.</summary>
+    public sealed record ActionStalled(Actor Actor, Omen Declared) : BattleEvent(Actor);
+
+    /// <summary>command_battle_v1 §7 刃こぼれ: the enemy's attack was taken whole. Amount is what its attacks lose from now on.</summary>
+    public sealed record AttackBlunted(Actor Actor, int Amount) : BattleEvent(Actor);
 
     /// <summary>One move of the loop: the state it left and what happened on the way there.</summary>
     public sealed record StepResult(BattleState State, IReadOnlyList<BattleEvent> Events);

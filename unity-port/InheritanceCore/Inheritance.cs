@@ -337,7 +337,7 @@ namespace InheritanceCore
                 RequireInt(s.Generation, "scribble generation", 1),
                 s.Name ?? "undefined",
                 s.Text ?? "undefined")).ToList();
-            return new Journal(disclosure, pages, journal.Memo, scribbles);
+            return new Journal(disclosure, pages, journal.Memo, scribbles, moves: KeptMoves(journal.Moves), events: journal.Events);
         }
 
         /// <summary>
@@ -357,8 +357,16 @@ namespace InheritanceCore
             var pages = a.Pages.Concat(b.Pages.Where(p => !ids.Contains(p.Id)));
             var scribbles = a.Scribbles.Concat(b.Scribbles.Where(
                 s => !a.Scribbles.Any(t => t.Generation == s.Generation && t.Text == s.Text)));
-            return new Journal(sorted, pages, a.Memo, scribbles);
+            return new Journal(sorted, pages, a.Memo, scribbles, moves: KeptMoves(a.Moves.Concat(b.Moves)),
+                events: b.Events.Concat(a.Events).OrderBy(e => e.Generation == 0 ? int.MaxValue : e.Generation));
         }
+
+        /// <summary>The enemies' actions as a journal keeps them: enemies in ordinal order, each action once, first seen first.</summary>
+        private static IEnumerable<KeyValuePair<string, IReadOnlyList<string>>> KeptMoves(IEnumerable<KeyValuePair<string, IReadOnlyList<string>>> moves) =>
+            moves.GroupBy(p => p.Key, p => p.Value, StringComparer.Ordinal)
+                .OrderBy(g => g.Key, StringComparer.Ordinal)
+                .Select(g => new KeyValuePair<string, IReadOnlyList<string>>(g.Key, g.SelectMany(ids => ids).Distinct(StringComparer.Ordinal).ToList()))
+                .Where(p => p.Value.Count > 0);
 
         /// <summary>
         /// The journal a new heir carries into the life: StartLife's Journal (a survivor's whole journal, R-13) with
@@ -378,7 +386,7 @@ namespace InheritanceCore
             var scribbles = j.Scribbles.Any(s => s.Generation == generation && s.Text == j.Memo)
                 ? j.Scribbles
                 : j.Scribbles.Concat(new[] { new Scribble(generation, name, j.Memo) });
-            return new Journal(j.Disclosure, j.Pages, "", scribbles);
+            return new Journal(j.Disclosure, j.Pages, "", scribbles, moves: j.Moves, events: j.Events);
         }
 
         // -----------------------------------------------------------------------------------------
@@ -749,7 +757,8 @@ namespace InheritanceCore
             bool bonus = survivor != null && survivor.BonusLivesLeft > 0;
             bool passes = survivor != null && survivor.Journal != null && survivor.Generation == generation - 1;
             var journal = carried != null
-                ? new Journal(carried.Journal.Disclosure, carried.Journal.Pages, null, carried.Journal.Scribbles)
+                ? new Journal(carried.Journal.Disclosure, carried.Journal.Pages, null, carried.Journal.Scribbles, moves: carried.Journal.Moves,
+                    events: carried.Journal.Events)
                 : passes ? NormalizeJournal(survivor!.Journal) : EmptyJournal();
             Survivor? nextSurvivor = carried != null ? lineage.Survivor : null;
             if (survivor != null)
@@ -889,11 +898,31 @@ namespace InheritanceCore
             _ => null,
         };
 
+        /// <summary>
+        /// The woods the next descent finds as they were (dungeon_exploration_v4.md §3.4): those above the layer a life fell on,
+        /// whose bosses it beat, and that layer's too when it came back <paramref name="alive"/>. The ones below, which this
+        /// life did not reach, stay as an earlier one left them. With <paramref name="change"/> (EndOptions.WoodsChange) a fall takes
+        /// none away and changes each the life walked a little.
+        /// </summary>
+        private static WoodRecords WoodsAfter(Lineage lineage, Journal? journal, int fellOn, bool alive, bool change, int generation)
+        {
+            WoodRecords woods = lineage.Player.Woods;
+            for (int layer = 1; layer <= Lair.LayerCount; layer++)
+                if (journal?.Woods.Of(layer) is WoodRecord walked) woods = woods.With(layer, walked);
+            if (alive) return woods;
+            if (!change) return woods.With(fellOn, null);
+            for (int layer = 1; layer <= Lair.LayerCount; layer++)
+                if (journal?.Woods.Of(layer) is WoodRecord walked)
+                    woods = woods.With(layer, walked.AfterFall(WildRules.Seed(SeedOf(lineage.Seed), layer, generation)));
+            return woods;
+        }
+
         // js: core/inheritance/Inheritance.js:718
-        private static PlayerKnowledge PlayerAfter(Lineage lineage, Journal? journal, bool rootDefeated = false)
+        private static PlayerKnowledge PlayerAfter(Lineage lineage, Journal? journal, Place where, EndOptions? opts, bool alive = false, bool rootDefeated = false)
         {
             bool carving = lineage.Player.CarvingTaken || (journal?.CarvingTaken ?? false);
-            return lineage.Player.With(carvingTaken: carving, rootDefeated: rootDefeated ? true : (bool?)null);
+            return lineage.Player.With(carvingTaken: carving, rootDefeated: rootDefeated ? true : (bool?)null)
+                .WithWoods(WoodsAfter(lineage, journal, where.Layer, alive, opts?.WoodsChange ?? false, lineage.Lives.Count));
         }
 
         /// <summary>
@@ -934,7 +963,7 @@ namespace InheritanceCore
                 null,
                 lineage.Traces.Concat(new[] { trace }),
                 lineage.Survivor,
-                PlayerAfter(lineage, journal),
+                PlayerAfter(lineage, journal, where, opts),
                 lineage.Calendar);
         }
 
@@ -998,7 +1027,7 @@ namespace InheritanceCore
                 null,
                 traces,
                 survivor,
-                PlayerAfter(lineage, journal, rootDefeated: cleared),
+                PlayerAfter(lineage, journal, where, opts, alive: true, rootDefeated: cleared),
                 lineage.Calendar);
         }
 
@@ -1034,8 +1063,18 @@ namespace InheritanceCore
                     .Select(c => c.CardId!));
             }
             var book = MergeJournal(journal, carried.Journal);
+            book = new Journal(book.Disclosure, book.Pages, book.Memo, book.Scribbles, moves: book.Moves,
+                events: book.Events.Select(e => e.Generation == 0 ? e.Of(current.Generation) : e));
+
+            // A 証 stays through a fall, and a boss leaves one only once.
+            var proofs = carried.Proofs.Concat((opts?.Proofs ?? Array.Empty<string>())
+                .Distinct(StringComparer.Ordinal)
+                .Where(id => carried.Proofs.All(p => p.BossId != id))
+                .Select(id => new BossProof(id, opts!.ProofUses != null && opts.ProofUses.TryGetValue(id, out ProofUse use) ? use : (ProofUse?)null)));
 
             var closed = current.Closed(where.Ending, where.Layer, where.NodeId, where.NodeKind, null);
+            CommandRecord? commands = opts?.Commands ?? carried.Commands;
+            commands = alive ? commands?.AfterReturn() : commands?.AfterFall(opts?.TechniquesKept ?? 0);
             return new Lineage(
                 lineage.Version,
                 lineage.Seed,
@@ -1043,9 +1082,9 @@ namespace InheritanceCore
                 null,
                 lineage.Traces,
                 lineage.Survivor,
-                PlayerAfter(lineage, journal, rootDefeated: cleared),
+                PlayerAfter(lineage, journal, where, opts, alive, rootDefeated: cleared),
                 lineage.Calendar,
-                new Carryover(cards, owned, book));
+                new Carryover(cards, owned, book, proofs, commands));
         }
 
         /// <summary>RecordDeath or RecordSurvival by the place's Ending (a finished ExplorationState's Phase).</summary>

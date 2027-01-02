@@ -41,7 +41,7 @@ namespace Trial.Kit
         public bool TabularNums;
         /// <summary>text-wrap: balance.</summary>
         public bool Balance;
-        /// <summary>word-break: auto-phrase (the Wrap.JaPhrases heuristic).</summary>
+        /// <summary>word-break: auto-phrase (the Phrases.Mark heuristic).</summary>
         public bool AutoPhrase;
         /// <summary>TMP rich text (tags) on; Label turns it on when AutoPhrase needs it.</summary>
         public bool RichText;

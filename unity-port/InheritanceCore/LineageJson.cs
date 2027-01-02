@@ -172,7 +172,8 @@ namespace InheritanceCore
                 current,
                 traces,
                 survivor,
-                new PlayerKnowledge(Js.Truthy(Js.Get(player, "CarvingTaken")), Js.Truthy(Js.Get(player, "RootDefeated"))),
+                new PlayerKnowledge(Js.Truthy(Js.Get(player, "CarvingTaken")), Js.Truthy(Js.Get(player, "RootDefeated")),
+                    PlayerKnowledge.WoodsFromJson(player, "Wood", "Woods")),
                 CheckCalendar(Js.Get(data, "Calendar")),
                 CheckCarryover(Js.Get(data, "Carryover")));
         }
@@ -196,7 +197,18 @@ namespace InheritanceCore
             var owned = Js.List(Js.Get(c, "Owned"), "carried kinds").Select(id =>
                 id is string s && s.Length > 0 ? s : throw new InheritanceRuleException("bad save: a carried kind")).ToList();
             var journal = Js.Get(c, "Journal");
-            return new Carryover(cards, owned, Js.IsNullish(journal) ? null : CheckJournalShape(journal, "carried"));
+            object? held = Js.Get(c, "Proofs");
+            var proofs = Js.IsNullish(held) ? null : Js.List(held, "proofs").Select(p =>
+            {
+                if (!(Js.Get(p, "Boss") is string boss) || boss.Length == 0) throw new InheritanceRuleException("bad save: a proof");
+                object? use = Js.Get(p, "Use");
+                if (Js.IsNullish(use)) return new BossProof(boss);
+                return use is string name && Enum.TryParse(name, out ProofUse of) && Enum.IsDefined(typeof(ProofUse), of) && of.ToString() == name
+                    ? new BossProof(boss, of)
+                    : throw new InheritanceRuleException("bad save: a proof's use");
+            }).ToList();
+            return new Carryover(cards, owned, Js.IsNullish(journal) ? null : CheckJournalShape(journal, "carried"), proofs,
+                CommandRecord.FromJson(Js.Get(c, "Commands")));
         }
 
         /// <summary>
@@ -242,6 +254,29 @@ namespace InheritanceCore
     /// <summary>The JSON halves of the module that are not the lineage itself (journal, take).</summary>
     internal static class LineageJson
     {
+        internal static List<EventNote> EventsFromJson(object? json) =>
+            Js.List(Js.IsNullish(json) ? new List<object?>() : json, "journal events")
+                .Select(e => new EventNote(
+                    Js.RequireInt(Js.Field(e, "Generation"), "event generation", 0),
+                    Js.RequireInt(Js.Field(e, "Layer"), "event layer", 1),
+                    Js.Field(e, "Name") as string ?? throw new InheritanceRuleException("an event's name is text"),
+                    Js.Field(e, "Accepted") is true,
+                    Js.Field(e, "Text") as string ?? ""))
+                .ToList();
+
+        internal static List<KeyValuePair<string, IReadOnlyList<string>>> MovesFromJson(object? json)
+        {
+            var moves = new List<KeyValuePair<string, IReadOnlyList<string>>>();
+            if (Js.IsNullish(json)) return moves;
+            foreach (var pair in Js.Entries(json))
+            {
+                var ids = Js.List(pair.Value, $"moves of {pair.Key}")
+                    .Select(id => id as string ?? throw new InheritanceRuleException($"a move of {pair.Key} must be an id"));
+                moves.Add(new KeyValuePair<string, IReadOnlyList<string>>(pair.Key, ids.ToList()));
+            }
+            return moves;
+        }
+
         // js: core/inheritance/Inheritance.js:306 (normalizeJournal over a plain JSON value)
         public static Journal JournalFromJson(object? journal)
         {
@@ -299,7 +334,8 @@ namespace InheritanceCore
                     Js.Display(Js.Field(s, "Name")),
                     Js.Display(Js.Field(s, "Text"))))
                 .ToList();
-            return Inheritance.NormalizeJournal(new Journal(disclosure, pages, memoText, scribbles));
+            return Inheritance.NormalizeJournal(new Journal(disclosure, pages, memoText, scribbles, moves: MovesFromJson(Js.Field(journal, "Moves")),
+                events: EventsFromJson(Js.Field(journal, "Events"))));
         }
 
         /// <summary>A take back from its JSON ({ TraceId, Cards, Journal, Lost }), as the recorder logs it.</summary>

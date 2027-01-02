@@ -21,7 +21,10 @@ namespace Trial.Bridge.Tests
         {
             LifeStart ls = Inheritance.StartLife(lineage);
             // The way LifeTests' survivor walks (its tools, the last open node) comes back from layer 1.
-            LifeStartData start = Clone(Life.MakeStart(ls, surviveAt.HasValue ? Departure(ls) : Plain(ls)));
+            DepartureChoice choice = surviveAt.HasValue ? Departure(ls) : Plain(ls);
+            if (surviveAt.HasValue) choice.Deck = StrongDeck();
+            LifeStartData start = Clone(Life.MakeStart(ls, choice));
+            if (surviveAt.HasValue) ByTheCalendar(Seasoned(start));
             Expedition raw = Life.LifeSetup(start).Expedition;
             ExplorationState end = Walk(Recorder.RecordExpedition(raw),
                 (open, st) => surviveAt.HasValue ? open[open.Count - 1] : open[0], new WalkOptions { SurviveAt = surviveAt });
@@ -67,7 +70,8 @@ namespace Trial.Bridge.Tests
         [Test]
         public void AfterAFall_TheNextLifeStartsWithTheRanksReached_TheKindsAndTheJournal()
         {
-            var first = OneLife(Inheritance.NewLineage(7, carryOver: true));
+            // Lineage 8: a walk that wins a fight and raises a card before it falls.
+            var first = OneLife(Inheritance.NewLineage(8, carryOver: true));
             Assert.That(Inheritance.EndingOf(first.End.Phase), Is.Not.EqualTo(LifeEnding.Survived), "the walk goes down until it falls");
             Lineage l = first.Lineage;
             Assert.That(l.Traces, Is.Empty, "no trace under the carry-over");
@@ -128,8 +132,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void AfterAReturn_TheNextLifeStartsWithEveryTick_AndNoBonus()
         {
-            // Lineage 4: lineage 3 falls on layer 1 since the starter cards lost their traits (#1038).
-            var first = OneLife(Inheritance.NewLineage(4, carryOver: true), surviveAt: 1);
+            var first = OneLife(Inheritance.NewLineage(12, carryOver: true), surviveAt: 1);
             Assert.That(first.End.Phase, Is.EqualTo(RunPhase.Survived));
             Lineage l = first.Lineage;
             Assert.That(l.Survivor, Is.Null, "no survivor under the carry-over");

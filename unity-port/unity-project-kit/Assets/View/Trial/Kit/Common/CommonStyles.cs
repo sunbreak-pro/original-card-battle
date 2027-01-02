@@ -68,9 +68,6 @@ namespace Trial.Kit
         /// <summary>common.css:20 @media (prefers-reduced-motion: reduce) .ocbg-stage * (in the kit: CssTime.ReducedMotion).</summary>
         public const string ReducedMotionCss = "animation-duration: 1ms !important; transition-duration: 1ms !important;";
 
-        /// <summary>common.css:23 .ocbg-stage .ocb-card .ocb-reach small (the card's 「自分」 tag: 17 px in the game, 14 in the DS).</summary>
-        public const string CardReachSmallCss = "font-size: 17px;";
-
         // ---- the design-system rules the stage's pieces sit in ------------------------------------------------------
 
         /// <summary>vendor/ds/bundle.css:4 .ocb-root (the stage root carries it, stage.js:49).</summary>

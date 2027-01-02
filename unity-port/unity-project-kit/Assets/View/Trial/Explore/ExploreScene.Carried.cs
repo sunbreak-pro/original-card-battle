@@ -132,6 +132,15 @@ namespace Trial.Explore
         private void DrawCarried()
         {
             if (Screen == null || !Carried) return;
+            // A wood has the whole page: what is carried stands on the header, and the signs and the walk in the journal.
+            UiNode.Of(Detail).Visible = !IsWood(Screen);
+            if (Reading || IsWood(Screen))
+            {
+                // what is carried changed hands in the fight: its own row shows it, and the sheet takes the room
+                UiNode.Of(Carried).Visible = false;
+                UiNode.Of(Detail).H = ExploreStyle.CarriedY + ExploreStyle.CarriedH - ExploreStyle.DetailY;
+                return;
+            }
             bool trial = Session.Trial;
             string key = CarriedKeyOf(trial);
             if (key == CarriedKey)
@@ -594,6 +603,7 @@ namespace Trial.Explore
         {
             bool held = Plate != null && Plate.Kind != ExploreStyle.PlateScreen;
             foreach (ExSlotView v in CarriedSlots) v.SetHeld(held);
+            if (Carried && !Reading && Screen != null && !IsWood(Screen)) UiNode.Of(Carried).Visible = Plate == null || !Plate.HidesCarried;
         }
 
         // js: scenes/explore/ExploreScene.js:1385

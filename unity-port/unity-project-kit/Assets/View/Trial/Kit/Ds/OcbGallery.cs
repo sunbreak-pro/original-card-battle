@@ -122,27 +122,27 @@ namespace Trial.Kit
                 case "ishitsubute":
                     terms.Add(new KeyValuePair<string, string>("脆化", "次に受ける攻撃の威力が 1.5 倍"));
                     terms.Add(new KeyValuePair<string, string>("威圧", "次の行動の威力と Guard が −3"));
-                    return new OcbCardDef { Id = "stone_throw", Name = "石礫", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 5, "威力") }, Rows = { "敵に 脆化 2・威圧 2" },
+                    return new OcbCardDef { Id = "stone_throw", Name = "石礫", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 5, "敵に ", " ダメージ") }, Rows = { "敵に 脆化 2・威圧 2" },
                         Condition = "間合いが 2 以上なら、この札のコスト −1", Terms = terms,
                         Detail = "敵に 5 ダメージ、脆化 2 と威圧 2 を付ける。出す前の間合いが 2 以上なら、コストが 1 下がって 1。" }.WithReach(0, 3);
                 case "nobizuki":
                     terms.Add(new KeyValuePair<string, string>("間合い", "自分と相手のあいだの空きマスの数。0 は隣り合っている"));
-                    return new OcbCardDef { Id = "reach_thrust", Name = "伸び突き", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 15, "威力") },
+                    return new OcbCardDef { Id = "wrist_cut", Name = "小手打ち", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 15, "敵に ", " ダメージ") },
                         Condition = "間合いが 2 以上なら、威力 +5", Terms = terms,
                         Detail = "敵に 15 ダメージ。出す前の間合いが 2 以上なら、ダメージが 5 増えて 20。届くのは 1〜2 なので、成り立つのは間合い 2 のとき。" }.WithReach(1, 2);
                 case "kesagiri":
                     terms.Add(new KeyValuePair<string, string>("間合い", "自分と相手のあいだの空きマスの数。0 は隣り合っている"));
-                    return new OcbCardDef { Id = "kesa_cut", Name = "袈裟斬り", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 15, "威力") },
+                    return new OcbCardDef { Id = "kesa_cut", Name = "袈裟斬り", Attr = "attack", Cost = 2, Values = { new OcbCardValue("sword", 15, "敵に ", " ダメージ") },
                         Condition = "間合いが 0 なら、威力 +5", Terms = terms,
                         Detail = "敵に 15 ダメージ。出す前の間合いが 0（隣り合っている）なら、ダメージが 5 増えて 20。" }.WithReach(0, 1);
                 case "kokyu":
-                    return new OcbCardDef { Id = "brace", Name = "呼吸を整える", Attr = "defense", Cost = 2, ReachSelf = true, Values = { new OcbCardValue("shield", 9, "Guard") },
-                        Condition = "出した後のスタミナが 6 以上なら、次のターンの回復 +1", Terms = terms,
+                    return new OcbCardDef { Id = "brace", Name = "呼吸を整える", Attr = "defense", Cost = 2, ReachSelf = true, Values = { new OcbCardValue("shield", 9, "Guard ", " を得る") },
+                        Condition = "出した後のスタミナが 6 以上なら、次のターンのスタミナ回復 +1", Terms = terms,
                         Detail = "Guard を 9 得る。この札を出したあともスタミナが 6 以上残るなら、次のターン開始のスタミナ回復が 1 増える（3 → 4）。" };
                 case "ushirotobi":
                     terms.Add(new KeyValuePair<string, string>("離れる", "自分が動いて、相手との間合いを広げる"));
                     return new OcbCardDef { Id = "back_leap", Name = "後ろ跳び", Attr = "defense", Cost = 1, ReachSelf = true,
-                        Values = { new OcbCardValue("back", 2, "離れる"), new OcbCardValue("shield", 4, "Guard") },
+                        Values = { new OcbCardValue("back", 2, "", " マス離れる"), new OcbCardValue("shield", 4, "Guard ", " を得る") },
                         Condition = "敵の予兆が攻撃なら、Guard +3", Terms = terms,
                         Detail = "2 マス離れ、Guard 4 を得る。いちばん近い敵の予兆が攻撃なら、Guard がさらに 3 増えて 7。" };
                 // The two samples below follow battle-visual-v1 §9 (v1.19, #906): cards of the v4.11 table, in place of the
@@ -155,7 +155,7 @@ namespace Trial.Kit
                 default:   // kiriage
                     terms.Add(new KeyValuePair<string, string>("詰める", "自分が動いて、相手との間合いを縮める"));
                     return new OcbCardDef { Id = "rising_cut", Name = "斬り上げ", Attr = "attack", Cost = 3,
-                        Values = { new OcbCardValue("sword", 16, "威力"), new OcbCardValue("forward", 1, "詰める") },
+                        Values = { new OcbCardValue("sword", 16, "敵に ", " ダメージ"), new OcbCardValue("forward", 1, "", " マス詰める") },
                         Condition = "このターンに最初に出す札なら、威力 +3", Terms = terms,
                         Detail = "敵に 16 ダメージを与え、そのあと 1 マス詰める。このターン最初に出す札なら、威力 +3 で 19。" }.WithReach(0, 1);
             }
@@ -174,10 +174,7 @@ namespace Trial.Kit
             for (int i = 0; i < cells; i++)
             {
                 OcbFloorTile t = At(Ocb.FloorTile(pg, cw - 6f), DsLayout.FloorX0 + i * cw + 3f, DsLayout.FloorY);
-                var th = new List<OcbThreat>();
-                if (i == 1) th.Add(new OcbThreat(45f));
-                if (i == 2) th.Add(new OcbThreat(45f, true));
-                t.SetThreat(th, i == 3);
+                t.SetThreat(i == 1 || i == 2, i == 2, i == 3);
                 if (i == enemy) t.ReachOpacity = 1f;
             }
             int gap = enemy - player - 1;
@@ -271,8 +268,7 @@ namespace Trial.Kit
             plain.Condition = "";
             plain.Attr = "skill";
             plain.Values.Clear();
-            plain.Values.Add(new OcbCardValue("draw", 1, "ドロー"));
-            plain.Rows.Add("札を 1 枚引く。");
+            plain.Values.Add(new OcbCardValue("draw", 1, "カードを ", " 枚引く"));
             At(Ocb.Card(pg, plain), x + 1584f, y);
 
             y = 380f;
@@ -349,29 +345,29 @@ namespace Trial.Kit
             y = 110f;
             Note(pg, "StatusTip, StanceTip", x, y - 22f);
             At(Ocb.StatusTip(pg, "insight", "1"), x, y);
-            At(Ocb.StanceTip(pg, "水の構え", 2, "間合い 2 以上で始まるターンに回復 +2"), x + 360f, y);
+            At(Ocb.StanceTip(pg, "水の構え", 2, "間合い 2 以上で始まるターンにスタミナ回復 +2"), x + 360f, y);
 
-            Note(pg, "StatusPanel self (7 chips → +n), foe elite with a swatch, foe at Guard 0", x + 720f, y - 22f, 800f);
+            Note(pg, "StatusPanel self (7 chips → +n), foe elite with a mark, foe at Guard 0", x + 720f, y - 22f, 800f);
             At(Ocb.StatusPanel(pg, new OcbStatusPanelData
             {
                 Side = "self", Hp = 37, MaxHp = 50, Loss = 6, Guard = 12,
                 Chips = { new OcbChipData("focus", 1), new OcbChipData("empower", 2), new OcbChipData("regen", 1), new OcbChipData("agile", 1),
                     new OcbChipData("insight", 1), new OcbChipData("bleed", 2), new OcbChipData("slow", 1) },
             }), x + 720f, y);
-            At(Ocb.StatusPanel(pg, new OcbStatusPanelData { Side = "foe", Hp = 48, MaxHp = 60, Guard = 4, St = 7, Reserve = true, Elite = true, SwatchAngle = -45f,
+            At(Ocb.StatusPanel(pg, new OcbStatusPanelData { Side = "foe", Hp = 48, MaxHp = 60, Guard = 4, St = 7, Reserve = true, Elite = true,
                 Chips = { new OcbChipData("brittle", 2) } }), x + 1040f, y);
             At(Ocb.StatusPanel(pg, new OcbStatusPanelData { Side = "foe", Hp = 20, MaxHp = 30, Guard = 0, St = 3 }), x + 1270f, y);
 
-            Note(pg, "StanceSlot: self ×2, foe + swatch, 「+n」, empty, empty foe", x + 1500f, y - 22f, 400f);
+            Note(pg, "StanceSlot: self ×2, foe + mark, 「+n」, empty, empty foe", x + 1500f, y - 22f, 400f);
             At(Ocb.StanceSlot(pg, new OcbStanceData { Name = "水の構え", Count = 2 }), x + 1600f, y);
-            At(Ocb.StanceSlot(pg, new OcbStanceData { Name = "威圧の構え", Foe = true, SwatchAngle = 45f }), x + 1600f, y + 58f);
+            At(Ocb.StanceSlot(pg, new OcbStanceData { Name = "威圧の構え", Foe = true, Face = new OcbFace { Name = "森" } }), x + 1600f, y + 58f);
             At(Ocb.StanceSlot(pg, new OcbStanceData { More = 2 }), x + 1600f, y + 116f);
             At(Ocb.StanceSlot(pg, new OcbStanceData { Empty = true }), x + 1600f, y + 174f);
             OcbStanceSlot hs = At(Ocb.StanceSlot(pg, new OcbStanceData { Empty = true, Foe = true }), x + 1600f, y + 232f);
             hs.Hover = true;
 
             y = 430f;
-            Note(pg, "Omen: every kind, one that will not reach, one lit; the strip", x, y - 22f, 1200f);
+            Note(pg, "Omen: every kind, one that will not reach, one lit", x, y - 22f, 1200f);
             string[] kinds = { "攻撃", "防御", "移動", "構え", "技", "状態", "休み", "攻撃", "攻撃" };
             for (int i = 0; i < kinds.Length; i++)
             {
@@ -381,11 +377,6 @@ namespace Trial.Kit
                 d.Lit = i == 8;
                 At(Ocb.Omen(pg, d), x + i * 160f, y);
             }
-            for (int i = 0; i < 3; i++)
-            {
-                At(Ocb.OmenStrip(pg, new[] { 45f, -45f, 90f }[i]), x + 1500f + i * 110f, y + 60f);
-            }
-
             y = 600f;
             Note(pg, "StaminaPlate (P replays the lit pip), Pile (hover)", x, y - 22f, 600f);
             At(Ocb.StaminaPlate(pg, new OcbStaminaData { St = 6, Max = 10, Pay = 2, ShowPay = true, Next = 2, Lit = { 3 } }), x, y);
@@ -397,7 +388,7 @@ namespace Trial.Kit
             Note(pg, "HoverLine (lit / plain / long), ReachPanel, RefusalLine", x + 640f, y - 22f, 700f);
             At(Ocb.HoverLine(pg, "間合い 2 以上なら、この札の威力 15 → 20", true), x + 640f, y);
             At(Ocb.HoverLine(pg, "いちばん近い敵の予兆が攻撃なら、この札の Guard 4 → 7", false), x + 640f, y + 70f);
-            At(Ocb.HoverLine(pg, "出した後スタミナが 6 以上残れば、次ターンの回復 3 → 4。スタミナは、この札を出したあとに数えます。", false), x + 640f, y + 140f);
+            At(Ocb.HoverLine(pg, "出した後スタミナが 6 以上残れば、次ターンのスタミナ回復 3 → 4。スタミナは、この札を出したあとに数えます。", false), x + 640f, y + 140f);
             At(Ocb.ReachPanel(pg, "相手との間合いが 0〜1 のとき使用可能"), x + 1080f, y);
             At(Ocb.RefusalLine(pg, "スタミナが足りない（あと 1）"), x + 1080f, y + 92f);
 
@@ -450,23 +441,22 @@ namespace Trial.Kit
             Ui.Place(Ocb.Icon(pg, "sword", 48f, DsTokens.Phosphor, width: 3f).rectTransform, x0 + 256f, y);
             Ui.Place(Ocb.Icon(pg, "no-such-icon", 48f).rectTransform, x0 + 320f, y);
 
-            Note(pg, "swatch(angle, 22 / 16), hatch on FloorTile (setThreat: 45, −45, 90 boundary, move, both)", x0 + 440f, y - 24f, 1000f);
-            float[] angles = { 45f, -45f, 90f };
+            Note(pg, "an enemy's icon with no picture (46 / 24), FloorTile (setThreat: aimed, aimed, dense, move, both)", x0 + 440f, y - 24f, 1000f);
+            Ui.Place(Ocb.Face(pg, new OcbFace { Name = "森" }, 46f, 2.5f, 2.5f), x0 + 445f, y);
+            Ui.Place(Ocb.Face(pg, new OcbFace { Name = "森" }, 24f, 1.5f, 1.5f), x0 + 510f, y);
             for (int k = 0; k < 3; k++)
             {
-                At(Ocb.Swatch(pg, angles[k], 22f), x0 + 440f + k * 34f, y);
-                At(Ocb.Swatch(pg, angles[k], 16f), x0 + 440f + k * 34f, y + 30f);
                 OcbFloorTile t = At(Ocb.FloorTile(pg, 214f), x0 + 560f + k * 230f, y);
-                t.SetThreat(new[] { new OcbThreat(angles[k], k == 2) }, false);
+                t.SetThreat(true, k == 2, false);
             }
             OcbFloorTile mv = At(Ocb.FloorTile(pg, 214f), x0 + 1250f, y);
-            mv.SetThreat(null, true);
+            mv.SetThreat(false, false, true);
             OcbFloorTile both = At(Ocb.FloorTile(pg, 214f), x0 + 1480f, y);
-            both.SetThreat(new[] { new OcbThreat(45f), new OcbThreat(-45f) }, true);
+            both.SetThreat(true, false, true);
             OcbFloorTile lit = At(Ocb.FloorTile(pg, 214f), x0 + 1250f, y + 52f);
             lit.ReachOpacity = 1f;
             OcbFloorTile wipe = At(Ocb.FloorTile(pg, 214f), x0 + 1480f, y + 52f);
-            wipe.SetThreat(new[] { new OcbThreat(45f) }, false);
+            wipe.SetThreat(true, false, false);
             wipe.SetThreatClip(0.4f);
             Note(pg, "reach lit · wipe 60 %", x0 + 1250f, y + 96f, 400f);
 

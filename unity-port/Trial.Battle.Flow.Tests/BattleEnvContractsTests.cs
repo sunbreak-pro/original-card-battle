@@ -37,11 +37,11 @@ namespace Trial.Battle.Flow.Tests
 
         private static readonly string[] HudJs =
         {
-            // §6c + hud.js api (547-649)
+            // §6c + hud.js api (547-649) but speed and setSpeedVisible (the settings change the speed)
             "applyFrame", "follow", "status", "omen", "syncOmenLook", "omenOf", "enemyUnits", "stamina", "reserveHint",
             "setEnemyTurn", "endTurn", "banner", "resultCard", "resultCardNow", "chainBanner", "lossWordOut", "settleEnd",
-            "settleEndNow", "retireOmens", "liftOmen", "setRestFocus", "setLog", "flyOmenToStances", "lossInk", "speed",
-            "setSpeedVisible", "closePinned", "drawerOpen", "closeDrawer", "destroy",
+            "settleEndNow", "retireOmens", "liftOmen", "setRestFocus", "setLog", "flyOmenToStances", "lossInk",
+            "closePinned", "drawerOpen", "closeDrawer", "destroy",
             // the listeners the scene routes (hud.js:440-460)
             "onPinDown", "onPinContext", "onPointerMove",
         };
@@ -56,8 +56,8 @@ namespace Trial.Battle.Flow.Tests
 
         private static readonly string[] BadgeJs =
         {
-            // hud/omen.js api (154-339) but the hud's own place / show / destroy, and traitWord (#1081)
-            "bind", "setSwatchShown", "setTail", "setBehind", "setMoveDir", "promotePlan", "popIn", "blink", "flare", "reveal",
+            // hud/omen.js api (154-339) but the hud's own place / show / destroy, traitWord (#1081) and setMarkShown (an enemy's face stands on its cells instead)
+            "bind", "setTail", "setBehind", "setMoveDir", "promotePlan", "popIn", "blink", "flare", "reveal",
             "setActing", "fadeOut", "hideNow", "fadeOutAll", "hideAllNow", "strikeSide", "strikeSideNow", "box",
             "visible",
         };
@@ -73,7 +73,7 @@ namespace Trial.Battle.Flow.Tests
         {
             // docs/BATTLE_SCENE.md §2.4 and every env.geom.x = … of field.js / hud.js / hand.js / BattleScene.js
             "figure", "receiver", "receivers", "freeStepBoxes", "cellBox", "pileMiddle", "omenBox", "omenShown", "omenBoxes",
-            "endTurnBox", "statusBox", "statusBoxes", "stanceBox", "stanceSlot", "coversPointer", "drawerRight", "handCard",
+            "endTurnBox", "statusBox", "statusBoxes", "stanceBox", "stanceSlot", "coversPointer", "handCard",
             "journalCovers", "journalEdge",
         };
 
@@ -84,6 +84,8 @@ namespace Trial.Battle.Flow.Tests
         {
             [typeof(IField)] = new[] { "showGapTo", "recountGap", "setGap" },
             [typeof(IHud)] = new[] { "reserveHint" },
+            // The journal is a book over the middle of the screen, with no edge to clear (#1094); JournalOpen says it is up.
+            [typeof(BattleGeom)] = new[] { "journalEdge" },
         };
 
         private static string Pascal(string camel) => char.ToUpperInvariant(camel[0]) + camel.Substring(1);

@@ -127,7 +127,16 @@ namespace Trial.Meta
         /// draft, else ctx.SavedDeck, else the starter deck (Trial.Bridge.DeparturePack.Open).
         /// </summary>
         internal static DeparturePack PackOf(DepartureCtx ctx) =>
-            DeparturePack.Open(ctx.LifeStart, ctx.Owned, ctx.OwnsCatalogue, ctx.SavedDeck, ReadDraft(DepartureDraft.IdOf(ctx.LifeStart)));
+            DeparturePack.Open(ctx.LifeStart, ctx.Owned, ctx.OwnsCatalogue, ctx.SavedDeck, ReadDraft(DepartureDraft.IdOf(ctx.LifeStart)),
+                ctx.Commands && ctx.LifeStart != null ? Life.RecordOf(ctx.LifeStart).Dream : null);
+
+        /// <summary>Sets out with that pack, without the table: how the explorer wakes from 灰の夢.</summary>
+        public static void SetOutAsPacked(DepartureCtx ctx)
+        {
+            DepartureChoice choice = PackOf(ctx).Choice();
+            ClearDraft();
+            ctx.OnSetOut?.Invoke(choice);
+        }
 
         /// <summary>The draft kept in PlayerPrefs (the default store): one string per key, every access guarded.</summary>
         private sealed class PrefsStore : IKeyValueStore
@@ -182,6 +191,9 @@ namespace Trial.Meta
         private bool _alive = true;
         private bool _busy;
 
+        /// <summary>The command battle has no cards: the table is the shelf and the pack alone, laid by SupplyTable.</summary>
+        private readonly bool _suppliesOnly;
+
         private string _notice = "";
         private bool _noticeOverCap;
         private DeckBuilder _deck;
@@ -192,6 +204,7 @@ namespace Trial.Meta
         private int _page;
         private BattleCore.CardDef _selected;
         private int _randomSeed;
+        private readonly BattleCore.MasteryBook _book;
         private readonly Dictionary<string, CardFace> _faces = new Dictionary<string, CardFace>(StringComparer.Ordinal);
 
         // what the reading panel reads: the thing or the card under the pointer, else the selected card
@@ -238,6 +251,9 @@ namespace Trial.Meta
             _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
             _sound = MetaUtil.SoundOf(ctx);
             _lifeStart = ctx.LifeStart;
+            _suppliesOnly = ctx.Commands;
+            _book = new BattleCore.MasteryBook(Inheritance.MergeMastery(
+                (IReadOnlyDictionary<string, BattleCore.CardMastery>)null, _lifeStart?.Carryover?.Cards ?? Array.Empty<BattleCore.CardMastery>()));
             // js: scenes/meta/departure.js:109 — the kinds the heir may build from: the router's (or the starter's eleven), plus
             // the preset deck's (Expedition.BeginLife owns its start deck's kinds anyway), so the preset opens whole. The preset
             // is the starter deck since #1038, where the JS's is the prototype deck. The life's limits, the deck and the
@@ -265,16 +281,19 @@ namespace Trial.Meta
             _randomSeed = (int)(seed & 0x3fffffffUL);
             if (_randomSeed == 0) _randomSeed = 1;
 
-            BuildCards();
+            if (!_suppliesOnly) BuildCards();
             BuildPack();
             _supView = new DepartureSuppliesView(this, _root);
             BuildHeader();
 
             // ---- first frame (departure.js:737-754) ----
-            DrawFilters();
-            DrawGrid(0);
-            _selected = _cells.Count > 0 ? _cells[0].Def : null;
-            RefreshDeck();
+            if (!_suppliesOnly)
+            {
+                DrawFilters();
+                DrawGrid(0);
+                _selected = _cells.Count > 0 ? _cells[0].Def : null;
+                RefreshDeck();
+            }
             _supView.RefreshSupplies();
             DrawReader();
             RectTransform enterEl = MetaStyle.Fade(_root);
@@ -310,6 +329,7 @@ namespace Trial.Meta
         internal DepartureBuilder Supplies => _supplies;
         internal BattleCore.DeckLimits Limits => _limits;
         internal bool Busy => _busy;
+        internal bool SuppliesOnly => _suppliesOnly;
 
         // js: scenes/meta/departure.js:148
         /// <summary>keepDraft(): the draft written (not once the life sets out, nor without a life to key it).</summary>
@@ -329,12 +349,15 @@ namespace Trial.Meta
         /// <summary>adopt(src): a deck on the owned kinds with the life's limits (WithOwned keeps a deck over the cap).</summary>
         private DeckBuilder Adopt(DeckBuilder src) => src.WithOwned(_owned);
 
+        /// <summary>The card at the 段 earlier lives raised it to: the fight deals it so.</summary>
+        private BattleCore.CardDef Grown(BattleCore.CardDef def) => _book.Mastered(def);
+
         // js: scenes/meta/departure.js:159
         private CardFace FaceFor(BattleCore.CardDef def)
         {
             if (!_faces.TryGetValue(def.Id, out CardFace face))
             {
-                face = MetaCardFace.FaceOf(def);
+                face = MetaCardFace.FaceOf(Grown(def));
                 _faces[def.Id] = face;
             }
             return face;
@@ -352,7 +375,7 @@ namespace Trial.Meta
         /// </summary>
         private void BuildHeader()
         {
-            _header = HeaderBar.Create(_root, DepartTable.BandOf(_lifeStart?.Lineage?.Calendar, _deck.Total), new HeaderActions
+            _header = HeaderBar.Create(_root, _suppliesOnly ? SupplyTable.BandOf(_lifeStart?.Lineage) : DepartTable.BandOf(_deck.Total, _lifeStart?.Lineage), new HeaderActions
             {
                 OnBack = Back,
                 OnJournal = OpenJournal,
@@ -371,13 +394,13 @@ namespace Trial.Meta
         /// </summary>
         private void DrawBonus()
         {
-            string line = string.Join("、", new[] { _deck.RaisedLine, _supplies.RaisedLine }.Where(l => !string.IsNullOrEmpty(l)));
+            string line = string.Join("、", new[] { _suppliesOnly ? null : _deck.RaisedLine, _supplies.RaisedLine }.Where(l => !string.IsNullOrEmpty(l)));
             if (line.Length == 0) return;
             TextStyle labelS = MetaStyle.Text(TableCss.BonusLabel), lineS = MetaStyle.Text(TableCss.BonusLine);
             string label = DepartureBuilder.BonusLabel;
             float labelW = TextMeasure.Width(label, labelS), lineW = TextMeasure.Width(line, lineS);
             float lead = DepartTable.BonusDot + DepartTable.BonusDotGap + labelW + DepartTable.BonusWordsGap;
-            TableBox tag = DepartTable.BonusTag(lead + lineW);
+            TableBox tag = _suppliesOnly ? SupplyTable.BonusTag(lead + lineW) : DepartTable.BonusTag(lead + lineW);
             BoxGraphic box = BoxGraphic.Make(_root, TableCss.Bonus, tag.X, tag.Y, tag.W, tag.H, "ocbg-meta-bonus");
             float x = 1f + DepartTable.BonusPadX;
             BoxGraphic.Make(box.rectTransform, TableCss.BonusDot, x, (tag.H - DepartTable.BonusDot) / 2f, DepartTable.BonusDot, DepartTable.BonusDot, "dot");
@@ -580,7 +603,7 @@ namespace Trial.Meta
             if (!owned) cell.Face.Toggle("is-unowned", true, apply: false);
             cell.Face.Done();
             cell.Face.Node.Place(0f, 0f, box.W, box.H);
-            MetaCardFace.SmallFace(cell.Face.Root, small, def.Id);
+            MetaCardFace.SmallFace(cell.Face.Root, small);
             cell.Face.OnClick = () => Choose(def);
             cell.Face.Area.Up += e => { if (e != null && e.button == PointerEventData.InputButton.Right) Choose(def); };   // oncontextmenu
             cell.Face.Area.HoverChanged += on => HoverCard(def, on);
@@ -688,8 +711,26 @@ namespace Trial.Meta
         {
             TableBox pack = DepartTable.Pack;
             BoxGraphic.Make(_root, TableCss.Pack, pack.X, pack.Y, pack.W, pack.H, "ocbg-meta-pack");
-            BoxGraphic.Make(_root, TableCss.Shelf, DepartTable.Shelf.X, DepartTable.Shelf.Y, DepartTable.Shelf.W, DepartTable.Shelf.H, "ocbg-meta-shelf");
+            TableBox shelf = _suppliesOnly ? SupplyTable.Shelf : DepartTable.Shelf;
+            BoxGraphic.Make(_root, TableCss.Shelf, shelf.X, shelf.Y, shelf.W, shelf.H, "ocbg-meta-shelf");
+            if (!_suppliesOnly) BuildPile();
 
+            // the reading panel
+            TableBox reader = _suppliesOnly ? SupplyTable.Reader : DepartTable.Reader;
+            BoxGraphic.Make(_root, TableCss.Reader, reader.X, reader.Y, reader.W, reader.H, "ocbg-meta-reader");
+            _readerBody = Ui.Div(_root, "ocbg-meta-reader-body", 0f, 0f, MetaUtil.W, MetaUtil.H);
+            UiNode.Of(_readerBody);
+            if (!_suppliesOnly) BuildPresets();
+
+            TableBox status = DepartTable.Status;
+            _statusEl = new StatusLine(_root, status.X, status.Y, status.W);
+            TableBox setOut = DepartTable.SetOut;
+            _setOutBtn = MetaButton.Primary(_root, DepartureBuilder.SetOutLabel, "Enter", setOut.X, setOut.Y, setOut.W, setOut.H);
+            _setOutBtn.Click += SetOut;
+        }
+
+        private void BuildPile()
+        {
             // the pile, and beside it: 束 n 枚 and the rule, the gauge, the deck's line
             TableBox pile = DepartTable.Pile;
             _pile = Ui.Div(_root, "ocbg-meta-pile", pile.X, pile.Y, pile.W, pile.H);
@@ -721,13 +762,10 @@ namespace Trial.Meta
             BoxGraphic.Make(_root, TableCss.GaugeMin, mx, gauge.Y - 5f, 2f, gauge.H + 10f, "ocbg-meta-gauge-min");
             TableBox line = DepartTable.DeckLine;
             _deckLine = Label.Make(_root, "", MetaStyle.P(TableCss.DeckLine), line.X, line.Y, line.W, line.H, "ocbg-meta-deck-line");
+        }
 
-            // the reading panel
-            TableBox reader = DepartTable.Reader;
-            BoxGraphic.Make(_root, TableCss.Reader, reader.X, reader.Y, reader.W, reader.H, "ocbg-meta-reader");
-            _readerBody = Ui.Div(_root, "ocbg-meta-reader-body", 0f, 0f, MetaUtil.W, MetaUtil.H);
-            UiNode.Of(_readerBody);
-
+        private void BuildPresets()
+        {
             // the preset decks: the starter's (#1038), a random one, none
             string[] names = { DepartTable.StarterPreset, MetaText.Random, MetaText.Clear };
             Action[] acts =
@@ -743,12 +781,6 @@ namespace Trial.Meta
                 btn.Click += acts[i];
                 _presets.Add(btn);
             }
-
-            TableBox status = DepartTable.Status;
-            _statusEl = new StatusLine(_root, status.X, status.Y, status.W);
-            TableBox setOut = DepartTable.SetOut;
-            _setOutBtn = MetaButton.Primary(_root, DepartureBuilder.SetOutLabel, "Enter", setOut.X, setOut.Y, setOut.W, setOut.H);
-            _setOutBtn.Click += SetOut;
         }
 
         /// <summary>The pile: one sheet per ninth of the cap (DepartTable.PileSheets), the front one amber once the deck may set out.</summary>
@@ -778,17 +810,18 @@ namespace Trial.Meta
         {
             if (_readerBody == null || !_readerBody) return;
             Ui.Clear(_readerBody);
-            TableBox c = DepartTable.ReaderContent;
+            TableBox c = _suppliesOnly ? SupplyTable.ReaderContent : DepartTable.ReaderContent;
             if (_hoverItem != null) { ReadItem(c, _hoverItem, _hoverItemKind); return; }
             BattleCore.CardDef def = _hoverCard ?? _selected;
             if (def == null)
             {
                 TextStyle hs = MetaStyle.P(MetaStyle.DetailHintCss);
-                float hh = TextMeasure.Height(MetaText.PickCardHint, hs, c.W);
-                Label.Make(_readerBody, MetaText.PickCardHint, hs, c.X, c.Y + (c.H - hh) / 2f, c.W, hh, "hint");
+                string hint = _suppliesOnly ? SupplyTable.PickHint : MetaText.PickCardHint;
+                float hh = TextMeasure.Height(hint, hs, c.W);
+                Label.Make(_readerBody, hint, hs, c.X, c.Y + (c.H - hh) / 2f, c.W, hh, "hint");
                 return;
             }
-            List<string> lines = DeckBuilder.ShownDetailOf(def);
+            List<string> lines = DeckBuilder.ShownDetailOf(Grown(def));
             TextStyle name = MetaStyle.Text(TableCss.ReaderName);
             Label.Make(_readerBody, lines[0], name, c.X, c.Y, null, null, "h3");
             float y = c.Y + name.LineHeightPx + 8f;
@@ -1118,7 +1151,10 @@ namespace Trial.Meta
                 return true;
             }
             if ((e.Key == "j" || e.Key == "J") && _ctx.OnJournal != null) { if (!e.Repeat) OpenJournal(); return true; }
+            if (e.Key == "i" || e.Key == "I") { if (!e.Repeat) HeaderShelf.OpenPack(); return true; }
             if (e.Key == "Enter" && KeyboardFocus()) return false;
+            if (e.Key == "Enter") { if (_supplies.CanSetOut(_deck)) SetOut(); else _sound.Play("refusal"); return true; }
+            if (_suppliesOnly) return false;
             if (e.Key == "PageUp") { Turn(-1); return true; }
             if (e.Key == "PageDown") { Turn(1); return true; }
             if (e.Key == "ArrowLeft") { MoveCursor(-1); return true; }
@@ -1127,7 +1163,6 @@ namespace Trial.Meta
             if (e.Key == "ArrowDown") { MoveCursor(DepartTable.GridColumns, true); return true; }
             if (e.Key == "+" || e.Key == "=" || e.Key == ";") { Cell c = CursorCell(); if (c != null) Add(c.Def, c); return true; }
             if (e.Key == "-" || e.Key == "_" || e.Key == "Backspace" || e.Key == "Delete") { Cell c = CursorCell(); if (c != null) Remove(c.Def, c); return true; }
-            if (e.Key == "Enter") { if (_supplies.CanSetOut(_deck)) SetOut(); else _sound.Play("refusal"); return true; }
             return false;
         }
 

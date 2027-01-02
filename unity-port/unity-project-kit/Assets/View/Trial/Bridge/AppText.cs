@@ -51,10 +51,6 @@ namespace Trial.Bridge
             kept ? "記録は消さずに控えとして残しています。" : "控えを残せないため、はじめからを選ぶと失われます。",
         };
 
-        // js: app/main.js:50
-        /// <summary>Why something failed, as the confirm cards end on it: 「（message）」, the message cut at 80 UTF-16 units.</summary>
-        public static string ReasonOf(Exception e) => "（" + MessageOf(e) + "）";
-
         // js: app/main.js:51
         /// <summary>Another instance moved the save on: this one reloaded it and went back to the title.</summary>
         public const string StaleText = "別のタブでこの記録が先に進みました。最新の記録を読み込み直しました。";
@@ -109,36 +105,33 @@ namespace Trial.Bridge
             "はじめから", "やめる", danger: true);
 
         // js: app/main.js:235
-        /// <summary>はじめから over a stored save that did not load.</summary>
-        public static ConfirmText NewOverUnreadable(bool kept, Exception error) => new ConfirmText(
+        /// <summary>
+        /// はじめから over a stored save that did not load. Unlike the JS, the three cards of a failure do not print the
+        /// exception's message: it is English for the log, which has it.
+        /// </summary>
+        public static ConfirmText NewOverUnreadable(bool kept) => new ConfirmText(
             "新しい系譜を始める",
             "読み込めなかった記録に、新しい系譜を上書きします。" +
-                (kept ? "控えは残ります。" : "控えを残せなかったため、記録は失われます。") + ReasonOf(error),
+                (kept ? "控えは残ります。" : "控えを残せなかったため、記録は失われます。"),
             "はじめから", "やめる", danger: true);
 
         // js: app/main.js:345
         /// <summary>The saved life does not replay. OK (あきらめる) drops the life; cancel goes to the title.</summary>
-        public static ConfirmText CannotResume(bool kept, Exception error) => new ConfirmText(
+        public static ConfirmText CannotResume(bool kept) => new ConfirmText(
             "生を再開できません",
             "保存された生を読み込めませんでした。" + (kept ? "記録は消さずに控えとして残しています。" : "") +
-                "あきらめると、この生は無かったことになり、出立の前から出直します。（" + MessageOf(error) + "）",
+                "あきらめると、この生は無かったことになり、出立の前から出直します。",
             "あきらめる", "タイトルへ", danger: true);
+
+        /// <summary>A reload found the fight lost and the choice of the curtain not made yet.</summary>
+        public static ConfirmText FightAgain() => new ConfirmText(
+            "倒れました", FallWords.AgainLine, FallWords.Again, FallWords.ToDream, danger: false);
 
         // js: app/main.js:478
         /// <summary>The battle scene could not go on. OK (やり直す) loads the life again; cancel goes to the title.</summary>
-        public static ConfirmText BattleFailed(Exception error) => new ConfirmText(
+        public static ConfirmText BattleFailed() => new ConfirmText(
             "戦闘を続けられません",
-            "この戦闘をはじめからやり直します。（" + MessageOf(error) + "）",
+            "この戦闘をはじめからやり直します。",
             "やり直す", "タイトルへ", danger: false);
-
-        /// <summary>
-        /// JS String((e &amp;&amp; e.message) || e).slice(0, 80): the message, or (none) the exception's type name, or
-        /// "null"; cut at 80 UTF-16 units.
-        /// </summary>
-        public static string MessageOf(Exception e)
-        {
-            string text = e == null ? "null" : string.IsNullOrEmpty(e.Message) ? e.GetType().Name : e.Message;
-            return text.Length <= 80 ? text : text.Substring(0, 80);
-        }
     }
 }

@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -129,7 +130,7 @@ namespace Depiction.Bridge.Tests
         {
             for (int gap = 0; gap <= 4; gap++)
             {
-                var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(new[] { card }, 6),
+                var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { card }, 6),
                     BattleSetup.SliceFieldCells, StartGap: gap);
                 BattleState state = TurnLoop.Start(setup, NoShuffle).State;
                 var writer = new CoreScriptWriter(setup.Enemy);
@@ -203,7 +204,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(blow.TraitAccent, Is.True);
             Assert.That(blow.Intensity, Is.EqualTo(EffectStrength.Uniform), "the cue does not change the tier (J2)");
 
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(new[] { kesa }, 6),
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { kesa }, 6),
                 BattleSetup.SliceFieldCells, StartGap: 1);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             var writer = new CoreScriptWriter(setup.Enemy);
@@ -219,7 +220,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void TheTurnStartsDraw_IsNotAPlaysBreath()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(new[] { CardCatalog.KesaCut }, 6),
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { CardCatalog.KesaCut }, 6),
                 BattleSetup.SliceFieldCells, StartGap: 0);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             var writer = new CoreScriptWriter(setup.Enemy);
@@ -348,7 +349,7 @@ namespace Depiction.Bridge.Tests
             foreach (int enemyGuard in new[] { 0, 3, 40 })
             foreach (bool fullStamina in new[] { false, true })
             {
-                var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(new[] { card }, 6),
+                var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { card }, 6),
                     BattleSetup.SliceFieldCells, StartGap: gap);
                 BattleState state = TurnLoop.Start(setup, NoShuffle).State;
                 state = TurnLoop.BeginPlayerTurn(state, NoShuffle).State;
@@ -454,8 +455,8 @@ namespace Depiction.Bridge.Tests
             // or more gives the 5 (3 + 2). The core deals Combat.DrawCount() (6), not the 8 §5.1 allows for,
             // so the deal is the one the core can write. Turn 2, so the omens are already standing and only
             // blink (§5.1 順 8), which runs beside the flow.
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(new[] { CardCatalog.Brace }, 12), 8,
-                StartGap: 3, MoreEnemies: new[] { Enemies.PolearmWarped });
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { CardCatalog.Brace }, 12), 8,
+                StartGap: 3, MoreEnemies: new[] { RulePolearm.Def });
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             var writer = new CoreScriptWriter(setup.Enemy);
             writer.Opening(state);
@@ -500,8 +501,8 @@ namespace Depiction.Bridge.Tests
         /// </summary>
         private static DepictionEvent StanceAndStatusTurnStart()
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(new[] { CardCatalog.Brace }, 12), 8,
-                StartGap: 3, MoreEnemies: new[] { Enemies.PolearmWarped });
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(new[] { CardCatalog.Brace }, 12), 8,
+                StartGap: 3, MoreEnemies: new[] { RulePolearm.Def });
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             var writer = new CoreScriptWriter(setup.Enemy);
             writer.Opening(state);

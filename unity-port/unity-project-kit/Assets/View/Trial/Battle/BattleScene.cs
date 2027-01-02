@@ -3,8 +3,8 @@
 //
 //   BattleScene.MountBattleScene(host, ctx) → BattleSceneHandle { Destroy, Refresh, Pause }
 //   ctx = BattleSceneCtx { Stage, Audio, Settings, Source, Layer (1..7), NodeKind, Chain { Index, Total }, DisclosureOf,
-//         OpenJournal(host, opts) → IOverlay, SettingsInBattle, OnSettings, OnFinished, OnSettingsChange, OnError, Auto,
-//         and for the header band CalendarDaysLeft, CalendarFrozen }
+//         OpenJournal(host, opts) → IOverlay, SettingsInBattle, OnSettings, OnFinished, OnError, Auto,
+//         and for the header band Calendar }
 //
 // The scene computes no rule: BattlePlayer plays ctx.Source's frames / events / cues and sends input back to ctx.Source
 // (docs/BATTLE_SCENE.md). This file builds the root, the layers, the shared env, the three view modules (hand / field /
@@ -16,6 +16,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using Depiction;
+using Depiction.Bridge;
 using Trial.Audio;
 using Trial.Bridge;
 using Trial.Geometry;
@@ -37,7 +38,7 @@ namespace Trial.Battle
         public TrialStage Stage;
         /// <summary>ctx.audio (null: silent).</summary>
         public ITrialAudio Audio;
-        /// <summary>ctx.settings: speed and 演出短縮 read live; the speed switch writes Speed (null: the defaults, not kept).</summary>
+        /// <summary>ctx.settings: speed and 演出短縮 read live (null: the defaults).</summary>
         public TrialSettings Settings;
         /// <summary>ctx.layer: the exploration's layer, 1..7.</summary>
         public int Layer = 1;
@@ -50,25 +51,31 @@ namespace Trial.Battle
         /// <summary>ctx.chain: { index, total } — the 1-based fight under way and how many the chain holds (null: { 1, 1 }).</summary>
         public BattleChain Chain;
         /// <summary>
-        /// Unity addition (#1074): the collapse calendar's days left, for the header band (ExplorationScreen.DaysLeft); null:
-        /// none handed, and the band leaves the calendar out.
+        /// Unity addition (#1074): the time or the days the map's header band shows (HeaderCalendar.Of); null: none handed,
+        /// and the band leaves them out.
         /// </summary>
-        public int? CalendarDaysLeft;
-        /// <summary>
-        /// Unity addition (#1074): the calendar stands still (ExplorationScreen.CalendarFrozen); its days turn steel, with
-        /// the short note HeaderContent.ForBattle gives the battle's band.
-        /// </summary>
-        public bool CalendarFrozen;
+        public HeaderCalendar Calendar;
+        /// <summary>Night or day for the backdrop, over what <see cref="Calendar"/>'s clock says (dev); null: the clock's, or no hour.</summary>
+        public bool? Night;
         /// <summary>ctx.disclosureOf(enemyId) → the journal's 開示度.</summary>
         public Func<string, int> DisclosureOf;
         /// <summary>ctx.openJournal(host, opts) → the journal mounted into host (the battle's over layer); its Destroy is the JS destroy().</summary>
         public Func<RectTransform, BattleJournalOpts, IOverlay> OpenJournal;
+        /// <summary>
+        /// Opens the layer's map, to read, over the battle, given the header band as it stands and how far its buttons' row is
+        /// set in (the app calls Refresh when it closes); null: the battle has no map.
+        /// </summary>
+        public Action<HeaderContent, float> OnMap;
+        /// <summary>Opens the owned cards, to read, over the battle (the app calls Refresh when it closes); null: the battle has none.</summary>
+        public Action OnCards;
+        /// <summary>Opens the pack's page over the battle; null: it opens nothing.</summary>
+        public Action OnPack;
+        /// <summary>The deck's count on the owned cards' button.</summary>
+        public int DeckCount;
         /// <summary>ctx.settingsInBattle: the gear and Esc's last step open the settings in a fight (the game passes true).</summary>
         public bool SettingsInBattle;
         /// <summary>ctx.onSettings(): open the app's settings over the battle (it calls Refresh when it closes).</summary>
         public Action OnSettings;
-        /// <summary>ctx.onSettingsChange(settings): the speed switch changed Settings.Speed in place (persist it).</summary>
-        public Action<TrialSettings> OnSettingsChange;
         /// <summary>ctx.onError(err): the source threw; the battle stopped (halted).</summary>
         public Action<Exception> OnError;
         /// <summary>ctx.onFinished(): the result has been read; called exactly once.</summary>
@@ -77,6 +84,16 @@ namespace Trial.Battle
         public BattleAuto Auto;
         /// <summary>Unity addition (#910): the cards the fight just won raised, for the win result card (BattleCtx.RaisedOnWin).</summary>
         public Func<IReadOnlyList<Trial.Bridge.RaisedCard>> RaisedOnWin;
+        /// <summary>What a loss says and where it leads, for who fights with techniques (BattleCtx.Fall); null in a card battle.</summary>
+        public FallTold Fall;
+        /// <summary>Stops the fight's music, so that the boss's win sound is heard alone; null: it plays on.</summary>
+        public Action HushMusic;
+        /// <summary>The boss came because the layer's time was up (BattleEnv.Raging).</summary>
+        public bool Raging;
+        /// <summary>BattleCtx.EmberWords.</summary>
+        public Func<string> EmberWords;
+        /// <summary>The lantern's light in the header band (HeaderBand.LightOf); null: none to show.</summary>
+        public HeaderFigure? Light;
         /// <summary>Where the scene's console.error goes (null: Debug.LogError / Debug.LogException).</summary>
         public IBattleLog Log;
 
@@ -88,7 +105,7 @@ namespace Trial.Battle
     /// <summary>The scene's modules: { hand, field, hud } (BattleScene.js:515).</summary>
     public sealed class BattleSceneModules
     {
-        public Hand Hand;
+        public IHand Hand;
         public FieldView FieldView;
         public Hud Hud;
     }
@@ -102,7 +119,7 @@ namespace Trial.Battle
     {
         internal readonly BattleSceneCtx Ctx;
         internal readonly BattleViewEnv Env;
-        internal Hand HandView;
+        internal IHand HandView;
         internal FieldView FieldModule;
         internal Hud HudView;
         internal BattlePlayer PlayerCore;
@@ -136,15 +153,14 @@ namespace Trial.Battle
         public bool IsDestroyed => Destroyed;
 
         /// <summary>
-        /// refresh(): the app closed an overlay it opened over the battle (main.js closeOverlay) — the scene runs on, and the
-        /// speed switch shows the speed the settings may have changed (演出短縮 is read live by the clock).
+        /// refresh(): the app closed an overlay it opened over the battle (main.js closeOverlay) — the scene runs on.
+        /// What the settings may have changed (the speed, 演出短縮) the clock reads live.
         /// </summary>
         // js: scenes/battle/BattleScene.js:520
         public void Refresh()
         {
             if (Destroyed) return;
             Overlays.SettingsClosed();
-            PlayerCore.ShowSpeed();
             Microtasks.Drain();
         }
 
@@ -190,17 +206,19 @@ namespace Trial.Battle
             BattleViewEnv env = Env;
             BattleSceneCtx ctx = Ctx;
 
+            ICommandDesk desk = BattleScene.DeskOf(ctx);
             // The modules raise input through callbacks; the player is made last, so they are bound late.
             // js: scenes/battle/BattleScene.js:144
             FieldModule = FieldView.Create(env, new FieldOpts
             {
                 Layer = env.BackdropNo,
                 NodeKind = env.NodeKind,
+                Commands = desk != null,
                 // 俊敏's choice on the floor (battle_ui_ux_v2 §3.8): a click on a mark, the pointer over one.
                 OnFreeStepPick = dir => { if (PlayerCore != null) PlayerCore.PickFreeStep(dir); },
                 OnFreeStepFocus = dir => { if (PlayerCore != null) PlayerCore.FocusFreeStep(dir); },
             });
-            env.Frame?.LayGate(env.Layer.Panels);
+            env.Frame?.LayGate(env.Layer.Backdrop, env.Layer.Panels);
             // js: scenes/battle/BattleScene.js:151
             BattleChain chain = ctx.Chain ?? new BattleChain(1, 1);
             HudView = Hud.Create(env, new HudOpts
@@ -211,27 +229,32 @@ namespace Trial.Battle
                 // The plate, like X, is not lost to a refused card's slide home (it waits for it); a press while the flow runs, or
                 // mashed right after it, does not end the next turn (player.requestEndTurn's mash window).
                 OnEndTurn = () => { if (PlayerCore != null) PlayerCore.RequestEndTurn(queue: true, press: true); },
-                OnSpeed = () => { if (PlayerCore != null) PlayerCore.CycleSpeed(); },
                 OnJournal = () => Overlays.ToggleJournal(),
+                OnMap = ctx.OnMap == null ? (Action)null : () => Overlays.OpenMap(),
+                Commands = desk != null,
+                OnCards = ctx.OnCards == null || desk != null ? (Action)null : () => Overlays.OpenCards(),
+                OnPack = () => Overlays.OpenPack(),
                 OnSettings = () => Overlays.OpenSettings(),
                 // battle-visual-v1 §4.1 (review 19): no gear, unless the app asks for one (ctx.settingsInBattle).
                 SettingsInBattle = BattleOverlays.SettingsInBattleOf(ctx),
                 OnDrawer = open =>
                 {
-                    // battle_ui_ux_v2 §3.5: while the pile list is open the cards lift on hover but are not taken.
                     if (open) HandView.LetGo();
                     Overlays.SyncPause();
-                    Overlays.UpdateShift();
                 },
                 // §2.2.2: hovering an enemy's omen badge keeps only that enemy's aimed cells lit.
                 OnOmenHover = unit => FieldModule.FocusAim(unit),
+                AimIconAt = (x, y) => FieldModule.AimIconAt(x, y),
+                OnItem = (slot, dir) => { if (PlayerCore != null) PlayerCore.UseItem(slot, dir); },
             }, new HudHeader
             {
                 LayerTitle = ctx.LayerTitle ?? "",
-                Calendar = ctx.CalendarDaysLeft.HasValue ? HeaderCalendar.Of(ctx.CalendarDaysLeft.Value, ctx.CalendarFrozen) : null,
+                Calendar = ctx.Calendar,
+                DeckCount = ctx.DeckCount,
+                Light = ctx.Light,
             });
             // js: scenes/battle/BattleScene.js:173
-            HandView = Hand.Create(env, new HandOpts
+            var hand = new HandOpts
             {
                 OnRelease = (id, zone, unit) => PlayerCore?.HandCallbacks.OnRelease?.Invoke(id, zone, unit),
                 OnHover = face => PlayerCore?.HandCallbacks.OnHover?.Invoke(face),
@@ -242,7 +265,8 @@ namespace Trial.Battle
                 PreviewGuard = (id, unit) => PlayerCore != null && PlayerCore.HandCallbacks.PreviewGuard != null ? PlayerCore.HandCallbacks.PreviewGuard(id, unit) : null,
                 // §1.4 / §3.4: the enemy a Tab at rest chose (the floor's N) is where a selection starts (−1: the card's own target).
                 RestingUnit = () => PlayerCore != null ? PlayerCore.RestingUnit : -1,
-            });
+            };
+            HandView = desk != null ? new CommandPad(env, hand, desk, () => ctx.Source.Frame) : (IHand)Hand.Create(env, hand);
             // js: scenes/battle/BattleScene.js:183
             PlayerCore = new BattlePlayer(env, HandView, FieldModule, HudView, BattleScene.FlowCtxOf(ctx, env));
 
@@ -313,10 +337,6 @@ namespace Trial.Battle
     // js: scenes/battle/BattleScene.js
     public static class BattleScene
     {
-        /// <summary>JOURNAL_SHARE: battle_ui_ux_v2 §2.4, the journal drawer takes the right 30 % of the screen.</summary>
-        // js: scenes/battle/BattleScene.js:23
-        public const float JournalShare = 0.3f;
-
         /// <summary>LAYERS: docs/BATTLE_SCENE.md §2.1, bottom → top.</summary>
         // js: scenes/battle/BattleScene.js:26
         public static IReadOnlyList<BattleLayer> Layers => BattleLayers.Order;
@@ -330,8 +350,7 @@ namespace Trial.Battle
         {
             if (!host) throw new ArgumentNullException(nameof(host));
             ctx = ctx ?? new BattleSceneCtx();
-            // ctx.settings || {}: without the app's object the scene keeps one of its own (the defaults), which the speed
-            // switch writes and onSettingsChange hands on, as the JS {} does.
+            // ctx.settings || {}: without the app's object the scene keeps one of its own (the defaults).
             IBattleSettings settings = new TrialBattleSettings(ctx.Settings ?? new TrialSettings());
             ITrialAudio audio = ctx.Audio;
             IBattleAudio battleAudio = audio == null ? null : BattleAudio.Of((name, delayMs, mult) => audio.Play(name, delayMs, mult));
@@ -341,7 +360,9 @@ namespace Trial.Battle
                 else if (error != null) Debug.LogException(error);
                 else if (message != null) Debug.LogError(message);
             });
-            var env = new BattleViewEnv(settings, battleAudio, ctx.Layer, ctx.NodeKind, ctx.BackdropLayer, log, ctx.Stage);
+            // The painted gate frames the card hand; the command battle's board has its own ground (2026-12-31 こうだいさん: no frame).
+            var env = new BattleViewEnv(settings, battleAudio, ctx.Layer, ctx.NodeKind, ctx.BackdropLayer, log, ctx.Stage, DeskOf(ctx) == null,
+                ctx.Night ?? ctx.Calendar?.Night) { Raging = ctx.Raging };
             env.BuildRoot(host);
             return env;
         }
@@ -365,7 +386,7 @@ namespace Trial.Battle
             return scene;
         }
 
-        /// <summary>The engine-free ctx the player reads (player.js reads Source, Chain, Auto, OnFinished, OnError, OnSettingsChange).</summary>
+        /// <summary>The engine-free ctx the player reads (player.js reads Source, Chain, Auto, OnFinished, OnError).</summary>
         internal static BattleCtx FlowCtxOf(BattleSceneCtx ctx, BattleViewEnv env)
         {
             ITrialAudio audio = ctx.Audio;
@@ -387,14 +408,18 @@ namespace Trial.Battle
                 Stage = ctx.Stage,
                 SettingsInBattle = ctx.SettingsInBattle,
                 OnSettings = ctx.OnSettings,
-                OnSettingsChange = ctx.OnSettingsChange == null ? null
-                    : (Action<IBattleSettings>)(s => ctx.OnSettingsChange((s as TrialBattleSettings)?.Settings ?? ctx.Settings)),
                 OnError = ctx.OnError,
                 OnFinished = ctx.OnFinished,
                 Auto = ctx.Auto,
                 RaisedOnWin = ctx.RaisedOnWin,
+                Fall = ctx.Fall,
+                HushMusic = ctx.HushMusic,
+                EmberWords = ctx.EmberWords,
             };
         }
+
+        /// <summary>The command battle's desk, or null in a card battle.</summary>
+        internal static ICommandDesk DeskOf(BattleSceneCtx ctx) => (ctx.Source as ITrialSource)?.Commands;
 
         private sealed class OverlayDisposable : IDisposable
         {

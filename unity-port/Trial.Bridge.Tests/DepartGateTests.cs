@@ -24,6 +24,7 @@ namespace Trial.Bridge.Tests
             yield return ("who", DepartGate.WhoLabel);
             yield return ("name", DepartGate.Name);
             yield return ("record", DepartGate.Record);
+            yield return ("proof", DepartGate.Proof);
             yield return ("layers heading", DepartGate.LayersHead);
             for (int layer = 1; layer <= Lair.LayerCount; layer++) yield return ("layer " + layer, DepartGate.Layer(layer));
             for (int i = 0; i < 3; i++) yield return ("box " + i, DepartGate.Box(i));
@@ -48,6 +49,46 @@ namespace Trial.Bridge.Tests
             foreach ((string name, TableBox box) in all) Assert.That(box.Inside(Stage), Is.True, name + " " + box);
             AssertApart(all);
             Assert.That(DepartGate.Band, Is.EqualTo(HeaderBand.Band), "the band's height is HeaderBand's, not the base's own");
+        }
+
+        private static Lineage WithProof(ProofUse? use) =>
+            Inheritance.NewLineage(7, carryOver: true).WithCarryover(new Carryover(proofs: new[] { new BossProof("vine_crown_stag", use) }));
+
+        [Test]
+        public void TheProof_OffersItsTwoExchanges_ThenSaysWhatItBecame()
+        {
+            Assert.That(ProofExchange.Of(Inheritance.NewLineage(7, carryOver: true)), Is.Null);
+            ProofExchange open = ProofExchange.Of(WithProof(null));
+            Assert.That((open.BossId, open.Heading), Is.EqualTo(("vine_crown_stag", "大鹿の証")));
+            Assert.That(open.Options.Select(o => (o.Use, o.Label, o.Change)), Is.EqualTo(new[]
+            {
+                (ProofUse.MaxHp, "最大HP +5", "50 → 55"), (ProofUse.MaxStamina, "最大スタミナ +1", "10 → 11"),
+            }));
+            ProofExchange done = ProofExchange.Of(WithProof(ProofUse.MaxHp));
+            Assert.That((done.BossId, done.Options.Count, done.NoteText), Is.EqualTo(((string)null, 0, "最大HP +5 に替えた")));
+
+            var panel = new TableBox(0f, 0f, DepartGate.Proof.W, DepartGate.Proof.H);
+            var parts = new List<(string Name, TableBox Box)> { ("title", ProofExchange.Title(panel.W)), ("note", ProofExchange.Note(panel.W)) };
+            for (int i = 0; i < 2; i++) parts.Add(("choice " + i, ProofExchange.Choice(panel.W, i, 2)));
+            foreach ((string name, TableBox box) in parts) Assert.That(box.Inside(panel), Is.True, name + " " + box);
+            AssertApart(parts);
+            Assert.That(ProofExchange.Choice(panel.W, 0, 2).H, Is.GreaterThanOrEqualTo(ProofExchange.LabelLine + ProofExchange.ChangeLine));
+        }
+
+        [Test]
+        public void TheExchangedProof_RaisesTheNextDescent_AndTheBandSaysSo()
+        {
+            foreach ((ProofUse use, int hp, int stamina) in new[] { (ProofUse.MaxHp, 55, 10), (ProofUse.MaxStamina, 50, 11) })
+            {
+                Lineage lineage = WithProof(use);
+                HeaderContent band = DepartGate.BandOf(20, lineage);
+                Assert.That((band.MaxHp, band.MaxStamina), Is.EqualTo((hp, stamina)));
+
+                LifeStart ls = Inheritance.StartLife(lineage, 7);
+                LifeStartData start = LifeTestKit.Clone(Life.MakeStart(ls, LifeTestKit.Plain(ls)));
+                ExplorationState state = Life.LifeSetup(start).Expedition.Session.State;
+                Assert.That((state.Hp, state.MaxHp, state.Stamina, state.MaxStamina), Is.EqualTo((hp, hp, stamina, stamina)));
+            }
         }
 
         [Test]
@@ -115,32 +156,19 @@ namespace Trial.Bridge.Tests
         }
 
         [Test]
-        public void TheBand_ShowsTheCalendar_AndTheStrengthADescentSetsOutWith()
+        public void TheBand_ShowsNoTime_AndTheStrengthADescentSetsOutWith()
         {
-            HeaderContent c = DepartGate.BandOf(new CalendarState(87), 22);
+            Assert.That(DepartGate.BandOf(22, commands: true).OwnedCards, Is.EqualTo(HeaderButtonState.Hidden), "who fights with techniques owns no cards");
+            HeaderContent c = DepartGate.BandOf(22);
             Assert.That(c.Screen, Is.EqualTo(HeaderScreen.Base));
             Assert.That(c.PlaceName, Is.EqualTo(HeaderBand.BaseName));
-            Assert.That((c.Calendar.DaysLeft, c.Calendar.Frozen, c.Calendar.ShownNote), Is.EqualTo((87, false, "")));
+            Assert.That(c.Calendar, Is.Null);
             Assert.That((c.Hp, c.MaxHp), Is.EqualTo((50, 50)), "a descent sets out at full HP");
             Assert.That((c.Stamina, c.MaxStamina), Is.EqualTo((10, 10)), "and at full stamina");
             Assert.That((DepartGate.StartMaxHp, DepartGate.StartMaxStamina), Is.EqualTo((global::Exploration.RunStart.DefaultMaxHp, StaminaRules.BaseMaxStamina)));
             Assert.That(c.DeckCount, Is.EqualTo(22));
             Assert.That(c.OwnedCards, Is.EqualTo(HeaderButtonState.Ready), "the owned cards open the table");
             Assert.That(c.BackChip, Is.False);
-
-            Assert.That(DepartGate.BandCalendar(null).DaysLeft, Is.EqualTo(CalendarState.Fresh.DaysLeft), "no calendar reads as fresh");
-        }
-
-        [Test]
-        public void TheBand_SaysTheCalendarStandsStill_WhileAKingIsDown()
-        {
-            var frozen = new CalendarState(41, new Dictionary<Region, int> { [Region.Dragon] = 12 });
-            Assert.That(frozen.IsFrozen, Is.True);
-            HeaderCalendar cal = DepartGate.BandCalendar(frozen);
-            Assert.That((cal.DaysLeft, cal.Frozen, cal.ShownNote), Is.EqualTo((41, true, "竜王が戻るまで 12 日。暦は止まっている")),
-                "the base says what the map says (CalendarText.Note)");
-            Assert.That(cal.ShownNote, Is.EqualTo(global::Exploration.CalendarText.Note(frozen)));
-            Assert.That(DepartTable.BandOf(frozen, 20).Calendar.ShownNote, Is.EqualTo(cal.ShownNote), "and so does the table");
         }
 
         private static Lineage WithLives(params (int Layer, LifeEnding Ending)[] lives)
@@ -234,7 +262,7 @@ namespace Trial.Bridge.Tests
             string[] amber = typeof(DepartGate.Css).GetFields(BindingFlags.Public | BindingFlags.Static)
                 .Where(f => f.IsLiteral && ((string)f.GetRawConstantValue()).Contains("--amber"))
                 .Select(f => f.Name).OrderBy(n => n).ToArray();
-            Assert.That(amber, Is.EqualTo(new[] { "DeckCount", "DeckUnit", "Hold", "HoldHover", "Slot" }));
+            Assert.That(amber, Is.EqualTo(new[] { "DeckCount", "DeckUnit", "Hold", "HoldHover", "School", "Slot" }));
         }
     }
 }

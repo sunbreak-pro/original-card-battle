@@ -2,6 +2,7 @@
     "name": "Trial.Boot",
     "rootNamespace": "Trial.Boot",
     "references": [
+        "CommandCore",
         "Trial.Async",
         "Trial.Geometry",
         "Trial.Kit",
@@ -11,6 +12,7 @@
         "Trial.Battle.Flow",
         "Trial.Battle",
         "Trial.Explore",
+        "Trial.Header",
         "Trial.Meta",
         "BattleCore",
         "DungeonCore",

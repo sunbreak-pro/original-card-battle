@@ -49,8 +49,9 @@ namespace Trial.Explore
             if (!string.IsNullOrEmpty(face.RequiredRangeGlyph)) o.WithReach(face.RequiredRangeGlyph, face.RequiredRangeGlyph);
             else o.ReachSelf = true;
             foreach (global::Depiction.CardValue v in face.Values ?? new List<global::Depiction.CardValue>())
-                o.Values.Add(new OcbCardValue(ValueIcon.TryGetValue(v.Kind.ToString(), out string icon) ? icon : "plus", v.Number, v.Word));
-            o.Rows = face.Lasting ? face.TextLines : global::Depiction.CardTextFit.FaceRows(face);
+                o.Values.Add(new OcbCardValue(ValueIcon.TryGetValue(v.Kind.ToString(), out string icon) ? icon : "plus", v.Number, v.Before, v.After));
+            o.Target = face.TargetWord;
+            o.Rows = face.Lasting || face.Values.Count > 0 ? face.TextLines : global::Depiction.CardTextFit.DescriptionRows(face);
             o.Lasting = face.Lasting;
             o.Condition = face.ConditionText;
             hover = face.HoverLine ?? "";

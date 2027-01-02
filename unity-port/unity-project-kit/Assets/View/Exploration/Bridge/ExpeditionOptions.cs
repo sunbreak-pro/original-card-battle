@@ -4,6 +4,7 @@
 // as it was.
 using System.Collections.Generic;
 using BattleCore;
+using Depiction.Bridge;
 
 namespace Exploration.Bridge
 {
@@ -52,5 +53,20 @@ namespace Exploration.Bridge
         /// the initial kinds and the deck's. Null or empty: none.
         /// </summary>
         public IReadOnlyList<string> StartOwned { get; set; }
+
+        /// <summary>The enemies' actions the journal the explorer sets out with holds, by enemy id. Null or empty: none.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> StartMoves { get; set; }
+
+        /// <summary>The 流派 and techniques the life fights with (command_battle_v1). Null: its battles are fought with the deck.</summary>
+        public CommandKit Commands { get; set; }
+
+        /// <summary>The bosses whose 証 the explorer already holds: beating them again leaves none. Null: none.</summary>
+        public IReadOnlyList<string> StartProofs { get; set; }
+
+        /// <summary>
+        /// The command battle: the record the explorer sets out with (InheritanceCore.CommandRecord.Empty for a new one).
+        /// Its wins give 石板のかけら or an item in place of cards (command_battle_v1.md §6.1). Null: the card battle.
+        /// </summary>
+        public InheritanceCore.CommandRecord StartCommands { get; set; }
     }
 }

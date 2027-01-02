@@ -14,15 +14,15 @@ namespace BattleCore.Tests
         // ---- The canon rows ----
 
         //        id                name            column power guard
-        [TestCase("side_sweep",         "横薙ぎ",         3,     23,   0)]
-        [TestCase("kesa_cut",       "袈裟斬り",     2,     15,   0)]
-        [TestCase("reach_thrust",   "伸び突き",     2,     15,   0)]
-        [TestCase("body_check",     "体当たり",     1,     5,    0)]
+        [TestCase("side_sweep",         "横薙ぎ",         3,     15,   0)]
+        [TestCase("kesa_cut",       "袈裟斬り",     2,     9,    0)]
+        [TestCase("throw_blade",    "投げ刃",       2,     4,    0)]
+        [TestCase("body_check",     "体当たり",     1,     3,    0)]
         [TestCase("brace",          "呼吸を整える", 2,     0,    9)]
-        [TestCase("evade_cut",      "躱し斬り",     2,     10,   6)]
-        [TestCase("feint",          "牽制",         2,     10,   0)]
-        [TestCase("boar_rush",      "猪突猛進",     3,     11,   0)]
-        [TestCase("step_in_guard",  "足捌き・前",   3,     0,    12)]
+        [TestCase("evade_cut",      "躱し斬り",     2,     6,    6)]
+        [TestCase("feint",          "牽制",         2,     6,    0)]
+        [TestCase("boar_rush",      "猪突猛進",     3,     7,    0)]
+        [TestCase("iron_block",     "鉄の受け",     3,     0,    17)]
         [TestCase("step_out_guard", "足捌き・後",   3,     0,    12)]
         public void Numbers_MatchTheCanon(string id, string name, int column, int power, int guard)
         {
@@ -48,14 +48,14 @@ namespace BattleCore.Tests
             {
                 Assert.That(CardCatalog.SideSweep.Attributes, Is.EqualTo(A));
                 Assert.That(CardCatalog.KesaCut.Attributes, Is.EqualTo(A));
-                Assert.That(CardCatalog.ReachThrust.Attributes, Is.EqualTo(A));
+                Assert.That(CardCatalog.ThrowBlade.Attributes, Is.EqualTo(A));
                 Assert.That(CardCatalog.BodyCheck.Attributes, Is.EqualTo(A | Sk));
                 Assert.That(CardCatalog.Brace.Attributes, Is.EqualTo(G));
                 Assert.That(CardCatalog.EvadeCut.Attributes, Is.EqualTo(A | G));
                 Assert.That(CardCatalog.Feint.Attributes, Is.EqualTo(A));
                 Assert.That(AttributeRule.HasMovement(CardCatalog.Feint.Face), Is.True, "movement is an effect, not an attribute (v4.4)");
                 Assert.That(CardCatalog.BoarRush.Attributes, Is.EqualTo(A));
-                Assert.That(CardCatalog.StepInGuard.Attributes, Is.EqualTo(G));
+                Assert.That(CardCatalog.IronBlock.Attributes, Is.EqualTo(G));
                 Assert.That(CardCatalog.StepOutGuard.Attributes, Is.EqualTo(G));
             });
         }
@@ -66,17 +66,16 @@ namespace BattleCore.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(CardCatalog.SideSweep.Trait, Is.Null, "素直");
-                Assert.That(CardCatalog.StepInGuard.Trait, Is.Null, "素直");
                 Assert.That(CardCatalog.StepOutGuard.Trait, Is.Null, "素直");
 
                 // The starter cards carry none since #1038 (swordsman_cards_v4 §2.1).
                 Assert.That(CardCatalog.KesaCut.Trait, Is.Null, "a starter card");
                 Assert.That(CardCatalog.Brace.Trait, Is.Null, "a starter card");
 
-                // v4.3 (#160, settled on the card canon; #179 brought the three slice cards in line). v4.13 (#999)
-                // turned the reach thrust's to 連動(Sk), and 躱し斬り's is §3's 予兆(攻撃): 転換.
-                Assert.That(CardCatalog.ReachThrust.Trait, Is.EqualTo(
-                    new Trait(TraitCondition.Combo, TraitEffect.PowerBonus, 5, Attribute: BattleAttribute.Skill)));
+                // v4.3 (#160, settled on the card canon; #179 brought the three slice cards in line). 躱し斬り's
+                // is §3's 予兆(攻撃): 転換.
+                Assert.That(CardCatalog.ThrowBlade.Trait, Is.EqualTo(
+                    new Trait(TraitCondition.FoeHas, TraitEffect.Draw, 1, Watch: StatusKind.Intimidate)));
                 Assert.That(CardCatalog.BoarRush.Trait, Is.EqualTo(
                     new Trait(TraitCondition.GapAtLeast, TraitEffect.PowerBonus, 6, Threshold: 2)));
                 Assert.That(CardCatalog.EvadeCut.Trait, Is.EqualTo(
@@ -97,13 +96,12 @@ namespace BattleCore.Tests
         [Test]
         public void MoveFaces_PointWhereTheCanonSays()
         {
-            // 遠間へ → 後ろへ 1, 近間へ → 前へ 1; the boar rush closes two (§21.4's provisional value).
+            // 遠間へ → 後ろへ 1, the boar rush closes two (§21.4's provisional value).
             Assert.Multiple(() =>
             {
                 Assert.That(CardCatalog.Feint.Face.Move, Is.EqualTo(-1));
                 Assert.That(CardCatalog.StepOutGuard.Face.Move, Is.EqualTo(-1));
                 Assert.That(CardCatalog.BoarRush.Face.Move, Is.EqualTo(2));
-                Assert.That(CardCatalog.StepInGuard.Face.Move, Is.EqualTo(1));
             });
         }
 
@@ -117,7 +115,7 @@ namespace BattleCore.Tests
                 Assert.That(CardCatalog.SideSweep.Face.ReachOrDefault, Is.EqualTo(new Reach(0, 2)));
                 Assert.That(CardCatalog.KesaCut.Face.ReachOrDefault, Is.EqualTo(Reach.Default));
                 Assert.That(CardCatalog.Feint.Face.ReachOrDefault, Is.EqualTo(Reach.Default));
-                Assert.That(CardCatalog.ReachThrust.Face.ReachOrDefault, Is.EqualTo(new Reach(1, 2)));
+                Assert.That(CardCatalog.ThrowBlade.Face.ReachOrDefault, Is.EqualTo(new Reach(0, 3)));
                 Assert.That(CardCatalog.BoarRush.Face.ReachOrDefault, Is.EqualTo(new Reach(1, 3)));
                 // #179: the body check reaches 0〜1, so its 間合い 0 trait holds only when adjacent.
                 Assert.That(CardCatalog.BodyCheck.Face.ReachOrDefault, Is.EqualTo(Reach.Default));
@@ -130,22 +128,21 @@ namespace BattleCore.Tests
         public void TheNumbers_SitOnTheBandTable_AndTheRulers()
         {
             // swordsman_cards_v4 §1.4 (v4.5): an attack face reads the band table by column and reach
-            // width; 素直 adds 2. Guard faces read the §3.1 rulers, single or dual. The width-3 row of
-            // the band table is the v4.4 attack row that §5 keeps as 集中's base (Columns.SingleAttackPower,
-            // #364, #451), not §3.1's attack row, which is the width-2 row. A card that drifts off them is a typo.
+            // width; 素直 adds 2. Guard faces read the §3.1 rulers, single or dual. The width-2 row of
+            // the band table is §3.1's attack row (Columns.SingleAttackPower). A card that drifts off them is a typo.
             Assert.Multiple(() =>
             {
-                Assert.That(CardCatalog.SideSweep.Face.Power, Is.EqualTo(Columns.Value(Columns.SingleAttackPower, 3) + 2), "width 3 is 集中's base row");
                 Assert.That(CardCatalog.SideSweep.Face.Power, Is.EqualTo(Bands.Single(3, 3) + 2));
                 Assert.That(CardCatalog.KesaCut.Face.Power, Is.EqualTo(Bands.Single(2, 2)));
-                Assert.That(CardCatalog.ReachThrust.Face.Power, Is.EqualTo(Bands.Single(2, 2)));
+                Assert.That(CardCatalog.KesaCut.Face.Power, Is.EqualTo(Columns.Value(Columns.SingleAttackPower, 2)));
+                Assert.That(CardCatalog.ThrowBlade.Face.Power, Is.EqualTo(Bands.Single(5, 2)));
                 Assert.That(CardCatalog.Brace.Face.Guard, Is.EqualTo(Columns.Value(Columns.SingleGuard, 2)));
                 Assert.That(CardCatalog.BodyCheck.Face.Power, Is.EqualTo(Bands.Dual(2, 1)));
                 Assert.That(CardCatalog.Feint.Face.Power, Is.EqualTo(Bands.Dual(2, 2)));
                 Assert.That(CardCatalog.BoarRush.Face.Power, Is.EqualTo(Bands.Dual(4, 3)));
                 Assert.That(CardCatalog.EvadeCut.Face.Power, Is.EqualTo(Bands.Dual(2, 2)));
                 Assert.That(CardCatalog.EvadeCut.Face.Guard, Is.EqualTo(Columns.Value(Columns.DualGuard, 2)));
-                Assert.That(CardCatalog.StepInGuard.Face.Guard, Is.EqualTo(Columns.Value(Columns.DualGuard, 3) + 2));
+                Assert.That(CardCatalog.StepOutGuard.Face.Guard, Is.EqualTo(Columns.Value(Columns.DualGuard, 3) + 2));
             });
         }
 
@@ -222,12 +219,12 @@ namespace BattleCore.Tests
         public void AHandWithNoSwitchCard_IsRarerThanOneInFour()
         {
             // §13 / R102: the chance that a hand of six (Constants.HandDraw, #351) holds no move face
-            // stays at or under 25%. Hypergeometric: C(nonMovers, 6) / C(deck, 6) = 924 / 38760 ≈ 2.4%.
+            // stays at or under 25%. Hypergeometric: C(nonMovers, 6) / C(deck, 6) = 3003 / 38760 ≈ 7.7%.
             var deck = PrototypeDeck.Build();
             int movers = deck.Count(c => AttributeRule.HasMovement(c.Def.Face));
             double chance = Choose(deck.Count - movers, Constants.HandDraw) / Choose(deck.Count, Constants.HandDraw);
 
-            Assert.That(movers, Is.EqualTo(8));
+            Assert.That(movers, Is.EqualTo(6));
             Assert.That(chance, Is.LessThanOrEqualTo(0.25));
         }
 
@@ -267,12 +264,12 @@ namespace BattleCore.Tests
         [Test]
         public void BoarRush_ReadsTheGapFromBeforeTheMove()
         {
-            // §2.2: played at gap 2 or 3 it is 11 + 6, and only then does the player close in
-            // (swordsman_cards_v4 §5 の 10: 「間合い 3 から 17 を当てて間合い 1 まで詰められます」).
+            // §2.2: played at gap 2 or 3 it is 7 + 6, and only then does the player close in
+            // (swordsman_cards_v4 §5 の 10: 「間合い 3 から 13 を当てて間合い 1 まで詰められます」).
             foreach (int gap in new[] { 2, 3 })
             {
                 var outcome = Traits.Evaluate(CardCatalog.BoarRush.Trait, new TraitContext(Gap: gap));
-                Assert.That(Combat.ComputeRawPower(CardCatalog.BoarRush.Face.Power, outcome.PowerBonus), Is.EqualTo(17), "gap " + gap);
+                Assert.That(Combat.ComputeRawPower(CardCatalog.BoarRush.Face.Power, outcome.PowerBonus), Is.EqualTo(13), "gap " + gap);
             }
         }
 

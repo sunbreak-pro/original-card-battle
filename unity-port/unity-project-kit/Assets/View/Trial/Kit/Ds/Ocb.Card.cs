@@ -1,8 +1,9 @@
 // The DS card (vendor/ds/bundle.js:192-298, bundle.css:14-52, 182-190): Card(def, st) 216×304 and the right-click
-// CardDetail (560×280). Departs from the JS (#1039): the card's own picture stands across its top with the name on it, and the
-// conditional effect is a sentence under the text instead of a trait box with a lamp. CardArt holds the places.
+// CardDetail (560×280). Departs from the JS (#1039): the attribute's wash and mark stand across its top with the name on it, and the
+// reach, the target and the attribute stand in a row under it, the values are rows of the text, and the conditional effect
+// is a sentence under them instead of a trait box with a lamp. CardArt holds the places.
 //
-// The card is built part by part in its paint order (picture → cost → attribute icon → reach tag → name → values →
+// The card is built part by part in its paint order (attribute's wash → cost → attribute icon → reach row → name →
 // text → dark sheet → edge), each part a builder on the OcbCard handle, so the battle hand (hand-card.js) composes the
 // same parts with its own fits and the exploration / meta screens call Card(def, st) as the JS does. The card declares no
 // CSS transition or animation; the scenes tween the dark sheet themselves.
@@ -15,28 +16,29 @@ using UnityEngine;
 
 namespace Trial.Kit
 {
-    /// <summary>One value column of a card: { icon, n, word, ink? }.</summary>
+    /// <summary>One value of a card: { icon, n, ink? } and the words round the number in the card's text ("敵に " 15 " ダメージ").</summary>
     public sealed class OcbCardValue
     {
         public string Icon;
         /// <summary>String(v.n).</summary>
         public string N;
-        public string Word;
+        public string Before, After;
         /// <summary>v.ink; null = by icon (sword phosphor, shield guard, heal hp-text, else ink).</summary>
         public Rgba? Ink;
 
         public OcbCardValue() { }
 
-        public OcbCardValue(string icon, string n, string word, Rgba? ink = null)
+        public OcbCardValue(string icon, string n, string before, string after, Rgba? ink = null)
         {
             Icon = icon;
             N = n;
-            Word = word;
+            Before = before;
+            After = after;
             Ink = ink;
         }
 
-        public OcbCardValue(string icon, int n, string word, Rgba? ink = null)
-            : this(icon, n.ToString(CultureInfo.InvariantCulture), word, ink) { }
+        public OcbCardValue(string icon, int n, string before, string after, Rgba? ink = null)
+            : this(icon, n.ToString(CultureInfo.InvariantCulture), before, after, ink) { }
     }
 
     /// <summary>
@@ -56,7 +58,9 @@ namespace Trial.Kit
         /// <summary>reach[0], reach[1] as the card prints them.</summary>
         public string ReachMin = "", ReachMax = "";
         public List<OcbCardValue> Values = new List<OcbCardValue>();
-        /// <summary>The text's rows, one line each where they fit.</summary>
+        /// <summary>Whom the card is played on ("敵 1 体").</summary>
+        public string Target = "";
+        /// <summary>The text's rows under the values, one line each where they fit.</summary>
         public List<string> Rows = new List<string>();
         /// <summary>A stance card's rows last (each with the ∞ mark).</summary>
         public bool Lasting;
@@ -89,11 +93,6 @@ namespace Trial.Kit
         /// <summary>The conditional effect holds: the card is lit (.is-lit).</summary>
         public bool Lit;
         public bool Unpayable;
-        /// <summary>
-        /// The card sits in the game's .ocbg-stage, so common.css:23 prints the reach tag's 「自分」 at 17 px (the DS's own
-        /// 14 px only outside the game). True by default: every card the game shows is on its stage.
-        /// </summary>
-        public bool InStage = true;
     }
 
     /// <summary>A painted frame for a card: the iron, the line inside it (white, coloured by the attribute) and the cost's ring.</summary>
@@ -119,10 +118,8 @@ namespace Trial.Kit
         public TextMeshProUGUI CostLabel { get; internal set; }
         /// <summary>The 「▼n」 tag (null when the cost is not down).</summary>
         public OcbElement DownTag { get; internal set; }
-        public PathGraphic AttrIcon { get; internal set; }
-        public OcbElement ReachEl { get; internal set; }
+        public OcbElement InfoEl { get; internal set; }
         public TextMeshProUGUI NameLabel { get; internal set; }
-        public OcbElement ValuesEl { get; internal set; }
         public OcbElement DescEl { get; internal set; }
         /// <summary>The box round the conditional effect's sentence, or null for a card without one.</summary>
         public RectTransform ConditionEl { get; internal set; }
@@ -199,25 +196,17 @@ namespace Trial.Kit
         // ---- the parts, in paint order -----------------------------------------------------------------------
 
         /// <summary>
-        /// The card's picture across its top (CardArt), and under the name the dark that rises from its lower edge. A card
-        /// without a picture shows its attribute there: a wash of its colour and its icon, large and faint.
+        /// The card's attribute across its top (CardArt's box): a wash of its colour and its icon, large and faint, and under the
+        /// name the dark that rises from the lower edge.
         /// </summary>
-        public void ArtPart(string id, string attrIcon)
+        public void ArtPart(string attrIcon)
         {
-            Sprite art = ArtImage.Load(CardArt.PathOf(id));
             Rgba attr = Ocb.Attr.TryGetValue(Attr, out OcbAttrInfo info) ? info.Frame : DsTokens.Steel;
-            if (art)
-            {
-                ArtPlate.Make(Root, art, 0f, 0f, CardArt.ArtW, CardArt.ArtH, name: "ocb-card-art");
-            }
-            else
-            {
-                GradientGraphic wash = GradientGraphic.Css(Root, "linear-gradient(" + Rgb(attr, .34f) + ", " + Rgb(attr, .06f) + ")",
-                    0f, 0f, CardArt.ArtW, CardArt.ArtH);
-                wash.raycastTarget = false;
-                PathGraphic mark = Ocb.Icon(Root, attrIcon, 72f, new Rgba(attr.R, attr.G, attr.B, .3f));
-                Ui.Place(mark.rectTransform, (CardArt.ArtW - 72f) * 0.5f, 28f);
-            }
+            GradientGraphic wash = GradientGraphic.Css(Root, "linear-gradient(" + Rgb(attr, .34f) + ", " + Rgb(attr, .06f) + ")",
+                0f, 0f, CardArt.ArtW, CardArt.ArtH);
+            wash.raycastTarget = false;
+            PathGraphic mark = Ocb.Icon(Root, attrIcon, 72f, new Rgba(attr.R, attr.G, attr.B, .3f));
+            Ui.Place(mark.rectTransform, (CardArt.ArtW - 72f) * 0.5f, 28f);
             GradientGraphic shade = GradientGraphic.Css(Root, "linear-gradient(rgba(8,7,12,0), rgba(8,7,12,.88))",
                 0f, CardArt.ShadeTop, CardArt.ArtW, CardArt.ArtH - CardArt.ShadeTop);
             shade.raycastTarget = false;
@@ -270,46 +259,41 @@ namespace Trial.Kit
             return cost;
         }
 
-        // js: vendor/ds/bundle.js:207
-        /// <summary>.ocb-attr-icon: the attribute's icon, 24 px, at (68, 21), on a dark disc over the picture.</summary>
-        public PathGraphic AttrIconPart(string icon, Rgba color)
-        {
-            RectTransform disc = Ocb.El(Root, "ocb-attr-disc", "border-radius: 50%; background: rgba(0,0,0,.6);", Vars);
-            UiNode.Of(disc).Place(64f, 17f, 32f, 32f);
-            AttrIcon = Ocb.Icon(Root, icon, 24f, color);
-            Ui.Place(AttrIcon.rectTransform, 68f, 21f);   // .ocb-attr-icon left 68, top 21
-            SetPart("attr-icon", AttrIcon);
-            return AttrIcon;
-        }
-
-        // js: vendor/ds/bundle.js:208
         /// <summary>
-        /// .ocb-reach, right 12 / top 11, 32 tall: `range` 18 + the reach text, or (self) `person` 22 + 「自分」 (small: 14 px,
-        /// or 17 px on the game's stage, common.css:23).
+        /// The row under the wash (the JS's reach tag stood on the card's upper right): the reach's icon and range, whom the
+        /// card is played on, and at the right end the attribute's word. A card played on oneself (<paramref name="reach"/>
+        /// null or empty) starts with the figure's icon.
         /// </summary>
-        public OcbElement ReachPart(bool self, string text, bool inStage = true)
+        public OcbElement InfoPart(string reach, string target, string kind)
         {
-            OcbElement reach = Ocb.Make<OcbElement>(Root, "ocb-reach", Ocb.ReachCss, Vars);
-            if (self)
+            OcbElement row = Ocb.Make<OcbElement>(Root, "ocb-info", "background: rgba(0,0,0,.28);", Vars);
+            row.Node.Place(0f, CardArt.InfoTop, DsTokens.CardW, CardArt.InfoH);
+            TextStyle word = Ocb.TextOf(Ocb.CardCss + "font: 400 16px/22px var(--font-body); white-space: nowrap;", Vars);
+            TextStyle range = Ocb.TextOf(Ocb.CardCss + "font: 700 18px/22px var(--font-mono); white-space: nowrap;", Vars);
+            const float icon = 18f;
+            float x = CardArt.InfoLeft, textY = (CardArt.InfoH - 22f) * 0.5f, iconY = (CardArt.InfoH - icon) * 0.5f;
+            bool reaches = !string.IsNullOrEmpty(reach);
+            Ui.Place(Ocb.Icon(row.Root, reaches ? "range" : "person", icon, DsTokens.Ink).rectTransform, x, iconY);
+            x += icon + 4f;
+            if (reaches)
             {
-                Ocb.Icon(reach.Root, "person", 22f, DsTokens.Ink);
-                string small = Ocb.ReachCss + Ocb.ReachSmallCss + (inStage ? CommonStyles.CardReachSmallCss : "");
-                reach.SetPart("small", Ocb.Text(reach.Root, "自分", Ocb.TextOf(small, Vars), "small"));
+                float rw = Ocb.TextWidth(reach, range);
+                row.SetPart("text", Ocb.Text(row.Root, reach, range, x, textY, rw + 1f, 22f, TextAlign.Start, "reach"));
+                x += rw + CardArt.InfoGap;
             }
-            else
+            Ocb.Text(row.Root, target ?? "", word, x, textY, Ocb.TextWidth(target ?? "", word) + 1f, 22f, TextAlign.Start, "target");
+            if (!string.IsNullOrEmpty(kind))
             {
-                Ocb.Icon(reach.Root, "range", 18f, DsTokens.Ink);
-                reach.SetPart("text", Ocb.Text(reach.Root, text, Ocb.TextOf(Ocb.ReachCss, Vars)));
+                float w = Ocb.TextWidth(kind, word);
+                Ocb.Text(row.Root, kind, word.WithColor(DsTokens.InkMuted), DsTokens.CardW - CardArt.InfoRight - w, textY, w + 1f, 22f, TextAlign.Start, "kind");
             }
-            Ocb.Flow(reach.Root, Ocb.ReachCss, Vars);
-            reach.Place(DsTokens.CardW - 12f - reach.W, 11f);   // right 12, top 11
-            ReachEl = reach;
-            SetPart("reach", reach.Root);
-            return reach;
+            InfoEl = row;
+            SetPart("info", row.Root);
+            return row;
         }
 
         // js: vendor/ds/bundle.js:212
-        /// <summary>.ocb-card-name: left 16, right 12, on the picture's lower edge; 700 22/28 display, .02em, nowrap (overflow visible). fontSize overrides the size.</summary>
+        /// <summary>.ocb-card-name: left 16, right 12, on the wash's lower edge; 700 22/28 display, .02em, nowrap (overflow visible). fontSize overrides the size.</summary>
         public TextMeshProUGUI NamePart(string name, float? fontSize = null)
         {
             TextStyle ts = Ocb.TextOf(Ocb.CardNameCss, Vars);
@@ -319,68 +303,52 @@ namespace Trial.Kit
             return NameLabel;
         }
 
-        // js: vendor/ds/bundle.js:213
         /// <summary>
-        /// .ocb-values at (16, CardArt.ValuesTop): one .ocb-val per value, 14 apart. A column is the grid `24px auto` (gap 4, centred):
-        /// the icon 24 and the number (700 32/34 mono in the value's ink) on the first row, the word (400 16/16 ink-muted,
-        /// margin-top −2) under the number: the row ends above the part of the hand's card that stands off the screen.
+        /// A value as one row of the text: its number larger and in the value's colour between its words, on their baseline.
+        /// Answers the row's right end, where the battle's status marks stand. The row never wraps and its number is larger than
+        /// the size the text was fitted at, so a long one (「敵全体に 11 ダメージ与える」) first closes its gaps, then takes smaller words.
         /// </summary>
-        public OcbElement ValuesPart(IReadOnlyList<OcbCardValue> values)
+        public float ValueRow(OcbCardValue v, TextStyle ts, float y)
         {
-            OcbElement row = Ocb.Make<OcbElement>(Root, "ocb-values", Ocb.ValuesCss, Vars);
-            row.Place(16f, CardArt.ValuesTop);
-            float x = 0f, rowH = 0f;
-            float gap = Ocb.Rule(Ocb.ValuesCss).Layout.ColumnGap ?? 0f;
-            float colGap = Ocb.Rule(Ocb.ValCss).Layout.ColumnGap ?? 4f;
-            var vals = new List<(RectTransform val, PathGraphic ic, TextMeshProUGUI b, TextMeshProUGUI s, float bLh, float smallH, float row1, float row2, float col2)>();
-            foreach (OcbCardValue v in values ?? Array.Empty<OcbCardValue>())
+            const float gapMax = 5f, gapMin = 2f, wordsMin = 11f;
+            float lh = ts.LineHeightPx, x = 0f;
+            TextStyle num = Ocb.TextOf(Ocb.CardCss + "font: 700 " + Ocb.Num(CardArt.NumberSize) + "px/" + Ocb.Num(lh) + "px var(--font-mono); white-space: nowrap;", Vars)
+                .WithColor(v.Ink ?? Ocb.ValueInk(v.Icon));
+            void Words(string text)
             {
-                Rgba ink = v.Ink ?? Ocb.ValueInk(v.Icon);
-                RectTransform val = Ocb.El(row.Root, "ocb-val", Ocb.ValCss, Vars);
-                PathGraphic ic = Ocb.Icon(val, v.Icon, 24f, ink);
-                TextStyle bs = Ocb.TextOf(Ocb.ValBCss + "font: 700 32px/34px var(--font-mono);", Vars).WithColor(ink);   // color: var(--val-ink) = the value's ink
-                TextStyle ss = Ocb.TextOf(Ocb.ValSmallCss + "font: 400 16px/16px var(--font-body);", Vars);
-                string n = v.N ?? "", word = v.Word ?? "";
-                TextMeshProUGUI b = Ocb.Text(val, n, bs, "b");
-                TextMeshProUGUI s = Ocb.Text(val, word, ss, "small");
-                // grid-template-columns: 24px auto; column-gap 4; align-items: center
-                float bw = Ocb.TextWidth(n, bs), sw = Ocb.TextWidth(word, ss);
-                float col2 = Math.Max(bw, sw);
-                float row1 = Math.Max(24f, bs.LineHeightPx);
-                // an empty <small> has no line box: 0 tall, and its −2 margin cannot make the track negative
-                float smallH = word.Length > 0 ? ss.LineHeightPx : 0f;
-                float row2 = Math.Max(0f, smallH - 2f);
-                float w = 24f + colGap + col2;
-                UiNode.Of(val).Place(x, 0f, w, row1 + row2);
-                x += w + gap;
-                rowH = Math.Max(rowH, row1 + row2);
-                vals.Add((val, ic, b, s, bs.LineHeightPx, smallH, row1, row2, col2));
+                // a space at a label's edge is not drawn, so the words are trimmed and the gap is set here
+                string shown = (text ?? "").Trim();
+                if (shown.Length == 0) return;
+                float w = Ocb.TextWidth(shown, ts);
+                Ocb.Text(DescEl.Root, shown, ts, x, y, w + 1f, lh, TextAlign.Start, "text");
+                x += w;
             }
-            // display: flex (align-items: stretch): every column as tall as the row. A shorter grid (a value without a
-            // word) is stretched, and align-content: normal shares the extra height equally between its two auto rows,
-            // so its icon and number move down (measured in Chrome: 40 + 16 → rows 48 / 8, the number at 4, the icon at 12).
-            foreach (var c in vals)
+            float nw = Ocb.TextWidth(v.N ?? "", num);
+            string before = (v.Before ?? "").Trim(), after = (v.After ?? "").Trim();
+            int gaps = (before.Length > 0 ? 1 : 0) + (after.Length > 0 ? 1 : 0);
+            float Free() => DescEl.W - nw - (before.Length > 0 ? Ocb.TextWidth(before, ts) : 0f) - (after.Length > 0 ? Ocb.TextWidth(after, ts) : 0f);
+            float free = Free();
+            while (free < gaps * gapMin && ts.Size > wordsMin)
             {
-                float extra = Math.Max(0f, rowH - (c.row1 + c.row2)) * 0.5f;
-                float r1 = c.row1 + extra, r2 = c.row2 + extra;
-                Ui.Place(c.ic.rectTransform, 0f, (r1 - 24f) * 0.5f);
-                Ui.Place(c.b.rectTransform, 24f + colGap, (r1 - c.bLh) * 0.5f, c.col2, c.bLh);
-                Ui.Place(c.s.rectTransform, 24f + colGap, r1 + (r2 - (c.smallH - 2f)) * 0.5f - 2f, c.col2, c.smallH);
-                UiNode.Of(c.val).H = rowH;
+                ts = ts.Clone();
+                ts.Size -= 1f;
+                free = Free();
             }
-            row.Node.W = Math.Max(0f, x - (vals.Count > 0 ? gap : 0f));
-            row.Node.H = rowH;
-            ValuesEl = row;
-            SetPart("values", row.Root);
-            return row;
+            float drop = TextMath.CssBaselineFromTop(ts.Spec) - TextMath.CssBaselineFromTop(num.Spec);
+            float gap = gaps > 0 ? Mathf.Clamp(free / gaps, gapMin, gapMax) : 0f;
+            Words(before);
+            if (x > 0f) x += gap;
+            Ocb.Text(DescEl.Root, v.N ?? "", num, x, y + drop, nw + 1f, lh, TextAlign.Start, "number");
+            x += nw + gap;
+            Words(after);
+            return x;
         }
 
-        /// <summary>The empty text box at CardArt's place: under the values when the card has some, else under the picture.</summary>
+        /// <summary>The empty text box at CardArt's place, under the row of the reach.</summary>
         public OcbElement TextBox()
         {
-            bool values = ValuesEl != null;
             OcbElement desc = Ocb.Make<OcbElement>(Root, "ocb-desc", Ocb.DescCss, Vars);
-            desc.Node.Place(CardArt.TextLeft, CardArt.TextTopOf(values), CardArt.TextW, CardArt.TextHeightOf(values));
+            desc.Node.Place(CardArt.TextLeft, CardArt.TextTop, CardArt.TextW, CardArt.TextH);
             DescEl = desc;
             _condition.Clear();
             ConditionEl = null;
@@ -406,10 +374,10 @@ namespace Trial.Kit
         }
 
         /// <summary>
-        /// The text: the rows (a stance card's with `infinity` 18 in --hp-text before each) and the conditional effect's
+        /// The text: a row for each value, the rows (a stance card's with `infinity` 18 in --hp-text before each) and the conditional effect's
         /// sentence, wrapped at the largest size from CardArt.TextSize down to TextMinSize whose lines stay in the box.
         /// </summary>
-        public OcbElement TextPart(IReadOnlyList<string> rows, bool lasting, string condition)
+        public OcbElement TextPart(IReadOnlyList<OcbCardValue> values, IReadOnlyList<string> rows, bool lasting, string condition)
         {
             OcbElement box = TextBox();
             const float iconW = 18f + 6f;
@@ -419,11 +387,18 @@ namespace Trial.Kit
             for (int size = CardArt.TextSize; size >= CardArt.TextMinSize; size--)
             {
                 ts = TextStyleOf(size);
-                int lines = conditional ? TextMeasure.Lines(condition, ts, box.W) : 0;
+                int lines = values.Count + (conditional ? TextMeasure.Lines(condition, ts, box.W) : 0);
                 foreach (string row in rows) lines += TextMeasure.Lines(row, ts, rowW);
-                if (lines * ts.LineHeightPx <= box.H + 0.5f) break;
+                bool wide = false; // a value's row never wraps, so the size also has to hold the longest of them
+                foreach (OcbCardValue v in values) wide |= Ocb.TextWidth(v.Before + v.N + v.After, ts) > box.W;
+                if (!wide && lines * ts.LineHeightPx <= box.H + 0.5f) break;
             }
             float y = 0f;
+            foreach (OcbCardValue v in values)
+            {
+                ValueRow(v, ts, y);
+                y += ts.LineHeightPx;
+            }
             foreach (string row in rows)
             {
                 float h = TextMeasure.Lines(row, ts, rowW) * ts.LineHeightPx;
@@ -507,7 +482,7 @@ namespace Trial.Kit
 
         /// <summary>
         /// The card's ground: the 216×304 element with its box (--card, radius 6, --shadow-card; lit: + --shadow-lamp).
-        /// The JS's two attribute bars are gone: the picture stands there, and the edge keeps the attribute's colour. Add the parts with the handle's *Part builders, in paint order.
+        /// The JS's two attribute bars are gone: the wash stands there, and the edge keeps the attribute's colour. Add the parts with the handle's *Part builders, in paint order.
         /// </summary>
         public static OcbCard CardShell(RectTransform parent, string attr, bool lit = false)
         {
@@ -532,16 +507,16 @@ namespace Trial.Kit
             OcbAttrInfo a = AttrOf(def.Attr);
             OcbCard card = CardShell(parent, def.Attr, st.Lit);
             card.Root.name = "ocb-card " + def.Name;
-            card.ArtPart(def.Id, a.Icon);
+            card.ArtPart(a.Icon);
             int cost = st.Cost ?? def.Cost;
             bool down = st.CostDown || cost < def.Cost;
             card.CostPart(cost.ToString(CultureInfo.InvariantCulture), down,
                 down ? "▼" + (def.Cost - cost).ToString(CultureInfo.InvariantCulture) : null);
-            card.AttrIconPart(a.Icon, a.Ink);
-            card.ReachPart(def.ReachSelf, def.ReachSelf ? null : ReachText(def.ReachMin, def.ReachMax), st.InStage);
+            string target = !string.IsNullOrEmpty(def.Target) ? def.Target : def.ReachSelf ? "自分" : "敵 1 体";
+            card.InfoPart(def.ReachSelf ? null : ReachText(def.ReachMin, def.ReachMax), target, a.Name);
             card.NamePart(def.Name);
-            if (def.Attr != "stance" && def.Values != null && def.Values.Count > 0) card.ValuesPart(def.Values);
-            card.TextPart(def.Rows ?? new List<string>(), def.Lasting, def.Condition);
+            IReadOnlyList<OcbCardValue> values = def.Attr != "stance" && def.Values != null ? def.Values : new List<OcbCardValue>();
+            card.TextPart(values, def.Rows ?? new List<string>(), def.Lasting, def.Condition);
             card.DimPart(st.Unpayable);
             card.EdgePart();
             return card;

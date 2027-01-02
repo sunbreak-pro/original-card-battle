@@ -24,6 +24,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using BattleCore;
+using Depiction.Bridge;
 using DungeonContent;
 using DungeonCore;
 using Exploration;
@@ -241,11 +242,14 @@ namespace Trial.Bridge
         /// needs and nothing that changes as the lineage moves on.
         /// </summary>
         // js: app/life.js:55
-        public static LifeStartData MakeStart(LifeStart lifeStart, DepartureChoice choice)
+        public static LifeStartData MakeStart(LifeStart lifeStart, DepartureChoice choice, string lineage = null, IEnumerable<string> seats = null)
         {
             if (lifeStart == null) throw new ArgumentNullException(nameof(lifeStart));
+            List<string> places = seats?.ToList();
             return new LifeStartData
             {
+                PicksGrowth = true,
+                DayAndNight = true,
                 V = LifeStartData.Version,
                 Generation = lifeStart.Life.Generation,
                 Name = lifeStart.Life.Name,
@@ -255,6 +259,11 @@ namespace Trial.Bridge
                 SurvivorBonus = lifeStart.SurvivorBonus,
                 TraceLayers = lifeStart.TraceLayers.ToList(),
                 CarvingKnown = lifeStart.CarvingKnown,
+                DeepWoods = true,
+                Dreams = lineage != null,
+                Lineage = lineage,
+                Techniques = places,
+                Woods = lifeStart.Lineage.Player.Woods,
                 // The journal the heir carries (INHERITANCE.md R-13): a survivor's whole journal, its memo turned into
                 // that survivor's 走り書き so the heir starts on a sheet of their own (Inheritance.HeirJournal).
                 Journal = Inheritance.HeirJournal(lifeStart.Journal, lifeStart.JournalFrom).ToJson(),
@@ -263,8 +272,25 @@ namespace Trial.Bridge
                 // record's, less the memo, which the router hands the live life as its memo sheet: LifeStart.Memo).
                 Mastery = lifeStart.Carryover?.Cards.ToList(),
                 Owned = lifeStart.Carryover?.Owned.ToList(),
+                Proofs = lifeStart.Carryover != null && lifeStart.Carryover.Proofs.Count > 0 ? lifeStart.Carryover.Proofs.ToList() : null,
+                Commands = lineage == null ? null : Chosen(RecordOf(lifeStart), lineage, places),
             };
         }
+
+        /// <summary>The record with what the life sets out with: the techniques of these places, or with none given the ones its 流派 carried last.</summary>
+        private static CommandRecord Chosen(CommandRecord record, string lineage, IReadOnlyList<string> places) =>
+            record.WithChoice(new[] { lineage }, places != null ? places.Where(id => id != null) : record.Lineages.Contains(lineage) ? record.Carried : Enumerable.Empty<string>());
+
+        /// <summary>
+        /// What the explorer's techniques grew to before this life; one who never fought with techniques starts from nothing.
+        /// A ready 派生技 is learned at 剣の輪, not here.
+        /// </summary>
+        public static CommandRecord RecordOf(LifeStart lifeStart) => lifeStart.Carryover?.Commands ?? CommandRecord.Empty;
+
+        /// <summary>The explorer's max HP and max stamina: 命脈's where the dream is played, what the 証 were exchanged for where it is not.</summary>
+        public static (int Hp, int Stamina) Body(bool dreams, CommandRecord record, IReadOnlyList<BossProof> proofs) => dreams && record != null
+            ? (RunStart.DefaultMaxHp + record.Dream.Powers.MaxHp, StaminaRules.BaseMaxStamina + record.Dream.Powers.MaxStamina)
+            : (RunStart.DefaultMaxHp + BossProofs.MaxHpOf(proofs), StaminaRules.BaseMaxStamina + BossProofs.MaxStaminaOf(proofs));
 
         /// <summary>The rare pages the heir starts with (a survivor's whole journal, R-13), as the count Expedition keeps.</summary>
         // js: app/life.js:74
@@ -274,6 +300,11 @@ namespace Trial.Bridge
             if (p is IList list && !(p is string)) return list.Count;
             return JsonNumber.TryInt(p, out int n) && n > 0 ? n : 0;
         }
+
+        /// <summary>The 旅人の書き置き the lives before read, from the journal the life sets out with.</summary>
+        public static int LettersRead(LifeStartData start) =>
+            (start?.Journal as JsonObject)?["Events"] is IList events
+                ? events.OfType<JsonObject>().Count(e => e["Accepted"] is true && LandmarkDeeds.IsLetter(e["Name"] as string, e["Text"] as string)) : 0;
 
         /// <summary>
         /// The 走り書き of a life: the ones its start carries (a survivor's journal: start.journal.Scribbles) and the ones
@@ -354,18 +385,31 @@ namespace Trial.Bridge
             bool carvingKnown = start.CarvingKnown;
             LayerMap MapFor(LayerProfile profile, ulong seed)
             {
+                if (profile.Layer == 1 || start.DeepWoods)
+                    return WildMap.Of(profile, seed, start.Woods.Of(profile.Layer), !life.TraceTaken && traceLayers.Contains(profile.Layer));
                 LayerMapSpec spec = profile.MapSpec;
                 if (carvingKnown && spec.Quotas.ContainsKey(NodeKind.Carving)) spec = spec.With(NodeKind.Carving, 0);
                 if (!life.TraceTaken && traceLayers.Contains(profile.Layer)) spec = spec.With(NodeKind.Trace, 1);
                 return MapGenerator.Generate(spec, seed);
             }
+            (int maxHp, int maxStamina) = Body(start.Dreams, start.Commands, start.Proofs);
             var runStart = new RunStart
             {
+                MaxHp = maxHp,
+                Hp = maxHp,
+                Stamina = maxStamina,
+                BaseMaxStamina = maxStamina,
                 Seed = start.SeedValue,
                 Loadout = LoadoutFromData(c.Loadout),
                 MapFor = MapFor,
+                CarvingKnown = carvingKnown, // a wood hides its carving, so the map cannot tell
                 Calendar = calendar ?? CalendarState.Fresh,
                 DeepestBefore = deepestBefore,
+                LettersRead = LettersRead(start),
+                MovesTire = start.PicksGrowth,
+                PicksGrowth = start.PicksGrowth,
+                DayAndNight = start.DayAndNight,
+                Lantern = start.Dreams && start.Commands != null ? CommandGrowth.LanternOf(start.Commands) : null,
             };
             // The journal the heir set out with (INHERITANCE.md R-13: a survivor's whole journal): its 開示度 go to the
             // Expedition's journal, its rare pages to the Expedition's page count (ExpeditionOptions.StartPages).
@@ -386,6 +430,10 @@ namespace Trial.Bridge
                 // The carry-over (#1025): the 段 and the kinds earlier lives grew; none for a life of the generations.
                 StartMastery = start.Mastery,
                 StartOwned = start.Owned,
+                Commands = start.Lineage == null ? null : start.Techniques == null ? CommandKit.Of(start.Lineage) : TechniquePrep.KitOf(start.Lineage, start.Techniques),
+                StartProofs = start.Proofs?.Select(p => p.BossId).ToList(),
+                StartMoves = Inheritance.JournalFromJson(start.Journal).Moves,
+                StartCommands = start.Commands,
             };
             var expedition = new Expedition(runStart, DeckFromData(c.Deck), c.BattleToolIds, intel, journal, options);
             intel.Bind(expedition);
@@ -439,7 +487,7 @@ namespace Trial.Bridge
         public static CalendarState HandoverCalendar(ExplorationState final)
         {
             if (final == null) throw new ArgumentNullException(nameof(final));
-            return final.Calendar.Handover(final.Phase, final.Loadout.ShortHandover);
+            return final.Clock != null ? final.Calendar : final.Calendar.Handover(final.Phase, final.Loadout.ShortHandover);
         }
 
         /// <summary>

@@ -12,8 +12,8 @@
 // the same declarations at once (the kit's CssStates leaves them to the element).
 //
 // On a map drawn as the rock's cross-section (#1050, MapLook.Strata: layer 1) the edge is a tunnel instead
-// (MakeTunnel): Exploration.Tunnel's curve stroked thick in the rock's colours, driven by the same classes. With the
-// layer's pictures (MapArt) it is a path of ink on the journal's page instead.
+// (MakeTunnel): Exploration.Tunnel's curve stroked thick in the rock's colours, driven by the same classes. On the
+// painted map (MapArt) it is a path over the trees instead, drawn only where the player walked or can go.
 using System;
 using System.Globalization;
 using Exploration;
@@ -42,8 +42,8 @@ namespace Trial.Explore
         /// <summary>ExploreScene.js:475 the draw-in's inline transition timing (ms = dur(520)).</summary>
         public const string DrawInEase = "cubic-bezier(.22,.61,.36,1)";
 
-        /// <summary>The g's classes (updateMap).</summary>
-        public const string ClsLit = "is-lit", ClsWalked = "is-walked", ClsNone = "";
+        /// <summary>The g's classes (updateMap). Known is a wood's own: a path this walk has not taken, between two places on the map.</summary>
+        public const string ClsLit = "is-lit", ClsWalked = "is-walked", ClsKnown = "is-known", ClsNone = "";
 
         // ------------------------------------------------------------------ the record buildMap keeps ({ edge, g, base, coords })
 
@@ -61,8 +61,17 @@ namespace Trial.Explore
         /// <summary>The g's class drawn last (null until updateMap drew it).</summary>
         public string Cls;
 
-        private PathLayer _base;
-        private CssStates _states;
+        /// <summary>A path is drawn only when both its ends are on the map and it is not shut; the walk can still follow it.</summary>
+        public void SetShown(bool on)
+        {
+            if (G && G.gameObject.activeSelf != on) G.gameObject.SetActive(on);
+        }
+
+        /// <summary>What lies under a path of the painted map (null elsewhere).</summary>
+        public PathGraphic Under;
+
+        private PathLayer _base, _under;
+        private CssStates _states, _underStates;
         private float[] _inlineDash;
 
         /// <summary>The tunnel this edge is drawn as on a strata map (#1050); null on the plain map.</summary>
@@ -80,8 +89,11 @@ namespace Trial.Explore
         private static string TunnelCss(StrataLayout s, StrataPalette p) =>
             "stroke: " + p.TunnelFar + "; stroke-width: " + Num(s.TunnelWidth) + "; stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
 
-        /// <summary>A path of ink on the journal's page, not walked.</summary>
-        private const string PaperPathCss = MapArt.PathFar + " stroke-linecap: butt; fill: none; transition: stroke 300ms, stroke-width 300ms;";
+        /// <summary>A path of the painted map, not walked and not open.</summary>
+        private const string PaperPathCss = MapInks.PathFar + " stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
+
+        /// <summary>What lies under it: clean paper along a walked path, the dark rims of an open one's dots.</summary>
+        private const string PaperUnderCss = MapInks.PathFarUnder + " stroke-linecap: round; fill: none; transition: stroke 300ms, stroke-width 300ms;";
 
         /// <summary>A tunnel walked: lit by the place.</summary>
         private static string TunnelWalkedCss(StrataPalette p) => "stroke: " + p.TunnelWalked + ";";
@@ -93,19 +105,31 @@ namespace Trial.Explore
         /// The edge of a strata map drawn as tunnel <paramref name="t"/>: the thick curve, driven like a plain edge
         /// (SetClass / the draw-in).
         /// </summary>
-        public static ExploreEdgeView MakeTunnel(RectTransform parent, EdgeLine e, Tunnel t, StrataLayout s, StrataPalette p, bool onPaper = false)
+        public static ExploreEdgeView MakeTunnel(RectTransform parent, EdgeLine e, Tunnel t, StrataLayout s, StrataPalette p, MapInks inks = null)
         {
             if (t == null) throw new ArgumentNullException(nameof(t));
             var v = new ExploreEdgeView { Edge = e, X1 = t.Start.X, Y1 = t.Start.Y, X2 = t.End.X, Y2 = t.End.Y, Tunnel = t };
             v.G = Ui.Div(parent, "g", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
             string d = Curve(t, false);
+            bool onPaper = inks != null; // the painted map
             string baseCss = onPaper ? PaperPathCss : TunnelCss(s, p);
 
+            if (onPaper)
+            {
+                v.Under = PathGraphic.Make(v.G, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-path-under");
+                v._under = v.Under.Add(LineLayer(d, PaperUnderCss));
+                v._underStates = CssStates.Of(v.Under).Base(PaperUnderCss)
+                    .State("." + ClsKnown, inks.PathKnownUnder)
+                    .State("." + ClsWalked, inks.PathWalkedUnder)
+                    .State("." + ClsLit, MapInks.PathLitUnder);
+                v._underStates.Apply(instant: true);
+            }
             v.Base = PathGraphic.Make(v.G, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ocbg-explore-tunnel");
             v._base = v.Base.Add(LineLayer(d, baseCss));
             v._states = CssStates.Of(v.Base).Base(baseCss)
-                .State("." + ClsWalked, onPaper ? MapArt.PathWalked : TunnelWalkedCss(p))
-                .State("." + ClsLit, onPaper ? MapArt.PathLit : TunnelLitCss(p));
+                .State("." + ClsKnown, onPaper ? inks.PathKnown : "")
+                .State("." + ClsWalked, onPaper ? inks.PathWalked : TunnelWalkedCss(p))
+                .State("." + ClsLit, onPaper ? MapInks.PathLit : TunnelLitCss(p));
             v._states.Apply(instant: true);
             return v;
         }
@@ -149,7 +173,15 @@ namespace Trial.Explore
             Cls = cls;
             _states.SetState("." + ClsWalked, cls == ClsWalked, false);
             _states.SetState("." + ClsLit, cls == ClsLit, false);
+            if (Tunnel != null) _states.SetState("." + ClsKnown, cls == ClsKnown, false);
             _states.Apply(instant: first);
+            if (_underStates)
+            {
+                _underStates.SetState("." + ClsKnown, cls == ClsKnown, false);
+                _underStates.SetState("." + ClsWalked, cls == ClsWalked, false);
+                _underStates.SetState("." + ClsLit, cls == ClsLit, false);
+                _underStates.Apply(instant: first);
+            }
             ApplyStatic();
         }
 
@@ -201,14 +233,20 @@ namespace Trial.Explore
         /// </summary>
         private void ApplyStatic()
         {
-            CssBlock b = global::Trial.Geometry.Css.Parse(_states.Effective());
-            StrokeStyle st = (_base.StrokeStyle ?? new StrokeStyle(1f)).Clone();
-            float[] dash = _inlineDash ?? b.Svg.DashArray;
+            ApplyStatic(Base, _base, _states, _inlineDash);
+            if (_underStates) ApplyStatic(Under, _under, _underStates, null);
+        }
+
+        private static void ApplyStatic(PathGraphic line, PathLayer layer, CssStates states, float[] inlineDash)
+        {
+            CssBlock b = global::Trial.Geometry.Css.Parse(states.Effective());
+            StrokeStyle st = (layer.StrokeStyle ?? new StrokeStyle(1f)).Clone();
+            float[] dash = inlineDash ?? b.Svg.DashArray;
             st.Dash = dash == null ? null : (float[])dash.Clone();
             if (b.Svg.LineCap.HasValue) st.Cap = b.Svg.LineCap.Value;
-            _base.StrokeStyle = st;
-            _base.Shadow = ShadowOf(b);
-            Base.LayersChanged();
+            layer.StrokeStyle = st;
+            layer.Shadow = ShadowOf(b);
+            line.LayersChanged();
         }
 
         /// <summary>A stroked line drawn as a rule declares it: stroke, stroke-width, caps, joins, dashes, drop-shadow.</summary>

@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -19,7 +20,7 @@ namespace Depiction.Bridge.Tests
         /// <summary>A battle dealt in deck order at the given gap, with the writer already past the opening.</summary>
         private static (BattleState State, CoreScriptWriter Writer) Begin(int gap, params CardDef[] kinds)
         {
-            var setup = new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(kinds, 1),
+            var setup = new BattleSetup(RulePolearm.Def, Cards.BuildDeck(kinds, 1),
                 BattleSetup.SliceFieldCells, StartGap: gap);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             var writer = new CoreScriptWriter(setup.Enemy);
@@ -56,7 +57,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(frame.Player.HasRange, Is.True);
             Assert.That(frame.Player.RangeGlyph, Is.EqualTo("3"), "the gap N on the player's tag (§7.2), START_GAP 3");
             Assert.That(frame.Floor.Gap, Is.EqualTo(3), "#577: the figures stand on the floor's cells, N apart");
-            Assert.That(frame.Enemy.Hp, Is.EqualTo(60));
+            Assert.That(frame.Enemy.Hp, Is.EqualTo(66));
             Assert.That(frame.Enemy.HasRange, Is.False, "one tag says it all");
             Assert.That(frame.Enemy.ShowStamina, Is.True, "battle-visual-v1 §4.5 (#455): on the enemy's number panel");
             Assert.That(frame.Omen.Visible, Is.False, "step 5 of turn 1 is what shows it");
@@ -121,7 +122,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(kesa.Kind, Is.EqualTo(CardKind.Attack));
             Assert.That(kesa.Aim, Is.EqualTo(CardAim.Single));
             Assert.That(kesa.TypeLabel, Is.EqualTo("攻撃・敵単体"));
-            Assert.That(kesa.ValueText, Is.EqualTo("15"));
+            Assert.That(kesa.ValueText, Is.EqualTo("9"));
             Assert.That(kesa.ConditionText, Is.EqualTo("間合いが 0 なら、威力 +5"));
             Assert.That(kesa.TraitLit, Is.True, "the player stands adjacent");
             Assert.That(kesa.RequiredRangeGlyph, Is.EqualTo("0〜1"), "the reach, as printed (§2.4)");
@@ -130,17 +131,17 @@ namespace Depiction.Bridge.Tests
             Assert.That(brace.Aim, Is.EqualTo(CardAim.Self));
             Assert.That(brace.Affects, Is.EqualTo(UnitSide.Player));
             Assert.That(brace.TypeLabel, Is.EqualTo("防御・自分"));
-            Assert.That(brace.ConditionText, Is.EqualTo("出した後のスタミナが 6 以上なら、次のターンの回復 +1"));
+            Assert.That(brace.ConditionText, Is.EqualTo("出した後のスタミナが 6 以上なら、次のターンのスタミナ回復 +1"));
             Assert.That(brace.TraitLit, Is.True, "10 − 2 = 8 left");
             Assert.That(brace.RequiredRangeGlyph, Is.EqualTo(""), "a self card reads no reach");
 
             CardFace bodyCheck = frame.Hand.First(c => c.Name == "体当たり");
-            Assert.That(bodyCheck.Description, Is.EqualTo("敵に 5 ダメージ。鈍足を 2 付与する。"), "§5: 「<語> を n 付与する」");
-            Assert.That(bodyCheck.ConditionText, Is.EqualTo("間合いが 0 なら、威力 +6。その場合、次のターンの回復が 1 減る"));
+            Assert.That(bodyCheck.Description, Is.EqualTo("敵に 3 ダメージ。鈍足を 2 付与する。"), "§5: 「<語> を n 付与する」");
+            Assert.That(bodyCheck.ConditionText, Is.EqualTo("間合いが 0 なら、威力 +6。その場合、次のターンのスタミナ回復が 1 減る"));
             Assert.That(bodyCheck.RequiredRangeGlyph, Is.EqualTo("0〜1"), "#179: v4.3 reaches 0〜1");
 
             CardFace feint = frame.Hand.First(c => c.Name == "牽制");
-            Assert.That(feint.Description, Is.EqualTo("敵に 10 ダメージ。後ろへ 1 動く。"));
+            Assert.That(feint.Description, Is.EqualTo("敵に 6 ダメージ。後ろへ 1 動く。"));
         }
 
         [Test]
@@ -175,7 +176,7 @@ namespace Depiction.Bridge.Tests
             Assert.That(ev.CardId, Is.EqualTo(kesa));
             Assert.That(ev.Aim, Is.EqualTo(CardAim.Single));
             Assert.That(ev.Title, Is.EqualTo("袈裟斬り"));
-            Assert.That(ev.PreviewText, Is.EqualTo("20"));
+            Assert.That(ev.PreviewText, Is.EqualTo("14"));
             // §2.2: cost, then the trait, then the attack face.
             Assert.That(Kinds(ev), Is.EqualTo(new[] { CueKind.StaminaChange, CueKind.TraitFire, CueKind.Slash }));
 
@@ -184,16 +185,16 @@ namespace Depiction.Bridge.Tests
             Assert.That(stamina.StaminaAfter, Is.EqualTo(8));
             Assert.That(stamina.StaminaMax, Is.EqualTo(10));
 
-            Assert.That(ev.Cues[1].Text, Is.EqualTo("間合い0 +5"));
+            Assert.That(ev.Cues[1].Text, Is.EqualTo("威力 +5"));
 
             Cue slash = ev.Cues[2];
             Assert.That(slash.Source, Is.EqualTo(UnitSide.Player), "the attacker is always named (#29)");
             Assert.That(slash.Target, Is.EqualTo(UnitSide.Enemy));
-            Assert.That(slash.Amount, Is.EqualTo(20));
+            Assert.That(slash.Amount, Is.EqualTo(14));
             Assert.That(slash.Intensity, Is.EqualTo(EffectStrength.Uniform), "§5.3: one strength for every beat (#30)");
-            Assert.That(slash.HpAfter, Is.EqualTo(40));
+            Assert.That(slash.HpAfter, Is.EqualTo(46));
 
-            Assert.That(ev.After.Enemy.Hp, Is.EqualTo(40));
+            Assert.That(ev.After.Enemy.Hp, Is.EqualTo(46));
             Assert.That(ev.After.Player.Stamina, Is.EqualTo(8));
             Assert.That(ev.After.Hand, Has.Count.EqualTo(4));
         }
@@ -368,7 +369,7 @@ namespace Depiction.Bridge.Tests
             // #205: a ターンで減る型 word stops at four. The beat shows what the core says landed.
             List<CardInstance> deck = Cards.BuildDeck(new[] { CardCatalog.SecondWind }, 2);
             deck.AddRange(Cards.BuildDeck(new[] { CardCatalog.Brace, CardCatalog.Feint, CardCatalog.KesaCut }, 1));
-            var setup = new BattleSetup(Enemies.PolearmWarped, deck, BattleSetup.SliceFieldCells, StartGap: 3);
+            var setup = new BattleSetup(RulePolearm.Def, deck, BattleSetup.SliceFieldCells, StartGap: 3);
             BattleState state = TurnLoop.Start(setup, NoShuffle).State;
             state = state with { Player = state.Player with { Statuses = StatusSet.Of((StatusKind.Regen, 3)) } };
             var writer = new CoreScriptWriter(setup.Enemy);
@@ -393,7 +394,7 @@ namespace Depiction.Bridge.Tests
         public void ASelfCard_IsThrownAboveTheLine_AndPreviewsItsGuard()
         {
             var source = new CoreBattleSource(
-                new BattleSetup(Enemies.PolearmWarped, Cards.BuildDeck(FiveCards, 1), BattleSetup.SliceFieldCells), seed: 1);
+                new BattleSetup(RulePolearm.Def, Cards.BuildDeck(FiveCards, 1), BattleSetup.SliceFieldCells), seed: 1);
             source.AdvanceAuto();
             string brace = source.Frame.Hand.First(c => c.Name == "呼吸を整える").Id;
 
@@ -497,7 +498,7 @@ namespace Depiction.Bridge.Tests
             for (int gap = reach.Min; gap <= reach.Max; gap++)
             {
                 var setup = new BattleSetup(enemy, Cards.BuildDeck(new[] { CardCatalog.Brace }, Constants.HandDraw * 2),
-                    Constants.FieldCellsMax, StartGap: gap);
+                    Constants.CardFieldCellsMax, StartGap: gap);
                 BattleState state = TurnLoop.Start(setup, NoShuffle).State;
                 if (state.Gap != gap) continue;
                 var writer = new CoreScriptWriter(setup.Enemy);
@@ -525,7 +526,8 @@ namespace Depiction.Bridge.Tests
             Assert.That(actions.Select(a => a.Action.Id), Is.EquivalentTo(new[]
             {
                 "lunge_in", "press", "backstep", "step_slash", "crystal_rush", "recoil_thrust", "push_shield", "pounce",
-            }), "the eight of #587");
+                "lunge_thrust", "charge_in", "crown_charge", "hop_away", "scale_flit", "imp_pounce",
+            }), "the eight of #587 and the first layer's six");
 
             var report = new System.Text.StringBuilder();
             foreach (var (enemy, action) in actions)
@@ -569,11 +571,11 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void ASweepThatFindsThePlayerAtGapOne_StrikesItsBonusOff()
         {
-            var kinds = new[] { CardCatalog.StepInGuard, CardCatalog.KesaCut, CardCatalog.Brace, CardCatalog.Feint, CardCatalog.SideSweep };
+            var kinds = new[] { CardCatalog.SlideStep, CardCatalog.KesaCut, CardCatalog.Brace, CardCatalog.Feint, CardCatalog.SideSweep };
             var (state, writer) = Begin(2, kinds);
             StepResult begin = TurnLoop.BeginPlayerTurn(state, NoShuffle);
             writer.Write(begin.Events, begin.State);
-            StepResult play = TurnLoop.PlayCard(begin.State, InHand(begin.State, "step_in_guard"), NoShuffle);
+            StepResult play = TurnLoop.PlayCard(begin.State, InHand(begin.State, "slide_step"), NoShuffle);
             writer.Write(play.Events, play.State);
 
             StepResult end = TurnLoop.EndTurn(play.State, NoShuffle);
@@ -689,7 +691,7 @@ namespace Depiction.Bridge.Tests
             var hit = new List<BattleEvent>
             {
                 new GuardCleared(Actor.Enemy, 0),
-                new ActionExecuted(Actor.Enemy, Enemies.PolearmWarped.Actions["reach_thrust"], 0),
+                new ActionExecuted(Actor.Enemy, RulePolearm.Def.Actions["reach_thrust"], 0),
                 new DamageDealt(Actor.Enemy, Actor.Player, 99, 90, 9, 1, 41),
                 new DefeatChecked(Actor.Enemy, GameResult.Ongoing),
             };
@@ -708,7 +710,7 @@ namespace Depiction.Bridge.Tests
             BattleState state = TurnLoop.Start(BattleSetup.Slice(), NoShuffle).State;
             var writer = new CoreScriptWriter(state.EnemyDef);
             writer.Opening(state);
-            EnemyActionDef guardUp = Enemies.PolearmWarped.Actions["guard_up"];
+            EnemyActionDef guardUp = RulePolearm.Def.Actions["guard_up"];
 
             var stream = new List<BattleEvent>
             {

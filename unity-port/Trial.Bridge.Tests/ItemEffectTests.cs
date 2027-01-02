@@ -125,6 +125,7 @@ namespace Trial.Bridge.Tests
         public void EveryItem_HasAPicture_AndAPictureStandsForAnItem()
         {
             Assert.That(ItemArt.Ids, Is.EqualTo(ItemCatalogue.All.Select(i => i.Id)));
+            Assert.That(ItemArt.Keepsakes, Is.EquivalentTo(Exploration.Bridge.Keepsakes.All.Select(k => k.Id)));
             Assert.That(ItemArt.PathOf("yakuso"), Is.EqualTo("ItemIcon/yakuso"));
             foreach (string none in new[] { "page", "", null }) Assert.That(ItemArt.PathOf(none), Is.Null);
         }
@@ -132,8 +133,8 @@ namespace Trial.Bridge.Tests
         [Test]
         public void EveryEffectLine_PrintsTheAmount_AndIsNoTwoItems()
         {
-            // These three say what they do without a number: the amount is a plain 1.
-            var wordsOnly = new[] { ItemEffect.EntryDayFree, ItemEffect.ChooseSurveyTarget, ItemEffect.RefillStamina };
+            // These four say what they do without a number: the amount is a plain 1.
+            var wordsOnly = new[] { ItemEffect.EntryDayFree, ItemEffect.ShortHandover, ItemEffect.ChooseSurveyTarget, ItemEffect.RefillStamina };
             foreach (ItemDef item in ItemCatalogue.All.Where(i => !wordsOnly.Contains(i.Effect)))
                 Assert.That(item.EffectLine, Does.Contain(item.Amount.ToString(CultureInfo.InvariantCulture)), item.Id);
             Assert.That(ItemCatalogue.All.Select(i => i.EffectLine), Is.Unique);
@@ -178,7 +179,7 @@ namespace Trial.Bridge.Tests
         [Test]
         public void ALongForecast_BreaksBeforeItsFirstNumber()
         {
-            Assert.That(ExplorationText.SplitForecast(ExplorationText.HasteEffect), Is.EqualTo(new[] { "次の新しいノード", "1 つで日が進まない" }));
+            Assert.That(ExplorationText.SplitForecast(ExplorationText.HasteEffect), Is.EqualTo(new[] { "次の新しい場所", "1 つで日が進まない" }));
             Assert.That(ExplorationText.SplitForecast(ExplorationText.MaxStaminaChange(10, 11)), Is.EqualTo(new[] { "最大スタミナ", "10 → 11" }));
             Assert.That(ExplorationText.SplitForecast("変わらない"), Is.EqualTo(new[] { "変わらない" }));
         }

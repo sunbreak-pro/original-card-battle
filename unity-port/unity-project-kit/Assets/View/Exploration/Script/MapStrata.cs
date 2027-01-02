@@ -27,7 +27,7 @@ namespace Exploration
 
     public static class MapLooks
     {
-        /// <summary>The layers drawn as chambers and tunnels. Layer 1 first, so the feel is tried on one layer (#1050).</summary>
+        /// <summary>The generated maps drawn as chambers and tunnels. A wood (WildMap) always is where its pictures are missing.</summary>
         public static MapLook ForLayer(int layer) => layer == 1 ? MapLook.Strata : MapLook.Plain;
     }
 
@@ -225,6 +225,9 @@ namespace Exploration
 
         public static readonly StrataLayout Full = new StrataLayout(FullChamberH);
 
+        /// <summary>The places of a wood (WildLook).</summary>
+        public static readonly StrataLayout Wild = new StrataLayout(WildLook.RoomH) { WalkerUp = WildLook.WalkerUp };
+
         private StrataLayout(float chamberH)
         {
             Scale = chamberH / FullChamberH;
@@ -232,6 +235,7 @@ namespace Exploration
             ChamberW = Even(Math.Min(FullChamberW, chamberH * WideRatio));
             BossH = Even(FullBossH * Scale);
             BossW = Even(Math.Min(FullBossW, BossH * WideBossRatio));
+            WalkerUp = ChamberH / 2f + BaseWalkerLift * Scale;
         }
 
         /// <summary>The sizes for a map of <paramref name="rowCount"/> rows.</summary>
@@ -271,7 +275,7 @@ namespace Exploration
         public float WalkerIcon => BaseWalkerIcon * Scale;
 
         /// <summary>The walker stands on the chamber's top, this far above the chamber's centre (on the boss, a little inside its top).</summary>
-        public float WalkerUp => ChamberH / 2f + BaseWalkerLift * Scale;
+        public float WalkerUp { get; private set; }
 
         /// <summary>How far the walker's disc rises above the centre of the chamber it stands in.</summary>
         public float WalkerDiscTop => WalkerUp + WalkerBox / 2f - WalkerDiscInset;
@@ -324,7 +328,7 @@ namespace Exploration
         /// The band's bottom (the trial's shared header band, HeaderBand.H, which HeaderBandTests holds it to) and the foot's
         /// top (the hint, the legend): the map stays between them.
         /// </summary>
-        public const float StageTop = 80f, StageBottom = 976f;
+        public const float StageTop = 64f, StageBottom = 976f;
 
         /// <summary>The detail panel's left edge (ExploreScene.js:54 DETAIL).</summary>
         public const float DetailLeft = 1304f;

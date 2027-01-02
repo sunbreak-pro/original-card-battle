@@ -224,5 +224,113 @@ namespace InheritanceCore.Tests
             var carving = DieAt(Inheritance.NoteCarving(Inheritance.NewLineage(Seed)), 2);
             Assert.That(Inheritance.HallView(carving).Traces[0].PlaceLine, Is.EqualTo("第 2 層　龍神の秘跡"));
         }
+
+        [Test]
+        public void TheWoodStays_WhenItsBossWasBeaten_AndIsGoneWithALifeThatFellThere()
+        {
+            var wood = new WoodRecord(18446744073709551615UL, new[] { new WildSeen(4, NodeKind.Rest), new WildSeen(1, NodeKind.Battle) },
+                new[] { new WildShut(Wood.Grow(18446744073709551615UL).Paths[5], WildBlock.Log) }, new[] { new WildPath(1, 4) });
+            foreach (bool carryOver in new[] { false, true })
+            {
+                Lineage lineage = Inheritance.NewLineage(5UL, carryOver);
+                Assert.That(Json.Stringify(lineage.Player.ToJson()), Does.Not.Contain("Wood"));
+                Lineage End(Lineage of, RunPhase phase, WoodRecord? found, int layer = 1) => Inheritance.RecordEnd(Inheritance.StartLife(of).Lineage, null,
+                    new LifePlace(layer, 4, NodeKind.Battle, phase), null, new Journal(woods: found == null ? null : WoodRecords.None.With(1, found)));
+
+                lineage = End(lineage, RunPhase.Survived, wood);
+                Assert.That(lineage.Player.Woods.Of(1), Is.SameAs(wood));
+                WoodRecord read = Inheritance.Deserialize(Inheritance.Serialize(lineage)).Player.Woods.Of(1)!;
+                Assert.That(Json.Stringify(PlayerKnowledge.WoodToJson(wood)), Does.Not.Contain("Shifts"), "a save without a change reads as before");
+                Assert.That((read.Seed, read.Seen, read.Shut, read.Trodden), Is.EqualTo((wood.Seed, wood.Seen, wood.Shut, wood.Trodden)));
+                Assert.That(Inheritance.NoteCarving(lineage).Player.Woods.Of(1), Is.SameAs(wood));
+                Assert.That(End(lineage, RunPhase.Fallen, wood).Player.Woods.Of(1), Is.Null);
+                Assert.That(End(lineage, RunPhase.Fallen, wood, layer: 2).Player.Woods.Of(1), Is.SameAs(wood));
+            }
+        }
+
+        [Test]
+        public void EachLayersWoodStaysOrGoesByItself_AndIsReadBackOnItsOwnPicture()
+        {
+            Lineage lineage = Inheritance.NewLineage(5UL, true);
+            WoodRecords walked = WoodRecords.None.With(1, new WoodRecord(3, new[] { new WildSeen(2, NodeKind.Rest) }))
+                .With(2, new WoodRecord(4, new[] { new WildSeen(5, NodeKind.Carving) }, picture: 2))
+                .With(3, new WoodRecord(6, new[] { new WildSeen(1, NodeKind.Battle) }, trodden: new[] { new WildPath(1, 4) }, picture: 4));
+            Lineage Fall(Lineage of, int layer, WoodRecords found) => Inheritance.RecordEnd(Inheritance.StartLife(of).Lineage, null,
+                new LifePlace(layer, 4, NodeKind.Battle, RunPhase.Fallen), null, new Journal(woods: found));
+
+            lineage = Fall(lineage, 4, walked);
+            Assert.That(lineage.Player.Woods.Layers, Is.EqualTo(new[] { 1, 2, 3 }), "their bosses were beaten");
+            WoodRecords read = Inheritance.Deserialize(Inheritance.Serialize(lineage)).Player.Woods;
+            foreach (int layer in walked.Layers)
+                Assert.That((read.Of(layer)!.Seed, read.Of(layer)!.Picture, read.Of(layer)!.Seen, read.Of(layer)!.Trodden),
+                    Is.EqualTo((walked.Of(layer)!.Seed, walked.Of(layer)!.Picture, walked.Of(layer)!.Seen, walked.Of(layer)!.Trodden)));
+
+            lineage = Fall(lineage, 2, WoodRecords.None);
+            Assert.That(lineage.Player.Woods.Layers, Is.EqualTo(new[] { 1, 3 }), "the layer fallen on is new, and the one not reached stands");
+        }
+
+        private static Lineage FallWithWoodsChanging(Lineage of, int layer, WoodRecords found) => Inheritance.RecordEnd(Inheritance.StartLife(of).Lineage, null,
+            new LifePlace(layer, 4, NodeKind.Battle, RunPhase.Fallen), null, new Journal(woods: found), new EndOptions { WoodsChange = true });
+
+        [Test]
+        public void TheRoadOfLayerSevenIsSaved_AndARecordOfTheMapBeforeItIsLeftOut()
+        {
+            WoodRecord road = WildMap.Of(Lair.Of(Lair.KingLayer, Region.Dragon), 6).Remember(1).Remember(2).Record!.AfterFall(8);
+            JsonObject json = PlayerKnowledge.WoodToJson(road);
+            WoodRecord read = PlayerKnowledge.WoodFromJson(json, road.Picture)!;
+            Assert.That(read.Changed!.Places, Is.EqualTo(road.Changed!.Places));
+            Assert.That(read.Seen, Is.EqualTo(road.Seen));
+            json.Remove("Line");
+            Assert.That(PlayerKnowledge.WoodFromJson(json, road.Picture), Is.Null, "the next life walks the road anew");
+        }
+
+        [Test]
+        public void AFall_ChangesEveryWoodTheLifeWalked_AndReadsBackAsItWasLeft()
+        {
+            WoodRecords walked = WoodRecords.None;
+            for (int layer = 1; layer <= 7; layer++) walked = walked.With(layer, new WoodRecord((ulong)layer + 2, new[] { new WildSeen(1, NodeKind.Battle) }, picture: layer));
+            Lineage lineage = FallWithWoodsChanging(Inheritance.NewLineage(5UL, true), 7, walked);
+            WoodRecords read = Inheritance.Deserialize(Inheritance.Serialize(lineage)).Player.Woods;
+            for (int layer = 1; layer <= 7; layer++)
+            {
+                Wood left = lineage.Player.Woods.Of(layer)!.Changed!, back = read.Of(layer)!.Changed!;
+                Assert.That((back.Shifts, back.Seed, back.TracePlace), Is.EqualTo((1, left.Seed, left.TracePlace)), $"layer {layer}");
+                Assert.That(back.Places, Is.EqualTo(left.Places));
+                Assert.That(back.Paths, Is.EqualTo(left.Paths));
+                Assert.That(read.Of(layer)!.Seen, Is.EqualTo(lineage.Player.Woods.Of(layer)!.Seen));
+            }
+
+            Lineage again = FallWithWoodsChanging(lineage, 1, WoodRecords.None.With(1, lineage.Player.Woods.Of(1)));
+            Assert.That(again.Player.Woods.Of(1)!.Changed!.Shifts, Is.EqualTo(2));
+            Assert.That(again.Player.Woods.Of(2), Is.SameAs(lineage.Player.Woods.Of(2)), "a layer not walked again stands");
+        }
+
+        [TestCase("Shifts", "0")]
+        [TestCase("Shifts", "\"1\"")]
+        [TestCase("Places", "[]")]
+        [TestCase("Places", "[[1,2]]")]
+        [TestCase("Paths", "[]")]
+        [TestCase("Paths", "[[0,20]]")]
+        [TestCase("Paths", "[[3,3]]")]
+        public void AChangedWoodThatIsNoneIsRefused(string key, string value)
+        {
+            JsonObject json = PlayerKnowledge.WoodToJson(new WoodRecord(5).AfterFall(8));
+            Assert.That(PlayerKnowledge.WoodFromJson(json)!.Changed!.Shifts, Is.EqualTo(1));
+            json[key] = Json.Parse(value);
+            Assert.That(() => PlayerKnowledge.WoodFromJson(json), Throws.InstanceOf<Exception>());
+        }
+
+        [TestCase("{\"Seed\":\"5\",\"Seen\":[{\"NodeId\":24,\"Kind\":\"Rest\"}],\"Shut\":[]}")]
+        [TestCase("{\"Seed\":\"5\",\"Seen\":[{\"NodeId\":2,\"Kind\":\"9\"}],\"Shut\":[]}")]
+        [TestCase("{\"Seed\":\"5\",\"Seen\":[],\"Shut\":[{\"From\":0,\"To\":20,\"Block\":\"Log\"}],\"Trodden\":[]}")]
+        [TestCase("{\"Seed\":\"5\",\"Seen\":[],\"Shut\":[],\"Trodden\":[{\"From\":4,\"To\":1}]}")]
+        [TestCase("{\"Seed\":5,\"Seen\":[],\"Shut\":[]}")]
+        [TestCase("{\"Seed\":\"5\"}")]
+        public void AWoodThatDoesNotFitItsSeedIsRefused(string json) =>
+            Assert.That(() => PlayerKnowledge.WoodFromJson(Json.Parse(json)), Throws.InstanceOf<Exception>());
+
+        [Test]
+        public void AWoodFromBeforeAnyoneCouldStray_IsGrownAnew() =>
+            Assert.That(PlayerKnowledge.WoodFromJson(Json.Parse("{\"Seed\":\"5\",\"Seen\":[{\"NodeId\":2,\"Kind\":\"Rest\"}],\"Shut\":[{\"From\":0,\"To\":20,\"Block\":\"Log\"}]}")), Is.Null);
     }
 }

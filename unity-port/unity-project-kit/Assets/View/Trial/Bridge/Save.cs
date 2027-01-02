@@ -15,8 +15,10 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Depiction;
+using Depiction.Bridge;
 using InheritanceCore;
 
 namespace Trial.Bridge
@@ -74,7 +76,7 @@ namespace Trial.Bridge
 
     /// <summary>
     /// The settings (save.js DEFAULT_SETTINGS, app.md §3): one shared instance the scenes read live. Speed, ShortFx,
-    /// Master, Effects, Ambience and Muted are stored; Reverb is the audio's and is never stored.
+    /// Master, Effects, Ambience, Music and Muted are stored; Reverb is the audio's and is never stored.
     /// </summary>
     public sealed class TrialSettings
     {
@@ -84,11 +86,12 @@ namespace Trial.Bridge
         public const double DefaultEffects = 0.9;
         public const double DefaultAmbience = 0.6;
         public const bool DefaultMuted = false;
+        public const double DefaultMusic = 0.25;   // the level Koudai-san found right (2026-12-31)
         public const double DefaultReverb = 0.18;  // Audio.js SOUND_SETTINGS_DEFAULTS; not persisted
 
         /// <summary>The stored keys, in the JS order.</summary>
         public static readonly IReadOnlyList<string> Keys =
-            Array.AsReadOnly(new[] { "speed", "shortFx", "master", "effects", "ambience", "muted" });
+            Array.AsReadOnly(new[] { "speed", "shortFx", "master", "effects", "ambience", "muted", "lineage", "traceWaits", "seats", "seatSets", "music", "order" });
 
         /// <summary>The battle speed as the multiplier (1, 1.25 or 1.5; anything else reads as the default step).</summary>
         public double Speed { get; set; } = DefaultSpeed;
@@ -97,6 +100,26 @@ namespace Trial.Bridge
         public double Effects { get; set; } = DefaultEffects;
         public double Ambience { get; set; } = DefaultAmbience;
         public bool Muted { get; set; } = DefaultMuted;
+        public double Music { get; set; } = DefaultMusic;
+
+        /// <summary>The 流派 the next descent fights with (command_battle_v1 §7), or <see cref="CardBattles"/>.</summary>
+        public string Lineage { get; set; } = DefaultLineage;
+        public const string DefaultLineage = "shadow";
+
+        /// <summary><see cref="Lineage"/>'s value for battles fought with the deck.</summary>
+        public const string CardBattles = "cards";
+
+        /// <summary>The board's places, as <see cref="TechniquePrep.Kept"/> leaves them; a 流派 never changed is not in it.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> Seats { get; set; } = new Dictionary<string, IReadOnlyList<string>>();
+
+        /// <summary>Which of its arrangements each 流派 has in use (<see cref="TechniquePrep.SetsInUse"/>).</summary>
+        public IReadOnlyDictionary<string, int> SeatSets { get; set; } = new Dictionary<string, int>();
+
+        /// <summary>The order 「技一覧」 was left in.</summary>
+        public ListOrderKind Order { get; set; } = ListOrderKind.Filed;
+
+        /// <summary>Whether a traced line waits for 「発動」; otherwise it goes off as the button is released.</summary>
+        public bool TraceWaits { get; set; } = true;
 
         /// <summary>The audio's reverb send (never stored).</summary>
         public double Reverb { get; set; } = DefaultReverb;
@@ -149,7 +172,21 @@ namespace Trial.Bridge
             if (partial.TryGet("effects", out object effects) && JsonNumber.TryDouble(effects, out double e)) Effects = e;
             if (partial.TryGet("ambience", out object ambience) && JsonNumber.TryDouble(ambience, out double a)) Ambience = a;
             if (partial.TryGet("muted", out object muted) && muted is bool mu) Muted = mu;
+            if (partial.TryGet("music", out object music) && JsonNumber.TryDouble(music, out double tune)) Music = tune;
+            if (partial.TryGet("lineage", out object lineage) && lineage is string l && CommandKit.IsLineage(l)) Lineage = l;
+            if (partial.TryGet("traceWaits", out object waits) && waits is bool w) TraceWaits = w;
+            if (partial.TryGet("order", out object order) && order is string named)
+                Order = new[] { ListOrderKind.Kana, ListOrderKind.Number }.FirstOrDefault(k => WordOf(k) == named);
+            if (partial.TryGet("seats", out object seats) && seats is JsonObject kept)
+                Seats = kept.Keys.Where(k => TechniquePrep.IsKey(k) && kept[k] is IList)
+                    .ToDictionary(k => k, k => (IReadOnlyList<string>)((IList)kept[k]).Cast<object>().Select(id => id as string).ToList());
+            if (partial.TryGet("seatSets", out object sets) && sets is JsonObject used)
+                SeatSets = used.Keys.Where(k => CommandKit.IsLineage(k) && JsonNumber.TryDouble(used[k], out _))
+                    .ToDictionary(k => k, k => JsonNumber.TryDouble(used[k], out double set) ? (int)set : 0);
         }
+
+        // The prototype's words for them (pick.js, ORDERS).
+        private static string WordOf(ListOrderKind order) => order == ListOrderKind.Kana ? "kana" : order == ListOrderKind.Number ? "num" : "kind";
 
         /// <summary>Object.assign(settings, other): every value, Reverb included.</summary>
         public void Assign(TrialSettings other)
@@ -161,6 +198,12 @@ namespace Trial.Bridge
             Effects = other.Effects;
             Ambience = other.Ambience;
             Muted = other.Muted;
+            Music = other.Music;
+            Lineage = other.Lineage;
+            TraceWaits = other.TraceWaits;
+            Seats = other.Seats;
+            SeatSets = other.SeatSets;
+            Order = other.Order;
             Reverb = other.Reverb;
         }
 
@@ -183,6 +226,16 @@ namespace Trial.Bridge
             o["effects"] = Effects;
             o["ambience"] = Ambience;
             o["muted"] = Muted;
+            o["lineage"] = Lineage;
+            o["traceWaits"] = TraceWaits;
+            var seats = new JsonObject();
+            foreach (KeyValuePair<string, IReadOnlyList<string>> kept in Seats) seats[kept.Key] = kept.Value.Cast<object>().ToList();
+            o["seats"] = seats;
+            var sets = new JsonObject();
+            foreach (KeyValuePair<string, int> used in SeatSets) sets[used.Key] = used.Value;
+            o["seatSets"] = sets;
+            o["music"] = Music;
+            o["order"] = WordOf(Order);
             return o;
         }
     }
@@ -382,8 +435,8 @@ namespace Trial.Bridge
                 foreach (string k in TrialSettings.Keys)
                 {
                     if (!s.TryGet(k, out object v)) continue;
-                    bool wantsBool = k == "shortFx" || k == "muted";
-                    if (wantsBool ? v is bool : Json.IsNumber(v)) output[k] = v;
+                    bool wantsBool = k == "shortFx" || k == "muted" || k == "traceWaits";
+                    if (k == "seats" || k == "seatSets" ? v is JsonObject : k == "lineage" ? v is string : wantsBool ? v is bool : Json.IsNumber(v)) output[k] = v;
                 }
                 return output;
             }

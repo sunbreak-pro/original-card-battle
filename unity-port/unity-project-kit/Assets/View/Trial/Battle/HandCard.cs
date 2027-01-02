@@ -1,11 +1,11 @@
 // One card face of the battle's hand (CardView.EnsureParts + Bind, docs/BATTLE_SCENE.md §6a): the design system's
 // .ocb-card (bundle.css:15-52) and the scene's additions (hand.css:11-20, 54-64), the value icons and colours, the status
-// marks beside the values, the hover line's breaks, the face key and the right-click detail. Port of
+// marks on the first value's row, the hover line's breaks, the face key and the right-click detail. Port of
 // scenes/battle/hand-card.js.
 //
 // The face is the DS card (Kit/Ds/Ocb.Card.cs) built part by part in its paint order, with what the hand card does
 // differently (meta-b.md §2.3): the name and the text fitted by the ported CardTextFit (min 14 px), the cost circle's 「▼n」
-// centred on its lower right, at most two value columns, a move card in the card's steel, the status marks (modsOf), and
+// centred on its lower right, the values as rows of the text, a move card in the card's steel, the status marks (modsOf), and
 // the right-click detail with its 「今」 rows. It binds a CardFace and prints what the script wrote: no rule, no number of
 // its own. Text is measured with TMP (what is measured is what is drawn), where the JS measures on a canvas.
 using System;
@@ -23,7 +23,7 @@ using KitMeasure = Trial.Kit.TextMeasure;
 
 namespace Trial.Battle
 {
-    /// <summary>modsOf's rows: { icon, text, word } — a status mark beside a card's values (集中 「→」, 強化 「×1.5」, 威圧 「−3」).</summary>
+    /// <summary>modsOf's rows: { icon, text, word } — a status mark on a card's first value row (集中 「→」, 強化 「×1.5」, 威圧 「−3」).</summary>
     // js: scenes/battle/hand-card.js:173
     public sealed class CardMod
     {
@@ -116,7 +116,7 @@ namespace Trial.Battle
             s.Card.DimOpacity = Math.Max(0f, Math.Min(1f, alpha));
         }
 
-        /// <summary>setMods(mods): the status marks beside the values (modsOf), redrawn only when they change.</summary>
+        /// <summary>setMods(mods): the status marks on the first value's row (modsOf), redrawn only when they change.</summary>
         // js: scenes/battle/hand-card.js:307
         public void SetMods(IReadOnlyList<CardMod> mods)
         {
@@ -199,19 +199,6 @@ namespace Trial.Battle
                 case CardKind.Skill: return "is-skill";
                 case CardKind.Stance: return "is-stance";
                 default: return "is-move";
-            }
-        }
-
-        // js: scenes/battle/hand-card.js:35
-        private static string KindInk(CardKind kind)
-        {
-            switch (kind)
-            {
-                case CardKind.Attack: return "var(--phosphor)";
-                case CardKind.Guard: return "var(--guard)";
-                case CardKind.Skill: return "var(--amber)";
-                case CardKind.Stance: return "var(--hp-text)";
-                default: return "var(--ink)";
             }
         }
 
@@ -375,37 +362,20 @@ namespace Trial.Battle
         }
 
         // js: scenes/battle/hand-card.js:140
-        private static void ReachPart(OcbCard card, CardFace face)
+        /// <summary>The row under the wash: the reach (or the self mark), the target and the attribute.</summary>
+        private static void InfoPart(OcbCard card, CardFace face)
         {
-            // CardView.BindReach: the number tag (⊢⊣ 1〜2), the self mark (人型 + 自分), or nothing.
-            string glyph = face.RequiredRangeGlyph ?? "";
-            bool aims = face.Aim == CardAim.Single || glyph.Length > 0;
-            if (aims && glyph.Length > 0) { card.ReachPart(false, glyph); return; }
-            if (face.Aim == CardAim.Self) card.ReachPart(true, null); // scene text (CardView "自分"; 17 px on the game's stage, common.css:23)
+            string target = !string.IsNullOrEmpty(face.TargetWord) ? face.TargetWord : face.Aim == CardAim.Self ? "自分" : "敵 1 体";
+            card.InfoPart(face.RequiredRangeGlyph, target, face.KindWord);
         }
 
         // js: scenes/battle/hand-card.js:149
-        private static OcbElement ValuesPart(OcbCard card, CardFace face, out List<OcbCardValue> columns)
+        private static List<OcbCardValue> ValuesOf(CardFace face)
         {
-            columns = null;
-            List<CardValue> values = face.Values;
-            // A v4.2 source writes one value string only: it stands as the one column (CardView.BindValues).
-            if ((values == null || values.Count == 0) && !string.IsNullOrEmpty(face.ValueText) && !face.Lasting)
-            {
-                values = new List<CardValue>
-                {
-                    new CardValue { Kind = face.Kind == CardKind.Guard ? CardValueKind.Guard : CardValueKind.Power, Number = face.ValueText, Word = "" },
-                };
-            }
-            if (values == null || values.Count == 0) return null;
-            columns = new List<OcbCardValue>();
-            foreach (CardValue v in values.Take(2)) // CardFaceLimits.Values
-            {
-                if (v == null) continue;
-                // --val-ink: the value's colour (the number's ink), the icon in it too
-                columns.Add(new OcbCardValue(ValueIcon(v.Kind), v.Number ?? "", v.Word ?? "", InkOf(ValueColor(v.Kind))));
-            }
-            return card.ValuesPart(columns);
+            var rows = new List<OcbCardValue>();
+            foreach (CardValue v in face.Values ?? new List<CardValue>())
+                if (v != null) rows.Add(new OcbCardValue(ValueIcon(v.Kind), v.Number ?? "", v.Before, v.After, InkOf(ValueColor(v.Kind))));
+            return rows;
         }
 
         /// <summary>
@@ -430,20 +400,29 @@ namespace Trial.Battle
         }
 
         // js: scenes/battle/hand-card.js:195
-        /// <summary>The rows, a stance's with ∞ at their head, and under them the conditional effect's sentence (#1039).</summary>
-        private static void TextPart(OcbCard card, CardFace face)
+        /// <summary>
+        /// The values' rows, the rest of the rows (a stance's with ∞ at their head), and under them the conditional effect's
+        /// sentence (#1039). Answers whether the first row is a value's: the status marks stand on it.
+        /// </summary>
+        private static bool TextPart(OcbCard card, CardFace face)
         {
             OcbElement box = card.TextBox();
             TextFit fit = CardTextFit.Face(face, TextSize, MinFont, box.W, box.H, Fonts().Desc, out int conditionLine);
-            if (string.IsNullOrEmpty(fit.Text)) return;
+            if (string.IsNullOrEmpty(fit.Text)) return false;
             TextStyle ts = card.TextStyleOf(fit.Size);
             ts.WhiteSpace = WhiteSpace.Pre;
             // a fit that ran out of sizes cuts its lines at the box (TMP cuts whole characters)
             if (!fit.Fits) ts = ts.WithOverflow(TextOverflow.Clip);
             string[] lines = Lines(fit.Text);
             float pitch = ts.LineHeightPx;
+            List<OcbCardValue> values = ValuesOf(face);
             for (int i = 0; i < conditionLine && i < lines.Length; i++)
             {
+                if (i < values.Count)
+                {
+                    card.ValueRow(values[i], ts, i * pitch);
+                    continue;
+                }
                 string line = lines[i];
                 float x = 0f;
                 // The ∞ takes the HP colour, printed as the very character the fit measured, so a row is never wider than the fit allowed.
@@ -457,6 +436,7 @@ namespace Trial.Battle
                 Label.Make(box.Root, line, ts, x, i * pitch, Math.Max(0f, box.W - x), pitch, "text");
             }
             if (conditionLine < lines.Length) card.ConditionPart(lines.Skip(conditionLine).ToList(), ts, conditionLine * pitch);
+            return values.Count > 0;
         }
 
         /// <summary>
@@ -473,10 +453,9 @@ namespace Trial.Battle
             card.Root.name = "ocb-card ocbg-battle-face " + kindClass;
             HandFaceState st = card.Root.gameObject.AddComponent<HandFaceState>();
             st.Card = card;
-            card.ArtPart(face.ArtId, KindIcon(face.Kind));
+            card.ArtPart(KindIcon(face.Kind));
             CostPart(st, face);
-            card.AttrIconPart(KindIcon(face.Kind), InkOf(KindInk(face.Kind)));
-            ReachPart(card, face);
+            InfoPart(card, face);
             TextFit nameFit = CardTextFit.Name(face.Name ?? "", NameSize, MinFont, NameBoxW, NameBoxH, Fonts().Name);
             TextMeshProUGUI name = card.NamePart(nameFit.Text, nameFit.Size != NameSize ? nameFit.Size : (float?)null);
             if (name)
@@ -485,27 +464,16 @@ namespace Trial.Battle
                 // overflow: hidden (hand.css:12): a name that does not fit even at 14 px is cut at its box (TMP cuts whole characters)
                 if (!nameFit.Fits) Label.Apply(name, Label.StyleOf(name).WithOverflow(TextOverflow.Clip));
             }
-            OcbElement values = ValuesPart(card, face, out List<OcbCardValue> columns);
-            // §3.5 / §5.10 (review 21): the status marks stand beside the value (setMods) — right after a lone value column, where
-            // the fan leaves it in sight; with two columns at the value row's right end, inside the card's edge.
-            if (values != null)
+            if (TextPart(card, face))
             {
-                bool twoValues = values.Root.childCount > 1;
-                string css = HandFaceState.ModsCss + (twoValues ? HandFaceState.ModsEndCss : "");
-                RectTransform modsBox = Ocb.El(twoValues ? card.Root : values.Root, "ocbg-battle-mods" + (twoValues ? " is-end" : ""), css);
-                UiNode.Of(modsBox).Visible = false; // style: display none
-                st.ModsBox = modsBox;
-                st.ModsAtEnd = twoValues;
-                st.ValuesRow = values.Root;
-                st.BaseRowW = values.W;
-                st.BaseRowH = values.H;
-                st.FirstWord = columns != null && columns.Count > 0 ? columns[0].Word ?? "" : "";
+                // §3.5 / §5.10 (review 21): the status marks stand at the right end of the first value's row (setMods).
+                st.ModsBox = Ocb.El(card.Root, "ocbg-battle-mods", HandFaceState.ModsCss);
+                UiNode.Of(st.ModsBox).Visible = false; // style: display none
             }
-            TextPart(card, face);
             card.DimPart(false);
             card.EdgePart();
-            // .ocbg-battle-mods.is-end has z-index 1: it paints over the dark sheet and the edge.
-            if (st.ModsBox && st.ModsAtEnd) st.ModsBox.SetAsLastSibling();
+            // the marks paint over the dark sheet and the edge (hand.css:62, z-index 1)
+            if (st.ModsBox) st.ModsBox.SetAsLastSibling();
             st.CostShown = face.Cost.ToString(CultureInfo.InvariantCulture) + "/" + face.CostDrop.ToString(CultureInfo.InvariantCulture);
             st.CanLight = card.ConditionEl != null;
             var view = new CardFaceView { Root = card.Root, Lit = false, ConditionBox = card.ConditionEl };
@@ -563,11 +531,11 @@ namespace Trial.Battle
         public static string FaceKey(CardFace f)
         {
             if (f == null) return "";
-            string vals = string.Join(",", (f.Values ?? new List<CardValue>()).Where(v => v != null).Select(v => v.Kind + ":" + v.Number + ":" + v.Word));
+            string vals = string.Join(",", (f.Values ?? new List<CardValue>()).Where(v => v != null).Select(v => v.Kind + ":" + v.Number + ":" + v.Row));
             return string.Join("/", new[]
             {
                 f.Id, f.Name, f.Cost.ToString(CultureInfo.InvariantCulture), f.PrintedCost.ToString(CultureInfo.InvariantCulture),
-                f.Kind.ToString(), f.Aim.ToString(), f.RequiredRangeGlyph, f.ValueText, vals,
+                f.Kind.ToString(), f.Aim.ToString(), f.RequiredRangeGlyph, f.TargetWord, f.ValueText, vals,
                 string.Join("|", f.TextLines ?? new List<string>()), f.Description,
                 f.Lasting ? "true" : "false", f.ConditionText,
             });
@@ -721,11 +689,8 @@ namespace Trial.Battle
         /// <summary>hand.css:18 <c>.ocbg-battle-face .ocb-cost .ocb-down</c></summary>
         internal const string DownTagCss = "left: 42px; top: 42px; bottom: auto; transform: translate(-50%, -50%);";
 
-        /// <summary>hand.css:61 <c>.ocbg-battle-mods</c></summary>
-        internal const string ModsCss = "display: flex; flex-direction: column; align-items: flex-start; gap: 2px; align-self: center; margin-left: -4px;";
-
-        /// <summary>hand.css:62 <c>.ocbg-battle-mods.is-end</c></summary>
-        internal const string ModsEndCss = "position: absolute; right: 6px; top: 134px; align-items: flex-end; margin-left: 0; z-index: 1;";
+        /// <summary>hand.css:61-62 <c>.ocbg-battle-mods.is-end</c>, but over the wash: 「敵全体に 7 ダメージ与える」 fills the line the JS lays it on.</summary>
+        internal const string ModsCss = "position: absolute; right: 6px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; z-index: 1;";
 
         /// <summary>hand.css:63 <c>.ocbg-battle-mod</c></summary>
         internal const string ModCss = "display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 3px; border-radius: 4px; background: color-mix(in srgb, var(--card) 70%, var(--ink) 18%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); white-space: nowrap;";
@@ -738,12 +703,7 @@ namespace Trial.Battle
         internal string CostShown = "";
         /// <summary>.ocbg-battle-mods (null: the face prints no value).</summary>
         internal RectTransform ModsBox;
-        /// <summary>.is-end: two value columns, the marks at the card's right edge.</summary>
-        internal bool ModsAtEnd;
         internal string ModsKey = "";
-        internal RectTransform ValuesRow;
-        internal float BaseRowW, BaseRowH;
-        internal string FirstWord = "";
 
         /// <summary>CardView.BindCost: the number, filled and marked "▼n" when a discount took a cost off.</summary>
         // js: scenes/battle/hand-card.js:134
@@ -772,7 +732,7 @@ namespace Trial.Battle
             tag.Node.Place(bw.Left + left - tag.W * 0.5f, bw.Top + top - tag.H * 0.5f);
         }
 
-        /// <summary>The marks of `modsOf` as one small column after the values (ink 16 px, each with its status icon at 16).</summary>
+        /// <summary>The marks of `modsOf` as one small column at the wash's right edge, its foot on the name's top (ink 16 px, each with its status icon at 16).</summary>
         // js: scenes/battle/hand-card.js:185
         internal void FillMods(IReadOnlyList<CardMod> mods)
         {
@@ -801,53 +761,12 @@ namespace Trial.Battle
             foreach (RectTransform tag in tags)
             {
                 UiNode tn = UiNode.Of(tag);
-                // align-items: flex-start (in the value row) / flex-end (.is-end)
-                tn.Place(ModsAtEnd ? colW - tn.W : 0f, y);
+                tn.Place(colW - tn.W, y);   // align-items: flex-end
                 y += tn.H + gap;
             }
             box.W = colW;
             box.H = colH;
-            if (ModsAtEnd)
-            {
-                // position: absolute; right: 6px; top: 92px (of the 216-wide card)
-                CssBlock r = Ocb.Rule(ModsEndCss);
-                box.Place(HandCard.CardW - (Ocb.Px(r.Layout.Right) ?? 6f) - colW, Ocb.Px(r.Layout.Top) ?? 134f);
-                return;
-            }
-            // A flex item of .ocb-values after the column: 14 px gap, margin-left −4, align-self: center; the row is as tall as
-            // its tallest item and stretches the value column to it.
-            if (!ValuesRow) return;
-            float rowGap = Ocb.Rule(Ocb.ValuesCss).Layout.ColumnGap ?? 14f;
-            float ml = Ocb.Px(Ocb.Rule(ModsCss).Layout.MarginLeft) ?? -4f;
-            bool shown = mods.Count > 0;
-            float rowH = shown ? Math.Max(BaseRowH, colH) : BaseRowH;
-            box.Place(BaseRowW + rowGap + ml, (rowH - colH) * 0.5f);
-            UiNode row = UiNode.Of(ValuesRow);
-            row.W = shown ? BaseRowW + rowGap + ml + colW : BaseRowW;
-            row.H = rowH;
-            StretchColumn(rowH);
-        }
-
-        /// <summary>
-        /// The lone value column stretched to the row's height (display: flex, align-items: stretch): align-content: normal
-        /// shares the extra height between the grid's two auto rows (Ocb.Card's ValuesPart, measured in Chrome).
-        /// </summary>
-        private void StretchColumn(float rowH)
-        {
-            if (!ValuesRow || ValuesRow.childCount == 0) return;
-            var val = ValuesRow.GetChild(0) as RectTransform;
-            if (!val || val == ModsBox || val.childCount < 3) return;
-            float colGap = Ocb.Rule(Ocb.ValCss).Layout.ColumnGap ?? 4f;
-            float bLh = Ocb.TextOf(Ocb.ValBCss).LineHeightPx;
-            float row1 = Math.Max(24f, bLh);
-            float smallH = FirstWord.Length > 0 ? Ocb.TextOf(Ocb.ValSmallCss).LineHeightPx : 0f;
-            float row2 = Math.Max(0f, smallH - 2f);
-            float extra = Math.Max(0f, rowH - (row1 + row2)) * 0.5f;
-            float r1 = row1 + extra, r2 = row2 + extra;
-            Ui.Place((RectTransform)val.GetChild(0), 0f, (r1 - 24f) * 0.5f);
-            Ui.Place((RectTransform)val.GetChild(1), 24f + colGap, (r1 - bLh) * 0.5f);
-            Ui.Place((RectTransform)val.GetChild(2), 24f + colGap, r1 + (r2 - (smallH - 2f)) * 0.5f - 2f);
-            UiNode.Of(val).H = rowH;
+            box.Place(HandCard.CardW - (Ocb.Px(Ocb.Rule(ModsCss).Layout.Right) ?? 6f) - colW, CardArt.NameTop - colH - 2f);
         }
     }
 

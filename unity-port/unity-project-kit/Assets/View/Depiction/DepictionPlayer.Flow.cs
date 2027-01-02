@@ -98,7 +98,7 @@ namespace Depiction.View
             {
                 yield return PlayCue(ev, cue);
             }
-            if (ev.Kind == DepictionEventKind.TurnEnd)
+            if (EffectPlan.HandsTheTurnOver(ev))
             {
                 yield return HoldBeat(EffectId.EnemyTurnBanner, Banner(DepictionText.EnemyTurn, BattleTheme.Omen, _effects.Ms(EffectId.EnemyTurnBanner)), null);
             }

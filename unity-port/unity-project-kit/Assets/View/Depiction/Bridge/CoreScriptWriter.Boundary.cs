@@ -1,5 +1,6 @@
 // CoreScriptWriter (see CoreScriptWriter.cs): where a screen event begins.
 using BattleCore;
+using CommandCore;
 
 namespace Depiction.Bridge
 {
@@ -23,7 +24,13 @@ namespace Depiction.Bridge
                     _enemyTurn = false;
                     return NewEvent(DepictionEventKind.TurnStart, "ターン開始");
 
-                case CardPlayed played:
+                case CommandUsed used:
+                    return OpenCommand(used);
+
+                case ChainSetOff off:
+                    return OpenChain(off);
+
+                case CardPlayed played when !Commands:
                 {
                     DepictionEvent ev = NewEvent(DepictionEventKind.PlayCard, played.Card.Def.Name);
                     ev.CardId = played.Card.InstanceId;
@@ -85,6 +92,10 @@ namespace Depiction.Bridge
 
                 // battle_core_v4 §7.5: opening the beat writes the host's fall first (Write), so the parasite
                 // comes up only once the host is gone.
+                // One host's parasites come up together.
+                case ParasiteEmerged _ when current != null && current.Kind == DepictionEventKind.Emerge:
+                    return null;
+
                 case ParasiteEmerged emerged:
                     return About(NewEvent(DepictionEventKind.Emerge, CoreText.EmergedTitle(emerged.ParasiteId)), emerged.Unit);
 

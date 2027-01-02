@@ -28,6 +28,29 @@ namespace Backdrop.Tests
             }
         }
 
+        [TestCase(1, false, true, "1-night 1")]
+        [TestCase(4, true, true, "4-boss-night 4-boss 4-night 4")]
+        [TestCase(2, true, false, "2-boss 2")]
+        [TestCase(6, false, false, "6-day 6")]
+        [TestCase(6, true, true, "6-boss 6")]
+        [TestCase(6, true, false, "6-boss-day 6-boss 6-day 6")]
+        [TestCase(5, true, true, "5-boss 5")]
+        [TestCase(7, false, false, "7")]
+        [TestCase(3, true, null, "3-boss 3")]
+        [TestCase(0, true, true, "")]
+        public void AFight_TakesTheHoursPicture_ButNeverLeavesTheBosssPlaceForIt(int layer, bool boss, bool? night, string expected)
+        {
+            string[] names = expected.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+            Assert.That(BackdropArt.BattlePaths(layer, boss, night), Is.EqualTo(System.Array.ConvertAll(names, n => "Backdrops/layer-" + n)));
+        }
+
+        [Test]
+        public void DaylightHazes_AlmostLeave_TheNightOfADaylitLayer()
+        {
+            Assert.That(BackdropArt.HazeShare(1, true, true), Is.LessThan(BackdropArt.HazeShare(1, true, false)));
+            Assert.That(BackdropArt.HazeShare(6, true, true), Is.EqualTo(BackdropArt.HazeShare(6, true, null)));
+        }
+
         [Test]
         public void TheFarView_IsDrawn_OnlyWithoutArt()
         {
@@ -41,7 +64,7 @@ namespace Backdrop.Tests
             var earth = BackdropArt.Earth(1, false);
             Assert.That(earth.Count, Is.EqualTo(2));
             Assert.That(new[] { earth[0].At, earth[0].Alpha, earth[1].At, earth[1].Alpha }, Is.EqualTo(new[] { 0f, 0.8f, 1f, 0.92f }).Within(1e-6f));
-            Assert.That(BackdropArt.HazeShare(false), Is.EqualTo(1f));
+            Assert.That(BackdropArt.HazeShare(1, false, null), Is.EqualTo(1f));
         }
 
         [Test]
@@ -57,7 +80,7 @@ namespace Backdrop.Tests
             }
             Assert.That(earth[earth.Count - 1].At, Is.EqualTo(1f));
             Assert.That(earth[earth.Count - 1].Alpha, Is.EqualTo(0.92f).Within(1e-6f));
-            Assert.That(BackdropArt.HazeShare(true), Is.GreaterThan(0f).And.LessThan(1f));
+            Assert.That(BackdropArt.HazeShare(layer, true, null), Is.GreaterThan(0f).And.LessThan(1f));
         }
 
         [Test]
@@ -108,6 +131,20 @@ namespace Backdrop.Tests
         private static void AssertCrop(ArtCrop c, float x, float y, float w, float h)
         {
             Assert.That(new[] { c.X, c.Y, c.W, c.H }, Is.EqualTo(new[] { x, y, w, h }).Within(1e-6f));
+        }
+
+        [Test]
+        public void ANearerCamera_ShowsLess_AndTheGroundUnderTheFeetStaysWhereItWas()
+        {
+            const float feet = 750f / 1080f;
+            ArtCrop c = BackdropArt.Nearer(ArtCrop.Whole, 1.25f, feet);
+            Assert.That(c.W, Is.EqualTo(0.8f).Within(1e-4f));
+            Assert.That(c.X + c.W / 2f, Is.EqualTo(0.5f).Within(1e-4f));
+            Assert.That(c.Y + c.H * (1f - feet), Is.EqualTo(1f - feet).Within(1e-4f), "v runs from the bottom");
+            Assert.That(c.Y, Is.GreaterThanOrEqualTo(0f));
+            Assert.That(c.Y + c.H, Is.LessThanOrEqualTo(1f));
+            ArtCrop same = BackdropArt.Nearer(ArtCrop.Whole, 1f, feet);
+            Assert.That(same.W, Is.EqualTo(1f));
         }
     }
 }

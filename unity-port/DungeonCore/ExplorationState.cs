@@ -68,7 +68,14 @@ namespace DungeonCore
             RunLoadout loadout,
             RunPhase phase,
             bool trial = false,
-            bool nextStepFree = false)
+            bool nextStepFree = false,
+            bool movesTire = false,
+            int baseMaxStamina = StaminaRules.BaseMaxStamina,
+            int sureSteps = 0,
+            LayerClock? clock = null,
+            Lantern? lantern = null,
+            DreamVisit? dream = null,
+            int prayedLayer = 0)
         {
             Profile = profile ?? throw new ArgumentNullException(nameof(profile));
             Map = map ?? throw new ArgumentNullException(nameof(map));
@@ -84,6 +91,13 @@ namespace DungeonCore
             Phase = phase;
             Trial = trial;
             NextStepFree = nextStepFree;
+            MovesTire = movesTire;
+            BaseMaxStamina = baseMaxStamina;
+            SureSteps = sureSteps;
+            Clock = clock;
+            Lantern = lantern;
+            Dream = dream;
+            PrayedLayer = prayedLayer;
         }
 
         public LayerProfile Profile { get; }
@@ -98,11 +112,29 @@ namespace DungeonCore
         /// <summary>崩壊の暦, shared by every life (seven_layers_v4.md §2).</summary>
         public CalendarState Calendar { get; }
 
+        /// <summary>
+        /// The time spent on this layer, where that is what paces the run in place of the calendar, whose days then stand
+        /// still (dungeon_exploration_v4.md §3.5). Null is a run by the calendar.
+        /// </summary>
+        public LayerClock? Clock { get; }
+
+        /// <summary>The lantern of a run whose nights are dark and whose night rests and bosses lead to 灰の夢. Null is a run without either.</summary>
+        public Lantern? Lantern { get; }
+
+        /// <summary>The visit to 灰の夢 going on, or null. Nothing else of the run goes on meanwhile.</summary>
+        public DreamVisit? Dream { get; }
+
+        /// <summary>The layer whose boss a prayer at the 石の祭壇 has weakened (encounters_and_rewards_v4.md §5), 0 for none.</summary>
+        public int PrayedLayer { get; }
+
         /// <summary>Days until the world ends.</summary>
         public int DaysLeft => Calendar.DaysLeft;
 
         /// <summary>早駆けの丸薬 was taken: the next new node costs no day (tools_and_consumables_v4.md §3).</summary>
         public bool NextStepFree { get; }
+
+        /// <summary>目印の紐 was used: this many new places are entered without straying (dungeon_exploration_v4.md §3.4).</summary>
+        public int SureSteps { get; }
 
         /// <summary>The region of the layer the life stands in: Common on layers 1 and 2.</summary>
         public Region Region => Profile.Region;
@@ -134,10 +166,19 @@ namespace DungeonCore
         public bool Trial { get; }
 
         /// <summary>
+        /// Every move on the map takes StaminaRules.MoveCost, walking back included, and StaminaRules.WinRecovery comes
+        /// with a won encounter instead of a new node (dungeon_exploration_v4.md §3.4). False is the C# before the rule.
+        /// </summary>
+        public bool MovesTire { get; }
+
+        /// <summary>The max stamina the life set out with, under the temporary changes: 10, or more with an exchanged 証 (§7.10).</summary>
+        public int BaseMaxStamina { get; }
+
+        /// <summary>
         /// The max stamina the next battle starts from. A battle's own swings of the maximum are applied on top of
         /// this inside the battle and never written back (battle_core_v4.md §6.2).
         /// </summary>
-        public int MaxStamina => StaminaRules.MaxStamina(TempMaxStaminaMod);
+        public int MaxStamina => StaminaRules.MaxStamina(TempMaxStaminaMod, BaseMaxStamina);
 
         public bool IsOver =>
             Phase == RunPhase.Fallen || Phase == RunPhase.Completed || Phase == RunPhase.Survived ||
@@ -145,9 +186,13 @@ namespace DungeonCore
 
         public bool HasResolved(int nodeId) => Resolved.Contains(nodeId);
 
+        /// <summary>The nodes one move away. In the dark no way leads straight to a scene.</summary>
+        public IReadOnlyList<int> Reach() =>
+            ExplorationReducer.Shows(this, l => l.Straight) ? Map.Reach(CurrentNodeId) : Map.Neighbours(CurrentNodeId);
+
         /// <summary>Nodes the player could still spend a day on from where they stand.</summary>
         public IReadOnlyList<int> ReachableUnresolved() =>
-            Map.Neighbours(CurrentNodeId).Where(id => !HasResolved(id)).ToList();
+            Reach().Where(id => !HasResolved(id)).ToList();
 
         public ExplorationState With(
             LayerProfile? profile = null,
@@ -163,7 +208,14 @@ namespace DungeonCore
             RunLoadout? loadout = null,
             RunPhase? phase = null,
             bool? trial = null,
-            bool? nextStepFree = null) =>
+            bool? nextStepFree = null,
+            int? sureSteps = null,
+            LayerClock? clock = null,
+            int? baseMaxStamina = null,
+            Lantern? lantern = null,
+            DreamVisit? dream = null,
+            bool wakes = false,
+            int? prayedLayer = null) =>
             new ExplorationState(
                 profile ?? Profile,
                 map ?? Map,
@@ -178,6 +230,13 @@ namespace DungeonCore
                 loadout ?? Loadout,
                 phase ?? Phase,
                 trial ?? Trial,
-                nextStepFree ?? NextStepFree);
+                nextStepFree ?? NextStepFree,
+                MovesTire,
+                baseMaxStamina ?? BaseMaxStamina,
+                sureSteps ?? SureSteps,
+                clock ?? Clock,
+                lantern ?? Lantern,
+                wakes ? null : dream ?? Dream,
+                prayedLayer ?? PrayedLayer);
     }
 }

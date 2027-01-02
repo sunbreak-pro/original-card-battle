@@ -47,6 +47,9 @@ export function buildSyncPlan({ repoRoot, projectPath, noPolyfill = false }) {
     ...csFiles(`${repoRoot}/unity-port/BattleCore.Tests`)
       .filter((f) => !(noPolyfill && basename(f) === "IsExternalInit.cs"))
       .map((src) => [src, `${projectPath}/Assets/Tests/${basename(src)}`]),
+    // One test fixture is shared with the core's tests, as BattleCore.Tests.csproj links it. It is internal, and the
+    // two Unity assemblies cannot see each other, so each gets its own copy.
+    [`${kit}/Assets/View/Depiction/Bridge/Tests/RulePolearm.cs`, `${projectPath}/Assets/Tests/RulePolearm.cs`],
     [`${kit}/Assets/Tests/BattleCore.Tests.asmdef`, `${projectPath}/Assets/Tests/BattleCore.Tests.asmdef`],
     [`${kit}/Assets/Core/csc.rsp`, `${projectPath}/Assets/Tests/csc.rsp`],
 
@@ -111,6 +114,10 @@ export function buildSyncPlan({ repoRoot, projectPath, noPolyfill = false }) {
     // The inheritance rules core (engine-free, like DungeonCore) -> Assets/InheritanceCore
     ...csFiles(`${repoRoot}/unity-port/InheritanceCore`).map((src) => [src, `${projectPath}/Assets/InheritanceCore/${basename(src)}`]),
     [`${kit}/Assets/InheritanceCore/InheritanceCore.asmdef`, `${projectPath}/Assets/InheritanceCore/InheritanceCore.asmdef`],
+    // The command battle's rules (engine-free, on top of BattleCore) -> Assets/CommandCore
+    ...csFiles(`${repoRoot}/unity-port/CommandCore`).map((src) => [src, `${projectPath}/Assets/CommandCore/${basename(src)}`]),
+    [`${kit}/Assets/CommandCore/CommandCore.asmdef`, `${projectPath}/Assets/CommandCore/CommandCore.asmdef`],
+    [`${kit}/Assets/Core/csc.rsp`, `${projectPath}/Assets/CommandCore/csc.rsp`],
   ];
 }
 
@@ -131,6 +138,7 @@ export const OWNED_ROOTS = [
   { folder: "Assets/View/Journal", recursive: true },
   { folder: "Assets/View/Trial", recursive: true },
   { folder: "Assets/InheritanceCore", recursive: false },
+  { folder: "Assets/CommandCore", recursive: false },
 ];
 
 const OWNED_KINDS = [".cs", ".asmdef"];

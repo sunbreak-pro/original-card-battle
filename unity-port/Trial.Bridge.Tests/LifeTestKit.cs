@@ -22,6 +22,9 @@ namespace Trial.Bridge.Tests
 {
     internal sealed class WalkOptions
     {
+        /// <summary>Told in 灰の夢, before the walk rests at the fire (or wakes, when a sword was pulled).</summary>
+        public Action<RecordedExpedition> OnDream;
+
         /// <summary>From this layer on, the life ends alive at the interlude (life.test.mjs surviveAt).</summary>
         public int? SurviveAt { get; set; }
 
@@ -51,7 +54,7 @@ namespace Trial.Bridge.Tests
             int guard = 0;
             while (!source.Finished)
             {
-                if (++guard > 20000) throw new AssertionException("fight did not end");
+                if (++guard > 20000) throw new AssertionException("fight did not end: turn " + source.State.Turn + ", player " + source.State.Player.Hp + " at " + source.State.Player.Cell + ", " + string.Join(" / ", source.State.Enemies.Select(e => e.Def.Id + " " + e.Body.Hp + " at " + e.Body.Cell)));
                 SuggestedStep(source, assertAccepted: true);
             }
         }
@@ -136,24 +139,31 @@ namespace Trial.Bridge.Tests
                         }
                     }
                     ex.Return();
-                    if (ex.Offer.Count > 0) ex.Learn(ex.Offer[0]);
-                    else if (opts.Screens && ex.PendingResult != null) ex.CloseResult();
+                    if (Grow(ex)) continue;
+                    if (opts.Screens && ex.PendingResult != null) ex.CloseResult();
                     continue;
                 }
                 if (s.HasPendingStep) { s.Act(ScreenAction.ConfirmStep); continue; }
-                if (s.HasPendingEvent) { Assert.That(s.Act(ScreenAction.AcceptEvent), Is.True); continue; }
+                if (s.HasPendingEvent) { Assert.That(s.Act(ScreenAction.AcceptEvent) || s.Act(ScreenAction.DeclineEvent), Is.True); continue; }
                 if (s.HasPendingFound) { Assert.That(s.Act(ScreenAction.TakeFound, "0") || s.Act(ScreenAction.LeaveFound), Is.True); continue; }
                 if (s.HasPendingSurvey) { Assert.That(s.Act(ScreenAction.ChooseSurvey, s.SurveyChoices[0]), Is.True); continue; }
                 if (opts.Screens)
                 {
                     // The explore scene's own cards: a chest's pick, a result card, the training card.
-                    if (ex.Offer.Count > 0) { ex.Learn(ex.Offer[0]); continue; }
+                    if (Grow(ex)) continue;
                     if (ex.PendingResult != null) { ex.CloseResult(); continue; }
                     if (ex.PendingTaken != null) { ex.CloseTaken(); continue; }
                     if (s.TrainingWaiting) { s.PutOffTraining(); continue; }
                 }
                 if (s.ConfirmingDescend) { s.Act(ScreenAction.ConfirmDescend); continue; }
                 if (st.IsOver) return st;
+                if (s.InDream)
+                {
+                    opts.OnDream?.Invoke(ex);
+                    if (!s.State.Dream.MayWake) Assert.That(ex.RestAtFire(), Is.True);
+                    Assert.That(ex.Wake(), Is.True);
+                    continue;
+                }
                 if (st.Phase == RunPhase.Interlude)
                 {
                     if (opts.SurviveAt.HasValue && st.Profile.Layer >= opts.SurviveAt.Value)
@@ -178,15 +188,26 @@ namespace Trial.Bridge.Tests
                     s.Act(ScreenAction.ConfirmEndLife);
                     continue;
                 }
+                // the place just reached turned out to be a 休息, which waits at its door for the choice
+                if (s.DoorNode >= 0) { Assert.That(s.Step(s.DoorNode), Is.True); continue; }
                 List<MapNode> open = st.Map.Nodes.Where(n => ExplorationReducer.CanStep(st, n.Id)).ToList();
                 Assert.That(open.Count, Is.GreaterThan(0), "no open node");
                 List<MapNode> fresh = open.Where(n => !st.HasResolved(n.Id)).ToList();
                 // With nothing new next to it, the walk heads back over resolved nodes toward the nearest new one. The
                 // longer maps of #1049 leave pockets a walk that only looks one step ahead would pace in forever.
                 MapNode node = pick(fresh.Count > 0 ? fresh : new List<MapNode> { TowardFresh(st) ?? open[0] }, st);
-                if (node.Kind == NodeKind.Trace) opts.OnTrace?.Invoke(st.Profile.Layer);
+                // The way to the nearest new node can lead back over the trace this life already took.
+                if (node.Kind == NodeKind.Trace && !st.HasResolved(node.Id)) opts.OnTrace?.Invoke(st.Profile.Layer);
                 Assert.That(s.Step(node.Id), Is.True, "step refused");
             }
+        }
+
+        /// <summary>The pick after a win or at a chest: a card up a 段 and a new card by turns. False when nothing waits.</summary>
+        public static bool Grow(RecordedExpedition ex)
+        {
+            int Made(string method) => ex.Log.Count(e => e.Tag == "E" && e.Method == method);
+            if (ex.Raises.Count > 0 && (ex.Offer.Count == 0 || Made("Raise") <= Made("Learn"))) return ex.Raise(ex.Raises[0].CardId);
+            return ex.Offer.Count > 0 && ex.Learn(ex.Offer[0]);
         }
 
         /// <summary>The first step of the shortest way over resolved nodes to the nearest unresolved one, or null.</summary>
@@ -241,6 +262,40 @@ namespace Trial.Bridge.Tests
                 BattleToolIds = tools.Where(id => ItemCatalogue.Tool(id).Side == EffectSide.Battle).ToList(),
                 Loadout = Loadout.Of(tools, consumables, lifeStart.ToolSlots),
             };
+        }
+
+        /// <summary>
+        /// Ten learned and initial attacks that reach far or hit hard, two copies each. With the prototype
+        /// deck the leftmost-card player no longer clears layer 1 (swordsman_cards_v4 v4.20 lowered the attacks), so a
+        /// story that needs a life to come back takes this one.
+        /// </summary>
+        public static List<CardInstance> StrongDeck() => Cards.BuildDeck(new[]
+        {
+            CardCatalog.GaleThrust, CardCatalog.GuardThrust, CardCatalog.CrescentCut, CardCatalog.RisingCut, CardCatalog.BloodGale,
+            CardCatalog.Pierce, CardCatalog.BoarRush, CardCatalog.StoneThrow, CardCatalog.GuardWalk, CardCatalog.MowDown,
+        }, 2);
+
+        /// <summary>
+        /// The start with every card of its deck that grows at 段 2, as earlier lives would have raised them. Since a win
+        /// raises one card only, a walker of a first life does not come back from layer 1 even with <see cref="StrongDeck"/>.
+        /// </summary>
+        public static LifeStartData Seasoned(LifeStartData start)
+        {
+            MasteryBook book = MasteryBook.Begin();
+            foreach (string id in start.Choice.Deck.Select(r => r.DefId).Distinct(StringComparer.Ordinal).Where(id => MasteryBook.Begin().CanRaise(id)))
+                book = book.Raise(id).Book.Raise(id).Book;
+            start.Mastery = book.Records.Values.ToList();
+            return start;
+        }
+
+        /// <summary>
+        /// The start as a save from before the layers' time limit holds it. Only under the calendar can a life end alive
+        /// above the king's room, and trace stories were written for its pace.
+        /// </summary>
+        public static LifeStartData ByTheCalendar(LifeStartData start)
+        {
+            start.DayAndNight = false;
+            return start;
         }
 
         /// <summary>survivor.test.mjs departure: the prototype deck, nothing carried.</summary>

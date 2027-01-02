@@ -168,7 +168,7 @@ namespace Trial.Explore
             ClearDetail();
             if (node == null) return;
             IReadOnlyList<StepOption> options = hovering || Busy ? (IReadOnlyList<StepOption>)Array.Empty<StepOption>() : node.Options;
-            bool far = options.Count == 0 && !hovering && Screen.MapIsLive && node.Standing != NodeStanding.Current && node.Lines.Count == 0;
+            bool far = options.Count == 0 && !hovering && Readable && node.Standing != NodeStanding.Current && node.Lines.Count == 0;
             // A rest node with both forecasts and their warnings can outgrow the panel: set it tighter, step by step, so
             // the buttons always stay inside (never clipped away).
             float clientH = UiNode.Of(Detail).H - 2f;

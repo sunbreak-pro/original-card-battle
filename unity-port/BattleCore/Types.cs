@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BattleCore
 {
@@ -181,6 +182,14 @@ namespace BattleCore
 
         /// <summary>影縫い (還らずの英雄): each own move that changes the holder's cell costs 3 HP, past Guard. OnTurn.</summary>
         Shadowstitch,
+
+        // 蔓冠の大鹿's own pair (roster §17.1): the one word a boss puts on itself, and one on the player.
+
+        /// <summary>朝霧 (蔓冠の大鹿): an attack from gap 2 or more lands on the holder at half its power (rounded up). OnTurn.</summary>
+        MorningMist,
+
+        /// <summary>宿り種 (蔓冠の大鹿): each enemy attack that takes HP off the holder heals that enemy by 5. OnTurn.</summary>
+        LodgedSeed,
     }
 
     /// <summary>
@@ -515,6 +524,15 @@ namespace BattleCore
     {
         public Reach ReachOrDefault => Reach ?? Reach.Default;
 
+        /// <summary>command_battle_v1 §3: the blow goes past Guard and leaves it standing. No card sets it.</summary>
+        public bool Pierces { get; init; }
+
+        /// <summary>
+        /// command_battle_v1 §3.1: the power of each cut, by enemy unit; in place of Power and Hits. Unlike a face of
+        /// several Hits, its statuses land once, after the last cut. No card sets it.
+        /// </summary>
+        public IReadOnlyDictionary<int, IReadOnlyList<int>>? Cuts { get; init; }
+
         public IReadOnlyList<StatusGrant> StatusList => Statuses ?? Array.Empty<StatusGrant>();
 
         /// <summary>Whether any status of this face lands on the opponent (and so reads the reach).</summary>
@@ -603,7 +621,11 @@ namespace BattleCore
         int? PullBeyond = null,
         bool NotAtFoeCap = false,
         StatusKind? NotWhileSelfHas = null,
-        bool NotTwiceRunning = false)
+        bool NotTwiceRunning = false,
+        bool ForAlly = false,
+        bool SelfDestruct = false,
+        bool Fuse = false,
+        string? Then = null)
     {
         public int Cost => Columns.CostOf(Column);
 
@@ -625,6 +647,18 @@ namespace BattleCore
         //
         // NotTwiceRunning (#962, roster §14.2 魂の奔流): the tree passes over this action in the phase
         // right after one that took it.
+        //
+        // ForAlly (roster §2.15 柳の巫): the face's Guard and its statuses on oneself go to another enemy
+        // (TurnLoop.AllyOf). The tree passes over it with no other enemy standing; one that falls between the omen
+        // and the action leaves it without effect.
+        //
+        // SelfDestruct (roster §2.14 はじけ種): once the action has resolved, hit or whiff, the enemy falls
+        // (<see cref="SelfDestructed"/>). An enemy felled before it acts does nothing.
+        //
+        // Fuse: the enemy's next action is its SelfDestruct one. The tree sees to that; the flag only lets the omen say so a turn ahead.
+        //
+        // Then (roster §2.4 灰弩の竜兵): the action the enemy has to take after this one, at any gap. A phase in which it
+        // rests or is stalled leaves it still to be taken. See EnemyAi.Following.
     }
 
     /// <summary>
@@ -846,15 +880,42 @@ namespace BattleCore
         EnemyLineage Lineage = EnemyLineage.Dragon,
         EnemyDef? Parasite = null,
         IReadOnlyList<int>? LeapPlan = null,
-        int? RootCrawlGap = null)
+        int? RootCrawlGap = null,
+        int ParasiteCount = 1)
     {
         // #962 (battle_core_v4 §7.5): Parasite is the body that comes out where the host falls, null
-        // for an enemy that simply falls. LeapPlan is a ghost's leap plan, the gaps it leaps to in
+        // for an enemy that simply falls, and ParasiteCount how many of it do. LeapPlan is a ghost's leap plan, the gaps it leaps to in
         // turn. RootCrawlGap is the gap at or below which 根の這い takes 1 off the player's recovery,
         // null for none.
 
         /// <summary>Whether this enemy acts on its omens one phase late (§7.5): every ghost does.</summary>
         public bool DelaysOmen => Lineage == EnemyLineage.Ghost;
+
+        /// <summary>This enemy with its max HP, and its parasite's, at a percentage: enemies that stand side by side are lighter (encounters_and_rewards_v4 §2.2).</summary>
+        public EnemyDef WithHpPercent(int percent)
+        {
+            if (percent < 1 || percent > 100) throw new ArgumentOutOfRangeException(nameof(percent), percent, "1..100");
+            return percent == 100 ? this : this with { MaxHp = Math.Max(1, (MaxHp * percent + 50) / 100), Parasite = Parasite?.WithHpPercent(percent) };
+        }
+
+        /// <summary>
+        /// This enemy, and its parasite, with its max HP at a percentage and <paramref name="attack"/> more power on each
+        /// attack, on its own actions and on those its switches bring (dungeon_exploration_v4 §3.5: time makes enemies stronger).
+        /// </summary>
+        public EnemyDef Stronger(int hpPercent, int attack)
+        {
+            if (hpPercent < 1) throw new ArgumentOutOfRangeException(nameof(hpPercent), hpPercent, "1 or more");
+            if (attack < 0) throw new ArgumentOutOfRangeException(nameof(attack), attack, "0 or more");
+            if (hpPercent == 100 && attack == 0) return this;
+            EnemyActionDef Hit(EnemyActionDef a) => a.Face.Power > 0 ? a with { Face = a.Face with { Power = a.Face.Power + attack } } : a;
+            return this with
+            {
+                MaxHp = Math.Max(1, (MaxHp * hpPercent + 50) / 100),
+                Actions = Actions.ToDictionary(p => p.Key, p => Hit(p.Value), StringComparer.Ordinal),
+                Switches = Switches?.Select(s => s.Overrides == null ? s : s with { Overrides = s.Overrides.Select(Hit).ToList() }).ToList(),
+                Parasite = Parasite?.Stronger(hpPercent, attack),
+            };
+        }
 
         public IReadOnlyList<string> Branch(GapBand band) => band switch
         {
@@ -897,6 +958,40 @@ namespace BattleCore
         bool FreeStep = false,
         int LastMove = 0)
     {
+        // command_battle_v1 §3 and §7: marks only the command battle sets. 0 / false / null leaves every card rule as it was.
+
+        /// <summary>Damage the player gives back to the next enemy whose attack lands, once; gone at the player's next turn start.</summary>
+        public int Riposte { get; init; }
+
+        /// <summary>Taken off each attack of an enemy's next phase (its first blow), after the multiplier; gone when the phase ends.</summary>
+        public int Dulled { get; init; }
+
+        /// <summary>An enemy's next action does not happen. An enemy of two actions still takes its second.</summary>
+        public bool Stalled { get; init; }
+
+        /// <summary>刃こぼれ: taken off each attack of an enemy, like <see cref="Dulled"/>, for the rest of the battle.</summary>
+        public int Blunted { get; init; }
+
+        /// <summary>鉄壁の構え: what an enemy's attack adds to its <see cref="Blunted"/> when the holder's Guard takes all of it, up to <see cref="BluntingMax"/>.</summary>
+        public int Blunting { get; init; }
+
+        public int BluntingMax { get; init; }
+
+        /// <summary>影縫い: the far end of an enemy's reach is this much nearer, never below its near end; gone when its phase ends.</summary>
+        public int ReachCut { get; init; }
+
+        /// <summary>鉄壁の構え: the most cells one push moves the holder; null for no limit.</summary>
+        public int? PushLimit { get; init; }
+
+        /// <summary>ひび. The command battle counts it here and adds it to its own cuts; no rule of the core reads it.</summary>
+        public int Cracks { get; init; }
+
+        /// <summary>しずく, counted here like <see cref="Cracks"/>.</summary>
+        public int Drops { get; init; }
+
+        /// <summary>A reach as this enemy has it now.</summary>
+        public Reach ReachNow(Reach reach) => ReachCut <= 0 ? reach : new Reach(reach.Min, Math.Max(reach.Min, reach.Max - ReachCut));
+
         /// <summary>The permanent effects held, oldest first; empty for none.</summary>
         public IReadOnlyList<StanceEntry> StanceList => Stances ?? Array.Empty<StanceEntry>();
 
@@ -1012,6 +1107,15 @@ namespace BattleCore
         /// <summary>§9.1 (#452): what the player's departure tools still hold for this battle; <see cref="CarriedTools.None"/> without them.</summary>
         public CarriedTools Tools => PlayerTools ?? CarriedTools.None;
 
+        /// <summary>§9.2: the consumables still in the slots, in slot order. Empty when the battle was handed none.</summary>
+        public IReadOnlyList<BattleItem> Items { get; init; } = Array.Empty<BattleItem>();
+
+        /// <summary>
+        /// command_battle_v1 §3.2: 出血 works when the player's turn ends, and a ターンで減る型 word put on by the other side
+        /// loses its stack at the end of the holder's turn. A word one puts on oneself keeps to the turn start, where it works. False: battle_core_v4 §5, all at the holder's turn start.
+        /// </summary>
+        public bool TicksAtTurnEnd { get; init; }
+
         /// <summary>§4 (#188): the stance cards played this battle, one instance each. Those instances never go back into the deck; a copy still in the deck is another instance.</summary>
         public IReadOnlyList<CardInstance> Exiled => ExilePile ?? Array.Empty<CardInstance>();
 
@@ -1077,6 +1181,8 @@ namespace BattleCore
             enemies[unit] = value;
             return this with { Enemies = enemies };
         }
+
+        public BattleState WithOneMore(EnemyUnit value) => this with { Enemies = new List<EnemyUnit>(Enemies) { value } };
     }
 
     public static class EnumTokens
@@ -1114,6 +1220,8 @@ namespace BattleCore
             StatusKind.Bewildered => "bewildered",
             StatusKind.Frost => "frost",
             StatusKind.Shadowstitch => "shadowstitch",
+            StatusKind.MorningMist => "morning_mist",
+            StatusKind.LodgedSeed => "lodged_seed",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -1142,6 +1250,8 @@ namespace BattleCore
             StatusKind.Bewildered => "惑い",
             StatusKind.Frost => "凍て",
             StatusKind.Shadowstitch => "影縫い",
+            StatusKind.MorningMist => "朝霧",
+            StatusKind.LodgedSeed => "宿り種",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
     }

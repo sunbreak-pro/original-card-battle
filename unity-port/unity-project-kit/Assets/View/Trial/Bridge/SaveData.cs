@@ -16,6 +16,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using DungeonCore;
+using Depiction.Bridge;
 using InheritanceCore;
 
 namespace Trial.Bridge
@@ -259,6 +262,9 @@ namespace Trial.Bridge
         public List<int> TraceLayers { get; set; } = new List<int>();
         public bool CarvingKnown { get; set; }
 
+        /// <summary>The woods the lives before left standing; the life enters a new one on every other layer. Written only when there are some, so an older start reads and writes as before.</summary>
+        public WoodRecords Woods { get; set; } = WoodRecords.None;
+
         /// <summary>The journal the heir carries (Inheritance.heirJournal's object, as JSON: { Disclosure, Pages, Memo, Scribbles }).</summary>
         public object Journal { get; set; }
 
@@ -272,6 +278,33 @@ namespace Trial.Bridge
 
         /// <summary>The card kinds the explorer carries in under the carry-over (#1025), or null: none.</summary>
         public List<string> Owned { get; set; }
+
+        /// <summary>
+        /// The life was begun under the pick after a win and moves that tire (RunStart.PicksGrowth / MovesTire). A life
+        /// begun before keeps the rules its log was recorded on. Written only when set.
+        /// </summary>
+        public bool PicksGrowth { get; set; }
+
+        /// <summary>The life was begun under a time limit on each layer in place of the calendar's days (RunStart.DayAndNight). Written only when set.</summary>
+        public bool DayAndNight { get; set; }
+
+        /// <summary>The layers under the first are woods too (WildMap); a life begun before keeps MapGenerator's maps there, which its saved steps were taken on. Written only when set.</summary>
+        public bool DeepWoods { get; set; }
+
+        /// <summary>The 流派 the life fights with (command_battle_v1), or null: its battles are fought with the deck. Written only when set.</summary>
+        public string Lineage { get; set; }
+
+        /// <summary>The technique in each of the board's places for the descent (TechniquePrep.Seats, null for an empty one), or null: the ones <see cref="Lineage"/> starts with. Written only when set.</summary>
+        public List<string> Techniques { get; set; }
+
+        /// <summary>The bosses' 証 the explorer sets out with (BossProofs), or null: none. Written only when set.</summary>
+        public List<BossProof> Proofs { get; set; }
+
+        /// <summary>The command battle's record the explorer sets out with, or null: the life is fought with cards. Written only when set.</summary>
+        public CommandRecord Commands { get; set; }
+
+        /// <summary>The life plays 灰の夢 and its dark nights (RunStart.Lantern, CAMP_FACILITIES_DESIGN.md §7); one begun before keeps the rests its log was recorded on. Written only when set.</summary>
+        public bool Dreams { get; set; }
 
         /// <summary>The seed as the number the cores take (JS BigInt(start.seed)). Throws <see cref="SaveFormatException"/> when it is not a decimal u64.</summary>
         public ulong SeedValue
@@ -309,7 +342,17 @@ namespace Trial.Bridge
                     rows.Add(new JsonObject { ["cardId"] = m.CardId, ["ticks"] = m.Ticks, ["rank"] = m.Rank });
                 o["mastery"] = rows;
             }
+            PlayerKnowledge.WoodsToJson(o, Woods, "wood", "woods");
             if (Owned != null) o["owned"] = new List<object>(Owned);
+            if (PicksGrowth) o["picksGrowth"] = true;
+            if (DayAndNight) o["dayAndNight"] = true;
+            if (DeepWoods) o["deepWoods"] = true;
+            if (Dreams) o["dreams"] = true;
+            if (Lineage != null) o["lineage"] = Lineage;
+            if (Techniques != null) o["techniques"] = Techniques.Cast<object>().ToList();
+            if (Proofs != null && Proofs.Count > 0)
+                o["proofs"] = Proofs.Select(p => (object)new JsonObject { ["boss"] = p.BossId, ["use"] = p.Use?.ToString() }).ToList();
+            if (Commands != null) o["commands"] = Commands.ToJson();
             return o;
         }
 
@@ -343,6 +386,7 @@ namespace Trial.Bridge
                 }
             }
             s.CarvingKnown = JsonNumber.Truthy(o["carvingKnown"]);
+            s.Woods = PlayerKnowledge.WoodsFromJson(o, "wood", "woods");
             s.Journal = o["journal"];
             s.Choice = ChoiceData.FromJson(o["choice"]);
             object mastery = o["mastery"];
@@ -358,6 +402,38 @@ namespace Trial.Bridge
                     s.Mastery.Add(new BattleCore.CardMastery(id, ticks, rank));
                 }
                 s.Mastery = DroppedCards.Mastery(s.Mastery);
+            }
+            s.PicksGrowth = JsonNumber.Truthy(o["picksGrowth"]);
+            s.DayAndNight = JsonNumber.Truthy(o["dayAndNight"]);
+            s.DeepWoods = JsonNumber.Truthy(o["deepWoods"]);
+            s.Dreams = JsonNumber.Truthy(o["dreams"]);
+            s.Lineage = o["lineage"] as string;
+            if (s.Lineage != null && !CommandKit.IsLineage(s.Lineage)) throw new SaveFormatException("bad save: lineage");
+            try
+            {
+                s.Commands = CommandRecord.FromJson(o["commands"]);
+            }
+            catch (InheritanceRuleException e)
+            {
+                throw new SaveFormatException("bad save: commands (" + e.Message + ")", e);
+            }
+            if (o["techniques"] is IList techniques)
+            {
+                s.Techniques = techniques.Cast<object>().Select(t => t as string).ToList();
+                if (!TechniquePrep.MayCarry(s.Lineage ?? "", s.Techniques, s.Commands?.Techniques.Concat(s.Commands.Learned).ToList())) throw new SaveFormatException("bad save: techniques");
+            }
+            object proofs = o["proofs"];
+            if (proofs != null)
+            {
+                if (!(proofs is IList held) || proofs is string) throw new SaveFormatException("bad save: proofs");
+                s.Proofs = new List<BossProof>();
+                foreach (object row in held)
+                {
+                    if (!(row is JsonObject p) || !(p["boss"] is string boss) || boss.Length == 0) throw new SaveFormatException("bad save: proofs");
+                    ProofUse? use = null;
+                    if (p["use"] is string name) use = Enum.TryParse(name, out ProofUse of) ? of : throw new SaveFormatException("bad save: proofs");
+                    s.Proofs.Add(new BossProof(boss, use));
+                }
             }
             if (o["owned"] != null) s.Owned = DroppedCards.Kinds(ChoiceData.Strings(o["owned"], "owned"));
             return s;

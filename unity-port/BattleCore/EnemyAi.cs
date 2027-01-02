@@ -125,13 +125,17 @@ namespace BattleCore
         /// #962: <paramref name="self"/> is the enemy's own words, for an action that waits out one of
         /// them (<see cref="EnemyActionDef.NotWhileSelfHas"/>: 根を下ろす while 再生 remains). The
         /// enemy's own turn start comes before the action as the player's does, so it ticks the same.
+        /// <paramref name="alone"/> also bars what is done for another enemy (<see cref="EnemyActionDef.ForAlly"/>).
         /// </summary>
         public static IReadOnlyList<string> Barred(
-            EnemyDef def, StatusSet foe, bool beforeFoeTurn, TreeSwitch? active = null, StatusSet? warded = null, StatusSet? self = null)
+            EnemyDef def, StatusSet foe, bool beforeFoeTurn, TreeSwitch? active = null, StatusSet? warded = null, StatusSet? self = null,
+            bool alone = false)
         {
             if (def == null) throw new ArgumentNullException(nameof(def));
             if (foe == null) throw new ArgumentNullException(nameof(foe));
-            return BarredAfter(def, foe, self ?? StatusSet.Empty, beforeFoeTurn ? 1 : 0, Array.Empty<EnemyActionDef>(), active, warded ?? StatusSet.Empty);
+            var barred = BarredAfter(def, foe, self ?? StatusSet.Empty, beforeFoeTurn ? 1 : 0, Array.Empty<EnemyActionDef>(), active, warded ?? StatusSet.Empty);
+            if (!alone) return barred;
+            return barred.Concat(def.Actions.Keys.Where(id => ActionOf(def, id, active).ForAlly)).Distinct().ToList();
         }
 
         /// <summary>
@@ -164,6 +168,19 @@ namespace BattleCore
                 if (ActionOf(def, own.Id, active).NotTwiceRunning && Contains(previous, own.Id)) barred.Add(own.Id);
             }
             return barred;
+        }
+
+        /// <summary>
+        /// The action the enemy's latest one leaves it bound to (<see cref="EnemyActionDef.Then"/>), or null.
+        /// <paramref name="executed"/> is what it has taken this battle, in order.
+        /// </summary>
+        public static EnemyActionDef? Following(EnemyDef def, IReadOnlyList<string> executed, TreeSwitch? active = null)
+        {
+            if (def == null) throw new ArgumentNullException(nameof(def));
+            if (executed == null) throw new ArgumentNullException(nameof(executed));
+            if (executed.Count == 0 || !def.Actions.ContainsKey(executed[executed.Count - 1])) return null;
+            string? then = ActionOf(def, executed[executed.Count - 1], active).Then;
+            return then == null ? null : ActionOf(def, then, active);
         }
 
         private static IReadOnlyList<string> BarredAfter(
@@ -365,7 +382,8 @@ namespace BattleCore
             if (enemy == null) throw new ArgumentNullException(nameof(enemy));
             var cells = new List<int>();
             if (label.Reach == null) return cells;
-            for (int gap = label.Reach.Max; gap >= label.Reach.Min; gap--)
+            var reach = enemy.ReachNow(label.Reach);
+            for (int gap = reach.Max; gap >= reach.Min; gap--)
             {
                 int cell = Field.FrontCellAt(gap, enemy.Cell);
                 if (cell >= 1) cells.Add(cell);

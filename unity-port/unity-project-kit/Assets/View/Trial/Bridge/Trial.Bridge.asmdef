@@ -4,6 +4,7 @@
     "references": [
         "Trial.Async",
         "BattleCore",
+        "CommandCore",
         "DungeonCore",
         "DungeonContent",
         "InheritanceCore",

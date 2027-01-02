@@ -2,6 +2,7 @@
     "name": "Trial.Script",
     "rootNamespace": "Trial.Script",
     "references": [
+        "CommandCore",
         "Trial.Async",
         "Trial.Bridge",
         "BattleCore",

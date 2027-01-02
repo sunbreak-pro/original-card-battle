@@ -126,14 +126,18 @@ namespace Trial.Bridge.Tests
                 "E.RewardSeed",
                 "C.Slice",            // statics
                 "S.CanUseConsumable", // #651: the C# slot's read (trial screens read CanUseSlot)
+                "S.EncounterOf",      // the journal intel's read of the fight a wood drew
+                "S.IsSeen", "S.IsRemembered", "S.CanLand", "S.IsKnown", "S.IsScene", "S.FoundOut", "S.DriftTo", // what the screen builder asks of a wood (trial screens read NodePanel)
                 "S.HasSurveyed",      // #107: LifeJournal's read of the session (trial screens read Surveyed)
+                "E.LeavesEmber",       // the app reads it as the boss falls (FallWords.EmberTaken)
                 "E.RankUpsByFight", "E.RankUpsOfLastFight", // #910: the win result card reads the 段 before Return writes them
                 "S.NextLayer",        // #888: the layer below on the life's route (TryDescend's read)
             };
             var internalCalls = new HashSet<string>(StringComparer.Ordinal)
             {
-                "E.TakeChest", "E.TakeSurvey",                                   // the session's Keeper
-                "S.ReportBattle", "S.SpendTrainingMark", "S.Receive", "S.TurnDownFind", // the Expedition's own calls on its session
+                "E.TakeChest", "E.TakeSurvey", "E.GiveLight", "E.CanGlimpse", "E.Glimpse",
+                "E.LacksTechnique", "E.LearnAt", "E.LacksScroll", "E.FindScrollPartAt", "E.Bless", "E.CarvedAt", "E.Practise", "E.ItemAt", // the session's Keeper
+                "S.ReportBattle", "S.SpendTrainingMark", "S.Receive", "S.TurnDownFind", "S.OfferProof", // the Expedition's own calls on its session
                 "B.TryFinish",                                                   // RecordedBattle.TryFinish logs it as B.Finish
                 "S.TakeConsumable",                                              // #651: the Expedition's own call (Stow / SwapConsumable)
                 // #651: a found consumable waiting outside trial mode; the trial session asks for the swap itself
@@ -141,6 +145,8 @@ namespace Trial.Bridge.Tests
                 "E.SwapConsumable", "E.DiscardConsumable",
                 // #106: the C#'s own ledger; the trial's lineage takes its trace through E.Inherit, so no trial screen makes it.
                 "S.TakeLegacy",
+                "S.LightLantern", "S.RestInDream", "S.PullSword", "S.Wake", "S.Grow", // the Expedition's own calls on its session (Expedition.Dream.cs)
+                "S.Repack", "S.Equip", "S.Overlook", "S.SeeBossWay", // and those of Expedition.Camp.cs
             };
             // Screen calls the facades hand on without logging: a reload must not bring them back (#1104: the press on the
             // entry, so a reload waits on it again).
@@ -223,7 +229,11 @@ namespace Trial.Bridge.Tests
         public void TheTrialTable_IsTheStandardOne_WithTheExpeditionsTrialCalls_AndTheSharedOneIsLeftAlone()
         {
             ReplayTable t = Recorder.TrialTable();
-            Assert.That(t.Keys.Except(ReplayTable.Standard().Keys), Is.EqualTo(new[] { "E.CloseResult", "E.CloseTaken", "E.Inherit", "E.ShowTaken" }));
+            Assert.That(t.Keys.Except(ReplayTable.Standard().Keys), Is.EqualTo(new[]
+            {
+                "E.ChooseCommands", "E.CloseResult", "E.CloseTaken", "E.FightAgain", "E.Inherit", "E.LearnChain", "E.LightLantern", "E.LightMark",
+                "E.Overlook", "E.PackSupplies", "E.PlaceEmber", "E.PourLight", "E.PullSword", "E.Raise", "E.ReadMove", "E.RestAtFire", "E.SeeBossWay", "E.ShowTaken", "E.StockSupply", "E.TakeItem", "E.TakeShards", "E.TradeEmber", "E.Wake",
+            }));
             Assert.That(ReplayTable.Shared.Has("E", "Inherit"), Is.False);
             ReplayTable shared = Recorder.Register(ReplayTable.Shared);
             Assert.That(shared, Is.SameAs(ReplayTable.Shared));

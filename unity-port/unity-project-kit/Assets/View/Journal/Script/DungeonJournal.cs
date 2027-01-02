@@ -22,7 +22,7 @@ namespace Journal
         /// <summary>条件出現: something that appears only when its condition holds. No entry yet (§2.2).</summary>
         ConditionalAppearance,
 
-        /// <summary>イベント: 泉 / 重い宝箱 / 特殊な食事 (encounters_and_rewards_v4.md §5).</summary>
+        /// <summary>イベント: 泉 / 重い宝箱 / 特殊な食事 / 石の祭壇 (encounters_and_rewards_v4.md §5).</summary>
         Event,
     }
 
@@ -84,14 +84,18 @@ namespace Journal
             Spring(1, 20, 50),
             HeavyChest(1, "カード 1 枚と消耗品 1 個", 20),
             StrangeMeal(1, 30),
+            Altar(1),
             Spring(2, 25, 40),
             HeavyChest(2, "カード 1 枚と頁 1 枚", 30),
             StrangeMeal(2, 30),
+            Altar(2),
             Spring(3, 30, 30),
             HeavyChest(3, "カード 1 枚と頁 1 枚と消耗品 1 個", 40),
             StrangeMeal(3, 30),
+            Altar(3),
             HeavyChest(7, "カード 1 枚と頁 1 枚と消耗品 1 個", 70),
             StrangeMeal(7, 30),
+            Altar(7),
         };
 
         private static readonly Dictionary<string, DungeonEntry> ById = All.ToDictionary(e => e.Id, StringComparer.Ordinal);
@@ -142,6 +146,10 @@ namespace Journal
         private static string Odds(int layer, string name, int weight) => layer == SingleEventLayer
             ? $"この層のイベントは 1 つで、{name}になる見込みは {weight}%"
             : $"この層のイベントは 2 つで、1 つ目が{name}になる見込みは {weight}%。2 つ目は 1 つ目と違う種類になる";
+
+        private static DungeonEntry Altar(int layer) =>
+            new DungeonEntry(EventId(layer, "old_shrine"), DungeonEntryKind.Event, layer, "石の祭壇",
+                "消耗品を 1 つ供えると、カード 1 枚か頁 1 枚をもらえる", "1 つの地図に 1 つある。カードになるのは、戦闘で使える品を供えたとき");
 
         private static DungeonEntry Spring(int layer, int percent, int weight) =>
             new DungeonEntry(EventId(layer, "spring"), DungeonEntryKind.Event, layer, "泉",

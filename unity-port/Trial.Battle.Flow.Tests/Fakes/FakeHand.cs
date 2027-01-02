@@ -38,7 +38,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
         /// <summary>Every DropCard with its scene time.</summary>
         public readonly List<(string Id, float At)> DropTimes = new List<(string, float)>();
         public readonly List<(string Id, DropZone Zone, int Unit)> AutoDrags = new List<(string, DropZone, int)>();
-        public readonly List<string> ReleaseTraitWords = new List<string>();
+        public readonly List<string> ReleaseFiredTexts = new List<string>();
         public int Cancels;
         public int LetGos;
         public bool Holding;
@@ -128,7 +128,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public ReleaseResult Release(string cardId, DepictionEvent ev, StagePoint? to, ReleaseOpts o)
         {
             Released.Add(cardId);
-            ReleaseTraitWords.Add(o != null ? o.TraitWord : "");
+            ReleaseFiredTexts.Add(o != null ? o.FiredText : "");
             CardFace face = _cards.Find(c => c.Id == cardId);
             _cards.RemoveAll(c => c.Id == cardId);
             StagePoint at = to ?? new StagePoint(960, 760);
@@ -140,6 +140,10 @@ namespace Trial.Battle.Flow.Tests.Fakes
                 Keep = face != null && face.Kind == CardKind.Stance,
             };
         }
+
+        public Promise ShowChain(DepictionEvent ev) => Promise.Resolved();
+
+        public bool MoreToCome => false;
 
         public object GhostCard(CardFace face) => face;
 

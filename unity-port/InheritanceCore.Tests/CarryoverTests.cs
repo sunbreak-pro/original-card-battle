@@ -45,6 +45,96 @@ namespace InheritanceCore.Tests
 
         private static IEnumerable<(string, int, int)> Cards(Carryover c) => c.Cards.Select(x => (x.CardId, x.Rank, x.Ticks));
 
+        // ---- the command record (command_battle_v1.md §6) ---------------------------------------------------------
+
+        [Test]
+        public void TheCommandRecord_IsSaved_AndASaveWithoutItIsWrittenAsBefore()
+        {
+            Assert.That(Json.Stringify(Fall(Carrying(), Book()).ToJson()), Does.Not.Contain("Commands"));
+            var record = new CommandRecord(new[] { new ChainUse("c_split", 2) }, new[] { "c_crush" }, new[] { "moon" }, new[] { "over" }, 3)
+                .WithUses(new[] { "c_oni", "c_split", "c_oni" }).WithPractice(new[] { "over", "step", "over" }).WithShards(3);
+            var carrying = Carrying();
+            var l = Fall(carrying.WithCarryover(carrying.Carryover!.WithCommands(record)), Book(), opts: Beat("vine_crown_stag"));
+            l = Inheritance.ExchangeProof(l, "vine_crown_stag", ProofUse.MaxHp);
+            var read = Inheritance.FromJson(Json.Parse(Json.Stringify(l.ToJson()))).Carryover!.Commands!;
+            Assert.That(read.Found.Select(f => (f.ChainId, f.Uses)), Is.EqualTo(new[] { ("c_split", 3), ("c_oni", 2) }));
+            Assert.That((read.Learned.Single(), read.Lineages.Single(), read.Carried.Single(), read.Shards), Is.EqualTo(("c_crush", "moon", "over", 3)));
+            Assert.That(read.Practice, Is.EquivalentTo(new Dictionary<string, int> { ["over"] = 2, ["step"] = 1 }));
+            var old = (JsonObject)Json.Parse(Json.Stringify(record.ToJson()))!;
+            old["Practice"] = null;
+            Assert.That(CommandRecord.FromJson(old)!.Practice, Is.Empty);
+        }
+
+        [Test]
+        public void TheRecordALifeEndsWith_ReplacesTheOneItBeganWith()
+        {
+            var carrying = Carrying();
+            var l = Fall(carrying.WithCarryover(carrying.Carryover!.WithCommands(CommandRecord.Empty)), Book(),
+                opts: new EndOptions { Commands = CommandRecord.Empty.WithShards(2) });
+            Assert.That(l.Carryover!.Commands!.Shards, Is.EqualTo(2));
+        }
+
+        // ---- the 証 (dungeon_exploration_v4.md §7.10) --------------------------------------------------------------
+
+        private static EndOptions Beat(params string[] bosses) => new EndOptions { Proofs = bosses };
+
+        [Test]
+        public void AFall_TakesTheFoundTechniquesOutOfUse_ApartFromThoseTheTabletLetsThrough()
+        {
+            CommandRecord After(int kept) => Fall(Carrying(), Book(), opts: new EndOptions
+            {
+                Commands = CommandRecord.Empty.WithTechnique("fang", false).WithTechnique("knot", false), TechniquesKept = kept,
+            }).Carryover!.Commands!;
+            Assert.That((After(0).Techniques.Count, After(1).Techniques.Count, After(2).Techniques.Count), Is.EqualTo((0, 0, 2)));
+            Assert.That((After(0).Lapsed, After(1).Lost), Is.EqualTo((After(0).Lost, After(0).Lost)));
+        }
+
+        [Test]
+        public void AProofExchangedOnTheWay_StaysExchanged()
+        {
+            var opts = Beat("vine_crown_stag");
+            opts.ProofUses = new Dictionary<string, ProofUse> { ["vine_crown_stag"] = ProofUse.MaxStamina };
+            var l = Fall(Carrying(), Book(), opts: opts);
+            Assert.That(l.Carryover!.Proofs.Single().Use, Is.EqualTo(ProofUse.MaxStamina));
+        }
+
+        [Test]
+        public void AProof_StaysThroughAFall_IsWonOnce_AndIsExchangedForGood()
+        {
+            var l = Fall(Carrying(), Book(), opts: Beat("vine_crown_stag"));
+            Assert.That(l.Carryover!.Proofs.Select(p => (p.BossId, p.Use)), Is.EqualTo(new[] { ("vine_crown_stag", (ProofUse?)null) }));
+            Assert.That(BossProofs.MaxHpOf(l.Carryover.Proofs), Is.Zero);
+
+            var exchanged = Inheritance.ExchangeProof(l, "vine_crown_stag", ProofUse.MaxHp);
+            Assert.That(l.Carryover.Proofs[0].Use, Is.Null, "the lineage handed in stays as it was");
+            Assert.That((BossProofs.MaxHpOf(exchanged.Carryover!.Proofs), BossProofs.MaxStaminaOf(exchanged.Carryover.Proofs)), Is.EqualTo((5, 0)));
+            Assert.Throws<InheritanceRuleException>(() => Inheritance.ExchangeProof(exchanged, "vine_crown_stag", ProofUse.MaxStamina));
+
+            var again = Return(exchanged, Book(), opts: Beat("vine_crown_stag"));
+            Assert.That(again.Carryover!.Proofs.Select(p => p.Use), Is.EqualTo(new ProofUse?[] { ProofUse.MaxHp }), "beating it again leaves none");
+        }
+
+        [Test]
+        public void AProof_IsExchangedOnlyBetweenDescents_AndOnlyWhenHeld()
+        {
+            Assert.Throws<InheritanceRuleException>(() => Inheritance.ExchangeProof(Carrying(), "vine_crown_stag", ProofUse.MaxHp));
+            Assert.Throws<InheritanceRuleException>(() => Inheritance.ExchangeProof(Inheritance.NewLineage(Seed), "vine_crown_stag", ProofUse.MaxHp));
+            var l = Fall(Carrying(), Book(), opts: Beat("vine_crown_stag"));
+            Assert.Throws<InheritanceRuleException>(() => Inheritance.ExchangeProof(Inheritance.StartLife(l, 7).Lineage, "vine_crown_stag", ProofUse.MaxHp));
+        }
+
+        [Test]
+        public void Proofs_AreSaved_AndARecordWithoutThemIsWrittenAsBefore()
+        {
+            Assert.That(Json.Stringify(Fall(Carrying(), Book()).ToJson()), Does.Not.Contain("Proofs"));
+            var l = Fall(Carrying(), Book(), opts: Beat("vine_crown_stag"));
+            foreach (var one in new[] { l, Inheritance.ExchangeProof(l, "vine_crown_stag", ProofUse.MaxStamina) })
+            {
+                var read = Inheritance.FromJson(Json.Parse(Json.Stringify(one.ToJson())));
+                Assert.That(read.Carryover!.Proofs.Select(p => (p.BossId, p.Use)), Is.EqualTo(one.Carryover!.Proofs.Select(p => (p.BossId, p.Use))));
+            }
+        }
+
         // ---- the switch ------------------------------------------------------------------------------------
 
         [Test]
@@ -412,6 +502,43 @@ namespace InheritanceCore.Tests
             var whole = Inheritance.ToJson(Carrying());
             whole["Carryover"] = 5;
             Assert.Throws<InheritanceRuleException>(() => Inheritance.FromJson(whole));
+        }
+
+        // ---- the enemies' actions ---------------------------------------------------------------------------
+
+        private static Journal WithMoves(params (string Enemy, string[] Moves)[] moves) => new Journal(
+            moves: moves.Select(m => new KeyValuePair<string, IReadOnlyList<string>>(m.Enemy, m.Moves)));
+
+        [Test]
+        public void MovesSeen_StayThroughAFall_AndTheSave()
+        {
+            Lineage fallen = Fall(Carrying(), Book(), WithMoves(("sabiyari", new[] { "thrust", "sweep" })));
+            Journal next = Inheritance.StartLife(Inheritance.Deserialize(Inheritance.Serialize(fallen)), 7).Journal;
+            Assert.That(next.Moves["sabiyari"], Is.EqualTo(new[] { "thrust", "sweep" }));
+        }
+
+        [Test]
+        public void AJournalWithoutMoves_WritesTheSameKeysAsBefore()
+        {
+            Assert.That(LifeJournal().ToJson().ContainsKey("Moves"), Is.False);
+            Assert.That(WithMoves(("a", new[] { "x" })).ToJson().ContainsKey("Moves"), Is.True);
+        }
+
+        // ---- the events met ----------------------------------------------------------------------------------
+
+        [Test]
+        public void EventsMet_AddUpOverTheLives_EachUnderItsOwn_AndTheSaveKeepsThem()
+        {
+            Journal Met(string text) => new Journal(events: new[] { new EventNote(0, 1, "泉", true, text) });
+            Lineage l = Fall(Carrying(), Book(), Met("HP 30 → 40"));
+            l = Return(l, Book(), Met("HP 20 → 30"));
+            Assert.That(l.Carryover!.Journal.Events.Select(e => (e.Generation, e.Text)),
+                Is.EqualTo(new[] { (1, "HP 30 → 40"), (2, "HP 20 → 30") }));
+            string saved = Inheritance.Serialize(l);
+            Lineage back = Inheritance.Deserialize(saved);
+            Assert.That(Inheritance.Serialize(back), Is.EqualTo(saved));
+            Assert.That(back.Carryover!.Journal.Events, Has.Count.EqualTo(2));
+            Assert.That(LifeJournal().ToJson().ContainsKey("Events"), Is.False);
         }
     }
 }

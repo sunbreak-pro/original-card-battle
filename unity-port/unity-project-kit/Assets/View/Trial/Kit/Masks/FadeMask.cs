@@ -445,15 +445,15 @@ namespace Trial.Kit
         private void OnEnable()
         {
             _t = GetComponent<TMP_Text>();
-            if (_t) _t.OnPreRenderText += OnPreRender;
+            if (_t) _t.OnPreRenderText += FadeMesh;
         }
 
         private void OnDisable()
         {
-            if (_t) _t.OnPreRenderText -= OnPreRender;
+            if (_t) _t.OnPreRenderText -= FadeMesh;
         }
 
-        private void OnPreRender(TMP_TextInfo info)
+        private void FadeMesh(TMP_TextInfo info)
         {
             if (!Mask || !Mask.isActiveAndEnabled || !transform.IsChildOf(Mask.transform)) return;
             Mask.ApplyTo(_t, info);

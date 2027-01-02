@@ -23,6 +23,7 @@
 // first. The event's Kind is DepictionEventKind.FreeStep. A source that never calls them behaves as before.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BattleCore;
 
 namespace Depiction.Bridge
@@ -65,9 +66,18 @@ namespace Depiction.Bridge
 
         /// <summary>Takes 俊敏's free cell, <paramref name="dir"/> +1 forward or −1 back; the screen event it plays as.</summary>
         DepictionEvent TakeFreeStep(int dir);
+
+        /// <summary>battle_core_v4 §9.2: whether the consumable in this slot can be used now.</summary>
+        bool CanUseItem(int index, int dir = 1);
+
+        /// <summary>Uses the consumable in this slot; the screen event it plays as.</summary>
+        DepictionEvent UseItem(int index, int dir = 1);
+
+        /// <summary>The techniques' side of a command battle (command_battle_v1); null for a battle of cards.</summary>
+        ICommandDesk Commands { get; }
     }
 
-    public sealed class CoreBattleSource : ITrialSource
+    public class CoreBattleSource : ITrialSource
     {
         private readonly IRng _rng;
         private readonly CoreScriptWriter _writer;
@@ -103,18 +113,30 @@ namespace Depiction.Bridge
         /// #589: the 開示度 per enemy, in the core's enemy order. Null, or an enemy past its end, reads
         /// <paramref name="disclosure"/>, as the battle has always read its one level.
         /// </param>
+        /// <param name="moves">
+        /// The enemies' actions the journal holds, by enemy id: the battle then shows an action whole once it is seen
+        /// (<see cref="MoveSight"/>). Null: the levels alone decide.
+        /// </param>
         public CoreBattleSource(BattleSetup setup, int seed, bool suggestCards = false, int stopAfterTurns = 0, int chainIndex = 1, int chainTotal = 1,
-            int disclosure = OmenDisclosure.Full, IReadOnlyList<int> disclosures = null)
+            int disclosure = OmenDisclosure.Full, IReadOnlyList<int> disclosures = null, IReadOnlyDictionary<string, IReadOnlyList<string>> moves = null)
+            : this(setup, new SeededRng(seed), TurnLoop.Start, suggestCards, stopAfterTurns, chainIndex, chainTotal, disclosure, disclosures, moves)
+        {
+        }
+
+        /// <summary>A battle opened its own way: <paramref name="open"/> is called once, on <paramref name="rng"/>.</summary>
+        protected CoreBattleSource(BattleSetup setup, IRng rng, Func<BattleSetup, IRng, StepResult> open, bool suggestCards, int stopAfterTurns,
+            int chainIndex, int chainTotal, int disclosure, IReadOnlyList<int> disclosures, IReadOnlyDictionary<string, IReadOnlyList<string>> moves)
         {
             if (setup == null) throw new ArgumentNullException(nameof(setup));
             if (stopAfterTurns < 0) throw new ArgumentOutOfRangeException(nameof(stopAfterTurns), stopAfterTurns, "0 or more.");
             _suggestCards = suggestCards;
             _stopAfterTurns = stopAfterTurns;
-            _rng = new SeededRng(seed);
+            _rng = rng;
             _writer = new CoreScriptWriter(setup.Enemy) { ChainIndex = chainIndex, ChainTotal = chainTotal, Disclosure = disclosure, Disclosures = disclosures };
-            StepResult start = TurnLoop.Start(setup, _rng);
+            StepResult start = open(setup, _rng);
             _state = start.State;
             _history.AddRange(start.Events);
+            if (moves != null) _writer.Sight = new MoveSight(_state.Enemies.Select(e => e.Def.Id), moves).Read(start.Events);
             Frame = _writer.Opening(_state);
         }
 
@@ -130,7 +152,25 @@ namespace Depiction.Bridge
         /// <summary>Every core event of the battle so far, from TurnLoop.Start on. The end screen counts from it (Chain.Tally, #191).</summary>
         public IReadOnlyList<BattleEvent> History => _history;
 
-        public DepictionFrame Frame { get; private set; }
+        public DepictionFrame Frame { get; private protected set; }
+
+        public virtual ICommandDesk Commands => null;
+
+        /// <summary>The writer behind the events, for a source that writes more than the cards' battle.</summary>
+        internal CoreScriptWriter Writer => _writer;
+
+        protected IRng Rng => _rng;
+
+        protected virtual StepResult BeginTurnStep() => TurnLoop.BeginPlayerTurn(_state, _rng);
+
+        protected virtual StepResult EndTurnStep() => TurnLoop.EndTurn(_state, _rng);
+
+        protected virtual StepResult PlayStep(string cardId, int target) => TurnLoop.PlayCard(_state, cardId, _rng, target);
+
+        /// <summary>Called with the events a move was written as, before any of them is shown.</summary>
+        protected virtual void Written(IReadOnlyList<DepictionEvent> events)
+        {
+        }
 
         public bool Finished => _pending.Count == 0 && (_state.Result != GameResult.Ongoing || ReachedTurnLimit);
 
@@ -166,7 +206,7 @@ namespace Depiction.Bridge
         /// brings back (that source is replayed as the player's page built it, suggestCards false, and with
         /// SuggestedCardId alone the run only ended turns). Read-only: the save recorder logs no read.
         /// </summary>
-        public string AutoCardId
+        public virtual string AutoCardId
         {
             get
             {
@@ -198,12 +238,12 @@ namespace Depiction.Bridge
         /// its reach; else the nearest standing one. A card aimed at nobody or at every enemy in reach
         /// ignores it. Always 0 in a one-enemy battle.
         /// </summary>
-        public int TargetFor(string cardId)
+        public virtual int TargetFor(string cardId)
         {
             return CoreScriptWriter.TargetOf(_state, cardId);
         }
 
-        public string GuideText
+        public virtual string GuideText
         {
             get
             {
@@ -222,7 +262,7 @@ namespace Depiction.Bridge
             {
                 if (Finished) throw new InvalidOperationException("The battle is over.");
                 if (_state.Phase != BattlePhase.AwaitingTurnStart) throw new InvalidOperationException("The turn waits for the player.");
-                Take(TurnLoop.BeginPlayerTurn(_state, _rng));
+                Take(BeginTurnStep());
             }
             return Next();
         }
@@ -230,7 +270,7 @@ namespace Depiction.Bridge
         public DepictionEvent EndTurn()
         {
             if (!CanEndTurn) throw new InvalidOperationException("The turn cannot be ended right now.");
-            Take(TurnLoop.EndTurn(_state, _rng));
+            Take(EndTurnStep());
             return Next();
         }
 
@@ -266,22 +306,38 @@ namespace Depiction.Bridge
             StepResult step = TurnLoop.TakeFreeStep(_state, dir);
             _state = step.State;
             _history.AddRange(step.Events);
-            _pending.Enqueue(WriteFreeStep(step.Events));
+            _pending.Enqueue(WriteOwnEvent(FreeStepKind, FreeStepTitle, step.Events));
+            return Next();
+        }
+
+        public bool CanUseItem(int index, int dir = 1) =>
+            WaitingForPlayer && TurnLoop.CanUseItem(_state, index, dir) == ItemRefusal.None;
+
+        /// <summary>Uses the consumable in this slot, <paramref name="dir"/> being the way a move goes. Throws when <see cref="CanUseItem"/> refuses it.</summary>
+        public DepictionEvent UseItem(int index, int dir = 1)
+        {
+            if (!CanUseItem(index, dir)) throw new InvalidOperationException("The item cannot be used right now.");
+            string name = _state.Items[index].Name;
+            StepResult step = TurnLoop.UseItem(_state, index, dir);
+            _state = step.State;
+            _history.AddRange(step.Events);
+            _pending.Enqueue(WriteOwnEvent(DepictionEventKind.ItemUse, name, step.Events));
             return Next();
         }
 
         /// <summary>
-        /// js: CoreBattleSource.js:234 — the free step's core events as one screen event, written by the
+        /// js: CoreBattleSource.js:234 — the core events of a free step (and of an item used) as one screen event, written by the
         /// writer as it writes any move of the player's turn (its Apply per core event, its Close for the
         /// settled frame). The writer's own Write opens a screen event only at a turn start, a card or an
         /// enemy beat, and would drop these.
         /// </summary>
-        private DepictionEvent WriteFreeStep(IReadOnlyList<BattleEvent> events)
+        private DepictionEvent WriteOwnEvent(DepictionEventKind kind, string title, IReadOnlyList<BattleEvent> events)
         {
             _writer.EnsureTracks(_state);
-            DepictionEvent ev = _writer.NewEvent(FreeStepKind, FreeStepTitle);
+            DepictionEvent ev = _writer.NewEvent(kind, title);
             foreach (BattleEvent e in events) _writer.Apply(e, ev);
             _writer.Close(ev, _state);
+            Written(new[] { ev });
             return ev;
         }
 
@@ -296,7 +352,7 @@ namespace Depiction.Bridge
         /// the card is judged on <see cref="TargetFor"/>'s. A target that is not a standing enemy answers
         /// NotWaiting, as any refusal the screen has no word for (the screen offers no receiver on a fallen enemy).
         /// </summary>
-        public PlayVerdict Inspect(string cardId, int target)
+        public virtual PlayVerdict Inspect(string cardId, int target)
         {
             if (!WaitingForPlayer) return PlayVerdict.NotWaiting;
             switch (TurnLoop.CanPlay(_state, cardId, Aimed(cardId, target)))
@@ -331,7 +387,7 @@ namespace Depiction.Bridge
             if (face == null) return PlayVerdict.NotInHand;
             if (zone != DepictionText.RequiredZone(face.Aim)) return PlayVerdict.WrongZone;
 
-            Take(TurnLoop.PlayCard(_state, cardId, _rng, aimed));
+            Take(PlayStep(cardId, aimed));
             played = Next();
             return PlayVerdict.Accepted;
         }
@@ -349,12 +405,19 @@ namespace Depiction.Bridge
         /// enemy a held card frames, the one the number is read on; a negative one names none, and the
         /// number is read on <see cref="TargetFor"/>'s — the target TryPlay would use.
         /// </summary>
-        public string PreviewFor(string cardId, int target)
+        public virtual string PreviewFor(string cardId, int target)
         {
             int aimed = Aimed(cardId, target);
             if (Inspect(cardId, aimed) != PlayVerdict.Accepted) return "";
             PlayPreview preview = TurnLoop.Preview(_state, cardId, aimed);
             if (preview == null) return "";
+            // A card that hits every enemy in reach is previewed on the nearest; the frame of each asks for its own.
+            CardInstance held = Held(cardId);
+            if (target >= 0 && held != null && CardFaceText.AimsAtAll(held.Def))
+            {
+                int raw = TurnLoop.PreviewLanding(_state, cardId, target).Raw;
+                return raw > 0 ? raw.ToString() : "";
+            }
             if (preview.Attacks) return preview.RawPower.ToString();
             return preview.GuardGain > 0 ? preview.GuardGain.ToString() : "";
         }
@@ -375,7 +438,7 @@ namespace Depiction.Bridge
         /// while another enemy is inside the card's reach: §5.1's "どの敵にも届かないときだけ" is the hover
         /// panel's rule (CardFace.ReachHint), not this line's. A one-enemy battle answers as before.
         /// </summary>
-        public string RefusalText(string cardId, PlayVerdict verdict, int target)
+        public virtual string RefusalText(string cardId, PlayVerdict verdict, int target)
         {
             CardFace face = DepictionText.Find(Frame.Hand, cardId);
             if (face == null) return "";
@@ -406,6 +469,13 @@ namespace Depiction.Bridge
             return enemy != null && enemy.Gap >= 0 ? CoreText.GapGlyph(enemy.Gap) : Frame.Player.RangeGlyph;
         }
 
+        private CardInstance Held(string cardId)
+        {
+            foreach (CardInstance card in _state.Hand)
+                if (card.InstanceId == cardId) return card;
+            return null;
+        }
+
         /// <summary>The enemy a call is about: <paramref name="target"/>, or <see cref="TargetFor"/>'s when it names none (negative; the JS's `target ?? this.TargetFor(cardId)`).</summary>
         private int Aimed(string cardId, int target)
         {
@@ -416,7 +486,9 @@ namespace Depiction.Bridge
         {
             _state = step.State;
             _history.AddRange(step.Events);
-            foreach (DepictionEvent ev in _writer.Write(step.Events, _state)) _pending.Enqueue(ev);
+            List<DepictionEvent> written = _writer.Write(step.Events, _state);
+            Written(written);
+            foreach (DepictionEvent ev in written) _pending.Enqueue(ev);
         }
 
         private DepictionEvent Next()
@@ -427,7 +499,7 @@ namespace Depiction.Bridge
         }
 
         /// <summary>js: CoreBattleSource.js:356 — each card on the enemy <see cref="TargetFor"/> sends it to.</summary>
-        private bool HasPlayableCard()
+        protected virtual bool HasPlayableCard()
         {
             foreach (CardInstance card in _state.Hand)
             {

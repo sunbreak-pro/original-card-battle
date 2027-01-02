@@ -50,27 +50,42 @@ namespace Trial.Meta
             DepartureBuilder supplies = _s.Supplies;
 
             // ---- the shelf: 品の棚 and what to do, then the tools, a divider, the consumables ----
-            TableBox head = DepartTable.ShelfHead;
-            TextStyle hs = MetaStyle.Text(TableCss.ShelfHeading), ls = MetaStyle.Text(TableCss.ShelfLead);
-            float baseline = head.Y + TextMath.CssBaselineFromTop(hs.Spec);
-            float hw = TextMeasure.Width(DepartTable.ShelfHeading, hs);
-            Label.Make(_root, DepartTable.ShelfHeading, hs, head.X, head.Y, null, null, "h2");
-            Label.Make(_root, DepartTable.ShelfLead, ls, head.X + hw + 16f, baseline - TextMath.CssBaselineFromTop(ls.Spec), null, null, "lead");
+            if (_s.SuppliesOnly) LayShelf(supplies);
+            else
+            {
+                TableBox head = DepartTable.ShelfHead;
+                TextStyle hs = MetaStyle.Text(TableCss.ShelfHeading), ls = MetaStyle.Text(TableCss.ShelfLead);
+                float baseline = head.Y + TextMath.CssBaselineFromTop(hs.Spec);
+                float hw = TextMeasure.Width(DepartTable.ShelfHeading, hs);
+                Label.Make(_root, DepartTable.ShelfHeading, hs, head.X, head.Y, null, null, "h2");
+                Label.Make(_root, DepartTable.ShelfLead, ls, head.X + hw + 16f, baseline - TextMath.CssBaselineFromTop(ls.Spec), null, null, "lead");
 
-            int tools = supplies.ToolOptions.Count, cons = supplies.ConsumableOptions.Count;
-            for (int i = 0; i < tools; i++) _items.Add(MakeItem(supplies.ToolOptions[i], Tool, DepartTable.ShelfItem(i, tools, cons)));
-            TableBox divider = DepartTable.ShelfDivider(tools, cons);
-            BoxGraphic.Make(_root, "background: var(--rule);", divider.X, divider.Y, divider.W, divider.H, "divider");
-            for (int i = 0; i < cons; i++) _items.Add(MakeItem(supplies.ConsumableOptions[i], Consumable, DepartTable.ShelfItem(tools + i, tools, cons)));
+                int tools = supplies.ToolOptions.Count, cons = supplies.ConsumableOptions.Count;
+                for (int i = 0; i < tools; i++) _items.Add(MakeItem(supplies.ToolOptions[i], Tool, DepartTable.ShelfItem(i, tools, cons)));
+                TableBox divider = DepartTable.ShelfDivider(tools, cons);
+                BoxGraphic.Make(_root, "background: var(--rule);", divider.X, divider.Y, divider.W, divider.H, "divider");
+                for (int i = 0; i < cons; i++) _items.Add(MakeItem(supplies.ConsumableOptions[i], Consumable, DepartTable.ShelfItem(tools + i, tools, cons)));
+            }
 
             // ---- the pack's slots, each row under its heading ----
             TextStyle sh = MetaStyle.Text(TableCss.SlotHead);
-            _toolHead = Label.Make(_root, "", sh, DepartTable.ToolHead.X, DepartTable.ToolHead.Y, null, null, "h4");
+            TableBox toolHead = _s.SuppliesOnly ? SupplyTable.ToolHead : DepartTable.ToolHead, consHead = _s.SuppliesOnly ? SupplyTable.ConsumableHead : DepartTable.ConsumableHead;
+            _toolHead = Label.Make(_root, "", sh, toolHead.X, toolHead.Y, null, null, "h4");
             _toolSlotRow = Ui.Div(_root, "ocbg-meta-slots", 0f, 0f, MetaUtil.W, MetaUtil.H);
             UiNode.Of(_toolSlotRow);
-            _consHead = Label.Make(_root, "", sh, DepartTable.ConsumableHead.X, DepartTable.ConsumableHead.Y, null, null, "h4");
+            _consHead = Label.Make(_root, "", sh, consHead.X, consHead.Y, null, null, "h4");
             _consSlotRow = Ui.Div(_root, "ocbg-meta-slots", 0f, 0f, MetaUtil.W, MetaUtil.H);
             UiNode.Of(_consSlotRow);
+        }
+
+        /// <summary>The command battle's shelf: the tools over the consumables, each thing beside its name and what it does.</summary>
+        private void LayShelf(DepartureBuilder supplies)
+        {
+            TextStyle hs = MetaStyle.Text(TableCss.ShelfHeading);
+            Label.Make(_root, SupplyTable.ToolsWord, hs, SupplyTable.ToolsHead.X, SupplyTable.ToolsHead.Y, null, null, "h2");
+            Label.Make(_root, SupplyTable.ConsumablesWord, hs, SupplyTable.ConsumablesHead.X, SupplyTable.ConsumablesHead.Y, null, null, "h2");
+            for (int i = 0; i < supplies.ToolOptions.Count; i++) _items.Add(MakeItem(supplies.ToolOptions[i], Tool, SupplyTable.ToolItem(i)));
+            for (int i = 0; i < supplies.ConsumableOptions.Count; i++) _items.Add(MakeItem(supplies.ConsumableOptions[i], Consumable, SupplyTable.ConsumableItem(i)));
         }
 
         /// <summary>
@@ -84,30 +99,48 @@ namespace Trial.Meta
             item.Button = new DepButton(_root, "ocbg-meta-shelf-item", "border-radius: var(--radius-panel);").Done();
             item.Button.Node.Place(box.X, box.Y, box.W, box.H);
 
-            float sx = (box.W - DepartTable.SocketSize) / 2f;
-            RectTransform socket = Ui.Div(item.Button.Root, "socket", sx, 0f, DepartTable.SocketSize, DepartTable.SocketSize);
+            float sx = _s.SuppliesOnly ? SupplyTable.SocketX : (box.W - DepartTable.SocketSize) / 2f, sy = _s.SuppliesOnly ? SupplyTable.SocketY : 0f;
+            RectTransform socket = Ui.Div(item.Button.Root, "socket", sx, sy, DepartTable.SocketSize, DepartTable.SocketSize);
             UiNode.Of(socket);
             BoxGraphic.On(socket);
             item.Socket = CssStates.Of(socket).Base(TableCss.Socket).State(":hover", TableCss.SocketHover).State(".is-in", TableCss.SocketIn);
             item.Socket.Apply(true);
             const float inset = (DepartTable.SocketSize - DepartTable.ShelfPicture) / 2f;
-            if (!ItemPicture.Make(item.Button.Root, option.Id, sx + inset, inset, DepartTable.ShelfPicture))
+            if (!ItemPicture.Make(item.Button.Root, option.Id, sx + inset, sy + inset, DepartTable.ShelfPicture))
             {
                 string d = DepartTable.LineArtOf(option.Id);
                 const float art = 30f;
                 PathGraphic g = d != null
                     ? PathGraphic.Icon(item.Button.Root, new IconDef(option.Id, d, IconDef.Box24, false), art, DsTokens.Ink)
                     : MetaUtil.Icon(item.Button.Root, "plus", art, DsTokens.Ink);
-                Ui.Place(g.rectTransform, sx + (DepartTable.SocketSize - art) / 2f, (DepartTable.SocketSize - art) / 2f);
+                Ui.Place(g.rectTransform, sx + (DepartTable.SocketSize - art) / 2f, sy + (DepartTable.SocketSize - art) / 2f);
             }
 
-            TextStyle ns = MetaStyle.P(TableCss.ItemName);
-            ns.Align = TextAlign.Center;
-            ns.LineClamp = (int)DepartTable.ItemNameLines;
-            Label.Make(item.Button.Root, option.Name ?? "", ns, 0f, DepartTable.SocketSize + DepartTable.ItemNameGap, box.W, DepartTable.ItemNameLine * DepartTable.ItemNameLines, "name");
+            if (_s.SuppliesOnly)
+            {
+                DungeonContent.ItemDef def = kind == Tool ? DungeonContent.ItemCatalogue.Tool(option.Id) : DungeonContent.ItemCatalogue.Consumable(option.Id);
+                TableBox name = SupplyTable.ItemName, effect = SupplyTable.ItemEffect;
+                Label.Make(item.Button.Root, option.Name ?? "", MetaStyle.Text(TableCss.SlotName), name.X, name.Y, name.W, name.H, "name");
+                TextStyle es = MetaStyle.P(SupplyTable.EffectCss, true);
+                es.LineClamp = SupplyTable.EffectLines;
+                Label.Make(item.Button.Root, def.EffectLine, es, effect.X, effect.Y, effect.W, effect.H, "effect");
+            }
+            else
+            {
+                TextStyle ns = MetaStyle.P(TableCss.ItemName);
+                ns.Align = TextAlign.Center;
+                ns.LineClamp = (int)DepartTable.ItemNameLines;
+                Label.Make(item.Button.Root, option.Name ?? "", ns, 0f, DepartTable.SocketSize + DepartTable.ItemNameGap, box.W, DepartTable.ItemNameLine * DepartTable.ItemNameLines, "name");
+            }
 
             TextStyle cs = MetaStyle.Text(TableCss.ItemCount);
-            item.Count = Label.Make(item.Button.Root, "", cs, sx + DepartTable.SocketSize - 4f, -2f, null, null, "count");
+            if (_s.SuppliesOnly)
+            {
+                TableBox count = SupplyTable.ItemCount;
+                cs.Align = TextAlign.Right;
+                item.Count = Label.Make(item.Button.Root, "", cs, count.X, count.Y + (count.H - cs.LineHeightPx) / 2f, count.W, cs.LineHeightPx, "count");
+            }
+            else item.Count = Label.Make(item.Button.Root, "", cs, sx + DepartTable.SocketSize - 4f, sy - 2f, null, null, "count");
 
             item.Button.Area.HoverChanged += on =>
             {
@@ -209,9 +242,9 @@ namespace Trial.Meta
             }
             Label.SetText(_toolHead, DepartTable.ToolsHeading(supplies.Tools.Count, supplies.Limits.ToolSlots));
             Label.SetText(_consHead, DepartTable.ConsumablesHeading(supplies.Consumables.Count, supplies.Limits.ConsumableSlots));
-            DrawSlots(_toolSlotRow, DepartTable.ToolSlots, _toolSlots, supplies.Tools, supplies.Limits.ToolSlots, supplies.ToolOptions, Tool,
+            DrawSlots(_toolSlotRow, _s.SuppliesOnly ? SupplyTable.ToolSlots : DepartTable.ToolSlots, _toolSlots, supplies.Tools, supplies.Limits.ToolSlots, supplies.ToolOptions, Tool,
                 id => supplies.RemoveTool(id), i => supplies.IsBonusToolSlot(i));
-            DrawSlots(_consSlotRow, DepartTable.ConsumableSlots, _consSlots, supplies.Consumables, supplies.Limits.ConsumableSlots, supplies.ConsumableOptions, Consumable,
+            DrawSlots(_consSlotRow, _s.SuppliesOnly ? SupplyTable.ConsumableSlots : DepartTable.ConsumableSlots, _consSlots, supplies.Consumables, supplies.Limits.ConsumableSlots, supplies.ConsumableOptions, Consumable,
                 id => supplies.RemoveConsumable(id), null);
             _s.RefreshStatus();
             _s.SyncFocus();

@@ -126,6 +126,12 @@ namespace Trial.Bridge.Tests
                     source.TakeFreeStep(1);
                     return;
                 }
+                for (int i = 0; i < source.State.Items.Count; i++)
+                {
+                    if (!source.CanUseItem(i)) continue;
+                    source.UseItem(i);
+                    return;
+                }
                 string id = source.AutoCardId;
                 Depiction.CardFace face = string.IsNullOrEmpty(id) ? null : Depiction.DepictionText.Find(source.Frame.Hand, id);
                 if (face != null) source.TryPlay(id, Depiction.DepictionText.RequiredZone(face.Aim), source.TargetFor(id), out Depiction.DepictionEvent _);
@@ -141,13 +147,14 @@ namespace Trial.Bridge.Tests
         }
 
         /// <summary>出立 (main.js onSetOut + beginLife): the lineage moves to the life in progress, the life is saved before it begins.</summary>
-        private static void SetOut(App app, LifeStart ls, DepartureChoice choice)
+        private static void SetOut(App app, LifeStart ls, DepartureChoice choice, bool seasoned = false)
         {
             object before = Inheritance.ToJson(app.Lineage);
             app.Lineage = ls.Lineage;
             app.Keeper.Save.Life = LifeSave.Departing(before);
             if (choice.DeckSave != null) app.Keeper.Save.DeckSave = choice.DeckSave;
             LifeStartData start = Life.MakeStart(ls, choice);
+            if (seasoned) ByTheCalendar(Seasoned(start));
             app.LifeNo++;
             app.Live = Life.BeginLife(start, new LifeLog(), "", null, app.Lineage, app.OnCall);
             app.Keeper.Live = app.Live;
@@ -259,15 +266,14 @@ namespace Trial.Bridge.Tests
                     RunEncounter(app, play);
                     ex.Return();
                     app.Persist("戦闘から戻った");
-                    if (ex.Offer.Count > 0) ex.Learn(ex.Offer[0]);
-                    else if (ex.PendingResult != null) ex.CloseResult();
+                    if (!Grow(ex) && ex.PendingResult != null) ex.CloseResult();
                     continue;
                 }
                 if (s.HasPendingStep) { s.Act(ScreenAction.ConfirmStep); continue; }
-                if (s.HasPendingEvent) { s.Act(ScreenAction.AcceptEvent); continue; }
+                if (s.HasPendingEvent) { if (!s.Act(ScreenAction.AcceptEvent) && !s.Act(ScreenAction.OfferItem, "0")) s.Act(ScreenAction.DeclineEvent); continue; }
                 if (s.HasPendingFound) { if (!s.Act(ScreenAction.TakeFound, "0")) s.Act(ScreenAction.LeaveFound); continue; }
                 if (s.HasPendingSurvey) { s.Act(ScreenAction.ChooseSurvey, s.SurveyChoices[0]); continue; }
-                if (ex.Offer.Count > 0) { ex.Learn(ex.Offer[0]); continue; }
+                if (Grow(ex)) continue;
                 if (ex.PendingResult != null) { ex.CloseResult(); continue; }
                 if (s.TrainingWaiting)
                 {
@@ -308,6 +314,8 @@ namespace Trial.Bridge.Tests
                     s.Act(ScreenAction.ConfirmEndLife);
                     continue;
                 }
+                // the place just reached turned out to be a 休息, which waits at its door for the choice
+                if (s.DoorNode >= 0) { Assert.That(s.Step(s.DoorNode), Is.True); continue; }
                 List<MapNode> open = st.Map.Nodes.Where(n => ExplorationReducer.CanStep(st, n.Id)).ToList();
                 List<MapNode> fresh = open.Where(n => !st.HasResolved(n.Id)).ToList();
                 // nothing new next to it: back over resolved nodes toward the nearest new one (#1049's longer maps)
@@ -349,16 +357,11 @@ namespace Trial.Bridge.Tests
             return got;
         }
 
-        // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive. With the
-        // 7〜9-row maps (#1049), the starter cards' traits off (#1038), the card table of swordsman_cards_v4 v4.11 / v4.13
-        // (#898), the exploration's max stamina up to 20 (#901), layer 1's five normals and 蔓冠の大鹿, and the cards its
-        // chests teach: lineage 33 is the shorter story, its heir falls on layer 4 (1400 saved points). Lineage 22 is the long
-        // one: its heir ends alive on layer 7 (2383 saved points; descents, the region's choice, events, found consumables,
-        // consumables on the way and a 標の石 jump; about two minutes). Of lineages 1〜40, 4, 11, 17 and 39 play the story too.
-        // In the rest, life 2 falls or misses the trace, or the heir lives on until the calendar runs out, which this story
-        // does not reach.
-        [TestCase(33UL)]
-        [TestCase(22UL)]
+        // The seeds hang on every rule the walk plays through, as life 2 must take the trace and end alive; a change to one of
+        // them can ask for other seeds. 24 of the 47 lineages from 1013 play the story: in the
+        // rest, life 2 falls or misses the trace.
+        [TestCase(1018UL)]
+        [TestCase(1046UL)]
         public void ThreeLives_ADeath_ATraceTaken_ASurvivor_ReplayFromEverySavedPoint_ToTheStateTheyWereSavedIn(ulong lineageSeed)
         {
             var app = new App(Inheritance.NewLineage(lineageSeed));
@@ -375,9 +378,11 @@ namespace Trial.Bridge.Tests
             // ---- life 2: takes that trace, writes a memo, and ends alive at its layer's interlude
             LifeStart ls2 = Inheritance.StartLife(app.Lineage);
             Assert.That(ls2.TraceLayers, Does.Contain(traceLayer));
-            SetOut(app, ls2, Departure(ls2, 2));
+            DepartureChoice choice2 = Departure(ls2, 2);
+            choice2.Deck = StrongDeck();
+            SetOut(app, ls2, choice2, seasoned: true);
             Expedition raw2 = app.Live.Raw;
-            ExplorationState end2 = WalkLife(app, Play.Leftmost, surviveAt: traceLayer, memoAt: "二代目のメモ");
+            ExplorationState end2 = WalkLife(app, Play.Leftmost, surviveAt: traceLayer, memoAt: "二代目のメモ", useItems: true);
             Assert.That(raw2.InheritedTraceId, Is.Not.Null, "life 2 took the trace");
             Assert.That(end2.Phase, Is.EqualTo(RunPhase.Survived), "life 2 survives");
             EndLife(app);

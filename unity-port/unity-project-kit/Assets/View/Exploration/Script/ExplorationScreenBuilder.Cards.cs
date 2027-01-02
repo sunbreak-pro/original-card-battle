@@ -73,6 +73,10 @@ namespace Exploration
             // The days the hand-over takes are the core's (CalendarState.Handover), tried on the calendar as it stands:
             // 3, 1 with 帰り道の糸, none while a king is down (seven_layers_v4.md §2.1 / §2.2).
             int days = state.DaysLeft - state.Calendar.Handover(RunPhase.Survived, state.Loadout.ShortHandover).DaysLeft;
+            if (state.Clock != null)
+                return new ScreenCard(CardKind.ConfirmEndLife, "この生を終えますか",
+                    new[] { "札の段と手記は残ります。", $"いまの到達: 第 {state.Profile.Layer} 層" },
+                    new[] { new CardButton(ExplorationText.EndLifeButton, ScreenAction.ConfirmEndLife), new CardButton("やめる", ScreenAction.Cancel) });
             return new ScreenCard(CardKind.ConfirmEndLife, "この生を終えますか",
                 new[]
                 {
@@ -99,7 +103,7 @@ namespace Exploration
                     // A king is down but the other two are not: layer 8 stays shut, so the life can only end here
                     // (dungeon_exploration_v4.md §6.5, seven_layers_v4.md §9). No interlude is taken on the king layer.
                     return new ScreenCard(CardKind.LayerCleared, $"{CalendarText.KingName(state.Region)}を倒した",
-                        new[]
+                        state.Clock != null ? new[] { "これより下の層は、まだ開いていない。" } : new[]
                         {
                             CalendarText.Extension(state.Calendar.ExtensionIfKingDown(state.Region)),
                             CalendarText.Note(state.Calendar),
@@ -109,10 +113,10 @@ namespace Exploration
 
                 case RunPhase.LayerCleared:
                     return new ScreenCard(CardKind.LayerCleared, "階層ボスを倒した",
-                        new[] { $"第 {layer} 層を抜けます。", InterludeLine(state) }, ToInterlude());
+                        new[] { $"第 {layer} 層を抜けます。", session.HasDreams ? "灰の夢で、火のそばで休むか、光る剣を抜くかを選べます。" : InterludeLine(state) }, ToInterlude(session.HasDreams));
 
                 case RunPhase.Interlude:
-                    return InterludeCardOf(session);
+                    return session.InDream ? null : InterludeCardOf(session);
 
                 default:
                     return null;
@@ -125,10 +129,10 @@ namespace Exploration
             if (!ExplorationReducer.CanInterlude(state)) return "";
             int gain = ExplorationReducer.Interlude(state).Hp - state.Hp;
             return $"階層間の休憩: HP +{gain}" +
-                   $"{InterludeShare(state, gain < ExplorationReducer.InterludeHealOf(state))}・スタミナ全回復・日数を使わない";
+                   $"{InterludeShare(state, gain < ExplorationReducer.InterludeHealOf(state))}・スタミナ全回復{(state.Clock != null ? "" : "・日数を使わない")}";
         }
 
-        private static CardButton[] ToInterlude() => new[] { new CardButton("階層間の休憩へ", ScreenAction.GoToInterlude) };
+        private static CardButton[] ToInterlude(bool dreams) => new[] { new CardButton(dreams ? "灰の夢へ" : "階層間の休憩へ", ScreenAction.GoToInterlude) };
 
         /// <summary>The life's end, or no card at all while the life goes on.</summary>
         private static ScreenCard LifeEndCard(ExplorationState state)
@@ -165,10 +169,19 @@ namespace Exploration
             {
                 $"HP +{session.InterludeHealed}{InterludeShare(rest, session.Trial && session.InterludeHealed < ExplorationReducer.InterludeHealOf(rest))}で HP {rest.Hp} / {rest.MaxHp}",
                 $"スタミナが全回復した（{rest.Stamina} / {rest.MaxStamina}）",
-                $"日数を使わない（暦 {CalendarText.DaysLabel(rest.DaysLeft)}）",
+                state.Clock != null ? ClockText.DescendNote(state.Profile.Layer + 1) : $"日数を使わない（暦 {CalendarText.DaysLabel(rest.DaysLeft)}）",
             };
+            if (session.HasDreams) lines = new List<string> { "灰の夢から目を覚ました", ClockText.DescendNote(state.Profile.Layer + 1) };
             var buttons = new List<CardButton>();
 
+            if (session.Proof is ProofOffer proof)
+            {
+                // The one thing to settle before the way down is offered.
+                lines[2] = $"{proof.Name}を、どちらか 1 つと替える。取り消せない";
+                buttons.Add(new CardButton($"最大HP {state.MaxHp} → {state.MaxHp + proof.MaxHp}", ScreenAction.ExchangeProof, ProofOffer.MaxHpArg));
+                buttons.Add(new CardButton($"最大スタミナ {state.MaxStamina} → {state.MaxStamina + proof.MaxStamina}", ScreenAction.ExchangeProof, ProofOffer.MaxStaminaArg));
+                return new ScreenCard(CardKind.Interlude, "階層間の休憩", lines, buttons);
+            }
             if (session.NeedsRegion)
             {
                 // §6.5: the layer-two interlude lays out the three ways down, each with its region's layer 3, in place of
@@ -190,7 +203,7 @@ namespace Exploration
                 var below = session.TryDescend();
                 if (below != null && below.Phase == RunPhase.Expired)
                     lines.Add("！ 降りると入口で暦が尽き、世界が終わります");
-                else if (below != null && below.DaysLeft == state.DaysLeft && !state.Calendar.IsFrozen)
+                else if (state.Clock == null && below != null && below.DaysLeft == state.DaysLeft && !state.Calendar.IsFrozen)
                     lines.Add(CalendarText.DescendFree);
                 buttons.Add(new CardButton(session.Region is Region chosen ? CalendarText.RegionChosen(chosen) : "次の層へ降りる",
                     ScreenAction.Descend));
@@ -199,14 +212,14 @@ namespace Exploration
             {
                 lines.Add("これより下の層はありません。");
             }
-            buttons.Add(new CardButton(ExplorationText.EndLifeButton, ScreenAction.AskEndLife));
+            if (session.CanLeave) buttons.Add(new CardButton(ExplorationText.EndLifeButton, ScreenAction.AskEndLife));
             return new ScreenCard(CardKind.Interlude, "階層間の休憩", lines, buttons);
         }
 
         // The map the descent will draw, from the same seed, so the preview names its own size (#1049).
         private static string PreviewOf(ExplorationSession session, LayerProfile profile) =>
             CalendarText.LayerPreview(profile,
-                session.MapOf(profile, ExplorationSession.LayerSeed(session.RunSeed, profile.Layer)), session.CarvingTaken);
+                session.MapOf(profile, ExplorationSession.LayerSeed(session.RunSeed, profile.Layer)), session.CarvingTaken, session.State.Clock != null);
 
         /// <summary>
         /// A life's end card, with the one button §6.9 gives every ending. 期限切れ needs it as much as the others: it is
@@ -214,7 +227,7 @@ namespace Exploration
         /// </summary>
         private static ScreenCard EndCard(CardKind kind, string title, string line, ExplorationState state) =>
             new ScreenCard(kind, title,
-                new[] { line, $"暦 {CalendarText.DaysLabel(state.DaysLeft)} ／ HP {state.Hp} / {state.MaxHp}" },
-                new[] { new CardButton("新しい生で潜り直す", ScreenAction.NewLife) });
+                new[] { line, $"{(state.Clock == null ? "暦 " + CalendarText.DaysLabel(state.DaysLeft) + " ／ " : state.Clock.IsStill ? "" : ClockText.Label(state.Clock) + " ／ ")}HP {state.Hp} / {state.MaxHp}" },
+                new[] { new CardButton(state.Lantern != null ? ExplorationText.BackToDream : "新しい生で潜り直す", ScreenAction.NewLife) });
     }
 }

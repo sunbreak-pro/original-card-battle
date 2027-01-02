@@ -60,6 +60,19 @@ namespace Trial.Battle
         public RectTransform Fx => this[BattleLayer.Fx];
         /// <summary>layer.panels (z 20).</summary>
         public RectTransform Panels => this[BattleLayer.Panels];
+        /// <summary>Inside the panels, what stands by the figures: HP, states and omens. It fades for the shot of a 派生技 (ChainShot).</summary>
+        public RectTransform ByFigures
+        {
+            get
+            {
+                if (_byFigures || !Panels) return _byFigures;
+                _byFigures = Ui.Div(Panels, "ocbg-battle-by-figures", 0f, 0f, L.W, L.H);
+                return _byFigures;
+            }
+        }
+
+        private RectTransform _byFigures;
+
         /// <summary>layer.marks (z 30).</summary>
         public RectTransform Marks => this[BattleLayer.Marks];
         /// <summary>layer.hud (z 40).</summary>
@@ -92,12 +105,12 @@ namespace Trial.Battle
         private bool _contextPinned;
 
         internal BattleViewEnv(IBattleSettings settings, IBattleAudio audio, int layer, BattleNodeKind nodeKind, int backdrop,
-            IBattleLog log, TrialStage stage)
-            : base(settings, audio, layer, nodeKind, log, backdrop)
+            IBattleLog log, TrialStage stage, bool painted = true, bool? night = null)
+            : base(settings, audio, layer, nodeKind, log, backdrop, night)
         {
             Stage = stage;
             Layer = new BattleViewLayers();
-            Frame = BattleFrame.Load(BackdropNo);
+            Frame = painted ? BattleFrame.Load(BackdropNo) : null;
         }
 
         /// <summary>env.root: the scene root (.ocbg-battle), 1920×1080 at (0, 0) of the host.</summary>

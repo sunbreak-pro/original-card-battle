@@ -34,7 +34,6 @@ namespace Depiction.Bridge.Tests
                 {
                     Assert.That(CardFaceText.ConditionClause(trait, def), Is.Not.Empty, condition + " / ConditionClause / " + def.Name);
                 }
-                Assert.That(CoreText.ConditionWord(trait), Is.Not.Empty, condition + " / ConditionWord");
             }
         }
 
@@ -50,7 +49,7 @@ namespace Depiction.Bridge.Tests
                 {
                     Assert.That(CardFaceText.EffectClause(trait, def), Is.Not.Empty, effect + " / EffectClause / " + def.Name);
                 }
-                Assert.That(CoreText.EffectWord(trait), Is.Not.Empty, effect + " / EffectWord");
+                Assert.That(CoreText.FiredText(trait), Is.Not.Empty, effect + " / FiredText");
             }
         }
 
@@ -97,10 +96,9 @@ namespace Depiction.Bridge.Tests
             Assert.Multiple(() =>
             {
                 Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => CardFaceText.ConditionClause(condition, def)).Message, Does.Contain("999"));
-                Assert.Throws<ArgumentOutOfRangeException>(() => CoreText.ConditionWord(condition));
                 Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => CardFaceText.Effect(effect)).Message, Does.Contain("999"));
                 Assert.Throws<ArgumentOutOfRangeException>(() => CardFaceText.EffectClause(effect, def));
-                Assert.Throws<ArgumentOutOfRangeException>(() => CoreText.EffectWord(effect));
+                Assert.Throws<ArgumentOutOfRangeException>(() => CoreText.FiredText(effect));
                 Assert.Throws<ArgumentOutOfRangeException>(() => CoreText.StanceText(new StanceDef((StanceHook)999)));
                 Assert.Throws<ArgumentOutOfRangeException>(() => CoreText.OmenKindWord((OmenKind)999));
                 Assert.Throws<ArgumentOutOfRangeException>(() => StatusChipText.KindOf((StatusKind)999));
@@ -133,6 +131,8 @@ namespace Depiction.Bridge.Tests
             { StatusKind.Bewildered, ChipKind.Boss },
             { StatusKind.Frost, ChipKind.Boss },
             { StatusKind.Shadowstitch, ChipKind.Boss },
+            { StatusKind.MorningMist, ChipKind.Boss },
+            { StatusKind.LodgedSeed, ChipKind.Boss },
         };
 
         [Test]

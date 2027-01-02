@@ -4,6 +4,7 @@
 - **ワークフロー**: `enemy-zimage` から背景抜きを外したもの。steps 8、cfg 1、`res_multistep` / `simple`、shift 3
 - **大きさ**: 2304×960。地平線が上から 70〜80% に来るので、横長に描いてから仕上げで 1920×1080 に合わせます。景色は y 80〜710 に収め、足もとより下は平らな地面にします
 - **仕上げ**: `python .claude/skills/visual-production-pipeline/scripts/finish_backdrop.py <絵のフォルダ> .claude/docs/art_document/finish/backdrops.json <出力先>`
+- **大きい絵**: 戦闘でカメラが寄ってもぼやけないように、仕上げた 1920×1080 の絵を 2880×1620 へ拡大します。構図・色・足の線の位置（y 750 の 1.5 倍で y 1125）は変わりません。`python .claude/skills/visual-production-pipeline/scripts/enlarge_backdrop.py <仕上げた絵のフォルダ> <重みのファイル> <出力先> <名前>`。重みの入手先はスクリプトの冒頭にあります。Unity の `.meta` は `maxTextureSize` を 4096 にします
 
 ## 書き方で分かったこと
 
@@ -69,20 +70,6 @@ Semi-realistic painterly fantasy environment painting, wide panoramic view of an
 
 | 絵 | 強さ | 種 | 文 |
 | --- | --- | --- | --- |
-| 5 層のボス戦 | 0.35 | 2 | Semi-realistic painterly dark fantasy environment painting, wide panoramic view of an empty, silent, ancient place. Thick oil brushwork with visible bristle strokes and broken colour, matte surfaces, dark, heavy, brooding, muted but still coloured, coloured shadows, forms modelled with light, mid and shadow tones, no outlines. A broad still blood-dark lake under a huge dark blood-red sky, a bright glowing crimson sun half sunk behind far heaps of old bones on the opposite shore. Among the heaps and in the shallows far away stand small old swords and broken spears stuck upright in the mud, tattered dark red cloth rags hanging from some of them, and a few curved ribs with dried sinew, all tiny, distant, half lost in red haze. The near water is empty and calm. Deep crimson, oxblood, wine red, near-black maroon, faded bone grey. |
-
-## 写実寄りの文（1・3・4・6 層と、5 層のボス戦）
-
-2026-12-29 のこうだいさんの一言（1・3・4・6 層は塗りが強すぎるので、もう少し写実的に。5 層のボス戦は手前の線や塗りを消し、剣と骨をもう少し手前に）によります。**いま使う絵はこの節のものです。** ただし 1 層の 2 枚は、下の「立つ場所をひらいた絵」が置き換えました。
-
-- **下絵は、前の絵を大きな明暗だけにぼかしたものです。** 色の欠片が残った下絵からだと、欠片が物の模様になり、アニメの背景に寄りました。ぼかした下絵なら、強さ 0.6〜0.72 で構図を保ったまま本物の岩や木になります
-- **5 層のボス戦は、強さ 0.55 で一度描いた絵の剣と骨を切り抜き、左右の手前へ並べ替えて下絵にしました。** そのあと弱い強さで描き直して、貼った物をなじませます
-- **仕上げで細かなざらつきを少しならします**（`soften`）。写真のままだと、塗りの人物が浮いて見えるためです
-- **絵の上端が足りないと、足りない分が上下に鏡映しになります。** 岩や柱では目立つので、`view` で横幅を 2000 px に切り、`top` を 0 にして、画面の上端まで元の絵で埋めます。空だけの絵なら、鏡映しでも分かりません
-- **1 層のボス戦は、文で右半分に霧を頼んでも出ません。** 下絵の右が暗い岩だからです。大鹿の黒い体が沈まないように、仕上げの霧（`mist`）で明るくします
-
-| 絵 | 強さ | 種 | 文 |
-| --- | --- | --- | --- |
 | 1 層 | 0.6 | 1 | Realistic cinematic film still of a real place: an ancient sunken forest inside a collapsed cavern, weathered broken stone arches wrapped in thick roots and moss, a soft shaft of pale daylight falling through mist, damp earth and leaf litter on the ground. Photographic bark, stone and moss detail, soft dim light, atmospheric depth, a single restrained palette of deep forest green, grey stone and pale daylight. Empty and silent. |
 | 1 層のボス戦 | 0.72 | 1 | Realistic cinematic film still of a real place: the innermost hollow of an ancient sunken forest under a collapsed cavern roof, a colossal old tree at the left with huge shed antlers lying in the moss at its roots, a soft shaft of pale daylight through mist, mossy boulders, damp earth. Pale luminous mist fills the right half. Deep forest green, bark brown, grey stone. Photographic natural detail, soft dim light, atmospheric depth. Empty and silent. |
 | 5 層のボス戦 | 0.3（頭蓋骨だけ 0.42） | 2 | Realistic cinematic film still of a still dark red lake at dusk under a heavy blood-red sky, a glowing crimson sun half sunk behind heaps of old bones covered with torn dark red cloth on the far shore. Old rusted swords and spears stand upright in the shallow water at the left and at the right, a weathered skull and a long curved bone lie half sunk near them, each with a soft reflection. The near water is empty, smooth and dark down to the bottom edge. Natural materials, soft natural light, muted deep crimson and maroon. |
@@ -113,6 +100,30 @@ Semi-realistic painterly fantasy environment painting, wide panoramic view of an
 | 4 層 | 0.6 | 1 | Realistic dark fantasy matte painting for a game battle stage, believable natural materials, softly blended visible brush marks, soft dim light, atmospheric depth. A natural geode cavern as large as a cathedral, towering translucent quartz crystals with real mineral facets, rough rock walls, soft white light from an opening at the left glowing in the mist. The ground is flat bare rock. White, pale lavender, cool grey. The whole lower third of the picture is a wide, level, open clearing seen from standing height, empty and unobstructed, its ground clearly visible all the way down to the bottom edge. Empty and silent. |
 | 4 層のボス戦 | 0.6 | 1 | Realistic dark fantasy matte painting for a game battle stage, believable natural materials, softly blended visible brush marks, soft dim light, atmospheric depth. The deepest end of a natural geode cavern, giant dark amethyst and smoky quartz crystals at the left, rough black rock, dim violet mist to the right. The ground is flat dark rock. Near-black plum, deep violet, smoky black. The whole lower third of the picture is a wide, level, open clearing seen from standing height, empty and unobstructed, its ground clearly visible all the way down to the bottom edge. Empty and silent. |
 
+## 大きいボスのための、奥まで広く見える絵
+
+1〜4 層と 6 層のボス戦は、この節の絵を使います（2026-12-30 と 2026-12-31 のこうだいさんの決定）。敵が大きいほど広い場所に見せるためです。前の絵を縮めて広く見せる方法は、場所の分かる物まで小さくなるので採りません。小さい敵と中くらいの敵の戦いは、通常戦の絵のままです。5 層と 7 層のボス戦は、もう水平線まで開けているので描き直しません。
+
+- **下絵**: 前のボス戦の絵から、手前の大木・柱・水晶・崖を**同じ大きさのまま**切り抜き、画面の両端へ寄せます。空いた間に、奥まで続く景色を大きな明暗だけで描きます。地面は前の絵のものを敷きます
+- **描き方**: 下絵から画像から画像で描きます（`restyle-zimage`、1920×1088、強さ 0.6。0.72 も試し、0.6 を選びました）
+- **仕上げ**: `python .claude/skills/visual-production-pipeline/scripts/open_backdrop.py <描いた絵のフォルダ> <前の絵のフォルダ> <出力先>`。明るさ・明暗の差・色の濃さを前の絵に合わせます。`finish/backdrops.json` の 5 枚分の値は、前の絵を作るときだけに使います
+- **地面の横線**: 戦闘の地面の覆いは、y 736（`BattleLayout.HorizonY`）でいきなり 12 % の濃さから始まります（`BackdropArt.cs`）。霧の多い絵では横線に見えるので、2・3・4・6 層は絵の側を先に明るくして消します
+- **材料の置き場**: 描いた絵・下絵・前の絵は、プロジェクトの共有フォルダの `backgrounds/work/big/`（`open-raw/` と `open-before/`）です
+
+5 枚とも、文の先頭は次のとおりです。
+
+```
+Realistic dark fantasy matte painting for a game battle stage, believable natural materials, softly blended visible brush marks, soft dim light, atmospheric depth.
+```
+
+| 絵 | 種 | 続きの文 |
+| --- | --- | --- |
+| 1 層のボス戦 | 2 | Wide open clearing deep inside an ancient sunken forest. A colossal old tree trunk with mossy spreading roots and dead branches stands at the far left edge, another great root at the far right edge. Between them the forest opens far into the distance, giant trees one behind another fading into pale mist, a very high canopy of interwoven branches and hanging vines, soft shafts of daylight falling from the upper left, low mossy stones along the far edge of the clearing. The whole lower half is one wide level ground of bare damp earth, darker toward the viewer, empty and unobstructed. Deep moss green, grey brown. Empty and silent. |
+| 2 層のボス戦 | 2 | Inside a vast ruined ancient temple. A weathered stone column and fallen slabs of masonry stand at the left edge, another column at the right edge. Between them the wall has broken away and a very long, very high colonnaded hall runs far back, two rows of pale stone columns one behind another fading into dusty mauve haze. The whole lower half is one wide level ground of worn sandy stone floor, darker toward the viewer, empty and unobstructed. Muted grey mauve, dusty ivory. Empty and silent. |
+| 3 層のボス戦 | 1 | Inside an immense old cave. Long pale stalactites and a few violet crystals at the far left edge, a rough curved rock wall at the far right edge. Between them the cave opens into an enormous cavern, irregular eroded rock arches one behind another, fading far away into pale teal mist and cold light. The whole lower half is one wide level ground of wet smooth rock, darker toward the viewer, empty and unobstructed. Deep teal, blue grey. Empty and silent. |
+| 4 層のボス戦 | 1 | Inside an immense dark cavern of black rock and amethyst. A large dark purple amethyst geode with rough grey crystals stands at the left edge, a rough rock wall at the far right edge. Between them the cavern runs far back, clusters of natural faceted crystal and jagged rock fading into violet haze, a very high jagged ceiling in shadow. The whole lower half is one wide level ground of dark smooth rock, darker toward the viewer, empty and unobstructed. Black, deep violet, grey. Empty and silent. |
+| 6 層のボス戦 | 2 | On the floor of a vast rocky gorge at night in a thunderstorm. A towering dark basalt cliff at the left edge and another at the right edge. Between them the gorge is very wide and runs far back, rows of distant cliffs fading into blue mist, a huge sky of heavy layered storm clouds, several thin branching white violet lightning bolts. The whole lower half is one wide level ground of dark wet rock, darker toward the viewer, empty and unobstructed. Slate blue, indigo, black. Empty and silent. |
+
 ## ボス戦の文
 
 **ボスの見た目と設定を先に決めるので、その層のボスが決まるまでは控えです**（2026-12-29 のこうだいさんの一言）。控えはもうありません。1 層は蔓冠の大鹿、2 層は祀りの大霊、3 層は大黒蛇、5 層は還らずの英雄、6 層は獄竜、4 層は晶竜ベルセク、7 層表は竜王、7 層裏は龍神の絵です。3 層は胴なし、6 層は鎖なしに決まりました（2026-12-29 のこうだいさんの決定）。胴あり（`layer-3-boss-coil`）と鎖あり（`layer-6-boss-chain`）は控えです。5 層は、こうだいさんの一言（骸の山を地平線の向こうに置き、左の巨大な骨と剣を消す）で描き直しました。2 層と 5 層は、この文の絵を下絵にして塗り直したものを使います（上の節）。どれも右側を空け、大きなボスが右端と下にはみ出せるようにしています。7 層表のボス戦は、通常の絵から右側の岩を全部消したものです。竜王は四足で立つ姿なので、座る岩は置きません（2026-12-29 のこうだいさんの一言）。7 層裏は、「空」に星を足し（`stars`）、「崖」を切り抜いて置きます（`cliff`）。
@@ -128,3 +139,27 @@ Semi-realistic painterly fantasy environment painting, wide panoramic view of an
 | 6（鎖なし） | 3 | Semi-realistic painterly dark fantasy environment painting, wide panoramic view of an empty, silent, ancient place. Thick oil brushwork with visible bristle strokes and broken colour, matte surfaces, dark, heavy, brooding, muted but still coloured, coloured shadows, forms modelled with light, mid and shadow tones, no outlines. Seen from the bottom of a deep ravine under a storm. At the far left a colossal cliff of blue-black rock rises out of the top of the picture, raked by huge fresh parallel gouges with faint violet light in their edges. At the far right edge a narrower cliff, gouged the same way. Between them the ravine opens wide and empty, filled with plain pale cobalt-violet storm haze, clearly brighter than the rocks. The low ceiling of dark clouds is lit from inside by violet lightning. The floor is bare wet rock. Cobalt blue, slate, near-black indigo, violet, pale blue-grey haze. |
 | 7 | 空 1、足場 3 | Semi-realistic painterly dark fantasy environment painting, wide panoramic view of an empty, silent, ancient place. Thick oil brushwork with visible bristle strokes and broken colour, matte surfaces, dark, heavy, brooding, muted but still coloured, coloured shadows, forms modelled with light, mid and shadow tones, no outlines. The right half is open and simple, with few shapes. A hollow without floor or ceiling at the edge of the world: a vast night of near-black navy shading into deep violet, countless small stars, faint nebula haze, a pale violet light rising from low in the middle. A single broad flat-topped slab of black rock floating in the void at the left, its underside broken and crumbling into falling fragments, its top a level ledge three quarters of the way down. Everything to the right and below is empty deep starry space and thin violet mist. Near-black navy, indigo, deep violet, pale violet, hints of teal and dusty rose. |
 | 7 裏の崖 | 4 | Semi-realistic painterly dark fantasy environment painting, wide panoramic view of an empty, silent, ancient place. Thick oil brushwork with visible bristle strokes and broken colour, matte surfaces, dark, heavy, brooding, muted but still coloured, coloured shadows, forms modelled with light, mid and shadow tones, no outlines. Seen straight from the side: a huge cliff of craggy black rock juts in from the left edge of the picture and ends in a sheer broken edge just left of the middle. Its top is a broad, flat, level ledge at two thirds of the height of the picture; its rough side wall drops straight down out of the bottom of the picture, cracked and layered, edges touched with pale lilac light. Everything above the cliff and everything to the right of it is plain, empty, smooth pale violet haze with nothing in it. Black rock, slate, deep indigo shadows, pale violet haze. |
+
+## 昼と夜の絵
+
+戦闘の背景は、昼と夜で絵を分けます（2027-01-02 のこうだいさんの依頼。使い分けは `battle-visual-v1.md` §2.4）。1〜4 層の夜と 6 層の昼を、決まっている絵から作ります。
+
+- **作り方**: `python .claude/skills/visual-production-pipeline/scripts/hour_backdrop.py <決まった絵のフォルダ> <出力先> <空の絵とマスクのフォルダ>`。層ごとの値はスクリプトの `NIGHT` と `DAY` が持ちます。同じ入力からは、いつも同じ絵ができます
+- **1〜4 層の夜**: 画像の生成は使いません。中くらいの明るさを落とし、色を青へ寄せ、敵の立つ所に冷たい光の霧を足します。2 層は天井の穴を星空に変え、奥の床に薄い紫の瘴気を足します。4 層は水晶の光を残します
+- **6 層の昼**: 岩は決まった絵の色だけを変えます。空だけは、雷を消した下絵から画像から画像で描いた絵に替えます（`restyle-zimage`、1920×1088、種 1。通常戦は強さ 0.72、ボス戦は 0.6）。空の絵とマスクは、プロジェクトの共有フォルダの `backgrounds/work/hour/` にあります
+- **空に使わなかった方法**: 雷だけを塗りつぶすと、にじんだ跡が残りました。計算で作った雲は、大理石の模様に見えました
+
+| 層 | 種 | プロンプト |
+| --- | --- | --- |
+| 6 の昼 | 1 | Realistic dark fantasy matte painting for a game battle stage, believable natural materials, softly blended visible brush marks, atmospheric depth. On the floor of a vast rocky gorge by day, before a storm. A huge daytime sky of thick layered grey storm clouds, billowing soft cloud masses with clear shapes, pale cold daylight breaking through a gap in the clouds in the middle and lighting their edges. Broken grey basalt cliffs on both sides, higher on the right. The whole lower half is one wide level ground of grey rock, darker toward the viewer, empty and unobstructed. Slate grey, blue grey, pale silver. Empty and silent. |
+| 6 の昼のボス戦 | 1 | Realistic dark fantasy matte painting for a game battle stage, believable natural materials, softly blended visible brush marks, atmospheric depth. On the floor of a vast rocky gorge by day, before a storm. A huge daytime sky of thick layered grey storm clouds, billowing soft cloud masses with clear shapes, pale cold daylight breaking through a gap in the clouds in the middle and lighting their edges. A towering dark basalt cliff at the left edge and another at the right edge, rows of distant cliffs between them fading into pale mist. The whole lower half is one wide level ground of grey rock, darker toward the viewer, empty and unobstructed. Slate grey, blue grey, pale silver. Empty and silent. |
+
+## 1 層の通常戦（地上の森）
+
+1 層が地上の森に決まったので（2027-01-02 のこうだいさんの決定）、石の建物の中に見えていた通常戦の絵を描き直しました。ボス戦の絵は、もう地上の森に見えるので替えていません。前の絵を作る値は `finish/backdrops.json` の `layer-1` に残っていますが、もう使いません。
+
+- **下絵**: ボス戦の絵の森を奥に敷き、前の絵の大木・石の柱・地面をその上に重ねました。平らな色で描いた下絵からは、アニメの背景のような平らな絵になったので使いません
+- **描き方**: 下絵から画像から画像で描きます（`restyle-zimage`、1920×1088、強さ 0.45、種 1。0.58 は輪郭が平らになりました）
+- **仕上げ**: `open_backdrop.py` の `layer-1`。夜の絵は、仕上げた絵から `hour_backdrop.py` で作ります
+
+プロンプト: Realistic dark fantasy matte painting for a game battle stage, believable natural materials, thick softly blended visible brush marks, rich dark shadows, soft dim light, atmospheric depth. An ancient deep forest above ground, giant old trees one behind another fading into pale mist, pale open sky showing through gaps in the leaves, soft shafts of daylight falling from the upper left. A colossal old tree with thick spreading roots at the left edge. Weathered freestanding ruined stone piers with crumbled broken tops, wrapped in roots and moss, a broken remnant of an arch at the right edge. The whole lower half is one wide level ground of bare damp earth, darker toward the viewer, empty and unobstructed. Deep moss green, grey stone, earth brown. Empty and silent.

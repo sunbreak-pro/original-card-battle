@@ -3,6 +3,7 @@
   "rootNamespace": "Depiction.Bridge",
   "references": [
     "BattleCore",
+    "CommandCore",
     "Depiction.Script"
   ],
   "includePlatforms": [],

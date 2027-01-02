@@ -32,7 +32,26 @@ namespace BattleCore
         /// Unit), what it is, the enemies a player's opponent-directed faces land on (Foes; see
         /// Resolve) and the board its traits are judged on, read from before the card.
         /// </summary>
-        private sealed record Play(Actor Actor, int Unit, IReadOnlyList<int> Foes, ResolveSource Source, TraitContext Context);
+        private sealed record Play(Actor Actor, int Unit, IReadOnlyList<int> Foes, ResolveSource Source, TraitContext Context)
+        {
+            /// <summary>The unit the Guard and the statuses on oneself go to: another enemy for a <see cref="EnemyActionDef.ForAlly"/> action, −1 when none stands.</summary>
+            public int Receiver { get; init; } = Unit;
+        }
+
+        /// <summary>
+        /// Whom enemy <paramref name="unit"/> helps with a <see cref="EnemyActionDef.ForAlly"/> action: of the others standing,
+        /// the one with the highest max HP, the first in order on a tie. −1 for none.
+        /// </summary>
+        private static int AllyOf(BattleState state, int unit)
+        {
+            int best = -1;
+            for (int i = 0; i < state.Enemies.Count; i++)
+            {
+                if (i == unit || !state.Enemies[i].Alive) continue;
+                if (best < 0 || state.Enemies[i].Body.MaxHp > state.Enemies[best].Body.MaxHp) best = i;
+            }
+            return best;
+        }
 
         /// <summary>
         /// What the stages of one <see cref="Resolve"/> share once the cost is paid and the traits are
@@ -89,13 +108,16 @@ namespace BattleCore
         {
             state = OpenResolution(state, play, events, out var r);
 
+            int playerHp = state.Player.Hp;
             state = ResolveAttack(state, r, events, out bool over);
             if (over) return state;
+            bool drewHp = r.Actor == Actor.Enemy && state.Player.Hp < playerHp;
             state = ResolveMovement(state, r, events, out over);
             if (over) return state;
             state = ResolveGuardAndSkill(state, r, events);
             state = ResolveStatuses(state, r, events);
             state = ResolveStance(state, r, events);
+            if (drewHp) state = FeedOnSeed(state, r.Unit, events);
 
             int draw = r.Face.Draw + r.Outcome.Draw;
             if (draw > 0 && r.Actor == Actor.Player)
@@ -137,14 +159,15 @@ namespace BattleCore
             // The whiff is known before anything resolves, and is announced first so that whoever
             // reads the stream knows the trait below is judged on a blow that will not land.
             bool directed = EnemyAi.IsOpponentDirected(source.Attributes, face, source.Targets);
-            bool whiff = directed && !face.ReachOrDefault.Contains(gap);
+            var reach = self.ReachNow(face.ReachOrDefault);
+            bool whiff = directed && !reach.Contains(gap);
             if (whiff)
             {
                 if (actor == Actor.Player)
                 {
                     throw new InvalidOperationException($"Card \"{source.Id}\" was resolved out of reach; CanPlay should have refused it.");
                 }
-                events.Add(new ActionWhiffed(actor, source.Id, gap, face.ReachOrDefault) { Unit = unit });
+                events.Add(new ActionWhiffed(actor, source.Id, gap, reach) { Unit = unit });
             }
 
             // The sides the opponent-directed faces land on: (the foe's unit; ignored for the player).
@@ -229,7 +252,9 @@ namespace BattleCore
                 // §2.4 hits (#189): each blow meets Guard on its own. §17.6 F6: 追撃 rides the
                 // first blow only and the trait's +n every blow; 強化 rides only the blows 脆化
                 // does not take (§5.1, §19.5 S13).
-                for (int blow = 0; blow < Math.Max(1, face.Hits); blow++)
+                var cuts = face.Cuts?[foe];
+                int struck = 0, through = 0;
+                for (int blow = 0; blow < (cuts?.Count ?? Math.Max(1, face.Hits)); blow++)
                 {
                     if (!r.Stands(state, foe)) break;
                     state = RaiseScale(state, foeSide, events);
@@ -253,8 +278,9 @@ namespace BattleCore
                     }
 
                     int raw = Combat.ComputeRawPower(
-                        face.Power + r.Focus.Power - r.Intimidate, r.Outcome.PowerBonus + stanceBonus,
+                        (cuts?[blow] ?? face.Power) + r.Focus.Power - r.Intimidate, r.Outcome.PowerBonus + stanceBonus,
                         blow == 0 ? followUp : 0, conversion, mult, powerTimes);
+                    if (blow == 0) raw = Math.Max(0, raw - self.Dulled - self.Blunted);
 
                     // #826 背水の陣 受けるダメージ ×2: on the attacker's raw, before Guard.
                     var takenEntry = MultiplierEntry(state, foeSide, foe, taken: true);
@@ -263,7 +289,11 @@ namespace BattleCore
                         raw = Combat.TakenRaw(raw, takenEntry.Def.TakenTimes);
                         events.Add(new StanceFired(foeSide, takenEntry.Source, StanceHook.Multiplier) { Unit = r.EventUnit(foe) });
                     }
-                    var (damage, guardAfter, absorbed) = Combat.ApplyGuard(raw, other.Guard);
+                    if (Statuses.MistHides(other.Statuses, state.GapTo(actor == Actor.Enemy ? unit : foe))) raw = Half(raw);
+                    var (damage, guardAfter, absorbed) = Combat.ApplyGuard(raw, face.Pierces ? 0 : other.Guard);
+                    if (face.Pierces) guardAfter = other.Guard;
+                    struck += raw;
+                    through += damage;
                     other = other with { Guard = guardAfter, Hp = Math.Max(0, other.Hp - damage) };
                     state = Set(state, foeSide, foe, other);
                     events.Add(new DamageDealt(actor, foeSide, raw, absorbed, damage, other.Guard, other.Hp)
@@ -292,6 +322,8 @@ namespace BattleCore
                     state = AfterBlow(state, r, foe, blow, events);
                 }
 
+                if (actor == Actor.Enemy && struck > 0 && through == 0) state = Blunt(state, unit, events);
+
                 int broken = face.Break + r.Outcome.BreakBonus;
                 if (broken > 0 && r.Stands(state, foe))
                 {
@@ -301,6 +333,15 @@ namespace BattleCore
 
             if (empowerUsed) state = Consume(state, actor, unit, StatusKind.Empower, events);
             return state;
+        }
+
+        private static BattleState Blunt(BattleState state, int unit, List<BattleEvent> events)
+        {
+            var body = state.Enemies[unit].Body;
+            int amount = Math.Min(state.Player.BluntingMax, body.Blunted + state.Player.Blunting);
+            if (amount <= body.Blunted) return state;
+            events.Add(new AttackBlunted(Actor.Enemy, amount) { Unit = unit });
+            return state.WithEnemy(unit, body with { Blunted = amount });
         }
 
         /// <summary>
@@ -372,12 +413,13 @@ namespace BattleCore
                 events.Add(new FaceResolved(actor, r.Source.Id, FaceKind.Guard) { Unit = unit });
             }
             int guardGain = r.GuardBase > 0 ? Math.Max(0, r.GuardBase - r.Intimidate) : 0;
-            if (guardGain > 0)
+            int receiver = r.Play.Receiver;
+            if (guardGain > 0 && receiver >= 0)
             {
-                var self = Get(state, actor, unit);
-                self = self with { Guard = self.Guard + guardGain };
-                state = Set(state, actor, unit, self);
-                events.Add(new GuardGained(actor, guardGain, self.Guard) { Unit = unit });
+                var guarded = Get(state, actor, receiver);
+                guarded = guarded with { Guard = guarded.Guard + guardGain };
+                state = Set(state, actor, receiver, guarded);
+                events.Add(new GuardGained(actor, guardGain, guarded.Guard) { Unit = receiver });
             }
 
             if (attributes.HasFlag(BattleAttribute.Skill))
@@ -417,7 +459,9 @@ namespace BattleCore
                 if (grant.Stacks <= 0) continue;
                 if (grant.OnSelf)
                 {
-                    state = ApplyStatus(state, actor, actor, unit, unit, grant.Kind, grant.Stacks, events, grant.Cap);
+                    int receiver = r.Play.Receiver;
+                    if (receiver < 0) continue;
+                    state = ApplyStatus(state, actor, actor, receiver, receiver, grant.Kind, grant.Stacks, events, grant.Cap);
                     continue;
                 }
                 foreach (int foe in r.Hit)

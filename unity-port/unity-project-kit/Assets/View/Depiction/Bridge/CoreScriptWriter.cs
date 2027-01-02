@@ -62,7 +62,6 @@ namespace Depiction.Bridge
         private bool _traitLit;
         /// <summary>The power the trait of the card or action in play added to each blow, and that trait (#455); 0 and null when none did.</summary>
         private int _traitPower;
-        private Trait _traitOfPower;
 
         /// <summary>The core event read just before the one being read is a trait's judgement (#588).</summary>
         private bool _afterTraits;
@@ -107,6 +106,14 @@ namespace Depiction.Bridge
         /// </summary>
         public IReadOnlyList<int> Disclosures { get; set; }
 
+        /// <summary>
+        /// The enemies' actions seen so far, read on through the battle; null for a battle whose journal keeps levels only
+        /// (every one but the trial's). An action seen shows whole from its next omen on, in this battle too.
+        /// </summary>
+        internal MoveSight Sight { get; set; }
+
+        private bool Knows(EnemyTrack track, Omen omen) => Sight != null && omen != null && Sight.Knows(track.Def.Id, omen.ActionId);
+
         /// <summary>#589: how far the journal has read enemy <paramref name="unit"/>.</summary>
         private int DisclosureOf(int unit)
         {
@@ -120,10 +127,10 @@ namespace Depiction.Bridge
             _tracks.Add(new EnemyTrack(enemyDef));
         }
 
-        /// <summary>js: CoreScriptWriter.js:223 — one track per enemy of <paramref name="state"/>, track 0 kept; a later enemy's track reads its def off the state.</summary>
+        /// <summary>js: CoreScriptWriter.js:223 — one track per enemy of <paramref name="state"/>, track 0 kept; a later enemy's track reads its def off the state. A parasite that is a further enemy gets its track only as it comes out (ApplyParasiteEmerged), so no frame shows it before.</summary>
         internal void EnsureTracks(BattleState state)
         {
-            for (int k = _tracks.Count; k < state.Enemies.Count; k++) _tracks.Add(new EnemyTrack(state.Enemies[k].Def));
+            for (int k = _tracks.Count; k < state.Enemies.Count && state.Enemies[k].Host == null; k++) _tracks.Add(new EnemyTrack(state.Enemies[k].Def));
         }
 
         /// <summary>
@@ -189,7 +196,7 @@ namespace Depiction.Bridge
             }
             int keep = Math.Max(1, Math.Min(_tracks.Count, state.Enemies.Count));
             if (_tracks.Count > keep) _tracks.RemoveRange(keep, _tracks.Count - keep);
-            EnsureTracks(state);
+            for (int k = _tracks.Count; k < state.Enemies.Count; k++) _tracks.Add(new EnemyTrack(state.Enemies[k].Def));
             for (int k = 0; k < _tracks.Count; k++)
             {
                 EnemyTrack track = _tracks[k];
@@ -197,6 +204,7 @@ namespace Depiction.Bridge
                 if (unit != null) track.Model.CopyFrom(unit.Body, track.Def);
                 track.Omen = unit?.Omen;
                 track.Plan = unit?.Plan;
+                track.Unloaded = unit != null && EnemyAi.Following(unit.Def, unit.ExecutedActions) != null;
                 track.PlanVisible = false;
                 track.PlanChanged = false;
                 track.OmenVisible = false;
@@ -230,6 +238,7 @@ namespace Depiction.Bridge
             if (events == null) throw new ArgumentNullException(nameof(events));
             if (after == null) throw new ArgumentNullException(nameof(after));
             EnsureTracks(after);
+            if (Commands) events = OneBlowEach(events);
 
             var written = new List<DepictionEvent>();
             DepictionEvent current = null;
@@ -259,6 +268,7 @@ namespace Depiction.Bridge
                     // event and the same place in it.
                     if (opened.Kind == DepictionEventKind.NextOmen) FlushHeldReserve(current, opened.Unit);
                 }
+                Sight?.Read(e);
                 if (current == null) continue; // TurnLoop.Start's first omen: folded into Opening, not played.
                 Apply(e, current);
                 _afterTraits = e is TraitEvaluated;

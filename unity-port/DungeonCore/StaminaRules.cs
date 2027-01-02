@@ -31,11 +31,26 @@ namespace DungeonCore
         /// <summary>Stamina recovered outside battle, once per new node (concept-v3.md §12-16).</summary>
         public const int FieldRecovery = 3;
 
-        /// <summary>max = clamp(10 + clamp(temp, −4..+10), 3..20).</summary>
-        public static int MaxStamina(int tempModifierSum)
+        /// <summary>
+        /// Stamina one move on the map takes in a run whose moves tire (ExplorationState.MovesTire,
+        /// dungeon_exploration_v4.md §3.4), down to 0. There <see cref="WinRecovery"/> comes with a won encounter, and a new node gives nothing.
+        /// </summary>
+        public const int MoveCost = 1;
+
+        /// <summary>
+        /// Stamina a won encounter gives back in a run whose moves tire. 5 is provisional: 3 let too few first
+        /// dives through layer 1 (dungeon_exploration_v4.md §3.4). Setting it to 3 is the whole way back.
+        /// </summary>
+        public const int WinRecovery = 5;
+
+        /// <summary>The same with the 火種 that was chosen for it (CAMP_FACILITIES_DESIGN.md §7.2). Provisional.</summary>
+        public const int WinRecoveryRaised = 8;
+
+        /// <summary>max = clamp(base + clamp(temp, −4..+10), 3..20); the base is 10 plus what the explorer's 証 gave.</summary>
+        public static int MaxStamina(int tempModifierSum, int baseMax = BaseMaxStamina)
         {
             int temp = ClampTemp(tempModifierSum);
-            return Math.Max(MaxStaminaFloor, Math.Min(MaxStaminaCeil, BaseMaxStamina + temp));
+            return Math.Max(MaxStaminaFloor, Math.Min(MaxStaminaCeil, baseMax + temp));
         }
 
         /// <summary>A sum of temporary modifiers, held inside <see cref="TempModFloor"/>..<see cref="TempModClamp"/>.</summary>

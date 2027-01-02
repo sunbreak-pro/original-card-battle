@@ -51,6 +51,8 @@ namespace Depiction.Bridge.Tests
                 Assert.That(events[fall].After.Hand.SelectMany(face => face.ReachOn), Has.None.True, "no card is offered on a fallen enemy");
                 Assert.That(events[fall].After.Outcome, Is.EqualTo(BattleOutcome.Ongoing));
 
+                Assert.That(events[fall].After.Enemies.Count, Is.EqualTo(1), "nobody shows before it comes out");
+                Assert.That(events[emerge].After.Enemies.Select(e => (e.Unit.ArtId, e.Unit.Down)), Is.EqualTo(Enumerable.Repeat((host.Parasite.Id, false), host.ParasiteCount)));
                 Assert.That(events[emerge].Title, Is.EqualTo(host.Parasite.Name + "が抜け出す"));
                 Assert.That((up.ArtId, up.Down, up.Hp, up.HpMax), Is.EqualTo((host.Parasite.Id, false, host.Parasite.MaxHp, host.Parasite.MaxHp)));
                 Assert.That(events[emerge].After.Omen.Visible, Is.False, "the omen has a beat of its own");
@@ -70,7 +72,7 @@ namespace Depiction.Bridge.Tests
             StepResult end = TurnLoop.EndTurn(state, NoShuffle);
             List<DepictionEvent> events = writer.Write(end.Events, end.State);
 
-            Assert.That(end.Events.OfType<ParasiteEmerged>().Count(), Is.EqualTo(1));
+            Assert.That(end.Events.OfType<ParasiteEmerged>().Count(), Is.EqualTo(host.ParasiteCount));
             Assert.That(events.Select(e => e.Kind).Where(k => k == DepictionEventKind.Defeat || k == DepictionEventKind.Emerge),
                 Is.EqualTo(new[] { DepictionEventKind.Defeat, DepictionEventKind.Emerge }));
             Assert.That(events.Last().After.Enemy.ArtId, Is.EqualTo(host.Parasite.Id));
@@ -82,7 +84,7 @@ namespace Depiction.Bridge.Tests
             int won = 0;
             for (int seed = 1; seed <= 6; seed++)
             {
-                var source = new CoreBattleSource(new BattleSetup(host, PrototypeDeck.Build(), 8), seed, suggestCards: true);
+                var source = new CoreBattleSource(new BattleSetup(host, PrototypeDeck.Build(), 8, PlayerMaxHp: 150), seed, suggestCards: true);
                 var kinds = new List<DepictionEventKind>();
                 int guard = 0;
                 while (!source.Finished && guard++ < 1000)

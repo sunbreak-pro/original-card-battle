@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BattleCore
 {
@@ -72,7 +73,11 @@ namespace BattleCore
                 Hand: new List<CardInstance>(),
                 DrawPile: Cards.Shuffle(setup.Deck, rng),
                 DiscardPile: new List<CardInstance>(),
-                PlayerTools: setup.Tools);
+                PlayerTools: setup.Tools)
+            {
+                Items = setup.Items,
+                TicksAtTurnEnd = setup.TicksAtTurnEnd,
+            };
 
             var events = new List<BattleEvent>();
             for (int i = 0; i < units.Count; i++)
@@ -183,13 +188,14 @@ namespace BattleCore
             state = RecordPlayed(state, Actor.Player, 0, def.Attribute);
             state = state with { PlayerHistory = state.History.WithCard(def.Attribute).WithMasteryPlay(mastery) };
 
-            // §4: a stance card goes to the exile pile and is not drawn again this battle; every
-            // other card goes to the discard pile once it has resolved.
+            // §4: a stance card goes to the exile pile with every copy of it still in the draw and discard piles, so
+            // it is not drawn again this battle; every other card goes to the discard pile once it has resolved.
             if (Cards.IsStanceCard(def))
             {
                 var exile = new List<CardInstance>(state.Exiled) { card };
                 state = state with { ExilePile = exile };
                 events.Add(new CardExiled(Actor.Player, card));
+                state = ExileCopies(state, events);
             }
             else
             {
@@ -276,6 +282,7 @@ namespace BattleCore
             // Step 8: the whole hand goes. Nothing is kept (§17.6 F2). playedAttributes and a 追撃
             // that found no attack face go with it (§17.6 F7).
             int discarded = state.Hand.Count;
+            state = ExileHeldCopies(state, events);
             var (emptyHand, discardPile) = Cards.DiscardHand(state.Hand, state.DiscardPile);
             state = state with
             {
@@ -284,10 +291,18 @@ namespace BattleCore
                 Player = state.Player with { Played = null, Moved = false, LastMove = 0, FollowUp = 0, FreeStep = false },
             };
             events.Add(new HandDiscarded(Actor.Player, discarded));
+            if (state.TicksAtTurnEnd)
+            {
+                state = BleedAll(state, events);
+                if (state.Result != GameResult.Ongoing) return new StepResult(state, events);
+                state = TickWords(state, Actor.Player, 0, k => !Statuses.IsOwn(k), events);
+            }
             events.Add(new TurnEnded(Actor.Player, state.Turn));
 
             // Steps 9-12, enemy by enemy in definition order (§9, §7.4).
-            for (int i = 0; i < state.Enemies.Count; i++)
+            // A parasite that comes out here behind the others waits for the next phase (§7.5).
+            int acting = state.Enemies.Count;
+            for (int i = 0; i < acting; i++)
             {
                 if (!state.Enemies[i].Alive) continue;
                 state = EnemyPhase(state, i, rng, events);
@@ -328,7 +343,16 @@ namespace BattleCore
             }
             else
             {
-                state = Execute(state, unit, action, rng, events, out bool fell);
+                bool fell = false;
+                if (enemy.Body.Stalled)
+                {
+                    state = state.WithEnemy(unit, enemy.Body with { Stalled = false });
+                    events.Add(new ActionStalled(Actor.Enemy, enemy.Omen!) { Unit = unit });
+                }
+                else
+                {
+                    state = Execute(state, unit, action, rng, events, out fell);
+                }
                 if (fell) return AfterOwnFall(state, unit, events);
 
                 // roster §1.3 (#189), §17.6 F11 (#50): an elite or a boss takes a second action. The
@@ -340,7 +364,7 @@ namespace BattleCore
                     var skip = new List<string>(state.Enemies[unit].Spent) { action.Id };
                     skip.AddRange(EnemyAi.Barred(
                         enemy.Def, state.Player.Statuses, beforeFoeTurn: false, active: active, warded: state.Tools.WardedStacks,
-                        self: state.Enemies[unit].Body.Statuses));
+                        self: state.Enemies[unit].Body.Statuses, alone: AllyOf(state, unit) < 0));
                     skip.AddRange(EnemyAi.RanBefore(enemy.Def, state.Enemies[unit].PreviousPhaseActions, active));
                     var second = EnemyAi.ChooseAction(enemy.Def, state.GapTo(unit), state.Enemies[unit].Body.Stamina, skip, active);
                     state = RevisePlan(state, unit, EnemyAi.OmenOf(second), events);
@@ -355,7 +379,8 @@ namespace BattleCore
             // The stance's turn-end effect, then 構え, which works for the enemy too (roster §1.2).
             state = StanceAtTurnEnd(state, Actor.Enemy, unit, events);
             state = CheckReserve(state, Actor.Enemy, unit, events);
-            state = state.WithEnemy(unit, state.Enemies[unit].Body with { Played = null, Moved = false, LastMove = 0, FollowUp = 0 });
+            state = state.WithEnemy(unit, state.Enemies[unit].Body with { Played = null, Moved = false, LastMove = 0, FollowUp = 0, Dulled = 0, Stalled = false, ReachCut = 0 });
+            if (state.TicksAtTurnEnd) state = TickWords(state, Actor.Enemy, unit, k => !Statuses.IsOwn(k), events);
 
             // Step 11.
             state = CheckDefeat(state, Actor.Enemy, unit, events);
@@ -375,7 +400,7 @@ namespace BattleCore
         }
 
         /// <summary>
-        /// The acting enemy fell to its own blow's return (見切り): the phase ends there. #962: a host
+        /// The acting enemy fell to its own blow's return (見切り) or its own blast (<see cref="EnemyActionDef.SelfDestruct"/>): the phase ends there. #962: a host
         /// lets its parasite out, which acts from the next phase.
         /// </summary>
         private static BattleState AfterOwnFall(BattleState state, int unit, List<BattleEvent> events)
@@ -386,14 +411,20 @@ namespace BattleCore
 
         /// <summary>
         /// §9 step 10 for one action of an enemy. Fell is true when the enemy went down to its own
-        /// blow's return (見切り): the phase ends there. A stance action is spent (roster §1.2).
+        /// blow's return (見切り) or its own blast: the phase ends there. A stance action is spent (roster §1.2).
         /// </summary>
         private static BattleState Execute(BattleState state, int unit, EnemyActionDef action, IRng rng, List<BattleEvent> events, out bool fell)
         {
             events.Add(new ActionExecuted(Actor.Enemy, action, state.GapTo(unit)) { Unit = unit });
             var context = EnemyContext(state, unit, action);
             var source = ActionSource(action, EnemyAi.FaceAt(action, state.GapTo(unit)));
-            state = Resolve(state, new Play(Actor.Enemy, unit, Array.Empty<int>(), source, context), rng, events);
+            state = Resolve(state, new Play(Actor.Enemy, unit, Array.Empty<int>(), source, context) { Receiver = action.ForAlly ? AllyOf(state, unit) : unit }, rng, events);
+            if (action.SelfDestruct && state.Enemies[unit].Alive && !Combat.IsDefeated(state.Player.Hp))
+            {
+                state = state.WithEnemy(unit, state.Enemies[unit].Body with { Hp = 0 });
+                events.Add(new SelfDestructed(Actor.Enemy, action.Id) { Unit = unit });
+                state = OnFall(state, Actor.Enemy, unit, events, out _);
+            }
             fell = !state.Enemies[unit].Alive;
             var taken = new List<string>(state.Enemies[unit].ExecutedActions) { action.Id };
             var thisPhase = new List<string>(state.Enemies[unit].ThisPhaseActions) { action.Id };
@@ -408,6 +439,36 @@ namespace BattleCore
         }
 
         // ---- Shared pieces ----
+
+        /// <summary>§4: whether a copy of this stance card was played this battle.</summary>
+        private static bool IsSpentStance(BattleState state, CardInstance card) =>
+            Cards.IsStanceCard(card.Def) && state.Exiled.Any(e => string.Equals(e.Def.Id, card.Def.Id, StringComparison.Ordinal));
+
+        /// <summary>§4: the copies of a played stance card leave the draw and discard piles for the exile pile.</summary>
+        private static BattleState ExileCopies(BattleState state, List<BattleEvent> events)
+        {
+            var copies = state.DrawPile.Concat(state.DiscardPile).Where(c => IsSpentStance(state, c)).ToList();
+            if (copies.Count == 0) return state;
+            foreach (var copy in copies) events.Add(new CardExiled(Actor.Player, copy));
+            return state with
+            {
+                DrawPile = state.DrawPile.Where(c => !IsSpentStance(state, c)).ToList(),
+                DiscardPile = state.DiscardPile.Where(c => !IsSpentStance(state, c)).ToList(),
+                ExilePile = state.Exiled.Concat(copies).ToList(),
+            };
+        }
+
+        /// <summary>
+        /// §4: a copy that was in the hand beside the played one can still be played this turn, which is how one stance
+        /// stacks; left unplayed, it goes to the exile pile with the hand.
+        /// </summary>
+        private static BattleState ExileHeldCopies(BattleState state, List<BattleEvent> events)
+        {
+            var copies = state.Hand.Where(c => IsSpentStance(state, c)).ToList();
+            if (copies.Count == 0) return state;
+            foreach (var copy in copies) events.Add(new CardExiled(Actor.Player, copy));
+            return state with { Hand = state.Hand.Where(c => !copies.Contains(c)).ToList(), ExilePile = state.Exiled.Concat(copies).ToList() };
+        }
 
         private static BattleState DrawCards(BattleState state, int count, IRng rng, List<BattleEvent> events)
         {

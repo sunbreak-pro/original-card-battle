@@ -103,9 +103,37 @@ namespace Trial.Battle
         private RectTransform _root;
         private readonly List<HazeEl> _hazes = new List<HazeEl>();
         private readonly List<SpeckSet> _specks = new List<SpeckSet>();
+        private RawImage _art;
+        private BoxGraphic _dark;
+        private Rect _wholeArt;
         private float _hazeShare = 1f;
         private bool _drawnStill;
         private Action _off;
+
+        /// <summary>A 精鋭 is fought in a darker, violet air (battle-visual-v1.md §4.15).</summary>
+        private const string EliteShadeCss = "background: rgba(12,7,26,.34);";
+
+        // The boss's fight on layer 1 (battle-visual-v1.md §4.16): mist low over the ground until it is beaten, then light from
+        // above; round a boss that came on the last night the specks are red and the daylight drawn in code is faint (the night itself
+        // is the picture's).
+        private const string MistCss = "background: linear-gradient(180deg, rgba(190,214,190,0) 26%, rgba(190,214,190,.34) 52%, rgba(190,214,190,.1) 80%, rgba(190,214,190,0));";
+        private const float NightHaze = .25f;
+        private static readonly global::Backdrop.Rgba RedSpeck = global::Backdrop.Rgba.Hex("#ff5a3c", .9f);
+        private static readonly Haze Dawn = new Haze { Shape = HazeShape.Shafts, Color = global::Backdrop.Rgba.Hex("#fffbd8", .5f), X = .5f, Size = .075f, Count = 5, Angle = 9f };
+
+        private BoxGraphic _mist;
+        private readonly List<VectorGraphic> _dawn = new List<VectorGraphic>();
+
+        private bool BossAir => _env != null && _env.NodeKind == BattleNodeKind.Boss && Spec != null && Spec.Layer == 1;
+        private bool NightAir => BossAir && _env.Raging;
+
+        /// <summary>The air of the boss's fight goes, t 0..1: the mist out, the light in.</summary>
+        public void ClearAir(float t)
+        {
+            if (!_root) return;
+            if (_mist) _mist.Opacity = 1f - t;
+            foreach (VectorGraphic shaft in _dawn) if (shaft) shaft.Opacity = t;
+        }
 
         private BattleBackdrop(BattleViewEnv env, int layerNo)
         {
@@ -144,7 +172,9 @@ namespace Trial.Battle
             // ---- the layer's art, or while it has none the far view (Unity additions of 2026-11-03, こうだいさん's
             // requests: a far view drawn in code, and a slot for the painted art, #858; the JS has neither) ----
             // A group that fails is logged like a spec that fails, and the backdrop draws on without the rest of the far view.
-            bool hasArt = LayArt(_root, spec, _env != null && _env.NodeKind == BattleNodeKind.Boss);
+            _art = LayArt(_root, spec, _env != null && _env.NodeKind == BattleNodeKind.Boss, _env?.Night);
+            bool hasArt = _art;
+            if (hasArt) _wholeArt = _art.uvRect;
             if (BackdropArt.DrawsFarView(hasArt))
             {
                 try
@@ -158,11 +188,18 @@ namespace Trial.Battle
             NoFringe(GradientGraphic.Css(_root, EarthImage(spec.Layer, hasArt), 0f, EarthTop, W, EarthH, false, "ocbg-battle-earth"));
 
             // ---- the hazes, each with its own breath (BackdropMotion.FlickerAlpha), dimmed over art ----
-            _hazeShare = BackdropArt.HazeShare(hasArt);
+            _hazeShare = NightAir ? BackdropArt.HazeShare(spec.Layer, hasArt, null) * NightHaze : BackdropArt.HazeShare(spec.Layer, hasArt, _env?.Night);
             foreach (Haze haze in spec.Hazes ?? Array.Empty<Haze>())
             {
                 if (haze == null) continue;
                 foreach (VectorGraphic el in HazeElements(_root, haze)) _hazes.Add(new HazeEl { El = el, Haze = haze });
+            }
+
+            if (BossAir)
+            {
+                _mist = BoxGraphic.Make(_root, MistCss, 0f, 0f, W, H, "ocbg-battle-mist");
+                _dawn.AddRange(HazeElements(_root, Dawn));
+                ClearAir(0f);
             }
 
             // ---- the specks (BackdropMotion.MoteAt / MoteAlpha) ----
@@ -172,7 +209,8 @@ namespace Trial.Battle
             {
                 var set = new SpeckSet { Motes = m };
                 float size = m.SizePx;
-                string image = "radial-gradient(closest-side, " + RgbaCss(m.Color) + ", " + RgbaCss(m.Color, 0.6f) + " 60%, transparent)";
+                global::Backdrop.Rgba speck = NightAir ? RedSpeck : m.Color;
+                string image = "radial-gradient(closest-side, " + RgbaCss(speck) + ", " + RgbaCss(speck, 0.6f) + " 60%, transparent)";
                 for (int i = 0; i < m.Count; i++)
                 {
                     // .ocbg-battle-mote: border-radius 50%, margin −size/2 (the transform places its middle)
@@ -184,20 +222,47 @@ namespace Trial.Battle
 
             // ---- the horizon (layout.md: y 556) ----
             BoxGraphic.Make(_root, HorizonCss, 0f, HorizonTop, W, 1f, "ocbg-battle-horizon");
+            if (_env != null && _env.NodeKind == BattleNodeKind.Elite) BoxGraphic.Make(_root, EliteShadeCss, 0f, 0f, W, H, "ocbg-battle-elite-shade");
         }
 
         /// <summary>
         /// The layer's painted art (Resources/Backdrops/layer-n, the path the old battle screen reads too) over the whole
-        /// stage, cropped to fill it, or in a boss fight the layer's boss art where there is one; false while the layer has none. The earth, the hazes and the specks go on top of it.
+        /// stage, cropped to fill it, or the boss fight's or the hour's own where there is one (BackdropArt.BattlePaths); null while the layer has none. The earth, the hazes and the specks go on top of it.
         /// </summary>
-        private static bool LayArt(RectTransform root, LayerBackdrop spec, bool boss)
+        private static RawImage LayArt(RectTransform root, LayerBackdrop spec, bool boss, bool? night)
         {
-            Sprite art = boss ? ArtImage.Load(BackdropArt.BossResourcePath(spec.Layer)) : null;
-            if (!art) art = ArtImage.Load(BackdropArt.ResourcePath(spec.Layer));
-            if (!art) return false;
+            Sprite art = null;
+            foreach (string path in BackdropArt.BattlePaths(spec.Layer, boss, night))
+            {
+                art = ArtImage.Load(path);
+                if (art) break;
+            }
+            if (!art) return null;
             ArtCrop c = BackdropArt.Cover(art.rect.width, art.rect.height, W, H);
-            return ArtImage.Lay(root, art, 0f, 0f, W, H, c.X, c.Y, c.W, c.H, "ocbg-battle-art") != null;
+            return ArtImage.Lay(root, art, 0f, 0f, W, H, c.X, c.Y, c.W, c.H, "ocbg-battle-art");
         }
+
+        /// <summary>
+        /// Lays the art as a camera `near` times nearer sees it (BattleCamera). The sky, the hazes and the specks drawn in code
+        /// stay: they are light and air, with nothing in them to measure a distance by.
+        /// </summary>
+        public void SetNear(float near)
+        {
+            if (!_art) return;
+            ArtCrop c = BackdropArt.Nearer(new ArtCrop(_wholeArt.x, _wholeArt.y, _wholeArt.width, _wholeArt.height), near, L.FeetY / L.H);
+            _art.uvRect = new Rect(c.X, c.Y, c.W, c.H);
+        }
+
+        /// <summary>The backdrop alone as the shot of a 派生技 has it: darkened under the figures.</summary>
+        public void Darken(float alpha)
+        {
+            if (!_root) return;
+            if (alpha > 0f && !_dark) _dark = BoxGraphic.Make(_root, "background: #04070a", 0f, 0f, W, H, "ocbg-battle-dark");
+            if (_dark) _dark.Opacity = alpha;
+        }
+
+        /// <summary>The whole backdrop, for the one who moves it.</summary>
+        public UiNode Node => _root ? UiNode.Of(_root) : null;
 
         /// <summary>A full-width fill: no anti-aliased fringe (CSS draws a pixel-aligned box edge hard).</summary>
         private static void NoFringe(GradientGraphic g)
@@ -265,6 +330,7 @@ namespace Trial.Battle
             _root = null;
             _hazes.Clear();
             _specks.Clear();
+            _dawn.Clear();
         }
 
         // ---- the hazes ---------------------------------------------------------------------------------------

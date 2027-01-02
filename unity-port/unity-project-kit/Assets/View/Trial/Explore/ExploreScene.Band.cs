@@ -35,10 +35,10 @@ namespace Trial.Explore
         /// <summary>The shared header (z 7, where the JS's band stood).</summary>
         private HeaderBar TopHeader;
 
-        /// <summary>The header's buttons that open something from here (the speed is the battle's).</summary>
+        /// <summary>The header's buttons that open something from here.</summary>
         private static readonly HeaderButtonKind[] HeaderButtons =
         {
-            HeaderButtonKind.OwnedCards, HeaderButtonKind.Journal, HeaderButtonKind.Settings,
+            HeaderButtonKind.OwnedCards, HeaderButtonKind.Techniques, HeaderButtonKind.Journal, HeaderButtonKind.Settings,
         };
 
         /// <summary>
@@ -47,9 +47,18 @@ namespace Trial.Explore
         /// </summary>
         private void BuildHeader()
         {
+            if (Reading)
+            {
+                TopHeader = HeaderBar.Create(Root, Ctx.Reading.Header, new HeaderActions { OnMap = CloseReading }, buttonsInset: Ctx.Reading.ButtonsInset);
+                UiNode.Of(TopHeader.Root).Z = ExploreStyle.ZBand;
+                return;
+            }
             TopHeader = HeaderBar.Create(Root, HeaderOf(Session.Screen()), new HeaderActions
             {
                 OnOwnedCards = () => OpenOverlay(ExploreOverlayKind.Cards).Forget(),
+                OnPack = () => OpenOverlay(ExploreOverlayKind.Pack).Forget(),
+                OnItem = UseConsumable,
+                OnTechniques = OpenTechniques,
                 OnJournal = () => OpenOverlay(ExploreOverlayKind.Journal).Forget(),
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings).Forget(),
             });
@@ -67,19 +76,21 @@ namespace Trial.Explore
         /// the deck each battle is shuffled from, counted in copies as the table counts it, so the count goes on from where the table left it.
         /// </summary>
         private HeaderContent HeaderOf(ExplorationScreen s) => HeaderContent.ForExplore(s.LayerTitle,
-            HeaderCalendar.Of(s.DaysLeft, s.CalendarFrozen, s.CalendarNote), s.Hp, s.MaxHp, s.Stamina, s.MaxStamina,
-            Expedition.Deck.Count, s.CanOpenCards, s.CanOpenSettings);
+            HeaderCalendar.Of(s), s.Hp, s.MaxHp, s.Stamina, s.MaxStamina,
+            Expedition.Deck.Count, s.CanOpenCards, s.CanOpenSettings, Expedition.FightsWithCommands)
+            .WithLight(Expedition.FightsWithCommands ? HeaderBand.LightOf(Expedition.Raw.TechniqueRecord.Dream) : (HeaderFigure?)null);
 
         // js: scenes/explore/ExploreScene.js:752
         /// <summary>drawBand(): the header again from Screen, through the setters of what changed.</summary>
         private void DrawHeader()
         {
-            if (Screen == null || TopHeader == null || !TopHeader.Root) return;
+            if (Reading || Screen == null || TopHeader == null || !TopHeader.Root) return;
             HeaderContent want = HeaderOf(Screen), shown = TopHeader.Content;
             if (want.PlaceName != shown.PlaceName || want.PlaceArt != shown.PlaceArt) TopHeader.SetPlace(want.PlaceName, want.PlaceArt);
             if (!SameCalendar(want.Calendar, shown.Calendar)) TopHeader.SetCalendar(want.Calendar);
             if (want.Hp != shown.Hp || want.MaxHp != shown.MaxHp) TopHeader.SetHp(want.Hp, want.MaxHp);
             if (want.Stamina != shown.Stamina || want.MaxStamina != shown.MaxStamina) TopHeader.SetStamina(want.Stamina, want.MaxStamina);
+            if (want.Light?.Text != shown.Light?.Text) TopHeader.SetLight(want.Light);
             if (want.DeckCount != shown.DeckCount) TopHeader.SetDeckCount(want.DeckCount);
             foreach (HeaderButtonKind kind in HeaderButtons)
             {
@@ -89,10 +100,11 @@ namespace Trial.Explore
             // js: scenes/explore/ExploreScene.js:897 syncMarks(): what is left of it is the carried slots' held look (the
             // JS also enabled the 訓練の刻み button here; the header has none)
             SyncHeld();
+            HeaderShelf.Refresh();
         }
 
         private static bool SameCalendar(HeaderCalendar a, HeaderCalendar b) =>
-            ReferenceEquals(a, b) || a != null && b != null && a.DaysLeft == b.DaysLeft && a.Frozen == b.Frozen && a.ShownNote == b.ShownNote;
+            ReferenceEquals(a, b) || a != null && b != null && a.Figure.Text == b.Figure.Text && a.Picture == b.Picture && a.NextPicture == b.NextPicture && a.Frozen == b.Frozen && a.ShownNote == b.ShownNote;
 
         // js: scenes/explore/ExploreScene.js:903
         /// <summary>
@@ -102,6 +114,7 @@ namespace Trial.Explore
         private void SyncEndLife()
         {
             if (Screen == null || EndLifeBtn == null) return;
+            DrawLantern();
             SetDisabled(EndLifeBtn, !Screen.CanEndLife || Busy || ConfirmOpen || (Plate != null && Plate.Kind != ExploreStyle.PlateScreen));
         }
 

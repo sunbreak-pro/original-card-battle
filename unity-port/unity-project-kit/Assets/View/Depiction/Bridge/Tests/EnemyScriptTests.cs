@@ -35,6 +35,23 @@ namespace Depiction.Bridge.Tests
             Assert.That(source.Frame.Enemy.Statuses.Select(c => c.Label), Has.None.StartsWith("構え・"), "and is not among its chips");
         }
 
+        [Test]
+        public void AfterTheBolt_TheCrossbowStandsEmpty_UntilItIsLoaded()
+        {
+            EnemyDef hunter = Enemies.CrossbowHunter;
+            var source = new CoreBattleSource(new BattleSetup(hunter, PrototypeDeck.Build(), CellsFor(hunter)), 1);
+            source.AdvanceAuto();
+            var acts = new List<string>();
+            Assert.That(source.Frame.Enemies[0].Unloaded, Is.False);
+            for (int turn = 0; turn < 2; turn++)
+            {
+                var events = new List<DepictionEvent> { source.EndTurn() };
+                while (!source.WaitingForPlayer && !source.Finished) events.Add(source.AdvanceAuto());
+                acts.AddRange(events.Where(e => e.ActionId != "").Select(e => e.ActionId + ":" + e.After.Enemies[0].Unloaded));
+            }
+            Assert.That(acts, Is.EqualTo(new[] { "bolt:True", "load:False" }));
+        }
+
         [TestCaseSource(nameof(AllIds))]
         public void AgainstEachEnemy_EveryEventFitsTheBudget_AndTheScreenAgreesWithTheCore(string id)
         {

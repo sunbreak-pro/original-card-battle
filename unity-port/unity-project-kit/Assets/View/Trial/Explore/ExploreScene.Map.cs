@@ -50,7 +50,7 @@ namespace Trial.Explore
         private const string TrailFadingCss = "opacity: 0;";
 
         /// <summary>The trail on the journal's page: a dark line round it, so that the amber stands out.</summary>
-        private string TrailLook => Pictures == null ? TrailCss : TrailCss + " filter: drop-shadow(0 0 3px " + MapArt.Edge + ");";
+        private string TrailLook => Pictures == null ? TrailCss : TrailCss + " stroke-width: 3.5; filter: drop-shadow(0 0 3px " + MapArt.Edge + ");";
 
         /// <summary>explore.css:103 .ocbg-explore-sel.</summary>
         private const string SelCss = "position: absolute; left: 0; top: 0; opacity: 0; transition: transform 160ms cubic-bezier(.22,.61,.36,1), opacity 160ms; pointer-events: none;";
@@ -144,6 +144,29 @@ namespace Trial.Explore
         /// <summary>The journal's page over the stage (empty without pictures).</summary>
         private RectTransform GroundLayer;
 
+        /// <summary>Everything that stands on the map; the view moves and enlarges it as one (MapCamera).</summary>
+        private RectTransform World;
+
+        private UiNode WorldNode;
+
+        /// <summary>The page round the trees (empty without pictures).</summary>
+        private RectTransform FrameLayer;
+
+        private OcbgButton ZoomBtn;
+
+        /// <summary>The player sees the part round them (the way a wood opens), not the whole wood.</summary>
+        private bool Near = true;
+
+        /// <summary>The view the map is in or on its way to, the one drawn now, and which of the moves is the latest.</summary>
+        private MapView View = MapView.Whole, Shown = MapView.Whole;
+
+        private int ViewMoves;
+
+        /// <summary>What lies on the shut paths of a wood, and how many of them are drawn.</summary>
+        private RectTransform BlocksLayer;
+
+        private int BlocksDrawn;
+
         /// <summary>The walker's and the selection frame's sizes for the map on screen.</summary>
         private MarkSize Marks = MarkSize.Of(MapLayout.Full);
 
@@ -187,11 +210,13 @@ namespace Trial.Explore
 
         private float SelHOf(NodePanel n) => StrataSize == null ? MapSize.SelH : StrataSize.SelH(n.Kind) - StrataSize.Height(n.Kind) + 2f * HalfHOf(n);
 
-        /// <summary>A chamber's width: a drawn room is round.</summary>
-        private float FaceWOf(NodePanel n) => Pictures != null ? MapArt.Round(StrataSize.Height(n.Kind)) : StrataSize.Width(n.Kind);
+        /// <summary>A chamber's width, or a landmark's or an arrow's target.</summary>
+        private float FaceWOf(NodePanel n) => Pictures != null ? TargetOf(n) : StrataSize.Width(n.Kind);
+
+        private static float TargetOf(NodePanel n) => n.Way.HasValue ? WildLook.WayTarget : WildLook.Target(n.Kind);
 
         private float HalfHOf(NodePanel n) => StrataSize == null ? MapSize.Node / 2f
-            : (Pictures != null ? MapArt.Round(StrataSize.Height(n.Kind)) : StrataSize.Height(n.Kind)) / 2f;
+            : (Pictures != null ? TargetOf(n) : StrataSize.Height(n.Kind)) / 2f;
 
         // js: scenes/explore/ExploreScene.js:252
         /// <summary>
@@ -200,16 +225,25 @@ namespace Trial.Explore
         /// </summary>
         private void BuildMapLayer()
         {
-            GroundLayer = Ui.Div(MapLayer, "ocbg-explore-ground", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
+            World = Ui.Div(MapLayer, "ocbg-explore-world", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
+            WorldNode = UiNode.Of(World).SetOrigin(0f, 0f);
+            // between the nodes the wheel finds nothing to land on without this
+            RectTransform between = Ui.Div(World, "ocbg-explore-wheel", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
+            Hit.Area(between);
+            UiNode.Of(between).PointerEvents = PointerEvents.Auto;
+            MapWheel.On(MapLayer).Turned += towardNear => SetNear(towardNear);
+            GroundLayer = Ui.Div(World, "ocbg-explore-ground", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
             UiNode.Of(GroundLayer).PointerEvents = PointerEvents.None;
 
             // the lamp's pool of light on the ground where the player stands (world-v1 §3 rule 4: amber is where the player is)
-            BoxGraphic pool = BoxGraphic.Make(MapLayer, PoolCss, 0f, 0f, PoolW, PoolH, "ocbg-explore-pool");
+            BoxGraphic pool = BoxGraphic.Make(World, PoolCss, 0f, 0f, PoolW, PoolH, "ocbg-explore-pool");
             Pool = pool.rectTransform;
             PoolNode = UiNode.Of(Pool);
 
-            EdgesLayer = Ui.Div(MapLayer, "ocbg-explore-edges", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
-            NodesLayer = Ui.Div(MapLayer, "ocbg-explore-nodes", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
+            EdgesLayer = Ui.Div(World, "ocbg-explore-edges", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
+            BlocksLayer = Ui.Div(World, "ocbg-explore-blocks", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
+            UiNode.Of(BlocksLayer).PointerEvents = PointerEvents.None;
+            NodesLayer = Ui.Div(World, "ocbg-explore-nodes", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
 
             // the depth column (a strata map's; empty until one is built), under the marks
             DepthLayer = Ui.Div(MapLayer, "ocbg-explore-depth", StrataLayout.DepthX, StrataLayout.DepthY, StrataLayout.DepthW,
@@ -219,19 +253,32 @@ namespace Trial.Explore
             // the selection frame (opacity 0 until a node is pinned; hidden while a step runs)
             SelDrawnW = MapSize.SelW;
             SelDrawnH = MapSize.SelH;
-            SelFrame = Ui.Div(MapLayer, "ocbg-explore-sel", 0f, 0f, SelDrawnW, SelDrawnH);
+            SelFrame = Ui.Div(World, "ocbg-explore-sel", 0f, 0f, SelDrawnW, SelDrawnH);
             DrawSelFrame();
             SelStates = CssStates.Of(SelFrame).Base(SelCss).State(".is-on", SelOnCss);
             SelStates.Apply(instant: true);
             WatchRootClass(".is-busy", SelStates, SelBusyCss);
 
             // the walker: glow (breathing) and the disc with the person
-            Walker = Ui.Div(MapLayer, "ocbg-explore-walker", 0f, 0f, Marks.WalkerBox, Marks.WalkerBox);
+            Walker = Ui.Div(World, "ocbg-explore-walker", 0f, 0f, Marks.WalkerBox, Marks.WalkerBox);
             WalkerNode = UiNode.Of(Walker);
             WalkerNode.Z = WalkerZ;
             DrawWalker();
             WalkerStates = CssStates.Of(Walker).Base(WalkerCss(Marks.WalkerBox) + WalkerTransitionCss).State(".is-leaping", WalkerLeapingCss);
             WalkerStates.Apply(instant: true);
+
+            // the journal's page round the trees lies still over what moves
+            FrameLayer = Ui.Div(MapLayer, "ocbg-explore-frame", 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH);
+            UiNode.Of(FrameLayer).PointerEvents = PointerEvents.None;
+
+            ZoomBtn = OcbgButton.Make(Root, WildText.SeeWhole, false, false, "ocbg-explore-zoom");
+            ZoomBtn.States.State(".ocbg-explore-zoom", ExploreStyle.ZoomCss, true);
+            ZoomBtn.States.Apply(instant: true);
+            ZoomBtn.SetBox(ExploreStyle.ZoomX, ExploreStyle.ZoomY, ExploreStyle.ZoomW, ExploreStyle.ZoomH);
+            ZoomBtn.Node.Z = ExploreStyle.ZZoom;
+            ZoomBtn.Click += () => SetNear(!Near);
+            ZoomBtn.Node.Visible = false;
+            AddFocus(ZoomBtn);
 
             // explore.css:371 .ocbg-explore.is-interlude .ocbg-explore-node { pointer-events: none; }
             WatchRootClass(".is-interlude", on =>
@@ -314,6 +361,12 @@ namespace Trial.Explore
         /// <summary>nodePos(n): the node's centre in stage px.</summary>
         private Vector2 NodePos(NodePanel n) => new Vector2(ExploreStyle.NodeX(n.X), ExploreStyle.NodeY(n.Y));
 
+        /// <summary>Where the node is drawn and pressed: its place, or the arrow toward it while a wood does not show it yet.</summary>
+        private Vector2 SpotPos(NodePanel n) => new Vector2(ExploreStyle.NodeX(n.SpotX), ExploreStyle.NodeY(n.SpotY));
+
+        /// <summary>The map shows the node, or the way toward it.</summary>
+        private static bool OnMap(NodePanel n) => n.Seen || n.Way.HasValue;
+
         // js: scenes/explore/ExploreScene.js:417
         /// <summary>
         /// The walker at node centre (x, y). `perch` 1 stands it on the node's top edge, 0 puts it on the edge line itself
@@ -368,9 +421,18 @@ namespace Trial.Explore
             NodeEls.Clear();
             EdgeEls.Clear();
             Pictures = strata ? MapPictures.Of(scr) : null;
+            Ui.Clear(BlocksLayer);
+            BlocksDrawn = 0;
             Ui.Clear(GroundLayer);
+            Ui.Clear(FrameLayer);
             if (Pictures != null)
+            {
                 MapPicture.Lay(GroundLayer, Pictures.Ground, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "ground");
+                MapPicture.Beside(GroundLayer, Pictures.Ground, ExploreStyle.StageW, ExploreStyle.StageH, scr.Art.Turned);
+                MapPicture.Lay(FrameLayer, Pictures.Frame, 0f, 0f, ExploreStyle.StageW, ExploreStyle.StageH, "frame");
+            }
+            Near = !Reading;
+            FollowWalker(scr, true);
             Trail = null; // went with the edges (textContent = '')
             TrailLine = null;
             TrailStates = null;
@@ -386,11 +448,7 @@ namespace Trial.Explore
                 ExploreEdgeView rec;
                 if (strata)
                 {
-                    // a tunnel runs from the upper chamber's floor down to the lower one's ceiling
-                    NodePanel up = na.Row <= nb.Row ? na : nb, down = ReferenceEquals(up, na) ? nb : na;
-                    Vector2 pu = NodePos(up), pd = NodePos(down);
-                    Tunnel t = StrataSize.TunnelBetween(new MapPoint(pu.x, pu.y), up.Kind, new MapPoint(pd.x, pd.y), down.Kind);
-                    rec = ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours, Pictures != null);
+                    rec = MakeTunnel(e, na, nb);
                 }
                 else
                 {
@@ -429,15 +487,7 @@ namespace Trial.Explore
             bool interlude = HasRootClass(".is-interlude");
             foreach (NodePanel n in scr.Nodes)
             {
-                Vector2 p = NodePos(n);
-                ExploreNodeView rec = strata
-                    ? ExploreNodeView.MakeChamber(NodesLayer, n, StrataSize, StrataColours, p.x, p.y, Pictures?.Room(n))
-                    : ExploreNodeView.Make(NodesLayer, n, MapSize, p.x - MapSize.Node / 2f, p.y - MapSize.Node / 2f);
-                int id = n.Id;
-                rec.Hit.Enter += _ => OnHover(id, true);
-                rec.Hit.Exit += _ => OnHover(id, false);
-                rec.Hit.Click += _ => OnNodeClick(id);
-                if (interlude) rec.SetPointerEvents(false);
+                ExploreNodeView rec = AddNode(n, interlude);
                 if (enter)
                 {
                     UiNode el = UiNode.Of(rec.El);
@@ -458,8 +508,35 @@ namespace Trial.Explore
                         });
                     });
                 }
-                NodeEls[n.Id] = rec;
             }
+        }
+
+        /// <summary>The edge of a strata map: a wood's own path, or a tunnel from the upper chamber's floor down to the lower one's ceiling.</summary>
+        private ExploreEdgeView MakeTunnel(EdgeLine e, NodePanel na, NodePanel nb)
+        {
+            NodePanel up = na.Row <= nb.Row ? na : nb, down = ReferenceEquals(up, na) ? nb : na;
+            Vector2 pu = NodePos(up), pd = NodePos(down);
+            Tunnel t = e.Path ?? StrataSize.TunnelBetween(new MapPoint(pu.x, pu.y), up.Kind, new MapPoint(pd.x, pd.y), down.Kind);
+            return ExploreEdgeView.MakeTunnel(EdgesLayer, e, t, StrataSize, StrataColours, Pictures?.Inks);
+        }
+
+        /// <summary>One node of the map on screen, with its pointer handlers.</summary>
+        private ExploreNodeView AddNode(NodePanel n, bool interlude)
+        {
+            Vector2 p = SpotPos(n);
+            ExploreNodeView rec = !OnMap(n) ? ExploreNodeView.MakeHidden(NodesLayer, n, StrataColours, p.x, p.y)
+                : Pictures != null && n.Way.HasValue ? ExploreNodeView.MakeWay(NodesLayer, n, StrataColours, p.x, p.y, Pictures)
+                : Pictures != null ? ExploreNodeView.MakeLandmark(NodesLayer, n, StrataColours, p.x, p.y, Pictures)
+                : ShownLook == MapLook.Strata ? ExploreNodeView.MakeChamber(NodesLayer, n, StrataSize, StrataColours, p.x, p.y)
+                : ExploreNodeView.Make(NodesLayer, n, MapSize, p.x - MapSize.Node / 2f, p.y - MapSize.Node / 2f);
+            rec.Panel = n;
+            int id = n.Id;
+            rec.Hit.Enter += _ => OnHover(id, true);
+            rec.Hit.Exit += _ => OnHover(id, false);
+            rec.Hit.Click += _ => OnNodeClick(id);
+            if (interlude) rec.SetPointerEvents(false);
+            NodeEls[n.Id] = rec;
+            return rec;
         }
 
         // js: scenes/explore/ExploreScene.js:506
@@ -470,33 +547,56 @@ namespace Trial.Explore
             foreach (NodePanel n in scr.Nodes)
             {
                 if (!NodeEls.TryGetValue(n.Id, out ExploreNodeView rec) || !rec.Alive) continue;
+                if (!n.DrawnAs(rec.Panel))
+                {
+                    // a place of a wood came on the map, showed what it holds, or lies another way from here
+                    bool found = n.Seen && !rec.Panel.Seen;
+                    Ui.Remove(rec.El);
+                    rec = AddNode(n, HasRootClass(".is-interlude"));
+                    if (found) rec.Appear();
+                }
                 if (rec.Standing != n.Standing) rec.SetStanding(n, NodeIconColor(n));
-                rec.SetLive(scr.MapIsLive && !Busy);
+                rec.SetLive(Readable && !Busy);
                 rec.SetPinned(n.Id == Pinned);
                 // trial: while a 標の石 is aimed, the nodes it can land on are marked
                 rec.SetJump(scr.Aiming && scr.MapIsLive && !Busy && HasJump(n));
-                rec.SetBeckon(n.Beckons);
+                rec.SetBeckon(n.Beckons && !Reading);
                 rec.Commit();
             }
 
             var byKey = new Dictionary<string, ExploreEdgeView>(StringComparer.Ordinal);
-            foreach (ExploreEdgeView r in EdgeEls) byKey[EdgeKey(r.Edge.From, r.Edge.To)] = r;
+            foreach (ExploreEdgeView r in EdgeEls)
+            {
+                byKey[EdgeKey(r.Edge.From, r.Edge.To)] = r;
+                r.SetShown(false); // a path shut since the map was built is not among the screen's edges any more
+            }
             foreach (EdgeLine edge in scr.Edges)
             {
-                if (!byKey.TryGetValue(EdgeKey(edge.From, edge.To), out ExploreEdgeView rec) || !rec.Alive) continue;
                 NodePanel a = scr.Node(edge.From);
                 NodePanel b = scr.Node(edge.To);
                 if (a == null || b == null) continue;
+                if (!byKey.TryGetValue(EdgeKey(edge.From, edge.To), out ExploreEdgeView rec))
+                {
+                    // a wood gains ways after it was built: across to a scene, or where the player strayed
+                    if (edge.Path == null || ShownLook != MapLook.Strata) continue;
+                    rec = MakeTunnel(edge, a, b);
+                    EdgeEls.Add(rec);
+                }
+                if (!rec.Alive) continue;
+                rec.SetShown(edge.Shown);
                 bool lit = edge.Lit && scr.MapIsLive && !Busy && !scr.Aiming;
-                rec.SetClass(lit ? ExploreEdgeView.ClsLit : Walked(a.Standing) && Walked(b.Standing) ? ExploreEdgeView.ClsWalked : ExploreEdgeView.ClsNone);
+                rec.SetClass(lit ? ExploreEdgeView.ClsLit : Walked(a.Standing) && Walked(b.Standing) ? ExploreEdgeView.ClsWalked
+                    : edge.Path != null ? ExploreEdgeView.ClsKnown : ExploreEdgeView.ClsNone);
             }
+            DrawBlocks(scr);
+            FollowWalker(scr, false);
 
             NodePanel pn = scr.Node(Pinned);
             bool fresh = SelFresh;
             SelFresh = false;
             if (pn != null)
             {
-                Vector2 p = NodePos(pn);
+                Vector2 p = SpotPos(pn);
                 float sw = SelWOf(pn), sh = SelHOf(pn);
                 if (sw != SelDrawnW || sh != SelDrawnH) RedrawSelFrame(sw, sh);
                 // the frame sits SelAbove (18 px in the JS) over the node's top: it frames the node and its label (a
@@ -509,6 +609,79 @@ namespace Trial.Explore
             else SelStates.SetState(".is-on", false, false);
             // the frame drawn in the task that built it takes its first place and look at once
             SelStates.Apply(instant: fresh);
+        }
+
+        private void SetNear(bool near)
+        {
+            if (near == Near || Busy || Plate != null || !Readable || !IsWood(Screen)) return;
+            Near = near;
+            Sfx("uiClick");
+            FollowWalker(Screen, false);
+            DetailKey = ""; // the card beside a place moves with it
+            DrawDetail();
+        }
+
+        /// <summary>A wood's map (WildSheet's signs come with one): the only map with a near view.</summary>
+        private static bool IsWood(ExplorationScreen scr) => scr.Look == MapLook.Strata && scr.Signs != null;
+
+        /// <summary>Brings the map to the view the screen asks for: over MapCamera.MoveMs, or at once.</summary>
+        private void FollowWalker(ExplorationScreen scr, bool atOnce)
+        {
+            bool wood = IsWood(scr);
+            ZoomBtn.Node.Visible = wood && Readable;
+            ZoomBtn.Text = Near ? WildText.SeeWhole : WildText.SeeNear;
+            MapView to = wood ? MapCamera.Whole : MapView.Whole;
+            NodePanel here = scr.Node(scr.CurrentNodeId);
+            if (wood && Near && here != null)
+            {
+                var keep = new List<MapPoint>();
+                foreach (NodePanel n in scr.Nodes)
+                {
+                    if ((Reading ? n.Standing != NodeStanding.Reachable : n.Options.Count == 0) || !OnMap(n)) continue;
+                    Vector2 p = SpotPos(n);
+                    keep.Add(new MapPoint(p.x, p.y));
+                }
+                Vector2 at = NodePos(here);
+                to = MapCamera.Near(new MapPoint(at.x, at.y), keep);
+            }
+            if (!atOnce && to.Equals(View)) return;
+            View = to;
+            int move = ++ViewMoves;
+            float ms = atOnce ? 0f : Dur(MapCamera.MoveMs);
+            if (!(ms > 0f))
+            {
+                Show(to);
+                return;
+            }
+            MapView from = Shown;
+            Clock.Run(ms, Ease.Linear, (_, raw) =>
+            {
+                if (move == ViewMoves && World) Show(from.Toward(to, Ease.InOut(raw)));
+            });
+        }
+
+        /// <summary>The place stands in the window of the view the map is in.</summary>
+        private bool InSight(NodePanel n)
+        {
+            Vector2 p = SpotPos(n);
+            MapPoint at = View.ToStage(p.x, p.y);
+            return at.X >= MapCamera.Left && at.X <= MapCamera.Right && at.Y >= MapCamera.Top && at.Y <= MapCamera.Bottom;
+        }
+
+        private void Show(MapView v)
+        {
+            Shown = v;
+            WorldNode.SetTransform(v.X, v.Y, v.Scale, v.Scale, 0f);
+        }
+
+        /// <summary>The fallen rocks and trees: they stay as long as the wood does, so only new ones are laid.</summary>
+        private void DrawBlocks(ExplorationScreen scr)
+        {
+            if (Pictures == null || scr.Blocks.Count == BlocksDrawn) return;
+            Ui.Clear(BlocksLayer);
+            BlocksDrawn = scr.Blocks.Count;
+            foreach (BlockPanel b in scr.Blocks)
+                MapPicture.Lay(BlocksLayer, Pictures.Block(b.Shut.Block), b.At.X - WildLook.BlockW / 2f, b.At.Y - WildLook.BlockH / 2f, WildLook.BlockW, WildLook.BlockH, "ocbg-explore-block");
         }
 
         /// <summary>Walked: both ends were stood on (Current / Revisit / Resolved).</summary>
@@ -541,7 +714,7 @@ namespace Trial.Explore
         // js: scenes/explore/ExploreScene.js:556
         private void OnNodeClick(int id)
         {
-            if (Screen == null || !Screen.MapIsLive || Busy || Plate != null) return;
+            if (!Readable || Busy || Plate != null) return;
             NodePanel node = Screen.Node(id);
             if (node == null) return;
             // the entry whose battle waits starts it on the first press, wherever the selection stood (#1104)
@@ -569,13 +742,14 @@ namespace Trial.Explore
             if (Screen == null) return;
             NodePanel from = Screen.Node(Pinned) ?? Screen.Node(Screen.CurrentNodeId);
             if (from == null) return;
-            Vector2 p0 = NodePos(from);
+            Vector2 p0 = SpotPos(from);
             NodePanel best = null;
             float bestScore = float.PositiveInfinity;
             foreach (NodePanel n in Screen.Nodes)
             {
-                if (n.Id == from.Id) continue;
-                Vector2 p = NodePos(n);
+                if (IsWood(Screen) && n.Options.Count == 0 && !InSight(n)) continue;
+                if (n.Id == from.Id || !OnMap(n)) continue;
+                Vector2 p = SpotPos(n);
                 float vx = p.x - p0.x;
                 float vy = p.y - p0.y;
                 float along = vx * dx + vy * dy;
@@ -614,6 +788,15 @@ namespace Trial.Explore
             ExplorationScreen before = Screen;
             bool jump = opt.Jump; // trial: 標の石's jump (ExplorationSession.Jump)
             if (!(jump ? Session.Jump(node.Id, opt.Choice) : Session.Step(node.Id, opt.Choice))) return;
+            if (Session.DoorNode >= 0)
+            {
+                // the place turned out to be a 休息: the player stands at its door until its card is answered
+                Sfx("uiClick");
+                Pinned = Session.DoorNode;
+                Render();
+                if (Session.Strayed != null) StrayBanner();
+                return;
+            }
             if (Session.HasPendingStep)
             {
                 StepInfo = new ExploreStepInfo { Before = before, Node = node, Choice = opt.Choice, Jump = jump };
@@ -634,16 +817,21 @@ namespace Trial.Explore
             }
             // The step is in the session already: save it now, so a reload during the walk keeps it (tier1 R1-16).
             Persist();
+            NodePanel aimed = node;
+            bool fresh = aimed.Standing == NodeStanding.Reachable || jump;
+            // a wood may have led the step elsewhere than the player aimed
+            if (Session.State.CurrentNodeId != aimed.Id) node = Screen.Node(Session.State.CurrentNodeId) ?? aimed;
+            // what the place holds may have been drawn by the step itself (a wood): the panel before it says 未知
+            NodeKind kind = Session.State.Map.Node(node.Id).Kind;
             NodePanel fromNode = (before != null ? before.Node(before.CurrentNodeId) : null) ?? node;
             StepOption opt = null;
-            foreach (StepOption o in node.Options)
+            foreach (StepOption o in aimed.Options)
                 if (o.Choice == choice && o.Jump == jump) { opt = o; break; }
             if (opt == null)
-                foreach (StepOption o in node.Options)
+                foreach (StepOption o in aimed.Options)
                     if (o.Choice == choice) { opt = o; break; }
-            bool fresh = node.Standing == NodeStanding.Reachable || jump;
             StepForecast fc = opt?.Forecast;
-            if (fresh && node.Kind == NodeKind.Carving)
+            if (fresh && kind == NodeKind.Carving)
             {
                 // the carving names the layer: the lineage keeps it for the heirs after (the app's onCarving), saved with
                 // the step so a reload during the walk cannot leave the session's carving read and the lineage's not
@@ -663,8 +851,8 @@ namespace Trial.Explore
             // at most two sounds: the step, then one result (the calendar running out outranks the node's own; the
             // sound keeps the miasma death's name)
             string result = !fresh ? null
-                : node.Kind == NodeKind.Rest ? (choice == RestChoice.Train ? "train" : "rest")
-                : ExploreStyle.StepResult(node.Kind);
+                : kind == NodeKind.Rest ? (choice == RestChoice.Train ? "train" : "rest")
+                : ExploreStyle.StepResult(kind);
             try
             {
                 if (Audio != null) Audio.StepTo(fresh, line, expiry, result);
@@ -672,7 +860,15 @@ namespace Trial.Explore
             catch (Exception) { /* optional */ }
             Hovered = -1;
             if (jump) Sfx("consumableUse");
-            await (jump ? Leap(fromNode, node) : Walk(fromNode, node));
+            Stray stray = fresh && !jump && Session.Strayed?.Landed == node.Id ? Session.Strayed : null;
+            // the time ran out: the boss's place can lie anywhere, and no path is walked to it
+            bool bossCame = !ReferenceEquals(aimed, node) && kind == NodeKind.Boss && Session.State.Clock is { IsOver: true };
+            await (jump || bossCame || opt?.Label == ClockText.ReturnLabel ? Leap(fromNode, node) : stray != null ? WalkTunnel(WildLook.StrayPath(Session.State.Map.Wood, stray), true) : Walk(fromNode, node));
+            if (kind != node.Kind)
+            {
+                Screen = Session.Screen();
+                UpdateMap(Screen);
+            }
             if (NodeEls.TryGetValue(node.Id, out ExploreNodeView arrived) && arrived.Alive)
             {
                 arrived.Arrive();
@@ -682,21 +878,36 @@ namespace Trial.Explore
                 });
             }
             Busy = false;
+            if (bossCame)
+            {
+                NoteBanner(ClockText.BossKicker, ClockText.BossLine(Session.State.Clock));
+                await Delay(Dur(StrayReadMs));
+            }
+            if (stray != null && !ReferenceEquals(aimed, node))
+            {
+                StrayBanner();
+                await Delay(Dur(StrayReadMs)); // read before a fight's own banner takes the place
+            }
             // A trace opens its card on arrival; walked back onto with its legacy still undecided (a reload left it
             // open), it opens again — the choice is made at the place of death (concept-v3 §8.3, R-08 / R-11). Never when
             // the step itself ended the life (the calendar running out on arrival, §6.4): the heir takes nothing, and the
             // trace stays (R-09 / R-10).
-            if (node.Kind == NodeKind.Trace && !Session.State.IsOver && (fresh || TraceWaiting() != null))
+            if (kind == NodeKind.Trace && !Session.State.IsOver && (fresh || TraceWaiting() != null))
                 PendingTrace = new ExploreTraceRef(Session.State.Profile.Layer, node.Id);
-            if (fresh && node.Kind == NodeKind.Rest && choice == RestChoice.Train && !Session.Trial) PendingTraining = true; // trial: TrainingWaiting
-            if (fresh && node.Kind == NodeKind.Carving) Timeout(Dur(300f), () => LayerBanner().Forget());
+            if (fresh && kind == NodeKind.Rest && choice == RestChoice.Train && !Session.Trial) PendingTraining = true; // trial: TrainingWaiting
+            if (fresh && kind == NodeKind.Carving) Timeout(Dur(300f), () => LayerBanner().Forget());
             // the survey says what it raised (X-16); with 写しの帳 the line waits for the pick (onCardAction)
-            if (fresh && node.Kind == NodeKind.Survey && !Session.State.IsOver)
+            if (fresh && kind == NodeKind.Survey && !Session.State.IsOver)
                 NoteBanner(ExploreText.SurveyKicker, ExplorationScreenBuilder.SurveyLine(Session.Raw), "Survey");
             Persist();
             Render();
             Proceed().Forget();
         }
+
+        private const float StrayReadMs = 1200f;
+
+        /// <summary>Says once that the step ended elsewhere than meant; the sheet keeps the line with its reason (WildText.StraySign).</summary>
+        private void StrayBanner() => NoteBanner(ExploreText.StrayKicker, WildText.StrayLine(Session.State.Map.Wood, Session.Strayed));
 
         // js: scenes/explore/ExploreScene.js:1306
         /// <summary>
@@ -728,7 +939,7 @@ namespace Trial.Explore
         {
             // on a strata map the walker goes through the tunnel between the two chambers, when there is one
             ExploreEdgeView tunnel = TunnelBetween(fromNode, toNode);
-            if (tunnel != null) return WalkTunnel(tunnel.Tunnel, fromNode.Row < toNode.Row);
+            if (tunnel != null) return WalkTunnel(tunnel.Tunnel, tunnel.Edge.Path != null ? tunnel.Edge.From == fromNode.Id : fromNode.Row < toNode.Row);
             var done = new PromiseSource();
             Vector2 a = NodePos(fromNode);
             Vector2 b = NodePos(toNode);
@@ -899,7 +1110,7 @@ namespace Trial.Explore
         private void DrawDepth(ExplorationScreen scr)
         {
             if (!DepthLayer) return;
-            bool on = ShownLook == MapLook.Strata && scr.Depths.Count > 0;
+            bool on = scr.ShowsDepths && scr.Depths.Count > 0;
             bool paper = Pictures != null;
             string key = on ? scr.Layer.ToString(CultureInfo.InvariantCulture) + (paper ? "p" : "") : "-";
             if (key != DepthKey) DepthHovered = 0;

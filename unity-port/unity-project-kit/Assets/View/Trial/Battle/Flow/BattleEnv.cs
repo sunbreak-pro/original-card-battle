@@ -15,8 +15,7 @@ namespace Trial.Battle
     // ---- settings ---------------------------------------------------------------------------------
 
     /// <summary>
-    /// The app's settings object the battle reads live (JS ctx.settings): `speed` (1 | 1.25 | 1.5, written by the
-    /// player's speed switch) and `shortFx` (演出短縮). The app's own settings type is adapted to this (Trial.Bridge
+    /// The app's settings object the battle reads live (JS ctx.settings): `speed` (1 | 1.25 | 1.5) and `shortFx` (演出短縮). The app's own settings type is adapted to this (Trial.Bridge
     /// cannot see this assembly).
     /// </summary>
     public interface IBattleSettings
@@ -25,7 +24,7 @@ namespace Trial.Battle
         /// settings.speed: 1 | 1.25 | 1.5 (BattleClock.StepOfSpeed reads anything else as ×1.25). A double, as the JS number
         /// and the app's stored value are: StepOfSpeed compares it exactly (`===`).
         /// </summary>
-        double Speed { get; set; }
+        double Speed { get; }
 
         /// <summary>settings.shortFx: 演出短縮 — every scene tween and wait at L.ShortScale.</summary>
         bool ShortFx { get; }
@@ -42,8 +41,8 @@ namespace Trial.Battle
     }
 
     /// <summary>
-    /// The app's own settings (Trial.Bridge.TrialSettings, main.js `settings`) as the battle reads them: live, and the speed
-    /// switch writes through to them (the app then persists them in ctx.onSettingsChange).
+    /// The app's own settings (Trial.Bridge.TrialSettings, main.js `settings`) as the battle reads them: live, so a
+    /// change in the settings opened over the fight takes effect at once.
     /// </summary>
     public sealed class TrialBattleSettings : IBattleSettings
     {
@@ -56,11 +55,7 @@ namespace Trial.Battle
         public Trial.Bridge.TrialSettings Settings { get; }
 
         /// <summary>settings.speed, the stored double itself (no narrowing: a stored 1.0000000001 stays off the ×1 step, as in the JS).</summary>
-        public double Speed
-        {
-            get => Settings.Speed;
-            set => Settings.Speed = value;
-        }
+        public double Speed => Settings.Speed;
 
         /// <summary>settings.shortFx.</summary>
         public bool ShortFx => Settings.ShortFx;
@@ -442,6 +437,9 @@ namespace Trial.Battle
     /// </summary>
     public sealed class BattleGeom
     {
+        /// <summary>How near the battle is seen, set by the field as the battle opens (a unity addition); null before.</summary>
+        public BattleCamera Camera { get; set; }
+
         // ---- field (field.js:1014-1061) ----
 
         /// <summary>
@@ -511,13 +509,9 @@ namespace Trial.Battle
         // js: scenes/battle/hud.js:691
         public Func<UnitSide, StageBox?> StanceSlot { get; set; }
 
-        /// <summary>geom.coversPointer(pt): an open pile drawer covers `pt` (the hand then does not hover through it).</summary>
+        /// <summary>geom.coversPointer(pt): an open pile list covers `pt` (the hand then does not hover through it).</summary>
         // js: scenes/battle/hud.js:692
         public Func<StagePoint, bool> CoversPointer { get; set; }
-
-        /// <summary>geom.drawerRight(): the pile list drawer's right edge as it slides (0 closed).</summary>
-        // js: scenes/battle/hud.js:694
-        public Func<float> DrawerRight { get; set; }
 
         // ---- hand (hand.js:1223) ----
 
@@ -530,13 +524,13 @@ namespace Trial.Battle
 
         // ---- scene (BattleScene.js:210-212) ----
 
-        /// <summary>geom.journalCovers(pt): the journal's drawer (the right 30 %) covers `pt` while it is open.</summary>
+        /// <summary>geom.journalCovers(pt): the journal's book covers `pt` while it is open.</summary>
         // js: scenes/battle/BattleScene.js:210
         public Func<StagePoint, bool> JournalCovers { get; set; }
 
-        /// <summary>geom.journalEdge(): the journal drawer's left edge (1344) while it is open, else null.</summary>
+        /// <summary>The journal is open. (The JS hands its drawer's left edge, which the open book does not have: #1094.)</summary>
         // js: scenes/battle/BattleScene.js:212
-        public Func<float?> JournalEdge { get; set; }
+        public Func<bool> JournalOpen { get; set; }
     }
 
     // ---- env ---------------------------------------------------------------------------------------
@@ -554,8 +548,9 @@ namespace Trial.Battle
         /// <param name="nodeKind">ctx.nodeKind (JS default 'Battle').</param>
         /// <param name="log">Where console.error goes; null = <see cref="BattleLog.Console"/>.</param>
         /// <param name="backdrop">The layer's backdrop slot (LayerProfile.BackdropLayer, 1..7); 0 = the layer's own.</param>
+        /// <param name="night">Whether the fight is by night (<see cref="Night"/>).</param>
         public BattleEnv(IBattleSettings settings = null, IBattleAudio audio = null, int layer = 1,
-            BattleNodeKind nodeKind = BattleNodeKind.Battle, IBattleLog log = null, int backdrop = 0)
+            BattleNodeKind nodeKind = BattleNodeKind.Battle, IBattleLog log = null, int backdrop = 0, bool? night = null)
         {
             Settings = settings ?? new BattleSettings();
             Clock = new BattleClock(Settings);
@@ -565,6 +560,7 @@ namespace Trial.Battle
             LayerNo = LayerNoOf(layer);
             BackdropNo = backdrop == 0 ? LayerNo : LayerNoOf(backdrop);
             NodeKind = nodeKind;
+            Night = night;
             Log = log ?? BattleLog.Console;
         }
 
@@ -583,7 +579,7 @@ namespace Trial.Battle
         /// <summary>env.audio: the safe sound with the fast-forward gap.</summary>
         public SafeAudio Audio { get; }
 
-        /// <summary>env.settings: ctx.settings (read speed / shortFx live; only the player writes speed).</summary>
+        /// <summary>env.settings: ctx.settings (speed and shortFx are read live).</summary>
         public IBattleSettings Settings { get; }
 
         /// <summary>env.layerNo: the exploration's layer, 1..7 (the corner's 階層 and the loss's title).</summary>
@@ -597,6 +593,12 @@ namespace Trial.Battle
 
         /// <summary>env.nodeKind.</summary>
         public BattleNodeKind NodeKind { get; }
+
+        /// <summary>Unity addition: night or day on the layer's clock, for the backdrop; null where no time runs (the dream's practice, layer 7).</summary>
+        public bool? Night { get; }
+
+        /// <summary>The boss that comes on the last night, when the layer's time is up: its lights are red (battle-visual-v1.md §4.16).</summary>
+        public bool Raging { get; set; }
 
         /// <summary>The scene's console.error.</summary>
         public IBattleLog Log { get; }

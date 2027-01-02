@@ -1135,7 +1135,7 @@ Mapping rules:
   `Normal`; `overflow: hidden` + `text-overflow: ellipsis` → `overflowMode = Ellipsis`; clamp → `maxVisibleLines`.
 - Japanese breaking: TMP's kinsoku lists (strict enough for `line-break: strict`). `text-wrap: balance` →
   `Wrap.Balance(TMP_Text)`: find the narrowest width that keeps the line count (binary search on `GetPreferredValues`).
-  `word-break: auto-phrase` has no exact rule (Chrome uses a phrase model); `Wrap.JaPhrases(string)` wraps simple
+  `word-break: auto-phrase` has no exact rule (Chrome uses a phrase model); `Phrases.Mark(string)` wraps simple
   bunsetsu (break after 、。 and after particles は が を に で と の へ も, before kanji runs) in `<nobr>`; treat it as a
   heuristic and review screens by eye.
 - `text-shadow` → two paths:

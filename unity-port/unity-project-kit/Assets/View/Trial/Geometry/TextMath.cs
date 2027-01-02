@@ -16,7 +16,15 @@ using System.Text;
 
 namespace Trial.Geometry
 {
-    public enum Family { Display, Body, Mono }
+    public enum Family
+    {
+        Display,
+        Body,
+        Mono,
+
+        /// <summary>The command battle's names and buttons (ui-design-base-v1 §5): Kaisei Tokumin, one weight.</summary>
+        Carved,
+    }
 
     /// <summary>A resolved font: family, weight, size and line height in px.</summary>
     public readonly struct FontSpec : IEquatable<FontSpec>
@@ -74,6 +82,7 @@ namespace Trial.Geometry
         // and both Zen Kaku weights share their family's values; Plex Mono's underline differs per weight
         // (Regular −140/60, SemiBold −112/88, Bold −100/100).
         private static readonly FontMetrics Shippori = new FontMetrics(1.160f, 0.288f, 0f, -0.075f, 0.050f);
+        private static readonly FontMetrics Kaisei = new FontMetrics(1.160f, 0.288f, 0f, -0.100f, 0.050f);
         private static readonly FontMetrics ZenKaku = new FontMetrics(1.160f, 0.288f, 0f, -0.133f, 0.020f);
         private static readonly FontMetrics PlexRegular = new FontMetrics(1.025f, 0.275f, 0f, -0.140f, 0.060f);
         private static readonly FontMetrics PlexSemiBold = new FontMetrics(1.025f, 0.275f, 0f, -0.112f, 0.088f);
@@ -85,6 +94,7 @@ namespace Trial.Geometry
             switch (family)
             {
                 case Family.Display: return Shippori;
+                case Family.Carved: return Kaisei;
                 case Family.Mono: return weight <= 500 ? PlexRegular : weight <= 600 ? PlexSemiBold : PlexBold;
                 default: return ZenKaku;
             }
@@ -171,6 +181,7 @@ namespace Trial.Geometry
         public static Family FamilyOf(string fontFamily)
         {
             string first = CssLex.SplitTopLevel(fontFamily ?? "", ',')[0].Trim().Trim('"', '\'').ToLowerInvariant();
+            if (first.Contains("kaisei")) return Family.Carved;
             if (first.Contains("shippori") || first.Contains("mincho") || first == "serif") return Family.Display;
             if (first.Contains("plex mono") || first.Contains("monospace") || first == "ui-monospace" || first == "menlo") return Family.Mono;
             return Family.Body;

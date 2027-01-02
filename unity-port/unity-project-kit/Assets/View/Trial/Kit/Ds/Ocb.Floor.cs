@@ -1,5 +1,5 @@
 // The floor pieces (vendor/ds/bundle.js:466-502, bundle.css:70-79): FloorTile with its reach light, threat frames
-// and hatches, and the DistanceChip.
+// and the DistanceChip.
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -8,19 +8,6 @@ using UnityEngine;
 
 namespace Trial.Kit
 {
-    /// <summary>One threat on a tile: { angle, boundary } (boundary: the hatch gap is 6 instead of 11).</summary>
-    public struct OcbThreat
-    {
-        public float Angle;
-        public bool Boundary;
-
-        public OcbThreat(float angle, bool boundary = false)
-        {
-            Angle = angle;
-            Boundary = boundary;
-        }
-    }
-
     /// <summary>A built floor tile (el.reach, el.reachLine, el.threatBox, el.setThreat).</summary>
     public sealed class OcbFloorTile : OcbElement
     {
@@ -34,10 +21,18 @@ namespace Trial.Kit
         public OcbElement ThreatFrame { get; internal set; }
         /// <summary>.ocb-tile-move (null when not a move destination).</summary>
         public OcbElement MoveFrame { get; internal set; }
-        /// <summary>One hatch per threat, in order.</summary>
-        public List<HatchGraphic> Hatches { get; } = new List<HatchGraphic>();
-
+        /// <summary>The command battle's cell: a thin leaning outline, red where an omen aims and gold where the hero will stand.</summary>
+        public bool Leaning { get; internal set; }
+        /// <summary>The leaning cell's own outline, and the brighter one of a cell the hero can go to; null on the card battle's tile.</summary>
+        internal PathGraphic Cell, OpenCell;
         private float _clipHidden = -1f;
+
+        /// <summary>It lies before the nearest enemy, and stands out a little more.</summary>
+        public void SetOpen(bool open)
+        {
+            if (Cell) Cell.enabled = !open;
+            if (OpenCell) OpenCell.enabled = open;
+        }
 
         /// <summary>The reach light and its bar together (floor.js drawReach sets both).</summary>
         public float ReachOpacity
@@ -50,12 +45,15 @@ namespace Trial.Kit
         }
 
         // js: vendor/ds/bundle.js:477
-        /// <summary>el.setThreat(threats, move): the threat host emptied and filled again.</summary>
-        public void SetThreat(IReadOnlyList<OcbThreat> threats, bool move) => Ocb.SetTileThreat(this, threats, move);
+        /// <summary>
+        /// The threat host emptied and filled again: a red cell when `aimed`, brighter when `dense` (it meets a boundary).
+        /// Departs from the JS, which stripes the cell once per enemy (battle-visual-v1 §4.2).
+        /// </summary>
+        public void SetThreat(bool aimed, bool dense, bool move) => Ocb.SetTileThreat(this, aimed, dense, move);
 
         /// <summary>
         /// clip-path: inset(0 x% 0 0) on the threat host (floor.js's left-to-right wipe): everything in it (frames, their
-        /// shadows, the hatches) is cut to the host's box with `hiddenRight` (0..1) of its width taken off the right.
+        /// shadows) is cut to the host's box with `hiddenRight` (0..1) of its width taken off the right.
         /// </summary>
         public void SetThreatClip(float hiddenRight)
         {
@@ -104,36 +102,73 @@ namespace Trial.Kit
             return el;
         }
 
-        internal static void SetTileThreat(OcbFloorTile el, IReadOnlyList<OcbThreat> threats, bool move)
+        // The prototype's .cell, .cell.free, .cell.aim and .cell.to (command-battle/game/index.html).
+        private static readonly Rgba CellFill = Rgba.Hex(0xffffff).WithAlpha(0x0d / 255f), CellEdge = Rgba.Hex(0xffffff).WithAlpha(0.2f),
+            OpenFill = Rgba.Hex(0xffffff).WithAlpha(0x1f / 255f), OpenEdge = Rgba.Hex(0xffffff).WithAlpha(0x73 / 255f),
+            AimFill = Rgba.Hex(0xff1f4f).WithAlpha(0.5f), AimEdge = Rgba.Hex(0xff1f4f), GoalFill = Rgba.Hex(0xf0b44e).WithAlpha(0x88 / 255f), GoalEdge = Rgba.Hex(0xe8a84c);
+        private const float Lean = 0.4452f;   // tan 24°
+
+        /// <summary>FloorTile as the command battle draws it: the same parts, leaning, without the reach bar.</summary>
+        public static OcbFloorTile LeaningTile(RectTransform parent, float w, float h)
+        {
+            var el = Make<OcbFloorTile>(parent, "ocb-tile", "position: absolute;");
+            el.Leaning = true;
+            el.Node.W = w;
+            el.Node.H = h;
+            el.Cell = LeaningCell(el.Root, w, h, CellFill, CellEdge, 1f);
+            el.OpenCell = LeaningCell(el.Root, w, h, OpenFill, OpenEdge, 1f);
+            el.SetOpen(false);
+            el.ThreatBox = El(el.Root, "threat-box");
+            UiNode.Of(el.ThreatBox).Place(0f, 0f, w, h);
+            el.Reach = Make<OcbElement>(el.Root, "ocb-tile-reach", "position: absolute;");
+            el.Reach.Node.Place(0f, 0f, w, h);
+            LeaningCell(el.Reach.Root, w, h, GoalFill, GoalEdge, 3f);
+            el.SetPart("reach", el.Reach.Root);
+            el.SetPart("threat-box", el.ThreatBox);
+            return el;
+        }
+
+        private static PathGraphic LeaningCell(RectTransform parent, float w, float h, Rgba fill, Rgba edge, float line)
+        {
+            float lean = Lean * h / 2f, i = line / 2f;
+            string d = "M" + Num(lean + i) + " " + Num(i) + "H" + Num(w + lean - i) + "L" + Num(w - lean - i) + " " + Num(h - i) + "H" + Num(i - lean) + "Z";
+            PathGraphic g = PathGraphic.Make(parent, 0f, 0f, w, h, "cell");
+            g.AddFill(d, fill);
+            g.AddStroke(d, edge, line);
+            return g;
+        }
+
+        /// <summary>How red an aimed cell is, and one that meets a boundary (battle-visual-v1 §4.2).</summary>
+        public const float ThreatFill = 0.5f, ThreatDense = 0.85f;
+
+        internal static void SetTileThreat(OcbFloorTile el, bool aimed, bool dense, bool move)
         {
             if (!el.Root) return;
             Ui.Clear(el.ThreatBox);
             el.ThreatFrame = null;
             el.MoveFrame = null;
-            el.Hatches.Clear();
-            float w = el.W;
             // inset: -1px of the host (the tile's padding box): the frames cover the tile's border box exactly
             UiNode host = UiNode.Of(el.ThreatBox);
             float hw = host.W, hh = host.H;
+            if (el.Leaning)
+            {
+                // Where the enemy goes, its omen's boot says; the gold of a move on the floor is the hero's.
+                if (!aimed) return;
+                el.ThreatFrame = Make<OcbElement>(el.ThreatBox, "ocb-tile-threat", "position: absolute;");
+                el.ThreatFrame.Node.Place(0f, 0f, hw, hh);
+                LeaningCell(el.ThreatFrame.Root, hw, hh, AimFill, AimEdge, 2f);
+                if (el.ClipHidden >= 0f) ApplyThreatClip(el, el.ClipHidden);
+                return;
+            }
             if (move)
             {
                 el.MoveFrame = Make<OcbElement>(el.ThreatBox, "ocb-tile-move", TileMoveCss);
                 el.MoveFrame.Node.Place(-1f, -1f, hw + 2f, hh + 2f);   // inset: -1px
             }
-            if (threats != null && threats.Count > 0)
+            if (aimed)
             {
-                OcbElement box = Make<OcbElement>(el.ThreatBox, "ocb-tile-threat", TileThreatCss);
+                OcbElement box = Make<OcbElement>(el.ThreatBox, "ocb-tile-threat", TileThreatCss + " background: " + CssColor.ToCss(DsTokens.ReachRed.WithAlpha(dense ? ThreatDense : ThreatFill)) + ";");
                 box.Node.Place(-1f, -1f, hw + 2f, hh + 2f);   // inset: -1px
-                Insets bw = box.Box.Style.BorderWidths;
-                float r = Math.Max(0f, DsTokens.RadiusPanel - bw.Top);   // overflow: hidden: the padding box, inner radius 4
-                foreach (OcbThreat t in threats)
-                {
-                    // .ocb-tile-threat svg { position: absolute; inset: 0 }: an svg of the tile's size at the padding box's corner
-                    HatchGraphic hatch = Hatch(box.Root, bw.Left, bw.Top, w, el.H, t.Angle, t.Boundary ? 6f : 11f);
-                    hatch.ClipRect = new RectF(0f, 0f, box.W - bw.Horizontal, box.H - bw.Vertical);
-                    hatch.ClipRadius = r;
-                    el.Hatches.Add(hatch);
-                }
                 el.ThreatFrame = box;
             }
             if (el.ClipHidden >= 0f) ApplyThreatClip(el, el.ClipHidden);

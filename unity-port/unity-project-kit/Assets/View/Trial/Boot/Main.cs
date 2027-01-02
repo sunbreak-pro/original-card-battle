@@ -26,8 +26,10 @@ using Trial.Audio;
 using Trial.Battle;
 using Trial.Bridge;
 using Trial.Explore;
+using Trial.Header;
 using Trial.Kit;
 using Trial.Meta;
+using Trial.Script;
 using UnityEngine;
 using MetaJournalCtx = Trial.Meta.JournalCtx;
 using Saves = Trial.Bridge.Save;
@@ -88,7 +90,7 @@ namespace Trial.Boot
         public bool CarryOver = true;
     }
 
-    public sealed class Main
+    public sealed partial class Main
     {
         // ------------------------------------------------------------------ main.js:19-51 the shell's state
 
@@ -146,6 +148,7 @@ namespace Trial.Boot
             _confirmLayer = _stage.Layer("ocbg-confirms", 900, raycasts: true);
             _keeper.BecameStale += OnBecameStale;
             _keeper.SaveFailed += OnSaveFailed;
+            HeaderShelf.Use(ShelfOf, () => OpenOverlay(ExploreOverlayKind.Pack));
         }
 
         // ---- the state, as main.js keeps it (the save's data lives in the keeper) ----
@@ -230,8 +233,26 @@ namespace Trial.Boot
             RectTransform host = _stage.Layer("ocbg-scene " + (cls ?? ""), 0);
             _sceneLayers.Add(host);
             _sceneHost = host;
+            if (_screen != "battle") TuneMusic();
             _scene = mount(host);
             return _scene;
+        }
+
+        private int _commonFights;
+
+        private string FightMusic(NodeKind kind, IEnumerable<string> enemyIds)
+        {
+            string track = MusicOf.Fighting(kind, enemyIds, _commonFights);
+            if (track is MusicOf.Fight or MusicOf.SwordDance) _commonFights++;
+            return track;
+        }
+
+        /// <summary>The music of the screens outside a fight; a fight sets its own as it opens.</summary>
+        private void TuneMusic()
+        {
+            string map = MusicOf.Exploring((_screen == "explore" || _screen == "prep") && Live?.Raw.Session.State.Clock is { IsNight: true });
+            if (_screen == "title") _audio?.SetMusic(MusicOf.Title, MusicOf.Dream);
+            else _audio?.SetMusic(_screen == "dream" || _screen == "hall" && DreamsAtBase ? MusicOf.Dream : map, map);
         }
 
         // js: app/main.js:73
@@ -258,6 +279,7 @@ namespace Trial.Boot
                         if (s != null) _settings.Assign(s);
                         Saves.WriteSettings(_store, _settings);
                         _audio?.ApplySettings(_settings.Master, _settings.Effects, _settings.Ambience, _settings.Reverb, _settings.Muted);
+                        _audio?.SetMusicVolume(_settings.Music);
                         _settings.NotifyChanged();
                     },
                     SaveQuitKind = extra?.SaveQuitKind,
@@ -287,6 +309,10 @@ namespace Trial.Boot
                 MetaJournalCtx ctx = JournalCtx("explore");
                 ctx.OnClose = () => CloseOverlay();
                 overlay = JournalDrawer.Mount(host, ctx);
+            }
+            else if (kind == ExploreOverlayKind.Pack)
+            {
+                overlay = PackPage.Mount(host, Base(new PackCtx { Sections = PackNow(), OnClose = () => CloseOverlay() }));
             }
             if (overlay != null)
             {
@@ -318,13 +344,72 @@ namespace Trial.Boot
             if (refresh) _scene?.Refresh();
         }
 
+        /// <summary>The expedition's own way of fighting; at the base, the one the settings choose for the next.</summary>
+        private bool WithCommands => Live?.Raw != null ? Live.Raw.FightsWithCommands : _settings.Lineage != TrialSettings.CardBattles;
+
         // js: app/main.js:110
-        /// <summary>journalCtx(mode): the running life's journal (its expedition, memo and 走り書き) and the saved lineage.</summary>
-        private MetaJournalCtx JournalCtx(string mode) => Base(new MetaJournalCtx
+        /// <summary>
+        /// journalCtx(mode): the running life's journal (its expedition, memo and 走り書き) and the saved lineage, about to be opened: its new pages are
+        /// marked, and count as read from here on.
+        /// </summary>
+        private MetaJournalCtx JournalCtx(string mode)
+        {
+            MetaJournalCtx ctx = JournalCtxOf(mode);
+            IReadOnlyList<JournalGroup> groups = JournalNow();
+            ctx.News = _news.Of(groups);
+            _news.Read(Opening(groups, mode == "battle"));
+            HeaderShelf.Refresh();
+            return ctx;
+        }
+
+        private readonly JournalNews _news = new JournalNews();
+
+        /// <summary>The journal's groups as the map would open them.</summary>
+        private IReadOnlyList<JournalGroup> JournalNow()
+        {
+            global::Trial.Script.JournalCtx ctx = JournalCtxOf("explore").ToScript();
+            return JournalMarks.Of(ctx, JournalBookOf.BookOf(ctx));
+        }
+
+        /// <summary>A fight's book leaves the events out, so there they stay unread and are not counted.</summary>
+        private static IReadOnlyList<JournalGroup> Opening(IReadOnlyList<JournalGroup> groups, bool fight) =>
+            fight ? groups.Where(g => g.Name != JournalMarks.EventsName).ToList() : groups;
+
+        /// <summary>What stands beside the screen's own on its header: the items at hand (a fight shows them beside its moves) and the news in the journal.</summary>
+        private HeaderShelfState ShelfOf(HeaderScreen screen)
+        {
+            if (Save?.Lineage == null) return null;
+            bool fight = screen == HeaderScreen.Battle;
+            IReadOnlyList<JournalGroup> groups = JournalNow();
+            IReadOnlyDictionary<string, int> news = _news.Of(groups);
+            return new HeaderShelfState
+            {
+                Items = fight || Live == null ? null : PackContents.SlotsOf(Live.Raw.Session.Screen(), _screen == "explore"),
+                News = Opening(groups, fight).SelectMany(g => g.Spreads).Sum(s => news.TryGetValue(s.Id, out int n) ? n : 0),
+            };
+        }
+
+        private IReadOnlyList<PackSection> PackNow()
+        {
+            Expedition raw = Live?.Raw;
+            return PackContents.Of(new PackSource
+            {
+                Screen = raw?.Session.Screen(),
+                Fight = _screen == "battle" && _fightNow != null ? ItemSlots.Of(_fightNow, false) : null,
+                Record = raw != null ? raw.TechniqueRecord : Save?.Lineage?.Carryover?.Commands,
+                Embers = raw != null ? raw.EmbersWaiting : Save?.Lineage != null ? DreamAtBase.EmbersWaiting(Save.Lineage) : null,
+                Pages = raw?.Pages ?? 0,
+                Keepsakes = raw?.HeldKeepsakes,
+            });
+        }
+
+        private MetaJournalCtx JournalCtxOf(string mode) => Base(new MetaJournalCtx
         {
             Expedition = Live?.Raw,
             Lineage = Save?.Lineage,
             Mode = mode,
+            Commands = WithCommands,
+            School = Live?.Raw?.TechniqueRecord?.Lineages.FirstOrDefault() ?? _settings.Lineage,
             Memo = Live != null ? Live.Memo : "",
             Scribbles = Live != null ? (IReadOnlyList<Scribble>)Live.Scribbles : Array.Empty<Scribble>(),
             OnMemo = text =>
@@ -335,7 +420,9 @@ namespace Trial.Boot
             },
             // journal.js imports EnemyPages itself; Trial.Script cannot, so the drawer is handed it.
             HasEnemyPage = EnemyPages.Has,
-            EnemyPage = EnemyPages.Page,
+            EnemyPage = (id, level) => EnemyPages.Page(id, level, Live?.Raw.Moves, WithCommands),
+            // The shelf is Trial.Battle's, which Trial.Meta does not reference.
+            EnemyPicture = FigureArtShelf.IdleOf,
         });
 
         // ------------------------------------------------------------------ main.js:121-210 the save
@@ -396,6 +483,7 @@ namespace Trial.Boot
         public void ToTitle()
         {
             Live = null;
+            _news.Forget();   // another save may be opened from here
             _screen = "title";
             _audio?.SetAmbience("title", 1200);
             Show(host => TitleScene.Mount(host, Base(new TitleCtx
@@ -451,7 +539,7 @@ namespace Trial.Boot
             {
                 // The question comes over the title as it stands (title.js asks first with ctx.unreadable), and
                 // 「やめる」 leaves it there with the stored text untouched.
-                Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.NewOverUnreadable(Unreadable.Kept, Unreadable.Error))).Then(ok => { if (ok) Fresh(); });
+                Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.NewOverUnreadable(Unreadable.Kept))).Then(ok => { if (ok) Fresh(); });
             }
             else Fresh();
         }
@@ -474,10 +562,16 @@ namespace Trial.Boot
                 Save.Lineage = Inheritance.CarryingOver(Save.Lineage);
                 Persist();
             }
+            if (DreamsAtBase)
+            {
+                ToDreamAtBase();
+                return;
+            }
             _audio?.SetAmbience("hall", 1500);
             Show(host => HallScene.Mount(host, Base(new HallCtx
             {
                 Lineage = Save.Lineage,
+                School = _settings.Lineage == TrialSettings.CardBattles ? null : CommandKit.All.First(l => l.Id == _settings.Lineage).Name,
                 OnDepart = lifeStart => ToDeparture(lifeStart != null && lifeStart.Lineage != null ? lifeStart : Inheritance.StartLife(Save.Lineage)),
                 // 設定・セーブ here offers 「保存してタイトルへ」: the lineage is already saved, so it reads as going back to the title.
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.LineageSave),
@@ -486,6 +580,13 @@ namespace Trial.Boot
                 OnTitle = ToTitle,
                 // The carry-over's base shows 出立's pack and sets out with it when 「降りる」 is held (#1052).
                 Departure = DepartureCtxOf,
+                OnExchangeProof = _settings.Lineage != TrialSettings.CardBattles ? null : (bossId, use) =>
+                {
+                    if (!InSync()) return;
+                    Save.Lineage = Inheritance.ExchangeProof(Save.Lineage, bossId, use);
+                    Persist();
+                    ToHall();
+                },
             })), "ocbg-hall");
         }
 
@@ -506,6 +607,7 @@ namespace Trial.Boot
             return Base(new DepartureCtx
             {
                 LifeStart = lifeStart,
+                Commands = _settings.Lineage != TrialSettings.CardBattles,
                 // The starter's eleven plus the starter deck's kinds (Expedition owns its start deck's kinds too, #1038),
                 // and under the carry-over the kinds the explorer learned in earlier lives (#1025).
                 Owned = DeckBuilder.WithStarterKinds(Expedition.InitialKinds
@@ -521,17 +623,68 @@ namespace Trial.Boot
                 OnSetOut = choice =>
                 {
                     if (!InSync()) return;              // another instance moved the lineage on: this hall was out of date
-                    object before = Inheritance.ToJson(Save.Lineage);
-                    Save.Lineage = lifeStart.Lineage;             // the life is now in progress
-                    Save.Life = LifeSave.Departing(before);
-                    if (choice != null && !string.IsNullOrEmpty(choice.DeckSave)) Save.DeckSave = choice.DeckSave;
-                    LifeStartData start = Trial.Bridge.Life.MakeStart(lifeStart, choice);
-                    // the heir's own memo sheet starts empty; a survivor's journal comes in through start.journal
-                    // (its pages, 開示度 and 走り書き, the survivor's memo among them: Inheritance.HeirJournal). Under the
-                    // carry-over (#1025) the explorer picks up their own sheet again (LifeStart.Memo).
-                    BeginLife(start, new LifeLog(), lifeStart.Memo, null);
+                    if (_settings.Lineage == TrialSettings.CardBattles) SetOut(lifeStart, choice);
+                    else SetOut(lifeStart, choice, PrepAtBase(lifeStart));
                 },
             });
+        }
+
+        /// <summary>One fight with 大黒蛇 on its own layer's floor: no life is running, so nothing of it is saved.</summary>
+        private async Promise FightSerpent(CommandKit kit)
+        {
+            const int layer = 3;
+            _screen = "battle";
+            _audio?.SetAmbience(layer, 1200);
+            _audio?.DuckAmbience(BattleDuck);
+            _audio?.SetMusic(MusicOf.DeepBoss);
+            var finished = new PromiseSource();
+            var launch = new BattleLaunch
+            {
+                EnemyId = SerpentId,
+                Seed = 1 + (int)(_random.NextDouble() * (int.MaxValue - 1)),
+                FieldCells = BattleField.Cells(layer, NodeKind.Boss),
+                Commands = kit,
+            };
+            Show(host => BattleScene.MountBattleScene(host, new BattleSceneCtx
+            {
+                Stage = _stage,
+                Audio = _audio,
+                Settings = _settings,
+                Source = launch.CreateSource(),
+                Layer = layer,
+                BackdropLayer = layer,
+                LayerTitle = PrepTable.GoalName(PrepGoal.Serpent),
+                NodeKind = BattleNodeKind.Boss,
+                Fall = FallInPractice(FallWords.ToTable),
+                SettingsInBattle = true,
+                OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.LineageSave),
+                OnError = err =>
+                {
+                    Debug.LogException(err);
+                    finished.Resolve();
+                },
+                OnFinished = finished.Resolve,
+            }), "ocbg-battle");
+            await finished.Promise;
+            _audio?.DuckAmbience(1);
+            _audio?.SetAmbience("hall", 1500);
+        }
+
+        /// <summary>大黒蛇's roster id (BattleCore's Enemies, roster §4).</summary>
+        private const string SerpentId = "miasma_priest";
+
+        /// <summary>The life begins: with the techniques chosen, or with the deck when none were.</summary>
+        private void SetOut(LifeStart lifeStart, DepartureChoice choice, TechniquePrep prep = null)
+        {
+            object before = Inheritance.ToJson(Save.Lineage);
+            Save.Lineage = lifeStart.Lineage;             // the life is now in progress
+            Save.Life = LifeSave.Departing(before);
+            if (choice != null && !string.IsNullOrEmpty(choice.DeckSave)) Save.DeckSave = choice.DeckSave;
+            LifeStartData start = Trial.Bridge.Life.MakeStart(lifeStart, choice, prep?.Lineage, prep?.Seats);
+            // the heir's own memo sheet starts empty; a survivor's journal comes in through start.journal
+            // (its pages, 開示度 and 走り書き, the survivor's memo among them: Inheritance.HeirJournal). Under the
+            // carry-over (#1025) the explorer picks up their own sheet again (LifeStart.Memo).
+            BeginLife(start, new LifeLog(), lifeStart.Memo, null);
         }
 
         // js: app/main.js:305
@@ -546,7 +699,7 @@ namespace Trial.Boot
             LiveLife live = Trial.Bridge.Life.BeginLife(start, log ?? new LifeLog(), memo ?? "", scribbles, Save?.Lineage, (tag, method) => PersistSoon());
             Live = live;
             Persist();
-            if (live.OpenSource != null) ResumeFight(live.OpenSource);
+            if (live.OpenSource != null || live.Raw.CanFightAgain) ResumeFight(live.OpenSource);
             else ToExplore();
         }
 
@@ -585,7 +738,7 @@ namespace Trial.Boot
                 Live = null;
                 bool kept = Saves.KeepBrokenSave(_store);
                 ToTitle();
-                Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.CannotResume(kept, e))).Then(ok =>
+                Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.CannotResume(kept))).Then(ok =>
                 {
                     if (!ok || Save == null || !ReferenceEquals(Save.Life, l)) return;
                     if (l != null && l.Before != null)
@@ -604,6 +757,16 @@ namespace Trial.Boot
         private void ToExplore()
         {
             if (Stale || Live == null) return;
+            if (Live.Raw.Session.InDream)
+            {
+                ToDream();
+                return;
+            }
+            if (FellWithTechniques)
+            {
+                EndLife();
+                return;
+            }
             _screen = "explore";
             Expedition raw = Live.Raw;
             RecordedExpedition expedition = Live.Expedition;
@@ -627,13 +790,20 @@ namespace Trial.Boot
                     ToExploreBack();
                 }),
                 OnLifeEnd = ending => EndLife(),
+                OnDream = ToDream,
+                OnCamp = ToCamp,
+                OnTechniques = ToTechniques,
                 OnOverlay = (kind, info) =>
                 {
                     OpenOverlay(kind);
                     return null;
                 },
                 OnSaveQuit = SaveQuit,
-                OnPersist = () => Persist(),
+                OnPersist = () =>
+                {
+                    Persist();
+                    TuneMusic();   // a step may have brought the night or the morning
+                },
                 OnCarving = () =>
                 {
                     if (!InSync()) return;
@@ -708,8 +878,20 @@ namespace Trial.Boot
             RecordedBattle battle = ex.Battle ?? ex.StartEncounter();
             if (battle == null) return;
             _audio?.DuckAmbience(BattleDuck);
-            while (!battle.Over)
+            _audio?.SetMusic(FightMusic(battle.HandIn.Kind, battle.HandIn.Encounter.EnemyIds), MusicOf.Fight);
+            bool asked = false;   // whether the lost fight is fought again was answered on its curtain
+            while (true)
             {
+                if (battle.Over)
+                {
+                    if (!ex.CanFightAgain || _autobattle) break;
+                    if (!asked && !await Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.FightAgain()))) break;
+                    if (Stale || Live == null || !ex.FightAgain()) return;
+                    asked = false;
+                    battle = ex.StartEncounter();
+                    Persist();
+                    _audio?.SetMusic(FightMusic(battle.HandIn.Kind, battle.HandIn.Encounter.EnemyIds), MusicOf.Fight);
+                }
                 // The fight is finished and saved the moment the core decides it, before the fall and the result
                 // card play (recorder.settleWhenDecided, tier1 R1-16): a reload there keeps the outcome. Every call
                 // before that is saved as it is made (persistSoon), so a reload mid-fight comes back to the fight.
@@ -726,11 +908,21 @@ namespace Trial.Boot
                 }
                 _screen = "battle";
                 var finished = new PromiseSource();
-                IScene shown = Show(host => BattleScene.MountBattleScene(host, BattleCtx(battle, fight, finished.Resolve)), "ocbg-battle");
+                BattleSceneCtx ctx = BattleCtx(battle, fight, finished.Resolve);
+                IScene shown = Show(host => BattleScene.MountBattleScene(host, ctx), "ocbg-battle");
                 if (shown is BattleSceneHandle handle && _guide.OpenAtFightStart(Save, fightStart)) OpenFightGuide(handle);
                 await finished.Promise;
                 _guide.Close();   // a fight that went away with the page still up (a scene change) holds nothing
                 fight.Finish();   // a no-op once the decision finished it
+                if (!ex.CanFightAgain) continue;
+                if (ctx.Fall is not { TookAgain: true }) break;
+                asked = true;
+            }
+            if (battle.Over && ex.CanFightAgain)
+            {
+                // the offer was turned down: the life ends here
+                ex.Return();
+                Persist();
             }
             _audio?.DuckAmbience(1);
         }
@@ -753,14 +945,14 @@ namespace Trial.Boot
                 LayerTitle = screen.LayerTitle,
                 // The header band (#1074) reads the calendar where the map's band reads it, so the two bands show the same
                 // days at the same moment.
-                CalendarDaysLeft = screen.DaysLeft,
-                CalendarFrozen = screen.CalendarFrozen,
+                Calendar = HeaderCalendar.Of(screen),
                 NodeKind = BattleSceneCtx.NodeKindOf(battle.HandIn.Kind.ToString()),
                 Chain = new BattleChain(battle.Index + 1, battle.Count),
                 DisclosureOf = id => raw.DisclosureOf(id),
                 OpenJournal = (host, opts) =>
                 {
                     MetaJournalCtx ctx = JournalCtx("battle");
+                    ctx.EnemyPage = (id, level) => EnemyPages.Page(id, level, battle.Raw.MovesDuring(fight.Source.History), raw.FightsWithCommands);
                     if (opts != null)
                     {
                         ctx.EnemyIds = opts.EnemyIds;
@@ -771,20 +963,54 @@ namespace Trial.Boot
                 },
                 // Esc and the gear open 設定・セーブ in a fight too, with 「保存して閉じる」: a fight is saved move by move
                 // (tier1 R1-16, #462), so つづきから comes back to the same moment (settings.js 'battle').
+                OnMap = OpenMapInBattle,
+                OnCards = () => OpenOverlay(ExploreOverlayKind.Cards),
+                OnPack = () => OpenOverlay(ExploreOverlayKind.Pack),
+                DeckCount = raw.Deck.Count,
                 SettingsInBattle = true,
                 OnSettings = () => OpenOverlay(ExploreOverlayKind.Settings, OverlayExtra.Battle),
-                OnSettingsChange = next =>
-                {
-                    if (next != null) _settings.Assign(next);
-                    Saves.WriteSettings(_store, _settings);
-                    _settings.NotifyChanged();
-                },
                 OnError = err => BattleFailed(err),
                 OnFinished = onFinished,
                 // #910: the fight is settled the moment the core decides it (SettleWhenDecided), so by the win result card
                 // the encounter holds it and its 段 can be read before Return writes them.
                 RaisedOnWin = () => RaisedCards.OfLastFight(raw),
+                Fall = raw.FightsWithCommands ? FallOnTheRoad(battle) : null,
+                HushMusic = () => _audio?.SetMusic(null),
+                Raging = battle.HandIn.Kind == NodeKind.Boss && raw.Session.State.Clock is { IsOver: true },
+                EmberWords = () => FallWords.EmberTaken(raw, battle.HandIn.Encounter.Fights.Last().EnemyIds),
+                Light = raw.FightsWithCommands ? HeaderBand.LightOf(raw.TechniqueRecord.Dream) : (HeaderFigure?)null,
             };
+        }
+
+        /// <summary>
+        /// The layer's map over the battle, only to read. The battle holds still behind it as behind the settings, and goes on
+        /// when it closes (CloseOverlay's refresh), also when it could not be opened.
+        /// </summary>
+        private void OpenMapInBattle(HeaderContent band, float buttonsInset)
+        {
+            CloseOverlay(refresh: false);
+            RectTransform host = _stage.Layer("ocbg-scene ocbg-overlay-host", 500);
+            SceneNotices(false);
+            try
+            {
+                _overlay = ExploreScene.MountReading(host, new ExploreSceneCtx
+                {
+                    Stage = _stage,
+                    Audio = _audio,
+                    Settings = _settings,
+                    Expedition = Live.Expedition,
+                    Reading = new ExploreReading { Header = HeaderContent.ForMapInBattle(band), ButtonsInset = buttonsInset, OnClose = () => CloseOverlay() },
+                });
+                _overlayHost = host;
+                _audio?.Play("uiClick");
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                RemoveLayer(host);
+                SceneNotices(true);
+                _scene?.Refresh();
+            }
         }
 
         // js: app/main.js:472
@@ -800,7 +1026,7 @@ namespace Trial.Boot
             Debug.LogError("battle failed: " + err);
             if (Live != null) Live.Log.ReplaceAll(LifeLog.TrimUnfinished(Live.Log));
             Persist();
-            Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.BattleFailed(err))).Then(ok =>
+            Stage.ConfirmCard(_confirmLayer, ConfirmOf(AppText.BattleFailed())).Then(ok =>
             {
                 _failing = false;
                 if (ok) ResumeLife();
@@ -864,6 +1090,7 @@ namespace Trial.Boot
             if (Live == null || !InSync()) return;         // another instance holds a newer save: this death or survival is not recorded here
             Expedition raw = Live.Raw;
             ExplorationState state = raw.Session.State;
+            bool toDream = FellWithTechniques;   // the curtain has told the end already
             if (!state.IsOver || state.Phase == RunPhase.Exploring) return;
             LifePlace place = Inheritance.PlaceFromState(state);
             var journal = Names.LifeJournal(raw, Live);
@@ -872,16 +1099,23 @@ namespace Trial.Boot
             Lineage lineage = _carryOver ? Inheritance.CarryingOver(Save.Lineage) : Save.Lineage;
             Lineage recorded = Inheritance.RecordEnd(lineage, null, place, raw.Mastery, journal, opts);
             LifeClose close = Trial.Bridge.Life.CloseLife(recorded, state, () => Inheritance.NewLineage(NewSeed(), _carryOver));
+            // A lost fight has no card of its own to tell what it taught.
+            IReadOnlyList<string> taught = state.Phase == RunPhase.Fallen ? raw.TaughtByFight : Array.Empty<string>();
             if (close.WorldEnded) Save = TrialSave.Fresh(close.Next, Save);
             else Save.Lineage = close.Next;
             Save.Life = null;
             Live = null;
             Persist();
             _audio?.SetAmbience("hall", 2000);
+            if (toDream && !close.WorldEnded)
+            {
+                ToHall();
+                return;
+            }
             _screen = "ending";
             Show(host => EndingScene.Mount(host, Base(new EndingCtx
             {
-                Ending = Inheritance.EndingView(close.Recorded),
+                Ending = Trial.Script.MetaLines.WithTaught(Inheritance.EndingView(close.Recorded), taught),
                 Lineage = close.Recorded,
                 OnHall = ToHall,
             })), "ocbg-ending");
@@ -942,6 +1176,7 @@ namespace Trial.Boot
             if (_destroyed) return;
             _destroyed = true;
             _tasks.Clear();
+            HeaderShelf.Use(null, null);
             _keeper.BecameStale -= OnBecameStale;
             _keeper.SaveFailed -= OnSaveFailed;
             CloseOverlay(refresh: false);

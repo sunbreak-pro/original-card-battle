@@ -68,6 +68,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public BattleState State => _inner.State;
         public IReadOnlyList<BattleEvent> History => _inner.History;
         public string AutoCardId => _inner.AutoCardId;
+        public ICommandDesk Commands => _inner.Commands;
 
         public DepictionEvent AdvanceAuto()
         {
@@ -117,6 +118,14 @@ namespace Trial.Battle.Flow.Tests.Fakes
         {
             Calls.Add("TakeFreeStep:" + dir);
             return Note(_inner.TakeFreeStep(dir), "TakeFreeStep");
+        }
+
+        public bool CanUseItem(int index, int dir = 1) => _inner.CanUseItem(index, dir);
+
+        public DepictionEvent UseItem(int index, int dir = 1)
+        {
+            Calls.Add("UseItem:" + index + ":" + dir);
+            return Note(_inner.UseItem(index, dir), "UseItem");
         }
     }
 
@@ -181,9 +190,9 @@ namespace Trial.Battle.Flow.Tests.Fakes
         public readonly List<(int Index, float At)> EventEnds = new List<(int, float)>();
 
         /// <param name="source">The battle: a trial source is wrapped in a RecordingSource (Source); any other (a fixed script) is handed as it is.</param>
-        public Rig(IDepictionSource source, BattleAuto auto = null, BattleChain chain = null, BattleSettings settings = null)
+        public Rig(IDepictionSource source, BattleAuto auto = null, BattleChain chain = null, BattleSettings settings = null, BattleNodeKind kind = BattleNodeKind.Battle)
         {
-            Env = new BattleEnv(settings ?? new BattleSettings(), Audio, 1, BattleNodeKind.Battle, Log);
+            Env = new BattleEnv(settings ?? new BattleSettings(), Audio, 1, kind, Log);
             Hand = new FakeHand(Env);
             Field = new FakeField(Env);
             Hud = new FakeHud(Env);
@@ -193,6 +202,7 @@ namespace Trial.Battle.Flow.Tests.Fakes
                 Source = (IDepictionSource)Source ?? source,
                 Chain = chain,
                 Auto = auto,
+                NodeKind = kind,
                 OnFinished = () => Finished++,
                 OnError = e => SourceErrors.Add(e),
             };
@@ -203,12 +213,14 @@ namespace Trial.Battle.Flow.Tests.Fakes
         }
 
         public static CoreBattleSource Launch(string enemyId, int seed, int cells = 6, IReadOnlyList<string> more = null, int? startHp = null,
-            List<CardInstance> deck = null, int chainIndex = 1, int chainTotal = 1, int startGap = BattleLaunch.DefaultStartGap)
+            List<CardInstance> deck = null, int chainIndex = 1, int chainTotal = 1, int startGap = BattleLaunch.DefaultStartGap,
+            int playerMaxHp = Constants.PlayerMaxHp)
         {
             return new BattleLaunch
             {
                 EnemyId = enemyId, Seed = seed, FieldCells = cells, MoreEnemyIds = more != null ? more.ToList() : null, StartHp = startHp,
                 Deck = deck, ChainIndex = chainIndex, ChainTotal = chainTotal, StartGap = startGap,
+                PlayerMaxHp = playerMaxHp,
             }.CreateSource();
         }
 

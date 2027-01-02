@@ -1,6 +1,7 @@
 // CoreScriptWriter (see CoreScriptWriter.cs): the beats the event cases share (a trait, a blow, the wall,
 // 構え) and the cues for stamina, statuses, HP and Guard.
 using System;
+using System.Collections.Generic;
 using BattleCore;
 
 namespace Depiction.Bridge
@@ -14,8 +15,7 @@ namespace Depiction.Bridge
             if (trait.Outcome.Triggered)
             {
                 _traitPower = trait.Outcome.PowerBonus;
-                _traitOfPower = trait.Trait;
-                ev.Cues.Add(new Cue { Kind = CueKind.TraitFire, Target = side, Text = CoreText.TraitLine(trait.Trait), Unit = trait.Unit });
+                ev.Cues.Add(new Cue { Kind = CueKind.TraitFire, Target = side, Text = CoreText.FiredText(trait.Trait), Fired = CoreText.FiredEffectOf(trait.Trait), Unit = trait.Unit });
                 return;
             }
 
@@ -56,10 +56,13 @@ namespace Depiction.Bridge
                 ev.PreviewText = _playedPower.ToString();
             }
 
-            string sideLabel = CoreText.HitLabel(_traitPower, _traitOfPower, damage.Multiplier,
+            string sideLabel = CoreText.HitLabel(_traitPower, damage.Multiplier,
                 StanceTimesOf(damage.PowerStance, damage.Actor, damage.Unit),
                 StanceTimesOf(damage.TakenStance, damage.Target, damage.Unit));
             bool splits = damage.Absorbed > 0 || damage.Actor == Actor.Enemy;
+            List<CutLanding> cuts = CutsOf(damage);
+            bool burst = damage.Actor == Actor.Player && _dropsBurst;
+            if (burst) _dropsBurst = false;
             if (!splits)
             {
                 ev.Cues.Add(new Cue
@@ -67,7 +70,7 @@ namespace Depiction.Bridge
                     Kind = CueKind.Slash, Source = source, Target = target, System = _strike,
                     Fx = EffectGrammar.FromStrike(_strike), TraitAccent = _traitLit,
                     Amount = damage.Raw, Intensity = EffectStrength.Uniform, HpAfter = damage.TargetHpAfter, Unit = damage.Unit,
-                    SideLabel = sideLabel,
+                    SideLabel = sideLabel, Cuts = cuts, Burst = burst,
                 });
                 return;
             }
@@ -76,7 +79,7 @@ namespace Depiction.Bridge
             {
                 Kind = CueKind.Slash, Source = source, Target = target, System = _strike,
                 Fx = EffectGrammar.FromStrike(_strike), TraitAccent = _traitLit,
-                Amount = damage.Raw, Intensity = EffectStrength.Uniform, Unit = damage.Unit,
+                Amount = damage.Raw, Intensity = EffectStrength.Uniform, Unit = damage.Unit, Cuts = cuts, Burst = burst,
             });
             if (damage.Absorbed > 0)
             {
@@ -250,7 +253,7 @@ namespace Depiction.Bridge
         // js: CoreScriptWriter.js:881
         private bool InPlay(DepictionEvent ev)
         {
-            return ev.Kind == DepictionEventKind.PlayCard || (ev.Kind == DepictionEventKind.EnemyAction && _enemyActed);
+            return ev.Kind == DepictionEventKind.PlayCard || ev.Kind == DepictionEventKind.Chain || (ev.Kind == DepictionEventKind.EnemyAction && _enemyActed);
         }
 
         /// <summary>js: CoreScriptWriter.js:886 — the display name of a stance's source: a card for the player, an action of the enemy's.</summary>

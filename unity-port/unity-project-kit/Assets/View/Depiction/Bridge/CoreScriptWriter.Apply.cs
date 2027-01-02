@@ -24,6 +24,7 @@ namespace Depiction.Bridge
         // js: CoreScriptWriter.js:493
         private void ApplyEvent(BattleEvent e, DepictionEvent ev)
         {
+            if (Commands && ApplyCommandEvent(e, ev)) return;
             switch (e)
             {
                 case GuardCleared cleared:
@@ -159,6 +160,10 @@ namespace Depiction.Bridge
                 case EnemyDefeated fell:
                     QueueFall(fell.Unit);
                     break;
+                // The bar empties with no number: nobody struck it, and the red numbers count blows (battle-visual-v1 §5.5).
+                case SelfDestructed blast:
+                    _tracks[blast.Unit].Model.Hp = 0;
+                    break;
                 // battle_core_v4 §7.5: a host's fall is a fall on screen; its parasite's beat follows.
                 case HostFell host:
                     _tracks[host.Unit].ReserveHeld = null;
@@ -178,6 +183,7 @@ namespace Depiction.Bridge
         private void ApplyParasiteEmerged(ParasiteEmerged emerged)
         {
             EnemyDef parasite = Enemies.ById(emerged.ParasiteId);
+            if (emerged.Unit == _tracks.Count) _tracks.Add(new EnemyTrack(parasite));
             _tracks[emerged.Unit].Become(parasite, new CombatantState(
                 emerged.HpAfter, emerged.MaxHp, parasite.MaxStamina, parasite.MaxStamina,
                 Guard: 0, Cell: emerged.Cell, Size: parasite.Size, StatusSet.Empty));
@@ -273,9 +279,9 @@ namespace Depiction.Bridge
             _strike = CoreText.SystemOf(played.Card.Def);
             _traitLit = false;
             _traitPower = 0;
-            _traitOfPower = null;
-            ev.Systems.Clear();
-            ev.Systems.AddRange(CardSystems.Of(played.Card.Def));
+            // A technique can be several cards of the core's (a dash, then the blow); they are one play on screen.
+            if (!Commands) ev.Systems.Clear();
+            foreach (FxSystem system in CardSystems.Of(played.Card.Def)) if (!Commands || !ev.Systems.Contains(system)) ev.Systems.Add(system);
             _playedPower = -1;
             _playedUnit = played.Unit;
         }
@@ -306,10 +312,13 @@ namespace Depiction.Bridge
             if (_enemyActed) _tracks[executed.Unit].PlanVisible = false; // the second action of the phase spends the plan
             _enemyActed = true;
             ev.Title = executed.Action.Name;
+            ev.SelfDestruct = executed.Action.SelfDestruct;
+            ev.Fuse = executed.Action.Fuse;
+            ev.ActionId = executed.Action.Id;
+            _tracks[executed.Unit].Unloaded = executed.Action.Then != null;
             _strike = CoreText.SystemOf(executed.Action);
             _traitLit = false;
             _traitPower = 0;
-            _traitOfPower = null;
             ev.Systems.Clear();
             ev.Systems.AddRange(CardSystems.Of(executed.Action));
             ev.Cues.Add(new Cue { Kind = CueKind.EnemyWindup, Target = UnitSide.Enemy, System = _strike, Unit = executed.Unit });

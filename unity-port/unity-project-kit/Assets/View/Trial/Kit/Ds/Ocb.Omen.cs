@@ -1,6 +1,6 @@
-// The enemy's omen as it stands on the picture (battle-visual-v1 §4.4, #1081): a painted icon and a number in its kind's colour, each with a
+// The enemy's omen as it stands on the picture (battle-visual-v1 §4.4, #1081): a carved icon and a number, each with a
 // dark edge of its own, and no panel. The DS's plate (vendor/ds/bundle.js:300-338) had one, and with it a kind word, a hit mark
-// and a corner swatch; what each of those said is now in the shape, the grey struck look and the strip under it. The edged
+// and a corner swatch; what each of those said is now in the shape, the grey struck look and the enemy's mark. The edged
 // pieces are the number panels' too (§4.5).
 using System.Collections.Generic;
 using Trial.Geometry;
@@ -28,10 +28,7 @@ namespace Trial.Kit
     public static partial class Ocb
     {
         /// <summary>The coming action: icon, number, status icons, the gap between them.</summary>
-        public const float OmenIconPx = 52f, OmenValuePx = 44f, OmenStatusPx = 40f, OmenGapPx = 6f;
-
-        /// <summary>The strip under an omen: the way its enemy's stripes run on the floor.</summary>
-        public const float OmenStripW = 72f, OmenStripH = 12f;
+        public const float OmenIconPx = 56f, OmenValuePx = 44f, OmenStatusPx = 56f, OmenGapPx = 6f;
 
         private const string OmenRowCss = "display: flex; align-items: center;";
         private static readonly Rgba MissInk = Rgba.Bytes(152, 160, 178), MissLine = Rgba.Bytes(201, 206, 219);
@@ -41,8 +38,7 @@ namespace Trial.Kit
         private static readonly HashSet<string> Solid = new HashSet<string> { "shield", "bleed" };
 
         /// <summary>
-        /// The painted icon (BattleIcons) in a box of `size`, its edge standing out of the box, or null when there is no picture:
-        /// the caller then draws the line icon.
+        /// The carved icon (BattleIcons) in a box of `size`, or null when there is no picture: the caller then draws the line icon.
         /// </summary>
         public static RectTransform GameIcon(RectTransform parent, string icon, float size, bool miss = false)
         {
@@ -51,8 +47,7 @@ namespace Trial.Kit
             if (!art) return null;
             RectTransform box = Ui.Div(parent, "icon " + icon, 0f, 0f, size, size);
             Fixed(box);
-            float side = size * BattleIcons.Box, over = (side - size) * 0.5f;
-            ArtPlate.Make(box, art, -over, -over, side, side, mirror: BattleIcons.Mirrored(icon), name: "art");
+            ArtPlate.Make(box, art, 0f, 0f, size, size, mirror: BattleIcons.Mirrored(icon), name: "art");
             return box;
         }
 
@@ -81,6 +76,9 @@ namespace Trial.Kit
             TextOf("font: 700 " + Num(px) + "px/" + Num(px) + "px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap;")
                 .WithColor(color).WithOutline(edge, DsTokens.Ground);
 
+        private static TextStyle OmenNumber(float edge, Rgba color) =>
+            TextOf("font: 700 " + Num(OmenValuePx) + "px/" + Num(OmenValuePx) + "px var(--font-body); white-space: nowrap;").WithColor(color).WithOutline(edge, DsTokens.Ground);
+
         /// <summary>Words that read with no panel under them. The spacing keeps one character's edge off the next one's strokes.</summary>
         public static TextStyle EdgedWord(float px, Rgba color) =>
             TextOf("font: 700 " + Num(px) + "px/" + Num(px + 8f) + "px var(--font-body); letter-spacing: .06em; white-space: nowrap;")
@@ -96,11 +94,11 @@ namespace Trial.Kit
             foreach (string s in d.StatusIcons) OmenIconOf(row.Root, s, OmenStatusPx, d.Miss ? MissInk : DsTokens.Ink, statusEdge, d);
             foreach (string w in d.StatusWords) Text(row.Root, w, EdgedWord(22f, d.Miss ? MissInk : DsTokens.Ink), "word");
             TMPro.TextMeshProUGUI b = null;
-            if (!string.IsNullOrEmpty(d.Value)) b = Text(row.Root, d.Value, EdgedNumber(OmenValuePx, edge, d.Miss ? MissInk : d.Color), "b");
+            if (!string.IsNullOrEmpty(d.Value)) b = Text(row.Root, d.Value, OmenNumber(edge, d.Miss ? MissInk : DsTokens.Ink), "b");
             Flow(row.Root, css, null, null, OmenIconPx);
             // Made after the row is laid out: the glow is the number's sibling and would take a place in it.
             if (b != null && d.Lit) TextGlow.For(b, new[] { new TextShadow(0f, 0f, 18f, DsTokens.Phosphor) });
-            if (d.Miss) StrikeThrough(row);
+            if (d.Miss && b != null) StrikeThrough(b.rectTransform);
             return row;
         }
 
@@ -109,26 +107,14 @@ namespace Trial.Kit
             if (!GameIcon(row, icon, size, d.Miss)) EdgedIcon(row, icon, size, ink, edge, solid: false, lit: d.Lit && icon == d.Icon);
         }
 
-        private static void StrikeThrough(OcbElement row)
+        private static void StrikeThrough(RectTransform number)
         {
-            const float over = 8f, h = 4f, edge = 2.5f;
-            RectTransform line = El(row.Root, "strike", "background: " + CssColor.ToCss(MissLine) + "; border-radius: 2px; box-shadow: 0 0 0 " + Num(edge) + "px var(--ground);");
+            const float over = 4f, h = 4f, edge = 2f;
+            RectTransform line = El(number, "strike", "background: " + CssColor.ToCss(MissLine) + "; border-radius: 2px; box-shadow: 0 0 0 " + Num(edge) + "px var(--ground);");
             Absolute(line);
             UiNode n = UiNode.Of(line);
-            n.Place(-over, (row.H - h) * 0.5f, row.W + 2f * over, h);
-            n.SetStyleTransform(rot: -14f);
-        }
-
-        /// <summary>The strip at (0, 0) of parent: red stripes at `angle`, as its enemy's cells on the floor have them.</summary>
-        public static OcbElement OmenStrip(RectTransform parent, float angle)
-        {
-            const float border = 2f;
-            OcbElement el = Make<OcbElement>(parent, "ocb-omen-strip", "width: " + Num(OmenStripW) + "px; height: " + Num(OmenStripH)
-                + "px; border: " + Num(border) + "px solid var(--reach-red); border-radius: 3px; background: rgba(16,20,29,.85); box-shadow: 0 0 0 2px var(--ground);");
-            HatchGraphic hatch = Hatch(el.Root, border, border, OmenStripW - 2f * border, OmenStripH - 2f * border, angle, 6f, null, 2.5f);
-            hatch.ClipRect = new RectF(0f, 0f, OmenStripW - 2f * border, OmenStripH - 2f * border);
-            hatch.ClipRadius = 1f;
-            return el;
+            UiNode of = UiNode.Of(number);
+            n.Place(-over, (of.H - h) * 0.5f, of.W + 2f * over, h);
         }
     }
 }

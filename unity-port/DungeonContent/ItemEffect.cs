@@ -9,7 +9,7 @@ namespace DungeonContent
     /// </summary>
     public enum ItemEffect
     {
-        /// <summary>The entry node of every layer costs no day (日読みの砂, tools_and_consumables_v4.md §2.4).</summary>
+        /// <summary>The first day of every layer is LayerClock.LongerFirstDay moves longer (日読みの砂, tools_and_consumables_v4.md §2.4).</summary>
         EntryDayFree,
 
         /// <summary>A life that comes back alive hands over to the next heir in 1 day instead of 3 (帰り道の糸, §2.4).</summary>
@@ -50,6 +50,21 @@ namespace DungeonContent
 
         /// <summary>Holds a boss's own state one stack lower than it would otherwise sit.</summary>
         BluntBossState,
+
+        /// <summary>In a wood, straying becomes less likely by Amount percent (dungeon_exploration_v4.md §3.4).</summary>
+        SteadyPace,
+
+        /// <summary>In a wood, the next Amount new places are entered without straying.</summary>
+        MarkTrail,
+
+        /// <summary>Used in battle: the next Amount attacks hit harder (強化, battle_core_v4.md §9.2).</summary>
+        Empower,
+
+        /// <summary>Used in battle: 威圧 Amount on every enemy, whatever the gap (§9.2).</summary>
+        DauntAll,
+
+        /// <summary>Used in battle: a move of Amount cells, forward or back (§9.2).</summary>
+        Stride,
     }
 
     /// <summary>Which core reads the effect. The slots are shared, the plumbing is not.</summary>
@@ -64,6 +79,9 @@ namespace DungeonContent
 
     public static class ItemEffects
     {
+        /// <summary>battle_core_v4.md §9.2: the stamina <see cref="ItemEffect.RefillStamina"/> gives inside a battle, where a full refill would be a second turn.</summary>
+        public const int StaminaInBattle = 3;
+
         public static EffectSide Side(this ItemEffect effect) => effect switch
         {
             ItemEffect.EntryDayFree => EffectSide.Exploration,
@@ -75,10 +93,15 @@ namespace DungeonContent
             ItemEffect.MaxStamina => EffectSide.Exploration,
             ItemEffect.RefillStamina => EffectSide.Exploration,
             ItemEffect.Teleport => EffectSide.Exploration,
+            ItemEffect.SteadyPace => EffectSide.Exploration,
+            ItemEffect.MarkTrail => EffectSide.Exploration,
             ItemEffect.WiderStart => EffectSide.Battle,
             ItemEffect.OpeningStamina => EffectSide.Battle,
             ItemEffect.OpeningGuard => EffectSide.Battle,
             ItemEffect.BluntBossState => EffectSide.Battle,
+            ItemEffect.Empower => EffectSide.Battle,
+            ItemEffect.DauntAll => EffectSide.Battle,
+            ItemEffect.Stride => EffectSide.Battle,
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, null),
         };
 
@@ -88,20 +111,39 @@ namespace DungeonContent
         /// </summary>
         public static string ToLine(this ItemEffect effect, int amount) => effect switch
         {
-            ItemEffect.EntryDayFree => "層の入口で日が進まない",
-            ItemEffect.ShortHandover => $"生還後、次の代の出立まで {amount} 日",
-            ItemEffect.NextStepFree => $"次の新しいノード {amount} つで日が進まない",
+            ItemEffect.EntryDayFree => "各層の 1 日目が 2 回分長い",
+            ItemEffect.ShortHandover => "踏んだ場所へ戻っても時間がたたない",
+            ItemEffect.NextStepFree => $"次の新しい場所 {amount} つで時間がたたない",
             ItemEffect.ChooseSurveyTarget => "情報収集の相手を自分で選ぶ",
-            ItemEffect.InterludeHeal => $"階層間の休憩の HP 回復 +{amount}%",
+            ItemEffect.InterludeHeal => $"階層間の休憩で戻る HP が {amount}% 増える",
             ItemEffect.HealHp => $"HP が最大の {amount}% 回復",
-            ItemEffect.MaxStamina => $"最大スタミナ +{amount}",
+            ItemEffect.MaxStamina => $"最大スタミナが {amount} 増える",
             ItemEffect.RefillStamina => "スタミナが全回復",
             ItemEffect.Teleport => $"未踏のノードへ {amount} 度だけ跳ぶ",
-            ItemEffect.WiderStart => $"開始の間合い +{amount}",
-            ItemEffect.OpeningStamina => $"開始のスタミナ +{amount}",
+            ItemEffect.SteadyPace => $"森で道をそれる見込みが {amount}% 減る",
+            ItemEffect.MarkTrail => $"森で {amount} 回、道をそれずに進む",
+            ItemEffect.WiderStart => $"開始の間合いが {amount} 広い",
+            ItemEffect.OpeningStamina => $"開始のスタミナが {amount} 多い",
             ItemEffect.OpeningGuard => $"最初の 1 撃の前に Guard {amount}",
-            ItemEffect.BluntBossState => $"ボス専用の状態 −{amount}",
+            ItemEffect.BluntBossState => $"ボス専用の状態が {amount} 弱く付く",
+            ItemEffect.Empower => $"戦闘中、次の攻撃 {amount} 回が 1.5 倍",
+            ItemEffect.DauntAll => $"戦闘中、敵全員に威圧 {amount}",
+            ItemEffect.Stride => $"戦闘中、前か後ろへ {amount} マス動く",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, null),
+        };
+
+        /// <summary>
+        /// What using the consumable inside a battle does (battle_core_v4.md §9.2), for the battle screen's slots; null
+        /// when it acts on the map only.
+        /// </summary>
+        public static string? ToBattleLine(this ItemEffect effect, int amount) => effect switch
+        {
+            ItemEffect.HealHp => $"HP が最大の {amount}% 回復",
+            ItemEffect.RefillStamina => $"スタミナが {StaminaInBattle} 戻る",
+            ItemEffect.Empower => $"次の攻撃 {amount} 回の威力が 1.5 倍",
+            ItemEffect.DauntAll => $"敵全員に威圧 {amount}（攻撃の威力が 3 下がる）",
+            ItemEffect.Stride => $"前か後ろへ {amount} マス動く",
+            _ => null,
         };
 
         /// <summary>Stable lowercase token, for saves and for the loadout screen's bindings.</summary>
@@ -116,10 +158,15 @@ namespace DungeonContent
             ItemEffect.MaxStamina => "max_stamina",
             ItemEffect.RefillStamina => "refill_stamina",
             ItemEffect.Teleport => "teleport",
+            ItemEffect.SteadyPace => "steady_pace",
+            ItemEffect.MarkTrail => "mark_trail",
             ItemEffect.WiderStart => "wider_start",
             ItemEffect.OpeningStamina => "opening_stamina",
             ItemEffect.OpeningGuard => "opening_guard",
             ItemEffect.BluntBossState => "blunt_boss_state",
+            ItemEffect.Empower => "empower",
+            ItemEffect.DauntAll => "daunt_all",
+            ItemEffect.Stride => "stride",
             _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, null),
         };
     }

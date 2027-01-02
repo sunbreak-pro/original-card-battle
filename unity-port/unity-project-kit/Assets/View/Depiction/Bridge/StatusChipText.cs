@@ -3,6 +3,7 @@
 // the View prints the panel and computes nothing. Pure C#: BattleCore + Depiction.Script.
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using BattleCore;
 
 namespace Depiction.Bridge
@@ -15,8 +16,13 @@ namespace Depiction.Bridge
         public const string BossGroup = "ボス専用";
         public const string BrokenLabel = "崩し中";
 
+        // command_battle_v1 §3.2.
+        private static readonly string BleedAtTurnEnd = "あなたのターンの終わりに、HP がスタックの " + Constants.BleedPerStack + " 倍減る";
+        private static readonly string SlowAtTurnEnd = "自分が動くマスと、自分が押す / 引くマスが " + Statuses.SlowCellsPerMove + " 減る";
+        private const string DecayAtTurnEnd = "付いた側のターンの終わりに 1 減る";
+
         /// <summary>§7.3: the chip for one status word and its stacks, panel text included.</summary>
-        public static StatusChip Chip(StatusKind kind, int stacks)
+        public static StatusChip Chip(StatusKind kind, int stacks, bool atTurnEnd = false)
         {
             ChipKind family = KindOf(kind);
             return new StatusChip
@@ -26,8 +32,8 @@ namespace Depiction.Bridge
                 Kind = family,
                 Title = kind.ToLabel() + " " + stacks,
                 Group = GroupWord(family),
-                Effect = Effect(kind, stacks),
-                Decay = Decay(kind),
+                Effect = Effect(kind, stacks, atTurnEnd),
+                Decay = Decay(kind, atTurnEnd),
             };
         }
 
@@ -97,6 +103,9 @@ namespace Depiction.Bridge
                 case StatusKind.Bewildered:
                 case StatusKind.Frost:
                 case StatusKind.Shadowstitch:
+                // 蔓冠の大鹿's two (roster §17.1).
+                case StatusKind.MorningMist:
+                case StatusKind.LodgedSeed:
                     return ChipKind.Boss;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, "No chip family for the status " + kind);
@@ -120,7 +129,27 @@ namespace Depiction.Bridge
         /// turn also says what it does at the stacks held now. The bosses' words are provisional until
         /// #88 writes them; they follow the core's own reading (BattleCore Types / Statuses).
         /// </summary>
-        public static string Effect(StatusKind kind, int stacks)
+        /// <param name="atTurnEnd">BattleState.TicksAtTurnEnd of the battle it is read in.</param>
+        public static string Effect(StatusKind kind, int stacks, bool atTurnEnd = false)
+        {
+            if (atTurnEnd && kind == StatusKind.Bleed) return BleedAtTurnEnd + "（いまは " + Constants.BleedPerStack * stacks + "）";
+            if (atTurnEnd && kind == StatusKind.Slow) return SlowAtTurnEnd;
+            if (atTurnEnd && kind == StatusKind.Festering) return "出血が減らない";
+            string text = CardText(kind, stacks);
+            return atTurnEnd ? Unsigned(text) : text;
+        }
+
+        /// <summary>command_battle_v1 §3.2: a command battle tells every amount in words, with no sign.</summary>
+        private static string Unsigned(string text)
+        {
+            text = Regex.Replace(text, @"HP ([+−])(\d+)×スタック（いまは [+−](\d+)）", m => "HP がスタックの " + m.Groups[2].Value + " 倍" + Word(m) + "（いまは " + m.Groups[3].Value + "）");
+            text = Regex.Replace(text, @"HP ([+−])(\d+)×スタック", m => "HP がスタックの " + m.Groups[2].Value + " 倍" + Word(m));
+            return Regex.Replace(text, @"(が|HP) ([+−])(\d+)", m => (m.Groups[1].Value == "が" ? "が " : "HP が ") + m.Groups[3].Value + (m.Groups[2].Value == "+" ? " 増える" : " 減る"));
+
+            string Word(Match m) => m.Groups[1].Value == "+" ? "増える" : "減る";
+        }
+
+        private static string CardText(StatusKind kind, int stacks)
         {
             switch (kind)
             {
@@ -168,14 +197,19 @@ namespace Depiction.Bridge
                     return "スタンスの札を出せない";
                 case StatusKind.Shadowstitch:
                     return "自分のマスを動かすたびに HP −" + Statuses.ShadowstitchHpPerMove + "（Guard では減らない）";
+                case StatusKind.MorningMist:
+                    return "間合い " + Statuses.MorningMistFromGap + " 以上から受ける攻撃の威力が半分になる（近づけば効かない）";
+                case StatusKind.LodgedSeed:
+                    return "攻撃を受けて HP が減るたびに、攻撃した側の HP が " + Statuses.LodgedSeedHeal + " 回復する（Guard で全部防げば回復しない）";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, "No panel text for the status " + kind);
             }
         }
 
         /// <summary>§7.3 減り方, from the word's decay type (Statuses.DecayOf). 見切り keeps its stack when no Guard took the blow.</summary>
-        public static string Decay(StatusKind kind)
+        public static string Decay(StatusKind kind, bool atTurnEnd = false)
         {
+            if (atTurnEnd && Statuses.DecayOf(kind) == StatusDecay.OnTurn && !Statuses.IsOwn(kind)) return DecayAtTurnEnd;
             if (kind == StatusKind.Parry) return "効くと 1 減る（Guard 0 で受けたときは減らない）";
             switch (Statuses.DecayOf(kind))
             {

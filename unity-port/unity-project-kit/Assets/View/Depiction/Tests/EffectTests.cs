@@ -285,6 +285,8 @@ namespace Depiction.Tests
         [TestCase("盾打ち", true, true, false, false, StrikeSystem.Strike)]
         [TestCase("打ち下ろし", true, false, false, false, StrikeSystem.Strike)] // 鉄壁の門竜: 斬 under its old name 兜割り, 打 since #311
         [TestCase("牽制", true, false, true, false, StrikeSystem.Sweep)]
+        [TestCase("穂先の斬り下ろし", true, false, false, false, StrikeSystem.Slash)]
+        [TestCase("踏み込み斬り下ろし", true, false, true, false, StrikeSystem.Slash)]
         [TestCase("伸び突き", true, false, false, false, StrikeSystem.Thrust)]
         public void TheSystem_ComesFromTheNameAndTheFaces(string name, bool attacks, bool guards, bool moves, bool pushes, StrikeSystem expected)
         {
@@ -401,6 +403,7 @@ namespace Depiction.Tests
                 new PileCard { Name = "岩の構え", InPile = 1, InDeck = 1 },
             };
             Assert.That(PileList.BodyText(rows), Is.EqualTo("突き 2 / 3\n岩の構え 1 / 1"));
+            Assert.That(rows.Select(r => r.CountText), Is.EqualTo(new[] { "2 枚（全 3 枚）", "1 枚" }));
             Assert.That(PileList.BodyText(new List<PileCard>()), Is.EqualTo(PileList.Empty));
             Assert.That(new[] { PileKind.Draw, PileKind.Discard, PileKind.Exile }.Select(PileList.TabLabel), Is.EqualTo(new[] { "山札", "捨札", "除外" }));
             Assert.That(PileList.WidthShare, Is.EqualTo(0.30f), "the journal drawer's mirror: the left 30%");

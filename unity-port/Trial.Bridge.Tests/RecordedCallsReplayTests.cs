@@ -86,19 +86,6 @@ namespace Trial.Bridge.Tests
             return !play.Live.Raw.Session.State.IsOver;
         }
 
-        /// <summary>The steps from one node to another (bosses passed by), or int.MaxValue when there is no way.</summary>
-        private static int Distance(LayerMap map, int from, int to)
-        {
-            try
-            {
-                return RouteTo(map, from, to).Count;
-            }
-            catch (KeyNotFoundException)
-            {
-                return int.MaxValue;
-            }
-        }
-
         /// <summary>What the trial's cards ask after a step: an event declined, a find left, the survey's first enemy.</summary>
         private static void AnswerCards(RecordedSession s)
         {
@@ -116,7 +103,7 @@ namespace Trial.Bridge.Tests
         {
             LifeStart ls = Inheritance.StartLife(Inheritance.NewLineage(seed));
             lineage = ls.Lineage;
-            start = Clone(Life.MakeStart(ls, Departure(ls, 2)));   // 標の石 among the consumables
+            start = Clone(ByTheCalendar(Life.MakeStart(ls, Departure(ls, 2))));   // 標の石 among the consumables
             var play = new Play();
             play.Live = Life.BeginLife(start, new LifeLog(), "", null, ls.Lineage, play.OnCall);
             RecordedExpedition ex = play.Live.Expedition;
@@ -132,22 +119,21 @@ namespace Trial.Bridge.Tests
             Assert.That(s.HasPendingBattle, Is.True, "the node still waits on its battle");
             if (!FightThrough(play)) return null;
 
-            // to the nearest rest of the layer, taken as 訓練する
-            ExplorationState st = s.State;
-            MapNode rest = st.Map.Nodes.Where(n => n.Kind == NodeKind.Rest && !st.HasResolved(n.Id))
-                .OrderBy(n => Distance(st.Map, st.CurrentNodeId, n.Id)).FirstOrDefault();
-            if (rest == null || Distance(st.Map, st.CurrentNodeId, rest.Id) == int.MaxValue) return null;
-            for (int guard = 0; guard < 40 && s.State.CurrentNodeId != rest.Id; guard++)
+            AnswerCards(s);
+            // from place to place, back where a path ends, until a place turns out to be a rest, taken as 訓練する at its door
+            for (int guard = 0; guard < 24 && !s.TrainingWaiting; guard++)
             {
-                int next = RouteTo(s.State.Map, s.State.CurrentNodeId, rest.Id).First();
-                if (!s.Step(next, next == rest.Id ? RestChoice.Train : RestChoice.Rest)) return null;
+                LayerMap map = s.State.Map;
+                int next = ex.Raw.Session.DoorNode >= 0 ? ex.Raw.Session.DoorNode
+                    : map.Neighbours(s.State.CurrentNodeId).OrderBy(id => s.State.HasResolved(id)).First(id => map.Node(id).Kind != NodeKind.Boss);
+                if (!s.Step(next, RestChoice.Train)) return null;
                 if (s.HasPendingStep) return null;   // the step would end the life
                 AnswerCards(s);
                 if (s.HasPendingBattle && !FightThrough(play)) return null;
                 AnswerCards(s);
                 if (s.State.IsOver) return null;
             }
-            if (s.State.CurrentNodeId != rest.Id || !s.TrainingWaiting) return null;
+            if (!s.TrainingWaiting) return null;
 
             // the training card: 「あとで」, opened again from the band, the journal opened and closed over it, spent
             Assert.That(s.PutOffTraining(), Is.True);

@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BattleCore\BattleCore.csproj" />
+    <ProjectReference Include="..\CommandCore\CommandCore.csproj" />
     <ProjectReference Include="..\Depiction.Script\Depiction.Script.csproj" />
   </ItemGroup>
 

@@ -3,6 +3,7 @@
 using System;
 using System.Linq;
 using BattleCore;
+using BattleCore.Tests;
 using NUnit.Framework;
 
 namespace Depiction.Bridge.Tests
@@ -17,9 +18,9 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void AnAttackOmen_CarriesTheSword_AndTheCoresNumber()
         {
-            Omen sweep = OmenFor(Enemies.PolearmWarped, "sweep");
+            Omen sweep = OmenFor(RulePolearm.Def, "sweep");
             // 17 is a number no rule produces from the sweep: the writer copies the core's preview.
-            OmenFrame frame = CoreText.OmenOf(sweep, Enemies.PolearmWarped, new OmenPreview(17, 9, true, false));
+            OmenFrame frame = CoreText.OmenOf(sweep, RulePolearm.Def, new OmenPreview(17, 9, true, false));
 
             Assert.Multiple(() =>
             {
@@ -27,22 +28,22 @@ namespace Depiction.Bridge.Tests
                 Assert.That(frame.Icon, Is.EqualTo(OmenIcon.Attack));
                 Assert.That(frame.KindLabel, Is.EqualTo("攻撃"));
                 Assert.That(frame.ValueText, Is.EqualTo("17"));
-                Assert.That(CoreText.OmenOf(sweep, Enemies.PolearmWarped).ValueText, Is.EqualTo("9"), "the face alone without a preview");
+                Assert.That(CoreText.OmenOf(sweep, RulePolearm.Def).ValueText, Is.EqualTo("9"), "the face alone without a preview");
             });
         }
 
         [Test]
         public void AGuardOmen_CarriesTheShield_AndTheFaceGuard()
         {
-            Omen guard = OmenFor(Enemies.PolearmWarped, "guard_up");
-            OmenFrame frame = CoreText.OmenOf(guard, Enemies.PolearmWarped);
+            Omen guard = OmenFor(RulePolearm.Def, "guard_up");
+            OmenFrame frame = CoreText.OmenOf(guard, RulePolearm.Def);
 
             Assert.Multiple(() =>
             {
                 Assert.That(frame.Icon, Is.EqualTo(OmenIcon.Guard));
                 Assert.That(frame.KindLabel, Is.EqualTo("防御"));
                 Assert.That(frame.ValueText, Is.EqualTo("3"));
-                Assert.That(CoreText.OmenOf(guard, Enemies.PolearmWarped, new OmenPreview(0, 0, false, false)).ValueText,
+                Assert.That(CoreText.OmenOf(guard, RulePolearm.Def, new OmenPreview(0, 0, false, false)).ValueText,
                     Is.EqualTo("3"), "an attack preview does not touch a guard's number");
             });
         }
@@ -123,7 +124,7 @@ namespace Depiction.Bridge.Tests
         public void AMoveOmen_ReadsMove_AndShowsNoNumber_EvenWithAGuardFace()
         {
             // 踏み込み moves one cell and gains Guard 2, but its kind is 移動.
-            OmenFrame frame = CoreText.OmenOf(OmenFor(Enemies.PolearmWarped, "step_forward"), Enemies.PolearmWarped);
+            OmenFrame frame = CoreText.OmenOf(OmenFor(RulePolearm.Def, "step_forward"), RulePolearm.Def);
 
             Assert.Multiple(() =>
             {
@@ -149,7 +150,7 @@ namespace Depiction.Bridge.Tests
         [Test]
         public void ARestOmen_CarriesTheRestIcon_AndNoNumber()
         {
-            OmenFrame frame = CoreText.OmenOf(new Omen(EnemyAi.RestActionId, EnemyAi.RestLabel), Enemies.PolearmWarped);
+            OmenFrame frame = CoreText.OmenOf(new Omen(EnemyAi.RestActionId, EnemyAi.RestLabel), RulePolearm.Def);
 
             Assert.Multiple(() =>
             {

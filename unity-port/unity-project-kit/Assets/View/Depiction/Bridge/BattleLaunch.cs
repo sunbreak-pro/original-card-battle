@@ -52,6 +52,12 @@ namespace Depiction.Bridge
         /// </summary>
         public List<int> Disclosures;
 
+        /// <summary>
+        /// The enemies' actions the journal holds, by enemy id, for a journal that writes them one by one (the trial's).
+        /// Null: the levels alone decide what an omen shows.
+        /// </summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> Moves;
+
         /// <summary>battle_ui_ux_v2 §7: 開示度 2, everything the omen has.</summary>
         public const int DefaultDisclosure = OmenDisclosure.Full;
 
@@ -86,6 +92,12 @@ namespace Depiction.Bridge
         /// </summary>
         public List<string> MoreEnemyIds;
 
+        /// <summary>The share of its max HP every enemy comes with, in percent (<see cref="EnemyDef.WithHpPercent"/>).</summary>
+        public int EnemyHpPercent = 100;
+
+        /// <summary>What the time spent on the layer made of every enemy, on top of that share (<see cref="EnemyDef.Stronger"/>).</summary>
+        public int EnemyStrengthPercent = 100, EnemyAttackBonus;
+
         /// <summary>The player's HP maximum (PLAYER_MAX_HP until the exploration carries another).</summary>
         public int PlayerMaxHp = Constants.PlayerMaxHp;
 
@@ -94,6 +106,9 @@ namespace Depiction.Bridge
         /// counted (battle_core_v4 §1, concept-v3 §6). The battle's own 瘴気纏い goes on top inside it.
         /// </summary>
         public int MaxStamina = Constants.BaseMaxStamina;
+
+        /// <summary>How much of <see cref="MaxStamina"/> was grown between runs (BattleSetup.GrownStamina).</summary>
+        public int GrownStamina;
 
         /// <summary>The HP the player walks in with; null is full.</summary>
         public int? StartHp;
@@ -108,6 +123,12 @@ namespace Depiction.Bridge
         public int StartStaminaBonus;
         public int FirstHitGuard;
         public int BossWordWard;
+
+        /// <summary>battle_core_v4 §9.2: the consumables carried in, one per slot. Null is none.</summary>
+        public IReadOnlyList<BattleItem> Items;
+
+        /// <summary>What a command battle is fought with (command_battle_v1); null for a battle of cards. With it the deck is not read.</summary>
+        public CommandKit Commands;
 
         /// <summary>Which battle of a back-to-back encounter this is, for the header (1 of 1 for a lone battle).</summary>
         public int ChainIndex = 1;
@@ -127,19 +148,19 @@ namespace Depiction.Bridge
 
         public BattleSetup BuildSetup()
         {
-            EnemyDef enemy = EnemyById(EnemyId, nameof(BattleLaunch));
+            EnemyDef enemy = EnemyById(EnemyId, nameof(BattleLaunch)).WithHpPercent(EnemyHpPercent).Stronger(EnemyStrengthPercent, EnemyAttackBonus);
             List<EnemyDef> more = null;
             if (MoreEnemyIds != null && MoreEnemyIds.Count > 0)
             {
                 more = new List<EnemyDef>();
-                foreach (string id in MoreEnemyIds) more.Add(EnemyById(id, nameof(BattleLaunch)));
+                foreach (string id in MoreEnemyIds) more.Add(EnemyById(id, nameof(BattleLaunch)).WithHpPercent(EnemyHpPercent).Stronger(EnemyStrengthPercent, EnemyAttackBonus));
             }
 
             if (StartGap < 0) throw new ArgumentOutOfRangeException(nameof(StartGap), StartGap, "0 or more.");
-            if (FieldCells < Constants.FieldCellsMin || FieldCells > Constants.FieldCellsMax)
+            if (FieldCells < Constants.FieldCellsMin || FieldCells > Constants.CardFieldCellsMax)
             {
                 throw new ArgumentOutOfRangeException(
-                    nameof(FieldCells), FieldCells, Constants.FieldCellsMin + ".." + Constants.FieldCellsMax + " cells.");
+                    nameof(FieldCells), FieldCells, Constants.FieldCellsMin + ".." + Constants.CardFieldCellsMax + " cells.");
             }
             if (PlayerMaxHp < 1) throw new ArgumentOutOfRangeException(nameof(PlayerMaxHp), PlayerMaxHp, "1 or more.");
             if (MaxStamina < Constants.MaxStaminaFloor || MaxStamina > Constants.MaxStaminaCeil)
@@ -150,7 +171,11 @@ namespace Depiction.Bridge
             if (PlayerStartCell < 1) throw new ArgumentOutOfRangeException(nameof(PlayerStartCell), PlayerStartCell, "cell 1 or further right.");
             return new BattleSetup(enemy, BuildDeck(), FieldCells, StartGap, PlayerStartCell, PlayerMaxHp, MaxStamina, more,
                 PlayerStartHp: StartHp, PlayerStartStamina: StartStamina,
-                PlayerStartStaminaBonus: StartStaminaBonus, FirstHitGuard: FirstHitGuard, BossWordWard: BossWordWard);
+                PlayerStartStaminaBonus: StartStaminaBonus, FirstHitGuard: FirstHitGuard, BossWordWard: BossWordWard)
+            {
+                Items = Items ?? Array.Empty<BattleItem>(),
+                GrownStamina = GrownStamina,
+            };
         }
 
         /// <summary>
@@ -186,7 +211,9 @@ namespace Depiction.Bridge
                     perEnemy.Add(OmenDisclosure.Clamp(level));
                 }
             }
-            return new CoreBattleSource(BuildSetup(), Seed, AutoPlay, StopAfterTurns, ChainIndex, ChainTotal, OmenDisclosure.Clamp(Disclosure), perEnemy);
+            if (Commands != null)
+                return CommandBattleSource.Start(BuildSetup(), Commands, Seed, AutoPlay, StopAfterTurns, ChainIndex, ChainTotal, OmenDisclosure.Clamp(Disclosure), perEnemy, Moves);
+            return new CoreBattleSource(BuildSetup(), Seed, AutoPlay, StopAfterTurns, ChainIndex, ChainTotal, OmenDisclosure.Clamp(Disclosure), perEnemy, Moves);
         }
 
         private static void CheckDisclosure(int level, string name)

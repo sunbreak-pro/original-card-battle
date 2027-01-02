@@ -63,14 +63,15 @@ namespace Trial.Meta
                 Name = face.Name ?? "",
                 Attr = attr,
                 Cost = face.PrintedCost != 0 ? face.PrintedCost : face.Cost,   // face.PrintedCost || face.Cost
-                Rows = face.Lasting ? face.TextLines : CardTextFit.FaceRows(face),
+                Target = face.TargetWord,
+                Rows = face.Lasting || face.Values.Count > 0 ? face.TextLines : CardTextFit.DescriptionRows(face),
                 Lasting = face.Lasting,
                 Condition = face.ConditionText,
             };
             if (!string.IsNullOrEmpty(face.RequiredRangeGlyph)) def.WithReach(face.RequiredRangeGlyph, face.RequiredRangeGlyph);
             else def.ReachSelf = true;
             foreach (CardValue v in face.Values ?? new List<CardValue>())
-                def.Values.Add(new OcbCardValue(ValueIcon.TryGetValue(v.Kind, out string icon) ? icon : "plus", v.Number, v.Word));
+                def.Values.Add(new OcbCardValue(ValueIcon.TryGetValue(v.Kind, out string icon) ? icon : "plus", v.Number, v.Before, v.After));
             return def;
         }
 
@@ -120,22 +121,13 @@ namespace Trial.Meta
 
         /// <summary>
         /// The small card's words inside its frame (Trial.Bridge.DepartTable's boxes, from the cell's top left): the cost
-        /// circle, the attribute's icon and the reach tag on the top row, the name, then the first value's number and word
-        /// (or, without a value, the card's first row of text). Only the number takes a role colour (30 px); every text
-        /// under 24 px keeps the body colour (battle-visual-v1 §2.3). A card with a picture of its own (CardArt) has it behind
-        /// the top row and the name.
+        /// circle and the attribute's icon on the top row, the name, then the first value's number and word (or, without a value,
+        /// the card's first row of text) and the reach tag. Only the number takes a role colour (30 px); every text
+        /// under 24 px keeps the body colour (battle-visual-v1 §2.3).
         /// </summary>
-        public static void SmallFace(RectTransform parent, SmallCard card, string cardId)
+        public static void SmallFace(RectTransform parent, SmallCard card)
         {
             if (card == null) throw new ArgumentNullException(nameof(card));
-            Sprite art = ArtImage.Load(CardArt.PathOf(cardId));
-            if (art)
-            {
-                TableBox at = DepartTable.CardPicture;
-                ArtPlate.Make(parent, art, at.X, at.Y, at.W, at.H, name: "art");
-                GradientGraphic shade = GradientGraphic.Css(parent, DepartTable.Css.CardPictureShade, at.X, at.Y, at.W, at.H + 1f);
-                shade.raycastTarget = false;
-            }
             TableBox top = DepartTable.CardTop;
 
             // the cost circle
@@ -149,11 +141,17 @@ namespace Trial.Meta
             PathGraphic icon = Ocb.Icon(parent, attr.Icon, DepartTable.AttrIconSize, attr.Frame);
             Ui.Place(icon.rectTransform, top.X + DepartTable.CostSize + 8f, top.Y + (top.H - DepartTable.AttrIconSize) / 2f);
 
-            // the reach tag at the right end
+            // the reach tag at the right end of the value's row, off the picture; a stance's text needs the whole row
+            TableBox val = DepartTable.CardValue;
+            bool tagged = card.Number.Length > 0 || card.Reach != DepartTable.SelfReach;
             TextStyle rs = MetaStyle.Text(DepartTable.Css.CardReach);
             float rw = TextMeasure.Width(card.Reach, rs) + 12f + 2f, rh = rs.LineHeightPx + 2f + 2f;
-            BoxGraphic reach = BoxGraphic.Make(parent, DepartTable.Css.CardReach, top.Right - rw, top.Y + (top.H - rh) / 2f, rw, rh, "reach");
-            Label.Make(reach.rectTransform, card.Reach, rs, 7f, 2f, null, null, "text");
+            if (tagged)
+            {
+                BoxGraphic reach = BoxGraphic.Make(parent, DepartTable.Css.CardReach, val.Right - rw, val.Y + (val.H - rh) / 2f, rw, rh, "reach");
+                Label.Make(reach.rectTransform, card.Reach, rs, 7f, 2f, null, null, "text");
+            }
+            float right = tagged ? val.Right - rw - 6f : val.Right;
 
             // the name
             TableBox nameBox = DepartTable.CardName;
@@ -161,7 +159,6 @@ namespace Trial.Meta
             Label.Make(parent, card.Name, ns, nameBox.X, nameBox.Y, nameBox.W, nameBox.H, "name");
 
             // the one value: its number and word on one baseline, or a row of the card's text
-            TableBox val = DepartTable.CardValue;
             TextStyle ws = MetaStyle.Text(DepartTable.Css.CardWord);
             float x = val.X;
             if (card.Number.Length > 0)
@@ -171,10 +168,10 @@ namespace Trial.Meta
                 Label.SetColor(n, ValueInk(card.ValueKind));
                 x += TextMeasure.Width(card.Number, num) + 8f;
                 float baseline = val.Y + TextMath.CssBaselineFromTop(num.Spec);
-                Label.Make(parent, card.Word, ws, x, baseline - TextMath.CssBaselineFromTop(ws.Spec), Math.Max(1f, val.Right - x), null, "word");
+                Label.Make(parent, card.Word, ws, x, baseline - TextMath.CssBaselineFromTop(ws.Spec), Math.Max(1f, right - x), null, "word");
                 return;
             }
-            Label.Make(parent, card.Word, ws, x, val.Y, val.W, val.H, "word");
+            Label.Make(parent, card.Word, ws, x, val.Y, right - x, val.H, "word");
         }
 
         // js: scenes/meta/cardFace.js:98
